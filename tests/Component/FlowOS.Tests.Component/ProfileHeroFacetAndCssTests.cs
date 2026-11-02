@@ -13,17 +13,6 @@ namespace FlowOS.Tests.Component;
 // the nebula is edge-free, and the avatar overlay is a circle (symmetric inset).
 public sealed class ProfileHeroFacetAndCssTests
 {
-    // #2057, tightened by #2762. The hero follows the ACTIVE facet and nothing else — the raw-role fallback
-    // for the unresolved window is gone, because it was load-bearing (it papered over a missing subscription)
-    // and it showed a Teacher-active host the Host hero. Unresolved is now simply "not host yet"; the page
-    // re-resolves and reloads when ActiveFacetRoles.Changed fires (see ActiveFacetRolesTests).
-    [Theory]
-    [InlineData(AppFacet.Host, true)]       // active Host facet → host
-    [InlineData(AppFacet.Teacher, false)]   // active Teacher, even holding the host role → NOT host (the bug)
-    [InlineData(null, false)]               // facet unresolved → not host (no raw-role guess)
-    public void ResolveIsHost_IsTrueOnlyWhenTheHostFacetIsActive(AppFacet? facet, bool expected)
-        => Assert.Equal(expected, PractitionerProfilePage.ResolveIsHost(facet));
-
     // #2647 — FacetRoutes.Profile maps BOTH Teacher and Host to /practitioner/profile (the shared
     // role-profile destination, page-canon §5a), but the page's own authorization policy only accepted
     // Teacher — a Host-only account (no Teacher facet activated) was routed here by the nav-dock itself

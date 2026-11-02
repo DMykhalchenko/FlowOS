@@ -257,7 +257,7 @@
         }
 
         var user = (await AuthenticationStateTask).User;
-        _canInvite = await FacetRoles.IsActiveAsync(user, AppFacet.Host);
+        _canInvite = await FacetRoles.HoldsAsync(user, AppFacet.Host);
     }
 
     private async Task AcceptAsync(Guid id)

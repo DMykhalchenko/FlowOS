@@ -8581,7 +8581,7 @@ broken one (#4788).
 
 ## DEC-179
 - Title: One profile component for student, teacher and studio; a host in «Профіль» sees the studio (HO-D5)
-- Status: **RATIFIED BY THE OWNER 2026-10-12** — profile v3.1 handoff, decision D5. Route form fixed by DEC-186 (D12-I2).
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — profile v3.1 handoff, decision D5. Route form fixed by DEC-186 (D12-I2). **Item 2 cancelled by DEC-395 (2026-11-02).**
 - Owner: Danylo
 - Related: #7286, DEC-186, `FacetRoutes.Profile`
 - Decision:
@@ -11952,7 +11952,7 @@ broken one (#4788).
 - Status: Decided (owner, design chat, 2026-10-22, 22j; written down 2026-11-02 at the owner's instruction on #9332)
 - Owner: Danylo
 - Related: #9332, #8337, D52-N1, D52-N9, D52-N12, DEC-258, boards `DeskActual`, `DeskMenuOwner`, `MenuOwner`, `RoleFilter`
-- Supplemented: **Supersedes** page-canon §1 «the selected role persists until the next EXPLICIT switch» (owner ruling 2026-07-08) and the «Roles never mix» comment of `ActiveFacetRoles` (#2061/#2072); the boards `RoleHeader`, `RoleHeaderOpen`, `RoleFloat` stay rejected.
+- Supplemented: **Supersedes** page-canon §1 «the selected role persists until the next EXPLICIT switch» (owner ruling 2026-07-08) and the «Roles never mix» comment of `ActiveFacetRoles` (#2061/#2072); **cancels DEC-179 item 2** (see 7); the boards `RoleHeader`, `RoleHeaderOpen`, `RoleFloat` stay rejected.
 - Decision:
   1. **One person, no modes.** There is no active role and no switcher for it — not in the header, not in the avatar menu, not in settings.
   2. **Sections appear from what the person has.** A space → «Огляд · Учні · Зали · Магазин» and the space's tabs; teaches → «Викладання»; attends classes → «Навчання», «Обране». The rail, the dock and the menu are built from ownership and roles held, never from the last page visited.
@@ -11960,7 +11960,8 @@ broken one (#4788).
   4. **Only teaching.** The rail is «Актуальне · Календар · Учні · Меню», where «Учні» is «Мої учні».
   5. **A role narrows, it does not switch.** The only narrowing is the filter «Роль» (`RoleFilter`: «Усі · Викладаю · Мій простір · Відвідую · Стежу»).
   6. **A cell or a route opens because the person holds the right to it, and switches nothing.** Several spaces: the space comes from the context (the address, the menu section — D52-N9), not from a facet.
-  7. **`ActiveFacetState` is removed.** It stays only as long as a gate still reads it; each layer of #9332 moves its readers to «has the role / owns this space», and the last removes the state, the stored choice (`ActiveFacetClient`) and its seeding. The `ActiveFacetRole` column is not touched without a separate decision (production data).
+  7. **A person's profile and a space's profile are two entries (owner, 2026-11-02).** The «Я» block of the menu and the avatar open the PERSON's profile — for one who teaches, their practitioner page (`/p/…`, «Мій публічний профіль →», #8337). A space's profile opens from that space's section of the menu (`MenuOwner` / `DeskMenuOwner`); with several spaces one «Профіль» could not choose. `PractitionerProfilePage` no longer reads a facet: the route says whose page it is. This **cancels DEC-179 item 2** («a host opens the studio's profile from «Профіль»») and the #2057 rule «a Teacher-and-Host follows the ACTIVE facet».
+  8. **`ActiveFacetState` is removed.** It stays only as long as a gate still reads it; each layer of #9332 moves its readers to «has the role / owns this space», and the last removes the state, the stored choice (`ActiveFacetClient`) and its seeding. The `ActiveFacetRole` column is not touched without a separate decision (production data).
 - Consequences: the rail was decided by the last implicit switch (a Teacher cell, a settings gate or a deep link set the facet and the host's keys vanished until F5) — measured on #9332; with this decision the same person sees the same rail on every path.
 - Impacted Docs: `docs/ui/redesign/decisions-D52-owner-chat.md` (D52-N1), `docs/ui/redesign/board-index.md` (the flag `Release.Shell.NoActiveRole` was lifted in #8337).
-- Next Action: the layers of #9332 — 1 the rail from what the person has; 2 remove the implicit switches; 3 the page gates; 4 remove `ActiveFacetState` and `ActiveFacetClient`.
+- Next Action: the layers of #9332 — 1 the rail from what the person has (done); 2 the readers of the facet become «holds the role / the context says» (`EventDetail`: Host + the class of one's own tenant; `CreateSlotPage`, `VenuesPage`, `CollaborationsPage`: holds Host; `SettingsPage`: the category in the address; `PractitionerProfilePage`: the route); 3 remove the implicit switches; 4 remove `ActiveFacetState` and `ActiveFacetClient`.

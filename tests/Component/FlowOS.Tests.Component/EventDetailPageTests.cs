@@ -3117,22 +3117,23 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void SignUps_HostWhoseFacetIsNotActive_SeesNothing_AndTriggersNoLoad()
+    public void SignUps_ANonHost_SeesNothing_AndTriggersNoLoad()
     {
-        // FOUND LIVE, not by this suite (#3111). A demo host whose Host facet was not ACTIVE saw
-        // «Хто записався» while «Редагувати» and «Провести заняття» were correctly withheld — i.e. the
-        // studio's contact list was offered to a host browsing their own STUDENT feed. That is exactly
-        // the defect #2762 fixed for «Редагувати», repeated by a key written after it. Note what makes
-        // this test meaningful: ActivateHostFacet() is NOT called, and the role claim alone is not enough.
-        // #3298 — now that the list auto-loads, the same gate must ALSO stop the query from firing for a
-        // viewer who may not see it: no rows, and Calls == 0 (no extra query for the wrong audience).
+        // #3111 / #3298 — the studio's contact list is the HOST's: a person who does not hold Host sees no rows and the query is not even fired.
+        // D52-N1 / #9332: the question is «does this person hold Host and is the class of their tenant», no longer «is the Host facet active».
+        Services.AddScoped<FlowOS.Web.Security.IClientPermissionCheck, ClaimsRolePermissionCheck>();
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
         UseSignUps(Person("Олена Коваль"));
+        var nonHost = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim("tenant_id", tenantId.ToString()),
+        ], "test"));
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(nonHost)))
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -3503,40 +3504,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             Calls++;
             return Task.FromResult(_view);
         }
-    }
-
-    // ── The facet arrives AFTER the component resolved its identity (#3129) ──────────────────
-    //
-    // Found live, not by this suite: opening /me/event/{id} as a fresh page load showed the host of the
-    // class's own tenant «Стежити» — follow your own studio — and no «Провести заняття» at all, so the
-    // roster and everything behind it (attendance, visit consumption) were unreachable from a shared URL.
-    // Navigating to the SAME url from inside the app worked. The difference is only whether MainLayout
-    // had finished restoring the stored facet (#2583) before EventDetail asked for it.
-    //
-    // The order below IS the test: render FIRST with the facet unresolved, then set it. A test that
-    // activates the facet before rendering (as every other test here does, correctly) cannot see this.
-    [Fact]
-    public void AFacetRestoredAfterRender_UpdatesTheDock()
-    {
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        UseSignUps();
-
-        // NOT ActivateHostFacet() — the facet is still unresolved while the component initialises.
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
-
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Run the class");
-
-        // MainLayout finishes restoring the person's stored facet.
-        cut.InvokeAsync(() => Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host));
-
-        // Without the subscription nothing re-asks, and the host stays locked out of their own class.
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Run the class"));
     }
 
     [Fact]
@@ -7118,11 +7085,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.NotNull(rows[1].QuerySelector(".ev-face-slot .ev-face--sq")); // the studio squircle sits INSIDE the slot
     }
 
-    // Board EventOwnerBookedStudent (DEC-377 / #8350): the owner of a space who BOOKED a class of it, looked at as a student («Відвідую»). The board is the student's own screen — the
-    // owner's roster, «Змінити» and «Скасувати подію» are not drawn, and «Імен інших учнів не показуємо». Today the active facet carries this choice (_canEdit reads the ACTIVE Host facet),
-    // so this pins it: when the role «Усі» arrives (EventOwnerBooked) the student's view must still be reachable.
+    // D52-N1 / #9332 — no active role: the owner of a space is the host of every class of their own tenant, so one who also BOOKED a class of it
+    // sees the host screen with the roster. The student's view of it (board EventOwnerBookedStudent, DEC-377 / #8350) is carried by the role filter «Відвідую» once it exists.
     [Fact]
-    public void OwnerBooked_AsStudent_ShowsTheStudentsScreen_NoRoster_NoHostKeys()
+    public void OwnerBooked_TheSpacesOwner_SeesTheHostScreen_WithoutAnyFacet()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -7135,10 +7101,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Cancel booking"));
-        Assert.DoesNotContain(dock.AllKeys(), k => k.Label is "Edit" or "Cancel");
-        Assert.DoesNotContain("Ірина Шевчук", cut.Markup);
-        Assert.Equal(0, _signUpClient!.Calls);
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Edit"));
+        cut.WaitForAssertion(() => Assert.Contains("Ірина Шевчук", cut.Markup));
     }
 
     [Fact]
@@ -7175,13 +7139,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ],
         [new FlowOS.Web.Booking.ClassRosterQueueRow(1, Guid.NewGuid(), "Ольга Мельник")]);
 
-    private (FakeEventAccessClient Access, FakeClassRosterClient Roster) UseOwnerLeadsDetail(bool flagOn, EventAccessResult access, FlowOS.Web.Booking.ClassRosterView? roster, bool hostFacet = true)
+    private (FakeEventAccessClient Access, FakeClassRosterClient Roster) UseOwnerLeadsDetail(bool flagOn, EventAccessResult access, FlowOS.Web.Booking.ClassRosterView? roster)
     {
         var accessClient = UseFollowerDetail(flagOn, access);
         var rosterClient = new FakeClassRosterClient(roster);
         Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => rosterClient);
-        if (hostFacet)
-            ActivateHostFacet();
         return (accessClient, rosterClient);
     }
 
@@ -7244,18 +7206,26 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void AHostWhoseFacetIsNotActive_KeepsTheOldBody_AndTheRosterIsNotAsked()
+    public void ANonHost_KeepsTheOldBody_AndTheRosterIsNotAsked()
     {
+        Services.AddScoped<FlowOS.Web.Security.IClientPermissionCheck, ClaimsRolePermissionCheck>();
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(OwnerLeadsModel(id, tenantId));
-        var (access, roster) = UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster(), hostFacet: false);
+        var (access, roster) = UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+        var nonHost = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim("tenant_id", tenantId.ToString()),
+        ], "test"));
 
-        var cut = RenderAsHost(id, tenantId);
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(nonHost)))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
         Assert.Empty(cut.FindAll(".eov"));
-        Assert.Equal(1, access.Calls);   // the positive half: it WAS asked, and the facet is what kept the old body
+        Assert.Equal(1, access.Calls);   // the positive half: it WAS asked, and not holding Host is what kept the old body
         Assert.Equal(0, roster.Calls);
     }
 

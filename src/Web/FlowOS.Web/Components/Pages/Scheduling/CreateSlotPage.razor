@@ -1264,7 +1264,7 @@ else
     {
         if (AuthenticationStateTask is null) return;
         var state = await AuthenticationStateTask;
-        _isHost = await FacetRoles.IsActiveAsync(state.User, AppFacet.Host);
+        _isHost = await FacetRoles.HoldsAsync(state.User, AppFacet.Host);
         StateHasChanged();
     });
 
@@ -1885,7 +1885,7 @@ else
             // READING, so nothing is destroyed while the facet is still unresolved. A Teacher who hand-types
             // ?type=series still gets a one-off class, exactly as before — it is enforced on the way out
             // (EffectiveType/IsSeries and the save path), not by editing the request on the way in.
-            _isHost = await FacetRoles.IsActiveAsync(state.User, AppFacet.Host);
+            _isHost = await FacetRoles.HoldsAsync(state.User, AppFacet.Host);
 
             try
             {
