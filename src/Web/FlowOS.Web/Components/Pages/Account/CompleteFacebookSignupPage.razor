@@ -20,16 +20,12 @@
     <form id="cfsf" method="post" action="/account/complete-facebook-signup" class="signin-fields">
         <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
 
-        <label class="field-label">
-            @Shared["Common.Email"]
-            <input type="email"
-                   name="Email"
-                   class="flow-field"
-                   placeholder="you@example.com"
-                   autocomplete="email"
-                   enterkeyhint="go"
-                   required />
-        </label>
+        <FlowLineField Label="@Shared["Common.Email"]"
+                       Name="Email"
+                       Type="email"
+                       Autocomplete="email"
+                       Required="true"
+                       enterkeyhint="go" />
         <AuthSubmit Label="@Localizer["CompleteFacebookSignup.Continue"]" />
     </form>
 
