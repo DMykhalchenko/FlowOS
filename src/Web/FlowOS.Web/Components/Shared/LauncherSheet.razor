@@ -180,7 +180,7 @@
                                     @if (facts.LetsHalls)
                                     {
                                         <a class="dp-tile" href="@Group(FeedGroupPolicy.HostLeasesId)" @onclick="NavigateAsync">
-                                            <FlowIcon Name="door" Size="22" Decorative="true" />@if (sp.LeaseRequests > 0){<span class="dp-t-n">@sp.LeaseRequests</span>}
+                                            <FlowIcon Name="door" Size="22" Decorative="true" />@if (facts.RentalRequests > 0){<span class="dp-t-n">@facts.RentalRequests</span>}
                                             <span class="dp-t-name">@Shared["Menu.D.RentRequests"]</span>
                                         </a>
                                     }
@@ -337,7 +337,7 @@ else
     }
 
     // The head of a space block is its mark — the logo when the space has one, its monogram otherwise (#9147); the name is the mark's label.
-    private sealed record MenuSpace(string Name, string? LogoRef, MenuAll All, int PaymentsWaiting = 0, int LeaseRequests = 0);
+    private sealed record MenuSpace(string Name, string? LogoRef, MenuAll All, int PaymentsWaiting = 0);
 
     // The right part of the panel: the person as the practitioner page draws them (photo or an initial, role · city, name, the public link — or the e-mail for one with no public page).
     private sealed record MenuPerson(string Name, string Initial, string? PhotoSrc, string Eyebrow, string? PublicHref, string? Email);
@@ -487,7 +487,7 @@ else
                         {
                             @ShellSpaceNameState.Monogram(space.Name)
                         }
-                        @if (space.PaymentsWaiting > 0 || space.LeaseRequests > 0)
+                        @if (space.PaymentsWaiting > 0 || _menu.Facts.RentalRequests > 0)
                         {
                             <span class="dp-pl-dot"></span>
                         }
@@ -666,9 +666,10 @@ else
 
         // The space card is the person's own space (#8521): it reaches them whichever hat they wear, so it asks membership (HoldsAsync), not the active facet.
         var ownsSpace = menuBoard && tenantId is not null && await FacetRoles.HoldsAsync(user, AppFacet.Host);
-        var menu = menuBoard ? await BuildMenuAsync(groups, counts, actorId, tenantId, roles, ownsSpace, profile?.Slug, canFindHall) : MenuModel.Empty;
+        var facts = menuBoard ? await FactsReader.ReadAsync(actorId, ownsSpace ? tenantId : null, profile?.Slug is not null, CancellationToken.None) : MenuFacts.Empty;
+        var menu = menuBoard ? await BuildMenuAsync(groups, counts, actorId, tenantId, roles, ownsSpace, profile?.Slug, canFindHall, facts.RentalRequests) : MenuModel.Empty;
         if (menuBoard)
-            menu = menu with { FactsRead = await FactsReader.ReadAsync(actorId, ownsSpace ? tenantId : null, menu.HasTeaching, CancellationToken.None), CanFindHall = canFindHall };
+            menu = menu with { FactsRead = facts, CanFindHall = canFindHall };
         if (menuBoard && Surface is { } surface)
         {
             // Role word and city as the practitioner page eyebrow has them: «Викладач · Київ». The city is the profile's own (Location), absent for a student.
@@ -719,7 +720,7 @@ else
     }
 
     // The second level of each place from what the person HAS (coverage table, `docs/ui/redesign/menu-places-coverage.md`): a row only for a page the person holds, a count only on an action (D52-N7).
-    private async Task<MenuModel> BuildMenuAsync(IReadOnlyList<FeedGroup> groups, IReadOnlyDictionary<string, int?> counts, PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles, bool ownsSpace, string? practitionerSlug, bool canFindHall)
+    private async Task<MenuModel> BuildMenuAsync(IReadOnlyList<FeedGroup> groups, IReadOnlyDictionary<string, int?> counts, PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles, bool ownsSpace, string? practitionerSlug, bool canFindHall, int rentalRequests)
     {
         static string Group(string id) => $"/me/feed?group={id}";
         static string Setting(string id) => $"{FacetRoutes.Settings}?active={id}";
@@ -756,7 +757,7 @@ else
                         studioHeld ? new(Shared["Rail.Overview"].Value, Group(FeedGroupPolicy.StudioId)) : null,
                         studioHeld ? new(Shared["Menu.Schedule"].Value, $"{Group(FeedGroupPolicy.StudioId)}&view={FeedGroupPolicy.ViewAll}") : null,
                         Held(host, hostCounts, FeedGroupPolicy.WaitlistId),
-                        Held(host, hostCounts, FeedGroupPolicy.HostLeasesId, counted: true, href: null) is { } leases ? leases with { Label = Shared["Menu.D.RentRequests"].Value } : null,
+                        Held(host, hostCounts, FeedGroupPolicy.HostLeasesId) is { } leases ? leases with { Label = Shared["Menu.D.RentRequests"].Value, Count = rentalRequests } : null,
                         new(Shared["Menu.D.ScheduleImport"].Value, "/admin/schedule/import"))),
                     new(Shared["Menu.D.GroupPeople"].Value, Of(
                         Held(host, hostCounts, FeedGroupPolicy.ClientsId) is { } clients ? clients with { Label = Shared["Rail.Students"].Value } : null,
@@ -791,8 +792,7 @@ else
                 mark?.Name ?? Shared["Menu.Spaces"].Value,
                 string.IsNullOrEmpty(mark?.LogoRef) ? null : mark.LogoRef,
                 spaceAll,
-                hostCounts.GetValueOrDefault(FeedGroupPolicy.PaymentsId) ?? 0,
-                hostCounts.GetValueOrDefault(FeedGroupPolicy.HostLeasesId) ?? 0);
+                hostCounts.GetValueOrDefault(FeedGroupPolicy.PaymentsId) ?? 0);
         }
 
         // «Викладання»: a person with a practitioner profile. A teacher's own «Публічний фід» and «Тариф» are for one with no space (a host's plan is the space's, in its own group).

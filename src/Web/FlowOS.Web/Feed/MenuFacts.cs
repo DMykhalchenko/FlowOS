@@ -15,7 +15,9 @@ public sealed record MenuFacts(
     IReadOnlyList<MenuPlanFact> Plans,
     int RentDue,
     bool LetsHalls,
-    bool Rents = false)
+    bool Rents = false,
+    // The rental requests that wait for THIS space's answer (pending, still confirmable) — the one action count of «Запити на оренду»; a read or decided request is not counted, nor is a notification (D52-N7).
+    int RentalRequests = 0)
 {
     public static readonly MenuFacts Empty = new(null, null, [], 0, false);
 }

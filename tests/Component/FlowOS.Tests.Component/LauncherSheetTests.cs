@@ -1068,6 +1068,35 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.DoesNotContain("/me/feed?group=host-leases", cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile").Select(a => a.GetAttribute("href")));
     }
 
+    // «Запити на оренду» counts the requests that wait for the space's answer (D52-N7: a count only on an action), on the tile and on the row of the second level.
+    [Fact]
+    public void Tiles_TheRentalRequestsTile_CountsTheRequestsWaitingForTheSpace_OnTheTileAndTheRow()
+    {
+        MenuBoardOn();
+        GivenSpaceNamed("Простір Дихання");
+        GivenFacts(new(null, null, [], 0, LetsHalls: true, Rents: false, RentalRequests: 2));
+        var cut = Render(PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена")));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile")));
+        var tile = cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile").Single(a => a.GetAttribute("href") == "/me/feed?group=host-leases");
+        Assert.Equal("2", tile.QuerySelector(".dp-t-n")!.TextContent.Trim());
+        cut.Find("section[aria-labelledby='dp-h-spaces'] button.dp-pill").Click();
+        Assert.Equal("2", cut.FindAll(".dp-all .dp-ar").Single(a => a.GetAttribute("href") == "/me/feed?group=host-leases").QuerySelector(".dp-ar-n")!.TextContent.Trim());
+    }
+
+    [Fact]
+    public void Tiles_ASpaceWithNoRequestsWaiting_ShowsNoCountOnTheRentalRequestsTile()
+    {
+        MenuBoardOn();
+        GivenSpaceNamed("Простір Дихання");
+        GivenFacts(new(null, null, [], 0, LetsHalls: true, Rents: false, RentalRequests: 0));
+        var cut = Render(PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена")));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile")));
+        var tile = cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile").Single(a => a.GetAttribute("href") == "/me/feed?group=host-leases");
+        Assert.Empty(tile.QuerySelectorAll(".dp-t-n"));
+    }
+
     // Board MenuPlacesRenter: a teacher with no space who rents gets «Оренда» with the number of charges due.
     [Fact]
     public void Tiles_ATeacherWhoRents_HasTheRentTileWithItsDueCount()
@@ -1092,6 +1121,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         many.WaitForAssertion(() => Assert.Equal(2, many.FindAll(".dp-band").Count));
         Assert.Single(many.FindAll(".dp-more-plans"));
+        Assert.Equal(["Марія Б.", "Простір Дихання"], many.FindAll(".dp-band .dp-band-owner").Select(o => o.TextContent.Trim()).ToArray());   // the owner tells two plans apart
         Assert.Empty(many.FindAll(".dp-tile--wide .dp-bar + .dp-bar"));
     }
 
