@@ -4081,12 +4081,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="DataDeletion.How.Heading" xml:space="preserve">
     <value>How to request deletion</value>
   </data>
-  <data name="DataDeletion.How.SignedIn.Heading" xml:space="preserve">
-    <value>If you can sign in to FlowOS</value>
-  </data>
-  <data name="DataDeletion.How.SignedIn.Body" xml:space="preserve">
-    <value>Open Settings → Privacy and choose “Delete account”. You can also request a copy of your data there.</value>
-  </data>
   <data name="DataDeletion.How.Facebook.Heading" xml:space="preserve">
     <value>If you only ever signed in with Facebook</value>
   </data>
@@ -4095,6 +4089,72 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="DataDeletion.Timing" xml:space="preserve">
     <value>Requests are processed by a person, not instantly. We will contact you if anything needs clarifying.</value>
+  </data>
+  <data name="DataDeletion.Eyebrow" xml:space="preserve">
+    <value>Your data</value>
+  </data>
+  <data name="DataDeletion.Heading" xml:space="preserve">
+    <value>Delete your account</value>
+  </data>
+  <data name="DataDeletion.Lead" xml:space="preserve">
+    <value>We will delete you from FlowOS and from every space you booked with. This cannot be undone once it is done.</value>
+  </data>
+  <data name="DataDeletion.Delete.Heading" xml:space="preserve">
+    <value>What we delete</value>
+  </data>
+  <data name="DataDeletion.Delete.Identity" xml:space="preserve">
+    <value>Name, phone, e-mail, photo</value>
+  </data>
+  <data name="DataDeletion.Delete.Links" xml:space="preserve">
+    <value>Links with teachers, subscriptions, consents</value>
+  </data>
+  <data name="DataDeletion.Delete.Messages" xml:space="preserve">
+    <value>Messages</value>
+  </data>
+  <data name="DataDeletion.Delete.MessagesNote" xml:space="preserve">
+    <value>once conversations appear</value>
+  </data>
+  <data name="DataDeletion.Stay.Heading" xml:space="preserve">
+    <value>What stays — without your name</value>
+  </data>
+  <data name="DataDeletion.Stay.Bookings" xml:space="preserve">
+    <value>Bookings and payments — as “Deleted account”</value>
+  </data>
+  <data name="DataDeletion.Stay.BookingsNote" xml:space="preserve">
+    <value>spaces keep their records; the term is set by accounting law</value>
+  </data>
+  <data name="DataDeletion.Stay.Notes" xml:space="preserve">
+    <value>A space’s notes about you</value>
+  </data>
+  <data name="DataDeletion.Stay.NotesNote" xml:space="preserve">
+    <value>this is the space’s data — it stays without your name</value>
+  </data>
+  <data name="DataDeletion.Offer.Before" xml:space="preserve">
+    <value>First you can </value>
+  </data>
+  <data name="DataDeletion.Offer.Copy" xml:space="preserve">
+    <value>get a copy of your data</value>
+  </data>
+  <data name="DataDeletion.Offer.After" xml:space="preserve">
+    <value> — the archive arrives by e-mail or in Telegram.</value>
+  </data>
+  <data name="DataDeletion.Term" xml:space="preserve">
+    <value>We will carry it out within 30 days at most.</value>
+  </data>
+  <data name="DataDeletion.Key.Delete" xml:space="preserve">
+    <value>Send the deletion request</value>
+  </data>
+  <data name="DataDeletion.Key.Copy" xml:space="preserve">
+    <value>Get a copy of my data</value>
+  </data>
+  <data name="DataDeletion.Key.SignIn" xml:space="preserve">
+    <value>Sign in to send a request</value>
+  </data>
+  <data name="DataDeletion.Sent.Delete" xml:space="preserve">
+    <value>Deletion request sent — awaiting processing.</value>
+  </data>
+  <data name="DataDeletion.Sent.Copy" xml:space="preserve">
+    <value>Data copy request sent — awaiting processing.</value>
   </data>
   <data name="DataDeletion.SeePrivacy" xml:space="preserve">
     <value>Read the Privacy Policy</value>

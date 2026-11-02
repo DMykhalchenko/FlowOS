@@ -11,7 +11,7 @@
 | **Archetype** | Public-Marketing (document render + one status lookup) |
 | **Board** | `canvas/DataDeletion.html`, `canvas/DataDeletionStatus.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-SEC-SOCIAL-AUTH-001 |
-| **Status** | new (#3855) |
+| **Status** | new (#3855); action page by the board (#9309) |
 
 ## Purpose
 
@@ -30,6 +30,14 @@ render text someone authored in the CMS, and an unauthored document renders an e
 surface must exist unconditionally — Meta validates the URL, and a page whose presence depends on
 whether an editor wrote a document is a page that can silently stop existing. It also renders a
 per-request **status**, which is data, not copy.
+
+## The action page (board `DataDeletion`, #9309)
+
+Above the instructions the page is the board's screen: eyebrow «Ваші дані», title «Видалити обліковий запис», the lead, the list **«Що видалимо»** (name, phone, e-mail, photo · links with teachers, subscriptions, consents · messages «коли зʼявляться розмови»), the list **«Що лишиться — без вашого імені»** (bookings and payments as «Видалений обліковий запис» · a space's notes about the person), the offer «Спершу можна забрати копію даних», the term and the keys. The board's «(D24)» after the messages line is a decision reference, not copy, and is not rendered.
+
+- **Keys.** A signed-in person (a `platform_actor_id` claim) gets «Надіслати запит на видалення» (fire outline) and «Забрати копію даних»; each opens an inline confirm and only the confirmation calls `RequestAccountDeletionAsync` / `RequestDataExportAsync` — the same two calls and the same confirm texts as the settings tab «Приватність». A visitor gets one key, «Увійти, щоб надіслати запит» → `/account/sign-in?ReturnUrl=/data-deletion` (DEC-325 K-D1: the door). An already-open request answers `privacy.request_already_pending` inline.
+- **Not here yet: the confirmation by the way of sign-in** (SMS / Telegram / letter, DEC-325 K-D1a) — #7593. The board's sentence about it is therefore not rendered, because it would promise a step that does not exist; the term line is the first sentence only.
+- The Facebook-only route stays below the keys, so the person who cannot sign in still has the way (this page is anonymous for that reason).
 
 ## Two states, decided by the query string
 
@@ -78,7 +86,7 @@ oracle** keyed by Facebook user id. The page therefore says the same thing for "
 | error | if the lookup throws, say so plainly and keep the instructions visible — the person still needs to know how to ask |
 | unauthorized (401) | N/A — anonymous by design (see Purpose) |
 | forbidden / tenant missing | N/A — platform-scoped; `PrivacyRequest` is `IPlatformOwned`, not tenant-owned |
-| mutation pending / failure | N/A — the page performs no mutation; the deletion is requested by the callback or in settings |
+| mutation pending / failure | the keys of a signed-in person: the confirm key shows «Надсилаємо…» and is disabled while the call runs; a refusal is an inline note (already pending / generic); success is an inline «надіслано — очікує обробки». The status lookup itself performs no mutation |
 
 ## Related
 

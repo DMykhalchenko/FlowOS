@@ -12,18 +12,25 @@
 @using System.Globalization
 @using FlowOS.Modules.Platform.Application.Privacy
 @using FlowOS.Modules.Platform.Domain.Privacy
+@using FlowOS.Web.Components
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Privacy
 @inject IPrivacyRequestClient PrivacyClient
 @inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 <PageTitle>@Localizer["DataDeletion.Title"]</PageTitle>
 <PublicPageMeta Title="@Localizer["DataDeletion.Title"]" Description="@Localizer["DataDeletion.MetaDescription"]" />
 
 <article class="dd">
+    @* Board DataDeletion (#9309): eyebrow, title, lead; «Що видалимо» / «Що лишиться — без вашого імені»; the offer of
+       the copy first; the term; then the two keys. DEC-325 K-D1: the page stays anonymous for Meta's status and the
+       instructions, and the keys are for a signed-in person — a visitor gets the door. *@
     <header class="dd-header">
-        <h1 class="dd-title">@Localizer["DataDeletion.Title"]</h1>
+        <p class="dd-eyebrow">@Localizer["DataDeletion.Eyebrow"]</p>
+        <h1 class="dd-title">@Localizer["DataDeletion.Heading"]</h1>
+        <p class="dd-lead">@Localizer["DataDeletion.Lead"]</p>
     </header>
 
     @if (!string.IsNullOrWhiteSpace(Code))
@@ -59,11 +66,97 @@
         </section>
     }
 
+    <section class="dd-list" aria-labelledby="dd-del-h">
+        <h2 id="dd-del-h" class="dd-kicker">@Localizer["DataDeletion.Delete.Heading"]</h2>
+        <ul class="dd-items">
+            <li class="dd-item">
+                <span class="dd-mark dd-mark--delete"><FlowIcon Name="remove" Size="16" Decorative="true" /></span>
+                <span class="dd-item-text"><span class="dd-item-main">@Localizer["DataDeletion.Delete.Identity"]</span></span>
+            </li>
+            <li class="dd-item">
+                <span class="dd-mark dd-mark--delete"><FlowIcon Name="remove" Size="16" Decorative="true" /></span>
+                <span class="dd-item-text"><span class="dd-item-main">@Localizer["DataDeletion.Delete.Links"]</span></span>
+            </li>
+            <li class="dd-item">
+                <span class="dd-mark dd-mark--delete"><FlowIcon Name="remove" Size="16" Decorative="true" /></span>
+                <span class="dd-item-text">
+                    <span class="dd-item-main">@Localizer["DataDeletion.Delete.Messages"]</span>
+                    <span class="dd-item-note">@Localizer["DataDeletion.Delete.MessagesNote"]</span>
+                </span>
+            </li>
+        </ul>
+    </section>
+
+    <section class="dd-list" aria-labelledby="dd-stay-h">
+        <h2 id="dd-stay-h" class="dd-kicker">@Localizer["DataDeletion.Stay.Heading"]</h2>
+        <ul class="dd-items">
+            <li class="dd-item">
+                <span class="dd-mark"><FlowIcon Name="lock" Size="16" Decorative="true" /></span>
+                <span class="dd-item-text">
+                    <span class="dd-item-main">@Localizer["DataDeletion.Stay.Bookings"]</span>
+                    <span class="dd-item-note">@Localizer["DataDeletion.Stay.BookingsNote"]</span>
+                </span>
+            </li>
+            <li class="dd-item">
+                <span class="dd-mark"><FlowIcon Name="lock" Size="16" Decorative="true" /></span>
+                <span class="dd-item-text">
+                    <span class="dd-item-main">@Localizer["DataDeletion.Stay.Notes"]</span>
+                    <span class="dd-item-note">@Localizer["DataDeletion.Stay.NotesNote"]</span>
+                </span>
+            </li>
+        </ul>
+    </section>
+
+    <p class="dd-offer">@Localizer["DataDeletion.Offer.Before"]<strong>@Localizer["DataDeletion.Offer.Copy"]</strong>@Localizer["DataDeletion.Offer.After"]</p>
+    <p class="dd-term">@Localizer["DataDeletion.Term"]</p>
+
+    <div class="dd-keys">
+        @if (_actorId is null)
+        {
+            <a class="dd-key dd-key--primary" href="/account/sign-in?ReturnUrl=%2Fdata-deletion">@Localizer["DataDeletion.Key.SignIn"]</a>
+        }
+        else
+        {
+            @if (_sent is not null)
+            {
+                <p class="dd-note dd-note--ok" role="status">@_sent</p>
+            }
+
+            @if (_confirming == RequestKind.Deletion)
+            {
+                <div class="dd-confirm dd-confirm--danger" role="alertdialog">
+                    <p>@Shared["PrivacySettings.ConfirmDeletionBody"]</p>
+                    <div class="dd-confirm-actions">
+                        <button type="button" class="dd-key" @onclick="CancelConfirm">@Shared["Common.Cancel"]</button>
+                        <button type="button" class="dd-key dd-key--danger" disabled="@_busy" @onclick="ConfirmDeletionAsync">@(_busy ? Shared["PrivacySettings.Requesting"] : Shared["PrivacySettings.ConfirmDeletion"])</button>
+                    </div>
+                </div>
+            }
+            else if (_confirming == RequestKind.Export)
+            {
+                <div class="dd-confirm" role="status">
+                    <p>@Shared["PrivacySettings.ConfirmExportBody"]</p>
+                    <div class="dd-confirm-actions">
+                        <button type="button" class="dd-key" @onclick="CancelConfirm">@Shared["Common.Cancel"]</button>
+                        <button type="button" class="dd-key dd-key--primary" disabled="@_busy" @onclick="ConfirmExportAsync">@(_busy ? Shared["PrivacySettings.Requesting"] : Shared["PrivacySettings.ConfirmExport"])</button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <button type="button" class="dd-key dd-key--danger" @onclick="() => BeginConfirm(RequestKind.Deletion)">@Localizer["DataDeletion.Key.Delete"]</button>
+                <button type="button" class="dd-key" @onclick="() => BeginConfirm(RequestKind.Export)">@Localizer["DataDeletion.Key.Copy"]</button>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(_requestError))
+            {
+                <p class="dd-note dd-note--error" role="alert">@_requestError</p>
+            }
+        }
+    </div>
+
     <section class="dd-how">
         <h2 class="dd-sub">@Localizer["DataDeletion.How.Heading"]</h2>
-
-        <h3 class="dd-sub3">@Localizer["DataDeletion.How.SignedIn.Heading"]</h3>
-        <p class="dd-body">@Localizer["DataDeletion.How.SignedIn.Body"]</p>
 
         <h3 class="dd-sub3">@Localizer["DataDeletion.How.Facebook.Heading"]</h3>
         <p class="dd-body">@Localizer["DataDeletion.How.Facebook.Body"]</p>
@@ -77,8 +170,20 @@
 </article>
 
 @code {
+    private enum RequestKind { Deletion, Export }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
     [SupplyParameterFromQuery(Name = "code")]
     public string? Code { get; set; }
+
+    // Null = a visitor. The page is anonymous by design, so this is read, never required.
+    private Guid? _actorId;
+    private RequestKind? _confirming;
+    private bool _busy;
+    private string? _sent;
+    private string? _requestError;
 
     private PrivacyRequestStatusDto? _request;
     private bool _loading;
@@ -95,6 +200,62 @@
             nameof(PrivacyRequestStatus.Rejected) => Localizer["DataDeletion.Status.Rejected"],
             _ => Localizer["DataDeletion.Status.Recorded", when],
         };
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return;
+
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        if (value is not null && Guid.TryParse(value, out var actorId))
+            _actorId = actorId;
+    }
+
+    private void BeginConfirm(RequestKind kind)
+    {
+        _confirming = kind;
+        _sent = null;
+        _requestError = null;
+    }
+
+    private void CancelConfirm() => _confirming = null;
+
+    private Task ConfirmDeletionAsync() => SubmitAsync(
+        () => PrivacyClient.RequestAccountDeletionAsync(_actorId!.Value, CancellationToken.None),
+        Localizer["DataDeletion.Sent.Delete"]);
+
+    private Task ConfirmExportAsync() => SubmitAsync(
+        () => PrivacyClient.RequestDataExportAsync(_actorId!.Value, CancellationToken.None),
+        Localizer["DataDeletion.Sent.Copy"]);
+
+    private async Task SubmitAsync(Func<Task<PrivacyRequestResult>> request, string sent)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _requestError = null;
+        try
+        {
+            var result = await request();
+            if (result.Success)
+            {
+                _confirming = null;
+                _sent = sent;
+            }
+            else
+            {
+                _requestError = result.ErrorCode == "privacy.request_already_pending"
+                    ? Shared["PrivacySettings.ErrAlreadyPending"]
+                    : Shared["PrivacySettings.ErrGeneric"];
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 
     protected override async Task OnParametersSetAsync()

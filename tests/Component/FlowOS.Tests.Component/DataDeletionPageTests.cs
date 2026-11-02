@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Privacy;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -90,6 +92,103 @@ public sealed class DataDeletionPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dd-how")));
     }
 
+    // #9309 — board DataDeletion. The page is anonymous by design (DEC-325 K-D1), so a visitor reads the same two
+    // lists and gets the door where a signed-in person gets the two keys.
+    [Fact]
+    public void ShowsWhatIsDeletedAndWhatStays_AsTheBoardsTwoLists()
+    {
+        var cut = RenderAs(null, new FakeClient(null));
+
+        Assert.Equal("Delete your account", cut.Find("h1").TextContent.Trim());
+        Assert.Equal(["What we delete", "What stays — without your name"], cut.FindAll(".dd-kicker").Select(k => k.TextContent.Trim()));
+        var lists = cut.FindAll(".dd-items");
+        Assert.Equal(3, lists[0].QuerySelectorAll(".dd-item").Length);
+        Assert.Equal(2, lists[1].QuerySelectorAll(".dd-item").Length);
+        Assert.Single(cut.FindAll(".dd-offer"));
+    }
+
+    [Fact]
+    public void AVisitor_GetsTheDoor_NotTheKeys()
+    {
+        var cut = RenderAs(null, new FakeClient(null));
+
+        Assert.Equal("/account/sign-in?ReturnUrl=%2Fdata-deletion", cut.Find(".dd-keys a.dd-key--primary").GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".dd-keys button"));
+        // The Facebook-only route stays reachable for the person who cannot sign in.
+        Assert.Single(cut.FindAll(".dd-how"));
+    }
+
+    [Fact]
+    public void ASignedInPerson_GetsBothKeys_AndNoDoor()
+    {
+        var cut = RenderAs(Guid.NewGuid(), new FakeClient(null));
+
+        Assert.Equal(
+            ["Send the deletion request", "Get a copy of my data"],
+            cut.FindAll(".dd-keys button.dd-key").Select(b => b.TextContent.Trim()));
+        Assert.Empty(cut.FindAll(".dd-keys a"));
+    }
+
+    [Fact]
+    public async Task TheDeleteKey_AsksFirst_AndOnlyTheConfirmationSendsTheRequest()
+    {
+        var actor = Guid.NewGuid();
+        var client = new FakeClient(null);
+        var cut = RenderAs(actor, client);
+
+        await cut.InvokeAsync(() => cut.Find(".dd-key--danger").Click());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dd-confirm--danger")));
+        Assert.Null(client.DeletionActor);
+
+        await cut.InvokeAsync(() => cut.Find(".dd-confirm--danger .dd-key--danger").Click());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dd-note--ok")));
+        Assert.Equal(actor, client.DeletionActor);
+        Assert.Null(client.ExportActor);
+    }
+
+    [Fact]
+    public async Task TheCopyKey_SendsTheExportRequest_NotTheDeletion()
+    {
+        var actor = Guid.NewGuid();
+        var client = new FakeClient(null);
+        var cut = RenderAs(actor, client);
+
+        await cut.InvokeAsync(() => cut.FindAll(".dd-keys button.dd-key")[1].Click());
+        await cut.InvokeAsync(() => cut.Find(".dd-confirm .dd-key--primary").Click());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dd-note--ok")));
+        Assert.Equal(actor, client.ExportActor);
+        Assert.Null(client.DeletionActor);
+    }
+
+    [Fact]
+    public async Task ARequestAlreadyPending_SaysSo_AndIsNotShownAsSent()
+    {
+        var client = new FakeClient(null) { DeletionResult = PrivacyRequestResult.Fail("privacy.request_already_pending") };
+        var cut = RenderAs(Guid.NewGuid(), client);
+
+        await cut.InvokeAsync(() => cut.Find(".dd-key--danger").Click());
+        await cut.InvokeAsync(() => cut.Find(".dd-confirm--danger .dd-key--danger").Click());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dd-note--error")));
+        Assert.Empty(cut.FindAll(".dd-note--ok"));
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderAs(Guid? actor, FakeClient client)
+    {
+        Services.AddSingleton<IPrivacyRequestClient>(client);
+        var identity = actor is null
+            ? new ClaimsIdentity()
+            : new ClaimsIdentity([new Claim("platform_actor_id", actor.Value.ToString())], "test");
+        var authState = Task.FromResult(new AuthenticationState(new ClaimsPrincipal(identity)));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<DataDeletionPage>());
+    }
+
     private void Navigate(Guid code)
         => Services.GetRequiredService<NavigationManager>()
             .NavigateTo($"http://localhost/data-deletion?code={code:N}");
@@ -105,10 +204,21 @@ public sealed class DataDeletionPageTests : FlowOSTestContext
         public Task<IReadOnlyList<PrivacyRequestDto>> GetMyRequestsAsync(Guid actorId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<PrivacyRequestDto>>([]);
 
+        public Guid? ExportActor { get; private set; }
+        public Guid? DeletionActor { get; private set; }
+        public PrivacyRequestResult ExportResult { get; set; } = PrivacyRequestResult.Ok();
+        public PrivacyRequestResult DeletionResult { get; set; } = PrivacyRequestResult.Ok();
+
         public Task<PrivacyRequestResult> RequestDataExportAsync(Guid actorId, CancellationToken ct)
-            => throw new NotSupportedException("the anonymous page never mutates");
+        {
+            ExportActor = actorId;
+            return Task.FromResult(ExportResult);
+        }
 
         public Task<PrivacyRequestResult> RequestAccountDeletionAsync(Guid actorId, CancellationToken ct)
-            => throw new NotSupportedException("the anonymous page never mutates");
+        {
+            DeletionActor = actorId;
+            return Task.FromResult(DeletionResult);
+        }
     }
 }
