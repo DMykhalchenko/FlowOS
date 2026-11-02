@@ -5,6 +5,7 @@
 @using FlowOS.Web.Components
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Settings
 @using Microsoft.AspNetCore.WebUtilities
 @using Microsoft.Extensions.Primitives
 @inject IActiveFeedStore FeedStore
@@ -145,7 +146,7 @@
                                         <a class="dp-pill" href="@LauncherAccountTiles.FindHallHref" @onclick="NavigateAsync"><FlowIcon Name="search" Size="18" Decorative="true" />@Shared["Nav.FindHall"]</a>
                                     }
                                     @AllAbout("Menu.D.AllAboutTeaching")
-                                    <a class="dp-pill" href="@($"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.TeachDisciplines}")" @onclick="NavigateAsync"><FlowIcon Name="settings" Size="18" Decorative="true" />@Shared["Nav.Settings"]</a>
+                                    <a class="dp-pill" href="@SettingsPlaces.Href(SettingsPlace.Teach)" @onclick="NavigateAsync"><FlowIcon Name="settings" Size="18" Decorative="true" />@Shared["Nav.Settings"]</a>
                                 </div>
                             </section>
                         }
@@ -188,7 +189,7 @@
                                 </div>
                                 <div class="dp-pills">
                                     @AllAbout("Menu.D.AllAboutSpace")
-                                    <a class="dp-pill" href="@($"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.SpaceProfile}")" @onclick="NavigateAsync"><FlowIcon Name="settings" Size="18" Decorative="true" />@Shared["Nav.Settings"]</a>
+                                    <a class="dp-pill" href="@SettingsPlaces.Href(SettingsPlace.Space)" @onclick="NavigateAsync"><FlowIcon Name="settings" Size="18" Decorative="true" />@Shared["Nav.Settings"]</a>
                                 </div>
                             </section>
                         }
@@ -324,14 +325,14 @@ else
 
     private bool MenuBoard => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard);
 
-    // «Усе про …» (boards MenuPlacesSpaceAll…, D52-N13): the groups of one place — rows of a plain list, a count only on an action (D52-N7) — and the tree of that place's settings. A row exists only for a page
+    // «Усе про …» (boards MenuPlacesSpaceAll…, D52-N13): the groups of one place — rows of a plain list, a count only on an action (D52-N7) — and the way into that place's settings (the page `/settings?place=…`, D52-N9 / D52-N12). A row exists only for a page
     // the person holds: no row whose page does not exist.
     private sealed record MenuRow(string Label, string Href, int? Count = null);
 
     // `Title` is null for a place the coverage table does not split into groups («Навчання»).
     private sealed record MenuGroup(string? Title, IReadOnlyList<MenuRow> Rows);
 
-    private sealed record MenuAll(IReadOnlyList<MenuGroup> Groups, string? SettingsLabel = null, IReadOnlyList<MenuRow>? SettingsRows = null)
+    private sealed record MenuAll(IReadOnlyList<MenuGroup> Groups, string? SettingsLabel = null, string? SettingsHref = null)
     {
         public static readonly MenuAll None = new([]);
     }
@@ -386,17 +387,9 @@ else
     // «Усе про …» is the second level of one place: the groups in place of its tiles, «‹» back to them (boards MenuPlaces*All). Picking another place closes it.
     private bool _showAll;
 
-    private bool _showSettings;
-
     private void OpenAll() => _showAll = true;
 
-    private void CloseAll()
-    {
-        _showAll = false;
-        _showSettings = false;
-    }
-
-    private void ToggleSettings() => _showSettings = !_showSettings;
+    private void CloseAll() => _showAll = false;
 
     private RenderFragment AllAbout(string labelKey) => @<button type="button" class="dp-pill" @onclick="OpenAll"><FlowIcon Name="chevron-right" Size="18" Decorative="true" />@Shared[labelKey]</button>;
 
@@ -433,18 +426,9 @@ else
                 }
             </div>
         }
-        @if (all.SettingsRows is { Count: > 0 })
+        @if (all.SettingsHref is not null)
         {
-            <button type="button" class="dp-ar dp-ar--settings" aria-expanded="@(_showSettings ? "true" : "false")" @onclick="ToggleSettings"><FlowIcon Name="settings" Size="18" Decorative="true" /><span class="dp-ar-lb">@all.SettingsLabel</span><FlowIcon Name="@(_showSettings ? "chevron-up" : "chevron-down")" Size="16" Decorative="true" /></button>
-            @if (_showSettings)
-            {
-                <div class="dp-ar-list dp-ar-list--nested">
-                    @foreach (var row in all.SettingsRows)
-                    {
-                        <a class="dp-ar" href="@row.Href" @onclick="NavigateAsync"><span class="dp-ar-lb">@row.Label</span><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
-                    }
-                </div>
-            }
+            <a class="dp-ar dp-ar--settings" href="@all.SettingsHref" @onclick="NavigateAsync"><FlowIcon Name="settings" Size="18" Decorative="true" /><span class="dp-ar-lb">@all.SettingsLabel</span><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
         }
     </section>;
 
@@ -729,13 +713,12 @@ else
         // A row of a feed cell: held cells only, named as the feed names them; `counted` only for the two actions the boards count.
         MenuRow? Held(IReadOnlyList<FeedGroup> from, IReadOnlyDictionary<string, int?> numbers, string id, bool counted = false, string? href = null) =>
             from.FirstOrDefault(g => g.Id == id) is { } g ? new(Localizer[g.LabelKey].Value, href ?? Group(id), counted ? numbers.GetValueOrDefault(id) : null) : null;
-        MenuRow Settings(string labelKey, string id) => new(Localizer[labelKey].Value, Setting(id));
 
-        // «Навчання»: «Мої викладачі», «Мої простори», «Довіра»; «Дисципліни» is the one account category without a row in the list, so it stays reachable here.
+        // «Навчання»: «Мої викладачі», «Мої простори», «Довіра»; its «Налаштування» is the page narrowed to the learner's place (D52-N9 / D52-N12).
         var learning = new MenuAll(
             [new(null, Of(new(Shared["Menu.TeachersTile"].Value, Setting(FlowOS.Web.Settings.SettingsTree.StudentPeople)), Held(groups, counts, FeedGroupPolicy.SpacesId), Held(groups, counts, FeedGroupPolicy.TrustId)))],
             Shared["Nav.Settings"].Value,
-            [new(Shared["Menu.DisciplinesTile"].Value, Setting(FlowOS.Web.Settings.SettingsTree.Disciplines))]);
+            SettingsPlaces.Href(SettingsPlace.Learn));
         var holdsFavorites = groups.Any(g => g.Id == FeedGroupPolicy.FavoritesId);
 
         MenuSpace? space = null;
@@ -776,18 +759,7 @@ else
                         new(Shared["Menu.D.PlansFull"].Value, Setting(FlowOS.Web.Settings.SettingsTree.SpaceLearningPaths)))),
                 ],
                 Shared["Menu.D.SpaceSettings"].Value,
-                [
-                    Settings("Settings.List.SpaceProfile", FlowOS.Web.Settings.SettingsTree.SpaceProfile),
-                    Settings("Settings.List.SpaceDisciplines", FlowOS.Web.Settings.SettingsTree.SpaceDisciplines),
-                    Settings("Settings.List.SpaceBookings", FlowOS.Web.Settings.SettingsTree.SpaceBookings),
-                    Settings("Settings.List.Rooms", FlowOS.Web.Settings.SettingsTree.Rooms),
-                    Settings("Settings.List.Facilitators", FlowOS.Web.Settings.SettingsTree.Facilitators),
-                    Settings("Settings.List.Shop", FlowOS.Web.Settings.SettingsTree.Shop),
-                    Settings("Settings.List.SpacePayments", FlowOS.Web.Settings.SettingsTree.SpacePayments),
-                    Settings("Settings.List.Integrations", FlowOS.Web.Settings.SettingsTree.Integrations),
-                    Settings("Settings.List.SpaceNotificationDefaults", FlowOS.Web.Settings.SettingsTree.SpaceNotificationDefaults),
-                    Settings("Settings.List.SpaceSubscription", FlowOS.Web.Settings.SettingsTree.SpaceSubscription),
-                ]);
+                SettingsPlaces.Href(SettingsPlace.Space));
             space = new(
                 mark?.Name ?? Shared["Menu.Spaces"].Value,
                 string.IsNullOrEmpty(mark?.LogoRef) ? null : mark.LogoRef,
@@ -815,15 +787,7 @@ else
                         new(Shared["Menu.D.PlansFull"].Value, Setting(FlowOS.Web.Settings.SettingsTree.LearningPaths)))),
                 ],
                 Shared["Nav.Settings"].Value,
-                [
-                    new(Shared["Menu.DirectionsTile"].Value, Setting(FlowOS.Web.Settings.SettingsTree.TeachDisciplines)),
-                    Settings("Settings.List.TeacherBookings", FlowOS.Web.Settings.SettingsTree.TeacherBookings),
-                    Settings("Settings.List.TeacherPayments", FlowOS.Web.Settings.SettingsTree.TeacherPayments),
-                    new(Localizer["Settings.List.Integrations"].Value, Setting(FlowOS.Web.Settings.SettingsTree.GoogleCalendar)),
-                    .. space is null ? [new MenuRow(Shared["Menu.PublicFeedTile"].Value, Setting(FlowOS.Web.Settings.SettingsTree.PublicFeed))] : Array.Empty<MenuRow>(),
-                    new(Shared["Menu.NotificationsTile"].Value, Setting(FlowOS.Web.Settings.SettingsTree.TeacherNotifications)),
-                    .. space is null ? [Settings("Settings.List.TeacherSubscription", FlowOS.Web.Settings.SettingsTree.TeacherSubscription)] : Array.Empty<MenuRow>(),
-                ]);
+                SettingsPlaces.Href(SettingsPlace.Teach));
         }
 
         var teaches = practitionerSlug is not null || roles.Contains(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);

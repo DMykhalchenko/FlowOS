@@ -55,6 +55,44 @@ public static class SettingsList
         new("space-subscription", SettingsSection.Space, "Settings.List.SpaceSubscription", [SettingsTree.SpaceSubscription]),
     ];
 
+    private static SettingsListRow Role(string id) => RoleRows.First(r => r.Id == id);
+
+    // «Налаштування» of one place of «Меню» (D52-N9 / D52-N12, boards SettingsPlace*, DeskSettingsPlace*, #9343): the categories of THAT place — level Н of docs/ui/redesign/menu-places-coverage.md — as the list of the page,
+    // in place of the account's. Rows of the role list are reused; the few categories the role list never gave a row get one here, labelled by the tree's own key.
+    private static readonly SettingsListRow[] SpacePlaceRows =
+    [
+        Role("space-profile"), Role("space-disciplines"), Role("space-bookings"), Role("rooms"), Role("facilitators"),
+        Role("shop"), Role("space-payments"), Role("space-integrations"), Role("space-notification-defaults"), Role("space-subscription"),
+    ];
+
+    private static readonly SettingsListRow[] TeachPlaceRows =
+    [
+        new("teach-disciplines", SettingsSection.Teacher, "Settings.List.TeachDisciplines", [SettingsTree.TeachDisciplines]),   // «Напрями» — the board's word, not the tree's «Дисципліни»
+        Role("teacher-bookings"),
+        new("teacher-people", SettingsSection.Teacher, "Settings.List.TeacherPeople", [SettingsTree.TeacherPeople]),   // «Люди» — the board's word, not the tree's «Контакти»
+        Role("teacher-payments"),
+        new("google-calendar", SettingsSection.Teacher, "Settings.Section.GoogleCalendar", [SettingsTree.GoogleCalendar]),
+        new("public-feed", SettingsSection.Teacher, "Settings.Section.PublicFeed", [SettingsTree.PublicFeed]),
+        new("teacher-notifications", SettingsSection.Teacher, "Settings.Section.Notifications", [SettingsTree.TeacherNotifications]),
+        Role("teacher-subscription"),
+    ];
+
+    private static readonly SettingsListRow[] LearnPlaceRows =
+    [
+        new("disciplines", SettingsSection.Student, "Disciplines.SectionDisciplines", [SettingsTree.Disciplines]),
+    ];
+
+    public static IReadOnlyList<SettingsListRow> PlaceRows(SettingsPlace place) => place switch
+    {
+        SettingsPlace.Space => SpacePlaceRows,
+        SettingsPlace.Teach => TeachPlaceRows,
+        _ => LearnPlaceRows,
+    };
+
+    // The rows of a place this person may open, in order: a category the tree hides from them (a teacher's payouts and public feed are an independent teacher's) gives no row.
+    public static IReadOnlyList<SettingsListRow> VisibleForPlace(SettingsPlace place, SettingsTreeContext context) =>
+        [.. PlaceRows(place).Where(row => VisibleCategories(row, context).Count > 0)];
+
     private static readonly SettingsListRow[] All = [.. AccountRows, .. RoleRows];
 
     // The one category the «Меню» button «Інтеграції» opens with its siblings: Telegram and Messenger have no button of their own, so they stack under it (board Integrations), as the merged row did.

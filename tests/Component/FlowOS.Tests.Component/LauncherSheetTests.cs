@@ -615,13 +615,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Contains("/settings?active=shop", hrefs);
         Assert.Contains("/settings?active=space-pages", hrefs);
         Assert.Contains("/settings?active=space-learning-paths", hrefs);
+        Assert.Equal("/settings?place=space", cut.Find(".dp-ar--settings").GetAttribute("href"));        // «Налаштування простору» is the page narrowed to the space (D52-N9 / D52-N12), not a tree in the menu
         Assert.Empty(cut.FindAll(".dp-ar-list--nested"));
-
-        cut.Find(".dp-ar--settings").Click();
-
-        var settings = cut.FindAll(".dp-ar-list--nested .dp-ar").Select(a => a.GetAttribute("href")!).ToArray();
-        Assert.Equal(["/settings?active=space-profile", "/settings?active=space-disciplines", "/settings?active=space-bookings", "/settings?active=rooms", "/settings?active=facilitators",
-            "/settings?active=shop", "/settings?active=space-payments", "/settings?active=integrations", "/settings?active=space-notification-defaults", "/settings?active=space-subscription"], settings);
 
         cut.FindAll(".dp-row .dp-pl").First().Click();                                                    // another place: its own tiles, nothing of the space
         Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile"));
@@ -641,9 +636,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal(["/practitioner/schedule", "/practitioner/students", "/practitioner/collaborations", "/practitioner/venues", "/practitioner/find-space",
             "/me/feed?group=studio-relations&view=leases", "/settings?active=pages", "/settings?active=learning-paths"],
             cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToArray());
-        cut.Find(".dp-ar--settings").Click();
-        Assert.Equal(["/settings?active=teach-disciplines", "/settings?active=teacher-bookings", "/settings?active=teacher-payments", "/settings?active=google-calendar", "/settings?active=public-feed",
-            "/settings?active=teacher-notifications", "/settings?active=teacher-subscription"], cut.FindAll(".dp-ar-list--nested .dp-ar").Select(a => a.GetAttribute("href")!).ToArray());
+        Assert.Equal("/settings?place=teach", cut.Find(".dp-ar--settings").GetAttribute("href"));
     }
 
     // D52-N13 layer 4: «Усе про навчання» is the second level — its rows replace the tiles, «‹» brings them back; «Дисципліни», a category with no row in the list, is under «Налаштування».
@@ -661,8 +654,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.Find("section[aria-labelledby='dp-h-learning'] button.dp-pill").Click();
         Assert.Equal("/settings?active=student-people", cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").First().GetAttribute("href"));
         Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile"));
-        cut.Find(".dp-ar--settings").Click();
-        Assert.Contains("/settings?active=disciplines", cut.FindAll(".dp-ar-list--nested .dp-ar").Select(a => a.GetAttribute("href")));
+        Assert.Equal("/settings?place=learn", cut.Find(".dp-ar--settings").GetAttribute("href"));
         cut.Find(".dp-all-back").Click();
         Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile"));
     }
@@ -999,8 +991,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.Find("section[aria-labelledby='dp-h-spaces'] button.dp-pill").Click();
         var hrefs = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToArray();
         Assert.Contains("/me/feed?group=payments", hrefs);
-        cut.Find(".dp-ar--settings").Click();
-        Assert.Contains("/settings?active=space-subscription", cut.FindAll(".dp-ar-list--nested .dp-ar").Select(a => a.GetAttribute("href")));
+        Assert.Equal("/settings?place=space", cut.Find(".dp-ar--settings").GetAttribute("href"));
         cut.Find(".dp-all-back").Click();
         Assert.Empty(cut.FindAll("a.dp-start"));
         cut.FindAll(".dp-row .dp-pl").Last().Click();
