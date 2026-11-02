@@ -474,6 +474,7 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.NotificationRetenti
     "notifications-retention", FlowOS.Web.Notifications.NotificationRetentionWorker.SweepInterval);
 builder.Services.AddScoped<ICollaborationClient, CollaborationClient>();
 builder.Services.AddScoped<IInstructorInvitationClient, InstructorInvitationClient>();
+builder.Services.AddScoped<FlowOS.Web.Practitioner.ILeaderInviteClient, FlowOS.Web.Practitioner.LeaderInviteClient>();
 builder.Services.AddScoped<FlowOS.Modules.Practitioner.Application.Commands.IInstructorInvitationDelivery, InstructorInvitationDelivery>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.IRentChargeClient, FlowOS.Web.Leasing.RentChargeClient>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.IHostLeaseClient, FlowOS.Web.Leasing.HostLeaseClient>();

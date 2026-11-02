@@ -1,0 +1,141 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The search of the invitation (boards LeadersInviteSheet, DeskLeadersInvite, #9352): the title and the line under it as on LeaderSheet, an underline field, then rows of 60 px with a hairline — a face, the name and the line, the action or the state. */
+
+.lis {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.lis-title {
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
+}
+
+.lis-sub {
+    margin: 2px 0 6px;
+    font: 400 14px/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+.lis-field {
+    display: block;
+    margin-top: 10px;
+}
+
+.lis-label {
+    display: block;
+    font: 400 12px/1.3 var(--sans);
+    color: var(--sumi-3);
+}
+
+.lis-input {
+    appearance: none;
+    -webkit-appearance: none;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 44px;
+    margin-top: 2px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-row);
+    background: transparent;
+    font: 400 16px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.lis-input::-webkit-search-decoration,
+.lis-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+}
+
+.lis-input:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.lis-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lis-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.lis-ava {
+    flex: none;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--take-hi);
+    color: var(--ink-on-take);
+    font: 700 12px/1 var(--sans);
+    object-fit: cover;
+}
+
+.lis-body {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.lis-name {
+    display: block;
+    font: 400 16px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.lis-caption {
+    display: block;
+    font: 400 13px/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+.lis-pill {
+    flex: none;
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid var(--take);
+    border-radius: 17px;
+    background: var(--take-lo);
+    font: 700 13px/1 var(--sans);
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.lis-pill:disabled {
+    cursor: default;
+}
+
+.lis-pill:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.lis-state {
+    flex: none;
+    font: 400 13px/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+.lis-empty {
+    margin: 14px 0 0;
+    font: 400 14px/1.4 var(--sans);
+    color: var(--sumi-3);
+}
+
+.lis-message {
+    margin: 8px 0 0;
+    font: 400 13px/1.4 var(--sans);
+    color: var(--rose-ink);
+}

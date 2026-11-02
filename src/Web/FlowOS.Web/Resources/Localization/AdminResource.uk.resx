@@ -1675,6 +1675,45 @@
   <data name="Settings.Leaders.InviteToFlowOS" xml:space="preserve">
     <value>Запросити до FlowOS</value>
   </data>
+  <data name="Settings.Leaders.InviteTeacher" xml:space="preserve">
+    <value>+ Запросити викладача</value>
+  </data>
+  <data name="Settings.Leaders.InviteTeacherTitle" xml:space="preserve">
+    <value>Запросити викладача</value>
+  </data>
+  <data name="Settings.Leaders.InviteTeacherSub" xml:space="preserve">
+    <value>Викладачі FlowOS за дисциплінами простору</value>
+  </data>
+  <data name="Settings.Leaders.InviteSearch" xml:space="preserve">
+    <value>Пошук</value>
+  </data>
+  <data name="Settings.Leaders.InviteSearchHint" xml:space="preserve">
+    <value>Імʼя або дисципліна</value>
+  </data>
+  <data name="Settings.Leaders.InviteNothing" xml:space="preserve">
+    <value>Нікого не знайдено</value>
+  </data>
+  <data name="Settings.Leaders.InviteNoDisciplines" xml:space="preserve">
+    <value>Простір ще не вказав дисциплін — знайдіть викладача за імʼям.</value>
+  </data>
+  <data name="Settings.Leaders.InvitedPending" xml:space="preserve">
+    <value>запрошено · чекає</value>
+  </data>
+  <data name="Settings.Leaders.OursHere" xml:space="preserve">
+    <value>веде у вас</value>
+  </data>
+  <data name="Settings.Leaders.InvitedSub" xml:space="preserve">
+    <value>Викладач FlowOS · запрошення надіслано, чекає відповіді</value>
+  </data>
+  <data name="Settings.Leaders.InvitedOn" xml:space="preserve">
+    <value>Запрошено</value>
+  </data>
+  <data name="Settings.Leaders.InvitedDisciplines" xml:space="preserve">
+    <value>Дисципліни</value>
+  </data>
+  <data name="Settings.Leaders.WithdrawInvitation" xml:space="preserve">
+    <value>Відкликати запрошення</value>
+  </data>
   <data name="Settings.Leaders.Invite" xml:space="preserve">
     <value>Запросити</value>
   </data>

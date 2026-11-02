@@ -1,0 +1,183 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Запросити викладача» of «Ведучі» (boards LeadersInviteSheet, DeskLeadersInvite; #9352; the design chat 03.11): the search for a FlowOS teacher the space offers collaboration to.
+   With no query — teachers by the space's disciplines; the field searches by name among all (a teacher with a public page only, the catalogue's rule). A row: the face (or the first letter), the name, the disciplines and the
+   city — never «веде N занять» (a neutral number, D52-N7). A row is «Запросити», «запрошено · чекає» (an invitation is out) or «веде у вас» (they already lead here) — the last two without a button.
+   The sheet is the shared FlowSheet: a bottom sheet on a phone, a centred dialog from 600 px (component-canon §4d) — the board DeskLeadersInvite draws a right panel, which FlowSheet has no variant for yet. Reads and writes go through ILeaderInviteClient, each from its own child scope (ADR-0014). *@
+
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Practitioner
+@using Microsoft.AspNetCore.Components.Authorization
+@implements IDisposable
+@inject ILeaderInviteClient Invites
+@inject IStringLocalizer<AdminResource> Admin
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<LeaderInviteSheet> Logger
+
+<FlowSheet Label="@Admin["Settings.Leaders.InviteTeacherTitle"]" OnClose="OnClose">
+    <div class="lis">
+        <div class="lis-title">@Admin["Settings.Leaders.InviteTeacherTitle"]</div>
+        <p class="lis-sub">@Admin["Settings.Leaders.InviteTeacherSub"]</p>
+
+        <label class="lis-field">
+            <span class="lis-label">@Admin["Settings.Leaders.InviteSearch"]</span>
+            <input class="lis-input" name="leader-invite-search" type="search" autocomplete="off" placeholder="@Admin["Settings.Leaders.InviteSearchHint"]"
+                   value="@_query" @oninput="OnInput" />
+        </label>
+
+        @if (_loading && _rows.Count == 0)
+        {
+            <div aria-busy="true"><FlowSkeleton Lines="3" /></div>
+        }
+        else if (_rows.Count == 0)
+        {
+            <p class="lis-empty">@(string.IsNullOrWhiteSpace(_query) ? Admin["Settings.Leaders.InviteNoDisciplines"] : Admin["Settings.Leaders.InviteNothing"])</p>
+        }
+        else
+        {
+            <ul class="lis-list">
+                @foreach (var row in _rows)
+                {
+                    <li class="lis-row">
+                        @if (row.AvatarRef is not null)
+                        {
+                            <img class="lis-ava" src="@($"/media/{row.AvatarRef}")" alt="" loading="lazy" />
+                        }
+                        else
+                        {
+                            <span class="lis-ava" aria-hidden="true">@Initials(row.DisplayName)</span>
+                        }
+                        <span class="lis-body">
+                            <span class="lis-name">@row.DisplayName</span>
+                            <span class="lis-caption">@LeaderInviteRules.Caption(row)</span>
+                        </span>
+                        @switch (row.State)
+                        {
+                            case TeacherInviteState.Invitable:
+                                <button type="button" class="lis-pill" name="leader-invite-teacher" disabled="@_busy" @onclick="() => InviteAsync(row)">@Admin["Settings.Leaders.Invite"]</button>
+                                break;
+                            case TeacherInviteState.Pending:
+                                <span class="lis-state" name="leader-invite-state">@Admin["Settings.Leaders.InvitedPending"]</span>
+                                break;
+                            default:
+                                <span class="lis-state" name="leader-invite-state">@Admin["Settings.Leaders.OursHere"]</span>
+                                break;
+                        }
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (_message is not null)
+        {
+            <p class="lis-message" role="alert">@_message</p>
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    private const int DebounceMs = 300;
+
+    [Parameter, EditorRequired] public TenantId TenantId { get; set; }
+
+    /// <summary>Raised after an invitation was sent, so the list behind the sheet reloads («Викладачі» gets the row «запрошення надіслано · чекає»).</summary>
+    [Parameter, EditorRequired] public EventCallback OnChanged { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private IReadOnlyList<TeacherInviteRow> _rows = [];
+    private string _query = string.Empty;
+    private bool _loading = true;
+    private bool _busy;
+    private string? _message;
+    private CancellationTokenSource? _typing;
+
+    protected override Task OnInitializedAsync() => SearchAsync();
+
+    private async Task OnInput(ChangeEventArgs e)
+    {
+        _query = e.Value?.ToString() ?? string.Empty;
+        _typing?.Cancel();
+        _typing?.Dispose();
+        _typing = new CancellationTokenSource();
+        var token = _typing.Token;
+        try
+        {
+            await Task.Delay(DebounceMs, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        await SearchAsync();
+    }
+
+    private async Task SearchAsync()
+    {
+        _loading = true;
+        _message = null;
+        try
+        {
+            _rows = await Invites.SearchAsync(TenantId, _query, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The search of the invitation failed for tenant {TenantId}", TenantId);
+            _rows = [];
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task InviteAsync(TeacherInviteRow row)
+    {
+        _busy = true;
+        _message = null;
+        try
+        {
+            var user = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User;
+            var party = user is null
+                ? FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationParty.Caller(null, null)
+                : CollaborationPartyResolver.From(user);
+            await Invites.InviteAsync(TenantId, party, row.ProfileId, row.ActorId, CancellationToken.None);
+
+            // The row says so at once; the list behind the sheet reloads.
+            _rows = [.. _rows.Select(r => r.ProfileId == row.ProfileId ? r with { State = TeacherInviteState.Pending } : r)];
+            await OnChanged.InvokeAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            // A domain refusal is shown, not swallowed — the sheet stays open and says why.
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The invitation failed for tenant {TenantId}", TenantId);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string Initials(string name)
+    {
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return words.Length == 0 ? "" : string.Concat(words.Take(2).Select(w => char.ToUpperInvariant(w[0])));
+    }
+
+    public void Dispose()
+    {
+        _typing?.Cancel();
+        _typing?.Dispose();
+    }
+}

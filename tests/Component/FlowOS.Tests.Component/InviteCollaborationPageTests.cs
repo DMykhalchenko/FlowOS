@@ -15,11 +15,11 @@ namespace FlowOS.Tests.Component;
 public sealed class InviteCollaborationPageTests : FlowOSTestContext
 {
     [Fact]
-    public void InviteCollaborationPage_RedirectsToTheFeedPractitionersCell()
+    public void InviteCollaborationPage_RedirectsToTheLeadersPage()
     {
         Render<InviteCollaborationPage>();
 
         var nav = Services.GetRequiredService<NavigationManager>();
-        Assert.EndsWith($"/me/feed?group={FeedGroupPolicy.PractitionersId}", nav.Uri);
+        Assert.EndsWith(FlowOS.Web.Settings.SettingsDeepLinks.LeadersRoute, nav.Uri);   // «Ведучі → + Запросити викладача» (#9352), the same InviteCollaborationCommand
     }
 }

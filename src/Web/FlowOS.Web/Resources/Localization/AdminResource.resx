@@ -1675,6 +1675,45 @@
   <data name="Settings.Leaders.InviteToFlowOS" xml:space="preserve">
     <value>Invite to FlowOS</value>
   </data>
+  <data name="Settings.Leaders.InviteTeacher" xml:space="preserve">
+    <value>+ Invite a teacher</value>
+  </data>
+  <data name="Settings.Leaders.InviteTeacherTitle" xml:space="preserve">
+    <value>Invite a teacher</value>
+  </data>
+  <data name="Settings.Leaders.InviteTeacherSub" xml:space="preserve">
+    <value>FlowOS teachers by the space's disciplines</value>
+  </data>
+  <data name="Settings.Leaders.InviteSearch" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Settings.Leaders.InviteSearchHint" xml:space="preserve">
+    <value>Name or discipline</value>
+  </data>
+  <data name="Settings.Leaders.InviteNothing" xml:space="preserve">
+    <value>Nobody found</value>
+  </data>
+  <data name="Settings.Leaders.InviteNoDisciplines" xml:space="preserve">
+    <value>The space has declared no disciplines yet — find a teacher by name.</value>
+  </data>
+  <data name="Settings.Leaders.InvitedPending" xml:space="preserve">
+    <value>invited · waiting</value>
+  </data>
+  <data name="Settings.Leaders.OursHere" xml:space="preserve">
+    <value>leads for you</value>
+  </data>
+  <data name="Settings.Leaders.InvitedSub" xml:space="preserve">
+    <value>FlowOS teacher · invitation sent, waiting for an answer</value>
+  </data>
+  <data name="Settings.Leaders.InvitedOn" xml:space="preserve">
+    <value>Invited</value>
+  </data>
+  <data name="Settings.Leaders.InvitedDisciplines" xml:space="preserve">
+    <value>Disciplines</value>
+  </data>
+  <data name="Settings.Leaders.WithdrawInvitation" xml:space="preserve">
+    <value>Withdraw the invitation</value>
+  </data>
   <data name="Settings.Leaders.Invite" xml:space="preserve">
     <value>Invite</value>
   </data>

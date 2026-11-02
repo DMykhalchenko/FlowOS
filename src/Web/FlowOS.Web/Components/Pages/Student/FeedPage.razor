@@ -2629,6 +2629,14 @@
             return;
         }
 
+        // «Практики» left the feed for «Ведучі → + Запросити викладача» (#9352, owner 02.11): a link to the bare cell ends in settings. A link that names a person (`?item=`, `?recommendation=` — the notification of a
+        // recommendation) still opens that person's sheet here, because the sheet is where an existing collaboration is paused or ended.
+        if (Requested.Group == FeedGroupPolicy.PractitionersId && RequestedItem is null && RequestedRecommendation is null)
+        {
+            Nav.NavigateTo(SettingsDeepLinks.LeadersRoute, replace: true);
+            return;
+        }
+
         var prev = _actorId;
         await ResolveIdentityAsync();
         _initialized = true;
