@@ -85,8 +85,8 @@
         (FeedGroupPolicy.ProductsId, "Rail.Shop", string.Empty),
     ];
 
-    // «Учні» is two groups: a host's clients and a teacher's own students (FlowRail spec: «у преподавателя: Огляд, Учні», owner 2026-10-22). Roles never mix, so a person
-    // holds one of them; if both were ever held the rail still shows one «Учні», the host's.
+    // «Учні» is two groups: a host's clients and a teacher's own students (FlowRail spec: «у преподавателя: Огляд, Учні», owner 2026-10-22). The rail reads the roles the person HAS (DEC-395), so a space owner who also teaches holds both;
+    // the rail then shows one «Учні», the host's.
     // «Магазин» is not a feed group any more (#6956 retired `products`, so FeedStore never returns it) — a space's shop is the settings `shop` category. It belongs to whoever holds the space
     // (`studio`), the same rule as the launcher's owner panel; reading it from `held` left the rail without it for every host (#8927).
     internal static IReadOnlyList<(string Group, string Key, string IconId)> BusinessFor(ISet<string> held) =>
@@ -159,7 +159,7 @@
         var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
         TenantId? tenantId = tenant is not null && Guid.TryParse(tenant, out var tenantGuid) ? new TenantId(tenantGuid) : null;
 
-        var roles = await FacetRoles.EffectiveRolesAsync(user);
+        var roles = await FacetRoles.HeldRolesAsync(user);
         var held = (await FeedStore.GetGroupsAsync(new PlatformActorId(actorGuid), tenantId, roles)).Select(g => g.Id).ToHashSet();
 
         _items =

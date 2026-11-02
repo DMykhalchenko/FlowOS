@@ -11946,3 +11946,21 @@ broken one (#4788).
 - Consequences: Booking gains the invitation facts (who invited, the deadline) and the command and the expiry; capacity counts open invitations; Notifications gains the student's «Потребує дії» item and the teacher's two events; the booking handlers that read `Requested` as «not yet confirmed» keep their meaning (a booking is `Requested` from creation until it is confirmed — an invitation is the case where the confirmation is the student's own).
 - Impacted Docs: `docs/ui/pages/practitioner/students/spec.md`, `docs/ui/pages/me/feed/spec.md`, `docs/domain/aggregates.md` (Booking).
 - Next Action: the boards of this change (docs PR for the owner's approval), then the layers of #9279: the Booking command and the expiry, the student's item and sheet, the teacher's row, picker and events.
+
+## DEC-395
+- Title: There is no active role — no switcher, no visibility by the active role; sections follow what the person HAS, and a role is only a filter (D52-N1; #9332)
+- Status: Decided (owner, design chat, 2026-10-22, 22j; written down 2026-11-02 at the owner's instruction on #9332)
+- Owner: Danylo
+- Related: #9332, #8337, D52-N1, D52-N9, D52-N12, DEC-258, boards `DeskActual`, `DeskMenuOwner`, `MenuOwner`, `RoleFilter`
+- Supplemented: **Supersedes** page-canon §1 «the selected role persists until the next EXPLICIT switch» (owner ruling 2026-07-08) and the «Roles never mix» comment of `ActiveFacetRoles` (#2061/#2072); the boards `RoleHeader`, `RoleHeaderOpen`, `RoleFloat` stay rejected.
+- Decision:
+  1. **One person, no modes.** There is no active role and no switcher for it — not in the header, not in the avatar menu, not in settings.
+  2. **Sections appear from what the person has.** A space → «Огляд · Учні · Зали · Магазин» and the space's tabs; teaches → «Викладання»; attends classes → «Навчання», «Обране». The rail, the dock and the menu are built from ownership and roles held, never from the last page visited.
+  3. **Both a space and teaching.** The rail shows the space's set («Актуальне · Календар · Огляд · Учні · Зали · Магазин · Меню»); «Викладання» and «Мої учні» sit in «Меню». «Учні» of the space and «Мої учні» are two different lists (D27-G1).
+  4. **Only teaching.** The rail is «Актуальне · Календар · Учні · Меню», where «Учні» is «Мої учні».
+  5. **A role narrows, it does not switch.** The only narrowing is the filter «Роль» (`RoleFilter`: «Усі · Викладаю · Мій простір · Відвідую · Стежу»).
+  6. **A cell or a route opens because the person holds the right to it, and switches nothing.** Several spaces: the space comes from the context (the address, the menu section — D52-N9), not from a facet.
+  7. **`ActiveFacetState` is removed.** It stays only as long as a gate still reads it; each layer of #9332 moves its readers to «has the role / owns this space», and the last removes the state, the stored choice (`ActiveFacetClient`) and its seeding. The `ActiveFacetRole` column is not touched without a separate decision (production data).
+- Consequences: the rail was decided by the last implicit switch (a Teacher cell, a settings gate or a deep link set the facet and the host's keys vanished until F5) — measured on #9332; with this decision the same person sees the same rail on every path.
+- Impacted Docs: `docs/ui/redesign/decisions-D52-owner-chat.md` (D52-N1), `docs/ui/redesign/board-index.md` (the flag `Release.Shell.NoActiveRole` was lifted in #8337).
+- Next Action: the layers of #9332 — 1 the rail from what the person has; 2 remove the implicit switches; 3 the page gates; 4 remove `ActiveFacetState` and `ActiveFacetClient`.
