@@ -3333,6 +3333,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.Spaces" xml:space="preserve">
     <value>My spaces</value>
   </data>
+  <data name="Menu.PlaceCreate" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Menu.Places" xml:space="preserve">
+    <value>Places</value>
+  </data>
   <data name="Menu.Teaching" xml:space="preserve">
     <value>Teaching</value>
   </data>

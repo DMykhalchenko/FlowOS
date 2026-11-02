@@ -52,46 +52,43 @@
             <div class="dp-search"><MenuSearch /></div>
             <div class="dp-body">
                 <div class="dp-places">
-                    @if (_menu.Learning.Count > 0)
+                    @* D52-N13 (boards MenuPlaces*, DeskMenuPlaces*): the row of places over ONE place's content. It follows what the person holds and switches only this content — never the rail or a right (DEC-395). *@
+                    <nav class="dp-row" aria-label="@Shared["Menu.Places"]">
+                        @foreach (var kind in PlaceRow)
+                        {
+                            @PlaceButton(kind)
+                        }
+                    </nav>
+                    @if (Place == MenuPlaceKind.Learning)
                     {
                         <section class="dp-grp" aria-labelledby="dp-h-learning">
                             <div class="dp-head"><h2 id="dp-h-learning" class="dp-h">@Shared["Menu.Learning"]</h2>@MoreToggle(LearningBlock, _menu.Learning.Count)</div>
                             @KeyGrid(LearningBlock, _menu.Learning)
                         </section>
                     }
-                    @if (_menu.TeachKeys.Count > 0)
+                    @if (Place == MenuPlaceKind.Teaching)
                     {
                         <section class="dp-grp" aria-labelledby="dp-h-teaching">
                             <div class="dp-head"><h2 id="dp-h-teaching" class="dp-h">@Shared["Menu.Teaching"]</h2>@MoreToggle(TeachingBlock, _menu.TeachKeys.Count)</div>
                             @KeyGrid(TeachingBlock, _menu.TeachKeys)
-                            @if (_menu.Space is null)
-                            {
-                                <a class="dp-create" href="/onboarding/host" @onclick="NavigateAsync"><FlowIcon Name="add" Size="16" Decorative="true" />@Shared["Menu.CreateSpace"]</a>
-                            }
                         </section>
                     }
-                    @if (_menu.Space is { } sp)
+                    @if (Place == MenuPlaceKind.Space && _menu.Space is { } sp)
                     {
                         <section class="dp-grp" aria-labelledby="dp-h-spaces">
-                            <h2 id="dp-h-spaces" class="dp-h">@Shared["Menu.SpacesTitle"]<span class="dp-n">1</span></h2>
-                            <div class="dp-spaces">
-                                <div class="dp-space">
-                                    <div class="dp-space-head">
-                                        <span class="dp-space-mark" role="img" aria-label="@sp.Name" title="@sp.Name">@if (!string.IsNullOrEmpty(sp.LogoRef)) {<img class="dp-space-logo" src="@($"/media/{sp.LogoRef}")" alt="" loading="lazy" decoding="async" />} else {@ShellSpaceNameState.Monogram(sp.Name)}</span>@if (sp.Role is not null){<span class="dp-space-role">@sp.Role</span>}
-                                        @MoreToggle(SpaceBlock, sp.Keys.Count)
-                                    </div>
-                                    @KeyGrid(SpaceBlock, sp.Keys)
-                                </div>
-                                <a class="dp-create" href="/onboarding/host" @onclick="NavigateAsync"><FlowIcon Name="add" Size="16" Decorative="true" />@Shared["Menu.CreateSpace"]</a>
-                            </div>
+                            <div class="dp-head"><h2 id="dp-h-spaces" class="dp-h">@sp.Name</h2>@if (sp.Role is not null){<span class="dp-space-role">@sp.Role</span>}@MoreToggle(SpaceBlock, sp.Keys.Count)</div>
+                            @KeyGrid(SpaceBlock, sp.Keys)
                         </section>
                     }
-                    @if (_menu.Start)
+                    @if (Place == MenuPlaceKind.Create)
                     {
-                        @* «Почати» for one who neither teaches nor owns a space (D52-N2): the two doors, each a row. *@
+                        @* «+» opens the two doors a person does not have yet (D52-N2): «Стати викладачем» only for one who does not teach; with no roles at all it is «Почати». *@
                         <section class="dp-grp" aria-labelledby="dp-h-start">
                             <h2 id="dp-h-start" class="dp-h">@Shared["Menu.Start"]</h2>
-                            <a class="dp-start" href="/activate" @onclick="NavigateAsync"><FlowIcon Name="teacher-profile" Size="20" Decorative="true" /><span>@Shared["Menu.BecomeTeacher"]</span><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
+                            @if (!_menu.Teaches)
+                            {
+                                <a class="dp-start" href="/activate" @onclick="NavigateAsync"><FlowIcon Name="teacher-profile" Size="20" Decorative="true" /><span>@Shared["Menu.BecomeTeacher"]</span><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
+                            }
                             <a class="dp-start" href="/onboarding/host" @onclick="NavigateAsync"><FlowIcon Name="add" Size="20" Decorative="true" /><span>@Shared["Menu.CreateSpace"]</span><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
                         </section>
                     }
@@ -240,7 +237,7 @@ else
     // The right part of the panel: the person as the practitioner page draws them (photo or an initial, role · city, name, the public link — or the e-mail for one with no public page).
     private sealed record MenuPerson(string Name, string Initial, string? PhotoSrc, string Eyebrow, string? PublicHref, string? Email);
 
-    private sealed record MenuModel(MenuSpace? Space, bool Start, IReadOnlyList<MenuKey> Learning, IReadOnlyList<MenuKey> TeachKeys, MenuPerson? Person = null)
+    private sealed record MenuModel(MenuSpace? Space, bool Start, IReadOnlyList<MenuKey> Learning, IReadOnlyList<MenuKey> TeachKeys, bool Teaches = false, MenuPerson? Person = null)
     {
         public static readonly MenuModel Empty = new(null, false, [], []);
     }
@@ -303,6 +300,64 @@ else
             <div class="dp-keys">@foreach (var key in keys.Skip(ShownKeys)) { @Key(key) }</div>
         }
     </text>;
+
+    // The row of places (D52-N13). The holder's own pick wins over the page's default; a pick the person no longer holds falls back to the default.
+    private MenuPlaceKind? _picked;
+
+    private IReadOnlyList<MenuPlaceKind> PlaceRow => MenuPlaces.Row(_menu.Space is not null, _menu.TeachKeys.Count > 0);
+
+    private MenuPlaceKind Place => _picked is { } p && PlaceRow.Contains(p)
+        ? p
+        : MenuPlaces.Default(_currentUri, _menu.Space is not null, _menu.TeachKeys.Count > 0);
+
+    private void PickPlace(MenuPlaceKind kind)
+    {
+        _picked = kind;
+        _openBlock = null;
+    }
+
+    private RenderFragment PlaceButton(MenuPlaceKind kind) => @<button type="button" class="@("dp-pl" + (Place == kind ? " is-on" : string.Empty))" aria-pressed="@(Place == kind ? "true" : "false")" @onclick="() => PickPlace(kind)">
+        <span class="@("dp-pl-mark" + (kind == MenuPlaceKind.Space ? " dp-pl-mark--space" : string.Empty) + (kind == MenuPlaceKind.Create ? " dp-pl-mark--create" : string.Empty))" aria-hidden="true">
+            @switch (kind)
+            {
+                case MenuPlaceKind.Learning:
+                    <FlowIcon Name="guide" Size="22" Decorative="true" />
+                    break;
+                case MenuPlaceKind.Teaching:
+                    <FlowIcon Name="teacher-profile" Size="22" Decorative="true" />
+                    break;
+                case MenuPlaceKind.Create:
+                    <FlowIcon Name="add" Size="22" Decorative="true" />
+                    break;
+                default:
+                    if (_menu.Space is { } space)
+                    {
+                        if (!string.IsNullOrEmpty(space.LogoRef))
+                        {
+                            <img class="dp-space-logo" src="@($"/media/{space.LogoRef}")" alt="" loading="lazy" decoding="async" />
+                        }
+                        else
+                        {
+                            @ShellSpaceNameState.Monogram(space.Name)
+                        }
+                        @if (space.Keys.Any(k => k.Count is > 0))
+                        {
+                            <span class="dp-pl-dot"></span>
+                        }
+                    }
+                    break;
+            }
+        </span>
+        <span class="dp-pl-lb">@PlaceLabel(kind)</span>
+    </button>;
+
+    private string PlaceLabel(MenuPlaceKind kind) => kind switch
+    {
+        MenuPlaceKind.Learning => Shared["Menu.Learning"].Value,
+        MenuPlaceKind.Teaching => Shared["Menu.Teaching"].Value,
+        MenuPlaceKind.Space => _menu.Space?.Name ?? Shared["Menu.Spaces"].Value,
+        _ => Shared["Menu.PlaceCreate"].Value,
+    };
 
     private MenuModel _menu = MenuModel.Empty;
 
@@ -606,7 +661,7 @@ else
                 teachKeys.Add(new(CrownIcon, Shared["Menu.Tariff"].Value, Setting(FlowOS.Web.Settings.SettingsTree.TeacherSubscription)));
         }
 
-        return new(space, start, learning, teachKeys);
+        return new(space, start, learning, teachKeys, teaches);
     }
 
     public async ValueTask DisposeAsync()
