@@ -3966,4 +3966,31 @@ Email: {Email}
   <data name="Actual.Actions.Verb.Reply" xml:space="preserve">
     <value>Відповісти</value>
   </data>
+  <data name="InviteClass.Title" xml:space="preserve">
+    <value>Записати на заняття</value>
+  </data>
+  <data name="InviteClass.Empty" xml:space="preserve">
+    <value>У вас немає найближчих занять із вільними місцями.</value>
+  </data>
+  <data name="InviteClass.Free" xml:space="preserve">
+    <value>вільно {0} з {1}</value>
+  </data>
+  <data name="InviteClass.Booked" xml:space="preserve">
+    <value>{0} вже записана</value>
+  </data>
+  <data name="InviteClass.Invited" xml:space="preserve">
+    <value>{0} вже запрошена · до {1}</value>
+  </data>
+  <data name="InviteClass.Full" xml:space="preserve">
+    <value>місць немає</value>
+  </data>
+  <data name="MyStudentCard.Invited" xml:space="preserve">
+    <value>Запрошено</value>
+  </data>
+  <data name="MyStudentCard.InvitedUntil" xml:space="preserve">
+    <value>{0} · чекаємо до {1}</value>
+  </data>
+  <data name="MyStudentCard.InviteKey" xml:space="preserve">
+    <value>Записати</value>
+  </data>
 </root>

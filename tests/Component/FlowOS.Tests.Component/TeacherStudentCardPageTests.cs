@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Web.Booking;
 using FlowOS.Web.Components.Pages.Practitioner;
 using FlowOS.Web.Components;
 using FlowOS.Web.People;
@@ -19,10 +20,12 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
             Now.AddDays(-200), Now.AddDays(-1), acts, [PersonAction.Hide], Source: PersonSource.InPerson, ContactShared: true);
 
     private FakePeople _people = default!;
+    private FakeInvites _invites = default!;
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCard(IReadOnlyList<PersonRowDto> students, Guid personId, string? phone = null, StudentNextClass? next = null, string? note = null, IReadOnlyList<PlanChoice>? choices = null)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCard(IReadOnlyList<PersonRowDto> students, Guid personId, string? phone = null, StudentNextClass? next = null, string? note = null, IReadOnlyList<PlanChoice>? choices = null, IReadOnlyList<InvitableClass>? classes = null, IReadOnlyList<OpenInvitationView>? invited = null)
     {
         Services.AddSingleton<TimeProvider>(new FixedClock(Now));
+        Services.AddScoped<ITeacherInvitationClient>(_ => _invites = new FakeInvites(classes ?? [], invited ?? []));
         Services.AddScoped<IPeopleClient>(_ => _people = new FakePeople(students, phone, next, note, choices ?? []));
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
@@ -211,6 +214,110 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         var cut = RenderCard([nameless], nameless.ActorId.Value);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-missing]")));
+    }
+
+    private void PressInvite(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Invite"));
+        cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Invite").OnClick.InvokeAsync());
+    }
+
+    [Fact]
+    public void AnOpenInvitationIsAnInvitedRowWithTheClassAndTheDeadline()
+    {
+        var student = Row(channelOpen: true);
+        var cut = RenderCard([student], student.ActorId.Value, invited: [new OpenInvitationView(Guid.NewGuid(), "Вечірня віньяса", Now.AddDays(3), Now.AddDays(2))]);
+
+        cut.WaitForAssertion(() => Assert.Contains("Вечірня віньяса", cut.Find("[data-testid=my-student-card-invited] .tc-line-v").TextContent));
+        Assert.Contains("waiting until", cut.Find("[data-testid=my-student-card-invited] .tc-line-v").TextContent);
+    }
+
+    [Fact]
+    public void WithoutAnInvitationThereIsNoInvitedRow()
+    {
+        var student = Row(channelOpen: true);
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-name]")));
+        Assert.Empty(cut.FindAll("[data-testid=my-student-card-invited]"));
+    }
+
+    [Fact]
+    public void WithoutAnOpenChannelThereIsNoInviteKey()
+    {
+        var student = Row(channelOpen: false);
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-name]")));
+        Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.Label == "Invite");
+    }
+
+    [Fact]
+    public void TheInviteKeyOpensTheClassesWithSeats_AndAClassThatIsHeldOrFullIsMutedWithItsReason()
+    {
+        var student = Row(channelOpen: true);
+        var free = new InvitableClass(Guid.NewGuid(), "Вечірня віньяса", Now.AddDays(3), 7, 10, InvitableClassState.Free, null);
+        var booked = new InvitableClass(Guid.NewGuid(), "Ранкова практика", Now.AddDays(4), 5, 10, InvitableClassState.AlreadyBooked, null);
+        var invited = new InvitableClass(Guid.NewGuid(), "Практика в парку", Now.AddDays(5), 5, 10, InvitableClassState.AlreadyInvited, Now.AddDays(4));
+        var full = new InvitableClass(Guid.NewGuid(), "Хатха", Now.AddDays(6), 0, 10, InvitableClassState.Full, null);
+        var cut = RenderCard([student], student.ActorId.Value, classes: [free, booked, invited, full]);
+
+        PressInvite(cut);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=invite-class-option]")));
+        Assert.Contains("7 of 10 free", cut.Find("[data-testid=invite-class-option]").TextContent);
+        var muted = cut.FindAll("[data-testid=invite-class-off]").Select(e => e.TextContent).ToList();
+        Assert.Equal(3, muted.Count);
+        Assert.Contains(muted, t => t.Contains("is already booked"));
+        Assert.Contains(muted, t => t.Contains("is already invited"));
+        Assert.Contains(muted, t => t.Contains("no seats left"));
+    }
+
+    [Fact]
+    public void PickingAClassInvitesAtOnce_TheSheetCloses_AndTheInvitedRowAppears()
+    {
+        var student = Row(channelOpen: true);
+        var free = new InvitableClass(Guid.NewGuid(), "Вечірня віньяса", Now.AddDays(3), 7, 10, InvitableClassState.Free, null);
+        var cut = RenderCard([student], student.ActorId.Value, classes: [free]);
+
+        PressInvite(cut);
+        cut.WaitForAssertion(() => cut.Find("[data-testid=invite-class-option]"));
+        cut.Find("[data-testid=invite-class-option]").Click();
+
+        Assert.Equal(free.SlotId, _invites.InvitedTo);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=invite-class-option]")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-invited]")));
+    }
+
+    [Fact]
+    public void WithoutClassesTheInviteSheetSaysSo()
+    {
+        var student = Row(channelOpen: true);
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        PressInvite(cut);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=invite-class-empty]")));
+    }
+
+    private sealed class FakeInvites(IReadOnlyList<InvitableClass> classes, IReadOnlyList<OpenInvitationView> invited) : ITeacherInvitationClient
+    {
+        private IReadOnlyList<OpenInvitationView> _invited = invited;
+
+        public Guid? InvitedTo { get; private set; }
+
+        public Task<IReadOnlyList<InvitableClass>> GetClassChoicesAsync(PlatformActorId teacher, PlatformActorId student, CancellationToken cancellationToken) => Task.FromResult(classes);
+
+        public Task<IReadOnlyList<OpenInvitationView>> GetOpenInvitationsAsync(PlatformActorId teacher, PlatformActorId student, CancellationToken cancellationToken) => Task.FromResult(_invited);
+
+        public Task InviteAsync(PlatformActorId teacher, PlatformActorId student, Guid slotId, CancellationToken cancellationToken)
+        {
+            InvitedTo = slotId;
+            var chosen = classes.Single(c => c.SlotId == slotId);
+            _invited = [new OpenInvitationView(Guid.NewGuid(), chosen.Title, chosen.StartUtc, chosen.StartUtc.AddDays(-1))];
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class FakePeople(IReadOnlyList<PersonRowDto> students, string? phone, StudentNextClass? next, string? note, IReadOnlyList<PlanChoice> choices) : IPeopleClient

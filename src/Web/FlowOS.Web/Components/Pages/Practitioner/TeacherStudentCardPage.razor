@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/students/{PersonId:guid}"
 @attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
+@using FlowOS.Web.Booking
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Relationships.Domain.Aggregates
 @using FlowOS.Web.People
@@ -9,6 +10,7 @@
 @inject NavigationManager Navigation
 @inject ShellDockState Dock
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject FlowOS.Web.Booking.ITeacherInvitationClient Invitations
 @inject TimeProvider Clock
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<TeacherStudentCardPage> Logger
@@ -72,6 +74,14 @@
             </div>
         }
 
+        @foreach (var invitation in _invitations)
+        {
+            <div class="tc-line" data-testid="my-student-card-invited">
+                <span class="tc-line-k">@Shared["MyStudentCard.Invited"]</span>
+                <span class="tc-line-v">@InvitedText(invitation)</span>
+            </div>
+        }
+
         <button type="button" class="tc-line tc-line--act" @onclick="OpenEnrolAsync" data-testid="my-student-card-enrol">
             <span class="tc-line-v tc-line-v--act">@Shared["MyStudentCard.Enrol"]</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
@@ -101,6 +111,11 @@
     <StudentMoreSheet StudentName="@NameOf(leaving)" Busy="_moreBusy" Failed="_moreFailed" OnRemove="RemoveAsync" OnClose="CloseMore" />
 }
 
+@if (_inviteOpen && _row is { } inviting)
+{
+    <InviteClassSheet Choices="_classChoices" StudentName="@NameOf(inviting)" Busy="_inviteBusy" Failed="_inviteFailed" OnPick="InviteAsync" OnClose="CloseInvite" />
+}
+
 @if (_enrolOpen && _row is { } enrolling)
 {
     <EnrolPlanSheet Choices="_choices" StudentName="@NameOf(enrolling)" Busy="_enrolBusy" Failed="_enrolFailed" OnPick="EnrolAsync" OnClose="CloseEnrol" />
@@ -127,6 +142,11 @@
     private bool _enrolBusy;
     private bool _enrolFailed;
     private IReadOnlyList<PlanChoice>? _choices;
+    private bool _inviteOpen;
+    private bool _inviteBusy;
+    private bool _inviteFailed;
+    private IReadOnlyList<InvitableClass>? _classChoices;
+    private IReadOnlyList<OpenInvitationView> _invitations = [];
     private int _dockToken;
 
     protected override async Task OnInitializedAsync()
@@ -146,6 +166,8 @@
                 _note = await PeopleClient.GetTeacherStudentNoteAsync(teacherId, _row.ActorId, CancellationToken.None);
             if (_row is not null)
                 _next = await PeopleClient.GetTeacherStudentNextClassAsync(teacherId, _row.ActorId, Clock.GetUtcNow(), CancellationToken.None);
+            if (_row is not null)
+                _invitations = await Invitations.GetOpenInvitationsAsync(teacherId, _row.ActorId, CancellationToken.None);
             if (_row is { ContactShared: true })
                 _phone = await PeopleClient.GetTeacherStudentPhoneAsync(teacherId, _row.ActorId, CancellationToken.None);
             _state = LoadState.Loaded;
@@ -160,11 +182,13 @@
     }
 
     // Board MyStudentCard: «Назад · Ще · Записати». «Ще» is a text key (no glyph, as on DeskMyStudents) and is offered where there is something to do — the person can be taken off the list.
-    // «Записати» (запис на заняття) is not here until the teacher's booking of a student has its domain rule.
+    // «Записати» invites the student to a class of the teacher's own (DEC-394) and is offered while the channel with the person is open.
     private void EnterDock()
     {
         Dock.Exit(_dockToken);
         List<DockKey> keys = [new DockKey(Shared["Common.Back"].Value, "back-arrow", EventCallback.Factory.Create(this, () => Navigation.NavigateTo("/practitioner/students")))];
+        if (_row is { ChannelOpen: true })
+            keys.Add(new DockKey(Shared["MyStudentCard.InviteKey"].Value, string.Empty, EventCallback.Factory.Create(this, OpenInviteAsync)));
         if (_row is { } row && row.Actions.Contains(PersonAction.Hide))
             keys.Add(new DockKey(Shared["StudentMore.Key"].Value, string.Empty, EventCallback.Factory.Create(this, () => _moreOpen = true)));
 
@@ -175,6 +199,59 @@
     }
 
     private void CloseMore() => _moreOpen = false;
+
+    private async Task OpenInviteAsync()
+    {
+        if (_row is null || _teacher is not { } teacher)
+            return;
+
+        _inviteOpen = true;
+        _inviteFailed = false;
+        _classChoices = null;
+        try
+        {
+            _classChoices = await Invitations.GetClassChoicesAsync(teacher, _row.ActorId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reading the teacher's classes to invite to failed");
+            _inviteFailed = true;
+            _classChoices = [];
+        }
+    }
+
+    private void CloseInvite() => _inviteOpen = false;
+
+    // A pick invites at once; the card is read again so «Запрошено» shows the new invitation.
+    private async Task InviteAsync(Guid slotId)
+    {
+        if (_row is null || _teacher is not { } teacher || _inviteBusy)
+            return;
+
+        _inviteBusy = true;
+        _inviteFailed = false;
+        try
+        {
+            await Invitations.InviteAsync(teacher, _row.ActorId, slotId, CancellationToken.None);
+            _invitations = await Invitations.GetOpenInvitationsAsync(teacher, _row.ActorId, CancellationToken.None);
+            _inviteOpen = false;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Inviting the teacher's student to a class failed");
+            _inviteFailed = true;
+        }
+        finally
+        {
+            _inviteBusy = false;
+        }
+    }
+
+    // «ср, 19:00 · Вечірня віньяса · чекаємо до пн»
+    private string InvitedText(OpenInvitationView invitation) => string.Format(
+        Shared["MyStudentCard.InvitedUntil"].Value,
+        StudioTime.ToDisplay(invitation.StartUtc).ToString("ddd, HH:mm", System.Globalization.CultureInfo.CurrentCulture) + " · " + invitation.ClassTitle,
+        StudioTime.ToDisplay(invitation.ExpiresAtUtc).ToString("ddd", System.Globalization.CultureInfo.CurrentCulture));
 
     // «Прибрати зі списку» hides the person from the teacher's own list (the same action the list's data already knows); the history stays.
     private async Task RemoveAsync()
