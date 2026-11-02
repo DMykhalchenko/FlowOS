@@ -15,10 +15,29 @@
     border-bottom: 1px solid var(--line-1);
 }
 
+.dd-eyebrow {
+    margin: 6px 0 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
 .dd-title {
-    font: 700 2rem/1.2 var(--display);
+    font-family: var(--display);
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1.05;
     color: var(--sumi);
-    margin: 0;
+    margin: 6px 0 0;
+}
+
+.dd-lead {
+    margin: 8px 0 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--sumi-2);
 }
 
 .dd-sub {
@@ -80,4 +99,144 @@
     color: var(--take-ink);
     text-decoration: underline;
     text-underline-offset: 0.2em;
+}
+
+/* Board DataDeletion (#9309): two ruled lists, the offer of the copy, the term, then the keys. */
+.dd-list {
+    margin-top: 16px;
+}
+
+.dd-kicker {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.dd-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.dd-item {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.dd-mark {
+    display: inline-flex;
+    flex-shrink: 0;
+    padding-top: 2px;
+    color: var(--sumi-2);
+}
+
+.dd-mark--delete {
+    color: var(--rose);
+}
+
+.dd-item-main,
+.dd-item-note {
+    display: block;
+}
+
+.dd-item-main {
+    font-size: 14.5px;
+    color: var(--sumi);
+}
+
+.dd-item-note {
+    font-size: 12.5px;
+    color: var(--sumi-2);
+}
+
+.dd-offer {
+    margin: 14px 0 0;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: var(--paper-2);
+    border: 1px solid var(--line-1);
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sumi);
+}
+
+.dd-offer strong {
+    color: var(--take-ink);
+}
+
+.dd-term {
+    margin: 10px 0 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.dd-keys {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.dd-key {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 48px;
+    padding: 0 16px;
+    border-radius: 24px;
+    border: 1px solid color-mix(in srgb, var(--sumi) 25%, transparent);
+    background: transparent;
+    color: var(--sumi);
+    font: 700 14px/1.2 var(--sans);
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.dd-key--danger {
+    border-color: color-mix(in srgb, var(--rose) 50%, transparent);
+    color: var(--rose);
+}
+
+.dd-key--primary {
+    border-color: transparent;
+    background: var(--take-ink);
+    color: var(--paper);
+}
+
+.dd-key:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.dd-confirm {
+    padding: 12px 14px;
+    border-radius: 16px;
+    border: 1px solid var(--line-1);
+    background: var(--paper-2);
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sumi);
+}
+
+.dd-confirm--danger {
+    border-color: color-mix(in srgb, var(--rose) 50%, transparent);
+}
+
+.dd-confirm p {
+    margin: 0 0 10px;
+}
+
+.dd-confirm-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }

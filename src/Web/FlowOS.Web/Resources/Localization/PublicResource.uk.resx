@@ -4075,12 +4075,6 @@
   <data name="DataDeletion.How.Heading" xml:space="preserve">
     <value>Як подати запит на видалення</value>
   </data>
-  <data name="DataDeletion.How.SignedIn.Heading" xml:space="preserve">
-    <value>Якщо ви можете увійти до FlowOS</value>
-  </data>
-  <data name="DataDeletion.How.SignedIn.Body" xml:space="preserve">
-    <value>Відкрийте Налаштування → Приватність і виберіть «Видалити акаунт». Там само можна попросити копію своїх даних.</value>
-  </data>
   <data name="DataDeletion.How.Facebook.Heading" xml:space="preserve">
     <value>Якщо ви входили лише через Facebook</value>
   </data>
@@ -4089,6 +4083,72 @@
   </data>
   <data name="DataDeletion.Timing" xml:space="preserve">
     <value>Запити опрацьовує людина, тож не миттєво. Якщо щось потребуватиме уточнення, ми зв’яжемося з вами.</value>
+  </data>
+  <data name="DataDeletion.Eyebrow" xml:space="preserve">
+    <value>Ваші дані</value>
+  </data>
+  <data name="DataDeletion.Heading" xml:space="preserve">
+    <value>Видалити обліковий запис</value>
+  </data>
+  <data name="DataDeletion.Lead" xml:space="preserve">
+    <value>Видалимо вас із FlowOS і з усіх просторів, де ви записувались. Це не можна скасувати після виконання.</value>
+  </data>
+  <data name="DataDeletion.Delete.Heading" xml:space="preserve">
+    <value>Що видалимо</value>
+  </data>
+  <data name="DataDeletion.Delete.Identity" xml:space="preserve">
+    <value>Імʼя, телефон, e-mail, фото</value>
+  </data>
+  <data name="DataDeletion.Delete.Links" xml:space="preserve">
+    <value>Звʼязки з викладачами, підписки, згоди</value>
+  </data>
+  <data name="DataDeletion.Delete.Messages" xml:space="preserve">
+    <value>Повідомлення</value>
+  </data>
+  <data name="DataDeletion.Delete.MessagesNote" xml:space="preserve">
+    <value>коли зʼявляться розмови</value>
+  </data>
+  <data name="DataDeletion.Stay.Heading" xml:space="preserve">
+    <value>Що лишиться — без вашого імені</value>
+  </data>
+  <data name="DataDeletion.Stay.Bookings" xml:space="preserve">
+    <value>Записи й оплати — як «Видалений обліковий запис»</value>
+  </data>
+  <data name="DataDeletion.Stay.BookingsNote" xml:space="preserve">
+    <value>простори ведуть облік; строк — за законом про облік</value>
+  </data>
+  <data name="DataDeletion.Stay.Notes" xml:space="preserve">
+    <value>Нотатки простору про вас</value>
+  </data>
+  <data name="DataDeletion.Stay.NotesNote" xml:space="preserve">
+    <value>це дані простору — лишаються без імені</value>
+  </data>
+  <data name="DataDeletion.Offer.Before" xml:space="preserve">
+    <value>Спершу можна </value>
+  </data>
+  <data name="DataDeletion.Offer.Copy" xml:space="preserve">
+    <value>забрати копію даних</value>
+  </data>
+  <data name="DataDeletion.Offer.After" xml:space="preserve">
+    <value> — архів прийде на пошту чи в Telegram.</value>
+  </data>
+  <data name="DataDeletion.Term" xml:space="preserve">
+    <value>Виконаємо не пізніше ніж за 30 днів.</value>
+  </data>
+  <data name="DataDeletion.Key.Delete" xml:space="preserve">
+    <value>Надіслати запит на видалення</value>
+  </data>
+  <data name="DataDeletion.Key.Copy" xml:space="preserve">
+    <value>Забрати копію даних</value>
+  </data>
+  <data name="DataDeletion.Key.SignIn" xml:space="preserve">
+    <value>Увійти, щоб надіслати запит</value>
+  </data>
+  <data name="DataDeletion.Sent.Delete" xml:space="preserve">
+    <value>Запит на видалення надіслано — очікує обробки.</value>
+  </data>
+  <data name="DataDeletion.Sent.Copy" xml:space="preserve">
+    <value>Запит на копію даних надіслано — очікує обробки.</value>
   </data>
   <data name="DataDeletion.SeePrivacy" xml:space="preserve">
     <value>Читати Політику приватності</value>
