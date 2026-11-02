@@ -3993,4 +3993,31 @@ Email: {Email}
   <data name="MyStudentCard.InviteKey" xml:space="preserve">
     <value>Записати</value>
   </data>
+  <data name="MyStudentCard.Paid" xml:space="preserve">
+    <value>Оплати вам</value>
+  </data>
+  <data name="MyStudentCard.PaidValue" xml:space="preserve">
+    <value>останнє {0} ₴ · {1}</value>
+  </data>
+  <data name="MyStudentCard.From" xml:space="preserve">
+    <value>Звідки в списку</value>
+  </data>
+  <data name="MyStudentCard.FromInPerson" xml:space="preserve">
+    <value>Запис на ваше заняття · особисто</value>
+  </data>
+  <data name="MyStudentCard.FromOnline" xml:space="preserve">
+    <value>Запис на ваше онлайн-заняття</value>
+  </data>
+  <data name="MyStudentCard.FromRental" xml:space="preserve">
+    <value>Запис на ваше заняття в орендованому залі</value>
+  </data>
+  <data name="MyStudentCard.FromStudio" xml:space="preserve">
+    <value>Заняття в студії — лише імʼя</value>
+  </data>
+  <data name="MyStudentCard.FromStudioNotes" xml:space="preserve">
+    <value>ваш учень, не учень «{0}» · нотаток студії тут немає</value>
+  </data>
+  <data name="MyStudentCard.InviteDesk" xml:space="preserve">
+    <value>Записати на заняття</value>
+  </data>
 </root>

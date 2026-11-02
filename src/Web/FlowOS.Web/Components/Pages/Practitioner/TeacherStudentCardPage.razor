@@ -19,6 +19,8 @@
 
 @* «Мій учень — картка» (board MyStudentCard, D52-E3; #9279 layer 1): the teacher's own student — the name, where they come from, since when, «Написати», and the visits. Read from the
    same teacher lens as the list (PEOPLE-001); a phone number never rides on a row (PEOPLE-002), so «Подзвонити» waits for its own read. *@
+<div class="tcs">
+<TeacherStudentsPage SelectedPersonId="PersonId" />
 <main class="tc">
     <a class="tc-back" href="/practitioner/students">@Shared["MyStudentCard.Back"]</a>
 
@@ -74,6 +76,14 @@
             </div>
         }
 
+        @if (_lastPayment is { } paid)
+        {
+            <div class="tc-line tc-line--desk" data-testid="my-student-card-paid">
+                <span class="tc-line-k">@Shared["MyStudentCard.Paid"]</span>
+                <span class="tc-line-v">@string.Format(Shared["MyStudentCard.PaidValue"].Value, (paid.Kopecks / 100m).ToString("0.##", System.Globalization.CultureInfo.CurrentCulture), StudioTime.ToDisplay(paid.AtUtc).ToString("d MMMM", System.Globalization.CultureInfo.CurrentCulture))</span>
+            </div>
+        }
+
         @foreach (var invitation in _invitations)
         {
             <div class="tc-line" data-testid="my-student-card-invited">
@@ -103,8 +113,33 @@
                 <span class="tc-line-v">@PlanText(plan)</span>
             </div>
         }
+
+        @if (FromWhere(row) is { } from)
+        {
+            <div class="tc-from tc-line--desk" data-testid="my-student-card-from">
+                <span class="tc-line-k">@Shared["MyStudentCard.From"]</span>
+                <span class="tc-from-v">@from.First</span>
+                @if (from.Second is { } second)
+                {
+                    <span class="tc-from-v tc-from-v--sub">@second</span>
+                }
+            </div>
+        }
+
+        @* From 1024 px the dock is not drawn (DockContext.HiddenOnDesktop) and the card carries its own two keys, as the board DeskMyStudents draws them. *@
+        <div class="tc-desk-acts" data-testid="my-student-card-desk-acts">
+            @if (row.Actions.Contains(PersonAction.Hide))
+            {
+                <button type="button" class="tc-desk-more" @onclick="() => _moreOpen = true" data-testid="my-student-card-desk-more">@Shared["StudentMore.Key"]</button>
+            }
+            @if (row.ChannelOpen)
+            {
+                <button type="button" class="tc-desk-invite" @onclick="OpenInviteAsync" data-testid="my-student-card-desk-invite">@Shared["MyStudentCard.InviteDesk"]</button>
+            }
+        </div>
     }
 </main>
+</div>
 
 @if (_moreOpen && _row is { } leaving)
 {
@@ -132,6 +167,7 @@
     private PersonRowDto? _row;
     private string? _phone;
     private StudentNextClass? _next;
+    private StudentLastPayment? _lastPayment;
     private string? _note;
     private bool _noteFailed;
     private PlatformActorId? _teacher;
@@ -167,6 +203,8 @@
             if (_row is not null)
                 _next = await PeopleClient.GetTeacherStudentNextClassAsync(teacherId, _row.ActorId, Clock.GetUtcNow(), CancellationToken.None);
             if (_row is not null)
+                _lastPayment = await PeopleClient.GetTeacherStudentLastPaymentAsync(teacherId, _row.ActorId, Clock.GetUtcNow(), CancellationToken.None);
+            if (_row is not null)
                 _invitations = await Invitations.GetOpenInvitationsAsync(teacherId, _row.ActorId, CancellationToken.None);
             if (_row is { ContactShared: true })
                 _phone = await PeopleClient.GetTeacherStudentPhoneAsync(teacherId, _row.ActorId, CancellationToken.None);
@@ -195,7 +233,8 @@
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty,
-            Keys: keys));
+            Keys: keys,
+            HiddenOnDesktop: true));
     }
 
     private void CloseMore() => _moreOpen = false;
@@ -382,6 +421,17 @@
         var progress = string.Format(Shared["MyStudents.Plan"].Value, plan.Done, plan.Total);
         return string.IsNullOrWhiteSpace(plan.Title) ? progress : plan.Title + " · " + progress;
     }
+
+    // Board DeskMyStudents, «Звідки в списку»: how the person came to this teacher, and — for a studio's class — that the studio's notes are not the teacher's. No gendered words: the
+    // account carries no gender.
+    private (string First, string? Second)? FromWhere(PersonRowDto row) => row.Source switch
+    {
+        PersonSource.InPerson => (Shared["MyStudentCard.FromInPerson"].Value, null),
+        PersonSource.Online => (Shared["MyStudentCard.FromOnline"].Value, null),
+        PersonSource.Rental => (Shared["MyStudentCard.FromRental"].Value, null),
+        PersonSource.Studio => (Shared["MyStudentCard.FromStudio"].Value, row.PlaceName is { Length: > 0 } studio ? string.Format(Shared["MyStudentCard.FromStudioNotes"].Value, studio) : null),
+        _ => null,
+    };
 
     // «ср, 19:00 · Вечірня віньяса», in the studio's time.
     private string NextText(StudentNextClass next) =>

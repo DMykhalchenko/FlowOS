@@ -264,3 +264,8 @@
         gap: 8px;
     }
 }
+
+/* #9279 — the row of the student whose card is open beside the table (board DeskMyStudents). */
+.ts-row--on {
+    background: var(--take-lo);
+}

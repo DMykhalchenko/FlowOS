@@ -18,7 +18,7 @@
 
 @* «Мої учні» (boards MyStudents / MyStudentsEmpty, D27-T1, #8762; spec docs/ui/pages/practitioner/students/spec.md): the teacher's own list — the people who come to THEM, read from the
    teacher lens of «Люди» (actor-scoped, PEOPLE-001). Three numerals narrow it by attendance (D27-K5); «Підписники» is the people who follow. *@
-<main class="ts">
+<main class="ts @(Beside ? "ts--beside" : null)" role="@(Beside ? "region" : null)" aria-label="@(Beside ? Shared["MyStudents.Title"].Value : null)">
     <div class="ts-head">
         <h1 class="ts-title">@Shared["MyStudents.Title"]</h1>
         @if (_state == LoadState.Loaded && _students.Count > 0)
@@ -95,7 +95,7 @@
                 {
                     <li data-testid="my-student-row">
                         <FlowSwipeRow Keys="SwipeKeys(row)">
-                            <a class="ts-row" href="@CardHref(row)" data-testid="my-student-open">
+                            <a class="ts-row @(row.ActorId.Value == SelectedPersonId ? "ts-row--on" : null)" href="@CardHref(row)" aria-current="@(row.ActorId.Value == SelectedPersonId ? "true" : null)" data-testid="my-student-open">
                                 <span class="ts-disc" aria-hidden="true">@if (!string.IsNullOrEmpty(row.AvatarUrl)) {<img class="ts-photo" src="@row.AvatarUrl" alt="" loading="lazy" />} else {@Initials(row)}</span>
                                 <span class="ts-what">
                                     <span class="ts-name">@NameOf(row)</span>
@@ -162,6 +162,12 @@
     private bool _followers;
     private int _dockToken;
 
+    // Set by the card page (board DeskMyStudents): the list is then drawn BESIDE the student's card from 1024 px — the row of that student is marked, the dock is the card's, and below
+    // 1024 px the list is not drawn at all (the phone shows the card alone).
+    [Parameter] public Guid? SelectedPersonId { get; set; }
+
+    private bool Beside => SelectedPersonId is not null;
+
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private DateTimeOffset Now => Clock.GetUtcNow();
@@ -220,7 +226,8 @@
             _state = LoadState.Failed;
         }
 
-        EnterDock();
+        if (!Beside)
+            EnterDock();
     }
 
     private void EnterDock()

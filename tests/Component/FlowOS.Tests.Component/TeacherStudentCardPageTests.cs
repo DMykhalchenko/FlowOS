@@ -22,11 +22,11 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
     private FakePeople _people = default!;
     private FakeInvites _invites = default!;
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCard(IReadOnlyList<PersonRowDto> students, Guid personId, string? phone = null, StudentNextClass? next = null, string? note = null, IReadOnlyList<PlanChoice>? choices = null, IReadOnlyList<InvitableClass>? classes = null, IReadOnlyList<OpenInvitationView>? invited = null)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCard(IReadOnlyList<PersonRowDto> students, Guid personId, string? phone = null, StudentNextClass? next = null, string? note = null, IReadOnlyList<PlanChoice>? choices = null, IReadOnlyList<InvitableClass>? classes = null, IReadOnlyList<OpenInvitationView>? invited = null, StudentLastPayment? paid = null)
     {
         Services.AddSingleton<TimeProvider>(new FixedClock(Now));
         Services.AddScoped<ITeacherInvitationClient>(_ => _invites = new FakeInvites(classes ?? [], invited ?? []));
-        Services.AddScoped<IPeopleClient>(_ => _people = new FakePeople(students, phone, next, note, choices ?? []));
+        Services.AddScoped<IPeopleClient>(_ => _people = new FakePeople(students, phone, next, note, choices ?? []) { LastPayment = paid });
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
@@ -301,6 +301,75 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=invite-class-empty]")));
     }
 
+    [Fact]
+    public void TheDesktopPanelCarriesItsOwnKeys_AndTheDockIsNotDrawnOnAWideScreen()
+    {
+        var student = Row(channelOpen: true);
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-desk-acts]")));
+        Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-desk-more]"));
+        Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-desk-invite]"));
+        Assert.True(Services.GetRequiredService<ShellDockState>().Current!.HiddenOnDesktop);
+    }
+
+    [Fact]
+    public void ThePanelInviteKeyOpensTheSameClassSheetAsTheDockKey()
+    {
+        var student = Row(channelOpen: true);
+        var free = new InvitableClass(Guid.NewGuid(), "Вечірня віньяса", Now.AddDays(3), 7, 10, InvitableClassState.Free, null);
+        var cut = RenderCard([student], student.ActorId.Value, classes: [free]);
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid=my-student-card-desk-invite]"));
+        cut.Find("[data-testid=my-student-card-desk-invite]").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=invite-class-option]")));
+    }
+
+    [Fact]
+    public void WithoutAnOpenChannelThePanelHasNoInviteKey()
+    {
+        var student = Row(channelOpen: false);
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-name]")));
+        Assert.Empty(cut.FindAll("[data-testid=my-student-card-desk-invite]"));
+    }
+
+    [Fact]
+    public void ThePaidLineGivesTheLastPaymentToThisTeacher()
+    {
+        var student = Row(channelOpen: true);
+        var cut = RenderCard([student], student.ActorId.Value, paid: new StudentLastPayment(25000, Now.AddDays(-20)));
+
+        cut.WaitForAssertion(() => Assert.Contains("250", cut.Find("[data-testid=my-student-card-paid] .tc-line-v").TextContent));
+    }
+
+    [Fact]
+    public void WithoutAPaymentThereIsNoPaidLine()
+    {
+        var student = Row(channelOpen: true);
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-name]")));
+        Assert.Empty(cut.FindAll("[data-testid=my-student-card-paid]"));
+    }
+
+    [Theory]
+    [InlineData(PersonSource.InPerson, "in person", null)]
+    [InlineData(PersonSource.Online, "online class", null)]
+    [InlineData(PersonSource.Studio, "at a studio", "Простір Дихання")]
+    public void TheFromBlockSaysHowThePersonCame_AndForAStudioClassThatTheStudiosNotesAreNotHere(PersonSource source, string first, string? studio)
+    {
+        // No open channel: the list beside the card then draws no swipe key, which would need its own script module.
+        var student = Row(channelOpen: false) with { Source = source, PlaceName = studio };
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => Assert.Contains(first, cut.Find("[data-testid=my-student-card-from]").TextContent));
+        if (studio is not null)
+            Assert.Contains(studio, cut.Find("[data-testid=my-student-card-from]").TextContent);
+    }
+
     private sealed class FakeInvites(IReadOnlyList<InvitableClass> classes, IReadOnlyList<OpenInvitationView> invited) : ITeacherInvitationClient
     {
         private IReadOnlyList<OpenInvitationView> _invited = invited;
@@ -326,6 +395,10 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
             Task.FromResult(new PeoplePageDto(students, students.Count, new PeopleCountsDto(students.Count, 0, 0, 0, 0)));
 
         public Task<StudentNextClass?> GetTeacherStudentNextClassAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(next);
+
+        public StudentLastPayment? LastPayment { get; set; }
+
+        public Task<StudentLastPayment?> GetTeacherStudentLastPaymentAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(LastPayment);
 
         public string? SavedNote { get; private set; }
 

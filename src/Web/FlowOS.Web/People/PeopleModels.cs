@@ -119,6 +119,9 @@ public enum PersonSource
 
 public sealed record PeoplePageDto(IReadOnlyList<PersonRowDto> Rows, int Total, PeopleCountsDto Counts);
 
+// Board DeskMyStudents, «Оплати вам»: the last payment a student made to this teacher.
+public sealed record StudentLastPayment(long Kopecks, DateTimeOffset AtUtc);
+
 // DEC-392: «Наступне» on the card of a teacher's student.
 public sealed record StudentNextClass(DateTimeOffset StartUtc, string Title);
 
