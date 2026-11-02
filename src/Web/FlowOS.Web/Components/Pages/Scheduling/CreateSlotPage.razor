@@ -2,7 +2,6 @@
 @using FlowOS.BuildingBlocks.Domain.Online
 @page "/admin/schedule/new"
 @page "/admin/schedule/{SlotId:guid}/edit"
-@implements IDisposable
 @using System.ComponentModel.DataAnnotations
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Monetary
@@ -1248,27 +1247,7 @@ else
         ResolveType();
         SetDefaultTimes();
         ApplyCalendarPrefill();
-
-        // #3337 — MainLayout restores the stored facet ASYNCHRONOUSLY (#2583), so this page's own
-        // resolution routinely runs while ActiveFacetState.Active is still null: _isHost lands false for a
-        // real host and NOTHING ever re-asks. The same subscription EventDetail/CalendarPage/
-        // PractitionerProfilePage carry, for the same reason (#3129) — the contract is written on
-        // ActiveFacetRoles itself: "a surface that resolves a facet-scoped answer MUST subscribe."
-        FacetRoles.Changed += OnFacetChanged;
     }
-
-    // Re-ask the question when the facet lands. Only _isHost is facet-derived here, and everything that
-    // depends on it (the type control's visibility, EffectiveType, the space-onboarding swap) is computed
-    // from it at render — so re-resolving it and re-rendering is the whole fix.
-    private void OnFacetChanged() => _ = InvokeAsync(async () =>
-    {
-        if (AuthenticationStateTask is null) return;
-        var state = await AuthenticationStateTask;
-        _isHost = await FacetRoles.IsActiveAsync(state.User, AppFacet.Host);
-        StateHasChanged();
-    });
-
-    public void Dispose() => FacetRoles.Changed -= OnFacetChanged;
 
     // ?type=class|series|masterclass — anything else falls back to class (§4a single-slot form).
     private void ResolveType()
@@ -1885,7 +1864,7 @@ else
             // READING, so nothing is destroyed while the facet is still unresolved. A Teacher who hand-types
             // ?type=series still gets a one-off class, exactly as before — it is enforced on the way out
             // (EffectiveType/IsSeries and the save path), not by editing the request on the way in.
-            _isHost = await FacetRoles.IsActiveAsync(state.User, AppFacet.Host);
+            _isHost = await FacetRoles.HoldsAsync(state.User, AppFacet.Host);
 
             try
             {

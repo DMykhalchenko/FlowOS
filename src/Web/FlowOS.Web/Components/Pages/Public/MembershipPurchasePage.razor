@@ -10,7 +10,9 @@
 @using FlowOS.Web.Memberships
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
+@using FlowOS.Web.Errors
 @inject IMembershipPurchaseClient Purchases
+@inject IErrorPageIdentityClient Identity
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject StudioTime StudioTime
@@ -55,14 +57,14 @@
         }
         else if (_state == PurchaseState.PayRedirect && _checkout is not null && _plan is not null)
         {
-            @OfferCard(_plan)
+            @PlanHeader(_plan)
             @* Scriptless affordance to the provider's hosted checkout — CSP stays at script-src 'self' and
                no third-party origin is admitted (#2950/#2951's mechanism, not a second one). On a resumed
                attempt this posts/links the SAME order reference, never a fresh one. Which provider is
                decided server-side (#5047 — never assumed to be LiqPay). *@
             @if (_checkout.Provider == FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)
             {
-                <a class="mp-buy" href="@_checkout.MonobankRedirectUrl">@Localizer["Purchase.PayNow", PlanPriceDisplay]</a>
+                <a class="mp-buy mp-buy-link" href="@_checkout.MonobankRedirectUrl">@Localizer["Purchase.PayNow", PlanPriceDisplay]</a>
             }
             else
             {
@@ -119,7 +121,22 @@
         }
         else if (_plan is not null)
         {
-            @OfferCard(_plan)
+            @PlanHeader(_plan)
+            @WhomRow()
+
+            @* The board (BuyPlan) offers two ways to pay, but «На місці» exists only for a space that accepts it
+               AND records the payment at the desk — neither is a thing a space can say yet (#7542), so the
+               group renders the one way that works rather than a row that would lead nowhere. *@
+            <div class="mp-section">@Localizer["Purchase.HowToPay"]</div>
+            <div role="radiogroup" aria-label="@Localizer["Purchase.HowToPay"]" class="mp-ways">
+                <div role="radio" aria-checked="true" class="mp-way">
+                    <span class="mp-way-dot" aria-hidden="true"><span></span></span>
+                    <span class="mp-way-text">
+                        <span class="mp-way-title">@Localizer["Purchase.Way.Card"]</span>
+                        <span class="mp-way-hint">@Localizer["Purchase.Way.CardHint"]</span>
+                    </span>
+                </div>
+            </div>
 
             @* Information, never a block. Stacking is allowed by owner ruling (#3732), so this must not
                become a refusal, a confirm dialog or a disabled key — it exists only because the one failure
@@ -136,9 +153,12 @@
                 </div>
             }
 
-            <button class="mp-buy" disabled="@_isSubmitting" @onclick="BuyAsync">
-                @(_isSubmitting ? Localizer["Purchase.Submitting"] : Localizer["Purchase.Buy"])
-            </button>
+            <div class="mp-foot">
+                <p class="mp-consent">@Localizer["Purchase.Consent.Before"]<a href="/terms">@Localizer["Purchase.Consent.Terms"]</a>@Localizer["Purchase.Consent.Between"]<a href="/refund-policy">@Localizer["Purchase.Consent.Refund"]</a>@Localizer["Purchase.Consent.After"]</p>
+                <button class="mp-buy" disabled="@_isSubmitting" @onclick="BuyAsync">
+                    @(_isSubmitting ? Localizer["Purchase.Submitting"] : Localizer["Purchase.PayNow", PlanPriceDisplay])
+                </button>
+            </div>
         }
     }
 </div>
@@ -163,6 +183,7 @@
     private OnlineCheckoutResult? _checkout;
     private DateTimeOffset? _activeUntil;
     private MembershipDto? _acquired;
+    private SignedInIdentity? _whom;
     private bool _isSubmitting;
     private string? _errorKey;
 
@@ -182,6 +203,42 @@
            so saying so is the difference between a term and a surprise. *@
         <p class="mp-plan-terms">@Localizer["Purchase.Terms.Validity", plan.ValidityDays]</p>
         <p class="mp-plan-price">@PublicPriceDisplay.Format(plan.PriceKopecks)</p>
+    </div>;
+
+    // BuyPlan board: the eyebrow names the space, the heading is the plan, and one line carries price, price
+    // per visit and validity. The per-visit figure is printed only when the price divides into whole kopecks
+    // per visit — a rounded number would be a claim the space never wrote.
+    private RenderFragment PlanHeader(MembershipPlanDto plan) => @<div class="mp-head">
+        <div class="mp-eyebrow">@(_context?.StudioName) · @Localizer["Purchase.Eyebrow"]</div>
+        <h1 class="mp-title">@PlanTitle(plan)</h1>
+        <div class="mp-priceline">@PriceLine(plan)</div>
+    </div>;
+
+    private string PlanTitle(MembershipPlanDto plan) => plan.IsUnlimited || plan.VisitCount <= 0
+        ? plan.Name
+        : Localizer["Purchase.Title.Visits", plan.VisitCount];
+
+    private string PriceLine(MembershipPlanDto plan)
+    {
+        var parts = new List<string> { PublicPriceDisplay.Format(plan.PriceKopecks) };
+        if (!plan.IsUnlimited && plan.VisitCount > 0 && plan.PriceKopecks % plan.VisitCount == 0)
+            parts.Add(Localizer["Purchase.PerVisit", PublicPriceDisplay.Format(plan.PriceKopecks / plan.VisitCount)]);
+        parts.Add(Localizer["Purchase.Validity", plan.ValidityDays]);
+        return string.Join(" · ", parts);
+    }
+
+    // «Для кого» — the signed-in account the membership will be bought for, shown by name and masked phone so a
+    // person on a shared phone can see it is not theirs. «Змінити» leaves for the account page, where the
+    // account is switched; this page offers no second place to retype a person.
+    private RenderFragment WhomRow() => @<div class="mp-whom">
+        <span class="mp-whom-text">
+            <span class="mp-whom-label">@Localizer["Purchase.ForWhom"]</span>
+            @if (_whom is not null)
+            {
+                <span class="mp-whom-value">@(string.IsNullOrEmpty(_whom.PhoneMasked) ? _whom.DisplayName : _whom.DisplayName + " · " + _whom.PhoneMasked)</span>
+            }
+        </span>
+        <a class="mp-whom-change" href="/me/account">@Localizer["Purchase.Change"]</a>
     </div>;
 
     // The SNAPSHOT: what this client actually agreed to, for a purchase that is in flight or cancelled. Read
@@ -267,6 +324,7 @@
         _purchase = null;
         _activeUntil = null;
         _acquired = null;
+        _whom = null;
 
         // An unresolvable slug arrives HERE — PublicSurfaceExistenceMiddleware's 404 matches only /s/{slug}
         // and /s/{slug}/classes, and its own comment records that the conversion routes are answered by
@@ -322,6 +380,7 @@
         }
 
         var (actor, email) = identity.Value;
+        _whom = await Identity.GetAsync(actor.Value, CancellationToken.None);
         var clientId = await Purchases.ResolveClientIdAsync(_context.TenantId, actor, email, CancellationToken.None);
 
         // The return-URL reading, when this load carries one and it survives both ownership checks.

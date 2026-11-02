@@ -226,7 +226,7 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     {
         // The unified page shows the sections of the ACTIVE facet; this suite is the Teacher one. Set at render
         // time, because reading a service locks the provider against the registrations the tests add.
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
+        ViewAs(AppFacet.Teacher);
         var nav = Services.GetRequiredService<NavigationManager>();
         if (activeQuery is not null)
             nav.NavigateTo($"/settings?active={activeQuery}");

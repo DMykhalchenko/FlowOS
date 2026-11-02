@@ -9,7 +9,6 @@
 @using Microsoft.Extensions.Primitives
 @inject IActiveFeedStore FeedStore
 @inject ActiveFacetRoles FacetRoles
-@inject ActiveFacetState Facets
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject ILogger<LauncherSheet> Logger
@@ -311,18 +310,12 @@ else
     private IReadOnlyList<IReadOnlyList<Tile>> _rows = [];
     private string _activeFacetName = "student";
 
-    // LoadAsync runs once from OnParametersSetAsync and again on every Facets.Changed — the latter
-    // fires mid-flight of the former whenever the facet resolves (or switches) while the first run
-    // is still awaiting the feed store. Without a generation guard the first run's continuation
-    // applies its (now-stale) facet verdict on top of whatever the newer run already committed
-    // (#5800, found on the Student upcoming widget this sheet no longer carries). A run only commits
-    // its result if no newer run has started since.
+    // LoadAsync runs from OnParametersSetAsync; a run only commits its result if no newer run has started since (#5800).
     private int _loadGeneration;
 
     protected override void OnInitialized()
     {
         _currentUri = Nav.ToBaseRelativePath(Nav.Uri);
-        Facets.Changed += OnFacetChanged;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -432,7 +425,8 @@ else
             ? new TenantId(tenantGuid)
             : null;
 
-        var roles = await FacetRoles.EffectiveRolesAsync(user);
+        var roles = await FacetRoles.DefaultViewRolesAsync(user);
+        var defaultFacet = await FacetRoles.DefaultFacetAsync(user);
         var groups = await FeedStore.GetGroupsAsync(actorId, tenantId, roles);
 
         // #8033 — «Знайти зал» follows the practitioner PROFILE, not the active Teacher role (owner, #7361 2026-10-18): the same thing the server
@@ -455,7 +449,7 @@ else
         // EffectiveRolesAsync uses; lowercased to match GA4's own snake_case parameter-value convention.
         // Committed alongside _tiles/_blocks below, behind the same generation guard — not here,
         // where a superseded run could still overwrite it ahead of a newer run's own commit.
-        var activeFacetName = (Facets.Active ?? AppFacet.Student).ToString().ToLowerInvariant();
+        var activeFacetName = defaultFacet.ToString().ToLowerInvariant();
 
         // §6a-group's own badge law — the same map the Стрічка ring reads (#6138): since #6257, per cell,
         // the reader's unread notifications whose card opens it. A cell nothing notifies about is absent
@@ -479,7 +473,7 @@ else
             menu = menu with { Person = new(surface.DisplayName, surface.AvatarInitial, surface.AvatarSrc, eyebrow, surface.PublicProfileHref, user.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value) };
         }
 
-        // A newer LoadAsync (Facets.Changed firing while this run was still awaiting the store) has
+        // A newer LoadAsync (started while this run was still awaiting the store) has
         // already committed its own result — this run's verdict is stale, so it must not overwrite it.
         if (generation != _loadGeneration)
             return;
@@ -506,7 +500,7 @@ else
         Tile[] accountTiles =
         [
             new(LauncherAccountTiles.ProfileId, Shared["Nav.Profile"].Value,
-                FacetRoutes.Profile(Facets.Active ?? AppFacet.Student)),
+                FacetRoutes.Profile(defaultFacet)),
             new(LauncherAccountTiles.FeedbackId, Shared["Nav.Feedback"].Value, LauncherAccountTiles.FeedbackHref),
         ];
         if (rows.Count == 0)
@@ -615,15 +609,8 @@ else
         return new(space, start, learning, teachKeys);
     }
 
-    private void OnFacetChanged() => _ = InvokeAsync(async () =>
-    {
-        await LoadAsync();
-        StateHasChanged();
-    });
-
     public async ValueTask DisposeAsync()
     {
-        Facets.Changed -= OnFacetChanged;
         if (_module is not null)
         {
             await JsInteropTeardown.DisposeQuietlyAsync(async () =>

@@ -4190,7 +4190,7 @@
     <value>Оформлюємо…</value>
   </data>
   <data name="Purchase.PayNow" xml:space="preserve">
-    <value>Сплатити {0}</value>
+    <value>Оплатити {0}</value>
   </data>
   <data name="Purchase.AlreadyActive" xml:space="preserve">
     <value>У вас вже є активний абонемент до {0}.</value>
@@ -4206,6 +4206,48 @@
   </data>
   <data name="Purchase.ToSchedule" xml:space="preserve">
     <value>До розкладу</value>
+  </data>
+  <data name="Purchase.Eyebrow" xml:space="preserve">
+    <value>абонемент</value>
+  </data>
+  <data name="Purchase.Title.Visits" xml:space="preserve">
+    <value>{0} занять</value>
+  </data>
+  <data name="Purchase.PerVisit" xml:space="preserve">
+    <value>{0} за заняття</value>
+  </data>
+  <data name="Purchase.Validity" xml:space="preserve">
+    <value>{0} днів від дня оплати</value>
+  </data>
+  <data name="Purchase.ForWhom" xml:space="preserve">
+    <value>Для кого</value>
+  </data>
+  <data name="Purchase.Change" xml:space="preserve">
+    <value>Змінити</value>
+  </data>
+  <data name="Purchase.HowToPay" xml:space="preserve">
+    <value>Як оплатити</value>
+  </data>
+  <data name="Purchase.Way.Card" xml:space="preserve">
+    <value>Карткою зараз</value>
+  </data>
+  <data name="Purchase.Way.CardHint" xml:space="preserve">
+    <value>Apple Pay · Google Pay · картка</value>
+  </data>
+  <data name="Purchase.Consent.Before" xml:space="preserve">
+    <value>Оплачуючи, ви погоджуєтесь з </value>
+  </data>
+  <data name="Purchase.Consent.Terms" xml:space="preserve">
+    <value>умовами FlowOS</value>
+  </data>
+  <data name="Purchase.Consent.Between" xml:space="preserve">
+    <value> і </value>
+  </data>
+  <data name="Purchase.Consent.Refund" xml:space="preserve">
+    <value>правилами повернення</value>
+  </data>
+  <data name="Purchase.Consent.After" xml:space="preserve">
+    <value>.</value>
   </data>
   <data name="Purchase.Paid" xml:space="preserve">
     <value>Сплачено {0}</value>

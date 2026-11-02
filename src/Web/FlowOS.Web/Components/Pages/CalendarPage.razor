@@ -19,7 +19,6 @@
 @inject NavigationManager Nav
 @inject ShellNotices Notices
 @inject IStringLocalizer<SharedResource> Shared
-@implements IDisposable
 
 <PageTitle>@Localizer["Calendar.PageTitle"]</PageTitle>
 
@@ -136,12 +135,8 @@
         Dock.ExitOwnedFamily();
     }
 
-    // The calendar is a facet-scoped surface, so it must re-resolve when the person changes hat — and it
-    // must resolve at all, since MainLayout restores the stored facet asynchronously (#2583): this page's
-    // own OnParametersSetAsync routinely runs while ActiveFacetState is still null.
     protected override void OnInitialized()
     {
-        FacetRoles.Changed += OnFacetChanged;
         _startDate = CreatedItem.DateFrom(Nav);
         _createdId = CreatedItem.CreatedFrom(Nav);
         if (_createdId is { } created)
@@ -153,14 +148,6 @@
             });
         }
     }
-
-    private void OnFacetChanged() => _ = InvokeAsync(async () =>
-    {
-        await ResolveIdentityAsync();
-        StateHasChanged();
-    });
-
-    public void Dispose() => FacetRoles.Changed -= OnFacetChanged;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -180,10 +167,8 @@
         var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
         _tenantId = tenant is not null && Guid.TryParse(tenant, out var tg) ? new TenantId(tg) : null;
 
-        // A creator gets the «Створити заняття» day-menu assist; everyone else «Знайти заняття» (§5). The
-        // question is which hat is ON, not which hats are owned: this used to ask raw role membership, so a
-        // Student-active teacher was offered the Creator menu on their own calendar (#2762).
-        _roles = await FacetRoles.EffectiveRolesAsync(user);
+        // A creator gets the «Створити заняття» day-menu assist; everyone else «Знайти заняття» (§5). The default view of what the person has decides (D52-N1).
+        _roles = await FacetRoles.DefaultViewRolesAsync(user);
         _menuRole = _roles.Contains(FlowOSRoles.Teacher) || _roles.Contains(FlowOSRoles.Host)
             ? CalendarRole.Creator
             : CalendarRole.Consumer;

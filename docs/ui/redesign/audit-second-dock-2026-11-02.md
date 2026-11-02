@@ -1,0 +1,42 @@
+# Audit — the second bottom dock (#9340, layer 1/4)
+
+Owner report 2026-11-02: from 1024 px a surface with actions draws a dock at the bottom of the screen beside the desktop rail; on a phone some pages carry a second bottom element over the navigation dock. Board canon: on desktop the actions of a surface sit at the foot of its panel (`DeskActual`, `DeskMyStudentsMore`), on a phone they go into the one dock (DEC-189 C3, DEC-202).
+
+## Method and limits
+
+- Stand: `main` at the start of the audit, demo seed, the 20 release flags that staging ships on (`Release__Account__TelegramSignIn` off), a scratch database. Accounts: `s2.student`, `s2.teacher`, `s7.host`, `dev-owner` (platform).
+- Every route without a parameter (94 of them, grouped by the account whose area it is) was opened at 390×844 and 1440×900 and every visible `position: fixed|sticky` element whose bottom edge is within 140 px of the viewport bottom was recorded, together with whether `.dock-wrap` is displayed and carries `has-context`. Control: the dock itself is seen on 89 of 94 pages at 390 and on 21 at 1440, so the probe can answer both «present» and «absent».
+- **Not covered, and so not claimed:** routes with a parameter (`/s/{Slug}/buy/…`, `/events/{SlotId}/book`, …); detail panels and sheets that open on a click on a data row (the first-row click heuristic reached settings rows, not entities, on 25 pages and found no row on 16); the transient `cc` cookie banner (seen on public pages only). The per-surface table below is therefore static.
+- Wording: «second dock» = `.dock-wrap` displayed at ≥1024 px with the rail on.
+
+## Desktop (1440 px): 21 routes draw a second dock
+
+All of them are form / create surfaces that call `ShellDockState.Enter`; `has-context` is set, `.flow-shell--rail .dock-wrap:not(.has-context)` no longer hides it, and the keys float at the bottom of the screen (see the attached «before» shot of `/practitioner/events/new`: «Скасувати · Створити»).
+
+| Account | Routes |
+|---|---|
+| host | `/admin/bookings/new`, `/admin/content/new`, `/admin/crm/new`, `/admin/learning-paths/new`, `/admin/memberships/new`, `/admin/memberships/plans/new`, `/admin/payments/checkout`, `/admin/schedule/import`, `/admin/schedule/new` |
+| teacher | `/practitioner/content/new`, `/practitioner/events/new`, `/practitioner/host-leases/new`, `/practitioner/instructors/new`, `/practitioner/learning-paths/new`, `/practitioner/media-library`, `/practitioner/spaces/new`, `/practitioner/spaces/new-hall`, `/practitioner/students/invite`, `/practitioner/venues/new` |
+| student | `/me/feedback`, `/onboarding/host` |
+
+Every other probed route at 1440 shows no dock (the rail replaces it). The master-detail panel `.fmd-detail` is itself fixed and is the panel, not a second element.
+
+## The mechanism, per caller (static)
+
+40 files call `ShellDockState.Enter` (49 call sites). `DockContext.HiddenOnDesktop` is set by **4 files**: `ClassPlaceDetail`, `ClientDetail` (only when not editing — `!_editing`), `TeacherStudentsPage`, `TeacherStudentCardPage`. The other 36 — among them `EventDetail`, `SlotDetail`, `BookingDetail`, `PaymentDetail`, `StudentDetail`, `SpaceDetail`, `FlowWizardShell`, `FlowCreatePanel`, `LearningPathEditor`, `RecordPaymentSheet`, the settings bodies and every other `*Detail` — leave it off, so on desktop they draw the dock. Panel hosts that exist today: `FlowMasterDetail`, `FlowSheetPanel`, `FlowWizardShell`, `FlowCreatePanel`.
+
+## Phone (390 px): elements other than the dock
+
+| Element | Where | Reading |
+|---|---|---|
+| `ff-fab` (the filter key, `FlowFilter`) | 19 pages: `/me/feed`, `/me/bookings`, `/me/history`, `/calendar`, `/admin` and 9 more admin lists, 6 practitioner pages | sits above the dock, right-aligned; a second bottom element by DEC-189 C3 unless a board draws it — to be settled with the design chat, not assumed a bug |
+| `fb-dock` | `/feedback` (public `FeedbackPage`, own fixed bottom bar) | its own bar; not under `MainLayout` navigation |
+| `cc` (cookie banner) | public pages | transient, consent, out of scope |
+
+No page under `MainLayout` was found pinning its own bottom bar over the dock in the 94 routes; the `BookingPage` / `VenuelessBookingPage` / `ConversionFormPage` / `ActivateFacetPage` bars (parametric routes, not probed) remain unmeasured.
+
+## Layers that follow
+
+2. Desktop, one mechanism: a panel host at ≥1024 px draws the keys of the current `DockContext` at the foot of its panel; `HiddenOnDesktop` becomes the default and the flag is removed. A surface with no panel on desktop goes to the design chat.
+3. Phone: pages with their own fixed bottom bar move into `ShellDockState`; the filter key question is settled first.
+4. Guard test: under `MainLayout` no `position: fixed` + `bottom` except `FlowDock`.

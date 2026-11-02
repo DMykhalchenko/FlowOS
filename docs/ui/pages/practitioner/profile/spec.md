@@ -72,7 +72,7 @@ The retired role-scoped `Actions` anchor row (`.pf-ak`) is gone from the live pa
   practitioner nor a student profile still has no store to write a city into; a host who also holds
   either facet reaches the settings row like anyone else. Not this page's own gap any more, and not
   fully closed either — recorded here because this page is where the question was first noticed.
-- `_isHost` (from the `Host` role claim / active facet) branches the **content below the hero**, not an action row: Host → the halls chips in `AboutContent` + a teacher-focus «Заняття в студії» list; Teacher → no halls + a studio-focus «Де викладає» list. It also drives the role label, the list heading, and the list's empty copy.
+- `_isHost` (true only for an account that does not hold Teacher — the route is the PERSON's page, D52-N1 / DEC-395 item 7; the facet no longer decides) branches the **content below the hero**, not an action row: Host → the halls chips in `AboutContent` + a teacher-focus «Заняття в студії» list; Teacher → no halls + a studio-focus «Де викладає» list. It also drives the role label, the list heading, and the list's empty copy.
 - Avatar select → `SetAvatarAsync` (max 5MB, validated client-side by size only) → reload.
 - **Довіра is never surfaced** on this page (matches page-canon §5a: "Довіра never shown").
 

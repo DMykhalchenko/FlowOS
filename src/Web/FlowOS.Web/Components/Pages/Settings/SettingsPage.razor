@@ -13,7 +13,6 @@
 @using FlowOS.Web.Settings
 @using FlowOS.Web.Student
 @inject ShellGateState ShellGate
-@inject ActiveFacetState ActiveFacet
 @inject ActiveFacetRoles FacetRoles
 @inject ICollaborationClient CollaborationClient
 @inject IStudioSettingsClient StudioSettings
@@ -280,16 +279,6 @@ else
     private bool _outcomeIsError;
     private bool _outcomeConsumed;
 
-    protected override void OnInitialized() => ActiveFacet.Changed += OnFacetChanged;
-
-    // The active facet may still be unresolved when this page first initialises: MainLayout resolves it in its
-    // own async initialiser, and the page can start before that finishes. Re-resolve when it lands (or changes).
-    private void OnFacetChanged() => _ = InvokeAsync(async () =>
-    {
-        await ResolveAsync();
-        StateHasChanged();
-    });
-
     protected override async Task OnInitializedAsync() => await ResolveAsync();
 
     // #3379 — OnInitialized runs once per instance, but the router reuses it across a query-only navigation, so
@@ -313,20 +302,24 @@ else
     private async Task ResolveAsync()
     {
         var generation = ++_resolveGeneration;
-        if (ActiveFacet.Active is not { } facet || AuthenticationStateTask is null)
+        if (AuthenticationStateTask is null)
             return;
 
         var user = (await AuthenticationStateTask).User;
 
         var tenantId = ResolveTenantId(user);
 
-        // The gate resolves FIRST and alone: it and every body's own load go through the same circuit-scoped
-        // client, so nothing else may be in flight while it is (#2453).
-        var gate = await ResolveGateAsync(user, facet, tenantId);
-
         // HoldsAsync, not IsActiveAsync: the sections are the person's, whichever hat is on — nothing switches it (#8458).
         var holdsTeacher = await FacetRoles.HoldsAsync(user, AppFacet.Teacher);
         var holdsHost = await FacetRoles.HoldsAsync(user, AppFacet.Host);
+
+        // D52-N1 / #9332 — there is no active role: the category in the address says whose section this is
+        // (SettingsTree.OwningFacet), and a request that names none gets the person's main set — the space when they own one.
+        var facet = FacetFor(RequestedActive, holdsTeacher, holdsHost, tenantId is not null);
+
+        // The gate resolves FIRST and alone: it and every body's own load go through the same circuit-scoped
+        // client, so nothing else may be in flight while it is (#2453).
+        var gate = await ResolveGateAsync(user, facet, tenantId);
 
         var independent = false;
         string? spaceName = null;
@@ -349,6 +342,15 @@ else
         _initialized = true;
         Apply();
         ResolveMessengerOutcome();
+    }
+
+    private static AppFacet FacetFor(string? requestedActive, bool holdsTeacher, bool holdsHost, bool hasSpace)
+    {
+        if (SettingsTree.Find(requestedActive) is { } node && SettingsTree.OwningFacet(node) is { } owning
+            && (owning == AppFacet.Teacher ? holdsTeacher : holdsHost))
+            return owning;
+
+        return holdsHost && hasSpace ? AppFacet.Host : holdsTeacher ? AppFacet.Teacher : AppFacet.Student;
     }
 
     // The gates, in the order MainLayout applies them: the account key first (it names itself through
@@ -500,7 +502,6 @@ else
     public void Dispose()
     {
         _disposed = true;
-        ActiveFacet.Changed -= OnFacetChanged;
         if (_ownsShellGate)
             ShellGate.SetHardGate(false);
     }

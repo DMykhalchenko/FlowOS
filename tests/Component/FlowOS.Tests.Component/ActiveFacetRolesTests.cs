@@ -6,13 +6,11 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #2762 — the semantics four surfaces each derived by hand, and three derived wrong. Pinned here once so
-// that nobody has to derive them again: a gate must look at what the effect looks at.
+// D52-N1 / DEC-395 / #9332 — there is no active role. The resolver answers three questions and none of them reads a facet that was worn:
 //
-//   IsActiveAsync — "is this the hat I am WEARING" → gates anything the facet does.
-//   HoldsAsync    — "is this hat in my WARDROBE"  → gates anything whose effect reaches the PERSON
-//                    regardless of facet (the collaboration.invited switch: the mail arrives either way,
-//                    so hiding the switch by facet would leave an effect you cannot turn off).
+//   HoldsAsync / HeldRolesAsync — what the person HAS (the rail, the menu, every gate);
+//   RolesForFacetAsync          — what ONE cell's view needs (FeedPage's lens for a `?group=`);
+//   DefaultFacetAsync / DefaultViewRolesAsync — what a page opens on when nothing asks for another: the space, else the teaching, else the consumer view.
 public sealed class ActiveFacetRolesTests
 {
     private static ClaimsPrincipal User(params string[] roles) =>
@@ -29,139 +27,84 @@ public sealed class ActiveFacetRolesTests
         });
     }
 
-    private static (ActiveFacetRoles Roles, ActiveFacetState State) Build(AppFacet? active)
-    {
-        var state = new ActiveFacetState();
-        if (active is { } facet)
-            state.SetFacet(facet);
+    private static ActiveFacetRoles Build() => new(new RoleBackedPermissionCheck());
 
-        return (new ActiveFacetRoles(state, new RoleBackedPermissionCheck()), state);
-    }
-
-    // The bug itself, as a test: holding a role is not wearing it. A Student-active teacher was shown the
-    // Creator day-menu, the Колаборації row, and a Host «Редагувати» key, because three surfaces asked the
-    // left-hand question and meant the right-hand one.
     [Fact]
-    public async Task IsActive_IsFalseForAHeldButInactiveFacet()
+    public async Task Holds_ReadsTheRolesOfTheAccount_AndEveryoneIsAStudent()
     {
-        var (roles, _) = Build(AppFacet.Student);
+        var roles = Build();
         var teacher = User(FlowOSRoles.Student, FlowOSRoles.Teacher);
 
+        Assert.True(await roles.HoldsAsync(teacher, AppFacet.Student));
         Assert.True(await roles.HoldsAsync(teacher, AppFacet.Teacher));
-        Assert.False(await roles.IsActiveAsync(teacher, AppFacet.Teacher));
+        Assert.False(await roles.HoldsAsync(teacher, AppFacet.Host));
+        Assert.True(await roles.HoldsAsync(User(), AppFacet.Student));
     }
 
     [Fact]
-    public async Task IsActive_IsFalseForAnActiveFacetTheAccountDoesNotHold()
+    public async Task HeldRoles_ForAnOwnerWhoAlsoTeaches_AreAllThree()
     {
-        // A stored facet is a lens, never an authorisation — the role can be revoked after the choice.
-        var (roles, _) = Build(AppFacet.Host);
-        var student = User(FlowOSRoles.Student);
-
-        Assert.False(await roles.IsActiveAsync(student, AppFacet.Host));
-    }
-
-    // Roles never mix (#2061/#2072). CalendarPage used to union every held facet's roles, so a teacher who
-    // is also a host saw both facets' event feeds merged into one calendar.
-    [Fact]
-    public async Task EffectiveRoles_NeverUnionsTheFacetsAnAccountHolds()
-    {
-        var (roles, _) = Build(AppFacet.Teacher);
-        var both = User(FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host);
-
-        var effective = await roles.EffectiveRolesAsync(both);
-
-        Assert.Equal([FlowOSRoles.Student, FlowOSRoles.Teacher], effective);
-        Assert.DoesNotContain(FlowOSRoles.Host, effective);
+        Assert.Equal([FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host],
+            await Build().HeldRolesAsync(User(FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host)));
     }
 
     [Fact]
-    public async Task EffectiveRoles_AlwaysCarryTheConsumerRole()
+    public async Task HeldRoles_ForAPureHost_AreStudentAndHost()
     {
-        var (roles, _) = Build(AppFacet.Host);
-
-        Assert.Contains(FlowOSRoles.Student, await roles.EffectiveRolesAsync(User(FlowOSRoles.Student, FlowOSRoles.Host)));
-    }
-
-    // Before MainLayout restores the stored facet (#2583), Active is null — and a surface must show NOTHING
-    // creator-scoped in that window rather than guess from role membership. Guessing is what
-    // PractitionerProfilePage did, and its guess showed a Teacher-active host the Host profile.
-    [Fact]
-    public async Task EffectiveRoles_AreConsumerOnlyWhileTheFacetIsUnresolved()
-    {
-        var (roles, _) = Build(active: null);
-        var host = User(FlowOSRoles.Student, FlowOSRoles.Host);
-
-        Assert.Equal([FlowOSRoles.Student], await roles.EffectiveRolesAsync(host));
-        Assert.False(await roles.IsActiveAsync(host, AppFacet.Host));
-        // …but the hat is still in the wardrobe, and a person-scoped setting must still be reachable.
-        Assert.True(await roles.HoldsAsync(host, AppFacet.Host));
-    }
-
-    // The surfaces resolve in OnInitializedAsync, which routinely runs BEFORE the facet is restored. Without
-    // this event they would have no way to correct themselves — which is precisely why they each grew a
-    // raw-role fallback, which is the bug.
-    [Fact]
-    public async Task Changed_FiresSoASurfaceCanReResolveWhenTheFacetArrives()
-    {
-        var (roles, state) = Build(active: null);
-        var host = User(FlowOSRoles.Student, FlowOSRoles.Host);
-        var fired = 0;
-
-        void OnChanged() => fired++;
-        roles.Changed += OnChanged;
-
-        Assert.False(await roles.IsActiveAsync(host, AppFacet.Host));
-
-        state.SetFacet(AppFacet.Host);
-
-        Assert.Equal(1, fired);
-        Assert.True(await roles.IsActiveAsync(host, AppFacet.Host));
-
-        roles.Changed -= OnChanged;
-        state.SetFacet(AppFacet.Student);
-        Assert.Equal(1, fired);
-    }
-
-    // D52-N1 / #9332 — the chrome is built from what the person HAS. Whatever hat the last implicit switch left on,
-    // the same person gets the same roles, so the rail cannot change under a click.
-    [Theory]
-    [InlineData(null)]
-    [InlineData(AppFacet.Student)]
-    [InlineData(AppFacet.Teacher)]
-    [InlineData(AppFacet.Host)]
-    public async Task HeldRoles_DoNotDependOnTheActiveFacet(AppFacet? active)
-    {
-        var (roles, _) = Build(active);
-        var owner = User(FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host);
-
-        Assert.Equal([FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host], await roles.HeldRolesAsync(owner));
-    }
-
-    [Fact]
-    public async Task HeldRoles_ForAPureHost_AreStudentAndHost_EvenWhileTeacherIsActive()
-    {
-        var (roles, _) = Build(AppFacet.Teacher);
-        var host = User(FlowOSRoles.Student, FlowOSRoles.Host);
-
-        Assert.Equal([FlowOSRoles.Student, FlowOSRoles.Host], await roles.HeldRolesAsync(host));
-        Assert.Equal([FlowOSRoles.Student], await roles.EffectiveRolesAsync(host));
+        Assert.Equal([FlowOSRoles.Student, FlowOSRoles.Host], await Build().HeldRolesAsync(User(FlowOSRoles.Student, FlowOSRoles.Host)));
     }
 
     [Fact]
     public async Task HeldRoles_ForAPureTeacher_AreStudentAndTeacher_AndNeverGainHost()
     {
-        var (roles, _) = Build(AppFacet.Host);
-        var teacher = User(FlowOSRoles.Student, FlowOSRoles.Teacher);
-
-        Assert.Equal([FlowOSRoles.Student, FlowOSRoles.Teacher], await roles.HeldRolesAsync(teacher));
+        Assert.Equal([FlowOSRoles.Student, FlowOSRoles.Teacher], await Build().HeldRolesAsync(User(FlowOSRoles.Student, FlowOSRoles.Teacher)));
     }
 
     [Fact]
     public async Task HeldRoles_ForAStudent_AreStudentOnly()
     {
-        var (roles, _) = Build(null);
+        Assert.Equal([FlowOSRoles.Student], await Build().HeldRolesAsync(User(FlowOSRoles.Student)));
+    }
 
-        Assert.Equal([FlowOSRoles.Student], await roles.HeldRolesAsync(User(FlowOSRoles.Student)));
+    [Theory]
+    [InlineData(AppFacet.Host, FlowOSRoles.Host)]
+    [InlineData(AppFacet.Teacher, FlowOSRoles.Teacher)]
+    public async Task RolesForFacet_AreStudentPlusThatFacetsRole_WhenHeld(AppFacet facet, string role)
+    {
+        var owner = User(FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host);
+
+        Assert.Equal([FlowOSRoles.Student, role], await Build().RolesForFacetAsync(owner, facet));
+    }
+
+    [Fact]
+    public async Task RolesForFacet_AFacetThePersonDoesNotHold_IsTheConsumerSetAlone()
+    {
+        var teacher = User(FlowOSRoles.Student, FlowOSRoles.Teacher);
+
+        Assert.Equal([FlowOSRoles.Student], await Build().RolesForFacetAsync(teacher, AppFacet.Host));
+    }
+
+    // The default view follows the rail's precedence, so the two never disagree: the space when the person owns one, else the teaching, else the consumer view.
+    [Theory]
+    [InlineData(AppFacet.Host, FlowOSRoles.Host, FlowOSRoles.Teacher)]
+    [InlineData(AppFacet.Host, FlowOSRoles.Host)]
+    [InlineData(AppFacet.Teacher, FlowOSRoles.Teacher)]
+    [InlineData(AppFacet.Student)]
+    public async Task TheDefaultFacet_IsTheSpace_ElseTheTeaching_ElseTheConsumerView(AppFacet expected, params string[] held)
+    {
+        var roles = Build();
+        var user = User([FlowOSRoles.Student, .. held]);
+
+        Assert.Equal(expected, await roles.DefaultFacetAsync(user));
+    }
+
+    [Fact]
+    public async Task DefaultViewRoles_AreTheConsumerRolePlusOneCreatorRole_NeverTheUnion()
+    {
+        var roles = Build();
+
+        Assert.Equal([FlowOSRoles.Student, FlowOSRoles.Host], await roles.DefaultViewRolesAsync(User(FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host)));
+        Assert.Equal([FlowOSRoles.Student, FlowOSRoles.Teacher], await roles.DefaultViewRolesAsync(User(FlowOSRoles.Student, FlowOSRoles.Teacher)));
+        Assert.Equal([FlowOSRoles.Student], await roles.DefaultViewRolesAsync(User(FlowOSRoles.Student)));
     }
 }

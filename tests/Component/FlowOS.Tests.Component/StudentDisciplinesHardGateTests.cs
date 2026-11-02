@@ -80,7 +80,7 @@ public sealed class StudentDisciplinesHardGateTests : FlowOSTestContext
         // and a Teacher/Host is exempt from the student gate (#2687). Only a person who holds neither is the
         // one the gate exists for.
         Services.AddScoped<IClientPermissionCheck>(_ => new HoldsNothing());
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Student);
+        ViewAs(AppFacet.Student);
         Navigation.NavigateTo("/settings?active=disciplines");
 
         return Services.GetRequiredService<ShellGateState>();

@@ -440,7 +440,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     // ignored — the fold would be lying about the route surviving. Caught by live verification, not by
     // any unit test: the redirect itself worked, the destination was simply the wrong ring.
     [Fact]
-    public void RequestedGroup_NotInTheDefaultFacet_SwitchesToTheFacetThatOwnsIt()
+    public void RequestedGroup_OfTheHostRing_OpensForTheOwnerOfASpace_WithoutAnyFacet()
     {
         // A role-aware store, because the real FeedGroupPolicy is: «Оплати» exists in the HOST ring only.
         // A fake that hands the cell to every facet cannot reproduce the bug — it simulates a world in
@@ -453,9 +453,6 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         Services.GetRequiredService<NavigationManager>().NavigateTo("/me/feed?group=payments");
 
-        var facets = Services.GetRequiredService<ActiveFacetState>();
-        Assert.NotEqual(AppFacet.Host, facets.Active); // the shell starts in the student facet
-
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
@@ -467,7 +464,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.Equal(AppFacet.Host, facets.Active));
+        // D52-N1 / #9332: the owner of a space has the Host ring by default, so a folded /admin/payments lands on its cell with nothing to switch.
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd .fd-item")));
     }
 

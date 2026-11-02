@@ -103,6 +103,39 @@ public sealed class ActiveFacetGateGuardTests
                 + string.Join("\n", offenders));
     }
 
+    // D52-N1 / DEC-395 / #9332 — there is no active role. The state, the stored choice and the question «is this facet the one worn right now» are gone;
+    // this fails the build for anyone who brings one back, which is the cheapest way a removed mode stays removed.
+    [Fact]
+    public void WebSurfaces_DoNotBringBackAnActiveFacet()
+    {
+        var webRoot = Path.Combine(FindRepoRoot(), "src", "Web");
+        var banned = new Regex(@"\b(ActiveFacetState|IActiveFacetClient|ActiveFacetClient|IsActiveAsync|EffectiveRolesAsync)\b|\.SetFacet\s*\(");
+        var offenders = Directory.EnumerateFiles(webRoot, "*.razor", SearchOption.AllDirectories)
+            .Concat(Directory.EnumerateFiles(webRoot, "*.cs", SearchOption.AllDirectories))
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Where(f => banned.IsMatch(StripComments(File.ReadAllText(f))))
+            .Select(f => Relative(webRoot, f))
+            .ToList();
+
+        Assert.True(
+            offenders.Count == 0,
+            "A Web surface reads or sets an active facet again. There is none (D52-N1): ask what the person HOLDS (ActiveFacetRoles.HoldsAsync / HeldRolesAsync), "
+                + "the default view (DefaultViewRolesAsync) or the cell's own view (RolesForFacetAsync):\n" + string.Join("\n", offenders));
+    }
+
+    [Theory]
+    [InlineData("var f = await FacetRoles.IsActiveAsync(user, AppFacet.Host);", true)]
+    [InlineData("Facets.SetFacet(AppFacet.Teacher);", true)]
+    [InlineData("@inject ActiveFacetState Facets", true)]
+    [InlineData("await FacetRoles.HoldsAsync(user, AppFacet.Host);", false)]
+    [InlineData("// ActiveFacetState was removed in #9332", false)]
+    public void TheBannedShapes_AreDetected_AndCommentsAreNot(string line, bool expected) =>
+        Assert.Equal(expected, Regex.IsMatch(StripComments(line), @"\b(ActiveFacetState|IActiveFacetClient|ActiveFacetClient|IsActiveAsync|EffectiveRolesAsync)\b|\.SetFacet\s*\("));
+
+    private static string StripComments(string text) =>
+        Regex.Replace(Regex.Replace(text, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline), @"//[^\n]*", string.Empty);
+
     private static bool AsksRawRoleMembership(string text) => Regex.IsMatch(text, @"\bIsAuthorizedAsync\s*\(");
 
     // A guard whose teeth are never demonstrated is the #2545 defect wearing a green tick: the suite asserts

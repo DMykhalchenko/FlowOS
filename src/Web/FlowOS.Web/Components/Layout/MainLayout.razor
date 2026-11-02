@@ -12,8 +12,6 @@
 @inject FlowOS.Web.Components.ShellGateState ShellGate
 @inject FlowOS.Web.Components.ShellDockState Dock
 @inject IConversationsClient Conversations
-@inject FlowOS.Web.Components.ActiveFacetState ActiveFacet
-@inject FlowOS.Web.Components.IActiveFacetClient FacetPreference
 @inject IClientPermissionCheck Permissions
 @inject FlowOS.Web.Telegram.IPlatformTelegramVerificationClient PhoneVerification
 @inject FlowOS.Web.Billing.ISubscriptionBillingClient BillingClient
@@ -202,23 +200,14 @@
     {
         Nav.LocationChanged += OnLocationChanged;
         ShellGate.Changed += OnGateChanged;
-        ActiveFacet.Changed += OnActiveFacetChanged;
         ReadSignal.Changed += OnNotificationsRead;
 
         var user = await GetUserAsync();
         await BuildFacetsAsync(user);
-        // A deep link can land directly on a facet-owned route (e.g. a bookmark to
-        // /practitioner/schedule) before any explicit facet switch — reconcile against the
-        // route actually being viewed, not just the sticky default (#1928 follow-up).
-        // #4793 — this is now the ONLY place this runs. It fires once, for the route the circuit
-        // started on; ordinary in-app navigation (OnLocationChanged, above) never calls it again.
-        ReconcileActiveFacetFromRoute(Nav.Uri);
         // #5137 — the account-key gate, and it runs BEFORE the disciplines gate can matter. This layout
         // is Routes.razor's DefaultLayout, so it covers every authenticated page; LandingLayout (public)
         // and AccountLayout (the sign-in funnel) do not use it, which is exactly the boundary wanted — a
-        // person must always be able to reach sign-in and sign-out without meeting a gate. Placed after
-        // ReconcileActiveFacetFromRoute because the destination is the ACTIVE facet's own settings
-        // surface, and the reconciled facet is the one the person is actually looking at.
+        // person must always be able to reach sign-in and sign-out without meeting a gate.
         EnforceAccountKeyGate(user);
         // #2673 — the bell used to require a `tenant_id` claim as well, so it never counted anything for a
         // student (who has none — a student is a studio's client, not its member). The badge was blank for
@@ -330,113 +319,7 @@
             _ = MarkReadAsync();
         }
 
-        // #4793 — this SHELL-LEVEL route-prefix reconciliation is gone (it used to run via
-        // ReconcileActiveFacetFromRoute below, on every navigation). It was maintained as an ever-growing
-        // exception list of routes that must NOT trigger it (#2222, #2752, #2771…), with the remaining,
-        // unenumerated routes silently switching. Each fix patched one route and left the mechanism —
-        // "arriving under this prefix implies a switch" — in place for the next one nobody thought to
-        // exempt. From here, the active facet changes only via an EXPLICIT switch
-        // (FlowAccountMenu.SwitchToAsync) or the one-time deep-link resolution in OnInitializedAsync below.
-        //
-        // FeedPage keeps its OWN, separate and deliberate navigation-triggered switch (#2479):
-        // SwitchToFacetOwningAsync, reached once per fresh page instance when a `?group=<cell>` the active
-        // facet does not own arrives — the shape every folded admin route (e.g. /admin/payments) redirects
-        // to. That one is tested (FeedPagePaymentsTests) and intentionally untouched by this fix; it is not
-        // a case this PR's "navigation never reconciles" claim covers.
-    }
-
-    // Resolves the facet a deep-link's route implies, for the ONE-TIME initial-mount call in
-    // OnInitializedAsync above (#1928 follow-up: a bookmark to /practitioner/schedule should open on
-    // Teacher, not the sticky default). #4793 — this used to also run on every OnLocationChanged, which
-    // meant ordinary in-app navigation could silently re-derive and change an already-active facet; that
-    // call was removed. Do not call this from anywhere navigation-driven again.
-    private void ReconcileActiveFacetFromRoute(string location)
-    {
-        var path = Nav.ToBaseRelativePath(location);
-        var facet = ResolveFacetFromRoute(path);
-
-        if (facet is { } f && f != ActiveFacet.Active && _facets.Any(opt => opt.Facet == f))
-        {
-            _activeFacet = f;
-            ActiveFacet.SetFacet(f);
-            InvokeAsync(StateHasChanged);
-        }
-    }
-
-    // Maps a route to the facet that owns it, or null, for the deep-link case ONLY (#4793 — see the
-    // caller). The selected role persists until the next EXPLICIT switch (Smith 2026-07-08); a SHARED /
-    // cross-facet surface must not be read as implying one:
-    //   - /me/settings — the settings shell reached from the header for ANY facet (Smith 2026-07-06);
-    //   - /me/feed (стрічка) and /me/event — the shared home surface + its item-open detail, reached
-    //     from every facet's dock; Актуальне is already role-scoped to the active facet, so the feed
-    //     must NOT reset a Teacher/Host to Student (#2222);
-    //   - /practitioner/profile — the «Профіль» destination is SHARED between Teacher and Host
-    //     (PractitionerProfilePage is [Authorize(Policy=PractitionerOrHost)] and derives _isHost from
-    //     the active facet itself), same category as /me/settings/feed above. Treating the whole
-    //     practitioner/ prefix as Teacher-owned silently demoted a Host who opened their own profile
-    //     to Teacher (#2752, reported live: "роль меняется только пользователем").
-    //   - /practitioner/venues, /collaborations, /instructors, /calendar, /host-leases, /rent-charges,
-    //     /spaces — the rest of the folder's own PractitionerOrHost pages (no page-level [Authorize]
-    //     narrowing them to Practitioner-only; `Practitioner/_Imports.razor`'s folder default is the
-    //     wider policy precisely so a Host action like adding a studio instructor isn't gated by a
-    //     Teacher-only route check, #4376). Same defect shape as practitioner/profile above, on a
-    //     deep link instead of the header click that surfaced #2752: opening one while Host is active
-    //     silently reconciled onto Teacher, which is how #5596's Host-branch eyebrow on VenuesPage went
-    //     unobserved — the deep link to /practitioner/venues never arrived as Host to render it (#5743).
-    //   - /calendar, /account/* — every facet's shared home / non-facet-owned account pages.
-    // A facet's OWN space under its prefix (/practitioner/* other than the shared routes named above,
-    // /admin/*, and the student-owned /me/* pages like /me/bookings) still reconciles — arriving there
-    // is an implicit switch into that space.
-    internal static AppFacet? ResolveFacetFromRoute(string path) => path switch
-    {
-        // #6951 — the unified settings tree is shared by every facet, so the ROUTE implies none; but a deep link whose
-        // `?active=` names a category one facet owns (teacher-owned «Google Календар», the host's «Простір») opens on
-        // that facet, like a bookmark to /practitioner/schedule does. One-time, on initial mount only (#4793).
-        _ when path.StartsWith("settings", StringComparison.OrdinalIgnoreCase) => FacetOwningSettingsCategory(path),
-        _ when path.StartsWith("me/settings", StringComparison.OrdinalIgnoreCase) => null,
-        // #5404 — this prefix ALSO covers "me/feedback" ("me/feed" is a literal prefix of it), which is
-        // deliberate rather than accidental: FlowAccountMenu's «Зворотній зв'язок» row is reached from
-        // EVERY facet's header, same shared-surface category as settings/event/notifications below
-        // (#2771/#2222's lesson). A separate `me/feedback` arm was tried here first and was DEAD CODE —
-        // this arm already wins for it — so it is documented on this line instead of duplicated below.
-        _ when path.StartsWith("me/feed", StringComparison.OrdinalIgnoreCase) => null,
-        _ when path.StartsWith("me/event", StringComparison.OrdinalIgnoreCase) => null,
-        // The bell (#2673) is an ACCOUNT-level surface — it counts and shows the PERSON's notifications
-        // whichever hat they wear, exactly like /me/settings. So opening it must not reconcile the facet:
-        // without this line it fell into the generic `me/` → Student rule below and silently demoted a
-        // Host (or Teacher) who tapped the bell (#2771). Same shared-surface category as settings/feed/event.
-        _ when path.StartsWith("me/notifications", StringComparison.OrdinalIgnoreCase) => null,
-        _ when path.StartsWith("me/messages", StringComparison.OrdinalIgnoreCase) => null,
-        _ when path.StartsWith("practitioner/profile", StringComparison.OrdinalIgnoreCase) => null,
-        // #5743 — the folder's other PractitionerOrHost (shared) pages: VenuesPage/CreateHallPage,
-        // CollaborationsPage/InviteCollaborationPage, InstructorsPage/CreateStudioInstructorPage,
-        // HostCalendarPage, HostLeasesPage/ProposeHostLeasePage, RentChargesPage, SpacesPage. None of
-        // them narrow the folder default to Practitioner-only (see each page's own @attribute, or its
-        // absence) — same "shared, don't reconcile" case as practitioner/profile above.
-        _ when path.StartsWith("practitioner/venues", StringComparison.OrdinalIgnoreCase) => null,
-        _ when path.StartsWith("practitioner/collaborations", StringComparison.OrdinalIgnoreCase) => null,
-        _ when path.StartsWith("practitioner/instructors", StringComparison.OrdinalIgnoreCase) => null,
-        _ when path.StartsWith("practitioner/calendar", StringComparison.OrdinalIgnoreCase) => null,
-        _ when path.StartsWith("practitioner/host-leases", StringComparison.OrdinalIgnoreCase) => null,
-        _ when path.StartsWith("practitioner/rent-charges", StringComparison.OrdinalIgnoreCase) => null,
-        _ when path.StartsWith("practitioner/spaces", StringComparison.OrdinalIgnoreCase) => null,
-        _ when path.StartsWith("practitioner/", StringComparison.OrdinalIgnoreCase) => AppFacet.Teacher,
-        _ when path.StartsWith("admin/", StringComparison.OrdinalIgnoreCase) => AppFacet.Host,
-        _ when path.StartsWith("me/", StringComparison.OrdinalIgnoreCase)
-            || path.StartsWith("discover", StringComparison.OrdinalIgnoreCase) => AppFacet.Student,
-        _ => null,
-    };
-
-    private static AppFacet? FacetOwningSettingsCategory(string path)
-    {
-        var query = path.IndexOf('?');
-        if (query < 0)
-            return null;
-
-        var requested = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(path[query..]).TryGetValue("active", out var value)
-            ? value.ToString()
-            : null;
-        return SettingsTree.Find(requested) is { } node ? SettingsTree.OwningFacet(node) : null;
+        // D52-N1 / #9332 — no navigation, and no deep link, changes a facet any more: there is no active role to change.
     }
 
     // «Події» is a page of its own now (DEC-389): its route alone — the conversations are /me/messages and never clear the count.
@@ -544,24 +427,6 @@
 
     private void OnGateChanged() => _ = InvokeAsync(StateHasChanged);
 
-    // ActiveFacetState.Changed fires on an explicit switch (e.g. RolesSettingsBody) that doesn't
-    // itself navigate to a different facet's route — without this, the header's local _activeFacet
-    // (bound to RoleFacetMenu) only resyncs on the NEXT route change via ReconcileActiveFacetFromRoute
-    // (#1937), so the label silently goes stale until then (#1994).
-    private void OnActiveFacetChanged()
-    {
-        if (ActiveFacet.Active is { } facet && facet != _activeFacet)
-        {
-            _activeFacet = facet;
-            RebuildAccountSurface();
-            _ = InvokeAsync(StateHasChanged);
-            // #2876 — switching INTO a facet for the first time is also a "first run" of that role, so seed
-            // its nudges too. Idempotent, so a return to a facet already seeded is a no-op.
-            if (_actorId is { } actorId)
-                _ = FirstRunNudge.EnsureAsync(actorId, facet);
-        }
-    }
-
     private async Task BuildFacetsAsync(ClaimsPrincipal user)
     {
         var isTeacher = await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.Practitioner);
@@ -610,45 +475,18 @@
             : null;
         RebuildAccountSurface();
 
-        if (ActiveFacet.Active is { } live)
-        {
-            _activeFacet = live;
-            RebuildAccountSurface();      // the account screen's role rows are computed against the active facet
-            return;
-        }
-
-        // A FRESH CIRCUIT IS NOT A FRESH PERSON (#2583). ActiveFacetState is Scoped, so every full page
-        // load hands us a new empty one — and this line used to fall straight through to held[0], which
-        // is always Student. A teacher was made a student again by pressing F5, forever, and the ruling
-        // that "the selected role persists until the next EXPLICIT switch" (2026-07-08, below) was true
-        // only until the page reloaded. Ask the PERSON what they chose.
-        //
-        // The client re-checks the role is still theirs, and `held` is checked again here: a facet the
-        // shell cannot offer must never be activated, or the switcher would show a hat that is not in
-        // the wardrobe.
-        var stored = TryGetUserId(user, out var userId)
-            ? await FacetPreference.GetAsync(userId, CancellationToken.None)
-            : null;
-
-        _activeFacet = stored is { } chosen && held.Any(o => o.Facet == chosen)
-            ? chosen
-            : held[0].Facet;
-
-        ActiveFacet.SetFacet(_activeFacet);
+        // D52-N1 / #9332 — there is no active role to restore: the facet the account screen and the first-run nudges are computed for is the
+        // one the person's default view has (the space when they own one, else the teaching, else the consumer view).
+        _activeFacet = held.Any(o => o.Facet == AppFacet.Host) ? AppFacet.Host
+            : held.Any(o => o.Facet == AppFacet.Teacher) ? AppFacet.Teacher
+            : AppFacet.Student;
         RebuildAccountSurface();
-    }
-
-    private static bool TryGetUserId(ClaimsPrincipal user, out Guid userId)
-    {
-        var value = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        return Guid.TryParse(value, out userId);
     }
 
     public async ValueTask DisposeAsync()
     {
         Nav.LocationChanged -= OnLocationChanged;
         ShellGate.Changed -= OnGateChanged;
-        ActiveFacet.Changed -= OnActiveFacetChanged;
         ReadSignal.Changed -= OnNotificationsRead;
         if (_cts is not null)
         {

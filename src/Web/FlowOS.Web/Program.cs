@@ -1247,12 +1247,10 @@ builder.Services.AddScoped<FlowOS.Web.Components.ShellSpaceNameState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellNotices>();
 builder.Services.AddScoped<FlowOS.Web.Components.SheetHostState>();
-builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();
 // The single answer to "which roles are in effect right now" (#2762) — a facet-scoped surface asks this,
 // never the raw claims. Scoped alongside the state it reads.
 builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetRoles>();
 // The chosen facet lives on the PERSON, not the circuit (#2583) — a fresh circuit is not a fresh person.
-builder.Services.AddScoped<FlowOS.Web.Components.IActiveFacetClient, FlowOS.Web.Components.ActiveFacetClient>();
 // #5619 — the passkey offer banner's gating (zero passkeys + 7-day dismissal floor) and its dismiss verb.
 builder.Services.AddScoped<FlowOS.Web.Account.IPasskeyPromptClient, FlowOS.Web.Account.PasskeyPromptClient>();
 builder.Services.AddScoped<FlowOS.Web.WhatsNew.IWhatsNewViewClient, FlowOS.Web.WhatsNew.WhatsNewViewClient>();

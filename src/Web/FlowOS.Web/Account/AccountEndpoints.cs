@@ -950,11 +950,6 @@ public static class AccountEndpoints
         await userManager.AddToRoleAsync(user, FlowOSRoles.Host);
         await userManager.AddClaimAsync(user, new Claim(StudioNameClaimType, studioName));
 
-        // Provisioning a studio is choosing to be its host (#2777) — see the long note on the teacher path.
-        // Both doors into the Host facet come through here (registration-as-host and the onboarding wizard),
-        // so this is the one line that has to exist, and it has to exist HERE rather than at either caller.
-        user.SetActiveFacet(FlowOSRoles.Host);
-        await userManager.UpdateAsync(user);
         return firstHall;
     }
 
@@ -2927,22 +2922,6 @@ public static class AccountEndpoints
             await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Teacher));
         if (!await userManager.IsInRoleAsync(user, FlowOSRoles.Teacher))
             await userManager.AddToRoleAsync(user, FlowOSRoles.Teacher);
-
-        // ACTIVATING A FACET IS CHOOSING IT (#2777). Granting the role without this line left the person a
-        // Student to the entire application: ActiveFacetRole stayed null, MainLayout fell through to held[0]
-        // — always Student — and the teacher we had just made was shown the student feed, the student
-        // calendar, and not one of the creator surfaces they had just signed up for. Forever, silently, until
-        // they happened to find the facet switcher in the header, which nothing points them to.
-        //
-        // So the creator half of the product had no door: not for a person, and not for the screenshot
-        // harness, which had been photographing the student view of every seeded practitioner and reporting
-        // it green. Six of the twelve bugs in the #1612 wave had piled up behind that missing door — not
-        // missed by testing, but out of reach of it.
-        //
-        // Pressing "become a teacher" IS the explicit choice the 2026-07-08 ruling asks for. There is no
-        // second, more explicit one coming.
-        user.SetActiveFacet(FlowOSRoles.Teacher);
-        await userManager.UpdateAsync(user);
 
         await signInManager.RefreshSignInAsync(user);
         return Results.Redirect(QueryHelpers.AddQueryString(AuthenticatedHome, "teacher_welcome", slug));

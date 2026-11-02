@@ -150,16 +150,14 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         Assert.Equal($"/me/feed?group={FeedGroupPolicy.PractitionersId}", invite.GetAttribute("href"));
     }
 
-    // A pure Teacher (or a Teacher-active host) viewing the studios that invited THEM must not see a Host
-    // invite action — the #2762 rule (a gate looks at what its effect looks at), and the reason the click
-    // could no longer fall silently through to «Актуальне».
-    [Theory]
-    [InlineData(AppFacet.Teacher)]
-    [InlineData(AppFacet.Student)]
-    public void NonHostFacetActive_HidesInviteButton(AppFacet facet)
+    // A pure Teacher viewing the studios that invited THEM must not see a Host invite action. D52-N1 / #9332: the question is «does the person
+    // hold Host», no longer «is the Host facet active»; a Teacher who also holds Host sees it (CollaborationsPage reads HoldsAsync).
+    [Fact]
+    public void AccountWithoutHost_HidesInviteButton()
     {
+        Services.AddScoped<FlowOS.Web.Security.IClientPermissionCheck, ClaimsRolePermissionCheck>();
         Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient());
-        var cut = RenderPage(facet);
+        var cut = RenderPage();
 
         Assert.Empty(cut.FindAll(".cl-invite"));
     }
@@ -252,7 +250,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         var authState = Task.FromResult(new AuthenticationState(user));
 
         if (activeFacet is { } facet)
-            Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
+            ViewAs(facet);
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)

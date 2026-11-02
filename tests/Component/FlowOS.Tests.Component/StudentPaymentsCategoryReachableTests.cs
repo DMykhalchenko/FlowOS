@@ -43,7 +43,8 @@ public sealed class StudentPaymentsCategoryReachableTests : FlowOSTestContext
     [Fact]
     public void WithNoStoredCard_ThePaymentsCategoryStillOpens_AndSaysWhatBelongsThere()
     {
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Student);
+        // D52-N1 / #9332: a student is a person who holds no creator role, not one with a facet set.
+        Services.AddScoped<FlowOS.Web.Security.IClientPermissionCheck, ClaimsRolePermissionCheck>();
         Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=payment-methods");
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
@@ -81,8 +82,9 @@ public sealed class StudentPaymentsCategoryReachableTests : FlowOSTestContext
 
     private sealed class NoProfileClient : IStudentClient
     {
+        // A student who already chose disciplines, so the first-run gate does not hold: the claim under test is about the card, not the gate.
         public Task<StudentProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken ct)
-            => Task.FromResult<StudentProfileDto?>(null);
+            => Task.FromResult<StudentProfileDto?>(new StudentProfileDto(Guid.NewGuid(), actorId.Value, "Student", "Active", ["Yoga"], false, null, new DateTimeOffset(2026, 11, 2, 9, 0, 0, TimeSpan.Zero)));
 
         public Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, string displayName, IReadOnlyList<string> disciplines, CancellationToken ct)
             => throw new NotSupportedException();

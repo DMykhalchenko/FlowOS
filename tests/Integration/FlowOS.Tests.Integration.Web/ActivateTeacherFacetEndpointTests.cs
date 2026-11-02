@@ -57,7 +57,7 @@ public sealed class ActivateTeacherFacetEndpointTests(ActivateTeacherWebFactory 
     ]);
 
     [Fact]
-    public async Task ActivateTeacher_MakesTheTeacherFacetActive_NotMerelyHeld()
+    public async Task ActivateTeacher_GrantsTheTeacherRole_AndStoresNoFacet()
     {
         var userId = await SeedStudentOnlyUserAsync();
 
@@ -81,9 +81,8 @@ public sealed class ActivateTeacherFacetEndpointTests(ActivateTeacherWebFactory 
         Assert.NotNull(user);
         Assert.True(await users.IsInRoleAsync(user!, FlowOSRoles.Teacher));
 
-        // The line that was missing. Holding the role is not wearing it: without this, MainLayout hands the
-        // new teacher the Student shell and every creator surface they just signed up for is unreachable.
-        Assert.Equal(FlowOSRoles.Teacher, user!.ActiveFacetRole);
+        // D52-N1 / #9332 (supersedes #2777): there is no facet to wear, so the endpoint stores none — the new teacher's shell follows the role they now hold.
+        Assert.Null(user!.ActiveFacetRole);
     }
 
     // The student facet is not lost by becoming a teacher — a person is not a hat. This pins the OTHER half

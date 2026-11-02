@@ -331,7 +331,10 @@ public abstract class FlowOSTestContext : BunitContext
         // (#2741) instead of raw IsInRole. Wraps the always-succeeds stub above — tests that need to
         // exercise a real deny/allow split (e.g. ClientPermissionCheckTests) build their own
         // IAuthorizationService against real policies rather than relying on this component-test stub.
-        Services.AddScoped<IClientPermissionCheck, ClientPermissionCheck>();
+        Services.AddSingleton(_viewAs);
+        Services.AddScoped<IClientPermissionCheck>(sp => sp.GetRequiredService<ViewAsHolder>().Facet is { } held
+            ? new HoldsOnlyFacetPermissionCheck(held)
+            : new ClientPermissionCheck(sp.GetRequiredService<IAuthorizationService>()));
 
         // #3553 — /platform/legal's two pages resolve the platform-admin question through its own named
         // primitive (PlatformAdmin is authorization, not a facet). Wraps the stub above, so it allows by
@@ -360,10 +363,6 @@ public abstract class FlowOSTestContext : BunitContext
         // DiscoverPage and FlowFeed inject IActiveFeedStore; register a no-op stub so
         // components render without requiring the real StudentFeedSource → IStudentClient chain.
         Services.AddScoped<IActiveFeedStore, NullActiveFeedStore>();
-
-        // MainLayout now asks the PERSON which facet they chose (#2583); in a component test nobody has
-        // chosen one, so the shell falls back to the default exactly as it does for a brand-new account.
-        Services.AddScoped<FlowOS.Web.Components.IActiveFacetClient, NullActiveFacetClient>();
 
         // #2570 — the settings body now asks WHERE a notification would go before asking which ones you
         // want. In a component test nobody has connected Telegram, and the studio has no bot.
@@ -565,12 +564,8 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped(sp => new FlowOS.Web.Components.ShellNotices(sp.GetService<TimeProvider>() ?? TimeProvider.System));
         Services.AddScoped<FlowOS.Web.Components.SheetHostState>();
 
-        // MainLayout injects ActiveFacetState (top-bar role switcher). Concrete, no deps.
-        Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();
-
         // Facet-scoped surfaces (feed, calendar, settings bodies, EventDetail) resolve their roles through
-        // ActiveFacetRoles (#2762). Its two deps are already registered above (ActiveFacetState + the
-        // permission check), so this mirrors Program.cs.
+        // ActiveFacetRoles (#2762). Its one dep, the permission check, is already registered above, so this mirrors Program.cs.
         Services.AddScoped<FlowOS.Web.Components.ActiveFacetRoles>();
 
         // #6368 — FlowDock renders the launcher sheet when «Меню» is pressed; the sheet imports
@@ -1333,14 +1328,28 @@ public abstract class FlowOSTestContext : BunitContext
             string policyName)
             => Task.FromResult(AuthorizationResult.Success());
     }
-    private sealed class NullActiveFacetClient : FlowOS.Web.Components.IActiveFacetClient
-    {
-        public Task<FlowOS.Web.Components.AppFacet?> GetAsync(Guid userId, CancellationToken cancellationToken)
-            => Task.FromResult<FlowOS.Web.Components.AppFacet?>(null);
+    // D52-N1 / #9332 — there is no active role, so a test that used to «wear» a facet now says which role the person HOLDS: the account holds
+    // exactly that facet's role (Student holds neither creator role) and every other policy stays allowed, as the shared stub answers it.
+    // Works at any point before the surface resolves its roles: the permission check reads the holder when it is first asked.
+    protected void ViewAs(FlowOS.Web.Components.AppFacet facet) => _viewAs.Facet = facet;
 
-        public Task SetAsync(Guid userId, FlowOS.Web.Components.AppFacet facet, CancellationToken cancellationToken)
-            => Task.CompletedTask;
+    private readonly ViewAsHolder _viewAs = new();
+
+    private sealed class ViewAsHolder
+    {
+        public FlowOS.Web.Components.AppFacet? Facet { get; set; }
     }
+
+    private sealed class HoldsOnlyFacetPermissionCheck(FlowOS.Web.Components.AppFacet held) : FlowOS.Web.Security.IClientPermissionCheck
+    {
+        public Task<bool> IsAuthorizedAsync(System.Security.Claims.ClaimsPrincipal user, string policyName) => Task.FromResult(policyName switch
+        {
+            FlowOS.Web.Security.AuthorizationPolicies.Practitioner => held == FlowOS.Web.Components.AppFacet.Teacher,
+            FlowOS.Web.Security.AuthorizationPolicies.StudioStaff => held == FlowOS.Web.Components.AppFacet.Host,
+            _ => true,
+        });
+    }
+
     private sealed class NullPlatformTelegramVerificationClient : FlowOS.Web.Telegram.IPlatformTelegramVerificationClient
     {
         public bool IsAvailable => false;

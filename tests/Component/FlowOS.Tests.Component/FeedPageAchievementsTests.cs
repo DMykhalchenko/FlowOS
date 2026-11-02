@@ -109,7 +109,7 @@ public sealed class FeedPageAchievementsTests : FlowOSTestContext
     // requested cell, an operator following an old bookmark lands on their student feed and the ?group=
     // is silently ignored: the fold would be lying about the route surviving.
     [Fact]
-    public void RequestedGroup_NotInTheDefaultFacet_SwitchesToTheFacetThatOwnsIt()
+    public void RequestedGroup_OfTheHostRing_OpensForTheOwnerOfASpace_WithoutAnyFacet()
     {
         var store = new HostOnlyAchievementsFeedStore([Item("Daria Koval", "First booking")]);
         Services.AddScoped<IActiveFeedStore>(_ => store);
@@ -118,14 +118,10 @@ public sealed class FeedPageAchievementsTests : FlowOSTestContext
 
         Services.GetRequiredService<NavigationManager>().NavigateTo("/me/feed?group=achievements");
 
-        var facets = Services.GetRequiredService<ActiveFacetState>();
-        Assert.NotEqual(AppFacet.Host, facets.Active);
-
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(User(FlowOSRoles.Host))))
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.Equal(AppFacet.Host, facets.Active), Wait);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd .fd-item")), Wait);
     }
 
