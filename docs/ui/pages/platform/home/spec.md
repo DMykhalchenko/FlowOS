@@ -156,3 +156,7 @@ and the queue cannot mean different things by «прострочений».
   widen this page.
 - The **audit log** entry (`/platform/audit`, #5973) is a «Розділи» row — landed with that page
   (`pages/platform/audit/spec.md`).
+
+## The operator frame (#8400, layer 1 of 4)
+
+Every `/platform/*` page sits in `PlatformLayout` (`Components/Pages/Platform/_Imports.razor`): from 768 px the tree `PlatformTree` — six groups, fifteen rows (D34-F2, board PlatformOverview) — stands beside the page in a 250 px column; below it nothing is drawn and the page is the phone screen it was, with its «← Платформа» link (hidden on wide, where the tree is the way back). A counter is drawn only where a count exists and is above zero (privacy requests, leads, feedback, stuck outbox; red for the legal row and delivery failures only); a row with no count source, a failed count and a zero draw none. The tree is drawn for an operator only. Layers 2–4: the selected-row card, contact masking, the routes wired to the card.

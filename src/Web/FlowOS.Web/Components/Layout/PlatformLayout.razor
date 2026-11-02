@@ -1,0 +1,37 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@inherits LayoutComponentBase
+@layout MainLayout
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IPlatformAdminGate PlatformAdmin
+
+@* The frame of /platform/* (boards Platform*, D34-F1, #8400): the tree of the operator's six groups beside the page.
+   Narrow, the tree is not drawn and each page is the phone screen it always was (FlowMasterDetail holds the detail
+   open, so the master never replaces it). The tree is drawn for an operator only: a page's own denied state is the
+   whole answer for anyone else. *@
+@if (_isOperator)
+{
+    <div class="plf">
+        <FlowMasterDetail DetailOpen="true">
+            <Master>
+                <PlatformTree />
+            </Master>
+            <Detail>
+                <div class="plf-body">@Body</div>
+            </Detail>
+        </FlowMasterDetail>
+    </div>
+}
+else
+{
+    @Body
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private bool _isOperator;
+
+    protected override async Task OnInitializedAsync() =>
+        _isOperator = await PlatformAdmin.IsPlatformAdminAsync(AuthenticationState);
+}

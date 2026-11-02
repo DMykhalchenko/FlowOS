@@ -1,0 +1,112 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@implements IDisposable
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IPlatformWorkQueueClient WorkQueues
+@inject NavigationManager Nav
+@using System.Globalization
+@using FlowOS.Web.Platform
+
+@* The tree of the operator frame (D34-F2, board PlatformOverview): six groups, one row per page, a counter on the
+   right where a count EXISTS. A row with no count source draws no counter — absent is not zero — and a count that
+   failed draws none either, which is the same answer the overview gives (spec: platform/home). Red is for the
+   legal row and delivery failures only. A row is a plain link, so the open page lives in the URL. *@
+<nav class="ptr" aria-label="@Localizer["PlatformNav.Title"]">
+    <h1 class="ptr-title">@Localizer["PlatformNav.Title"]</h1>
+    <p class="ptr-role">@Localizer["PlatformNav.Role"]</p>
+    @foreach (var group in Groups)
+    {
+        <div class="ptr-heading">@Localizer[group.HeadingKey]</div>
+        @foreach (var row in group.Rows)
+        {
+            var count = CountOf(row);
+            <a class="ptr-row @(IsActive(row) ? "is-active" : null)" href="@row.Href" aria-current="@(IsActive(row) ? "page" : null)">
+                <span class="ptr-label">@Localizer[row.LabelKey]</span>
+                @if (count is > 0 and var n)
+                {
+                    <span class="ptr-count @(row.Alert && n > 0 ? "is-alert" : null)">@n.ToString("N0", CultureInfo.CurrentCulture)</span>
+                }
+            </a>
+        }
+    }
+</nav>
+
+@code {
+    private sealed record Row(string Href, string LabelKey, bool Alert = false, bool Exact = false);
+
+    private sealed record Group(string HeadingKey, Row[] Rows);
+
+    private static readonly Group[] Groups =
+    [
+        new("PlatformNav.GroupOverview",
+        [
+            new("/platform", "PlatformNav.Overview", Exact: true),
+            new("/platform/metrics", "PlatformNav.Metrics"),
+        ]),
+        new("PlatformNav.GroupPeople",
+        [
+            new("/platform/studios", "PlatformNav.Studios"),
+            new("/platform/practitioners", "PlatformNav.Practitioners"),
+            new("/platform/users", "PlatformNav.Users"),
+            new("/platform/roles", "PlatformNav.Roles"),
+        ]),
+        new("PlatformNav.GroupMoney",
+        [
+            new("/platform/subscriptions", "PlatformNav.Subscriptions"),
+        ]),
+        new("PlatformNav.GroupDelivery",
+        [
+            new("/platform/notifications", "PlatformNav.Notifications"),
+            new("/platform/outbox", "PlatformNav.Outbox", Alert: true),
+            new("/platform/integrations", "PlatformNav.Integrations"),
+        ]),
+        new("PlatformNav.GroupTrust",
+        [
+            new("/platform/privacy-requests", "PlatformNav.Privacy", Alert: true),
+            new("/platform/legal", "PlatformNav.Legal"),
+            new("/platform/audit", "PlatformNav.Audit"),
+        ]),
+        new("PlatformNav.GroupContact",
+        [
+            new("/platform/feedback", "PlatformNav.Feedback"),
+            new("/platform/conversion-leads", "PlatformNav.Leads"),
+        ]),
+    ];
+
+    private readonly Dictionary<string, int?> _counts = [];
+    private CancellationTokenSource? _cts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+        _cts = new CancellationTokenSource();
+        var token = _cts.Token;
+
+        var privacy = WorkQueues.CountPrivacyRequestsAsync(token);
+        var leads = WorkQueues.CountConversionLeadsAsync(token);
+        var feedback = WorkQueues.CountFeedbackAsync(token);
+        var outbox = WorkQueues.CountStuckOutboxMessagesAsync(token);
+        _counts["/platform/privacy-requests"] = (await privacy).Open;
+        _counts["/platform/conversion-leads"] = (await leads).Open;
+        _counts["/platform/feedback"] = (await feedback).Open;
+        _counts["/platform/outbox"] = (await outbox).Open;
+    }
+
+    private int? CountOf(Row row) => _counts.GetValueOrDefault(row.Href);
+
+    private bool IsActive(Row row)
+    {
+        var path = new Uri(Nav.Uri).AbsolutePath.TrimEnd('/');
+        return row.Exact
+            ? path == row.Href
+            : path == row.Href || path.StartsWith(row.Href + "/", StringComparison.Ordinal);
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        _cts?.Cancel();
+        _cts?.Dispose();
+    }
+}
