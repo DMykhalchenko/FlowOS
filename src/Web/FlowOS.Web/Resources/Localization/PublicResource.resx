@@ -915,6 +915,15 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.Way.FirstFree" xml:space="preserve">
     <value>First class</value>
   </data>
+  <data name="Booking.Way.PaidOnSite" xml:space="preserve">
+    <value>pay on site</value>
+  </data>
+  <data name="Booking.Way.PaidByCard" xml:space="preserve">
+    <value>pay by card</value>
+  </data>
+  <data name="Booking.Way.FirstClassHow" xml:space="preserve">
+    <value>How you'll pay for the first class</value>
+  </data>
   <data name="Booking.Way.FirstFreeAmount" xml:space="preserve">
     <value>free</value>
   </data>

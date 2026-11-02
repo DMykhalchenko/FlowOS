@@ -699,6 +699,29 @@
 
 .bk-pay-way-amount--free { color: var(--take-ink); }
 
+/* #9277 (D13-W5, board SpaceBookSignedInDiscount) — how the discounted first class is paid: an underlined segment
+   under the chosen row, aligned to the row's label. The row above gives its own bottom line to the segment. */
+.bk-pay-way--open { border-bottom-color: transparent; }
+
+.bk-pay-seg { display: flex; margin-left: 34px; }
+
+.bk-pay-seg-opt {
+    flex: 1;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-soft);
+    background: transparent;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sumi-2);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.bk-pay-seg-opt.is-selected { border-bottom: 2px solid var(--take); color: var(--take-ink); }
+
 .bk-guest-pair {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);

@@ -915,6 +915,15 @@
   <data name="Booking.Way.FirstFree" xml:space="preserve">
     <value>Перше заняття</value>
   </data>
+  <data name="Booking.Way.PaidOnSite" xml:space="preserve">
+    <value>оплата на місці</value>
+  </data>
+  <data name="Booking.Way.PaidByCard" xml:space="preserve">
+    <value>оплата карткою</value>
+  </data>
+  <data name="Booking.Way.FirstClassHow" xml:space="preserve">
+    <value>Спосіб оплати першого заняття</value>
+  </data>
   <data name="Booking.Way.FirstFreeAmount" xml:space="preserve">
     <value>безкоштовно</value>
   </data>
