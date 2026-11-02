@@ -78,7 +78,7 @@ public sealed class PlatformContentPublicPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var back = cut.Find("a.pub-content-back");
-            Assert.Equal("← Тестова Практикиня", back.TextContent);
+            Assert.Equal("‹ Тестова Практикиня", back.TextContent);
             Assert.Equal("/p/testova-praktykynia", back.GetAttribute("href"));
         });
     }
