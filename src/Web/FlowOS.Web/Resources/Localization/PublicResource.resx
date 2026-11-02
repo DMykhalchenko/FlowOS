@@ -4204,6 +4204,48 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Purchase.ToSchedule" xml:space="preserve">
     <value>To the schedule</value>
   </data>
+  <data name="Purchase.Eyebrow" xml:space="preserve">
+    <value>membership</value>
+  </data>
+  <data name="Purchase.Title.Visits" xml:space="preserve">
+    <value>{0} visits</value>
+  </data>
+  <data name="Purchase.PerVisit" xml:space="preserve">
+    <value>{0} per visit</value>
+  </data>
+  <data name="Purchase.Validity" xml:space="preserve">
+    <value>{0} days from the day of payment</value>
+  </data>
+  <data name="Purchase.ForWhom" xml:space="preserve">
+    <value>For whom</value>
+  </data>
+  <data name="Purchase.Change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="Purchase.HowToPay" xml:space="preserve">
+    <value>How to pay</value>
+  </data>
+  <data name="Purchase.Way.Card" xml:space="preserve">
+    <value>Card now</value>
+  </data>
+  <data name="Purchase.Way.CardHint" xml:space="preserve">
+    <value>Apple Pay · Google Pay · card</value>
+  </data>
+  <data name="Purchase.Consent.Before" xml:space="preserve">
+    <value>By paying you agree to the </value>
+  </data>
+  <data name="Purchase.Consent.Terms" xml:space="preserve">
+    <value>FlowOS terms</value>
+  </data>
+  <data name="Purchase.Consent.Between" xml:space="preserve">
+    <value> and the </value>
+  </data>
+  <data name="Purchase.Consent.Refund" xml:space="preserve">
+    <value>refund rules</value>
+  </data>
+  <data name="Purchase.Consent.After" xml:space="preserve">
+    <value>.</value>
+  </data>
   <data name="Purchase.Paid" xml:space="preserve">
     <value>Paid {0}</value>
   </data>
