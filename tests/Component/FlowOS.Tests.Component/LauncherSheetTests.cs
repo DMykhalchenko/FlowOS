@@ -995,6 +995,18 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal(["/activate", "/onboarding/host"], cut.FindAll("a.dp-start").Select(a => a.GetAttribute("href")!).ToArray());   // under «+»: both doors, the owner does not teach yet
     }
 
+    // StudioTime on a fixed instant (replacing the suite's default): the component's clock and the fixture's read one `now`.
+    private DateTimeOffset PinClockAt(DateTimeOffset instant)
+    {
+        Services.AddSingleton(new FlowOS.Web.Scheduling.StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), new PinnedClock(instant)));
+        return instant;
+    }
+
+    private sealed class PinnedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
     private void GivenFacts(FlowOS.Web.Feed.MenuFacts facts)
     {
         var reader = NSubstitute.Substitute.For<FlowOS.Web.Feed.IMenuFactsReader>();
@@ -1008,8 +1020,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     {
         MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
-        UseWallClock();   // «іде зараз» is a question about the wall clock; the suite's default clock stands at the start of the studio day
-        var now = DateTimeOffset.UtcNow;
+        var now = PinClockAt(new DateTimeOffset(2026, 11, 2, 10, 0, 0, TimeSpan.Zero));   // «іде зараз» is a question about the clock: pin it, never read the wall
         var live = new FlowOS.Web.Feed.MenuClassFact("Мобільність", now.AddMinutes(-20), now.AddMinutes(40));
         var next = new FlowOS.Web.Feed.MenuClassFact("Вечірня віньяса", now.AddHours(5), now.AddHours(6));
         GivenFacts(new(new(live, next), null, [], 0, false));
@@ -1051,7 +1062,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     {
         MenuBoardOn();
         GivenPractitionerProfile(has: true);
-        GivenFacts(new(null, new("Вечірня віньяса", DateTimeOffset.UtcNow.AddHours(3), DateTimeOffset.UtcNow.AddHours(4), "Світлий зал"), [], RentDue: 1, LetsHalls: false, Rents: true));
+        GivenFacts(new(null, new("Вечірня віньяса", PinClockAt(new DateTimeOffset(2026, 11, 2, 10, 0, 0, TimeSpan.Zero)).AddHours(3), new DateTimeOffset(2026, 11, 2, 14, 0, 0, TimeSpan.Zero), "Світлий зал"), [], RentDue: 1, LetsHalls: false, Rents: true));
         var cut = Render(PersonIn(null, PersonSurface("Марія")));
 
         cut.WaitForAssertion(() => Assert.Contains("Вечірня віньяса", cut.Find("section[aria-labelledby='dp-h-teaching'] .dp-tile--wide").TextContent));
