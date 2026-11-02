@@ -169,6 +169,10 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
 
         public Task<StudentNextClass?> GetTeacherStudentNextClassAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult<StudentNextClass?>(null);
 
+        public Task<IReadOnlyList<PlanChoice>> GetTeacherPlanChoicesAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<PlanChoice>>([]);
+
+        public Task EnrolTeacherStudentIntoPlanAsync(PlatformActorId teacherId, PlatformActorId studentId, Guid learningPathId, CancellationToken cancellationToken) => Task.CompletedTask;
+
         public Task<string?> GetTeacherStudentNoteAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
 
         public Task SetTeacherStudentNoteAsync(PlatformActorId teacherId, PlatformActorId studentId, string? note, CancellationToken cancellationToken) => Task.CompletedTask;

@@ -1,0 +1,76 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.People
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Components.Shared
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<EnrolPlanSheet> Logger
+
+@* «Записати на план» (boards StudentEnrolPlan / StudentEnrolPlanEmpty / DeskStudentEnrolPlan, #9279): a picker sheet over the card of a teacher's student. «Скасувати» and the title are its own head; the dock is not
+   shown (HidesDock). A pick enrols at once (picker template SelectPhone) — the plan the person is already on stays in the list, muted, with its reason, never hidden. *@
+<FlowSheet CssClass="eps" HidesDock="true" Label="@Shared["EnrolPlan.Title"].Value" OnClose="OnClose">
+    <div class="eps-bar">
+        <button type="button" class="eps-cancel" @onclick="OnClose">@Shared["EnrolPlan.Cancel"]</button>
+        <span class="eps-title">@Shared["EnrolPlan.Title"]</span>
+        <span class="eps-spacer" aria-hidden="true"></span>
+    </div>
+    <div class="eps-who">@StudentName</div>
+
+    @if (Failed)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="enrol-plan-error">@Shared["Common.UnexpectedError"]</p>
+    }
+
+    @if (Choices is null)
+    {
+        <p class="eps-quiet" role="status">@Shared["Common.Loading"]</p>
+    }
+    else if (Choices.Count == 0)
+    {
+        <div class="eps-empty" data-testid="enrol-plan-empty">
+            <p class="eps-quiet">@Shared["EnrolPlan.Empty"]</p>
+            <a class="eps-create" href="/settings?active=learning-paths">@Shared["EnrolPlan.Create"]</a>
+        </div>
+    }
+    else
+    {
+        <ul class="eps-list" role="listbox" aria-label="@Shared["EnrolPlan.Title"]">
+            @foreach (var plan in Choices)
+            {
+                <li role="option" aria-selected="false" aria-disabled="@(plan.AlreadyOn ? "true" : null)" class="eps-opt @(plan.AlreadyOn ? "eps-opt--off" : null)">
+                    @if (plan.AlreadyOn)
+                    {
+                        <span class="eps-opt-body" data-testid="enrol-plan-off">
+                            <span class="eps-opt-title">@plan.Title</span>
+                            <span class="eps-opt-sub">@ProfileMetaFormatter.Plural(Shared, "EnrolPlan.AlreadyOn", plan.StepCount, StudentFirstName)</span>
+                        </span>
+                    }
+                    else
+                    {
+                        <button type="button" class="eps-opt-body eps-opt-btn" disabled="@Busy" @onclick="() => OnPick.InvokeAsync(plan.PathId)" data-testid="enrol-plan-option">
+                            <span class="eps-opt-title">@plan.Title</span>
+                            <span class="eps-opt-sub">@ProfileMetaFormatter.Plural(Shared, "EnrolPlan.Steps", plan.StepCount)</span>
+                        </button>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<PlanChoice>? Choices { get; set; }
+    [Parameter, EditorRequired] public string StudentName { get; set; } = string.Empty;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool Failed { get; set; }
+    [Parameter, EditorRequired] public EventCallback<Guid> OnPick { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    // The card page logs the exception where it is caught; this notes that the failure reached the person's eyes.
+    protected override void OnParametersSet()
+    {
+        if (Failed)
+            Logger.LogWarning("The plan picker showed a failure to the teacher");
+    }
+
+    private string StudentFirstName => StudentName.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0..1].FirstOrDefault() ?? StudentName;
+}

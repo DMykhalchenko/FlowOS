@@ -72,6 +72,11 @@
             </div>
         }
 
+        <button type="button" class="tc-line tc-line--act" @onclick="OpenEnrolAsync" data-testid="my-student-card-enrol">
+            <span class="tc-line-v tc-line-v--act">@Shared["MyStudentCard.Enrol"]</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+        </button>
+
         <label class="tc-note">
             @Shared["MyStudentCard.Note"]
             <textarea class="tc-note-field" rows="2" maxlength="@TeacherClientProfile.NoteMaxLength" @bind="_note" @bind:event="onchange" @bind:after="SaveNoteAsync" data-testid="my-student-card-note"></textarea>
@@ -91,6 +96,11 @@
     }
 </main>
 
+@if (_enrolOpen && _row is { } enrolling)
+{
+    <EnrolPlanSheet Choices="_choices" StudentName="@NameOf(enrolling)" Busy="_enrolBusy" Failed="_enrolFailed" OnPick="EnrolAsync" OnClose="CloseEnrol" />
+}
+
 @code {
     [Parameter] public Guid PersonId { get; set; }
 
@@ -105,6 +115,10 @@
     private string? _note;
     private bool _noteFailed;
     private PlatformActorId? _teacher;
+    private bool _enrolOpen;
+    private bool _enrolBusy;
+    private bool _enrolFailed;
+    private IReadOnlyList<PlanChoice>? _choices;
     private int _dockToken;
 
     protected override async Task OnInitializedAsync()
@@ -138,6 +152,54 @@
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty,
             Keys: [new DockKey(Shared["Common.Back"].Value, "back-arrow", EventCallback.Factory.Create(this, () => Navigation.NavigateTo("/practitioner/students")))]));
+    }
+
+    private async Task OpenEnrolAsync()
+    {
+        if (_row is null || _teacher is not { } teacher)
+            return;
+
+        _enrolOpen = true;
+        _enrolFailed = false;
+        _choices = null;
+        try
+        {
+            _choices = await PeopleClient.GetTeacherPlanChoicesAsync(teacher, _row.ActorId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reading the teacher's plans failed");
+            _enrolFailed = true;
+            _choices = [];
+        }
+    }
+
+    private void CloseEnrol() => _enrolOpen = false;
+
+    // A pick enrols at once, as every picker closes on its choice (board SelectPhone); the card is read again so «Навчання» shows the new plan.
+    private async Task EnrolAsync(Guid learningPathId)
+    {
+        if (_row is null || _teacher is not { } teacher || _enrolBusy)
+            return;
+
+        _enrolBusy = true;
+        _enrolFailed = false;
+        try
+        {
+            await PeopleClient.EnrolTeacherStudentIntoPlanAsync(teacher, _row.ActorId, learningPathId, CancellationToken.None);
+            var page = await PeopleClient.GetTeacherPeopleAsync(teacher, new PeopleQuery(PeopleRelationFilter.Clients, PeopleStateFilter.All, 0, 500), CancellationToken.None);
+            _row = page.Rows.FirstOrDefault(r => r.ActorId.Value == PersonId && TeacherStudentSegments.IsKnown(r)) ?? _row;
+            _enrolOpen = false;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Enrolling the teacher's student into a plan failed");
+            _enrolFailed = true;
+        }
+        finally
+        {
+            _enrolBusy = false;
+        }
     }
 
     // The note saves where it is left, as every inline field of the app does (the dock of this card has no «Зберегти»).
