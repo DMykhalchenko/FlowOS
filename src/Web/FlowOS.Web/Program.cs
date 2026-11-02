@@ -854,6 +854,8 @@ builder.Services.AddScoped<IOutboxEventHandler, BookingHostCancellationNotificat
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.BookingParticipantCancellationNotificationHandler>();
 // #7902 — the people booked into a class that was moved online are told (ScheduleUpdated reaches no person).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ClassMovedOnlineNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.BookingInvitationDeclinedNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.BookingInvitationExpiredNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.SlotLeaderReplacedNotificationHandler>();
 builder.Services.AddScoped<FlowOS.Web.Notifications.ClassMoveBookedNotifier>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ClassMovedPendingNotificationHandler>();

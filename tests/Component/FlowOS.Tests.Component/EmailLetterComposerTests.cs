@@ -39,7 +39,10 @@ public sealed class EmailLetterComposerTests
                // state in their own list, and an emailed outcome is #7431's call, not this slice's.
                or SlotHostingNotificationTemplateKeys.Confirmed
                or SlotHostingNotificationTemplateKeys.Declined
-               or SlotHostingNotificationTemplateKeys.Expired;
+               or SlotHostingNotificationTemplateKeys.Expired
+               // #9279 / DEC-394 — the teacher's two quiet rows about an invitation are in-app only: the answer is read in «Події», nothing is emailed.
+               or BookingInvitationDeclinedNotificationHandler.Key
+               or BookingInvitationExpiredNotificationHandler.Key;
 
     // The one that fails when someone adds a notification and not a mood. A letter with no mood does not
     // break — it silently falls back to plain text, which is exactly the shape of failure nobody notices.

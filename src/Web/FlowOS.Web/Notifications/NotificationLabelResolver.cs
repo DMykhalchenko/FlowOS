@@ -67,6 +67,9 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [BookingParticipantCancellationNotificationHandler.TemplateKey] = "Notifications.Type.BookingParticipantCancelled",
             // #7902 — the class a person booked in a hall was moved online.
             [ClassMovedOnlineNotificationHandler.TemplateKey] = "Notifications.Type.ClassMovedOnline",
+            // #9279 / DEC-394 — the teacher's two quiet rows when an invitation is declined or lapses.
+            [BookingInvitationDeclinedNotificationHandler.Key] = "Notifications.Type.InvitationDeclined",
+            [BookingInvitationExpiredNotificationHandler.Key] = "Notifications.Type.InvitationExpired",
             // #7427 — the leader of a class a person booked was replaced.
             [SlotLeaderReplacedNotificationHandler.TemplateKey] = "Notifications.Type.LeaderReplaced",
             // #7347 — the class a person booked was moved after an alarm; its new time.
@@ -171,6 +174,9 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [BookingParticipantCancellationNotificationHandler.TemplateKey] = ["ClassName"],
             // #8129 — the in-app card names the class: «Зміни в занятті «…»».
             [ClassTermsChangedNotificationHandler.TemplateKey] = ["ClassName"],
+            // #9279 / DEC-394 — the teacher's row names who did not take the seat and which class: «Марія Б. відхилила запрошення · …».
+            [BookingInvitationDeclinedNotificationHandler.Key] = ["Name", "ClassName", "When"],
+            [BookingInvitationExpiredNotificationHandler.Key] = ["Name", "ClassName", "When"],
             [PrivacyNotificationTemplateKeys.ExportRequested] = ["Name"],
             [PrivacyNotificationTemplateKeys.DeletionRequested] = ["Name"],
 
