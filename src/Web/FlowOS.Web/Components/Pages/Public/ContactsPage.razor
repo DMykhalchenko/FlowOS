@@ -13,11 +13,13 @@
 @page "/contacts"
 @layout DocumentLayout
 @attribute [AllowAnonymous]
+@using FlowOS.Modules.Telegram.Application
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Pricing
 @using Microsoft.Extensions.Options
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IOptions<PricingCatalogueOptions> CatalogueOptions
+@inject IOptions<PlatformTelegramBotOptions> PlatformBot
 
 <PageTitle>@Localizer["Contacts.PageTitle"] — FlowOS</PageTitle>
 <PublicPageMeta Title="@($"{Localizer["Contacts.PageTitle"]} — FlowOS")" Description="@Localizer["Contacts.MetaDescription"]" />
@@ -73,6 +75,10 @@
 
     private PricingMerchantOptions Merchant => CatalogueOptions.Value.Merchant;
 
+    // The support bot IS the platform bot (ADR-0005, one FlowOS-operated instance), so an operator who has
+    // configured it once must not have to name it a second time under Pricing:Merchant to get the row.
+    private string? SupportBot => !string.IsNullOrWhiteSpace(Merchant.SupportBot) ? Merchant.SupportBot : PlatformBot.Value.BotUsername;
+
     private bool HasMerchantData => Rows.Count > 1;
 
     private IReadOnlyList<ContactRow> Rows
@@ -81,8 +87,8 @@
         {
             var rows = new List<ContactRow>();
 
-            if (!string.IsNullOrWhiteSpace(Merchant.SupportBot))
-                rows.Add(new ContactRow(Localizer["Contacts.SupportKey"], Localizer["Contacts.BotName"], Localizer["Contacts.BotNote"], Localizer["Contacts.Write"], BotUrl(Merchant.SupportBot)));
+            if (!string.IsNullOrWhiteSpace(SupportBot))
+                rows.Add(new ContactRow(Localizer["Contacts.SupportKey"], Localizer["Contacts.BotName"], Localizer["Contacts.BotNote"], Localizer["Contacts.Write"], BotUrl(SupportBot)));
 
             if (!string.IsNullOrWhiteSpace(Merchant.Email))
                 rows.Add(new ContactRow(Localizer["Contacts.MailKey"], Merchant.Email, Localizer["Contacts.MailNote"], Localizer["Contacts.Write"], $"mailto:{Merchant.Email}"));

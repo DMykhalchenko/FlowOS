@@ -42,7 +42,7 @@ Public-Marketing archetype — no admin chrome, no nav-dock (`page-canon.md` §1
 
 - **Header** — h1 + one-line lead (a reachable human, not a form).
 - **Rows (board `Contacts`, #7595)** — one ruled list, in this order, each a label, a value, an optional note and,
-  when the row leads somewhere, its action on the right: **Підтримка** (the Telegram bot — `Merchant.SupportBot`,
+  when the row leads somewhere, its action on the right: **Підтримка** (the Telegram bot — `Merchant.SupportBot`, else the platform bot's `Telegram:PlatformBot:BotUsername` (#9308: one bot, named once),
   action «Написати» → `https://t.me/<bot>`), **Пошта** (`Merchant.Email`, «Написати» → `mailto:`), **Відгук про FlowOS**
   («Надіслати» → `Merchant.FeedbackUrl`, default `/feedback`; the one row that needs no configuration),
   **Оператор платформи** (`LegalName · ЄДРПОУ RegistrationId`), **Адреса для листів** (`Address`). `Phone` and
