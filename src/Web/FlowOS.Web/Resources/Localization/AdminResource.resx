@@ -6130,6 +6130,9 @@
   <data name="PrivacyQueue.FailUndeliverable" xml:space="preserve">
     <value>The email with the link could not be delivered.</value>
   </data>
+  <data name="PrivacyQueue.FailNoDeliveryOrigin" xml:space="preserve">
+    <value>No delivery address is configured, so the export link could not be sent. The request stays open for the manual path.</value>
+  </data>
   <data name="PrivacyQueue.FailStalled" xml:space="preserve">
     <value>No delivery result for over 24 hours.</value>
   </data>

@@ -5,6 +5,7 @@
 @using FlowOS.Web.Components.Shared
 @using System.Globalization
 @using FlowOS.Modules.Platform.Application.Conversion
+@using FlowOS.Modules.Platform.Application.Identity
 @using FlowOS.Modules.Platform.Domain.Conversion
 @using FlowOS.Modules.Platform.Domain.Tenants
 @using FlowOS.Web.Platform
@@ -499,7 +500,7 @@
         _ => Localizer["ConversionLeadQueue.KindPhone"],
     };
 
-    private static string ContactValue(ConversionLeadQueueRow row) => row.MaskedContact ?? row.Email;
+    private static string ContactValue(ConversionLeadQueueRow row) => row.MaskedContact ?? EmailMask.Mask(row.Email);
 
     // A closed lead holds no contact (DEC-323): from the board's form it has neither a mask nor an e-mail, and the cell says so
     // with a dash instead of a kind over an empty line.
@@ -580,7 +581,7 @@
             return null;
 
         if (lead.MaskedContact is null)
-            return $"{ContactKindText(lead)} {lead.Email}";
+            return $"{ContactKindText(lead)} {EmailMask.Mask(lead.Email)}";
 
         var value = _revealedId == lead.Id && _revealedValue is not null ? _revealedValue : lead.MaskedContact;
         return string.Format(CultureInfo.CurrentCulture, Localizer["ConversionLeadQueue.StepContactedSub"], ContactKindText(lead), value);

@@ -78,8 +78,8 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("pq-row", cut.Markup));
         var rows = cut.FindAll(".pq-row-item");
-        Assert.Contains("oldest@example.com", rows[0].TextContent);
-        Assert.Contains("newest@example.com", rows[1].TextContent);
+        Assert.Contains("o•••@example.com", rows[0].TextContent);
+        Assert.Contains("n•••@example.com", rows[1].TextContent);
     }
 
     /// <summary>
@@ -270,7 +270,7 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Needs attention", cut.Markup));
         var text = cut.Markup;
-        Assert.True(text.IndexOf("broken@example.com", StringComparison.Ordinal) < text.IndexOf("done@example.com", StringComparison.Ordinal));
+        Assert.True(text.IndexOf("b•••@example.com", StringComparison.Ordinal) < text.IndexOf("d•••@example.com", StringComparison.Ordinal));
         Assert.Contains("Failed", text);
         Assert.Contains("Stalled", text);
         Assert.Contains("The archive could not be assembled.", text);
@@ -308,7 +308,35 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Could not load export packages.", cut.Markup));
         Assert.DoesNotContain("No export packages", cut.Markup);
-        Assert.Contains("open@example.com", cut.Markup);
+        Assert.Contains("o•••@example.com", cut.Markup);
+    }
+
+    // D37-G3: the queue has no reveal, so no address on it is ever in full — the rows, the packages, nowhere in the markup.
+    [Fact]
+    public void NoAddressIsShownInFull_OnARequestRowOrAPackageRow()
+    {
+        _client.Queue = [Pending("DataExport", 3, "open@example.com")];
+        _client.Packages = [Package("Delivered", "done@example.com", attention: false, linkUses: 1)];
+
+        var cut = RenderQueue();
+
+        cut.WaitForAssertion(() => Assert.Contains("d•••@example.com", cut.Markup));
+        Assert.Contains("o•••@example.com", cut.Markup);
+        Assert.DoesNotContain("open@example.com", cut.Markup);
+        Assert.DoesNotContain("done@example.com", cut.Markup);
+    }
+
+    // The raw error key of a package that could not be sent is a sentence, never the key itself.
+    [Fact]
+    public void AMissingDeliveryOrigin_ReadsAsASentence_NotAsTheRawKey()
+    {
+        _client.Queue = [Pending("DataExport", 3, "open@example.com")];
+        _client.Packages = [Package("Failed", "broken@example.com", attention: true, reason: "privacy.export_no_delivery_origin")];
+
+        var cut = RenderQueue();
+
+        cut.WaitForAssertion(() => Assert.Contains("No delivery address is configured", cut.Markup));
+        Assert.DoesNotContain("privacy.export_no_delivery_origin", cut.Markup);
     }
 
     [Fact]

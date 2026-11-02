@@ -6130,6 +6130,9 @@
   <data name="PrivacyQueue.FailUndeliverable" xml:space="preserve">
     <value>Лист із посиланням не вдалося доставити.</value>
   </data>
+  <data name="PrivacyQueue.FailNoDeliveryOrigin" xml:space="preserve">
+    <value>Не налаштовано адресу сайту, тож посилання на експорт не надіслано. Запит лишається відкритим для ручного шляху.</value>
+  </data>
   <data name="PrivacyQueue.FailStalled" xml:space="preserve">
     <value>Понад 24 години немає результату доставки.</value>
   </data>

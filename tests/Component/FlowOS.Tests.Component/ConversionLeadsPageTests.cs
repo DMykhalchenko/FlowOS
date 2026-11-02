@@ -112,7 +112,7 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ALeadFromTheEarlierForm_KeepsItsEmailAndHasNoRole()
+    public void ALeadFromTheEarlierForm_ShowsItsEmailMaskedAndHasNoRole()
     {
         _client.All.Add(Lead("Оксана", email: "you@example.com", city: "Kyiv"));
 
@@ -122,7 +122,9 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
         var row = cut.Find(".cl-row-item");
         Assert.Equal("Kyiv", row.QuerySelector(".cl-cell-who .cl-sub-line")!.TextContent);
         Assert.Contains("e-mail", row.QuerySelector(".cl-cell-contact")!.TextContent);
-        Assert.Contains("you@example.com", row.QuerySelector(".cl-contact-val")!.TextContent);
+        // D37-G3: the list never carries an address in full, an old-form lead included.
+        Assert.Contains("y•••@example.com", row.QuerySelector(".cl-contact-val")!.TextContent);
+        Assert.DoesNotContain("you@example.com", cut.Markup);
     }
 
     [Fact]
