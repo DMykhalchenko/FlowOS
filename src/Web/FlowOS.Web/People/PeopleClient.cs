@@ -61,6 +61,12 @@ public interface IPeopleClient
 
     Task SetTeacherStudentNoteAsync(PlatformActorId teacherId, PlatformActorId studentId, string? note, CancellationToken cancellationToken);
 
+    // The teacher's published plans, each marked when the student is already on it.
+    Task<IReadOnlyList<PlanChoice>> GetTeacherPlanChoicesAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken);
+
+    // Enrols the student into one of the teacher's own plans; the open-edge gate and the plan rules are the enrolment client's (DEC-146 rule 4).
+    Task EnrolTeacherStudentIntoPlanAsync(PlatformActorId teacherId, PlatformActorId studentId, Guid learningPathId, CancellationToken cancellationToken);
+
     Task<string?> GetTeacherStudentPhoneAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken);
 }
 
@@ -235,6 +241,31 @@ public sealed class PeopleClient : IPeopleClient
 
         await sp.GetRequiredService<SetTeacherClientNoteHandler>()
             .HandleAsync(new SetTeacherClientNoteCommand(teacherId, studentId, note), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<PlanChoice>> GetTeacherPlanChoicesAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var own = PlanOwner.Practitioner(teacherId);
+        var plans = await sp.GetRequiredService<GetOwnedLearningPathsQueryHandler>()
+            .HandleAsync(new GetOwnedLearningPathsQuery(own, LearningPathStatus.Published, PageRequest.Of(1, 500)), cancellationToken).ConfigureAwait(false);
+        if (plans.Items.Count == 0)
+            return [];
+
+        var enrollments = await sp.GetRequiredService<GetEnrollmentsForSubjectsQueryHandler>()
+            .HandleAsync(new GetEnrollmentsForSubjectsQuery([EnrollmentSubject.OfActor(studentId)]), cancellationToken).ConfigureAwait(false);
+        var on = enrollments.Where(e => e.PlanOwner == own && e.Status == nameof(EnrollmentStatus.Active)).Select(e => e.LearningPathId).ToHashSet();
+
+        return [.. plans.Items.Select(p => new PlanChoice(p.Id, p.Title, p.StepCount, on.Contains(p.Id)))];
+    }
+
+    public async Task EnrolTeacherStudentIntoPlanAsync(PlatformActorId teacherId, PlatformActorId studentId, Guid learningPathId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<FlowOS.Web.LearningPaths.IEnrollmentClient>()
+            .EnrolIntoTeacherPlanAsync(teacherId, learningPathId, studentId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<string?> GetTeacherStudentPhoneAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken)

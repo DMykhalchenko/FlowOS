@@ -121,3 +121,6 @@ public sealed record PeoplePageDto(IReadOnlyList<PersonRowDto> Rows, int Total, 
 
 // DEC-392: «Наступне» on the card of a teacher's student.
 public sealed record StudentNextClass(DateTimeOffset StartUtc, string Title);
+
+// #9279 (board StudentEnrolPlan): a published plan of the teacher offered for a student; AlreadyOn — the student holds an active enrolment in it, so it is shown with its reason and not offered.
+public sealed record PlanChoice(Guid PathId, string Title, int StepCount, bool AlreadyOn);

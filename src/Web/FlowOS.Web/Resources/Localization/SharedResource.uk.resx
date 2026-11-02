@@ -3882,4 +3882,37 @@ Email: {Email}
   <data name="MyStudentCard.Note" xml:space="preserve">
     <value>Нотатка · бачите лише ви</value>
   </data>
+  <data name="EnrolPlan.Title" xml:space="preserve">
+    <value>Записати на план</value>
+  </data>
+  <data name="EnrolPlan.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="EnrolPlan.Empty" xml:space="preserve">
+    <value>У вас ще немає опублікованого плану навчання.</value>
+  </data>
+  <data name="EnrolPlan.Create" xml:space="preserve">
+    <value>Створити план</value>
+  </data>
+  <data name="MyStudentCard.Enrol" xml:space="preserve">
+    <value>Записати на план</value>
+  </data>
+  <data name="EnrolPlan.Steps.One" xml:space="preserve">
+    <value>{0} крок</value>
+  </data>
+  <data name="EnrolPlan.Steps.Few" xml:space="preserve">
+    <value>{0} кроки</value>
+  </data>
+  <data name="EnrolPlan.Steps.Many" xml:space="preserve">
+    <value>{0} кроків</value>
+  </data>
+  <data name="EnrolPlan.AlreadyOn.One" xml:space="preserve">
+    <value>{0} крок · {1} вже на цьому плані</value>
+  </data>
+  <data name="EnrolPlan.AlreadyOn.Few" xml:space="preserve">
+    <value>{0} кроки · {1} вже на цьому плані</value>
+  </data>
+  <data name="EnrolPlan.AlreadyOn.Many" xml:space="preserve">
+    <value>{0} кроків · {1} вже на цьому плані</value>
+  </data>
 </root>

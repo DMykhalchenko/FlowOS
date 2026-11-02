@@ -19,10 +19,10 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
 
     private FakePeople _people = default!;
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCard(IReadOnlyList<PersonRowDto> students, Guid personId, string? phone = null, StudentNextClass? next = null, string? note = null)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCard(IReadOnlyList<PersonRowDto> students, Guid personId, string? phone = null, StudentNextClass? next = null, string? note = null, IReadOnlyList<PlanChoice>? choices = null)
     {
         Services.AddSingleton<TimeProvider>(new FixedClock(Now));
-        Services.AddScoped<IPeopleClient>(_ => _people = new FakePeople(students, phone, next, note));
+        Services.AddScoped<IPeopleClient>(_ => _people = new FakePeople(students, phone, next, note, choices ?? []));
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
@@ -107,6 +107,50 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ThePlanRowOpensThePickerWithThePlans_AndThePlanTheyAreOnIsMutedWithItsReason()
+    {
+        var student = Row(channelOpen: true);
+        var on = new PlanChoice(Guid.NewGuid(), "Основи віньяси", 8, AlreadyOn: true);
+        var open = new PlanChoice(Guid.NewGuid(), "Ранкова практика", 5, AlreadyOn: false);
+        var cut = RenderCard([student], student.ActorId.Value, choices: [on, open]);
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid=my-student-card-enrol]"));
+        cut.Find("[data-testid=my-student-card-enrol]").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=enrol-plan-option]")));
+        Assert.Contains("Основи віньяси", cut.Find("[data-testid=enrol-plan-off]").TextContent);
+        Assert.Contains("already on this plan", cut.Find("[data-testid=enrol-plan-off]").TextContent);
+    }
+
+    [Fact]
+    public void PickingAPlanEnrolsAtOnce_AndTheSheetCloses()
+    {
+        var student = Row(channelOpen: true);
+        var plan = new PlanChoice(Guid.NewGuid(), "Ранкова практика", 5, AlreadyOn: false);
+        var cut = RenderCard([student], student.ActorId.Value, choices: [plan]);
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid=my-student-card-enrol]"));
+        cut.Find("[data-testid=my-student-card-enrol]").Click();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=enrol-plan-option]"));
+        cut.Find("[data-testid=enrol-plan-option]").Click();
+
+        Assert.Equal(plan.PathId, _people.EnrolledInto);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=enrol-plan-option]")));
+    }
+
+    [Fact]
+    public void WithoutPublishedPlansThePickerOffersToCreateOne()
+    {
+        var student = Row(channelOpen: true);
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid=my-student-card-enrol]"));
+        cut.Find("[data-testid=my-student-card-enrol]").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=enrol-plan-empty]")));
+    }
+
+    [Fact]
     public void WithoutAPlanThereIsNoPlanLine()
     {
         var student = Row(channelOpen: true);
@@ -134,7 +178,7 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-missing]")));
     }
 
-    private sealed class FakePeople(IReadOnlyList<PersonRowDto> students, string? phone, StudentNextClass? next, string? note) : IPeopleClient
+    private sealed class FakePeople(IReadOnlyList<PersonRowDto> students, string? phone, StudentNextClass? next, string? note, IReadOnlyList<PlanChoice> choices) : IPeopleClient
     {
         public Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken) =>
             Task.FromResult(new PeoplePageDto(students, students.Count, new PeopleCountsDto(students.Count, 0, 0, 0, 0)));
@@ -142,6 +186,16 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         public Task<StudentNextClass?> GetTeacherStudentNextClassAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(next);
 
         public string? SavedNote { get; private set; }
+
+        public Guid? EnrolledInto { get; private set; }
+
+        public Task<IReadOnlyList<PlanChoice>> GetTeacherPlanChoicesAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken) => Task.FromResult(choices);
+
+        public Task EnrolTeacherStudentIntoPlanAsync(PlatformActorId teacherId, PlatformActorId studentId, Guid learningPathId, CancellationToken cancellationToken)
+        {
+            EnrolledInto = learningPathId;
+            return Task.CompletedTask;
+        }
 
         public Task<string?> GetTeacherStudentNoteAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken) => Task.FromResult(note);
 
