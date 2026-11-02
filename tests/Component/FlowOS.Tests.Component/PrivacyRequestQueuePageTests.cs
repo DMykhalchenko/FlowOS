@@ -340,6 +340,56 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TheCard_ShowsTheOldestOpenRequest_AndPickingARowMovesIt()
+    {
+        _client.Queue =
+        [
+            Pending("AccountDeletion", 40, "oldest@example.com"),
+            Pending("DataExport", 3, "newest@example.com"),
+        ];
+
+        var cut = RenderQueue();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pq-row-item").Count));
+        Assert.Equal("o•••@example.com", cut.Find(".plc .plc-title").TextContent);
+        Assert.Contains("pq-row-on", cut.FindAll(".pq-row")[0].ClassName);
+
+        cut.FindAll(".pq-row")[1].Click();
+
+        Assert.Equal("n•••@example.com", cut.Find(".plc .plc-title").TextContent);
+        Assert.Contains("pls--picked", cut.Find(".pls").ClassName);
+    }
+
+    [Fact]
+    public void TheResolveForm_LivesInTheCard_AndPickingAnotherRowClosesIt()
+    {
+        _client.Queue = [Pending("DataExport", 3, "open@example.com"), Pending("AccountDeletion", 5, "other@example.com")];
+        var cut = RenderQueue();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pq-row-item").Count));
+
+        cut.Find(".plc .pq-act").Click();
+
+        Assert.NotEmpty(cut.FindAll(".plc .pq-form"));
+        Assert.Empty(cut.FindAll(".pq-row-item .pq-form"));
+
+        cut.FindAll(".pq-row")[1].Click();
+
+        Assert.Empty(cut.FindAll(".pq-form"));
+    }
+
+    [Fact]
+    public void AClosedRequest_ShowsItsNoteInTheCard_AndOffersNoAction()
+    {
+        _client.Queue = [Resolved("Completed", "done@example.com")];
+
+        var cut = RenderQueue();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".plc")));
+        Assert.Empty(cut.FindAll(".plc .pq-act"));
+        Assert.Empty(cut.FindAll(".plc .pq-dock"));
+    }
+
+    [Fact]
     public void NoPackages_WithARequestOnTheQueue_SaysSo()
     {
         _client.Queue = [Pending("DataExport", 3, "open@example.com")];

@@ -56,9 +56,21 @@
     display: flex;
     align-items: flex-start;
     gap: 12px;
+    width: 100%;
     padding: 13px 20px;
     min-height: 44px;
     position: relative;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+.pq-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .pq-row::after {
@@ -198,7 +210,7 @@
 
 /* ── inline resolve form (component-canon §4a) ──────────────────────────── */
 .pq-form {
-    padding: 4px 20px 16px;
+    padding: 4px 0 16px;
 }
 
 .pq-fld {
@@ -361,10 +373,43 @@
     opacity: .5;
 }
 
-/* wide: a comfortable master column, not full-bleed */
+.pq-panel-back {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    margin-left: -8px;
+    padding: 0 8px;
+    font: 600 13px var(--sans);
+    color: var(--take-ink);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+/* wide: a comfortable master column below the split, the list and the card side by side from 1024 */
 @media (min-width: 768px) {
     .pq {
         max-width: 720px;
+    }
+}
+
+@media (min-width: 1024px) {
+    .pq {
+        max-width: none;
+    }
+
+    .pq-panel-back {
+        display: none;
+    }
+
+    .pq-row {
+        border-radius: 12px;
+    }
+
+    .pq-row-on {
+        background: color-mix(in srgb, var(--sumi) 8%, transparent);
     }
 }
 

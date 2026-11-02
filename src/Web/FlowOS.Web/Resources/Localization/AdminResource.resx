@@ -3394,6 +3394,12 @@
   <data name="FeedbackQueue.Days" xml:space="preserve">
     <value>{0} d</value>
   </data>
+  <data name="FeedbackQueue.PanelBack" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="FeedbackQueue.PanelEmpty" xml:space="preserve">
+    <value>Pick a message to read it in full.</value>
+  </data>
   <data name="FeedbackQueue.StatusNew" xml:space="preserve">
     <value>New</value>
   </data>
@@ -3432,12 +3438,6 @@
   </data>
   <data name="FeedbackQueue.Anonymous" xml:space="preserve">
     <value>Anonymous</value>
-  </data>
-  <data name="FeedbackQueue.ShowMore" xml:space="preserve">
-    <value>Show all</value>
-  </data>
-  <data name="FeedbackQueue.ShowLess" xml:space="preserve">
-    <value>Collapse</value>
   </data>
   <data name="FeedbackQueue.EmptyHeading" xml:space="preserve">
     <value>No open feedback</value>
@@ -6129,6 +6129,12 @@
   </data>
   <data name="PrivacyQueue.FailUndeliverable" xml:space="preserve">
     <value>The email with the link could not be delivered.</value>
+  </data>
+  <data name="PrivacyQueue.PanelBack" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="PrivacyQueue.PanelEmpty" xml:space="preserve">
+    <value>Pick a request to see it.</value>
   </data>
   <data name="PrivacyQueue.FailNoDeliveryOrigin" xml:space="preserve">
     <value>No delivery address is configured, so the export link could not be sent. The request stays open for the manual path.</value>

@@ -67,11 +67,13 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fb-row-item").Count));
-        var rows = cut.FindAll(".fb-row-item");
-        // The trailing key on each row is the issue link (#6969), not a status action.
-        Assert.Equal(3, rows[0].QuerySelectorAll(".fb-act").Length);
-        Assert.Equal(2, rows[1].QuerySelectorAll(".fb-act").Length);
-        Assert.Contains("fb-act-primary", rows[1].QuerySelector(".fb-act")!.ClassName);
+        // The card shows the first row; the trailing key is the issue link (#6969), not a status action.
+        Assert.Equal(3, cut.FindAll(".plc .fb-act").Count);
+
+        cut.FindAll(".fb-row")[1].Click();
+
+        Assert.Equal(2, cut.FindAll(".plc .fb-act").Count);
+        Assert.Contains("fb-act-primary", cut.Find(".plc .fb-act").ClassName);
     }
 
     [Fact]
@@ -87,7 +89,7 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains(item.Id, _client.Started));
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
         // Resolve, plus the issue-link key (#6969) — Start is gone.
-        Assert.Equal(2, cut.Find(".fb-row-item").QuerySelectorAll(".fb-act").Count);
+        Assert.Equal(2, cut.FindAll(".plc .fb-act").Count);
     }
 
     [Fact]
@@ -144,7 +146,7 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void LongMessage_IsShownCut_WithAShowAllKey_AndAShortOneIsShownWholeWithNoKey()
+    public void LongMessage_IsShownCutInTheList_AndWholeInTheCard()
     {
         var longMessage = string.Join(' ', Enumerable.Repeat("слово", 120));
         _client.Items.Add(Item(longMessage, FeedbackSubmissionStatus.New));
@@ -157,15 +159,13 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
         var shown = rows[0].QuerySelector(".fb-msg")!.TextContent;
         Assert.EndsWith("…", shown);
         Assert.True(shown.Length <= 241, $"cut text is {shown.Length} characters");
-        Assert.Single(rows[0].QuerySelectorAll(".fb-more"));
         Assert.Equal("short", rows[1].QuerySelector(".fb-msg")!.TextContent);
-        Assert.Empty(rows[1].QuerySelectorAll(".fb-more"));
+        // The card is where the whole message is read; there is no «show all» key any more.
+        Assert.Equal(longMessage, cut.Find(".plc .fb-card-msg").TextContent);
+        Assert.Empty(cut.FindAll(".fb-more:not(.fb-issue .fb-more)"));
     }
 
-    /// <summary>
-    /// The key exists exactly when the text differs. A message of five short lines is cut by line count even
-    /// though it is short in characters — and a message that fits in four lines is shown whole.
-    /// </summary>
+    /// <summary>The list cut is decided by the text, not by the rendered width: five short lines are cut, four are not.</summary>
     [Fact]
     public void Cut_IsDecidedByTheText_NotByTheRenderedWidth()
     {
@@ -176,29 +176,24 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fb-row-item").Count));
         var rows = cut.FindAll(".fb-row-item");
-        Assert.Single(rows[0].QuerySelectorAll(".fb-more"));
         Assert.Equal("a\nb\nc\nd…", rows[0].QuerySelector(".fb-msg")!.TextContent);
-        Assert.Empty(rows[1].QuerySelectorAll(".fb-more"));
+        Assert.Equal("a\nb\nc\nd", rows[1].QuerySelector(".fb-msg")!.TextContent);
     }
 
     [Fact]
-    public void ShowAll_RestoresTheWholeMessageInPlace_AndCollapseCutsItAgain()
+    public void PickingARow_ShowsItsMessageInTheCard_AndMarksTheRow()
     {
-        var longMessage = string.Join(' ', Enumerable.Repeat("слово", 120));
-        _client.Items.Add(Item(longMessage, FeedbackSubmissionStatus.New));
+        _client.Items.Add(Item("first message", FeedbackSubmissionStatus.New));
+        _client.Items.Add(Item("second message", FeedbackSubmissionStatus.New));
         var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-more")));
-        Assert.NotEqual(longMessage, cut.Find(".fb-msg").TextContent);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fb-row-item").Count));
+        Assert.Equal("first message", cut.Find(".plc .fb-card-msg").TextContent);
 
-        cut.Find(".fb-more").Click();
+        cut.FindAll(".fb-row")[1].Click();
 
-        cut.WaitForAssertion(() => Assert.Equal(longMessage, cut.Find(".fb-msg").TextContent));
-        Assert.Equal("true", cut.Find(".fb-more").GetAttribute("aria-expanded"));
-
-        cut.Find(".fb-more").Click();
-
-        cut.WaitForAssertion(() => Assert.NotEqual(longMessage, cut.Find(".fb-msg").TextContent));
-        Assert.Equal("false", cut.Find(".fb-more").GetAttribute("aria-expanded"));
+        Assert.Equal("second message", cut.Find(".plc .fb-card-msg").TextContent);
+        Assert.Contains("fb-row-on", cut.FindAll(".fb-row")[1].ClassName);
+        Assert.Contains("pls--picked", cut.Find(".pls").ClassName);
     }
 
     [Fact]
@@ -210,14 +205,16 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fb-row-item").Count));
-        var rows = cut.FindAll(".fb-row-item");
-        Assert.Empty(rows[0].QuerySelectorAll(".fb-issue"));
-        Assert.Equal(3, rows[0].QuerySelectorAll(".fb-act").Count);
-        var link = Assert.Single(rows[1].QuerySelectorAll(".fb-issue-link"));
+        Assert.Empty(cut.FindAll(".plc .fb-issue"));
+        Assert.Equal(3, cut.FindAll(".plc .fb-act").Count);
+
+        cut.FindAll(".fb-row")[1].Click();
+
+        var link = Assert.Single(cut.FindAll(".plc .fb-issue-link"));
         Assert.Equal("https://github.com/DMykhalchenko/FlowOS/issues/6931", link.GetAttribute("href"));
         Assert.Contains("6931", link.TextContent);
-        Assert.Single(rows[1].QuerySelectorAll(".fb-issue .fb-more"));
-        Assert.Single(rows[1].QuerySelectorAll(".fb-act"));
+        Assert.Single(cut.FindAll(".plc .fb-issue .fb-more"));
+        Assert.Single(cut.FindAll(".plc .fb-act"));
     }
 
     [Fact]

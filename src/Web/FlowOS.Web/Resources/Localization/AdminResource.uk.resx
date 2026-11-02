@@ -3394,6 +3394,12 @@
   <data name="FeedbackQueue.Days" xml:space="preserve">
     <value>{0} дн.</value>
   </data>
+  <data name="FeedbackQueue.PanelBack" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="FeedbackQueue.PanelEmpty" xml:space="preserve">
+    <value>Оберіть відгук, щоб прочитати його повністю.</value>
+  </data>
   <data name="FeedbackQueue.StatusNew" xml:space="preserve">
     <value>Нове</value>
   </data>
@@ -3432,12 +3438,6 @@
   </data>
   <data name="FeedbackQueue.Anonymous" xml:space="preserve">
     <value>Анонімно</value>
-  </data>
-  <data name="FeedbackQueue.ShowMore" xml:space="preserve">
-    <value>Показати повністю</value>
-  </data>
-  <data name="FeedbackQueue.ShowLess" xml:space="preserve">
-    <value>Згорнути</value>
   </data>
   <data name="FeedbackQueue.EmptyHeading" xml:space="preserve">
     <value>Немає відкритих відгуків</value>
@@ -6129,6 +6129,12 @@
   </data>
   <data name="PrivacyQueue.FailUndeliverable" xml:space="preserve">
     <value>Лист із посиланням не вдалося доставити.</value>
+  </data>
+  <data name="PrivacyQueue.PanelBack" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="PrivacyQueue.PanelEmpty" xml:space="preserve">
+    <value>Оберіть запит, щоб побачити його.</value>
   </data>
   <data name="PrivacyQueue.FailNoDeliveryOrigin" xml:space="preserve">
     <value>Не налаштовано адресу сайту, тож посилання на експорт не надіслано. Запит лишається відкритим для ручного шляху.</value>
