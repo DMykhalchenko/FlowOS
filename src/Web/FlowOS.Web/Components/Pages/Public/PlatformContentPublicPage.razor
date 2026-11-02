@@ -6,7 +6,6 @@
 @using FlowOS.Modules.ContentHub.Application.Queries
 @using FlowOS.Web.Components
 @using FlowOS.Web.ContentHub
-@using System.Globalization
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.SEO
@@ -14,8 +13,6 @@
 @inject IPublicPlatformContentClient ContentClient
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
-@inject IJSRuntime JS
-@implements IAsyncDisposable
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 @if (_loading)
@@ -52,110 +49,11 @@ else
         <link rel="canonical" href="@CanonicalUrl" />
     </HeadContent>
 
-    <main class="pub-content-page">
-    <article>
-        <header class="pub-content-header">
-            <div class="pub-content-toprow">
-                @if (_authorSlug is not null)
-                {
-                    <a class="pub-content-back" href="/p/@ActorSlug">‹ @_authorName</a>
-                }
-                @* #4849 — same copy-link share the practitioner profile has carried since #2450, so
-                   the pages an actor is meant to promote are not left without the affordance. *@
-                <button type="button" class="pub-content-share" @onclick="ShareAsync">
-                    <FlowIcon Name="@(_justCopied ? "check" : "share")" Size="17" />
-                    <span>@(_justCopied ? Localizer["ContentPage.ActionShareCopied"] : Localizer["ContentPage.ActionShare"])</span>
-                </button>
-            </div>
-            <div class="pub-content-eyebrow">@Localizer["ContentPage.EyebrowPractitioner"]</div>
-            <h1 class="pub-content-title">@_page.Title</h1>
-            <div class="pub-content-meta">@MetaLine</div>
-        </header>
-
-        <div class="pub-content-body">
-            @foreach (var block in BodyBlocks)
-            {
-                @if (block.BlockType == "Heading" && block.HeadingText is not null)
-                {
-                    @switch (block.HeadingLevel)
-                    {
-                        case 1:
-                        case 2:
-                            <h2 class="pub-content-h2">@block.HeadingText</h2>
-                            break;
-                        case 3:
-                            <h3 class="pub-content-h3">@block.HeadingText</h3>
-                            break;
-                        default:
-                            <h4 class="pub-content-h4">@block.HeadingText</h4>
-                            break;
-                    }
-                }
-                else if (block.BlockType == "RichText" && block.Markdown is not null)
-                {
-                    <div class="pub-content-richtext">@((MarkupString)ContentMarkdown.ToSafeHtml(block.Markdown))</div>
-                }
-                else if (block.BlockType == "Cta" && block.CtaLabel is not null && block.CtaUrl is not null)
-                {
-                    <div class="pub-content-cta-wrap">
-                        <a href="@block.CtaUrl" class="pub-cta" rel="noopener noreferrer">@block.CtaLabel</a>
-                    </div>
-                }
-                else if (block.BlockType == "Embed" && block.EmbedUrl is not null)
-                {
-                    <div class="pub-content-embed-wrap">
-                        <iframe src="@block.EmbedUrl"
-                                class="pub-embed"
-                                title="@(block.EmbedCaption ?? "Embedded content")"
-                                loading="lazy"
-                                allowfullscreen></iframe>
-                        @if (block.EmbedCaption is not null)
-                        {
-                            <p class="pub-embed-caption">@block.EmbedCaption</p>
-                        }
-                    </div>
-                }
-                else if (block.BlockType == "Image" && block.ImageMediaRef is not null)
-                {
-                    <figure class="pub-content-img-wrap">
-                        <img src="/media/@block.ImageMediaRef"
-                             alt="@(block.ImageAltText ?? string.Empty)"
-                             class="pub-content-img"
-                             loading="lazy" />
-                        @if (block.ImageCaption is not null)
-                        {
-                            <figcaption class="pub-content-img-caption">@block.ImageCaption</figcaption>
-                        }
-                    </figure>
-                }
-                else if (block.BlockType == "Gallery" && block.GalleryItems is { Count: > 0 })
-                {
-                    <div class="pub-content-gallery" role="list">
-                        @foreach (var item in block.GalleryItems)
-                        {
-                            <figure class="pub-content-gallery-item" role="listitem">
-                                <img src="/media/@item.MediaRef"
-                                     alt="@item.AltText"
-                                     class="pub-content-gallery-img"
-                                     loading="lazy" />
-                                @if (item.Caption is not null)
-                                {
-                                    <figcaption class="pub-content-gallery-caption">@item.Caption</figcaption>
-                                }
-                            </figure>
-                        }
-                    </div>
-                }
-            }
-        </div>
-    </article>
-    @if (ClosingCta is { } closing)
-    {
-        <div class="pub-content-closing">
-            <a href="@closing.CtaUrl" class="pub-content-closing-key" rel="noopener noreferrer">@closing.CtaLabel</a>
-        </div>
-    }
-    </main>
+    <ContentPageView Page="_page"
+                     Eyebrow="@Localizer["ContentPage.EyebrowPractitioner"]"
+                     CanonicalUrl="@CanonicalUrl"
+                     BackHref="@(_authorSlug is null ? null : $"/p/{ActorSlug}")"
+                     BackLabel="@_authorName" />
 }
 
 @code {
@@ -166,11 +64,6 @@ else
     private string? _authorSlug;
     private string? _authorName;
     private bool _loading = true;
-
-    // Share (#4849): same copy-link pattern as the practitioner profile (#2450) — native share
-    // where the platform offers it, clipboard copy as the fallback.
-    private IJSObjectReference? _shareModule;
-    private bool _justCopied;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -191,49 +84,5 @@ else
         _loading = false;
     }
 
-    // DEC-314 / D36-C1: the page ends in one action. Until the closing action is its own field
-    // (#7576), a Cta block that is the last block of the page is that action.
-    private IReadOnlyList<ContentBlockDto> OrderedBlocks => _page!.Blocks.OrderBy(b => b.Order).ToList();
-
-    private ContentBlockDto? ClosingCta =>
-        OrderedBlocks is [.., { BlockType: "Cta", CtaLabel: not null, CtaUrl: not null } last] ? last : null;
-
-    private IEnumerable<ContentBlockDto> BodyBlocks =>
-        ClosingCta is { } closing ? OrderedBlocks.Where(b => b != closing) : OrderedBlocks;
-
-    private string MetaLine
-    {
-        get
-        {
-            var reading = string.Format(CultureInfo.CurrentCulture, Localizer["ContentPage.ReadingTime"].Value, ContentReadingTime.Minutes(_page!.Blocks));
-            if (_page.UpdatedAt is not { } updated) return reading;
-
-            var date = updated.ToString("d MMMM", CultureInfo.CurrentCulture);
-            return $"{string.Format(CultureInfo.CurrentCulture, Localizer["ContentPage.Updated"].Value, date)} · {reading}";
-        }
-    }
-
     private string CanonicalUrl => $"{PublicSite.Origin(Nav.BaseUri)}/p/{ActorSlug}/pages/{PageSlug}";
-
-    private async Task ShareAsync()
-    {
-        if (_page is null) return;
-
-        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
-        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", CanonicalUrl, _page.EffectiveTitle);
-
-        if (result != "copied") return;
-
-        _justCopied = true;
-        StateHasChanged();
-        await Task.Delay(2000);
-        _justCopied = false;
-        StateHasChanged();
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        if (_shareModule is null) return;
-        await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
-    }
 }

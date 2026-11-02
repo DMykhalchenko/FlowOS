@@ -6,12 +6,14 @@
 |---|---|
 | **Route** | `/pages/{TenantSlug}/{Slug}` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/PublicContentPage.razor` |
-| **Layout** | LandingLayout |
+| **Layout** | EmbedLayout — the board draws no site header and no footer (#9322) |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (block-editor render) |
 | **Board** | `canvas/ContentPage.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 (Content Hub) |
 | **Status** | implemented (#2227) — full state contract + tenant-name branding (routing resolved, DEC-049/ADR-0013) |
+
+> **#9322 — one article for both routes.** The article (back link «‹ <space name>» and Share, eyebrow «Сторінка простору», serif title, «оновлено <d MMMM> · N хв читання», the blocks, the closing key) is the shared component `ContentPageView`, drawn once on the `ContentPage` board; this route keeps its lookup, head tags, skeleton, error and not-found. Where the sections below describe the old header (the labelled «Опубліковано» date, the eyebrow position), the board's header above wins; see the practitioner page spec, *Header and closing key*, for the closing-key rule.
 
 ## Purpose
 

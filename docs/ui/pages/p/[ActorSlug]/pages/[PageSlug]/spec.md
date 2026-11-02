@@ -43,7 +43,7 @@ icon-swap-to-check + 2s "Copied". Localization keys **`ContentPage.ActionShare`/
 "deliberately the same design"). Shares `CanonicalUrl` and `_page.EffectiveTitle` — the same derived
 values the `<title>`/`og:title`/canonical tags already use (#4845), never the raw author input.
 
-## Header and closing key (#9313, board `ContentPage`, owner: one board for the space page and the teacher page)
+## Header and closing key (#9313, shared component `ContentPageView` since #9322, board `ContentPage`, owner: one board for the space page and the teacher page)
 
 Top row: «‹ <author display name>» back to `/p/{ActorSlug}` and Share. Then the eyebrow «Сторінка викладача», the title in the serif (`--display`, 34 px), and «оновлено <d MMMM> · N хв читання» (`PublicContentPageDto.UpdatedAt`; minutes = words of Heading + RichText blocks at 200 a minute, at least 1 — `ContentReadingTime`). When the **last** block of the page is a `Cta` it is lifted out of the text and pinned as the closing key at the foot of the screen; a page that does not end in a Cta has no key until the closing action is its own mandatory field (#7576, DEC-314).
 
