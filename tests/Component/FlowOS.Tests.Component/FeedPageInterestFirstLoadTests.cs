@@ -34,37 +34,12 @@ public sealed class FeedPageInterestFirstLoadTests : FlowOSTestContext
     private const string InterestLabel = "Interest";
 
     [Fact]
-    public void HostAndTeacher_RequestingInterest_OnFreshCircuit_ShowsTheInterestSegmentOnceTeacherIsRestored()
-    {
-        Services.AddScoped<IActiveFeedStore>(_ => new PolicyFeedStore());
-        Services.AddSingleton<IFeedAssistProvider>(Substitute.For<IFeedAssistProvider>());
-        Services.AddSingleton<IStudentClient>(Substitute.For<IStudentClient>());
-        var facets = Services.GetRequiredService<ActiveFacetState>();
-
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
-        [
-            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
-            new Claim(ClaimTypes.Role, FlowOSRoles.Teacher),
-            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
-        ], "test"));
-
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/feed?group=bookings&view=interest");
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<FeedPage>());
-
-        cut.InvokeAsync(() => facets.SetFacet(AppFacet.Teacher));
-
-        Eventually(() => cut.FindComponent<FeedPage>().Options("view").Contains(InterestLabel));
-    }
-
-    [Fact]
     public void Control_TeacherActiveBeforeRender_ShowsTheInterestSegment()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new PolicyFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(Substitute.For<IFeedAssistProvider>());
         Services.AddSingleton<IStudentClient>(Substitute.For<IStudentClient>());
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
+        ViewAs(AppFacet.Teacher);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -79,62 +54,6 @@ public sealed class FeedPageInterestFirstLoadTests : FlowOSTestContext
             .AddChildContent<FeedPage>());
 
         Eventually(() => cut.FindComponent<FeedPage>().Options("view").Contains(InterestLabel));
-    }
-
-    // The three orders the restore can land in against the first load, decided by a gate the test holds rather than by sleeping until a clock happens to hit them (#8754):
-    // right after Render (before the load has even started), while the load is in flight, and after it has finished.
-    public enum RestoreOrder { RightAfterRender, WhileTheLoadIsInFlight, AfterTheLoadFinished }
-
-    [Theory]
-    [InlineData(RestoreOrder.RightAfterRender)]
-    [InlineData(RestoreOrder.WhileTheLoadIsInFlight)]
-    [InlineData(RestoreOrder.AfterTheLoadFinished)]
-    public void HostAndTeacher_TeacherRestoredWhileTheFirstLoadIsInFlight_StillShowsTheInterestSegment(RestoreOrder order)
-    {
-        var store = new PolicyFeedStore(gated: true);
-        Services.AddScoped<IActiveFeedStore>(_ => store);
-        Services.AddSingleton<IFeedAssistProvider>(Substitute.For<IFeedAssistProvider>());
-        Services.AddSingleton<IStudentClient>(Substitute.For<IStudentClient>());
-        var facets = Services.GetRequiredService<ActiveFacetState>();
-
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
-        [
-            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
-            new Claim(ClaimTypes.Role, FlowOSRoles.Teacher),
-            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
-        ], "test"));
-
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/feed?group=bookings&view=interest");
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<FeedPage>());
-
-        switch (order)
-        {
-            case RestoreOrder.RightAfterRender:
-                cut.InvokeAsync(() => facets.SetFacet(AppFacet.Teacher));
-                store.Open();
-                break;
-            case RestoreOrder.WhileTheLoadIsInFlight:
-                Eventually(() => store.Entered > 0);
-                Assert.True(store.InFlight > 0); // the order under test was reached, not assumed: the first load is still held at the gate
-                cut.InvokeAsync(() => facets.SetFacet(AppFacet.Teacher));
-                store.Open();
-                break;
-            case RestoreOrder.AfterTheLoadFinished:
-                Eventually(() => store.Entered > 0);
-                store.Open();
-                Eventually(() => store.InFlight == 0);
-                Assert.True(store.Entered > 0); // and here the first load has finished before the restore lands
-                cut.InvokeAsync(() => facets.SetFacet(AppFacet.Teacher));
-                break;
-        }
-
-        Eventually(() => cut.FindComponent<FeedPage>().Options("view").Contains(InterestLabel));
-        // «Still shows» once the page has settled: every load the store was asked for has finished, so nothing later can take the segment away.
-        Eventually(() => store.InFlight == 0);
-        cut.InvokeAsync(() => { });
-        Assert.Contains(InterestLabel, cut.FindComponent<FeedPage>().Options("view"));
     }
 
     // The axis is read through the filter row (S2b), which is a click on a page that is still loading: a click can land on a handler a render has just replaced, and a failed

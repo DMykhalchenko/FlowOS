@@ -4690,26 +4690,8 @@ else if (payOptions.Length == 1)
         await OnBookingChanged.InvokeAsync();
     }
 
-    // #3129 — MainLayout restores the stored facet after this component has already resolved its own
-    // identity, so the answer must be re-asked when it lands. CalendarPage and PractitionerProfilePage
-    // carry the same subscription for the same reason.
-    protected override void OnInitialized() => FacetRoles.Changed += OnFacetChanged;
-
-    private void OnFacetChanged() => _ = InvokeAsync(async () =>
-    {
-        await ResolveIdentityAsync();
-        // Re-resolving identity alone would leave every field DERIVED from it showing what it decided
-        // while the facet was still unresolved — the visible half of this bug.
-        RecomputeIdentityDerived(_model);
-        RefreshDock();
-        StateHasChanged();
-    });
-
-    // #3129 — EVERY field derived from the viewer's identity, in ONE place, because two callers need it:
-    // the load path, and the facet-restore handler. The first version of this fix recomputed two of the
-    // three here and left _ownsThisClass stale, which put #2523 back on a deep link — a host was offered
-    // «Записатися» on their own class with no explanation, exactly the defect #2523 exists to prevent.
-    // A second copy of a derivation is how one of its lines gets forgotten; there is no third copy.
+    // #3129 — EVERY field derived from the viewer's identity, in ONE place: a second copy of a derivation is how one of its lines gets
+    // forgotten (a host was once offered «Записатися» on their own class, #2523).
     private void RecomputeIdentityDerived(EventDetailViewModel? model)
     {
         _canEdit = model is not null && _isHost && _hostTenantId is { } t && model.TenantId == t.Value;
@@ -4750,10 +4732,9 @@ else if (payOptions.Length == 1)
 
     // #6219 — the ONLY disposal path the framework will call (see the header comment: implementing
     // both IDisposable and IAsyncDisposable makes ComponentState.DisposeAsync skip Dispose() entirely).
-    // Dock.Exit and the FacetRoles unsubscribe used to live in a separate Dispose() that never ran.
+    // Dock.Exit used to live in a separate Dispose() that never ran.
     public async ValueTask DisposeAsync()
     {
-        FacetRoles.Changed -= OnFacetChanged;
         Dock.Exit(_dockToken);
         _terminalPollCts?.Cancel();
         _terminalPollCts?.Dispose();

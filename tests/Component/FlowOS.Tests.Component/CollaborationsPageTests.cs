@@ -250,7 +250,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         var authState = Task.FromResult(new AuthenticationState(user));
 
         if (activeFacet is { } facet)
-            Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
+            ViewAs(facet);
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)

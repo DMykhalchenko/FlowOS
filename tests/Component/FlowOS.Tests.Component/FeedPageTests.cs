@@ -835,8 +835,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
 
-        var facets = Services.GetRequiredService<ActiveFacetState>();
-        facets.SetFacet(AppFacet.Host);
+        ViewAs(AppFacet.Host);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -867,7 +866,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
 
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+        ViewAs(AppFacet.Host);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -919,8 +918,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
 
-        var facets = Services.GetRequiredService<ActiveFacetState>();
-        facets.SetFacet(AppFacet.Host);
+        ViewAs(AppFacet.Host);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -950,7 +948,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Services.AddScoped<IActiveFeedStore>(_ => new ActualWithPastFeedStore(FeedRole.Host));
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+        ViewAs(AppFacet.Host);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -993,8 +991,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
 
-        var facets = Services.GetRequiredService<ActiveFacetState>();
-        facets.SetFacet(AppFacet.Teacher);
+        ViewAs(AppFacet.Teacher);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -1017,8 +1014,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
 
-        var facets = Services.GetRequiredService<ActiveFacetState>();
-        facets.SetFacet(AppFacet.Host);
+        ViewAs(AppFacet.Host);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -1546,7 +1542,7 @@ public sealed class FeedPageTests : FlowOSTestContext
             new FeedAssistCard("add", "", "FeedAssist.CreateVenueless.Title", "/practitioner/events/new"),
         ])));
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+        ViewAs(AppFacet.Host);
 
         var claims = new List<Claim>
         {
@@ -1683,19 +1679,16 @@ public sealed class FeedPageTests : FlowOSTestContext
             => Task.FromResult<IReadOnlyList<StudentFeedItemDto>>([]);
     }
 
-    // #2072 — the feed ring is scoped to the ACTIVE facet; switching role re-resolves it (roles never mix).
+    // D52-N1 / #9332 (supersedes #2072) — there is no active role: a person holding BOTH creator roles opens on the default view, the space's ring, and never on
+    // the union of the two. The teaching cells stay one `?group=` away, under the page's lens.
     [Fact]
-    public void Feed_RingScopedToActiveFacet_AndReloadsOnRoleSwitch()
+    public void Feed_ForAPersonHoldingBothCreatorRoles_OpensOnTheSpacesRing_NeverTheUnion()
     {
         var store = new RoleAwareFeedStore();
         Services.AddScoped<IActiveFeedStore>(_ => store);
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
 
-        var facets = Services.GetRequiredService<ActiveFacetState>();
-        facets.SetFacet(AppFacet.Teacher);
-
-        // A user who holds BOTH teacher and host roles — the ring must still show only the active facet's.
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
@@ -1707,19 +1700,8 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        // Teacher facet → roles scoped to Student + Teacher; Host is NOT mixed in.
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains(FlowOSRoles.Teacher, store.LastRoles);
-            Assert.DoesNotContain(FlowOSRoles.Host, store.LastRoles);
-        });
-        var callsAfterTeacher = store.GetGroupsCalls;
-
-        // Switch role → the ring re-resolves (GetGroups re-queried) now scoped to Host, not Teacher.
-        cut.InvokeAsync(() => facets.SetFacet(AppFacet.Host));
-        cut.WaitForAssertion(() =>
-        {
-            Assert.True(store.GetGroupsCalls > callsAfterTeacher);   // reloaded on the role switch
             Assert.Contains(FlowOSRoles.Host, store.LastRoles);
             Assert.DoesNotContain(FlowOSRoles.Teacher, store.LastRoles);
         });

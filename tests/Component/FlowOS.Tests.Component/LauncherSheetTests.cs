@@ -20,6 +20,9 @@ namespace FlowOS.Tests.Component;
 // folded into /me/account and /me/feed by #2903/#2912, not standalone pages.
 public sealed class LauncherSheetTests : FlowOSTestContext
 {
+    // D52-N1 / #9332: the person holds no creator role unless a test says otherwise (ViewAs / TeacherOrHost).
+    public LauncherSheetTests() => ViewAs(AppFacet.Student);
+
     // #8021 — the swipe module only adds a gesture. A failed import (a versioned asset gone after a deploy, a network error) used to escape
     // OnAfterRenderAsync, tear the circuit down and raise a prod S2 alert; now the sheet renders and works without it.
     [Fact]
@@ -59,7 +62,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     public void Teacher_RendersEveryTeacherRankOrderCell_AndNoPublicPractitionersExtra()
     {
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
+        ViewAs(AppFacet.Teacher);
 
         var cut = Render(parameters);
 
@@ -99,7 +102,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     public void Host_RendersEveryHostRankOrderCell_AndNoPublicPractitionersExtra()
     {
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+        ViewAs(AppFacet.Host);
 
         var cut = Render(parameters);
 
@@ -142,7 +145,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
                 ? FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host
                 : FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
         if (facet != AppFacet.Student)
-            Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
+            ViewAs(facet);
 
         var hrefs = TileHrefs(Render(parameters));
 
@@ -161,7 +164,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     public void Host_Rows_FollowTheOwnersSketch()
     {
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+        ViewAs(AppFacet.Host);
 
         var rows = RowIds(Render(parameters));
 
@@ -185,7 +188,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     public void Host_UnnamedCells_StayReachable_InTheBusinessRow()
     {
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+        ViewAs(AppFacet.Host);
 
         var rows = RowIds(Render(parameters));
 
@@ -208,7 +211,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     public void Teacher_Rows_EndWithTheConsumerLenses()
     {
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
+        ViewAs(AppFacet.Teacher);
 
         var rows = RowIds(Render(parameters));
 
@@ -256,7 +259,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
                 ? FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host
                 : FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
         if (facet != AppFacet.Student)
-            Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
+            ViewAs(facet);
 
         var cut = Render(parameters);
 
@@ -283,7 +286,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> parameters = p => p
             .Add(x => x.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<LauncherSheet>();
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
+        ViewAs(AppFacet.Teacher);
 
         var cut = Render(parameters);
 
@@ -321,7 +324,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     public void Host_TileTrackingAttributeCarries_HostAsTheFacet()
     {
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+        ViewAs(AppFacet.Host);
 
         var cut = Render(parameters);
 
@@ -344,50 +347,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     }
 
     private static readonly TimeSpan Liveness = TimeSpan.FromSeconds(30);
-
-    // #5800 — the first LoadAsync (from OnParametersSetAsync) starts before the facet resolves
-    // (Facets.Active is still null, so it asks for the consumer/Student cells) and is still awaiting the
-    // feed store when Facets.Changed fires a second LoadAsync that resolves Teacher. When the first run's
-    // delayed read finally resolves, its continuation must not put the Student tiles back over the
-    // now-current Teacher grid. (The bug was found on the Student upcoming widget, which #6368 removed;
-    // the generation guard it added protects the grid the same way.)
-    [Fact]
-    public async Task FacetResolvesToTeacherWhileTheFirstLoadIsStillAwaitingTheStore_DoesNotResurrectTheStudentTiles()
-    {
-        var gated = new FirstCallGatedFeedStore();
-        Services.AddScoped<IActiveFeedStore>(_ => gated);
-
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
-        [
-            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
-            new Claim(FlowClaimTypes.TenantIdSnakeCase, Guid.NewGuid().ToString()),
-            new Claim(ClaimTypes.Role, FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher),
-        ], "test"));
-
-        Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> parameters = p => p
-            .Add(x => x.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<LauncherSheet>();
-        var cut = Render(parameters);
-        cut.WaitForAssertion(() => Assert.Equal(1, gated.CallCount), Liveness);
-
-        // Release on the renderer's dispatcher: SetFacet's synchronous Changed event fires the
-        // second LoadAsync via InvokeAsync, and the re-render it triggers must not race the
-        // assertions below (same reasoning as AdminSettingsPageTests' gate release).
-        await cut.InvokeAsync(() => Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher));
-
-        // #6299 made «Клієнти»/«Абонементи»/«Товари»/«Замовлення» Host-only, then #6295 folded «Простори»
-        // into «Розклад» as a sub-view, then #6296 merged «Запити»/«Оренда приміщень» into «Студії»:
-        // Teacher has 9 (10 before «Обране» left the grid, 2026-09-30), then 5 once #6954 moved the
-        // «Сторінки» and «Навчальні плани» catalogues into settings.
-        cut.WaitForAssertion(() => Assert.Equal(5, TileHrefs(cut).Count), Liveness);
-        Assert.Equal(2, gated.CallCount);
-
-        // The stale first run's read finally resolves with the Student cells — discarded.
-        await cut.InvokeAsync(gated.ReleaseFirst);
-
-        Assert.Equal(5, TileHrefs(cut).Count);
-        Assert.DoesNotContain("/practitioners", TileHrefs(cut));
-    }
 
     // #6368 / #6107 — reopening the sheet marks the tile of the page underneath as current (owner: «Да,
     // при повторном открытии шторки»). Nothing else is marked. #6944: «Актуальне» is a dock key now, so
@@ -458,7 +417,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
             : TeacherOrHost(facet == AppFacet.Host
                 ? FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host
                 : FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
+        ViewAs(facet);
 
         var cut = Render(parameters);
 
@@ -500,7 +459,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     {
         GivenPractitionerProfile(has: true);
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
+        ViewAs(AppFacet.Teacher);
 
         var cut = Render(parameters);
 
@@ -523,7 +482,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
             : TeacherOrHost(facet == AppFacet.Host
                 ? FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host
                 : FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
+        ViewAs(facet);
 
         var cut = Render(parameters);
 
@@ -543,7 +502,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
             new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall));
         GivenPractitionerProfile(has: false);
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
+        ViewAs(AppFacet.Teacher);
 
         var cut = Render(parameters);
 
@@ -611,24 +570,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("#dp-h-teaching"));
     }
 
-    // #8521 — the space is the person's, not the hat's: an owner wearing another hat still has the space group and its buttons.
-    [Theory]
-    [InlineData(AppFacet.Teacher)]
-    [InlineData(AppFacet.Student)]
-    public void MenuBoard_ASpaceOwnerWearingAnotherHat_StillSeesTheSpaceGroup(AppFacet facet)
-    {
-        MenuBoardOn();
-        GivenSpaceNamed("Простір Дихання");
-        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
-        var cut = Render(parameters);
-
-        cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".dp-space-mark").GetAttribute("aria-label")));
-        Assert.Equal("owner", cut.Find(".dp-space-role").TextContent.Trim());
-        Assert.Contains("/me/feed?group=payments", cut.FindAll(".dp-space .dp-key").Select(a => a.GetAttribute("href")));
-        Assert.Empty(cut.FindAll("a.dp-start"));
-    }
-
     // The boards (#9134): «Розклад · Оплати · Викладачі · Приміщення» are shown, and the count of «Оплати» is the one rose number (an action, not a total).
     [Fact]
     public void MenuBoard_TheSpaceButtons_AreInTheBoardsOrder_AndThePaymentsOneCarriesItsCount()
@@ -637,7 +578,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         GivenSpaceNamed("Простір Дихання");
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);   // registers its own store — the counted one goes AFTER it, the last registration wins
         Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore(new Dictionary<string, int?> { [FeedGroupPolicy.PaymentsId] = 2 }));
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+        ViewAs(AppFacet.Host);
         var cut = Render(parameters);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dp-badge")));
@@ -653,7 +594,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+        ViewAs(AppFacet.Host);
         var cut = Render(parameters);
 
         cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".dp-space .dp-key").Count));
@@ -828,6 +769,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     private Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> TeacherOrHost(string role)
     {
         Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore());
+        ViewAs(role == FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host ? AppFacet.Host : AppFacet.Teacher);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -921,6 +863,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         {
             claims.Add(new(FlowClaimTypes.TenantIdSnakeCase, Guid.NewGuid().ToString()));
             claims.Add(new(ClaimTypes.Role, hostRole));
+            ViewAs(hostRole == FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host ? AppFacet.Host : AppFacet.Teacher);
         }
         if (email is not null)
             claims.Add(new(ClaimTypes.Email, email));

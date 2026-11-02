@@ -191,17 +191,6 @@ internal static class SyntezProductionProvisioner
         await GrantRolesAndInvalidateStaleSessionsAsync(
             users, roles, host, [FlowOSRoles.Teacher, FlowOSRoles.Host]).ConfigureAwait(false);
 
-        // Provisioning a studio is choosing to be its host (#2777): without this the account signs in and
-        // is handed the STUDENT shell, and the creator half of the app has no door. Only when the person
-        // has never chosen — the facet is a REMEMBERED CHOICE, and re-asserting it on every boot while the
-        // flag is still set would put her back in the Host shell after she deliberately switched to see the
-        // student view (#3721's rule, one file over).
-        if (host.ActiveFacetRole is null)
-        {
-            host.SetActiveFacet(FlowOSRoles.Host);
-            ThrowIfFailed(await users.UpdateAsync(host).ConfigureAwait(false), "set host facet");
-        }
-
         var claims = await users.GetClaimsAsync(host).ConfigureAwait(false);
         if (!claims.Any(c => c.Type == AccountEndpoints.StudioNameClaimType))
         {

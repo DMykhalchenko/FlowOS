@@ -37,7 +37,7 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
     [InlineData(FeedGroupPolicy.ClientsId)]
     [InlineData(FeedGroupPolicy.MembershipsId)]
     [InlineData(FeedGroupPolicy.OrdersId)]
-    public void RequestedStudioBusinessCell_OnTheTeacherFacet_OpensUnderTheHostView_AndSwitchesNothing(string groupId)
+    public void RequestedStudioBusinessCell_ForTheOwnerOfASpace_IsReadUnderTheHostView(string groupId)
     {
         var store = new PolicyFeedStore();
         Services.AddScoped<IActiveFeedStore>(_ => store);
@@ -46,16 +46,12 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
 
         Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group={groupId}");
 
-        var facets = Services.GetRequiredService<ActiveFacetState>();
-        facets.SetFacet(AppFacet.Teacher);
-
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudioOwner())))
             .AddChildContent<FeedPage>());
 
-        // D52-N1 / #9332: the cell is read under the Host view (the page's lens); the shared facet stays Teacher.
+        // D52-N1 / #9332: the owner of a space (who also teaches) has the Host view by default — no lens, nothing to switch.
         cut.WaitForAssertion(() => Assert.Contains(store.RolesAsked, r => r.Contains(FlowOSRoles.Host)), Wait);
-        Assert.Equal(AppFacet.Teacher, facets.Active);
     }
 
     private static ClaimsPrincipal StudioOwner() => new(new ClaimsIdentity(

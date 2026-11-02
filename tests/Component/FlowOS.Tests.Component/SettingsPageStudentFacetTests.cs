@@ -20,6 +20,8 @@ namespace FlowOS.Tests.Component;
 // "_error" as a role=alert instead of the field's value. This guard mirrors that regression test.
 public sealed class SettingsPageStudentFacetTests : FlowOSTestContext
 {
+    public SettingsPageStudentFacetTests() => ViewAs(AppFacet.Student);
+
     [Fact]
     public void DisciplinesChips_BindsErrorAsExpression_NotLiteralString()
     {
@@ -86,11 +88,10 @@ public sealed class SettingsPageStudentFacetTests : FlowOSTestContext
             "OnParametersSet must exist — it runs on every navigation (including the first), unlike " +
             "OnInitialized which runs only once per component instance.");
 
+        // The page has no OnInitialized any more (it only subscribed to the active facet, which is gone — D52-N1 / #9332); were one added, it must not read the query.
         var onInitializedIdx = markup.IndexOf("protected override void OnInitialized()", StringComparison.Ordinal);
-        Assert.True(onInitializedIdx >= 0 && onInitializedIdx < onParametersSetIdx);
-
-        var onInitializedBody = markup[onInitializedIdx..onParametersSetIdx];
-        Assert.DoesNotContain("RequestedActive", onInitializedBody);
+        if (onInitializedIdx >= 0 && onInitializedIdx < onParametersSetIdx)
+            Assert.DoesNotContain("RequestedActive", markup[onInitializedIdx..onParametersSetIdx]);
 
         // OnParametersSet re-derives the active category (`Apply`) on every navigation, and `Apply` is what
         // reads the query — so a query-only navigation can never leave the previous tab active.
@@ -120,7 +121,7 @@ public sealed class SettingsPageStudentFacetTests : FlowOSTestContext
         var authState = Task.FromResult(new AuthenticationState(user));
 
         // The unified page decides its sections by the ACTIVE facet (a student, here).
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Student);
+        ViewAs(AppFacet.Student);
 
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("/settings?active=disciplines");
@@ -164,7 +165,7 @@ public sealed class SettingsPageStudentFacetTests : FlowOSTestContext
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
 
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Student);
+        ViewAs(AppFacet.Student);
         Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=disciplines");
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters

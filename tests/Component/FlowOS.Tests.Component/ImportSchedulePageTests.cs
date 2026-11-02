@@ -450,7 +450,7 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
     {
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+        ViewAs(AppFacet.Host);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -466,7 +466,7 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPageWithoutTenant()
     {
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+        ViewAs(AppFacet.Host);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.Name, "Admin"), new Claim(ClaimTypes.Role, FlowOSRoles.Host)], "test"));

@@ -1,7 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/venues"
 @layout MainLayout
-@implements IDisposable
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Leasing.Application.Queries
 @using FlowOS.Web.Components
@@ -30,8 +29,7 @@
        leading-arrow + name shape PublicContentPage's tenant-name eyebrow already established (#3720).
        This route is reachable by BOTH facets (PractitionerOrHost, folder default) — a space is
        authored by a studio host or by a teacher hosting their own place (spec.md "Purpose"). Since the
-       unified settings tree (#6951) every facet shares one `/settings`, so the href no longer depends on
-       which facet has resolved: a Host lands on «Простори» (`?active=rooms`), anyone else on the tree's
+       unified settings tree (#6951) every facet shares one `/settings`, so the href depends only on holding Host: a Host lands on «Простори» (`?active=rooms`), anyone else on the tree's
        first category. *@
     <a class="ven-eyebrow" href="@_settingsHref">← @Localizer["Settings.Title"]</a>
     <header class="ven-hero">
@@ -310,7 +308,6 @@
 
     protected override void OnInitialized()
     {
-        FacetRoles.Changed += OnFacetChanged;
         _noRent = WizardSession.TakeHallWithoutRent();
     }
 
@@ -403,19 +400,13 @@
         _tenantId = raw is not null && Guid.TryParse(raw, out var g) ? g : null;
 
         // #6951 — one settings route for every facet. Only the Host has a «Простори» category to land on; for
-        // anyone else (a Teacher hosting their own place, or the window before the facet resolves) the tree's
+        // anyone else (a Teacher hosting their own place) the tree's
         // own first category is the honest fallback — no role-specific route to 403 on.
         var isHost = await FacetRoles.HoldsAsync(user, AppFacet.Host);
         _settingsHref = isHost ? "/settings?active=rooms" : "/settings";
     }
 
-    private void OnFacetChanged() => _ = InvokeAsync(async () =>
-    {
-        await ResolveIdentityAsync();
-        StateHasChanged();
-    });
 
-    public void Dispose() => FacetRoles.Changed -= OnFacetChanged;
 
     // Sequenced like the catalogue bodies' _loadSeq: a double-clicked Retry, or a Retry racing the reload after a
     // save, starts two loads over one list, and without this the slower one appends its rows on top of the faster

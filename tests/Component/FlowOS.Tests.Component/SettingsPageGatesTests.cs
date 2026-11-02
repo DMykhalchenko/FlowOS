@@ -48,7 +48,7 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
     [Fact]
     public void AccountKeyGate_ForcesSecurity_AndLocksEveryOtherCategory()
     {
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Student);
+        ViewAs(AppFacet.Student);
         Services.GetRequiredService<ShellGateState>().SetHardGate(true, SettingsTree.Security);
         Navigation.NavigateTo("/settings?active=notifications");
 
@@ -69,7 +69,7 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
     {
         Services.AddSingleton<FlowOS.Web.Student.StudentOnboardingState>();
         Services.AddSingleton(StudentWhoHasChosen());
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Student);
+        ViewAs(AppFacet.Student);
         Navigation.NavigateTo("/settings?active=notifications");
 
         var cut = RenderPage();
@@ -83,7 +83,7 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
     [Fact]
     public void NewAccountGate_ForcesProfile_RaisesTheShellGate_AndReleasesItOnLeaving()
     {
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Student);
+        ViewAs(AppFacet.Student);
         var shell = Services.GetRequiredService<ShellGateState>();
         Navigation.NavigateTo("/settings?active=profile&gate=new-account");
 
@@ -108,7 +108,7 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
     {
         Services.AddSingleton<FlowOS.Web.Student.StudentOnboardingState>();
         Services.AddSingleton(StudentWhoHasChosen());
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Student);
+        ViewAs(AppFacet.Student);
         Navigation.NavigateTo("/settings?active=profile");
 
         var cut = RenderPage();
