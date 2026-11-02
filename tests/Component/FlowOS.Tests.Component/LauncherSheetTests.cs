@@ -665,6 +665,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         var hrefs = cut.FindAll(".dp-space .dp-key").Select(a => a.GetAttribute("href")!).ToArray();
         Assert.Equal("true", cut.Find(".dp-space .dp-more").GetAttribute("aria-expanded"));
+        Assert.Contains("/me/feed?group=clients", hrefs);                                                  // #9300: «Учні» of the space, after «Приміщення»
         Assert.Contains("/settings?active=space-profile", hrefs);
         Assert.Contains("/settings?active=space-disciplines", hrefs);
         Assert.Contains("/settings?active=space-bookings", hrefs);

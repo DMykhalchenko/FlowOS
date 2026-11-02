@@ -569,6 +569,8 @@ else
             keys.AddRange(new[] { Cell(FeedGroupPolicy.ScheduleId), Cell(FeedGroupPolicy.PaymentsId) }.OfType<MenuKey>());
             keys.Add(new(ProfileIcon, Shared["Menu.TeachersTile"].Value, Setting(FlowOS.Web.Settings.SettingsTree.Facilitators)));
             keys.Add(new(DoorIcon, Shared["Menu.PremisesTile"].Value, Setting(FlowOS.Web.Settings.SettingsTree.Rooms)));
+            if (Cell(FeedGroupPolicy.ClientsId) is { } students)
+                keys.Add(students);
             if (Cell(FeedGroupPolicy.MembershipsId) is { } memberships)
                 keys.Add(memberships);
             keys.Add(new(CrownIcon, Shared["Menu.Tariff"].Value, Setting(FlowOS.Web.Settings.SettingsTree.SpaceSubscription)));
