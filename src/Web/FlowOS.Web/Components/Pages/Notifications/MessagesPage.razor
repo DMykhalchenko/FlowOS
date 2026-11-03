@@ -35,7 +35,10 @@
                         </a>
                     }
                 </div>
-                <InboxMessagesTab @ref="_messagesList" SelectedId="ConversationId" />
+                @* The title and the pencil stay where they are; only the list scrolls (owner 03.11: a list page's head and navigation never scroll away). *@
+                <div class="ms-scroll">
+                    <InboxMessagesTab @ref="_messagesList" SelectedId="ConversationId" />
+                </div>
             }
         </div>
 

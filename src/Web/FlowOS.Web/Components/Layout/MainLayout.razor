@@ -143,8 +143,22 @@
     // DEC-389 (#9140): the bell counts the unread events and the envelope the unread conversations, each from its own authority-filtered query.
 
     // On a phone the conversation screen has its own input row at the bottom, so the nav-dock steps aside there (D24-C2).
-    private bool OnConversationRoute =>
-        Nav.ToBaseRelativePath(Nav.Uri).StartsWith("me/messages/c/", StringComparison.OrdinalIgnoreCase);
+    // A conversation (and a new chat, and a team chat) is a FULL SCREEN on a phone (boards ChatTeacher / ChatTeam / ChatNewEmpty): the app's header and the dock step aside, the chat's own head takes the header's
+    // place. The bare picker `/me/messages/c/new` with nothing on the address is NOT a conversation — it stays in the shell with its dock (board NewChat).
+    private bool OnConversationRoute
+    {
+        get
+        {
+            var relative = Nav.ToBaseRelativePath(Nav.Uri);
+            if (!relative.StartsWith("me/messages/c/", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            var query = relative.IndexOf('?', StringComparison.Ordinal) is var at and >= 0 ? relative[(at + 1)..] : string.Empty;
+            var isBarePicker = relative.Split('?', '#')[0].TrimEnd('/').Equals("me/messages/c/new", StringComparison.OrdinalIgnoreCase)
+                && !query.Contains("with=", StringComparison.Ordinal) && !query.Contains("space=", StringComparison.Ordinal) && !query.Contains("team=", StringComparison.Ordinal);
+            return !isBarePicker;
+        }
+    }
 
     private string EventsName => _unreadCount > 0
         ? string.Format(Localizer["Nav.EventsUnread"].Value, _unreadCount)

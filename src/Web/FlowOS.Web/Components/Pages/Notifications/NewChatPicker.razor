@@ -22,6 +22,8 @@
                @bind="Query" @bind:event="oninput" data-testid="new-chat-search" />
     </label>
 
+    @* The header and the search stay where they are; only the people scroll. *@
+    <div class="nc-scroll">
     @if (_state == PickerState.Loading)
     {
         <FlowSkeleton Lines="3" />
@@ -44,10 +46,12 @@
                 {
                     <li>
                         <a class="nc-row" href="@RouteOf(row)" data-testid="new-chat-row">
-                            <span class="nc-avatar" aria-hidden="true">@Initial(row.Name)</span>
+                            @* The same photo as the chat head and the list (`/media/{key}`), the initial when there is none. *@
+                            <span class="nc-avatar" aria-hidden="true">@Initial(row)@if (!string.IsNullOrEmpty(row.AvatarRef)) {<img class="nc-photo" src="@($"/media/{row.AvatarRef}")" alt="" loading="lazy" />}</span>
                             <span class="nc-main">
-                                <span class="nc-name">@row.Name</span>
-                                <span class="nc-relation">@relation</span>
+                                @* The name is the one the chat head shows (the profile's, else the space's own record). With no name at all the e-mail is the LAST fallback — a second line, never the name. *@
+                                <span class="nc-name">@(row.Name ?? relation)</span>
+                                <span class="nc-relation">@(row.Name is null ? row.Email : relation)</span>
                             </span>
                         </a>
                     </li>
@@ -57,6 +61,7 @@
 
         <p class="nc-footer">@Localizer["NewChat.Footer"]</p>
     }
+    </div>
 </section>
 
 @code {
@@ -105,9 +110,15 @@
     }
 
     private IReadOnlyList<NewChatCandidate> Visible(SpaceWriteCandidateKind kind) =>
-        [.. _candidates.Where(c => c.Kind == kind && (string.IsNullOrWhiteSpace(Query) || c.Name.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase)))];
+        [.. _candidates.Where(c => c.Kind == kind && (string.IsNullOrWhiteSpace(Query)
+            || (c.Name ?? string.Empty).Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase)
+            || (c.Email ?? string.Empty).Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase)))];
 
     private static string RouteOf(NewChatCandidate row) => $"/me/messages/c/new?with={row.PersonId}&as={row.SpaceId}";
 
-    private static string Initial(string name) => string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[..1].ToUpperInvariant();
+    private static string Initial(NewChatCandidate row)
+    {
+        var source = row.Name ?? row.Email;
+        return string.IsNullOrWhiteSpace(source) ? "?" : source.Trim()[..1].ToUpperInvariant();
+    }
 }

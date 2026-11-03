@@ -583,4 +583,25 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         }
         Assert.Equal(FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.MentionsOnly, await settings.GetAsync(world_.Host.Value, studio, default));
     }
+
+    // Owner 03.11 — one person, one name: the picker shows the PROFILE's name, the same one the chat head shows; a person with no profile shows the name the space keeps; the photo is the profile's.
+    [Fact]
+    public async Task ThePickerNames_AreTheProfilesFirst_ThenTheSpacesOwnRecord()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var teacher = await SeedLinkedInstructorAsync(world_.Services, world_.Studio);
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            var profiles = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Relationships.Application.Queries.IStudentProfileRepository>();
+            await profiles.AddAsync(FlowOS.Modules.Relationships.Domain.Aggregates.StudentProfile.Provision(world_.Student, "Ірина Профільна"), default);
+            await profiles.SaveChangesAsync(default);
+        }
+
+        var listed = (await world_.Client.ListNewChatCandidatesAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!;
+
+        Assert.Equal("Ірина Профільна", listed.Single(c => c.PersonId == world_.Student.Value).Name);
+        Assert.Equal("Олена Ковальчук", listed.Single(c => c.PersonId == teacher.Value).Name);
+    }
 }

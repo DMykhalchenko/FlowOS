@@ -23,7 +23,7 @@ public sealed class SpaceStudentCandidates : ISpaceWriteCandidates
             var page = await _clients.SearchAsync(space, null, skip, PageSize, cancellationToken).ConfigureAwait(false);
             candidates.AddRange(page
                 .Where(c => c is { IsErased: false, LinkedActorId: not null } && c.Status != ClientStatus.Blocked)
-                .Select(c => new SpaceWriteCandidate(c.LinkedActorId!.Value, SpaceWriteCandidateKind.Student, $"{c.FirstName} {c.LastName}".Trim())));
+                .Select(c => new SpaceWriteCandidate(c.LinkedActorId!.Value, SpaceWriteCandidateKind.Student, $"{c.FirstName} {c.LastName}".Trim(), c.Email)));
 
             if (page.Count < PageSize)
                 return candidates;

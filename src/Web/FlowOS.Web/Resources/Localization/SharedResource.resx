@@ -2175,6 +2175,15 @@ Submitted: {SubmittedAt}</value>
   <data name="Messages.PaneIdle" xml:space="preserve">
     <value>A conversation opens here</value>
   </data>
+  <data name="Inbox.Convo.EmptyTitle" xml:space="preserve">
+    <value>No conversation yet</value>
+  </data>
+  <data name="Inbox.Convo.EmptyText" xml:space="preserve">
+    <value>Write the first message — {0} will see it in their «Messages».</value>
+  </data>
+  <data name="Inbox.Convo.EmptyTextNoName" xml:space="preserve">
+    <value>Write the first message — it will appear in their «Messages».</value>
+  </data>
   <data name="Inbox.Empty.Title" xml:space="preserve">
     <value>No conversations yet</value>
   </data>

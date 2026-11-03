@@ -111,3 +111,34 @@
     .ms-shell--pick,
     .ms-shell--idle { padding-inline: 0; }
 }
+
+/* A conversation on a phone (boards ChatTeacher / ChatTeam / ChatNewEmpty): the pane is the whole screen, so the page keeps no padding and no width cap. */
+@media (max-width: 767.98px) {
+    .ms-shell--convo:not(.ms-shell--pick):not(.ms-shell--idle) { padding: 0; max-width: none; margin: 0; }
+}
+
+/* A list page's head and navigation never scroll away (owner 03.11): the title and the pencil (and, in the picker, the header and the search) stay put and only the list scrolls. The wrapper is the scroller; it
+   leaves room under the last row for the dock's fade. A phone: the page fills the content area (MainLayout drops its padding for it); from 1024 the master panel is the frame. */
+.ms-scroll { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; padding-bottom: calc(var(--dock-fade-h, 0px) + 8px); }
+
+@media (max-width: 767.98px) {
+    .ms-shell:not(.ms-shell--convo),
+    .ms-shell--pick,
+    .ms-shell--idle { height: 100%; padding-top: 0; padding-bottom: 0; box-sizing: border-box; gap: 0; }
+    .ms-shell:not(.ms-shell--convo) .ms-split,
+    .ms-shell--pick .ms-split,
+    .ms-shell--idle .ms-split { flex: 1; min-height: 0; }
+    .ms-shell:not(.ms-shell--convo) .ms-master,
+    .ms-shell--pick .ms-master,
+    .ms-shell--idle .ms-master { flex: 1; min-height: 0; }
+
+    /* The page now runs to the screen's edges, so the head and the list carry the board's side: the title and the pencil at 16 px, the rows' avatars at 16. */
+    .ms-shell:not(.ms-shell--convo) .ms-head,
+    .ms-shell--idle .ms-head { padding-inline: 16px; }
+    .ms-shell:not(.ms-shell--convo) .ms-scroll,
+    .ms-shell--idle .ms-scroll { padding-inline: 10px; }
+}
+
+@media (min-width: 1024px) {
+    .ms-shell--convo .ms-master { overflow-y: hidden; }
+}

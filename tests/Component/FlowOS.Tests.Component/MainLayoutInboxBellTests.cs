@@ -153,6 +153,23 @@ public sealed class MainLayoutInboxBellTests : FlowOSTestContext
         Assert.NotNull(cut.Find(".dock-wrap"));
     }
 
+    // Boards ChatTeacher / ChatNewEmpty / NewChat (owner 03.11): a new chat with someone, or with a space, is a full-screen conversation like any other; the BARE picker `/c/new` is not one — it stays in the shell with its dock.
+    [Theory]
+    [InlineData("/me/messages/c/new?with=55555555-5555-5555-5555-555555555555&as=33333333-3333-3333-3333-333333333333", true)]
+    [InlineData("/me/messages/c/new?space=33333333-3333-3333-3333-333333333333", true)]
+    [InlineData("/me/messages/c/new?team=33333333-3333-3333-3333-333333333333", true)]
+    [InlineData("/me/messages/c/new", false)]
+    [InlineData("/me/messages/c/new/", false)]
+    [InlineData("/me/messages", false)]
+    public void ANewChatIsAConversation_TheBarePickerIsNot(string route, bool isConversation)
+    {
+        Nav.NavigateTo(route);
+
+        var cut = RenderShell();
+
+        Assert.Equal(isConversation, cut.Find(".flow-shell").ClassName.Contains("flow-shell--convo", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void OnTheListAndOnOtherPages_TheShellDoesNotSayIt()
     {

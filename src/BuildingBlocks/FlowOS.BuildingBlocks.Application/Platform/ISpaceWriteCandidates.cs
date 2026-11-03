@@ -11,8 +11,10 @@ public enum SpaceWriteCandidateKind
     Student = 2,
 }
 
-/// <summary>A person a space has a basis to write to, with the name the SPACE knows them by (its own record, not a profile lookup).</summary>
-public sealed record SpaceWriteCandidate(PlatformActorId Person, SpaceWriteCandidateKind Kind, string Name);
+/// <summary>
+/// A person a space has a basis to write to, with the name the SPACE knows them by (its own record, not a profile lookup) and, for a client, the e-mail on that record — the picker's LAST fallback, never a name.
+/// </summary>
+public sealed record SpaceWriteCandidate(PlatformActorId Person, SpaceWriteCandidateKind Kind, string Name, string? Email = null);
 
 /// <summary>
 /// The list behind «новий чат» (#9400, board NewChat, D24-I3, DEC-397): every person the space has a basis to write to today, so the picker shows

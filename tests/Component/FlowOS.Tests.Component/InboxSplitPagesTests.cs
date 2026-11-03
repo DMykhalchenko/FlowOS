@@ -158,7 +158,7 @@ public sealed class InboxSplitPagesTests : FlowOSTestContext
 
     // #9400 (boards InboxChats / NewChat / DeskNewChat) — the pencil of the list and the picker it opens.
     private static NewChatCandidate Candidate(string name, FlowOS.BuildingBlocks.Application.Platform.SpaceWriteCandidateKind kind) =>
-        new(Guid.NewGuid(), kind, name, Space);
+        new(Guid.NewGuid(), kind, name, null, null, Space);
 
     [Fact]
     public void TheListOfAReaderWhoActsForASpace_CarriesThePencil_ThatOpensThePicker()
@@ -222,6 +222,31 @@ public sealed class InboxSplitPagesTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Only people you can write to", cut.Find(".nc-footer").TextContent));
         Assert.Empty(cut.FindAll("[data-testid=new-chat-row]"));
+    }
+
+    // Owner 03.11: one person, one name — the picker shows what the chat head shows; with no name at all the e-mail is the LAST fallback, as a second line and never as the name; the photo is the same one.
+    [Fact]
+    public void ARowWithAName_ShowsTheNameOverTheRelation_AndARowWithNoName_ShowsTheRelationOverTheEmail()
+    {
+        var named = Candidate("Danylo Mykhalchenko", FlowOS.BuildingBlocks.Application.Platform.SpaceWriteCandidateKind.Student) with { Email = "d.mykhalchenko@example.com", AvatarRef = "photos/danylo.jpg" };
+        var nameless = Candidate("x", FlowOS.BuildingBlocks.Application.Platform.SpaceWriteCandidateKind.Student) with { Name = null, Email = "stand.payer@example.com" };
+        _conversations.Candidates = [named, nameless];
+        Nav.NavigateTo("/me/messages/c/new");
+
+        var cut = RenderPage<MessagesPage>(actingForASpace: true);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=new-chat-row]").Count));
+        var rows = cut.FindAll("[data-testid=new-chat-row]");
+        var first = rows.Single(r => r.TextContent.Contains("Danylo"));
+        var second = rows.Single(r => !r.TextContent.Contains("Danylo"));
+        Assert.Equal("Danylo Mykhalchenko", first.QuerySelector(".nc-name")!.TextContent);
+        Assert.Equal("studies with you", first.QuerySelector(".nc-relation")!.TextContent);
+        Assert.DoesNotContain("d.mykhalchenko@example.com", first.TextContent);
+        Assert.Equal("/media/photos/danylo.jpg", first.QuerySelector("img.nc-photo")!.GetAttribute("src"));
+        Assert.Equal("studies with you", second.QuerySelector(".nc-name")!.TextContent);
+        Assert.Equal("stand.payer@example.com", second.QuerySelector(".nc-relation")!.TextContent);
+        Assert.Equal("S", second.QuerySelector(".nc-avatar")!.TextContent.Trim());
+        Assert.Null(second.QuerySelector("img.nc-photo"));
     }
 
     [Fact]
