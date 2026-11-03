@@ -116,6 +116,9 @@
 .tc-author--2 { color: var(--sumi-2); }
 .tc-author--3 { color: color-mix(in srgb, var(--take-ink) 55%, var(--rose-ink)); }
 
+.tc-ticks { display: inline-block; margin-left: 3px; vertical-align: -1px; color: var(--sumi-3); }
+.tc-ticks--read { color: var(--take-ink); }
+
 .tc-text { font: 400 15px/1.35 var(--sans); color: var(--sumi); white-space: pre-wrap; }
 .tc-time { float: right; margin: 6px 0 -3px 10px; font: 400 11px/1 var(--sans); color: var(--sumi-3); }
 

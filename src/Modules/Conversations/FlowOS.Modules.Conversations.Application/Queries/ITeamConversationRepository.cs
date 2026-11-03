@@ -31,6 +31,9 @@ public interface ITeamConversationRepository
     /// <summary>Messages of this chat after the reader's mark that the reader did not write — unread is computed, never stored.</summary>
     Task<int> CountUnreadAsync(TenantId space, TeamConversationId conversation, PlatformActorId reader, DateTimeOffset? after, CancellationToken cancellationToken);
 
+    /// <summary>The latest «read up to» moment among the OTHER members' marks of this chat, or null when no one else has a mark — what turns one tick into two on the reader's own messages.</summary>
+    Task<DateTimeOffset?> GetLatestOtherReadUpToAsync(TenantId space, TeamConversationId conversation, PlatformActorId reader, CancellationToken cancellationToken);
+
     Task<TeamReadMark?> FindReadMarkAsync(TenantId space, TeamConversationId conversation, PlatformActorId reader, CancellationToken cancellationToken);
 
     Task AddReadMarkAsync(TeamReadMark mark, CancellationToken cancellationToken);

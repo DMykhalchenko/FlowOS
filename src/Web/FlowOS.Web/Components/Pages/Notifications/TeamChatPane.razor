@@ -2,7 +2,9 @@
 @* #9400 (layer 3a, DEC-397) — the team chat of a space, drawn like Telegram: the pinned chat's thread (boards ChatTeam 390, DeskChatTeam 1440). One address with every other
    conversation, `/me/messages/c/{id}`; `/me/messages/c/new?team={spaceId}` is the same chat before its first message. It reads and writes through ITeamChatClient only; whether this
    person is a member is decided there, on every call. A chat that is no team chat, and one the reader is not in, are the one «not found» (INV-PRIV-003). *@
+@inherits FlowOS.Web.LiveSignals.LiveComponentBase
 @using System.Diagnostics
+@using FlowOS.BuildingBlocks.Application.LiveSignals
 @using System.Globalization
 @using System.Security.Claims
 @using FlowOS.BuildingBlocks.Application.Errors
@@ -60,7 +62,12 @@
                                 <div class="tc-author tc-author--@AuthorTone(m.AuthorId)">@AuthorLine(m)</div>
                             }
                             <span class="tc-text">@(m.IsRedacted ? Localizer["Inbox.Row.Redacted"].Value : m.Text)</span>
-                            <span class="tc-time">@StudioTime.ToDisplay(m.SentAt).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+                            <span class="tc-time">@StudioTime.ToDisplay(m.SentAt).ToString("HH:mm", CultureInfo.CurrentCulture)@if (m.IsMine)
+                                {
+                                    @* Telegram's ticks (owner 03.11): one — sent; two — at least one OTHER member has read it. Who read is never shown. *@
+                                    var read = thread.OthersReadUpTo is { } readUpTo && readUpTo >= m.SentAt;
+                                    <svg class="tc-ticks @(read ? "tc-ticks--read" : "")" width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" role="img" aria-label="@Localizer[read ? "TeamChat.Read" : "TeamChat.Sent"]"><path d="@(read ? "M1 6l3 3 6-7M6 9l1 1 6-8" : "M1 6l3 3 6-7")" /></svg>
+                                }</span>
                         </div>
                     </div>
                 }
@@ -112,10 +119,20 @@
     protected override async Task OnInitializedAsync()
     {
         var user = await GetUserAsync();
-        if (Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actorId))
-            _actorId = actorId;
-        else
+        if (!Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actorId))
+        {
             _state = PaneState.Error;
+            return;
+        }
+
+        _actorId = actorId;
+
+        // The signal is data-free: it names the chat and nothing else, so a post by anyone re-reads this one through the ordinary membership-checked query. A teacher is in another
+        // space, so their own scope is what reaches them; the owner's and the administrators' screens also hear the tenant scope.
+        await ReloadOnAsync(LiveSignalKind.ConversationMessage, LoadAsync);
+        var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        if (!string.IsNullOrEmpty(tenant))
+            await ReloadOnTenantSignalAsync(LiveSignalKind.ConversationMessage, LoadAsync);
     }
 
     protected override async Task OnParametersSetAsync()

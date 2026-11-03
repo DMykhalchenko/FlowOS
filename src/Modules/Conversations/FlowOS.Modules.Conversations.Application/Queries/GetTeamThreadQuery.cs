@@ -9,7 +9,7 @@ namespace FlowOS.Modules.Conversations.Application.Queries;
 /// <summary>DEC-397 — a page of the team chat of a space, newest first, and how many messages the reader has not read.</summary>
 public sealed record GetTeamThreadQuery(PlatformActorId Reader, TenantId Space, MessageCursor? Before = null, int Take = 30);
 
-public sealed record TeamThreadView(bool Exists, IReadOnlyList<TeamMessageView> Messages, int Unread, TeamConversationId? ChatId = null, TenantId? Space = null);
+public sealed record TeamThreadView(bool Exists, IReadOnlyList<TeamMessageView> Messages, int Unread, TeamConversationId? ChatId = null, TenantId? Space = null, DateTimeOffset? OthersReadUpTo = null);
 
 public sealed class GetTeamThreadHandler
 {
@@ -38,6 +38,9 @@ public sealed class GetTeamThreadHandler
         var mark = await _chats.FindReadMarkAsync(query.Space, chat.Id, query.Reader, cancellationToken).ConfigureAwait(false);
         var unread = await _chats.CountUnreadAsync(query.Space, chat.Id, query.Reader, mark?.ReadUpTo, cancellationToken).ConfigureAwait(false);
 
-        return new TeamThreadView(true, [.. messages.Select(PostTeamMessageHandler.ToView)], unread, chat.Id, query.Space);
+        // «Read by at least one other member»: the reader's own message has its second tick when any other member's mark has reached it. Who read is never shown (owner 03.11).
+        var othersRead = await _chats.GetLatestOtherReadUpToAsync(query.Space, chat.Id, query.Reader, cancellationToken).ConfigureAwait(false);
+
+        return new TeamThreadView(true, [.. messages.Select(PostTeamMessageHandler.ToView)], unread, chat.Id, query.Space, othersRead);
     }
 }

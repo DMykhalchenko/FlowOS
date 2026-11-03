@@ -21,7 +21,7 @@ public sealed record TeamChatMessage(
 // `ChatId` is null while the chat does not exist yet (the first message opens it). `Members` are the first names shown under the title on a wide screen.
 public sealed record TeamChatThread(
     Guid? ChatId, Guid SpaceId, string? SpaceName, string? LogoRef, int MemberCount, IReadOnlyList<string> MemberNames,
-    IReadOnlyList<TeamChatMessage> Messages, bool HasOlder, string? OlderBeforeToken, int Unread);
+    IReadOnlyList<TeamChatMessage> Messages, bool HasOlder, string? OlderBeforeToken, int Unread, DateTimeOffset? OthersReadUpTo = null);
 
 // DEC-397 (#9400, layer 3a). What the team-chat screens ask of Conversations, joined with what only Web may join: names, the space's logo and its member count.
 // Membership is NOT decided here: every call goes to a handler that asks TeamAccess first. An id that is no team chat and one the reader is not in answer NotFound alike.
@@ -191,7 +191,7 @@ public sealed class TeamChatClient : ITeamChatClient
         return new TeamChatThread(
             view.ChatId?.Value, spaceId, await names.SpaceAsync(space).ConfigureAwait(false),
             await names.FaceAsync(ConversationParty.Space(space)).ConfigureAwait(false),
-            members.Count, shown, messages, hasOlder, hasOlder && oldest is not null ? EncodeCursor(oldest) : null, view.Unread);
+            members.Count, shown, messages, hasOlder, hasOlder && oldest is not null ? EncodeCursor(oldest) : null, view.Unread, view.OthersReadUpTo);
     }
 
     private static string EncodeCursor(TeamMessageView oldest) => $"{oldest.SentAt.UtcTicks:x}.{oldest.Id:N}";
