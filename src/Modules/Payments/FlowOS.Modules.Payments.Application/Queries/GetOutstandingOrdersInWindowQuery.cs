@@ -62,6 +62,10 @@ public sealed class GetOutstandingOrdersInWindowQueryHandler
 
         foreach (var order in orders)
         {
+            // #9386 — the host took this debt off its list with «Прибрати»: the order still owes the money, the list stops asking.
+            if (order.HostHiddenAt is not null)
+                continue;
+
             var settlements = await _payments
                 .GetByOrderAsync(order.Id, query.TenantId, cancellationToken)
                 .ConfigureAwait(false);

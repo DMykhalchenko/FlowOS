@@ -45,6 +45,11 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? VoidedAt { get; private set; }
     public string? VoidReason { get; private set; }
+
+    // #9386 (owner 2026-11-03: «Прибрати» hides, «Скасувати борг» voids) — WHEN the host took this order off «Оплати → Потребує дії» without recording a payment. The debt is
+    // untouched: AmountDue and the settlements are what they were, the order still reads as owed everywhere else (the booking, the student's own «Оплатіть до»); only the host's
+    // list stops asking. Null = on the list. Not a void: nothing here says the obligation is gone.
+    public DateTimeOffset? HostHiddenAt { get; private set; }
     public DateTimeOffset? AttemptLapsedAt { get; private set; }
 
     // #8150 (owner C-1, DEC-284 / 18b §3) — the «Оплатіть до» moment the obligation was given AT ITS CREATION (OrderPayBy has the rule): the class start minus 30 minutes when the seat is released on
@@ -258,6 +263,11 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
         if (amountKopecks > outstanding)
             throw new InvalidOperationException("payment.amount_exceeds_outstanding");
     }
+
+    // #9386 — the host's «Прибрати»: take the order off the host's «Потребує дії» list. Idempotent (a second tap changes nothing, and the first moment is kept). It moves no
+    // money and settles nothing, so it is exempt from the money-transition coverage guard like the reminder; the acting party is checked by the caller (EnsureActedOnBy).
+    [ExemptFromMoneyTransitionCoverage("hides an order from the host's list; moves no money, settles nothing, and leaves the balance exactly as it was")]
+    public void HideFromHostList(DateTimeOffset now) => HostHiddenAt ??= now;
 
     // #3684 — the obligation this order named is gone (its booking was cancelled before anything was
     // collected against it). Idempotent no-op if already voided: this is called from an outbox consumer
