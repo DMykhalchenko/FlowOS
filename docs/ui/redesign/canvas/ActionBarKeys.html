@@ -24,9 +24,9 @@ body{margin:0;font-family:'Golos Text',system-ui,sans-serif}
 const I={msg:'<path d="M4 6h16v10H9l-5 4z"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',cancel:'<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'};
 const sv=k=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
 function row(cls,cap,state){return `<div class="wrap ${cls}"><div class="cap">${cap}</div><div class="row">
-<span class="k"><span class="c ${state==='press'?'pressed':''}">${sv('msg')}</span><span class="lab">Написати всім</span></span>
+<span class="k"><span class="c ${state==='press'?'pressed':''}">${sv('msg')}</span><span class="lab">Розсилка</span></span>
 <span class="k"><span class="c ${state==='focus'?'focus':''}">${sv('edit')}</span><span class="lab">Змінити</span></span>
 <span class="k"><span class="c rose">${sv('cancel')}</span><span class="lab rose">Скасувати</span></span>
 <span class="k"><span class="c p">${sv('ok')}</span><span class="lab" style="visibility:hidden">·</span></span></div></div>`}
-document.body.innerHTML=row('L','світла · спокій')+row('L','світла · натиск «Написати всім»','press')+row('L','світла · фокус клавіатури «Змінити»','focus')+row('D','темна · спокій')+row('D','темна · натиск','press');
+document.body.innerHTML=row('L','світла · спокій')+row('L','світла · натиск «Розсилка»','press')+row('L','світла · фокус клавіатури «Змінити»','focus')+row('D','темна · спокій')+row('D','темна · натиск','press');
 </script></body></html>
