@@ -71,6 +71,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [BookingInvitationDeclinedNotificationHandler.Key] = "Notifications.Type.InvitationDeclined",
             [ConversationMessagePushHandler.Key] = "Notifications.Type.ConversationMessage",
             [TeamMentionPushHandler.Key] = "Notifications.Type.TeamMention",
+            [TeamMessagePushHandler.Key] = "Notifications.Type.TeamMessage",
             [BookingInvitationExpiredNotificationHandler.Key] = "Notifications.Type.InvitationExpired",
             // #7427 — the leader of a class a person booked was replaced.
             [SlotLeaderReplacedNotificationHandler.TemplateKey] = "Notifications.Type.LeaderReplaced",

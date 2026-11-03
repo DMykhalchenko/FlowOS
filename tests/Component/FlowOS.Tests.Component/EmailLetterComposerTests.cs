@@ -47,7 +47,9 @@ public sealed class EmailLetterComposerTests
                // read through the shared template resolver, never an email.
                or ConversationMessagePushHandler.Key
                // #9400 — the team-chat mention push is Web Push only as well; its Email.* resx is the push's own title and line.
-               or TeamMentionPushHandler.Key;
+               or TeamMentionPushHandler.Key
+               // #9400 — and the «усі» push of a team message.
+               or TeamMessagePushHandler.Key;
 
     // The one that fails when someone adds a notification and not a mood. A letter with no mood does not
     // break — it silently falls back to plain text, which is exactly the shape of failure nobody notices.

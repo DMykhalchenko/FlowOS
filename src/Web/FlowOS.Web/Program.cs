@@ -560,6 +560,7 @@ builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.IClassMoneyClien
 // #7459 (A6) — the «Вхідні» conversations, composed with names and the space's authority.
 builder.Services.AddScoped<FlowOS.Web.Conversations.IConversationsClient, FlowOS.Web.Conversations.ConversationsClient>();
 builder.Services.AddScoped<FlowOS.Web.Conversations.ITeamChatClient, FlowOS.Web.Conversations.TeamChatClient>();
+builder.Services.AddScoped<FlowOS.Web.Conversations.ITeamChatSettingsClient, FlowOS.Web.Conversations.TeamChatSettingsClient>();
 builder.Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient, FlowOS.Web.Conversations.SendToBookedClient>();
 builder.Services.AddScoped<FlowOS.Web.Conversations.IUserTemplatesClient, FlowOS.Web.Conversations.UserTemplatesClient>();
 builder.Services.AddScoped<NotificationReadSignal>();
@@ -805,6 +806,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.Conversat
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ConversationMessagePushHandler>();
 // #9400 — the team chat's own push: only to a person the author mentioned.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.TeamMentionPushHandler>();
+// #9400 — and for a person who chose «усі»: every team message.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.TeamMessagePushHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.TeamMessagePostedSignalHandler>();
 // #3645 — the studio side of the same event: nobody on the host/instructor side was told a booking
 // happened until this. Second subscriber to BookingCreated, alongside the client's own receipt.

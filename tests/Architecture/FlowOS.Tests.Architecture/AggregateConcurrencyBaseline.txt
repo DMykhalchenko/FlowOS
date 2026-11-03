@@ -24,6 +24,7 @@ ConversationsDbContext.UserMessageTemplate	unclassified - no token, no mechanism
 ConversationsDbContext.TeamConversation	unique index ux_team_conversations_space (one chat per space); the only state is LastMessageAt, a monotone timestamp - DEC-397 (#9400)
 ConversationsDbContext.TeamMessage	append-only; the one mutation is redaction, a set-once idempotent flag - DEC-397 (#9400)
 ConversationsDbContext.TeamReadMark	composite key (conversation, reader); ReadUpTo only moves forward, a lost update re-reads - DEC-397 (#9400)
+ConversationsDbContext.TeamChatNotificationSetting	primary key (actor_id): one row per person; the only state is the one level the person chose, so two of their own tabs racing is last-write-wins by intent and the next read shows the truth - DEC-397 (#9400)
 CrmDbContext.Client	unclassified - no token, no mechanism named yet
 CrmDbContext.ClientInvitation	unclassified - no token, no mechanism named yet
 GamificationDbContext.Achievement	held by a NULLS NOT DISTINCT unique key; the 23505 translation is this layer (ADR-0029 row 10)

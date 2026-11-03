@@ -313,6 +313,27 @@ namespace FlowOS.Modules.Conversations.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Conversations.Domain.Aggregates.TeamChatNotificationSetting", b =>
+                {
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("level");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("ActorId");
+
+                    b.ToTable("team_chat_settings", "conversations");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Conversations.Domain.Aggregates.TeamConversation", b =>
                 {
                     b.Property<Guid>("Id")
