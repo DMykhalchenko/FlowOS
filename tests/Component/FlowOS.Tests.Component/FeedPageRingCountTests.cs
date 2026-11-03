@@ -37,61 +37,16 @@ public sealed class FeedPageRingCountTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ACountedCell_CarriesItsNumber_AndAnUncountedOneCarriesNoBadge()
+    public void NoCell_CarriesAReadAllAction_EvenOneThatCountsUnread()
     {
         var cut = RenderFeed();
 
-        // The count of a cell is carried onto the page's own unread state (the strip is gone, so the number is read where it still shows: «Прочитати все» on the plate of the counted cell). «Актуальне»
-        // counts nothing — a commitment axis — so it carries no action, and the counted cell does.
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fd-readall button")), Wait);
-        GoTo(FeedGroupPolicy.AchievementsId);
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-readall button")), Wait);
-    }
-
-    // The badge's whole job is «something here is outstanding», so it has to be re-read after the
-    // operator may have settled what it counted — not resolved once when the ring is built and left lit
-    // over nothing for the rest of the circuit. Activating a cell reloads it, which is the same path
-    // every in-cell mutation returns through (ReloadActiveAsync → LoadActiveAsync).
-    [Fact]
-    public void SettlingWhatTheBadgeCounted_ClearsItOnTheNextLoad()
-    {
-        var store = new CountedRingFeedStore();
-        var cut = RenderFeed(store);
-
-        GoTo(FeedGroupPolicy.AchievementsId);
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-readall button")), Wait);
-        // What the operator's action would leave behind: nothing queued any more.
-        store.Queued = 0;
-        GoTo(FeedGroupPolicy.ActualId);
-        GoTo(FeedGroupPolicy.AchievementsId);
-
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fd-readall button")), Wait);
-    }
-
-    // #6257 — «Прочитати все» belongs to the ACTIVE cell and shows only while it has something unread;
-    // using it marks that cell read and the badge goes with it, without a reload.
-    [Fact]
-    public void MarkAllRead_ShowsOnlyOnACellWithUnread_AndClearsItsBadge()
-    {
-        var store = new CountedRingFeedStore();
-        var readState = new RecordingFeedReadState { OnMarked = () => store.Queued = 0 };
-        Services.AddScoped<IFeedReadState>(_ => readState);
-        var cut = RenderFeed(store);
-
-        // «Актуальне» is active and counts nothing: no action on the plate.
+        // «Позначити все прочитаним» is the bell's alone (owner 03.11, #6257 / DEC-389): the feed has no «Прочитати все» row, on «Актуальне» or on a cell that counts.
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".me-feed-title")), Wait);
-        Assert.Empty(cut.FindAll(".fd-readall button"));
-
+        Assert.Empty(cut.FindAll(".fd-readall"));
         GoTo(FeedGroupPolicy.AchievementsId);
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-readall button")), Wait);
-
-        cut.Find(".fd-readall button").Click();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Empty(cut.FindAll(".fd-readall button"));
-        }, Wait);
-        Assert.Equal([FeedGroupPolicy.AchievementsId], readState.CellsMarked);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".me-feed-title")), Wait);
+        Assert.Empty(cut.FindAll(".fd-readall"));
     }
 
     // The ring is gone from every cell but a space's three (owner 2026-10-22), so a test reaches another cell the way a person does — from the Меню's tile, which is `?group=<id>`.
