@@ -394,20 +394,26 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Contains("Single", selected.TextContent, StringComparison.Ordinal);
     }
 
-    // #9365 — «безкоштовно» is a claim about the studio's policy: a studio whose first class costs 300 ₴, or that
-    // offers none, must not hear it from the sheet. Without the row the guest still has «Разово» and «Абонемент».
-    [Theory]
-    [InlineData(true, 30_000L)]
-    [InlineData(false, null)]
-    public void GuestForm_PolicyThatIsNotAFreeFirstClass_ShowsNoFreeRow(bool discounted, long? kopecks)
+    // #9365 — «безкоштовно» is a claim about the studio's policy: a studio that offers no first class has no such
+    // row, and one whose first class costs 300 ₴ says 300 ₴ there, never «безкоштовно».
+    [Fact]
+    public void GuestForm_NoTrialPolicy_ShowsNoFirstClassRow()
     {
-        var (cut, _) = discounted
-            ? RenderGuestForm(Policy(TrialPricingMode.Discounted, kopecks))
-            : RenderGuestForm(noPolicy: true);
+        var (cut, _) = RenderGuestForm(noPolicy: true);
 
         Assert.Equal(2, cut.FindAll(".bk-pay-ways button[role=radio]").Count);
-        Assert.DoesNotContain("безкоштовно", cut.Find(".bk-pay-ways").TextContent, StringComparison.Ordinal);
         Assert.Contains("Single", cut.Find(".bk-pay-ways button.is-selected").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GuestForm_DiscountedPolicy_SaysTheDiscountedAmountOnTheFirstClassRow()
+    {
+        var (cut, _) = RenderGuestForm(Policy(TrialPricingMode.Discounted, 30_000));
+
+        var rows = cut.FindAll(".bk-pay-ways button[role=radio]");
+        Assert.Equal(3, rows.Count);
+        Assert.Equal(PublicPriceDisplay.Format(30_000), rows[0].QuerySelector(".bk-pay-way-amount")!.TextContent);
+        Assert.DoesNotContain("Booking.Way.FirstFreeAmount", rows[0].TextContent, StringComparison.Ordinal);
     }
 
     // #7408 — «Абонемент» needs an account to hold it, so the way choice shows only while the registration
