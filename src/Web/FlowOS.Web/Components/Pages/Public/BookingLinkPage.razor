@@ -162,7 +162,7 @@ else
         var baseUrl = PublicSite.Origin(Nav.BaseUri);
         _checkout = await EventDetail.InitiateGuestBookingPaymentAsync(
             Token,
-            callbackUrl: $"{baseUrl}/payments/callback?tenantId={_slot.TenantId}",
+            callbackUrl: $"{baseUrl}/payments/callback?tenantId={_slot!.TenantId}",
             monobankWebHookUrl: $"{baseUrl}/payments/mono/callback",
             returnUrl: $"{baseUrl}/b/{Uri.EscapeDataString(Token)}?back=1",
             CancellationToken.None);

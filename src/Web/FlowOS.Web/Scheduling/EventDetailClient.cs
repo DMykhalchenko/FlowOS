@@ -1343,7 +1343,7 @@ public sealed class EventDetailClient : IEventDetailClient
         // yet (the BookingConfirmed outbox event has not drained) leaves the list price as the only figure —
         // right for a full-price class, wrong for a discounted trial, whose order is exactly what carries the
         // discount: refusing (null, the same answer as "not payable yet") beats guessing the wrong amount.
-        if (ChargeKopecks(existing, booking.IsDiscountedTrial, detail.PriceKopecks.Value) is not { } chargeKopecks)
+        if (ChargeKopecks(existing, booking.IsDiscountedTrial, detail.PriceKopecks ?? 0) is not { } chargeKopecks)
             return null;
 
         var (payerClientId, clientDisplayName) = await payer().ConfigureAwait(false);
