@@ -61,27 +61,17 @@
                 @foreach (var m in day.Items)
                 {
                     <div class="ic-msg @(m.FromMySide ? "ic-msg--mine" : "")">
-                        <div class="ic-bubble">@(m.IsRedacted ? Localizer["Inbox.Row.Redacted"].Value : m.Text)</div>
                         @if (m.Card is { } card)
                         {
-                            @if (card.Class is { } about)
-                            {
-                                <a class="ic-class @(about.IsCancelled ? "ic-class--cancelled" : "")" href="@NotificationTarget.ForEvent(about.ClassId)">
-                                    <span class="ic-class-when">@ClassWhen(about)</span>
-                                    <span class="ic-class-title">@about.Title</span>
-                                    @if (ClassPlace(about) is { } place)
-                                    {
-                                        <span class="ic-class-place">@place</span>
-                                    }
-                                </a>
-                            }
-                            else
-                            {
-                                @* One label for every reason there is nothing to show (INV-PRIV-003): a missing class, a draft, one the reader has no right to. *@
-                                <span class="ic-class ic-class--gone">@Localizer["Inbox.Card.Unavailable"]</span>
-                            }
+                            <ClassQuote Card="card.Class" />
                         }
-                        <div class="ic-by">@CaptionOf(m)</div>
+                        <div class="ic-bubble">@(m.IsRedacted ? Localizer["Inbox.Row.Redacted"].Value : m.Text)</div>
+                        <div class="ic-by">@CaptionOf(m)@if (m.IsMine)
+                            {
+                                @* Telegram's ticks (owner 03.11): one — sent; two — the OTHER side has read up to it. *@
+                                var read = thread.CounterpartReadUpTo is { } readUpTo && readUpTo >= m.SentAt;
+                                <svg class="ic-ticks @(read ? "ic-ticks--read" : "")" width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" role="img" aria-label="@Localizer[read ? "Inbox.Convo.Read" : "Inbox.Convo.Sent"]"><path d="@(read ? "M1 6l3 3 6-7M6 9l1 1 6-8" : "M1 6l3 3 6-7")" /></svg>
+                            }</div>
                     </div>
                 }
             }
@@ -118,7 +108,9 @@
             }
 
             <form class="ic-input" @onsubmit="SendAsync" @onsubmit:preventDefault="true">
-                <button type="button" class="ic-tpl" @onclick="OpenTemplates" aria-expanded="@(_templatesOpen ? "true" : "false")">@Localizer["Inbox.Convo.Templates"]</button>
+                <button type="button" class="ic-tpl" @onclick="OpenTemplates" aria-expanded="@(_templatesOpen ? "true" : "false")" aria-label="@Localizer["Inbox.Convo.Templates"]">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8M8 13h8M8 17h5" /></svg>
+                </button>
                 <textarea class="ic-field" rows="1" @ref="_field" @bind="_draft" @bind:event="oninput" @onkeydown="OnKeyDown"
                           placeholder="@Placeholder(thread.Header)" aria-label="@Placeholder(thread.Header)"></textarea>
                 <button type="submit" class="ic-send" disabled="@(_sending || string.IsNullOrWhiteSpace(_draft))"
@@ -478,6 +470,8 @@
         var parts = new List<string>(2);
         if (row.Relation == ConversationRelation.StudentOfThisSpace)
             parts.Add(Localizer["Inbox.Relation.StudiesWithYourSpace"]);
+        else if (row.Relation == ConversationRelation.LeadsInThisSpace)
+            parts.Add(Localizer["Inbox.Relation.LeadsInYourSpace"]);
         if (row.ActingForSpaceName is { Length: > 0 } space)
             parts.Add(space);
 
@@ -510,27 +504,6 @@
             1 => parts[0],
             _ => $"{parts[0]} {FirstLetter(parts[^1])}.",
         };
-    }
-
-    // «10:00 · вт, 13 жовт.» — the time first, as the board has it; a class with no time (it has none the reader may see) shows no line.
-    private string ClassWhen(ClassCard card)
-    {
-        if (card.StartUtc is not { } start)
-            return string.Empty;
-
-        var local = StudioTime.ToDisplay(start);
-        var when = $"{local.ToString("HH:mm", CultureInfo.CurrentCulture)} · {local.ToString("ddd, d MMM", CultureInfo.CurrentCulture)}";
-        return card.IsCancelled ? $"{when} · {Localizer["Inbox.Card.Cancelled"]}" : when;
-    }
-
-    // «зал · простір»; an online class says «онлайн» and nothing else (owner, 2026-10-17). Neither known: no line.
-    private string? ClassPlace(ClassCard card)
-    {
-        if (card.IsOnline)
-            return Localizer["Inbox.Card.Online"].Value;
-
-        var parts = new[] { card.Place, card.SpaceName }.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
-        return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 
     private string ReadOnlyNotice() =>

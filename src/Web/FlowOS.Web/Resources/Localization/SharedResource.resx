@@ -4197,4 +4197,13 @@ Submitted: {SubmittedAt}</value>
   <data name="TeamChat.Read" xml:space="preserve">
     <value>Read</value>
   </data>
+  <data name="Inbox.Relation.LeadsInYourSpace" xml:space="preserve">
+    <value>leads in your space</value>
+  </data>
+  <data name="Inbox.Convo.Sent" xml:space="preserve">
+    <value>Sent</value>
+  </data>
+  <data name="Inbox.Convo.Read" xml:space="preserve">
+    <value>Read</value>
+  </data>
 </root>

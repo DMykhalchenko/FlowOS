@@ -18,6 +18,7 @@ public sealed class TeamMessagePostedSignalHandlerTests
 {
     private static readonly TenantId Space = TenantId.New();
     private static readonly PlatformActorId Author = PlatformActorId.New();
+    private static readonly PlatformActorId Owner = PlatformActorId.New();
     private static readonly PlatformActorId LeaderOne = PlatformActorId.New();
     private static readonly PlatformActorId LeaderTwo = PlatformActorId.New();
     private static readonly PlatformActorId Stranger = PlatformActorId.New();
@@ -30,7 +31,7 @@ public sealed class TeamMessagePostedSignalHandlerTests
     private void Listen(LiveSignalScope scope) => _broker.Subscribe(scope, s => { _heard.Add((scope, s)); return Task.CompletedTask; });
 
     private TeamMessagePostedSignalHandler Handler(params PlatformActorId[] leaders) =>
-        new(_broker, [new FixedLeaders(leaders)], NullLogger<TeamMessagePostedSignalHandler>.Instance);
+        new(_broker, new FixedAuthority(Owner), [new FixedLeaders(leaders)], NullLogger<TeamMessagePostedSignalHandler>.Instance);
 
     private static OutboxMessage Posted() => OutboxMessage.For(
         null,
@@ -43,14 +44,15 @@ public sealed class TeamMessagePostedSignalHandlerTests
         Assert.Equal("FlowOS.Modules.Conversations.Domain.Events.TeamMessagePosted", Handler().EventType);
 
     [Fact]
-    public async Task TheSpace_EveryLeader_AndTheAuthorHear_WithOnlyTheChatId_AndAStrangerHearsNothing()
+    public async Task TheOwner_EveryLeader_AndTheAuthorHear_WithOnlyTheChatId_AndTheTenantScopeAndAStrangerHearNothing()
     {
-        foreach (var scope in new[] { LiveSignalScope.ForTenant(Space), LiveSignalScope.ForActor(LeaderOne), LiveSignalScope.ForActor(LeaderTwo), LiveSignalScope.ForActor(Author), LiveSignalScope.ForActor(Stranger) })
+        foreach (var scope in new[] { LiveSignalScope.ForTenant(Space), LiveSignalScope.ForActor(Owner), LiveSignalScope.ForActor(LeaderOne), LiveSignalScope.ForActor(LeaderTwo), LiveSignalScope.ForActor(Author), LiveSignalScope.ForActor(Stranger) })
             Listen(scope);
 
         await Handler(LeaderOne, LeaderTwo).HandleAsync(Posted(), default);
 
-        Assert.Equal(4, _heard.Count);
+        Assert.Equal(4, _heard.Count);   // the owner, two leaders, the author
+        Assert.DoesNotContain(_heard, h => h.Scope == LiveSignalScope.ForTenant(Space));   // a student of the studio would hear it (INV-PRIV-003)
         Assert.All(_heard, h => Assert.Equal(new LiveSignal(LiveSignalKind.ConversationMessage, Chat.Value), h.Signal));
         Assert.DoesNotContain(_heard, h => h.Scope == LiveSignalScope.ForActor(Stranger));
     }
@@ -68,9 +70,18 @@ public sealed class TeamMessagePostedSignalHandlerTests
     [Fact]
     public async Task AFailingSource_NeverThrows()
     {
-        var handler = new TeamMessagePostedSignalHandler(_broker, [new ThrowingLeaders()], NullLogger<TeamMessagePostedSignalHandler>.Instance);
+        var handler = new TeamMessagePostedSignalHandler(_broker, new FixedAuthority(Owner), [new ThrowingLeaders()], NullLogger<TeamMessagePostedSignalHandler>.Instance);
 
         await handler.HandleAsync(Posted(), default);
+    }
+
+    private sealed class FixedAuthority(PlatformActorId owner) : ISpaceAuthority
+    {
+        public Task<bool> IsOwnerOrAdminAsync(PlatformActorId actor, TenantId space, CancellationToken cancellationToken) => Task.FromResult(actor == owner);
+
+        public Task<IReadOnlyList<PlatformActorId>> GetOwnersAndAdminsAsync(TenantId space, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<PlatformActorId>>([owner]);
+
+        public Task<IReadOnlyList<TenantId>> GetSpacesOfAsync(PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<TenantId>>([]);
     }
 
     private sealed class FixedLeaders(PlatformActorId[] leaders) : ISpaceTeamMembers

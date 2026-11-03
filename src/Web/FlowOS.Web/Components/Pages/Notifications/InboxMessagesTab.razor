@@ -50,7 +50,7 @@ else
                     <span class="ib-main">
                         <span class="ib-line">
                             <span class="ib-name">@Localizer["TeamChat.Title", PinnedSpaceName(t)]</span>
-                            <span class="ib-time">@PinnedTime(t)</span>
+                            <span class="ib-time @(t.Unread > 0 ? "ib-time--unread" : "")">@PinnedTime(t)</span>
                         </span>
                         <span class="ib-line">
                             <span class="ib-last">@PinnedLast(t)</span>
@@ -78,13 +78,14 @@ else
                             {
                                 <span class="ib-context">@context</span>
                             }
-                            <span class="ib-time">@TimeOf(r)</span>
+                            <span class="ib-time @(r.UnreadCount > 0 ? "ib-time--unread" : "")">@TimeOf(r)</span>
                         </span>
                         <span class="ib-line">
                             <span class="ib-last">@LastOf(r)</span>
                             @if (r.UnreadCount > 0)
                             {
-                                <span class="ib-dot" role="img" aria-label="@Localizer["Inbox.Unread"]"></span>
+                                @* Telegram's green counter (owner 03.11, boards InboxChats / DeskChatTeam): the number of unread messages, not a dot. *@
+                                <span class="ib-count" role="img" aria-label="@Localizer["Inbox.Unread"]">@r.UnreadCount</span>
                             }
                         </span>
                     </span>
@@ -252,6 +253,8 @@ else
         var parts = new List<string>(2);
         if (row.Relation == ConversationRelation.StudentOfThisSpace)
             parts.Add(Localizer["Inbox.Relation.StudiesWithYourSpace"]);
+        else if (row.Relation == ConversationRelation.LeadsInThisSpace)
+            parts.Add(Localizer["Inbox.Relation.LeadsInYourSpace"]);
         if (row.ActingForSpaceName is { Length: > 0 } space)
             parts.Add(space);
 
