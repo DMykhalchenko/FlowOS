@@ -7510,4 +7510,7 @@
   <data name="GalleryEdit.PhotoN" xml:space="preserve">
     <value>Photo {0}</value>
   </data>
+  <data name="Settings.Leaders.Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
 </root>
