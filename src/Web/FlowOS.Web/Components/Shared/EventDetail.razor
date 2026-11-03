@@ -1443,6 +1443,9 @@
 </div>
 
 @code {
+    // The boards of the event detail draw at most three keys (EventOwner*, EventStudent*); the dock itself now holds four (DockContext.MaxKeys, D52-K1), but an OPTIONAL key is added only while the detail stays within its board.
+    private const int DetailKeyBudget = 3;
+
     private int _dockToken;
     [Parameter, EditorRequired] public Guid SlotId { get; set; }
 
@@ -2585,7 +2588,7 @@ else if (payOptions.Length == 1)
                 }
 
                 // #6608 — the same stopgap as the tenant dock below: a venue-less class that has begun has no «Змінити» to hold «Дублювати», so it stays a key there (нет доски, #8251).
-                if (_ownsVenuelessSlot && _model.StartUtc <= DateTimeOffset.UtcNow && keys.Count - 1 < DockContext.MaxKeys)
+                if (_ownsVenuelessSlot && _model.StartUtc <= DateTimeOffset.UtcNow && keys.Count - 1 < DetailKeyBudget)
                 {
                     keys.Add(new DockKey(Localizer["Detail.Clone"].Value, "recurring", EventCallback.Factory.Create(this, OpenVenuelessCloneAsync), Enabled: !_busy));
                 }
@@ -2680,7 +2683,7 @@ else if (payOptions.Length == 1)
             // yields to it (still reachable from «Змінити»). Without this the dock was four keys and ShellDockState refused it, so the detail did not open (the flag-off body; EventOwnerBooked cancels
             // the own booking from a band instead).
             var holdsPlaceForOwnBookingCancel = _myBookingId is not null && !(OwnerViewShown && !_ownerYouLead) && CanCancelBooking;
-            if (CanCancelHostedClass && keys.Count - 1 + (holdsPlaceForOwnBookingCancel ? 1 : 0) < DockContext.MaxKeys)
+            if (CanCancelHostedClass && keys.Count - 1 + (holdsPlaceForOwnBookingCancel ? 1 : 0) < DetailKeyBudget)
             {
                 keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelClass), Enabled: !_busy, Role: DockRoles.ConfirmOpener));
             }
@@ -2689,7 +2692,7 @@ else if (payOptions.Length == 1)
             // copy. The boards draw neither «Змінити» nor «Дублювати» for a class that has begun (EventOwnerStarted), so it stays a dock key exactly where there is no «Змінити» to hold it, and only
             // while the dock has a place: нет доски, reported on #8251 as `EventDetail · дублювання минулого заняття`.
             // #9041 (EventOwnerCancelled) — a cancelled class is as past as a begun one for this: «Змінити», «Скасувати» and «Написати всім» are gone, and the copy is the one key left.
-            if (_canEdit && (_model.StartUtc <= DateTimeOffset.UtcNow || IsCancelledClass) && keys.Count - 1 < DockContext.MaxKeys)
+            if (_canEdit && (_model.StartUtc <= DateTimeOffset.UtcNow || IsCancelledClass) && keys.Count - 1 < DetailKeyBudget)
             {
                 keys.Add(new DockKey(Localizer["Detail.Clone"].Value, "recurring", EventCallback.Factory.Create(this, OpenCloneAsync), Enabled: !_busy));
             }
