@@ -4278,6 +4278,15 @@ Submitted: {SubmittedAt}</value>
   <data name="TeamChat.Members.Many" xml:space="preserve">
     <value>{0} members</value>
   </data>
+  <data name="TeamChat.Mention.Label" xml:space="preserve">
+    <value>Mention a member</value>
+  </data>
+  <data name="TeamChat.Mention.Space" xml:space="preserve">
+    <value>administration</value>
+  </data>
+  <data name="TeamChat.Mention.Leader" xml:space="preserve">
+    <value>teacher</value>
+  </data>
   <data name="TeamChat.Owner" xml:space="preserve">
     <value>for the space</value>
   </data>

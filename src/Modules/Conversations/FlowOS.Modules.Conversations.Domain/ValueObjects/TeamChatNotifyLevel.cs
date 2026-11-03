@@ -7,7 +7,7 @@ namespace FlowOS.Modules.Conversations.Domain.ValueObjects;
 /// </summary>
 public enum TeamChatNotifyLevel
 {
-    /// <summary>«без звуку» — nothing pushes, not even a mention; the counter only.</summary>
+    /// <summary>«без звуку» — no push for an ordinary message; the counter only. A MENTION still pushes (board ChatTeamMention, owner 2026-11-03): it is somebody calling this person by name.</summary>
     Muted,
 
     /// <summary>«лише згадки» — a push only when the person is mentioned. The default of a person who never chose.</summary>

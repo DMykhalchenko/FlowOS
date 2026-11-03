@@ -604,4 +604,24 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         Assert.Equal("Ірина Профільна", listed.Single(c => c.PersonId == world_.Student.Value).Name);
         Assert.Equal("Олена Ковальчук", listed.Single(c => c.PersonId == teacher.Value).Name);
     }
+    // #9400 part 4b (board ChatTeamMention, DEC-397 item 6) — what «@» offers is the MEMBERS of the chat the thread names, never a student (INV-PRIV-003); a message carries the ids of the people its author chose.
+    [Fact]
+    public async Task TheTeamThread_NamesItsMembersForAt_NeverAStudent_AndAMessageCarriesTheChosenIds()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var teacher = await SeedLinkedInstructorAsync(world_.Services, world_.Studio);
+        var team = world_.Factory.Services.GetRequiredService<FlowOS.Web.Conversations.ITeamChatClient>();
+
+        var sent = await team.SendAsync(world_.Host.Value, world_.Studio.Value, "@Олена, візьмеш суботу?", [teacher.Value, world_.Student.Value], default);
+        Assert.Equal(ConversationsResultKind.Success, sent.Kind);
+
+        var thread = (await team.OpenForSpaceAsync(world_.Host.Value, world_.Studio.Value, default)).Value!;
+
+        var members = thread.Members!;
+        Assert.Contains(members, m => m.Id == world_.Host.Value && m.IsSpaceWriter);
+        Assert.Contains(members, m => m.Id == teacher.Value && !m.IsSpaceWriter);
+        Assert.DoesNotContain(members, m => m.Id == world_.Student.Value);
+        Assert.Equal([teacher.Value], Assert.Single(thread.Messages).Mentions);
+    }
 }

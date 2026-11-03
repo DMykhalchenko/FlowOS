@@ -142,3 +142,11 @@
 @media (min-width: 1024px) {
     .ms-shell--convo .ms-master { overflow-y: hidden; }
 }
+
+/* The list column of a wide screen is a card (boards DeskChatTeam / DeskInboxEmpty): its head — the title and the pencil — and its rows keep the card's 14 px inside. The head used to be only the title and took the padding itself;
+   now it is the title AND the pencil, so the head carries it and the pencil no longer sits on the card's edge; the rows sit 8 px in beside the row's own 6. */
+@media (min-width: 1024px) {
+    .ms-shell--convo .ms-head { padding-inline: 14px; }
+    .ms-shell--convo .ms-head .ms-title { padding: 0; }
+    .ms-shell--convo .ms-scroll { padding-inline: 8px; }
+}

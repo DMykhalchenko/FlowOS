@@ -28,6 +28,8 @@ public sealed class TeamChatPaneTests : FlowOSTestContext
         _user = new ClaimsPrincipal(new ClaimsIdentity([new Claim("platform_actor_id", Actor.ToString())], "test"));
         Services.AddSingleton<ITeamChatClient>(_client);
         Services.AddSingleton<IUserTemplatesClient>(_templates);
+        // The pane attaches the small keys module of «@» (team-mention.js); the keys are the browser's, so here a call to it simply returns nothing.
+        JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
     private static TeamChatMessage Msg(string text, bool mine = false, string? author = "Марія Бондар", bool forSpace = false, bool redacted = false, DateTimeOffset? at = null) =>
@@ -291,5 +293,143 @@ public sealed class TeamChatPaneTests : FlowOSTestContext
 
         public Task<ConversationsResult<bool>> DeleteAsync(Guid actorId, Guid? actingForSpaceId, Guid templateId, CancellationToken cancellationToken) =>
             Task.FromResult(ConversationsResult<bool>.Success(true));
+    }
+    // «@» in the field of the team chat (board ChatTeamMention, #9400 part 4b, DEC-397 item 6): the members of THIS chat above the field, narrowed by the letters after it; a pick puts the green «@Імʼя Прізвище» in
+    // the text and keeps the member's id beside it; only the ids that are still in the text go with the message; the bubble paints green exactly the people chosen.
+    private static readonly Guid Maria = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+    private static readonly Guid Marta = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+    private static readonly Guid Olena = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
+
+    private static TeamChatThread WithMembers(params TeamChatMessage[] messages) =>
+        Thread(Chat, 4, ["Олена", "Марія"], messages) with
+        {
+            Members =
+            [
+                new TeamChatMember(Actor, "Я Сам", false, null),
+                new TeamChatMember(Maria, "Марія Бондар", false, null),
+                new TeamChatMember(Marta, "Марта Литвин", false, "photos/marta.jpg"),
+                new TeamChatMember(Olena, "Олена Коваль", true, null),
+            ],
+        };
+
+    private BunitJSModuleInterop? _mentionKeys;
+
+    // The caret is the browser's: the keys module answers it, and a test says where it is by typing — the caret follows the text typed.
+    private void Type(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string text)
+    {
+        _mentionKeys!.Setup<int>("caret", _ => true).SetResult(text.Length);
+        cut.Find("textarea.tc-field").Input(text);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWithMembers(params TeamChatMessage[] messages)
+    {
+        _mentionKeys = JSInterop.SetupModule(inv => inv.Identifier == "import" && inv.Arguments.Count > 0 && inv.Arguments[0]?.ToString()?.Contains("team-mention", StringComparison.Ordinal) == true);
+        _mentionKeys.SetupVoid("attach", _ => true).SetVoidResult();
+        _mentionKeys.SetupVoid("setOpen", _ => true).SetVoidResult();
+        _mentionKeys.SetupVoid("focusAt", _ => true).SetVoidResult();
+        _client.Threads[Chat] = WithMembers(messages);
+        var cut = RenderPane(Chat);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("textarea.tc-field")));
+        return cut;
+    }
+
+    [Fact]
+    public void AtSignAndLetters_OpenTheMembersAboveTheField_NarrowedToTheNamesThatStartWithThem_NeverTheReader()
+    {
+        var cut = RenderWithMembers(Msg("Привіт"));
+
+        Type(cut, "Хто візьме суботу? @ма");
+
+        var rows = cut.FindAll("[data-testid=mention-row]");
+        Assert.Equal(["Марія Бондар", "Марта Литвин"], rows.Select(r => r.QuerySelector(".tc-mention-name")!.TextContent));
+        Assert.Equal(["teacher", "teacher"], rows.Select(r => r.QuerySelector(".tc-mention-role")!.TextContent));
+        Assert.Equal("true", rows[0].GetAttribute("aria-selected"));
+        Assert.Equal("false", rows[1].GetAttribute("aria-selected"));
+        Assert.Equal("/media/photos/marta.jpg", rows[1].QuerySelector("img.tc-mention-photo")!.GetAttribute("src"));
+        Assert.Equal("Mention a member", cut.Find("[data-testid=mention-list]").GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void ABareAtSign_OffersEveryoneElse_WithTheOwnersRoleSaid_AndTheReaderIsNotOffered()
+    {
+        var cut = RenderWithMembers(Msg("Привіт"));
+
+        Type(cut, "@");
+
+        var names = cut.FindAll("[data-testid=mention-row] .tc-mention-name").Select(r => r.TextContent).ToList();
+        Assert.DoesNotContain("Я Сам", names);
+        Assert.Equal(3, names.Count);
+        Assert.Equal("administration", cut.FindAll("[data-testid=mention-row]").Single(r => r.TextContent.Contains("Олена")).QuerySelector(".tc-mention-role")!.TextContent);
+    }
+
+    [Theory]
+    [InlineData("пошта a@ма")]
+    [InlineData("@ма вже вибрано і пробіл")]
+    [InlineData("@zzz")]
+    [InlineData("звичайний текст")]
+    public void TheListIsNotOpen_WhenTheAtSignIsInsideAWord_TheWordIsOver_OrNobodyMatches(string draft)
+    {
+        var cut = RenderWithMembers(Msg("Привіт"));
+
+        Type(cut, draft);
+
+        Assert.Empty(cut.FindAll("[data-testid=mention-list]"));
+    }
+
+    [Fact]
+    public void APick_PutsTheNameInTheText_ClosesTheList_AndTheSendCarriesTheMembersId()
+    {
+        var cut = RenderWithMembers(Msg("Привіт"));
+        Type(cut, "Хто візьме суботу? @ма");
+
+        cut.FindAll("[data-testid=mention-row]")[0].Click();
+
+        Assert.Empty(cut.FindAll("[data-testid=mention-list]"));
+        Assert.Equal("Хто візьме суботу? @Марія Бондар ", cut.Find("textarea.tc-field").GetAttribute("value"));
+
+        cut.Find("form.tc-input").Submit();
+
+        cut.WaitForAssertion(() => Assert.Equal([Maria], _client.LastMentions));
+        Assert.Equal("Хто візьме суботу? @Марія Бондар ", _client.Sent.Last().Text);
+    }
+
+    [Fact]
+    public void AMentionWhoseTextWasDeleted_IsNotSent_AndTwoPicksAreBothSent()
+    {
+        var cut = RenderWithMembers(Msg("Привіт"));
+        Type(cut, "@ма");
+        cut.FindAll("[data-testid=mention-row]")[0].Click();
+        Type(cut, "@Марія Бондар @ол");
+        cut.FindAll("[data-testid=mention-row]")[0].Click();
+
+        cut.Find("form.tc-input").Submit();
+        cut.WaitForAssertion(() => Assert.Equal([Maria, Olena], _client.LastMentions.Order()));
+
+        Type(cut, "@ма");
+        cut.FindAll("[data-testid=mention-row]")[0].Click();
+        Type(cut, "передумав — просто текст");
+        cut.Find("form.tc-input").Submit();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, _client.Sent.Count));
+        Assert.Empty(_client.LastMentions);
+    }
+
+    [Fact]
+    public void TheBubble_PaintsGreenExactlyTheNamesOfThePeopleChosen_NotAHandTypedAtName()
+    {
+        var chosen = Msg("Привіт @Марія Бондар, і ще @Марта Литвин") with { Mentions = [Maria] };
+        var cut = RenderWithMembers(chosen);
+
+        cut.WaitForAssertion(() => Assert.Equal(["@Марія Бондар"], cut.FindAll(".tc-mention").Select(m => m.TextContent)));
+        Assert.Contains("@Марта Литвин", cut.Find(".tc-text").TextContent);
+    }
+
+    [Fact]
+    public void AMessageWithNoMentionsIds_HasNoGreen_EvenIfTheTextHasAnAtName()
+    {
+        var cut = RenderWithMembers(Msg("Привіт @Марія Бондар"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".tc-text")));
+        Assert.Empty(cut.FindAll(".tc-mention"));
     }
 }
