@@ -167,7 +167,7 @@ public sealed class MainLayoutInboxBellTests : FlowOSTestContext
 
         var cut = RenderShell();
 
-        Assert.Equal(isConversation, cut.Find(".flow-shell").ClassName.Contains("flow-shell--convo", StringComparison.Ordinal));
+        Assert.Equal(isConversation, cut.Find(".flow-shell").ClassList.Contains("flow-shell--convo"));
     }
 
     [Fact]
