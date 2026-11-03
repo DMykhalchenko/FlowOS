@@ -54,6 +54,61 @@ public sealed class WriteBasisPolicyTests
         Assert.Equal(WriteBasis.None, await Policy().DecideAsync(_studio, _student, default));
     }
 
+    // #9400 (DEC-397 item 1) — a teacher who works with the space is the other person a space may write to.
+    private sealed class FakeTeacherBasis(bool works) : ISpaceTeacherWriteBasis
+    {
+        public List<(TenantId Space, PlatformActorId Teacher)> Asked { get; } = [];
+
+        public Task<bool> WorksWithSpaceAsync(TenantId space, PlatformActorId teacher, CancellationToken cancellationToken)
+        {
+            Asked.Add((space, teacher));
+            return Task.FromResult(works);
+        }
+    }
+
+    [Fact]
+    public async Task SpaceWithPerson_NotAClient_ButATeacherWhoWorksWithIt_IsTheCollaborationBasis_InEitherOrder()
+    {
+        _tenant.Linked = false;
+        var policy = new WriteBasisPolicy(_platform, _tenant, [new FakeTeacherBasis(false), new FakeTeacherBasis(true)]);
+
+        Assert.Equal(WriteBasis.Collaboration, await policy.DecideAsync(_studio, _teacher, default));
+        Assert.Equal(WriteBasis.Collaboration, await policy.DecideAsync(_teacher, _studio, default));
+    }
+
+    [Fact]
+    public async Task SpaceWithPerson_NotAClient_AndNoTeacherBasisHolds_IsNoBasis()
+    {
+        _tenant.Linked = false;
+        var policy = new WriteBasisPolicy(_platform, _tenant, [new FakeTeacherBasis(false)]);
+
+        Assert.Equal(WriteBasis.None, await policy.DecideAsync(_studio, _teacher, default));
+    }
+
+    [Fact]
+    public async Task SpaceWithPerson_ALinkedClient_IsTheTenantBasis_AndTheTeacherBasisIsNotAsked()
+    {
+        _tenant.Linked = true;
+        var teacherBasis = new FakeTeacherBasis(true);
+
+        var basis = await new WriteBasisPolicy(_platform, _tenant, [teacherBasis]).DecideAsync(_studio, _student, default);
+
+        Assert.Equal(WriteBasis.Tenant, basis);
+        Assert.Empty(teacherBasis.Asked);
+    }
+
+    [Fact]
+    public async Task APersonWithAPerson_NeverAsksTheTeacherBasis()
+    {
+        _platform.State = ChannelState.None;
+        var teacherBasis = new FakeTeacherBasis(true);
+
+        var basis = await new WriteBasisPolicy(_platform, _tenant, [teacherBasis]).DecideAsync(_teacher, _student, default);
+
+        Assert.Equal(WriteBasis.None, basis);
+        Assert.Empty(teacherBasis.Asked);
+    }
+
     [Fact]
     public async Task SpaceWithSpace_IsNoBasis_AndAsksNobody()
     {
