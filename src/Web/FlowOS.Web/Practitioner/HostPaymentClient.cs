@@ -171,6 +171,9 @@ public interface IHostPaymentClient
     // Refused with payment.order_has_settlements once money is collected against it. A default so a test double that does not care stays valid.
     Task DismissDebtAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+    // #9386 — «Прибрати»: takes an unpaid order off «Потребує дії» WITHOUT a payment and WITHOUT cancelling the debt (the order still owes the money). A default so a test double stays valid.
+    Task HideDebtAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
     // #5883 — records a refund the host has already returned away from FlowOS (cash at the studio) against
     // an over-settled ORDER. No provider call; the ledger reads the refund and the credit disappears.
     Task RecordRefundAsync(Guid tenantId, Guid orderId, long amountKopecks, string reason, string actorId, CancellationToken cancellationToken);
@@ -444,6 +447,14 @@ public sealed class HostPaymentClient : IHostPaymentClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RemindToPayHandler>();
         await handler.HandleAsync(new RemindToPayCommand(new TenantId(tenantId), subjectRef, requestedBy), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task HideDebtAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<HideDebtHandler>();
+        var tenant = new TenantId(tenantId);
+        await handler.HandleAsync(new HideDebtCommand(tenant, ConnectionOwner.Studio(tenant), new OrderId(orderId)), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task DismissDebtAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken)

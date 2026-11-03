@@ -126,6 +126,7 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<LapseUnattemptedOrdersHandler>();
         services.AddScoped<RemindToPayHandler>();
         services.AddScoped<DismissUnpaidOrderHandler>();
+        services.AddScoped<HideDebtHandler>();
         services.AddHeartbeatWorker<PaymentExpiryWorker>(
             "payments-expiry", PaymentExpiryWorker.SweepInterval);
         // #2872/#6407/#6424 — the in-person charge START handlers now have their caller: the Web-layer desk charge

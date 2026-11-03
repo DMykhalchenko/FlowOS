@@ -232,6 +232,10 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(512)")
                         .HasColumnName("description");
 
+                    b.Property<DateTimeOffset?>("HostHiddenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("host_hidden_at");
+
                     b.Property<DateTimeOffset?>("LastReminderRequestedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_reminder_requested_at");

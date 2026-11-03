@@ -314,6 +314,8 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(o => o.CreatedAt).HasColumnName("created_at");
             b.Property(o => o.VoidedAt).HasColumnName("voided_at");
             b.Property(o => o.VoidReason).HasColumnName("void_reason").HasMaxLength(256);
+            // #9386 — the host took the order off «Потребує дії» without a payment (the debt stays).
+            b.Property(o => o.HostHiddenAt).HasColumnName("host_hidden_at");
             b.Property(o => o.AttemptLapsedAt).HasColumnName("attempt_lapsed_at");
             b.Property(o => o.PayByUtc).HasColumnName("pay_by_utc");
             b.Property(o => o.LastReminderRequestedAt).HasColumnName("last_reminder_requested_at");
