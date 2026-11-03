@@ -705,7 +705,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = RenderHostOfAClassAhead(Guid.NewGuid(), Guid.NewGuid());
 
         cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Label == "Edit"));
-        Assert.Equal(["Message those booked", "Edit", "Cancel"], DockKeys.Select(k => k.Label));
+        Assert.Equal(["Broadcast", "Edit", "Cancel"], DockKeys.Select(k => k.Label));
     }
 
     [Fact]
@@ -720,11 +720,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
         cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Label == "Run the class"));
-        Assert.Equal(["Message those booked", "Run the class", "Duplicate"], DockKeys.Select(k => k.Label));
+        Assert.Equal(["Broadcast", "Run the class", "Duplicate"], DockKeys.Select(k => k.Label));
     }
 
     // #9041 (EventOwnerCancelled) — the host's page of a class the host cancelled says «Cancelled» first, and the dock keeps the copy only: «Змінити», «Скасувати»
-    // and «Написати всім» are what the domain refuses on it (EnsureNotCancelled, #7451).
+    // and «Розсилка» are what the domain refuses on it (EnsureNotCancelled, #7451).
     [Fact]
     public void HostOfACancelledClass_SeesTheCancelledEyebrow_AndTheDockIsTheDuplicateOnly()
     {
@@ -788,7 +788,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var opened = Assert.Single(_fake!.OpenedClasses);
         Assert.Equal((new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(tenantId), id), opened);
         cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Label == "Cancel"));
-        Assert.Equal(["Message those booked", "Edit", "Cancel"], DockKeys.Select(k => k.Label));
+        Assert.Equal(["Broadcast", "Edit", "Cancel"], DockKeys.Select(k => k.Label));
         Assert.Empty(cut.FindAll(".ev-draft-plate"));
         Assert.Empty(cut.FindAll(".ev-draft-eyebrow"));
     }
@@ -1132,7 +1132,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Upcoming);
         var dock = Services.GetRequiredService<ShellDockState>();
 
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Message those booked"));
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Broadcast"));
     }
 
     // Unlike «Додати запис», it is not time-gated: telling the people booked into a class that has begun is a legitimate message.
@@ -1142,7 +1142,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Start);
         var dock = Services.GetRequiredService<ShellDockState>();
 
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Message those booked"));
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Broadcast"));
     }
 
     [Fact]
@@ -1152,7 +1152,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
 
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Message those booked");
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Broadcast");
     }
 
     // #9041 — the aggregate refuses an edit of a cancelled class (EnsureNotCancelled), so neither «Змінити» nor «+ Додати» may be offered on one.
@@ -1186,9 +1186,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient>(_ => fake);
         var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Upcoming);
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Message those booked"));
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Broadcast"));
 
-        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Message those booked").OnClick.InvokeAsync());
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Broadcast").OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() =>
         {
@@ -1222,8 +1222,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             new FlowOS.Web.Conversations.UserTemplateRow(Guid.NewGuid(), "Нагадування", "{{name}}, {{class}} у {{space}}", ["name", "class", "space"])));
         var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Upcoming);
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Message those booked"));
-        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Message those booked").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Broadcast"));
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Broadcast").OnClick.InvokeAsync());
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wtb-tpl")));
 
         cut.Find(".wtb-tpl").Click();
@@ -1267,7 +1267,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
 
         cut.WaitForAssertion(() => Assert.Contains("My Studio", cut.Find(".ev-hero").InnerHtml));
-        Assert.DoesNotContain(dock.Current?.Keys ?? [], k => k.Label == "Message those booked");
+        Assert.DoesNotContain(dock.Current?.Keys ?? [], k => k.Label == "Broadcast");
     }
 
     [Fact]
@@ -1282,7 +1282,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
 
         cut.WaitForAssertion(() => Assert.Contains("My Studio", cut.Find(".ev-hero").InnerHtml));
-        Assert.DoesNotContain(dock.Current?.Keys ?? [], k => k.Label == "Message those booked");
+        Assert.DoesNotContain(dock.Current?.Keys ?? [], k => k.Label == "Broadcast");
     }
 
     // A failed send keeps the text, says it did not go, and offers the SAME send again; the retry then goes through exactly once.
@@ -1295,8 +1295,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient>(_ => fake);
         var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Upcoming);
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Message those booked"));
-        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Message those booked").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Broadcast"));
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Broadcast").OnClick.InvokeAsync());
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wtb-field")));
         cut.Find(".wtb-field").Input("Завтра беремо килимки");
         cut.WaitForAssertion(() => Assert.True(dock.AllKeys().First(k => k.Label == "Send to 2 people").Enabled));
@@ -1323,8 +1323,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient>(_ => fake);
         var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Upcoming);
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Message those booked"));
-        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Message those booked").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Broadcast"));
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Broadcast").OnClick.InvokeAsync());
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wtb-field")));
         cut.Find(".wtb-field").Input("Привіт");
         cut.WaitForAssertion(() => Assert.True(dock.AllKeys().First(k => k.Label == "Send to 2 people").Enabled));
@@ -1345,9 +1345,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient>(_ => new FakeSendToBooked(withAccount: 0, withoutAccount: 2));
         var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Upcoming);
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Message those booked"));
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Broadcast"));
 
-        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Message those booked").OnClick.InvokeAsync());
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Broadcast").OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() =>
         {
@@ -4718,9 +4718,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.SlotId, id));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        // #8251 (EventOwnerPast) — the board's dock of a finished class is «Написати всім · Дублювати»: no permanently disabled «Проведено», and no key that would reopen a sealed roster.
+        // #8251 (EventOwnerPast) — the board's dock of a finished class is «Розсилка · Дублювати»: no permanently disabled «Проведено», and no key that would reopen a sealed roster.
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Duplicate"));
-        Assert.Equal(["Message those booked", "Duplicate"], dock.AllKeys().Select(k => k.Label));
+        Assert.Equal(["Broadcast", "Duplicate"], dock.AllKeys().Select(k => k.Label));
     }
 
     // The Closing window is roster reconciliation, not a finished class — GetRosterForSlotAsync's own
@@ -7188,7 +7188,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
-        Assert.Equal(["Message those booked", "Edit", "Cancel"], dock.AllKeys().Select(k => k.Label).ToArray());
+        Assert.Equal(["Broadcast", "Edit", "Cancel"], dock.AllKeys().Select(k => k.Label).ToArray());
     }
 
     [Fact]
@@ -7321,7 +7321,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("Марія Бондар", cut.Find(".eov").TextContent);
         Assert.Empty(cut.FindAll(".ev-hero, .ev-signup-row"));
         // The old body's dock held FOUR keys here (message · edit · cancel · cancel booking) and threw dock.too_many_keys: the own booking is cancelled from the band instead.
-        Assert.Equal(["Message those booked", "Edit", "Cancel"], dock.AllKeys().Select(k => k.Label).ToArray());
+        Assert.Equal(["Broadcast", "Edit", "Cancel"], dock.AllKeys().Select(k => k.Label).ToArray());
     }
 
     [Fact]

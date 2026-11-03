@@ -5371,8 +5371,8 @@
   <data name="Widget.Refusal.Generic" xml:space="preserve">
     <value>Щось пішло не так. Спробуйте ще раз.</value>
   </data>
-  <data name="Detail.WriteToBooked" xml:space="preserve">
-    <value>Написати всім</value>
+  <data name="Detail.Broadcast" xml:space="preserve">
+    <value>Розсилка</value>
   </data>
   <data name="Detail.WriteToBooked.Aria" xml:space="preserve">
     <value>Повідомлення записаним</value>

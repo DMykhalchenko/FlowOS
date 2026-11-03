@@ -532,6 +532,9 @@
     --fire-press: rgba(156,70,48,.18);
     --state-hover: rgba(42,38,32,.06);
     --state-press: rgba(42,38,32,.11);
+    /* Action keys as soft raised glyphs (D52-K1, owner 03.11, board ActionBarKeys; named --glyph-* because --key-press is already the dark-theme dock plane below): a circle of the bar's own colour, no outline, a double shadow; pressed = the same shadows inset. */
+    --glyph-raise: 5px 5px 11px rgba(140,120,90,.38), -5px -5px 11px rgba(255,255,255,.85);
+    --glyph-press: inset 4px 4px 9px rgba(140,120,90,.38), inset -4px -4px 9px rgba(255,255,255,.85);
     --press-scale: .98;
     --disabled-border: 1px dashed var(--line-1);
     --disabled-ink: var(--sumi-3);
@@ -934,6 +937,8 @@ body:has(.flow-bottom-bar) {
     --fire-press: rgba(227,154,124,.20);
     --state-hover: rgba(236,228,212,.07);
     --state-press: rgba(236,228,212,.13);
+    --glyph-raise: 5px 5px 11px rgba(0,0,0,.55), -5px -5px 11px rgba(255,255,255,.05);
+    --glyph-press: inset 4px 4px 9px rgba(0,0,0,.55), inset -4px -4px 9px rgba(255,255,255,.05);
     --press-scale: .98;
     --disabled-border: 1px dashed var(--line-1);
     --disabled-ink: var(--sumi-3);
