@@ -1,0 +1,19 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #9340 layer 6, board DeskGalleryEdit — «Назад» at the top left; the page's one key («Готово») is the bar at the foot of the panel (FlowPanelActions in FlowMasterDetail). */
+.pge-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    background: transparent;
+    color: var(--take-ink);
+    font: 600 16px var(--sans);
+    cursor: pointer;
+}
+
+.pge-back:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

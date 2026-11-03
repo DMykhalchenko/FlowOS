@@ -4,7 +4,7 @@
    rendered inline via the canon horizontal drum (Gallery, Editable=true) instead of a flat CSS grid,
    and wired to the shared contextual dock (mirrors AdminDisciplinesSettingsBody's pattern). Each
    upload/remove already persists immediately — there is no batch commit — so the dock's Save key is
-   relabelled "Done" and always enabled; it just closes back to the profile, same as Close. *@
+   «Done» and always enabled; it just closes back to the profile. *@
 
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
@@ -93,15 +93,11 @@ else
     protected override void OnInitialized()
     {
         Dock.Changed += OnDockChanged;
+        // One key, as on the board DeskGalleryEdit (#9371): a key that only closes is not in the foot — «Назад» is the page's own link. The key list
+        // (not the Close · Save triple) is what puts the key in the panel's bar from 768 px instead of in the dock beside the rail (#9340 layer 6).
+        var done = new DockKey(Public["ProfileGalleryEdit.Done"], "check", EventCallback.Factory.Create(this, DoneAsync), DockKeyKind.Primary);
         _dockToken = Dock.Enter(new DockContext(
-            OnSave: EventCallback.Factory.Create(this, DoneAsync),
-            SaveLabel: Public["ProfileGalleryEdit.Done"],
-            OnClose: () => Nav.NavigateTo("/practitioner/profile"),
-            CloseLabel: Public["Disciplines.Close"],
-            CloseEnabled: true));
-        // No batch commit for this category (each add/remove persists immediately) — Done/Save is
-        // always safe to press, unlike Disciplines' gated CanSave.
-        Dock.SetCanSave(true);
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: [done]));
     }
 
     private void OnDockChanged() => InvokeAsync(StateHasChanged);

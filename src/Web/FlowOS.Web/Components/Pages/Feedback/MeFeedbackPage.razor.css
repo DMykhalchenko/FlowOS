@@ -161,3 +161,57 @@
     line-height: 1.55;
     margin: 0;
 }
+
+/* #9340 layer 6, boards FeedbackForm / DeskFeedbackForm — «Назад» at the top left; from 768 px the form is a glass panel (D52-L2) and its one key is the
+   bar at the panel's foot (FlowPanelActions), so the dock does not float beside the rail. */
+.mf-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--take-ink);
+    font: 600 16px var(--sans);
+    cursor: pointer;
+}
+
+.mf-back:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+@media (min-width: 768px) {
+    .mf-shell {
+        max-width: 960px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(360px, 520px);
+        grid-template-areas: "back panel" "head panel";
+        grid-template-rows: auto 1fr;
+        column-gap: 32px;
+        align-items: start;
+    }
+
+    .mf-back { grid-area: back; justify-self: start; }
+    .mf-head { grid-area: head; }
+
+    .mf-panel {
+        grid-area: panel;
+        grid-row: 1 / span 2;
+        display: flex;
+        flex-direction: column;
+        min-height: min(640px, calc(100vh - 96px));
+        padding: 26px 28px 0;
+        box-sizing: border-box;
+        border-radius: 28px;
+        background: var(--panel-glass);
+        border: 1px solid var(--panel-glass-border);
+        backdrop-filter: var(--panel-glass-blur);
+        -webkit-backdrop-filter: var(--panel-glass-blur);
+    }
+
+    .mf-panel > ::deep .fpa {
+        margin: auto 0 20px;
+    }
+}

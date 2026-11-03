@@ -1851,6 +1851,9 @@ Submitted: {SubmittedAt}</value>
   <data name="MeFeedback.Submit" xml:space="preserve">
     <value>Send</value>
   </data>
+  <data name="MeFeedback.DoneAction" xml:space="preserve">
+    <value>To Actual</value>
+  </data>
   <data name="MeFeedback.Close" xml:space="preserve">
     <value>Back</value>
   </data>

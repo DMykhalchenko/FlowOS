@@ -76,6 +76,33 @@ public sealed class MeFeedbackPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void Form_HasOneKeyInTheDock_AndBackIsALinkOnThePage()
+    {
+        Services.AddSingleton<IStudentClient>(new FakeStudentClient("Margaret Atwood"));
+        Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient(profile: null));
+
+        var cut = RenderPage("/me/feedback");
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var key = Assert.Single(dock.Current!.Keys!);
+        Assert.Equal(DockKeyKind.Primary, key.Kind);
+        Assert.NotNull(cut.Find("button.mf-back"));
+        Assert.Single(cut.FindAll(".fpa-key"));
+    }
+
+    [Fact]
+    public void Done_HasOneKeyInTheDock_ToTheFeed()
+    {
+        Services.AddSingleton<IStudentClient>(new FakeStudentClient("Margaret Atwood"));
+        Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient(profile: null));
+
+        RenderPage("/me/feedback?done=1");
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Single(dock.Current!.Keys!);
+    }
+
+    [Fact]
     public void Error_KeepsTheHiddenFieldsFromTheRoundTrip_AndMarksOnlyMessage()
     {
         // On an error round-trip, FeedbackEndpoints.BuildErrorRedirect already echoes back the
