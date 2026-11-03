@@ -2172,14 +2172,14 @@ Submitted: {SubmittedAt}</value>
   <data name="Common.GeneralSubmitError" xml:space="preserve">
     <value>Could not send — please try again.</value>
   </data>
-  <data name="Inbox.Empty.FromCard" xml:space="preserve">
-    <value>write to a student — from their card</value>
+  <data name="Messages.PaneIdle" xml:space="preserve">
+    <value>A conversation opens here</value>
   </data>
-  <data name="Inbox.Empty.FromClass" xml:space="preserve">
-    <value>write to the people booked — from the class sheet</value>
+  <data name="Inbox.Empty.Title" xml:space="preserve">
+    <value>No conversations yet</value>
   </data>
-  <data name="Inbox.Empty.Incoming" xml:space="preserve">
-    <value>students write to you, if you are connected</value>
+  <data name="Inbox.Empty.Text" xml:space="preserve">
+    <value>A conversation will appear here when you write to someone — or someone writes to you.</value>
   </data>
   <data name="Inbox.Unread" xml:space="preserve">
     <value>Unread</value>

@@ -25,13 +25,10 @@ else if (_state == TabState.Error)
 }
 else if (_rows.Count == 0 && _pinned.Count == 0)
 {
-    @* DEC-286 / D29-E3 — three ways in, and NO action: nothing here can start a conversation. *@
+    @* Board InboxMsgsEmpty (owner 03.11): a heading and ONE sentence, true for any reader — a student as well as a space. It names no way in: the pencil and the card's «Написати» are drawn where they are. *@
     <div class="ib-empty">
-        <ul>
-            <li>@Localizer["Inbox.Empty.FromCard"]</li>
-            <li>@Localizer["Inbox.Empty.FromClass"]</li>
-            <li>@Localizer["Inbox.Empty.Incoming"]</li>
-        </ul>
+        <h2 class="ib-empty-title">@Localizer["Inbox.Empty.Title"]</h2>
+        <p class="ib-empty-text">@Localizer["Inbox.Empty.Text"]</p>
     </div>
 }
 else
