@@ -41,6 +41,7 @@ public sealed class ErasePersonHandler
         {
             await _teamChats.RedactMessagesByAuthorAsync(command.Person, cancellationToken).ConfigureAwait(false);
             await _teamChats.RemoveReadMarksOfAsync(command.Person, cancellationToken).ConfigureAwait(false);
+            await _teamChats.ClearMentionsOfAsync(command.Person, cancellationToken).ConfigureAwait(false);
         }
 
         // The templates the person kept are theirs and go with the account (DEC-363). A space's templates are the space's and stay.

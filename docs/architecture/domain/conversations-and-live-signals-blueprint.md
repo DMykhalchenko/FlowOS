@@ -241,6 +241,14 @@ to each of the space's owner and administrators (DEC-257), never to the author, 
 not a mandatory letter. It carries no name and no text; the tag is the conversation (a newer push replaces the older) while the notification's
 correlation key is the message. The team chat is not this event: it pushes only on an @-mention.
 
+**Mentions in the team chat (#9400, DEC-397 item 6, owner 2026-11-03).** A `TeamMessage` stores `MentionedActorIds` (`uuid[]`, never null; the empty array is «nobody») — the ids the author chose from
+the chat's members, **never parsed out of the text**. `TeamConversation.Post` makes them canonical (each once, never the author, at most `TeamMessage.MaxMentions` = 20, else
+`conversations.team_too_many_mentions`); `PostTeamMessageHandler` keeps only people who are members NOW (a student, a stranger or a teacher who left is dropped, not an error, so the message still
+goes). The id rides on `TeamMessagePosted.Mentions` (null on an event stored before the field, which is nobody). **Consumers of `TeamMessagePosted`:** the live signal
+(`TeamMessagePostedSignalHandler`, data-free) and the push (`TeamMentionPushHandler`): a `WebPush` row, template `conversations.team_mention`, to each MENTIONED person who is still a member and has
+a device — never the author, no name and no text, tag = the chat, correlation = the message, no e-mail. The rest of the team hears nothing. Erasure: `ClearMentionsOfAsync` clears the mentions the
+person made (their messages are redacted) and removes their id from what others wrote of them. The participant's own setting of the team chat is the next layer.
+
 ### 4.4 Privacy and tenancy
 
 - A message body is personal data of both participants. The module takes part in the privacy framework that

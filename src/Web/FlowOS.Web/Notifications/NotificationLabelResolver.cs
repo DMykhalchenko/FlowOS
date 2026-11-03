@@ -70,6 +70,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // #9279 / DEC-394 — the teacher's two quiet rows when an invitation is declined or lapses.
             [BookingInvitationDeclinedNotificationHandler.Key] = "Notifications.Type.InvitationDeclined",
             [ConversationMessagePushHandler.Key] = "Notifications.Type.ConversationMessage",
+            [TeamMentionPushHandler.Key] = "Notifications.Type.TeamMention",
             [BookingInvitationExpiredNotificationHandler.Key] = "Notifications.Type.InvitationExpired",
             // #7427 — the leader of a class a person booked was replaced.
             [SlotLeaderReplacedNotificationHandler.TemplateKey] = "Notifications.Type.LeaderReplaced",

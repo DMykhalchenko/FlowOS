@@ -474,4 +474,70 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         Assert.Empty(none.Value!);
         Assert.Empty(student.Value!);
     }
+
+    // #9400 (DEC-397 item 6) — the mentions of a team message, on the real store: the migration's `uuid[]` column round-trips the chosen ids, a person who is no member is dropped, and erasing
+    // a person takes their id out of what others wrote of them and clears what they themselves mentioned.
+    [Fact]
+    public async Task TeamMentions_RoundTrip_DropANonMember_AndErasureClearsThemBothWays()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var teacher = await SeedLinkedInstructorAsync(world_.Services, world_.Studio);
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            var sent = await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Conversations.Application.Commands.PostTeamMessageHandler>().HandleAsync(
+                new FlowOS.Modules.Conversations.Application.Commands.PostTeamMessageCommand(
+                    world_.Host, world_.Studio, "@Марія, @Ірина", Mentions: [teacher, world_.Student, teacher]), default);
+
+            Assert.Equal([teacher.Value], sent.Mentions);
+        }
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ConversationsDbContext>();
+            var stored = await db.TeamMessages.AsNoTracking().SingleAsync(m => m.TenantId == world_.Studio);
+            Assert.Equal([teacher.Value], stored.MentionedActorIds);
+        }
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            var teams = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Conversations.Application.Queries.ITeamConversationRepository>();
+            Assert.Equal(1, await teams.ClearMentionsOfAsync(teacher, default));
+        }
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ConversationsDbContext>();
+            Assert.Empty((await db.TeamMessages.AsNoTracking().SingleAsync(m => m.TenantId == world_.Studio)).MentionedActorIds);
+        }
+    }
+
+    [Fact]
+    public async Task ErasingTheAuthor_ClearsWhatTheyMentioned_AndTheirWordsAreRedacted()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var teacher = await SeedLinkedInstructorAsync(world_.Services, world_.Studio);
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Conversations.Application.Commands.PostTeamMessageHandler>().HandleAsync(
+                new FlowOS.Modules.Conversations.Application.Commands.PostTeamMessageCommand(teacher, world_.Studio, "@Хост", Mentions: [world_.Host]), default);
+        }
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Conversations.Application.Commands.ErasePersonHandler>()
+                .HandleAsync(new FlowOS.Modules.Conversations.Application.Commands.ErasePersonCommand(teacher), default);
+        }
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ConversationsDbContext>();
+            var stored = await db.TeamMessages.AsNoTracking().SingleAsync(m => m.TenantId == world_.Studio);
+            Assert.True(stored.IsRedacted);
+            Assert.Empty(stored.MentionedActorIds);
+        }
+    }
 }

@@ -48,6 +48,8 @@ public static class NotificationTaxonomy
         ["booking.invitation_declined"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         // #9400 — a push on every personal message (D22-M1). Operational/Normal: a person may mute messages on a channel for themselves, and quiet hours may hold one.
         ["conversations.message_received"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // #9400 — a person mentioned in the team chat of a space (DEC-397 item 6): the only thing the team chat pushes. Operational/Normal, like the personal-message push.
+        ["conversations.team_mention"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         ["booking.invitation_expired"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         // #7427 / DEC-255 D21-S5 — the leader of a class a person booked was replaced: who they will practise with is part of what they booked, and the notice is what lets them
         // leave free, so it cannot be opted out of.

@@ -44,6 +44,10 @@ public interface ITeamConversationRepository
 
     Task<int> RemoveReadMarksOfAsync(PlatformActorId reader, CancellationToken cancellationToken);
 
+    // Erasure (D38-D1, DEC-397 item 6): a mention is the id of a person. Erasing one person clears the mentions they MADE (on their own messages, which are redacted) and takes their id out of the
+    // mentions OTHERS made of them — the others' messages stay, the pointer to the erased person goes. Cross-space like the redaction above, and called only from erasure.
+    Task<int> ClearMentionsOfAsync(PlatformActorId person, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<TeamMessage>> GetMessagesByAuthorAsync(PlatformActorId author, int skip, int take, CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);

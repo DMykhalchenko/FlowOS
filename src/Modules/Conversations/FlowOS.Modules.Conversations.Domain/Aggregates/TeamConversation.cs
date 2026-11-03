@@ -49,11 +49,21 @@ public sealed class TeamConversation : ITenantOwned, IHasDomainEvents
     /// Stores a message. The caller has already checked that <paramref name="author"/> is a member now (a teacher, or the owner or an administrator of the space) and, for
     /// <paramref name="onBehalfOfSpace"/>, that they are the latter — roles are not this module's knowledge. The author is always stored.
     /// </summary>
-    public TeamMessage Post(PlatformActorId author, bool onBehalfOfSpace, string? text, DateTimeOffset now, MessageContext? context = null)
+    public TeamMessage Post(
+        PlatformActorId author, bool onBehalfOfSpace, string? text, DateTimeOffset now, MessageContext? context = null, IReadOnlyCollection<PlatformActorId>? mentions = null)
     {
-        var message = TeamMessage.Create(Id, TenantId, author, onBehalfOfSpace, MessageText.Create(text), now, context);
+        // The caller has already kept only people who are members now (roles are not this module's knowledge); here a mention is made canonical: each person once, never the author, in the order chosen.
+        var mentioned = new List<PlatformActorId>();
+        foreach (var person in mentions ?? [])
+            if (person != author && !mentioned.Contains(person))
+                mentioned.Add(person);
+
+        if (mentioned.Count > TeamMessage.MaxMentions)
+            throw new InvalidOperationException("conversations.team_too_many_mentions");
+
+        var message = TeamMessage.Create(Id, TenantId, author, onBehalfOfSpace, MessageText.Create(text), now, context, mentioned);
         LastMessageAt = now;
-        _domainEvents.Add(new TeamMessagePosted(Id, message.Id, TenantId, author, onBehalfOfSpace, now));
+        _domainEvents.Add(new TeamMessagePosted(Id, message.Id, TenantId, author, onBehalfOfSpace, now, mentioned));
         return message;
     }
 }

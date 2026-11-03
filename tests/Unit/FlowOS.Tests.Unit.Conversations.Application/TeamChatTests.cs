@@ -266,6 +266,36 @@ public sealed class TeamChatTests
         public void Advance(TimeSpan by) => _now += by;
     }
 
+    // DEC-397 item 6 — a mention is chosen from the chat's members: one who is not a member NOW (a student, a stranger, a teacher who left) is dropped, never an error, and the message is still sent.
+    [Fact]
+    public async Task AMention_OfANonMember_IsDropped_AndTheMessageStillGoes()
+    {
+        var stranger = PlatformActorId.New();
+
+        var sent = await Poster().HandleAsync(new PostTeamMessageCommand(_owner, _space, "@Марія @Хтось", Mentions: [_teacher, _student, stranger]), default);
+
+        Assert.Equal([_teacher.Value], sent.Mentions);
+    }
+
+    [Fact]
+    public async Task TheAdministratorsAndLeaders_AreBothMembersToMention()
+    {
+        var other = PlatformActorId.New();
+        _authority.Allow(other, _space);
+
+        var sent = await Poster().HandleAsync(new PostTeamMessageCommand(_teacher, _space, "@Олена @Марія", Mentions: [_owner, other, _teacher]), default);
+
+        Assert.Equal([_owner.Value, other.Value], sent.Mentions);
+    }
+
+    [Fact]
+    public async Task AMessageWithNoMentions_HasNone()
+    {
+        var sent = await Poster().HandleAsync(new PostTeamMessageCommand(_teacher, _space, "привіт"), default);
+
+        Assert.Empty(sent.Mentions!);
+    }
+
     private sealed class FakeTeamMembers : ISpaceTeamMembers
     {
         private readonly HashSet<(Guid Space, Guid Person)> _set = [];
@@ -329,6 +359,9 @@ public sealed class TeamChatTests
             => throw new NotSupportedException();
 
         public Task<int> RemoveReadMarksOfAsync(PlatformActorId reader, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<int> ClearMentionsOfAsync(PlatformActorId person, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
         public Task<IReadOnlyList<TeamMessage>> GetMessagesByAuthorAsync(PlatformActorId author, int skip, int take, CancellationToken cancellationToken)

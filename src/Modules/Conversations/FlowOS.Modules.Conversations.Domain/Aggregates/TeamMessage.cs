@@ -13,7 +13,10 @@ public sealed class TeamMessage : ITenantOwned
 {
     private TeamMessage() { }
 
-    private TeamMessage(MessageId id, TeamConversationId conversationId, TenantId tenantId, PlatformActorId author, bool onBehalfOfSpace, MessageText text, DateTimeOffset sentAt, MessageContext? context)
+    /// <summary>The most people one message may mention: a team is a handful of people, and a ping to everyone is not a mention.</summary>
+    public const int MaxMentions = 20;
+
+    private TeamMessage(MessageId id, TeamConversationId conversationId, TenantId tenantId, PlatformActorId author, bool onBehalfOfSpace, MessageText text, DateTimeOffset sentAt, MessageContext? context, Guid[] mentions)
     {
         Id = id;
         ConversationId = conversationId;
@@ -24,6 +27,7 @@ public sealed class TeamMessage : ITenantOwned
         SentAt = sentAt;
         ContextKind = context?.Kind;
         ContextId = context?.Id;
+        MentionedActorIds = mentions;
     }
 
     public MessageId Id { get; private set; }
@@ -43,6 +47,12 @@ public sealed class TeamMessage : ITenantOwned
     public string? ContextKind { get; private set; }
     public Guid? ContextId { get; private set; }
 
+    /// <summary>
+    /// The people the author chose to mention (DEC-397 item 6, owner 2026-11-03): ids picked from the chat's members, never parsed out of the text. Each once, never the author. A mention is what
+    /// pushes the team chat to a person; it is the author's choice, so it is stored with the message and not derived from it. Cleared with the text when the author is erased.
+    /// </summary>
+    public Guid[] MentionedActorIds { get; private set; } = [];
+
     public MessageContext? Context => ContextKind is { } kind && ContextId is { } id ? new MessageContext(kind, id) : null;
 
     /// <summary>Removes the text. Idempotent: an erasure is delivered at least once.</summary>
@@ -52,8 +62,9 @@ public sealed class TeamMessage : ITenantOwned
         IsRedacted = true;
         ContextKind = null;
         ContextId = null;
+        MentionedActorIds = [];
     }
 
-    internal static TeamMessage Create(TeamConversationId conversationId, TenantId tenantId, PlatformActorId author, bool onBehalfOfSpace, MessageText text, DateTimeOffset sentAt, MessageContext? context)
-        => new(MessageId.New(), conversationId, tenantId, author, onBehalfOfSpace, text, sentAt, context);
+    internal static TeamMessage Create(TeamConversationId conversationId, TenantId tenantId, PlatformActorId author, bool onBehalfOfSpace, MessageText text, DateTimeOffset sentAt, MessageContext? context, IReadOnlyList<PlatformActorId> mentions)
+        => new(MessageId.New(), conversationId, tenantId, author, onBehalfOfSpace, text, sentAt, context, [.. mentions.Select(m => m.Value)]);
 }
