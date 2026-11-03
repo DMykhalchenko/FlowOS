@@ -471,7 +471,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Equal("https://pay.example/invoice", cut.Find("a.bk-confirm-btn").GetAttribute("href"));
         await eventDetail.Received(1).InitiateGuestBookingPaymentAsync(
             "issued-token", Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Is<string>(u => u.Contains("/b/", StringComparison.Ordinal) && u.EndsWith("?back=1", StringComparison.Ordinal)), Arg.Any<CancellationToken>());
+            Arg.Is<string>(u => u.EndsWith("/b/return/return-key-1", StringComparison.Ordinal) && !u.Contains("issued-token", StringComparison.Ordinal)), Arg.Any<CancellationToken>());
     }
 
     // #7408 — «Абонемент» needs an account to hold it, so the way choice shows only while the registration

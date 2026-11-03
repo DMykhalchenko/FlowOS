@@ -2152,11 +2152,12 @@ else
             if (PayFlow == BookingPayFlow.OnlineRequired && charge is > 0 && _guestLinkToken is not null)
             {
                 var baseUrl = PublicSite.Origin(Nav.BaseUri);
+                var returnKey = await PersonalLink.IssueReturnKeyAsync(_guestLinkToken, CancellationToken.None);
                 _checkout = await EventDetail.InitiateGuestBookingPaymentAsync(
                     _guestLinkToken,
                     callbackUrl: $"{baseUrl}/payments/callback?tenantId={Slot.TenantId.Value}",
                     monobankWebHookUrl: $"{baseUrl}/payments/mono/callback",
-                    returnUrl: $"{baseUrl}{PersonalLinkPath}?back=1",
+                    returnUrl: $"{baseUrl}/b/return/{Uri.EscapeDataString(returnKey)}",
                     CancellationToken.None);
                 if (_checkout is not null)
                 {

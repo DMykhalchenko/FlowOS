@@ -13,6 +13,14 @@ public static class BookingPersonalLink
 
     public static string NewToken() => Base64Url(RandomNumberGenerator.GetBytes(TokenBytes));
 
+    // #9373 — the one-time return key is the same kind of secret and is kept the same way, but it lives for minutes and opens nothing.
+    public static readonly TimeSpan ReturnKeyLifetime = TimeSpan.FromMinutes(30);
+
+    // How long after the exchange the page still reads the guest as «just back from the provider».
+    public static readonly TimeSpan ReturnedWindow = TimeSpan.FromMinutes(15);
+
+    public static string NewReturnKey() => Base64Url(RandomNumberGenerator.GetBytes(TokenBytes));
+
     public static string Hash(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
     private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');

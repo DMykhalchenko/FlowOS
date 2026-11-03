@@ -71,6 +71,11 @@ public interface IBookingRepository
     // with no such booking are absent.
     Task<IReadOnlyDictionary<ClientId, IReadOnlyList<SlotId>>> GetActiveSlotIdsByClientsAsync(
         TenantId tenantId, IReadOnlyCollection<ClientId> clientIds, CancellationToken cancellationToken);
+    // #9373 — spends a one-time return key atomically and returns the sealed token while it was live; null for a key that is unknown,
+    // spent, expired or lost to a concurrent exchange (only one of two racing callers gets the token). Default member like the one below.
+    Task<string?> ConsumeReturnKeyAsync(string keyHash, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        => throw new NotSupportedException("ConsumeReturnKeyAsync must be implemented by the real repository.");
+
     // #9046 layer 3 — a guest's booking found by the hash of its personal link token (see BookingPersonalLink). Default
     // member so the many test fakes stay unchanged; only the real repository answers.
     Task<BookingAggregate?> FindByPersonalLinkHashAsync(string tokenHash, CancellationToken cancellationToken)

@@ -97,11 +97,11 @@ public sealed class BookingLinkPageTests : FlowOSTestContext
     // #9365 (DEC-396, boards BookingLink, BookingLinkPayFailed) — the payment row of a guest who pays by card.
     private static BookingPaymentState Owing(long kopecks) => new(BookingPayFlow.OnlineRequired, 35_000, CanPay: true, HasOutstandingDebt: true, BookingPaymentMark.AwaitingPayment, kopecks);
 
-    private IRenderedComponent<BookingLinkPage> RenderWithPayment(BookingPaymentState? state, string query = "", IEventDetailClient? detail = null)
+    private IRenderedComponent<BookingLinkPage> RenderWithPayment(BookingPaymentState? state, bool returned = false, IEventDetailClient? detail = null, string query = "")
     {
         detail ??= DetailOf(Class(new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero)));
         detail.GetBookingPaymentStateAsync(SlotId, BookingId, Arg.Any<CancellationToken>()).Returns(state);
-        return Render(Token, new FakePersonalLinkClient(Token, new PersonalLinkBooking(BookingId, SlotId, IsCancelled: false)), detail, $"/b/{Token}{query}");
+        return Render(Token, new FakePersonalLinkClient(Token, new PersonalLinkBooking(BookingId, SlotId, IsCancelled: false, ReturnedFromProvider: returned)), detail, $"/b/{Token}{query}");
     }
 
     [Fact]
@@ -119,12 +119,21 @@ public sealed class BookingLinkPageTests : FlowOSTestContext
     [Fact]
     public void ADebtAfterTheReturnFromTheProvider_SaysItDidNotGoThrough_AndOffersToTryAgain()
     {
-        var cut = RenderWithPayment(Owing(30_000), "?back=1");
+        var cut = RenderWithPayment(Owing(30_000), returned: true);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bkl-act")));
         Assert.Contains("Did not go through", cut.Markup, StringComparison.Ordinal);
         Assert.Contains("nothing was charged", cut.Markup, StringComparison.Ordinal);
         Assert.Equal("Try again", cut.Find(".bkl-act").TextContent);
+    }
+
+    [Fact]
+    public void ABackQueryAnyoneTypes_DoesNotSayItDidNotGoThrough()
+    {
+        var cut = RenderWithPayment(Owing(30_000), returned: false, query: "?back=1");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bkl-act")));
+        Assert.DoesNotContain("Did not go through", cut.Markup, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -143,7 +152,7 @@ public sealed class BookingLinkPageTests : FlowOSTestContext
         var detail = DetailOf(Class(new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero)));
         detail.InitiateGuestBookingPaymentAsync(Token, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new OnlineCheckoutResult(PaymentProvider.Monobank, Guid.NewGuid(), null, null, "https://pay.example/invoice"));
-        var cut = RenderWithPayment(Owing(30_000), "?back=1", detail);
+        var cut = RenderWithPayment(Owing(30_000), returned: true, detail);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bkl-act")));
 
         await cut.Find(".bkl-act").ClickAsync(new());
@@ -153,7 +162,7 @@ public sealed class BookingLinkPageTests : FlowOSTestContext
         Assert.Contains(PublicPriceDisplay.Format(30_000), pay.TextContent, StringComparison.Ordinal);
         await detail.Received(1).InitiateGuestBookingPaymentAsync(
             Token, Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Is<string>(u => u.EndsWith($"/b/{Token}?back=1", StringComparison.Ordinal)), Arg.Any<CancellationToken>());
+            Arg.Is<string>(u => u.EndsWith("/b/return/return-key-1", StringComparison.Ordinal) && !u.Contains(Token, StringComparison.Ordinal)), Arg.Any<CancellationToken>());
     }
 
     [Fact]
