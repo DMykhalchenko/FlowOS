@@ -3804,6 +3804,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Swipe.Actions" xml:space="preserve">
     <value>Actions</value>
   </data>
+  <data name="Swipe.Mute" xml:space="preserve">
+    <value>Mute</value>
+  </data>
   <data name="Swipe.Read" xml:space="preserve">
     <value>Read</value>
   </data>
