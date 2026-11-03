@@ -54,3 +54,7 @@ No page under `MainLayout` was found pinning its own bottom bar over the dock in
 ## Left, by the owner's ruling of 02.11 (a layer of its own, after the boards are approved)
 
 `/me/feedback` and the profile gallery (`/practitioner/media-library`) still draw the dock's «Закрити · Зберегти» on the desktop: a glass panel on the right (D52-L2) with the keys at its foot. Boards `DeskFeedbackForm`, `DeskFeedbackSent` and the gallery's panel in the profile edit mode do not exist yet.
+
+## Layer 5 — «Назад» leaves the panel bar
+
+Owner remark 03.11: if the actions are buttons of the panel, the drill-in «Назад» in its old shape is no longer current. The boards agree: the bars of `TabletSplit` («Пауза · Змінити · Відмітити всіх»), `DeskActual` («Усі прийшли · Готово») and `DeskActionClassPlace` («Закрити · Зберегти») carry only the surface's actions. `DockKey.Exit` (27 call sites) is the dock's way back to a list a phone hides behind the detail; from 768 px the list stands beside the panel. The factory now carries `DockRoles.Exit`, and `FlowPanelActions` does not draw that key. A detail whose only key is the exit keeps an empty bar in the page, hidden (`fpa--none`), because the bar's presence is what keeps the contextual dock from drawing «Назад» at the bottom of the screen. The wizard's «Назад» (a step back, `DeskWizard`) and a confirmation step's «Назад» (`DockRoles.Back`) are not the exit key and stay.

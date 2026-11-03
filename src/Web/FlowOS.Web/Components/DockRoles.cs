@@ -8,6 +8,10 @@ public static class DockRoles
     // «Назад» of a confirmation step.
     public const string Back = "back";
 
+    // The exit key of a detail that was opened by a drill-in (DockKey.Exit, component-canon §6b): «Назад» to the list. On a phone the list is hidden behind the
+    // detail, so the key is the way back; from 768 px the list stands beside the panel and the panel's bar does not draw it (#9340; boards TabletSplit, DeskActual).
+    public const string Exit = "exit";
+
     // The destructive key of a confirmation step.
     public const string Confirm = "confirm";
 

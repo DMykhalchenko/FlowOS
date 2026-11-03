@@ -5,7 +5,7 @@
    dock (ShellDockState.Current.Keys) and the dock is not drawn while the bar is (app.css). The panel HOSTS draw it —
    FlowMasterDetail, FlowCreatePanel, FlowWizardShell — so a surface does not draw its own; the ones that do
    (DockContext.HiddenOnDesktop: the student card's «Ще · Записати») keep theirs from 1024 px and this bar steps aside there.
-   The Close · Guide · Save triple of an editor is not a panel's action and stays in the dock. Below 768 the panel is a sheet
+   The drill-in «Назад» is not drawn in the bar (DockRoles.Exit). The Close · Guide · Save triple of an editor is not a panel's action and stays in the dock. Below 768 the panel is a sheet
    and the dock stays. *@
 @using FlowOS.Web.Localization
 @using Microsoft.Extensions.Localization
@@ -13,9 +13,13 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @implements IDisposable
 
-@if (Dock.ContextActive && Dock.Current!.Keys is { Count: > 0 } keys)
+@if (Dock.ContextActive && Dock.Current!.Keys is { Count: > 0 } allKeys)
 {
-    <div class="fpa @(Dock.Current!.HiddenOnDesktop ? "fpa--own" : null)" role="toolbar" aria-label="@Localizer["Panel.Actions"]">
+    @* The drill-in exit key («Назад») is the dock's way back to a list a phone cannot show beside the detail; from 768 px the list is beside the panel
+       and no board draws it in the panel's bar (#9340). A detail whose only key is that one keeps an EMPTY bar in the page, hidden: its presence is what
+       keeps the contextual dock from drawing the key at the bottom of the screen instead (app.css). *@
+    var keys = allKeys.Where(k => k.Role != DockRoles.Exit).ToList();
+    <div class="fpa @(Dock.Current!.HiddenOnDesktop ? "fpa--own" : null) @(keys.Count == 0 ? "fpa--none" : null)" role="toolbar" aria-label="@Localizer["Panel.Actions"]">
         @for (var i = 0; i < keys.Count; i++)
         {
             var key = keys[i];

@@ -13,6 +13,13 @@
     }
 }
 
+/* A detail whose only key was the drill-in «Назад»: the bar stays in the page (it is what keeps the dock from drawing that key at the bottom of the screen) and is not drawn. */
+@media (min-width: 768px) {
+    .fpa.fpa--none {
+        display: none;
+    }
+}
+
 /* A surface that draws its own foot from 1024 px (DockContext.HiddenOnDesktop) keeps it; this bar steps aside there. */
 @media (min-width: 1024px) {
     .fpa.fpa--own {
