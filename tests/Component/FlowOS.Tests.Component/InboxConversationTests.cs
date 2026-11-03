@@ -57,6 +57,26 @@ public sealed class InboxConversationTests : FlowOSTestContext
         _client.Thread = new ConversationThread(header, messages, false, null);
 
     [Fact]
+    public void MyMessage_HasOneTick_UntilTheOtherSideHasReadUpToIt_ThenTwo_AndTheirOwnHasNone()
+    {
+        var at = new DateTimeOffset(2026, 11, 3, 12, 0, 0, TimeSpan.Zero);
+        Thread(Header(), Msg("їх", at: at.AddMinutes(-5)), Msg("моє", mine: true, at: at));
+        var cut = RenderPane();
+        cut.WaitForAssertion(() =>
+        {
+            var bubbles = cut.FindAll(".ic-msg");
+            Assert.Empty(bubbles[0].QuerySelectorAll(".ic-ticks"));
+            Assert.Equal("Sent", bubbles[1].QuerySelector(".ic-ticks")!.GetAttribute("aria-label"));
+            Assert.Empty(cut.FindAll(".ic-ticks--read"));
+        });
+
+        _client.Thread = _client.Thread! with { CounterpartReadUpTo = at };
+        var read = RenderPane();
+
+        read.WaitForAssertion(() => Assert.Equal("Read", read.Find(".ic-msg--mine .ic-ticks--read").GetAttribute("aria-label")));
+    }
+
+    [Fact]
     public void ItShowsWhoTheConversationIsWith_AndInWhatRelation()
     {
         Thread(Header(Studio, "Flow Studio", relation: ConversationRelation.StudentOfThisSpace), Msg("Привіт"));

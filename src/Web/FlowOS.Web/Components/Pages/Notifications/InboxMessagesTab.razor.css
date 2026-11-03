@@ -5,7 +5,7 @@
 
 .ib-row {
     display: grid;
-    grid-template-columns: 44px 1fr;
+    grid-template-columns: 50px 1fr;
     gap: 12px;
     align-items: center;
     min-height: 64px;
@@ -29,17 +29,17 @@
 }
 
 .ib-avatar {
-    width: 44px;
-    height: 44px;
+    width: 50px;
+    height: 50px;
     border-radius: 50%;
     display: grid;
     place-items: center;
     background: var(--paper-1);
     border: 1px solid var(--line-1);
-    font: 600 14px var(--sans);
-    color: var(--sumi-2);
+    font: 700 18px var(--sans);
+    color: var(--sumi);
 }
-.ib-avatar--space { border-radius: var(--r-md, 12px); }
+.ib-avatar--space { border-radius: 14px; }
 
 .ib-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .ib-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
@@ -63,6 +63,8 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
+.ib-time--unread { color: var(--take-ink); }
+
 .ib-time {
     margin-left: auto;
     flex-shrink: 0;
@@ -94,7 +96,6 @@
     font: 700 12px var(--sans);
 }
 
-.ib-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--take); flex-shrink: 0; }
 
 .ib-empty { padding: 40px 8px; text-align: center; }
 .ib-empty ul { list-style: none; margin: 0; padding: 0; }
