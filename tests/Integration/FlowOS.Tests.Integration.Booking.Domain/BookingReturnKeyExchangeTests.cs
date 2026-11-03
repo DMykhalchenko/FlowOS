@@ -72,7 +72,7 @@ public sealed class BookingReturnKeyExchangeTests(SharedPostgresContainer postgr
             start.SetResult();
             var results = await Task.WhenAll(attempts);
 
-            Assert.Single(results.Where(r => r is not null));
+            Assert.Single(results, r => r is not null);
             Assert.Equal(Sealed, results.Single(r => r is not null));
             Assert.Null(await ExchangeAsync(key, clock, Task.CompletedTask));
         }
