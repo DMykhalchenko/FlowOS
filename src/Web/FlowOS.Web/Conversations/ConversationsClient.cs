@@ -19,7 +19,7 @@ public enum ConversationCounterpartKind { Person, Space }
 
 // What the reader is to the space the counterpart belongs to, as far as a row's context line needs it. The word that names it is
 // the screen's — «учень», «учениця» and the rest are copy and gender, not data.
-public enum ConversationRelation { None, StudentOfThisSpace }
+public enum ConversationRelation { None, StudentOfThisSpace, LeadsInThisSpace }
 
 public sealed record ConversationLastMessage(
     Guid AuthorActorId, string? AuthorName, bool IsMine, Guid? WrittenForSpaceId, string Text, bool IsRedacted, DateTimeOffset SentAt);
@@ -44,8 +44,9 @@ public sealed record ConversationMessage(
     Guid Id, Guid AuthorActorId, string? AuthorName, bool IsMine, bool FromMySide, Guid? WrittenForSpaceId, string? WrittenForSpaceName,
     string Text, bool IsRedacted, DateTimeOffset SentAt, MessageCard? Card = null);
 
+// `CounterpartReadUpTo`: how far the OTHER side has read (their mark in a conversation of two) — what turns the one tick of an own message into two.
 public sealed record ConversationThread(
-    ConversationRow Header, IReadOnlyList<ConversationMessage> Messages, bool HasOlder, string? OlderBeforeToken);
+    ConversationRow Header, IReadOnlyList<ConversationMessage> Messages, bool HasOlder, string? OlderBeforeToken, DateTimeOffset? CounterpartReadUpTo = null);
 
 public enum ConversationsResultKind { Success, Refused, NotFound }
 
@@ -191,7 +192,8 @@ public sealed class ConversationsClient : IConversationsClient
 
             var hasOlder = page.Count > PageSize;
             return ConversationsResult<ConversationThread>.Success(
-                new ConversationThread(header, messages, hasOlder, hasOlder ? EncodeCursor(shown[^1].Cursor) : null));
+                new ConversationThread(header, messages, hasOlder, hasOlder ? EncodeCursor(shown[^1].Cursor) : null,
+                    conversation.ReadUpTo(conversation.PartyA == party ? conversation.PartyB : conversation.PartyA)));
         }
 
         return ConversationsResult<ConversationThread>.NotFound();
@@ -411,6 +413,15 @@ public sealed class ConversationsClient : IConversationsClient
                 .ConfigureAwait(false);
             if (clients.Any(c => c.TenantId.Value == acting.Id))
                 relation = ConversationRelation.StudentOfThisSpace;
+
+            // A teacher the space works with (DEC-397): the counterpart leads in the space the reader acts for. A student and a teacher are told apart in the list by this word.
+            if (relation == ConversationRelation.None)
+                foreach (var source in sp.GetServices<ISpaceTeamMembers>())
+                    if (await source.IsLeaderAsync(new TenantId(acting.Id), new PlatformActorId(counterpart.Id), cancellationToken).ConfigureAwait(false))
+                    {
+                        relation = ConversationRelation.LeadsInThisSpace;
+                        break;
+                    }
         }
 
         return new ConversationRow(

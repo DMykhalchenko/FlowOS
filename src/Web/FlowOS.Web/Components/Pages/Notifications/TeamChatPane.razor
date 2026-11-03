@@ -127,12 +127,9 @@
 
         _actorId = actorId;
 
-        // The signal is data-free: it names the chat and nothing else, so a post by anyone re-reads this one through the ordinary membership-checked query. A teacher is in another
-        // space, so their own scope is what reaches them; the owner's and the administrators' screens also hear the tenant scope.
+        // The signal is data-free: it names the chat and nothing else, so a post by anyone re-reads this one through the ordinary membership-checked query. Every member is reached by their OWN scope (the
+        // handler never uses the tenant scope, which a student of the studio would hear too).
         await ReloadOnAsync(LiveSignalKind.ConversationMessage, LoadAsync);
-        var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
-        if (!string.IsNullOrEmpty(tenant))
-            await ReloadOnTenantSignalAsync(LiveSignalKind.ConversationMessage, LoadAsync);
     }
 
     protected override async Task OnParametersSetAsync()

@@ -81,7 +81,12 @@
                                 <span class="ic-class ic-class--gone">@Localizer["Inbox.Card.Unavailable"]</span>
                             }
                         }
-                        <div class="ic-by">@CaptionOf(m)</div>
+                        <div class="ic-by">@CaptionOf(m)@if (m.IsMine)
+                            {
+                                @* Telegram's ticks (owner 03.11): one — sent; two — the OTHER side has read up to it. *@
+                                var read = thread.CounterpartReadUpTo is { } readUpTo && readUpTo >= m.SentAt;
+                                <svg class="ic-ticks @(read ? "ic-ticks--read" : "")" width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" role="img" aria-label="@Localizer[read ? "Inbox.Convo.Read" : "Inbox.Convo.Sent"]"><path d="@(read ? "M1 6l3 3 6-7M6 9l1 1 6-8" : "M1 6l3 3 6-7")" /></svg>
+                            }</div>
                     </div>
                 }
             }
@@ -478,6 +483,8 @@
         var parts = new List<string>(2);
         if (row.Relation == ConversationRelation.StudentOfThisSpace)
             parts.Add(Localizer["Inbox.Relation.StudiesWithYourSpace"]);
+        else if (row.Relation == ConversationRelation.LeadsInThisSpace)
+            parts.Add(Localizer["Inbox.Relation.LeadsInYourSpace"]);
         if (row.ActingForSpaceName is { Length: > 0 } space)
             parts.Add(space);
 

@@ -3,13 +3,13 @@
     display: flex;
     flex-direction: column;
     min-height: 60vh;
-    background: var(--paper);
+    background: var(--paper-1);
     border: 1px solid var(--line);
     border-radius: var(--r-md, 12px);
     overflow: hidden;
 }
 
-.ic-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.ic-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--paper-3); border-bottom: 1px solid var(--line); }
 .ic-back {
     display: inline-grid;
     place-items: center;
@@ -51,8 +51,8 @@
 /* column-reverse is the whole trick: a scroller whose origin is its END opens on the newest message, keeps a person who is reading the newest
    pinned to it as one arrives, and keeps their place when older messages are added above — all without a line of script. The inner wrapper
    restores the reading order. */
-.ic-stream { flex: 1; display: flex; flex-direction: column-reverse; padding: 10px 14px; overflow-x: hidden; overflow-y: auto; max-height: 62vh; }
-.ic-stream-inner { display: flex; flex-direction: column; gap: 8px; }
+.ic-stream { flex: 1; display: flex; flex-direction: column-reverse; padding: 6px 12px; overflow-x: hidden; overflow-y: auto; max-height: 62vh; background-color: var(--paper); background-image: radial-gradient(color-mix(in srgb, var(--sumi) 4%, transparent) 1px, transparent 1px); background-size: 14px 14px; }
+.ic-stream-inner { display: flex; flex-direction: column; gap: 4px; }
 .ic-older {
     align-self: center;
     min-height: 44px;
@@ -65,54 +65,73 @@
     cursor: pointer;
 }
 .ic-older:disabled { cursor: default; color: var(--sumi-3); }
-.ic-day { align-self: center; margin: 6px 0 2px; font: 600 12px var(--sans); color: var(--sumi-3); }
+.ic-day {
+    align-self: center;
+    margin: 12px 0;
+    padding: 4px 12px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--sumi) 12%, transparent);
+    font: 600 12.5px var(--sans);
+    color: var(--sumi);
+}
 
-.ic-msg { display: flex; flex-direction: column; max-width: 78%; }
-.ic-msg--mine { align-self: flex-end; align-items: flex-end; }
+/* Telegram look (DEC-397 item 8, boards ChatTeacher / DeskChatTeacher): the BUBBLE is the whole message — the text, the class quote and the time with its ticks sit inside one shape,
+   incoming light on the left, own tinted on the right. `.ic-bubble` is only the text now. */
+.ic-msg {
+    display: flex;
+    flex-direction: column;
+    max-width: 76%;
+    padding: 7px 10px 6px 11px;
+    background: var(--paper-3);
+    border-radius: 18px 18px 18px 6px;
+    box-shadow: 0 1px 1px color-mix(in srgb, var(--sumi) 8%, transparent);
+}
+.ic-msg--mine {
+    align-self: flex-end;
+    background: color-mix(in srgb, var(--take) 22%, var(--paper-3));
+    border-radius: 18px 18px 6px;
+}
 .ic-bubble {
-    padding: 10px 14px;
-    border-radius: 18px;
+    padding: 0;
     font: 400 15px/1.35 var(--sans);
     color: var(--sumi);
-    background: var(--paper-1);
-    border: 1px solid var(--line);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
-.ic-msg--mine .ic-bubble { background: var(--take-lo); border-color: var(--take); }
-.ic-by { margin-top: 3px; font: 400 11px var(--sans); color: var(--sumi-3); }
+.ic-by { align-self: flex-end; margin-top: 2px; font: 400 11px/1.3 var(--sans); color: var(--sumi-3); }
+.ic-ticks { display: inline-block; margin-left: 3px; vertical-align: -1px; color: var(--sumi-3); }
+.ic-ticks--read { color: var(--take-ink); }
 
 .ic-input {
     display: flex;
     align-items: flex-end;
     gap: 8px;
-    margin: 8px 10px max(10px, env(safe-area-inset-bottom));
-    padding: 6px 6px 6px 16px;
-    background: var(--paper-1);
-    border: 1px solid var(--line);
-    border-radius: 24px;
+    margin: 0;
+    padding: 8px 10px max(10px, env(safe-area-inset-bottom));
+    background: var(--paper-3);
+    border-top: 1px solid var(--line);
 }
 .ic-field {
     flex: 1;
     min-height: 40px;
     max-height: 140px;
-    padding: 9px 0;
-    background: none;
-    border: 0;
+    padding: 11px 14px;
+    background: var(--paper-3);
+    border: 1px solid var(--line-soft);
+    border-radius: 22px;
     resize: none;
     font: 400 16px/1.35 var(--sans);
     color: var(--sumi);
 }
-.ic-field:focus-visible { outline: none; }
-.ic-input:focus-within { border-color: var(--take); }
+.ic-field:focus-visible { outline: 2px solid var(--cta-fill); outline-offset: -1px; }
 .ic-send {
     flex-shrink: 0;
     width: 44px;
     height: 44px;
     border: 0;
     border-radius: 50%;
-    background: var(--take);
-    color: var(--paper);
+    background: var(--cta-fill);
+    color: var(--cta-ink);
     font: 600 18px var(--sans);
     cursor: pointer;
 }

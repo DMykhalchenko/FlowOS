@@ -51,6 +51,30 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
         new(Studio, "Простір Дихання", null, chat, author, mine, lastText, false, lastText is null ? null : new DateTimeOffset(2026, 11, 3, 12, 0, 0, TimeSpan.Zero), unread);
 
     [Fact]
+    public void ATeacherOfTheSpaceTheReaderActsFor_IsToldFromAStudent_ByThePhrase()
+    {
+        _client.Rows = [Row("Марія Бондар", relation: ConversationRelation.LeadsInThisSpace, space: Studio, spaceName: "Простір Дихання")];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() => Assert.Equal("leads in your space · Простір Дихання", cut.Find(".ib-context").TextContent));
+    }
+
+    [Fact]
+    public void TheCounterShowsTheNumberOfUnreadMessages_AndTheTimeTurnsGreen()
+    {
+        _client.Rows = [Row(unread: 3, last: Msg("привіт"))];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("3", cut.Find(".ib-count").TextContent);
+            Assert.Contains("ib-time--unread", cut.Find(".ib-time").ClassName);
+        });
+    }
+
+    [Fact]
     public void ThePinnedTeamChat_SitsAboveTheConversations_WithAnAuthorOnItsLastLine_AndTheCount()
     {
         var chat = Guid.NewGuid();
@@ -109,8 +133,8 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
         {
             Assert.Contains("Ірина Мороз", cut.Markup);
             Assert.Contains("Дякую! А можна на вівторок?", cut.Markup);
-            Assert.Single(cut.FindAll(".ib-dot"));
-            Assert.Equal("Unread", cut.Find(".ib-dot").GetAttribute("aria-label"));
+            Assert.Single(cut.FindAll(".ib-count"));
+            Assert.Equal("Unread", cut.Find(".ib-count").GetAttribute("aria-label"));
         });
     }
 
@@ -136,7 +160,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
         var cut = RenderTab();
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ib-dot")));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ib-count")));
         Assert.Single(cut.FindAll(".ib-row"));
     }
 
@@ -320,7 +344,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Equal(2, cut.FindAll(".ib-row").Count);
-            Assert.Single(cut.FindAll(".ib-dot"));
+            Assert.Single(cut.FindAll(".ib-count"));
         });
     }
 
