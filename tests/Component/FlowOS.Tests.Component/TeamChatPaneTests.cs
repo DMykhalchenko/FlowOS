@@ -77,6 +77,27 @@ public sealed class TeamChatPaneTests : FlowOSTestContext
     }
 
     [Fact]
+    public void MyMessage_HasOneTick_UntilAnotherMemberHasReadIt_ThenTwo_AndAnIncomingOneHasNone()
+    {
+        var sentAt = Noon.AddMinutes(-10);
+        var thread = Thread(Chat, 3, [], Msg("чуже", at: sentAt.AddMinutes(-5)), Msg("моє", mine: true, at: sentAt));
+        _client.Threads[Chat] = thread;
+        var cut = RenderPane(Chat);
+        cut.WaitForAssertion(() =>
+        {
+            var bubbles = cut.FindAll(".tc-msg");
+            Assert.Empty(bubbles[0].QuerySelectorAll(".tc-ticks"));
+            Assert.Empty(cut.FindAll(".tc-ticks--read"));
+            Assert.Equal("Sent", bubbles[1].QuerySelector(".tc-ticks")!.GetAttribute("aria-label"));
+        });
+
+        _client.Threads[Chat] = thread with { OthersReadUpTo = sentAt };
+        var read = RenderPane(Chat);
+
+        read.WaitForAssertion(() => Assert.Equal("Read", read.Find(".tc-msg--mine .tc-ticks--read").GetAttribute("aria-label")));
+    }
+
+    [Fact]
     public void ARedactedMessage_SaysItWasDeleted_AndNamesNoOne()
     {
         _client.Threads[Chat] = Thread(Chat, 2, [], Msg("секрет", author: null, redacted: true));

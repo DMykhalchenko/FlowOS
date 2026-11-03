@@ -801,6 +801,7 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.InboxChangedOnNotificationRequestedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.ActionItemChangedOnActionItemChangedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.ConversationMessageOnMessageSentHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.TeamMessagePostedSignalHandler>();
 // #3645 — the studio side of the same event: nobody on the host/instructor side was told a booking
 // happened until this. Second subscriber to BookingCreated, alongside the client's own receipt.
 builder.Services.AddScoped<IOutboxEventHandler, BookingHostNotifiedNotificationHandler>();

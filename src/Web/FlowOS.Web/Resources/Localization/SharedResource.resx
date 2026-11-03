@@ -4191,4 +4191,10 @@ Submitted: {SubmittedAt}</value>
   <data name="TeamChat.Owner" xml:space="preserve">
     <value>for the space</value>
   </data>
+  <data name="TeamChat.Sent" xml:space="preserve">
+    <value>Sent</value>
+  </data>
+  <data name="TeamChat.Read" xml:space="preserve">
+    <value>Read</value>
+  </data>
 </root>

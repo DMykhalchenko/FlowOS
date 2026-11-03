@@ -70,6 +70,11 @@ internal sealed class EfTeamConversationRepository : ITeamConversationRepository
             .Where(m => m.TenantId == space && m.ConversationId == conversation && m.Author != reader && (after == null || m.SentAt > after))
             .CountAsync(cancellationToken);
 
+    public Task<DateTimeOffset?> GetLatestOtherReadUpToAsync(TenantId space, TeamConversationId conversation, PlatformActorId reader, CancellationToken cancellationToken)
+        => _db.TeamReadMarks.AsNoTracking()
+            .Where(r => r.TenantId == space && r.ConversationId == conversation && r.Reader != reader)
+            .MaxAsync(r => (DateTimeOffset?)r.ReadUpTo, cancellationToken);
+
     public Task<TeamReadMark?> FindReadMarkAsync(TenantId space, TeamConversationId conversation, PlatformActorId reader, CancellationToken cancellationToken)
         => _db.TeamReadMarks.FirstOrDefaultAsync(r => r.TenantId == space && r.ConversationId == conversation && r.Reader == reader, cancellationToken);
 

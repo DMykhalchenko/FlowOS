@@ -4164,4 +4164,10 @@ Email: {Email}
   <data name="TeamChat.Owner" xml:space="preserve">
     <value>від простору</value>
   </data>
+  <data name="TeamChat.Sent" xml:space="preserve">
+    <value>Надіслано</value>
+  </data>
+  <data name="TeamChat.Read" xml:space="preserve">
+    <value>Прочитано</value>
+  </data>
 </root>

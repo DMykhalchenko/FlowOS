@@ -190,6 +190,32 @@ public sealed class TeamChatTests
     }
 
     [Fact]
+    public async Task TwoMembers_TheSecondTickAppearsWhenAnotherMembersMarkReachesTheMessage()
+    {
+        var second = PlatformActorId.New();
+        _leaders.Add(_space, second);
+        var sent = await Poster().HandleAsync(new PostTeamMessageCommand(_teacher, _space, "моє"), default);
+
+        var before = await Reader().HandleAsync(new GetTeamThreadQuery(_teacher, _space), default);
+        Assert.Null(before.OthersReadUpTo);   // no one else has read anything: one tick
+
+        await new MarkTeamReadHandler(_repo, Access()).HandleAsync(new MarkTeamReadCommand(second, _space, sent.SentAt), default);
+        await new MarkTeamReadHandler(_repo, Access()).HandleAsync(new MarkTeamReadCommand(_teacher, _space, sent.SentAt.AddHours(1)), default);
+
+        var after = await Reader().HandleAsync(new GetTeamThreadQuery(_teacher, _space), default);
+        Assert.True(after.OthersReadUpTo >= sent.SentAt);   // the author's own mark does not count: two ticks come from the other member
+    }
+
+    [Fact]
+    public async Task TheReadersOwnMark_NeverMakesTheSecondTick()
+    {
+        var sent = await Poster().HandleAsync(new PostTeamMessageCommand(_teacher, _space, "моє"), default);
+        await new MarkTeamReadHandler(_repo, Access()).HandleAsync(new MarkTeamReadCommand(_teacher, _space, sent.SentAt.AddHours(1)), default);
+
+        Assert.Null((await Reader().HandleAsync(new GetTeamThreadQuery(_teacher, _space), default)).OthersReadUpTo);
+    }
+
+    [Fact]
     public async Task TheListPinsTheChatOfEverySpaceThePersonIsIn_NeverAStudentsOrAStrangers()
     {
         var otherSpace = TenantId.New();
@@ -292,6 +318,9 @@ public sealed class TeamChatTests
 
         public Task<int> CountUnreadAsync(TenantId space, TeamConversationId conversation, PlatformActorId reader, DateTimeOffset? after, CancellationToken cancellationToken)
             => Task.FromResult(_messages.Count(m => m.TenantId == space && m.ConversationId == conversation && m.Author != reader && (after is null || m.SentAt > after)));
+
+        public Task<DateTimeOffset?> GetLatestOtherReadUpToAsync(TenantId space, TeamConversationId conversation, PlatformActorId reader, CancellationToken cancellationToken)
+            => Task.FromResult(_marks.Where(r => r.TenantId == space && r.ConversationId == conversation && r.Reader != reader).Select(r => (DateTimeOffset?)r.ReadUpTo).Max());
 
         public Task<TeamReadMark?> FindReadMarkAsync(TenantId space, TeamConversationId conversation, PlatformActorId reader, CancellationToken cancellationToken)
             => Task.FromResult(_marks.FirstOrDefault(r => r.TenantId == space && r.ConversationId == conversation && r.Reader == reader));
