@@ -1,0 +1,247 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Conversations.Application;
+using FlowOS.Modules.Conversations.Application.Commands;
+using FlowOS.Modules.Conversations.Application.Queries;
+using FlowOS.Modules.Conversations.Domain.Aggregates;
+using FlowOS.Modules.Conversations.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Conversations.Application;
+
+// DEC-397 — the team chat of a space: the membership is derived and asked on every read and send; a student is never in it; one space never reaches another's.
+public sealed class TeamChatTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 11, 3, 12, 0, 0, TimeSpan.Zero);
+
+    private readonly TenantId _space = TenantId.New();
+    private readonly PlatformActorId _owner = PlatformActorId.New();
+    private readonly PlatformActorId _teacher = PlatformActorId.New();
+    private readonly PlatformActorId _student = PlatformActorId.New();
+    private readonly FakeSpaceAuthority _authority = new();
+    private readonly FakeTeamMembers _leaders = new();
+    private readonly FakeTeamRepository _repo = new();
+    private readonly MutableClock _clock = new(Now);
+
+    public TeamChatTests()
+    {
+        _authority.Allow(_owner, _space);
+        _leaders.Add(_space, _teacher);
+    }
+
+    private TeamAccess Access() => new(_authority, [_leaders]);
+
+    private PostTeamMessageHandler Poster() => new(_repo, Access(), _clock);
+
+    private GetTeamThreadHandler Reader() => new(_repo, Access());
+
+    [Fact]
+    public async Task ATeacher_WritesAsThemselves_AndTheOwnerForTheSpace_BothNamed()
+    {
+        var byTeacher = await Poster().HandleAsync(new PostTeamMessageCommand(_teacher, _space, "Добрий день"), default);
+        var byOwner = await Poster().HandleAsync(new PostTeamMessageCommand(_owner, _space, "Зал зайнятий у п'ятницю"), default);
+
+        Assert.False(byTeacher.OnBehalfOfSpace);
+        Assert.Equal(_teacher.Value, byTeacher.Author);
+        Assert.True(byOwner.OnBehalfOfSpace);
+        Assert.Equal(_owner.Value, byOwner.Author);
+    }
+
+    [Fact]
+    public async Task TheFirstMessage_OpensTheOneChatOfTheSpace_AndTheNextJoinsIt()
+    {
+        await Poster().HandleAsync(new PostTeamMessageCommand(_teacher, _space, "один"), default);
+        await Poster().HandleAsync(new PostTeamMessageCommand(_owner, _space, "два"), default);
+
+        Assert.Equal(1, _repo.ChatCount(_space));
+        Assert.Equal(2, (await Reader().HandleAsync(new GetTeamThreadQuery(_owner, _space), default)).Messages.Count);
+    }
+
+    // INV-PRIV-003: a student reaches nothing, not as a writer and not as a reader — and learns nothing about whether the chat exists.
+    [Fact]
+    public async Task AStudent_CannotWriteOrRead_AndTheRefusalIsTheSameWhetherOrNotAChatExists()
+    {
+        var before = await Assert.ThrowsAsync<InvalidOperationException>(() => Reader().HandleAsync(new GetTeamThreadQuery(_student, _space), default));
+        await Poster().HandleAsync(new PostTeamMessageCommand(_teacher, _space, "привіт"), default);
+        var after = await Assert.ThrowsAsync<InvalidOperationException>(() => Reader().HandleAsync(new GetTeamThreadQuery(_student, _space), default));
+        var write = await Assert.ThrowsAsync<InvalidOperationException>(() => Poster().HandleAsync(new PostTeamMessageCommand(_student, _space, "я теж"), default));
+
+        Assert.Equal("conversations.not_a_participant", before.Message);
+        Assert.Equal(before.Message, after.Message);
+        Assert.Equal(before.Message, write.Message);
+        Assert.Equal(1, _repo.MessageCount(_space));
+    }
+
+    [Fact]
+    public async Task ATeacherWhoLeft_SeesNothing_AndOneWhoCameBack_SeesTheWholeHistory()
+    {
+        await Poster().HandleAsync(new PostTeamMessageCommand(_teacher, _space, "до виходу"), default);
+        await Poster().HandleAsync(new PostTeamMessageCommand(_owner, _space, "під час відсутності"), default);
+
+        _leaders.Remove(_space, _teacher);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Reader().HandleAsync(new GetTeamThreadQuery(_teacher, _space), default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Poster().HandleAsync(new PostTeamMessageCommand(_teacher, _space, "ще раз"), default));
+
+        _leaders.Add(_space, _teacher);
+        var thread = await Reader().HandleAsync(new GetTeamThreadQuery(_teacher, _space), default);
+        Assert.Equal(["під час відсутності", "до виходу"], thread.Messages.Select(m => m.Text).ToArray());
+    }
+
+    [Fact]
+    public async Task TheMessagesOfATeacherWhoLeft_StayForTheOthers_WithTheirName()
+    {
+        await Poster().HandleAsync(new PostTeamMessageCommand(_teacher, _space, "залишається"), default);
+        _leaders.Remove(_space, _teacher);
+
+        var thread = await Reader().HandleAsync(new GetTeamThreadQuery(_owner, _space), default);
+
+        var message = Assert.Single(thread.Messages);
+        Assert.Equal(_teacher.Value, message.Author);
+        Assert.Equal("залишається", message.Text);
+    }
+
+    [Fact]
+    public async Task ASpaceNeverReachesAnotherSpacesChat()
+    {
+        var otherSpace = TenantId.New();
+        var otherOwner = PlatformActorId.New();
+        _authority.Allow(otherOwner, otherSpace);
+        await Poster().HandleAsync(new PostTeamMessageCommand(_owner, _space, "лише наше"), default);
+
+        var thread = await Reader().HandleAsync(new GetTeamThreadQuery(otherOwner, otherSpace), default);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Reader().HandleAsync(new GetTeamThreadQuery(otherOwner, _space), default));
+
+        Assert.False(thread.Exists);
+        Assert.Empty(thread.Messages);
+    }
+
+    [Fact]
+    public async Task Unread_IsPerReader_CountsOthersOnly_AndFollowsTheirOwnMark()
+    {
+        await Poster().HandleAsync(new PostTeamMessageCommand(_owner, _space, "1"), default);
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        await Poster().HandleAsync(new PostTeamMessageCommand(_owner, _space, "2"), default);
+
+        var teacherSees = await Reader().HandleAsync(new GetTeamThreadQuery(_teacher, _space), default);
+        var ownerSees = await Reader().HandleAsync(new GetTeamThreadQuery(_owner, _space), default);
+        Assert.Equal(2, teacherSees.Unread);
+        Assert.Equal(0, ownerSees.Unread);   // one's own messages are never unread
+
+        await new MarkTeamReadHandler(_repo, Access()).HandleAsync(new MarkTeamReadCommand(_teacher, _space, Now), default);
+        Assert.Equal(1, (await Reader().HandleAsync(new GetTeamThreadQuery(_teacher, _space), default)).Unread);
+        Assert.Equal(0, (await Reader().HandleAsync(new GetTeamThreadQuery(_owner, _space), default)).Unread);
+    }
+
+    [Fact]
+    public async Task TheReadMark_OfOneReader_DoesNotMoveAnothers()
+    {
+        var second = PlatformActorId.New();
+        _leaders.Add(_space, second);
+        await Poster().HandleAsync(new PostTeamMessageCommand(_owner, _space, "1"), default);
+
+        await new MarkTeamReadHandler(_repo, Access()).HandleAsync(new MarkTeamReadCommand(_teacher, _space, Now.AddMinutes(5)), default);
+
+        Assert.Equal(0, (await Reader().HandleAsync(new GetTeamThreadQuery(_teacher, _space), default)).Unread);
+        Assert.Equal(1, (await Reader().HandleAsync(new GetTeamThreadQuery(second, _space), default)).Unread);
+    }
+
+    [Fact]
+    public async Task APostThatLostTheRaceForTheFirstMessage_JoinsTheChatTheOtherOneOpened()
+    {
+        _repo.LoseTheNextOpenRace(_space, _clock.GetUtcNow());
+
+        await Poster().HandleAsync(new PostTeamMessageCommand(_teacher, _space, "програв гонку"), default);
+
+        Assert.Equal(1, _repo.ChatCount(_space));
+        Assert.Equal(1, _repo.MessageCount(_space));
+    }
+
+    private sealed class MutableClock(DateTimeOffset now) : TimeProvider
+    {
+        private DateTimeOffset _now = now;
+        public override DateTimeOffset GetUtcNow() => _now;
+        public void Advance(TimeSpan by) => _now += by;
+    }
+
+    private sealed class FakeTeamMembers : ISpaceTeamMembers
+    {
+        private readonly HashSet<(Guid Space, Guid Person)> _set = [];
+        public void Add(TenantId space, PlatformActorId person) => _set.Add((space.Value, person.Value));
+        public void Remove(TenantId space, PlatformActorId person) => _set.Remove((space.Value, person.Value));
+
+        public Task<bool> IsLeaderAsync(TenantId space, PlatformActorId person, CancellationToken cancellationToken)
+            => Task.FromResult(_set.Contains((space.Value, person.Value)));
+
+        public Task<IReadOnlyList<PlatformActorId>> GetLeadersAsync(TenantId space, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PlatformActorId>>([.. _set.Where(s => s.Space == space.Value).Select(s => new PlatformActorId(s.Person))]);
+    }
+
+    private sealed class FakeTeamRepository : ITeamConversationRepository
+    {
+        private readonly List<TeamConversation> _chats = [];
+        private readonly List<TeamMessage> _messages = [];
+        private readonly List<TeamReadMark> _marks = [];
+        private readonly List<object> _pending = [];
+        private (TenantId Space, DateTimeOffset At)? _raceFor;
+
+        public int ChatCount(TenantId space) => _chats.Count(c => c.TenantId == space);
+        public int MessageCount(TenantId space) => _messages.Count(m => m.TenantId == space);
+
+        // The next save of a NEW chat for this space finds the chat already opened by someone else, as the unique index would.
+        public void LoseTheNextOpenRace(TenantId space, DateTimeOffset at) => _raceFor = (space, at);
+
+        public Task<TeamConversation?> FindBySpaceAsync(TenantId space, CancellationToken cancellationToken)
+            => Task.FromResult(_chats.FirstOrDefault(c => c.TenantId == space));
+
+        public Task AddAsync(TeamConversation conversation, CancellationToken cancellationToken) { _pending.Add(conversation); return Task.CompletedTask; }
+        public Task AddMessageAsync(TeamMessage message, CancellationToken cancellationToken) { _pending.Add(message); return Task.CompletedTask; }
+        public Task AddReadMarkAsync(TeamReadMark mark, CancellationToken cancellationToken) { _pending.Add(mark); return Task.CompletedTask; }
+
+        public Task<IReadOnlyList<TeamMessage>> GetMessagesAsync(TenantId space, TeamConversationId conversation, MessageCursor? before, int take, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<TeamMessage>>([.. _messages
+                .Where(m => m.TenantId == space && m.ConversationId == conversation)
+                .Where(m => before is not { } c || m.SentAt < c.SentAt)
+                .OrderByDescending(m => m.SentAt).ThenByDescending(m => m.Id.Value).Take(take)]);
+
+        public Task<int> CountUnreadAsync(TenantId space, TeamConversationId conversation, PlatformActorId reader, DateTimeOffset? after, CancellationToken cancellationToken)
+            => Task.FromResult(_messages.Count(m => m.TenantId == space && m.ConversationId == conversation && m.Author != reader && (after is null || m.SentAt > after)));
+
+        public Task<TeamReadMark?> FindReadMarkAsync(TenantId space, TeamConversationId conversation, PlatformActorId reader, CancellationToken cancellationToken)
+            => Task.FromResult(_marks.FirstOrDefault(r => r.TenantId == space && r.ConversationId == conversation && r.Reader == reader));
+
+        public Task<int> RedactMessagesByAuthorAsync(PlatformActorId author, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<int> RemoveReadMarksOfAsync(PlatformActorId reader, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<TeamMessage>> GetMessagesByAuthorAsync(PlatformActorId author, int skip, int take, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken)
+        {
+            if (_raceFor is { } race && _pending.OfType<TeamConversation>().Any(c => c.TenantId == race.Space))
+            {
+                _raceFor = null;
+                _pending.Clear();
+                _chats.Add(TeamConversation.Open(race.Space, race.At));
+                throw new TeamConversationAlreadyExistsException();
+            }
+
+            foreach (var entity in _pending)
+            {
+                switch (entity)
+                {
+                    case TeamConversation c: _chats.Add(c); break;
+                    case TeamMessage m: _messages.Add(m); break;
+                    case TeamReadMark r: _marks.Add(r); break;
+                }
+            }
+
+            _pending.Clear();
+            return Task.CompletedTask;
+        }
+    }
+}

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Conversations.Domain.Aggregates;
 using FlowOS.Modules.Conversations.Domain.ValueObjects;
@@ -15,11 +16,17 @@ public sealed class ConversationsDbContext : DbContext
     /// <summary>One title per owner, case-insensitively, held by the database: two saves of one title can both pass the application's read.</summary>
     public const string TemplateTitleIndexName = "ux_user_message_templates_owner_title";
 
+    /// <summary>One team chat per space, held by the database: two first messages of a space can both pass the application's read.</summary>
+    public const string TeamSpaceIndexName = "ux_team_conversations_space";
+
     public ConversationsDbContext(DbContextOptions<ConversationsDbContext> options) : base(options) { }
 
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<UserMessageTemplate> UserMessageTemplates => Set<UserMessageTemplate>();
+    public DbSet<TeamConversation> TeamConversations => Set<TeamConversation>();
+    public DbSet<TeamMessage> TeamMessages => Set<TeamMessage>();
+    public DbSet<TeamReadMark> TeamReadMarks => Set<TeamReadMark>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -110,6 +117,54 @@ public sealed class ConversationsDbContext : DbContext
              .IsDescending(false, true, true)
              .HasDatabaseName("ix_messages_conversation_page");
             b.HasIndex(m => m.Author).HasDatabaseName("ix_messages_author_id");
+        });
+
+        // DEC-397 — the team chat of a space. Tenant-owned: every table carries tenant_id and every read filters by it.
+        builder.Entity<TeamConversation>(b =>
+        {
+            b.ToTable("team_conversations", "conversations");
+            b.HasKey(c => c.Id);
+            b.Property(c => c.Id).HasConversion(id => id.Value, raw => new TeamConversationId(raw)).HasColumnName("id");
+            b.Property(c => c.TenantId).HasConversion(id => id.Value, raw => new TenantId(raw)).HasColumnName("tenant_id");
+            b.Property(c => c.StartedAt).HasColumnName("started_at");
+            b.Property(c => c.LastMessageAt).HasColumnName("last_message_at");
+            b.Ignore(c => c.DomainEvents);
+
+            b.HasIndex(c => c.TenantId).IsUnique().HasDatabaseName(TeamSpaceIndexName);
+        });
+
+        builder.Entity<TeamMessage>(b =>
+        {
+            b.ToTable("team_messages", "conversations", t => t.HasCheckConstraint(
+                "ck_team_messages_context_both_or_neither", "(context_kind IS NULL) = (context_id IS NULL)"));
+            b.HasKey(m => m.Id);
+            b.Property(m => m.Id).HasConversion(id => id.Value, raw => new MessageId(raw)).HasColumnName("id");
+            b.Property(m => m.ConversationId).HasConversion(id => id.Value, raw => new TeamConversationId(raw)).HasColumnName("conversation_id");
+            b.Property(m => m.TenantId).HasConversion(id => id.Value, raw => new TenantId(raw)).HasColumnName("tenant_id");
+            b.Property(m => m.Author).HasConversion(id => id.Value, raw => new PlatformActorId(raw)).HasColumnName("author_id");
+            b.Property(m => m.OnBehalfOfSpace).HasColumnName("on_behalf_of_space");
+            b.Property(m => m.Text).HasColumnName("text");
+            b.Property(m => m.SentAt).HasColumnName("sent_at");
+            b.Property(m => m.IsRedacted).HasColumnName("is_redacted");
+            b.Property(m => m.ContextKind).HasColumnName("context_kind").HasMaxLength(MessageContext.MaxKindLength);
+            b.Property(m => m.ContextId).HasColumnName("context_id");
+            b.Ignore(m => m.Context);
+
+            b.HasOne<TeamConversation>().WithMany().HasForeignKey(m => m.ConversationId).OnDelete(DeleteBehavior.Restrict);
+            // A page is «newest first, strictly older than a cursor (SentAt, Id)», inside one chat of one space.
+            b.HasIndex(m => new { m.ConversationId, m.SentAt, m.Id }).IsDescending(false, true, true).HasDatabaseName("ix_team_messages_conversation_page");
+            b.HasIndex(m => m.Author).HasDatabaseName("ix_team_messages_author_id");
+        });
+
+        builder.Entity<TeamReadMark>(b =>
+        {
+            b.ToTable("team_read_marks", "conversations");
+            b.HasKey(r => new { r.ConversationId, r.Reader });
+            b.Property(r => r.ConversationId).HasConversion(id => id.Value, raw => new TeamConversationId(raw)).HasColumnName("conversation_id");
+            b.Property(r => r.TenantId).HasConversion(id => id.Value, raw => new TenantId(raw)).HasColumnName("tenant_id");
+            b.Property(r => r.Reader).HasConversion(id => id.Value, raw => new PlatformActorId(raw)).HasColumnName("reader_id");
+            b.Property(r => r.ReadUpTo).HasColumnName("read_up_to");
+            b.HasOne<TeamConversation>().WithMany().HasForeignKey(r => r.ConversationId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

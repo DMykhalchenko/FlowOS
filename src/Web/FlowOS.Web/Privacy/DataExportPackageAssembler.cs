@@ -191,6 +191,14 @@ public sealed class DataExportPackageAssembler
             text = m.Text,
             sent_at = m.SentAt,
         }),
+        team_messages = (export.TeamMessages ?? []).Select(m => new
+        {
+            id = m.Id.Value,
+            space_id = m.SpaceId,
+            on_behalf_of_space = m.OnBehalfOfSpace,
+            text = m.Text,
+            sent_at = m.SentAt,
+        }),
         templates = export.Templates.Select(t => new
         {
             id = t.Id.Value,
