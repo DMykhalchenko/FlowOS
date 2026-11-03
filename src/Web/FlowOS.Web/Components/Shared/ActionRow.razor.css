@@ -38,10 +38,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: color-mix(in srgb, var(--paper) 85%, transparent);
-    border: 1px solid var(--line-1);
+    /* The circle is the bar's own colour (no fill, no outline); the volume is the double shadow (--glyph-raise), pressed = the same shadows inset (--glyph-press). */
+    background: transparent;
+    border: 0;
     color: var(--sumi);
-    transition: background var(--dur-hover), color var(--dur-hover);
+    box-shadow: var(--glyph-raise);
+    transition: box-shadow var(--dur-hover), background var(--dur-hover), color var(--dur-hover);
 }
 
 .ar--foot .ar-circle {
@@ -60,7 +62,6 @@
 
 .ar-key--main .ar-circle {
     background: var(--cta-fill);
-    border-color: var(--cta-fill);
     color: var(--cta-ink);
 }
 
@@ -70,7 +71,6 @@
 
 .ar-key--danger .ar-circle {
     color: var(--rose-ink);
-    border-color: var(--rose-line);
 }
 
 .ar-key--danger .ar-label {
@@ -78,7 +78,7 @@
 }
 
 .ar-key:active:not(:disabled) .ar-circle {
-    background: var(--state-press);
+    box-shadow: var(--glyph-press);
 }
 
 /* A key behaves like a glyph (owner 03.11): the response is the circle's alone, never the cell's. The cell is the touch target (at least 44 px) and is not seen: no tap flash, no outline. */
@@ -103,6 +103,7 @@
 
 .ar-key:disabled .ar-circle {
     background: transparent;
+    box-shadow: none;
     border: 1px dashed var(--line-1);
     color: var(--sumi-3);
 }

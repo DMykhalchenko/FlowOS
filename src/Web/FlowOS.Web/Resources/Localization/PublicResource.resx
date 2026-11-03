@@ -5368,8 +5368,8 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Widget.Refusal.Generic" xml:space="preserve">
     <value>Something went wrong. Try again.</value>
   </data>
-  <data name="Detail.WriteToBooked" xml:space="preserve">
-    <value>Message those booked</value>
+  <data name="Detail.Broadcast" xml:space="preserve">
+    <value>Broadcast</value>
   </data>
   <data name="Detail.WriteToBooked.Aria" xml:space="preserve">
     <value>Message to those booked</value>
