@@ -12,7 +12,7 @@
    (a phone). It was the «Повідомлення» tab of «Вхідні». Boards: InboxMsgs (phone), DeskInbox (1440), TabletInbox (834). Spec: docs/ui/pages/me/messages/spec.md. *@
 <PageTitle>@Localizer["Messages.PageTitle"] — FlowOS</PageTitle>
 
-<div class="ms-shell @(ConversationId is not null || With is not null || Team is not null ? "ms-shell--convo" : "")">
+<div class="ms-shell @(ConversationId is not null || With is not null || WithSpace is not null || Team is not null ? "ms-shell--convo" : "")">
     <div class="ms-split">
         <div class="ms-master">
             <h1 class="ms-title">@Localizer["Messages.Title"]</h1>
@@ -43,6 +43,13 @@
                 <TeamChatPane NewSpace="team" OnRead="RefreshListAsync" />
             </div>
         }
+        else if (WithSpace is { } withSpace)
+        {
+            @* A teacher writing to a space they collaborate with (#9400 layer 9): as themselves, to a space. *@
+            <div class="ms-detail">
+                <InboxConversation NewWithSpace="withSpace" OnRead="RefreshListAsync" />
+            </div>
+        }
         else if (With is { } with)
         {
             @* «Написати» from a card (#7450 slice 3): a conversation that does not exist yet. `as` is a hint; the client decides. *@
@@ -60,6 +67,9 @@
     // The third route, `/me/messages/c/new?with=&as=`: who is written to, and the space written for (null: as themselves).
     [SupplyParameterFromQuery(Name = "with")] private Guid? With { get; set; }
     [SupplyParameterFromQuery(Name = "as")] private Guid? As { get; set; }
+
+    // The fifth form: `/me/messages/c/new?space={spaceId}` — the reader writes, as themselves, to a space they collaborate with.
+    [SupplyParameterFromQuery(Name = "space")] private Guid? WithSpace { get; set; }
 
     // The fourth form of the address: `/me/messages/c/new?team={spaceId}` — the team chat of a space that has not had its first message.
     [SupplyParameterFromQuery(Name = "team")] private Guid? Team { get; set; }

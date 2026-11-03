@@ -130,6 +130,9 @@
     [Parameter] public Guid? NewWith { get; set; }
     [Parameter] public Guid? NewAs { get; set; }
 
+    // The other direction (#9400 layer 9): a teacher writing to a SPACE they collaborate with, as themselves — `NewWith` and `NewAs` stay empty.
+    [Parameter] public Guid? NewWithSpace { get; set; }
+
     // Raised after the conversation was marked read, so the list beside it can drop its dot and the tab its number.
     [Parameter] public EventCallback OnRead { get; set; }
 
@@ -171,7 +174,7 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        var key = $"{ConversationId}|{NewWith}|{NewAs}";
+        var key = $"{ConversationId}|{NewWith}|{NewAs}|{NewWithSpace}";
         if (_loaded == key || _actorId is null)
             return;
 
@@ -228,17 +231,19 @@
         }
     }
 
-    private bool IsNew => ConversationId == Guid.Empty && NewWith is not null;
+    private bool IsNew => ConversationId == Guid.Empty && (NewWith is not null || NewWithSpace is not null);
 
     // «Написати» from a card: a pair that already has a thread opens it (never a second one, D24-Q3); a pair the reader may not write to, or
     // may not act for, is NotFound — the same answer as a missing conversation. Otherwise the pane opens empty, the field focused.
     private async Task PrepareNewAsync(Guid actor)
     {
-        var asked = $"{NewWith}|{NewAs}";
+        var asked = $"{NewWith}|{NewAs}|{NewWithSpace}";
         try
         {
-            var result = await Conversations.PrepareNewAsync(actor, NewAs, NewWith!.Value, CancellationToken.None);
-            if (asked != $"{NewWith}|{NewAs}")
+            var result = NewWithSpace is { } space
+                ? await Conversations.PrepareNewWithSpaceAsync(actor, space, CancellationToken.None)
+                : await Conversations.PrepareNewAsync(actor, NewAs, NewWith!.Value, CancellationToken.None);
+            if (asked != $"{NewWith}|{NewAs}|{NewWithSpace}")
                 return;
 
             switch (result.Kind)
@@ -249,10 +254,14 @@
                 case ConversationsResultKind.Success:
                     var view = result.Value!;
                     _thread = new ConversationThread(
-                        new ConversationRow(
-                            Guid.Empty, ConversationCounterpartKind.Person, NewWith.Value, view.CounterpartName,
-                            NewAs is null ? ConversationRelation.None : ConversationRelation.StudentOfThisSpace,
-                            NewAs, view.SpaceName, null, 0, false, null),
+                        NewWithSpace is { } counterpartSpace
+                            ? new ConversationRow(
+                                Guid.Empty, ConversationCounterpartKind.Space, counterpartSpace, view.CounterpartName,
+                                ConversationRelation.None, null, null, null, 0, false, null)
+                            : new ConversationRow(
+                                Guid.Empty, ConversationCounterpartKind.Person, NewWith!.Value, view.CounterpartName,
+                                NewAs is null ? ConversationRelation.None : ConversationRelation.StudentOfThisSpace,
+                                NewAs, view.SpaceName, null, 0, false, null),
                         [], false, null);
                     _state = PaneState.Ready;
                     _focusField = true;
@@ -280,7 +289,9 @@
         _refusal = null;
         try
         {
-            var result = await Conversations.StartAsync(actor, NewAs, NewWith!.Value, _draft, CancellationToken.None);
+            var result = NewWithSpace is { } space
+                ? await Conversations.StartWithSpaceAsync(actor, space, _draft, CancellationToken.None)
+                : await Conversations.StartAsync(actor, NewAs, NewWith!.Value, _draft, CancellationToken.None);
             switch (result.Kind)
             {
                 case ConversationsResultKind.Success:

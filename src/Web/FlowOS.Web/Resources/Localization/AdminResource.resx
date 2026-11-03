@@ -2296,6 +2296,9 @@
   <data name="Collaborations.Withdraw" xml:space="preserve">
     <value>Withdraw</value>
   </data>
+  <data name="Collaborations.Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
   <data name="Collaborations.Pause" xml:space="preserve">
     <value>Pause</value>
   </data>

@@ -384,4 +384,59 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         Assert.Empty((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
         Assert.Empty((await world_.Client.ListAsync(world_.Student.Value, [], default)).Value!);
     }
+    private static async Task<PlatformActorId> SeedLinkedInstructorAsync(IServiceProvider services, TenantId studio)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
+        var teacher = PlatformActorId.New();
+        var instructor = StudioInstructor.Create(studio, "Олена Ковальчук");
+        instructor.LinkActor(teacher);
+        db.StudioInstructors.Add(instructor);
+        await db.SaveChangesAsync();
+        return teacher;
+    }
+
+    // #9400 layer 9 — «Написати» on a collaboration card: a teacher writes to the SPACE as themselves, and the space's host reads it as the space.
+    [Fact]
+    public async Task ATeacherWhoLeadsInTheSpace_IsPreparedWithTheSpacesName_AndTheFirstSendCreatesAThreadTheHostSees()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var teacher = await SeedLinkedInstructorAsync(world_.Services, world_.Studio);
+
+        var prepared = await world_.Client.PrepareNewWithSpaceAsync(teacher.Value, world_.Studio.Value, default);
+        Assert.Equal(ConversationsResultKind.Success, prepared.Kind);
+        Assert.Null(prepared.Value!.ExistingConversationId);
+        Assert.Empty((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
+
+        var started = await world_.Client.StartWithSpaceAsync(teacher.Value, world_.Studio.Value, "Добрий день!", default);
+
+        Assert.Equal(ConversationsResultKind.Success, started.Kind);
+        var seenByHost = Assert.Single((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
+        Assert.Equal(started.Value, seenByHost.ConversationId);
+        var again = await world_.Client.PrepareNewWithSpaceAsync(teacher.Value, world_.Studio.Value, default);
+        Assert.Equal(started.Value, again.Value!.ExistingConversationId);
+    }
+
+    [Fact]
+    public async Task AWriteToASpace_ByAStranger_ByItsOwnHost_OrToAMissingSpace_IsOneAnswer_AndStoresNothing()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var stranger = PlatformActorId.New();
+        var teacherOfAnotherSpace = await SeedLinkedInstructorAsync(world_.Services, TenantId.New());
+
+        var strangerPrepared = await world_.Client.PrepareNewWithSpaceAsync(stranger.Value, world_.Studio.Value, default);
+        var otherSpacesTeacher = await world_.Client.PrepareNewWithSpaceAsync(teacherOfAnotherSpace.Value, world_.Studio.Value, default);
+        var hostToOwnSpace = await world_.Client.PrepareNewWithSpaceAsync(world_.Host.Value, world_.Studio.Value, default);
+        var missingSpace = await world_.Client.PrepareNewWithSpaceAsync(stranger.Value, Guid.NewGuid(), default);
+        var strangerStarted = await world_.Client.StartWithSpaceAsync(stranger.Value, world_.Studio.Value, "Привіт", default);
+        var hostStarted = await world_.Client.StartWithSpaceAsync(world_.Host.Value, world_.Studio.Value, "Сам собі", default);
+
+        Assert.All([strangerPrepared.Kind, otherSpacesTeacher.Kind, hostToOwnSpace.Kind, missingSpace.Kind, hostStarted.Kind],
+            kind => Assert.Equal(ConversationsResultKind.NotFound, kind));
+        Assert.Equal(ConversationsResultKind.Refused, strangerStarted.Kind);
+        Assert.Empty((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
+        Assert.Empty((await world_.Client.ListAsync(stranger.Value, [], default)).Value!);
+    }
 }

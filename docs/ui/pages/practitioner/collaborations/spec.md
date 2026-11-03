@@ -25,6 +25,10 @@ This route was **genuinely orphaned** (zero inbound links from any nav/shell/rin
 
 The page is reached from Settings → Викладач → Контакти («Співпраці» assist row) and used to be a dead end. It now opens with a named toward-parent link **«← Контакти»** (`cl-back`, 44px hit area, the `VenuesPage` «← Налаштування» eyebrow shape) to `/settings?active=teacher-people` — movement toward a named destination, not a «Назад» arrow (page-canon §3). Unconditional: the page is also linked from the feed's assist row, but its parent in the settings tree is «Контакти», and a stable parent beats a browser-history guess. Spec of the row that links here: [`PeopleSettingsBody`](../../../components/PeopleSettingsBody/spec.md) → *Links out*.
 
+## «Написати» on an Active collaboration (#9400 layer 9, board `CollaborationsWrite`)
+
+An **Active** card carries «Написати» (`Collaborations.Write`, `data-testid="collaboration-write"`) as the first action, before «Призупинити» / «Завершити»: a link to `/me/messages/c/new?space={tenantId}` — a personal chat of the teacher with the space (DEC-397 item 1, D24-I3). Invited, Paused and Ended cards do not carry it: the basis to write is an Active collaboration (a Paused one is the owner's open question, DEC-397 item 3). The link only navigates; the right to write is decided server-side on every send (see `docs/ui/pages/me/messages/spec.md`).
+
 ## Component inventory
 
 Entirely hand-rolled: `.cl-card` per collaboration, `.cl-status-pill` status badge (colour+text only, no background), `.cl-btn` primary/secondary/ghost/danger variants grouped on `FlowPlate`, an inline `.cl-end-form` reason-code text input for the destructive "end" flow. No canon components composed for the list/card itself; `FlowPlate` is used for action grouping.
