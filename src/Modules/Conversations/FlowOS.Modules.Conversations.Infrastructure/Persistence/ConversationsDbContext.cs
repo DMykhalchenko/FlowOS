@@ -19,6 +19,9 @@ public sealed class ConversationsDbContext : DbContext
     /// <summary>One team chat per space, held by the database: two first messages of a space can both pass the application's read.</summary>
     public const string TeamSpaceIndexName = "ux_team_conversations_space";
 
+    /// <summary>The key of a reader's mark in a chat: two first marks of one reader can both pass the application's read.</summary>
+    public const string TeamReadMarkKeyName = "PK_team_read_marks";
+
     public ConversationsDbContext(DbContextOptions<ConversationsDbContext> options) : base(options) { }
 
     public DbSet<Conversation> Conversations => Set<Conversation>();

@@ -34,6 +34,16 @@ public sealed class MarkTeamReadHandler
         else if (!mark.Advance(command.ReadUpTo))
             return;
 
-        await _chats.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await _chats.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (TeamReadMarkAlreadyExistsException)
+        {
+            // Two first marks of one reader raced: advance the stored one.
+            var stored = await _chats.FindReadMarkAsync(command.Space, chat.Id, command.Reader, cancellationToken).ConfigureAwait(false);
+            if (stored is not null && stored.Advance(command.ReadUpTo))
+                await _chats.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 }

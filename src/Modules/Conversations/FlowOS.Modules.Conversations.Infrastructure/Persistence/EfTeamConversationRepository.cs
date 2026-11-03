@@ -76,6 +76,7 @@ internal sealed class EfTeamConversationRepository : ITeamConversationRepository
         _pending.Add(mark);
     }
 
+    // Deliberately NOT filtered by space (the person's words in every space): call only from ErasePersonCommand and ExportConversationsQuery - the context has no query filter to catch another caller.
     public Task<int> RedactMessagesByAuthorAsync(PlatformActorId author, CancellationToken cancellationToken)
         => _db.TeamMessages
             .Where(m => m.Author == author && !m.IsRedacted)
@@ -104,6 +105,14 @@ internal sealed class EfTeamConversationRepository : ITeamConversationRepository
             _pending.Clear();
 
             throw new TeamConversationAlreadyExistsException();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: UniqueViolation } pg && pg.ConstraintName == ConversationsDbContext.TeamReadMarkKeyName)
+        {
+            foreach (var entity in _pending)
+                _db.Entry(entity).State = EntityState.Detached;
+            _pending.Clear();
+
+            throw new TeamReadMarkAlreadyExistsException();
         }
     }
 }
