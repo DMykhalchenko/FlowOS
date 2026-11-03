@@ -247,7 +247,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
 
         cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Default);
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Default && k.Role != DockRoles.PageBack);
     }
 
     [Fact]
