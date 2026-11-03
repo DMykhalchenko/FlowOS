@@ -98,8 +98,8 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 | `/me/settings` | переадресация на `/settings` (#6951), своих досок нет — её доски в строке `/settings` | — | — | D34 | [spec](../pages/me/settings/spec.md) | страницы нет |
 | `/me/settings/disciplines` | **нет доски** — переадресация на `/settings?active=disciplines` (#6951); пункт дерева «Дисципліни» учня ждёт доски | — | — | — | [spec](../pages/me/settings/disciplines/spec.md) | страницы нет; «Дисципліни» учня — категория дерева, ждёт доски |
 | `/me/settings/profile` | переадресация на `/settings?active=profile` (#6951), своих досок нет — `SignUpName` — режим gate нового аккаунта, он остаётся у `/account/register` и `/account/complete-phone-signup-form` | — | — | — | [spec](../pages/me/settings/profile/spec.md) | страницы нет; открытый пункт дерева — «Профіль» |
-| `/me/feedback` | [`FeedbackForm`](canvas/FeedbackForm.html), [`FeedbackSent`](canvas/FeedbackSent.html) | — | — | — | [spec](../pages/me/feedback/spec.md) | — |
-| `/feedback` | [`FeedbackForm`](canvas/FeedbackForm.html), [`FeedbackSent`](canvas/FeedbackSent.html) | — | — | — | [spec](../pages/feedback/spec.md) | — |
+| `/me/feedback` | [`FeedbackForm`](canvas/FeedbackForm.html), [`FeedbackSent`](canvas/FeedbackSent.html) | [`DeskFeedbackForm`](canvas/DeskFeedbackForm.html), [`DeskFeedbackSent`](canvas/DeskFeedbackSent.html) | — | — | [spec](../pages/me/feedback/spec.md) | — |
+| `/feedback` | [`FeedbackForm`](canvas/FeedbackForm.html), [`FeedbackSent`](canvas/FeedbackSent.html) | [`DeskFeedbackForm`](canvas/DeskFeedbackForm.html), [`DeskFeedbackSent`](canvas/DeskFeedbackSent.html) | — | — | [spec](../pages/feedback/spec.md) | — |
 | `/practitioner/find-hall` | [`FindHall`](canvas/FindHall.html), [`BookHall`](canvas/BookHall.html) | — | — | — | [spec](../pages/me/find-hall/spec.md) | страница уже ссылается на доску |
 
 ### Викладач / простір
@@ -123,13 +123,13 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 | `/invite/{token}` | [`InstructorInvite`](canvas/InstructorInvite.html) | [`DeskInstructorInvite`](canvas/DeskInstructorInvite.html) | [`InstructorInviteDone`](canvas/InstructorInviteDone.html), [`DeskInstructorInviteDone`](canvas/DeskInstructorInviteDone.html), [`LinkExpired`](canvas/LinkExpired.html) | — | [spec](../pages/account/invite/spec.md) | the page behind the link of an instructor invited by phone (DEC-258 D23-L3, #7437/#7443); drawn 2026-11-01 from `Invite` (the invited student's screen) by `board-authoring.md`, pending the owner's approval. Срок, отзыв и «уже прийнято» — общий `LinkExpired`. Дата, до якої діє запрошення: `InstructorInvitationPreview` несёт `ExpiresAt` (#7528, слой 1); на доске её нет — страница показывает её, когда она есть, как доска `Invite` |
 | `/practitioner/trust` | переадресация на `/me/feed?group=trust` (#6948), своих досок нет — доски в строке `/me/feed?group=trust` | — | — | — | [spec](../pages/practitioner/trust/spec.md) | страницы нет; «Довіра» — ячейка ленты Викладача |
 | `/practitioner/profile` | **нет доски** | — | — | — | [spec](../pages/practitioner/profile/spec.md) | привязка снята 23.10 (владелец): `TeachDisc` — выбор «Що викладаю», экран — hero профиля; нужна доска профиля (#8226) |
-| `/practitioner/profile/edit` | [`TeachDisc`](canvas/TeachDisc.html), [`TeachDiscDetail`](canvas/TeachDiscDetail.html) | — | — | — | [spec](../pages/practitioner/profile/edit/spec.md) | — |
+| `/practitioner/profile/edit` | [`TeachDisc`](canvas/TeachDisc.html), [`TeachDiscDetail`](canvas/TeachDiscDetail.html) | [`DeskGalleryEdit`](canvas/DeskGalleryEdit.html) (категория «Галерея», панель; #7319 лишь сменит, откуда она открывается) | — | — | [spec](../pages/practitioner/profile/edit/spec.md) | — |
 | `/practitioner/settings` | [`Settings`](canvas/Settings.html), [`Tariff`](canvas/Tariff.html), [`PayProviders`](canvas/PayProviders.html), [`Integrations`](canvas/Integrations.html), [`Policies`](canvas/Policies.html), [`SpaceOffOwner`](canvas/SpaceOffOwner.html) | [`DeskSettings`](canvas/DeskSettings.html) | — | D21, D23, D26 | [spec](../pages/practitioner/settings/spec.md) | — |
 | `/practitioner/settings/disciplines` | [`TeachDisc`](canvas/TeachDisc.html), [`TeachDiscDetail`](canvas/TeachDiscDetail.html), [`DiscTaxonomy`](canvas/DiscTaxonomy.html) | — | — | — | [spec](../pages/practitioner/settings/disciplines/spec.md) | — |
 | `/practitioner/content` | **нет доски** | — | — | — | [spec](../pages/practitioner/content/spec.md) | только публичная страница; редактор — нет доски; привязка снята 23.10 (владелец): `ContentPage` — публичная страница простору, экран — список «Створити сторінку»; привязка неверна, как `/admin/content` (#8336, #8226) |
 | `/practitioner/content/new` | **нет доски** | — | — | — | [spec](../pages/practitioner/content/new/spec.md) | — |
 | `/practitioner/content/{Id}` | **нет доски** | — | — | — | [spec](../pages/practitioner/content/[Id]/spec.md) | — |
-| `/practitioner/media-library` | **нет доски** | — | — | — | [spec](../pages/practitioner/media-library/spec.md) | — |
+| `/practitioner/media-library` | — (переход на `/practitioner/profile/edit?active=gallery`) | [`DeskGalleryEdit`](canvas/DeskGalleryEdit.html) | — | — | [spec](../pages/practitioner/media-library/spec.md) | — |
 
 ### Простір (хост, бывший /admin)
 
