@@ -38,7 +38,7 @@
             p.tile.classList.add('gre-dragging');
             p.tile.style.zIndex = '5';
             root.classList.add('gre-active');
-            try { p.tile.setPointerCapture(e.pointerId); } catch (_) { /* the pointer may already be gone */ }
+            try { p.tile.setPointerCapture(e.pointerId); } catch { /* the pointer may already be gone */ }
         }
 
         root.addEventListener('pointerdown', function (e) {
