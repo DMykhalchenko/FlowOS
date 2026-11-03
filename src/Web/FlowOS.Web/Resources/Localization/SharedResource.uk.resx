@@ -3777,6 +3777,9 @@ Email: {Email}
   <data name="Swipe.Actions" xml:space="preserve">
     <value>Дії</value>
   </data>
+  <data name="Swipe.Mute" xml:space="preserve">
+    <value>Без звуку</value>
+  </data>
   <data name="Swipe.Read" xml:space="preserve">
     <value>Прочитано</value>
   </data>

@@ -14,7 +14,17 @@
         <div class="fsr-keys" role="group" aria-label="@Shared["Swipe.Actions"]">
             @foreach (var key in _keys)
             {
-                <button type="button" class="fsr-key @ToneClass(key)" @onclick="key.OnClick">@key.Label</button>
+                <button type="button" class="fsr-key @ToneClass(key) @(key.Solid ? "fsr-key--solid" : "")" @onclick="key.OnClick">
+                    @if (key.Glyph == FlowSwipeGlyph.Check)
+                    {
+                        <svg class="fsr-glyph" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                    }
+                    else if (key.Glyph == FlowSwipeGlyph.BellOff)
+                    {
+                        <svg class="fsr-glyph" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5v-5a6 6 0 0 1 9-5.2M18 11.5v5l1.5 2h-15" /><path d="M10 20.5a2 2 0 0 0 4 0M4 4l16 16" /></svg>
+                    }
+                    @key.Label
+                </button>
             }
         </div>
     }
@@ -35,7 +45,12 @@
     [Parameter] public IReadOnlyList<FlowSwipeKey> Keys { get; set; } = [];
 
     // The tile colour of a key (D15-W2): the take tint for a positive action, terracotta for one that cannot be undone.
-    private static string ToneClass(FlowSwipeKey key) => key.Tone == FlowSwipeTone.Destructive ? "fsr-key--ouchre" : "fsr-key--take";
+    private static string ToneClass(FlowSwipeKey key) => key.Tone switch
+    {
+        FlowSwipeTone.Destructive => "fsr-key--ouchre",
+        FlowSwipeTone.Quiet => "fsr-key--quiet",
+        _ => "fsr-key--take",
+    };
 
     protected override void OnParametersSet() => _keys = [.. Keys.Take(MaxKeys)];
 
