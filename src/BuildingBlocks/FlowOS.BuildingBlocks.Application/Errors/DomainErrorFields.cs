@@ -123,6 +123,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Conversations.InvalidParties] = Names.General,
         [DomainErrorCodes.Conversations.NotAParticipant] = Names.General,
         [DomainErrorCodes.Conversations.TeamTooManyMentions] = Names.General,
+        [DomainErrorCodes.Conversations.TeamNotifyLevelUnknown] = Names.General,
         [DomainErrorCodes.Conversations.AuthorNotAuthorisedForSpace] = Names.General,
 
         // Schedule

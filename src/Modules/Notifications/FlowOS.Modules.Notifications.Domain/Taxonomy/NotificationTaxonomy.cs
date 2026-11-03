@@ -50,6 +50,8 @@ public static class NotificationTaxonomy
         ["conversations.message_received"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         // #9400 — a person mentioned in the team chat of a space (DEC-397 item 6): the only thing the team chat pushes. Operational/Normal, like the personal-message push.
         ["conversations.team_mention"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // #9400 — a team-chat message pushed to a person who chose «усі» (board NotifSettingsTeam). Operational/Low: the loudest setting is the one the person asked for, and it is the one a quiet-hours window should hold back first.
+        ["conversations.team_message"] = new(NotificationCategory.Operational, NotificationPriority.Low),
         ["booking.invitation_expired"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         // #7427 / DEC-255 D21-S5 — the leader of a class a person booked was replaced: who they will practise with is part of what they booked, and the notice is what lets them
         // leave free, so it cannot be opted out of.

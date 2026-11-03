@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Conversations.Application.Queries;
 using FlowOS.Modules.Conversations.Domain.Events;
 using FlowOS.Modules.Conversations.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
@@ -30,11 +31,14 @@ public sealed class TeamMentionPushHandlerTests
     private static readonly PlatformActorId Left = PlatformActorId.New();
     private static readonly DateTimeOffset At = new(2026, 11, 3, 12, 0, 0, TimeSpan.Zero);
 
+    private const TeamChatNotifyLevel TeamChatNotificationSettingDefault = FlowOS.Modules.Conversations.Domain.Aggregates.TeamChatNotificationSetting.Default;
+
     private sealed record Row(string RecipientRef, string TemplateKey, string CorrelationKey, NotificationChannel Channel, TenantId TenantId, IReadOnlyDictionary<string, string> Parameters);
 
     private readonly List<Row> _rows = [];
     private readonly HashSet<string> _seen = new(StringComparer.Ordinal);
     private readonly HashSet<PlatformActorId> _withDevice = [Owner, Maria, Olena, Left, Author];
+    private readonly Dictionary<PlatformActorId, TeamChatNotifyLevel> _levels = [];
 
     private TeamMentionPushHandler Handler()
     {
@@ -71,7 +75,12 @@ public sealed class TeamMentionPushHandlerTests
         leaders.IsLeaderAsync(Arg.Any<TenantId>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
             .Returns(ci => Task.FromResult(ci.ArgAt<PlatformActorId>(1) == Maria || ci.ArgAt<PlatformActorId>(1) == Olena || ci.ArgAt<PlatformActorId>(1) == Author));
 
-        return new TeamMentionPushHandler(request, devices, authority, [leaders], NullLogger<TeamMentionPushHandler>.Instance);
+        var settings = Substitute.For<ITeamChatSettingRepository>();
+        settings.LevelsOfAsync(Arg.Any<IReadOnlyCollection<PlatformActorId>>(), Arg.Any<CancellationToken>())
+            .Returns(ci => Task.FromResult<IReadOnlyDictionary<PlatformActorId, TeamChatNotifyLevel>>(
+                ci.ArgAt<IReadOnlyCollection<PlatformActorId>>(0).Distinct().ToDictionary(p => p, p => _levels.TryGetValue(p, out var level) ? level : TeamChatNotificationSettingDefault)));
+
+        return new TeamMentionPushHandler(request, devices, settings, authority, [leaders], NullLogger<TeamMentionPushHandler>.Instance);
     }
 
     private static OutboxMessage Posted(TeamConversationId chat, MessageId message, params PlatformActorId[] mentions) => OutboxMessage.For(
@@ -168,5 +177,27 @@ public sealed class TeamMentionPushHandlerTests
         await Handler().HandleAsync(OutboxMessage.For(null, typeof(TeamMessagePosted).FullName!, oldPayload, At), default);
 
         Assert.Empty(_rows);
+    }
+    // Board NotifSettingsTeam: «без звуку» is silence — not even a mention pushes. «лише згадки» (the default) and «усі» both get the mention, as ONE push.
+    [Fact]
+    public async Task APersonWhoChoseNoSound_IsNotPushedEvenWhenMentioned_ButTheOtherMentionedIs()
+    {
+        _levels[Maria] = TeamChatNotifyLevel.Muted;
+
+        await Handler().HandleAsync(Posted(TeamConversationId.New(), MessageId.New(), Maria, Olena), default);
+
+        Assert.Equal(RecipientRef.ForActor(Olena.Value).ToString(), Assert.Single(_rows).RecipientRef);
+    }
+
+    [Theory]
+    [InlineData(TeamChatNotifyLevel.MentionsOnly)]
+    [InlineData(TeamChatNotifyLevel.All)]
+    public async Task APersonWhoChoseMentionsOnlyOrAll_IsPushedOnceForAMention(TeamChatNotifyLevel level)
+    {
+        _levels[Maria] = level;
+
+        await Handler().HandleAsync(Posted(TeamConversationId.New(), MessageId.New(), Maria), default);
+
+        Assert.Single(_rows);
     }
 }

@@ -4134,6 +4134,36 @@ Email: {Email}
   <data name="MyStudentCard.InviteDesk" xml:space="preserve">
     <value>Записати на заняття</value>
   </data>
+  <data name="Notifications.TeamChat.Category" xml:space="preserve">
+    <value>Чат команди</value>
+  </data>
+  <data name="Notifications.TeamChat.Title" xml:space="preserve">
+    <value>Чат команди простору</value>
+  </data>
+  <data name="Notifications.TeamChat.Hint" xml:space="preserve">
+    <value>push — лише на згадку за замовчуванням; лічильник у списку є завжди</value>
+  </data>
+  <data name="Notifications.TeamChat.Muted" xml:space="preserve">
+    <value>без звуку</value>
+  </data>
+  <data name="Notifications.TeamChat.MentionsOnly" xml:space="preserve">
+    <value>лише згадки</value>
+  </data>
+  <data name="Notifications.TeamChat.All" xml:space="preserve">
+    <value>усі</value>
+  </data>
+  <data name="Notifications.TeamChat.SaveFailed" xml:space="preserve">
+    <value>Не вдалося зберегти — спробуйте ще раз.</value>
+  </data>
+  <data name="Notifications.Type.TeamMessage" xml:space="preserve">
+    <value>Нове повідомлення в чаті команди</value>
+  </data>
+  <data name="Email.conversations.team_message.Subject" xml:space="preserve">
+    <value>Нове повідомлення в чаті команди</value>
+  </data>
+  <data name="Email.conversations.team_message.Body" xml:space="preserve">
+    <value>Відкрийте «Повідомлення», щоб прочитати.</value>
+  </data>
   <data name="Notifications.Type.TeamMention" xml:space="preserve">
     <value>Згадка в чаті команди</value>
   </data>

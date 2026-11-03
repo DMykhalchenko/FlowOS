@@ -20,6 +20,7 @@
 @using FlowOS.Web.Security
 @using FlowOS.Web.Telegram
 @inject INotificationsAdminClient NotificationsClient
+@inject FlowOS.Web.Conversations.ITeamChatSettingsClient TeamChatSettings
 @inject ITelegramConnectClient TelegramClient
 @inject IPlatformMessengerConnectClient PlatformMessenger
 @inject FlowOS.Web.CRM.ICrmAdminClient Crm
@@ -54,7 +55,28 @@ else
         @* #2861 — quiet hours: during this window non-urgent notifications are held and delivered after it;
            urgent ones still come through, and the in-app list is unaffected (timing only). Inline-save, like the
            rest of the settings surface. *@
-        <div class="ns-cat ns-cat-first">@Shared["Notifications.QuietHours.Title"]</div>
+        @* #9400 (board NotifSettingsTeam, DEC-397 item 6) — how the team chats of the person's spaces notify them. One choice for the person, not one per space; drawn only for a person who is in a
+           team chat (a student is never in one). The counter in the list is always there; the choice decides what pushes. Above quiet hours, as on the board. *@
+        @if (_teamLevel is { } teamLevel)
+        {
+            <div class="ns-cat ns-cat-first">@Shared["Notifications.TeamChat.Category"]</div>
+            <div class="ns-list ns-team" data-testid="team-chat-setting">
+                <div class="ns-team-row">
+                    <span class="ns-team-title">@Shared["Notifications.TeamChat.Title"]</span>
+                    <span class="ns-team-detail">@Shared["Notifications.TeamChat.Hint"]</span>
+                </div>
+                <FlowSegmented Items="_teamLabels"
+                               AriaLabel="@Shared["Notifications.TeamChat.Title"].Value"
+                               ActiveIndex="@TeamIndexOf(teamLevel)"
+                               ActiveIndexChanged="OnTeamLevelAsync" />
+                @if (_teamFailed)
+                {
+                    <p class="ns-gate-hint" role="alert">@Shared["Notifications.TeamChat.SaveFailed"]</p>
+                }
+            </div>
+        }
+
+        <div class="ns-cat @(_teamLevel is null ? "ns-cat-first" : "")">@Shared["Notifications.QuietHours.Title"]</div>
         <div class="ns-list ns-quiet-hours">
             <AssistRow Variant="Settings" Icon="moon"
                        Title="@Shared["Notifications.QuietHours.Enable"].Value"
@@ -384,6 +406,11 @@ else
     private bool _holdsHost;
     private readonly HashSet<string> _saving = [];
     private bool _loading = true;
+
+    // #9400 — the person's choice for the team chats; null when they are in none (the row is not drawn).
+    private FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel? _teamLevel;
+    private bool _teamFailed;
+    private string[] _teamLabels = [];
     private string? _message;
     private Guid _tenantId;
     private Guid _actorId;
@@ -638,6 +665,34 @@ else
         public bool Busy { get; set; }
     }
 
+    private static int TeamIndexOf(FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel level) => level switch
+    {
+        FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.Muted => 0,
+        FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.All => 2,
+        _ => 1,
+    };
+
+    // Inline-save, like the rest of the surface: the choice is written at once; a refusal puts the previous choice back and says so.
+    private async Task OnTeamLevelAsync(int index)
+    {
+        var previous = _teamLevel;
+        var chosen = index switch
+        {
+            0 => FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.Muted,
+            2 => FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.All,
+            _ => FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.MentionsOnly,
+        };
+
+        _teamFailed = false;
+        _teamLevel = chosen;
+        var result = await TeamChatSettings.SetAsync(_actorId, _tenantId == Guid.Empty ? [] : [_tenantId], chosen, CancellationToken.None);
+        if (result.Kind != FlowOS.Web.Conversations.ConversationsResultKind.Success)
+        {
+            _teamLevel = previous;
+            _teamFailed = true;
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
         if (AuthenticationStateTask is null) { _loading = false; return; }
@@ -662,6 +717,11 @@ else
         _ = Guid.TryParse(tenantValue, out _tenantId);
 
         _actorId = actorId;
+
+        // The labels are the segment's own, in the order of the board: «без звуку · лише згадки · усі».
+        _teamLabels = [Shared["Notifications.TeamChat.Muted"].Value, Shared["Notifications.TeamChat.MentionsOnly"].Value, Shared["Notifications.TeamChat.All"].Value];
+        if (Scope == NotificationsScope.Account)
+            _teamLevel = await TeamChatSettings.GetAsync(_actorId, _tenantId == Guid.Empty ? [] : [_tenantId], CancellationToken.None);
 
         // #3868 — resolve the studios this person is a CRM client of BEFORE asking Telegram/Messenger where a
         // notification would go. A student holds no tenant claim (#2659), so _tenantId is Guid.Empty here for

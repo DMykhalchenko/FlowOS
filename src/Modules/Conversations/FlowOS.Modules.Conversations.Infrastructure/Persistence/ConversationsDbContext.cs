@@ -30,6 +30,7 @@ public sealed class ConversationsDbContext : DbContext
     public DbSet<TeamConversation> TeamConversations => Set<TeamConversation>();
     public DbSet<TeamMessage> TeamMessages => Set<TeamMessage>();
     public DbSet<TeamReadMark> TeamReadMarks => Set<TeamReadMark>();
+    public DbSet<TeamChatNotificationSetting> TeamChatSettings => Set<TeamChatNotificationSetting>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -134,6 +135,16 @@ public sealed class ConversationsDbContext : DbContext
             b.Ignore(c => c.DomainEvents);
 
             b.HasIndex(c => c.TenantId).IsUnique().HasDatabaseName(TeamSpaceIndexName);
+        });
+
+        builder.Entity<TeamChatNotificationSetting>(b =>
+        {
+            // A person's own choice (DEC-397 item 6), keyed by the person alone: platform-owned, never a tenant's. The level is stored as its NAME so a value can be added without renumbering.
+            b.ToTable("team_chat_settings", "conversations");
+            b.HasKey(x => x.ActorId);
+            b.Property(x => x.ActorId).HasConversion(id => id.Value, raw => new PlatformActorId(raw)).HasColumnName("actor_id");
+            b.Property(x => x.Level).HasConversion<string>().HasMaxLength(16).HasColumnName("level");
+            b.Property(x => x.UpdatedAt).HasColumnName("updated_at");
         });
 
         builder.Entity<TeamMessage>(b =>

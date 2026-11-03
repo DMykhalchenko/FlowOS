@@ -21,13 +21,16 @@ public sealed class ErasePersonHandler
     private readonly IConversationRepository _conversations;
     private readonly IUserMessageTemplateRepository _templates;
     private readonly ITeamConversationRepository? _teamChats;
+    private readonly ITeamChatSettingRepository? _teamSettings;
 
-    // The team chat store is optional so a host that registers none (and every earlier caller) keeps today's erasure; the real host registers it (DEC-397).
-    public ErasePersonHandler(IConversationRepository conversations, IUserMessageTemplateRepository templates, ITeamConversationRepository? teamChats = null)
+    // The team chat stores are optional so a host that registers none (and every earlier caller) keeps today's erasure; the real host registers them (DEC-397).
+    public ErasePersonHandler(
+        IConversationRepository conversations, IUserMessageTemplateRepository templates, ITeamConversationRepository? teamChats = null, ITeamChatSettingRepository? teamSettings = null)
     {
         _conversations = conversations;
         _templates = templates;
         _teamChats = teamChats;
+        _teamSettings = teamSettings;
     }
 
     public async Task HandleAsync(ErasePersonCommand command, CancellationToken cancellationToken)
@@ -43,6 +46,10 @@ public sealed class ErasePersonHandler
             await _teamChats.RemoveReadMarksOfAsync(command.Person, cancellationToken).ConfigureAwait(false);
             await _teamChats.ClearMentionsOfAsync(command.Person, cancellationToken).ConfigureAwait(false);
         }
+
+        // How the team chats notify the person is their own choice and goes with the account (DEC-397 item 6).
+        if (_teamSettings is not null)
+            await _teamSettings.RemoveOfAsync(command.Person, cancellationToken).ConfigureAwait(false);
 
         // The templates the person kept are theirs and go with the account (DEC-363). A space's templates are the space's and stay.
         await _templates.RemoveAllOfAsync(party, cancellationToken).ConfigureAwait(false);

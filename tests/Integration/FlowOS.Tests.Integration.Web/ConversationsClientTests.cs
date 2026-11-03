@@ -540,6 +540,50 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
             Assert.Empty(stored.MentionedActorIds);
         }
     }
+    // #9400 (DEC-397 item 6, board NotifSettingsTeam) — the person's own choice of how the team chats notify them, on the real store: the migration's table, a member who reads the default and chooses,
+    // a student who is never in a team chat (the read is null, the write NotFound, no row), the bulk read the push handlers use, and erasure.
+    [Fact]
+    public async Task TeamChatSetting_ADefaultThenAChoice_ForAMember_NeverForAStudent_AndErasureRemovesIt()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var settings = world_.Factory.Services.GetRequiredService<FlowOS.Web.Conversations.ITeamChatSettingsClient>();
+        var studio = new[] { world_.Studio.Value };
+
+        Assert.Equal(FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.MentionsOnly, await settings.GetAsync(world_.Host.Value, studio, default));
+
+        var saved = await settings.SetAsync(world_.Host.Value, studio, FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.All, default);
+        Assert.Equal(ConversationsResultKind.Success, saved.Kind);
+        Assert.Equal(FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.All, await settings.GetAsync(world_.Host.Value, studio, default));
+
+        // A student is in no team chat: nothing is drawn for them, nothing is stored, and the refusal says nothing about a team chat existing.
+        Assert.Null(await settings.GetAsync(world_.Student.Value, studio, default));
+        Assert.Equal(ConversationsResultKind.NotFound, (await settings.SetAsync(world_.Student.Value, studio, FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.Muted, default)).Kind);
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Conversations.Application.Queries.ITeamChatSettingRepository>();
+            var levels = await repo.LevelsOfAsync([world_.Host, world_.Student], default);
+
+            Assert.Equal(FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.All, levels[world_.Host]);
+            Assert.Equal(FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.MentionsOnly, levels[world_.Student]);
+
+            Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<ConversationsDbContext>().TeamChatSettings.CountAsync());
+        }
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Conversations.Application.Commands.ErasePersonHandler>()
+                .HandleAsync(new FlowOS.Modules.Conversations.Application.Commands.ErasePersonCommand(world_.Host), default);
+        }
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            Assert.Equal(0, await scope.ServiceProvider.GetRequiredService<ConversationsDbContext>().TeamChatSettings.CountAsync());
+        }
+        Assert.Equal(FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.MentionsOnly, await settings.GetAsync(world_.Host.Value, studio, default));
+    }
+
     // Owner 03.11 — one person, one name: the picker shows the PROFILE's name, the same one the chat head shows; a person with no profile shows the name the space keeps; the photo is the profile's.
     [Fact]
     public async Task ThePickerNames_AreTheProfilesFirst_ThenTheSpacesOwnRecord()
