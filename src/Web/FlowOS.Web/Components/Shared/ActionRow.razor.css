@@ -81,10 +81,19 @@
     background: var(--state-press);
 }
 
+/* A key behaves like a glyph (owner 03.11): the response is the circle's alone, never the cell's. The cell is the touch target (at least 44 px) and is not seen: no tap flash, no outline. */
+.ar-key {
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* The ring is the circle's (round, 4 px off it); the cell draws none. */
 .ar-key:focus-visible {
+    outline-style: none;
+}
+
+.ar-key:focus-visible .ar-circle {
     outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-    border-radius: 14px;
+    outline-offset: 4px;
 }
 
 /* A disabled key: the dashed outline and the grey ink, no opacity (D41), and it does nothing. */

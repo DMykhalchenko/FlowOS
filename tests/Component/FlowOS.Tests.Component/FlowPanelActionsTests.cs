@@ -27,12 +27,13 @@ public sealed class FlowPanelActionsTests : FlowOSTestContext
         var cut = Render<FlowPanelActions>();
 
         var keys = cut.FindAll(".fpa .fpa-key");
-        Assert.Equal(["Пауза", "Змінити", "Відмітити всіх"], keys.Select(k => k.TextContent.Trim()));
+        Assert.Equal(["Пауза", "Змінити", ""], keys.Select(k => k.TextContent.Trim()));
+        Assert.Equal("Відмітити всіх", keys[2].GetAttribute("aria-label"));
         Assert.Contains("ar-key--main", keys[2].ClassName);
         Assert.DoesNotContain("ar-key--main", keys[0].ClassName);
-        // D52-K1: round keys with a label, no separators between them; the main key keeps its label like the others.
+        // D52-K1: round keys with a label, no separators between them; the main key has no label — its name is the aria-label only (owner 03.11 11:11).
         Assert.Empty(cut.FindAll(".fpa-sep"));
-        Assert.Equal(["Пауза", "Змінити", "Відмітити всіх"], cut.FindAll(".fpa .ar-label").Select(l => l.TextContent.Trim()));
+        Assert.Equal(["Пауза", "Змінити"], cut.FindAll(".fpa .ar-label").Select(l => l.TextContent.Trim()));
         Assert.Equal("toolbar", cut.Find(".fpa .ar").GetAttribute("role"));
     }
 
@@ -62,7 +63,7 @@ public sealed class FlowPanelActionsTests : FlowOSTestContext
 
         var cut = Render<FlowPanelActions>();
 
-        Assert.Equal(["Усі прийшли", "Готово"], cut.FindAll(".fpa .fpa-key").Select(k => k.TextContent.Trim()));
+        Assert.Equal(["Усі прийшли", ""], cut.FindAll(".fpa .fpa-key").Select(k => k.TextContent.Trim()));
         Assert.Empty(cut.FindAll(".fpa-sep"));
         Assert.DoesNotContain("fpa--none", cut.Find(".fpa").ClassName);
     }

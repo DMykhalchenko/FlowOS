@@ -39,6 +39,11 @@
 }
 else
 {
+    @if (_hardGateActive && !ShellGate.HardGateActive)
+    {
+        @* D52-K1 (#9394): «Закрити» is the page's own way out, not a key of the row. Under a hard gate there is no way out, so no link. *@
+        <FlowPageBack Label="@Localizer["Disciplines.Close"]" OnClick="@(() => Nav.NavigateTo("/admin/settings"))" />
+    }
     @if (_hardGateActive && Dock.GuideOpen)
     {
         <div class="adsb-guide">

@@ -18,6 +18,8 @@
 <PageTitle>@Localizer["TrustReflection.PageTitle"]</PageTitle>
 
 <div class="tr-shell">
+    @* D52-K1 (#9394): «Пізніше» is the page's own way out, not a key of the row. *@
+    <FlowPageBack Label="@Localizer["TrustReflection.Later"]" OnClick="GoBack" />
     @if (_state == ViewState.Loading)
     {
         <div class="tr-skel tr-skel--hero" aria-busy="true"></div>

@@ -1,7 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* ActionRow — the one row of action keys for every place with actions (D52-K1, #9394; boards ActionBarEventOwner, ActionBarDeskActual, ActionBarDeskEvent). A key is a round key — 52 px in the foot of a desktop
-   panel, 46 px in the phone dock — with an icon and a 12/600 label beneath it. The main key (DockKeyKind.Primary) is a filled green circle WITH its label, like the others (owner ruling 03.11: a key without
-   a label stands taller than its neighbours); a destructive key (Danger) is rose; the rest are light round keys; a disabled key is a dashed outline with the grey ink, never an opacity. «Назад» / «Закрити» are not keys
+   panel, 46 px in the phone dock — with an icon and a 12/600 label beneath it. The main key (DockKeyKind.Primary) is a filled green circle WITHOUT a label — its name is the aria-label only (owner ruling 03.11 11:11, “enough with a circle and a check”;
+   the earlier «with a label» was withdrawn); a destructive key (Danger) is rose; the rest are light round keys; a disabled key is a dashed outline with the grey ink, never an opacity. «Назад» / «Закрити» are not keys
    of the row: the drill-in exit (DockRoles.Exit) is dropped in the panel's foot and kept in the phone's dock only as a plain back key, because a full-swap detail has no swipe to leave by. At most four keys (DockContext.MaxKeys, D52-K1; the exit key is not counted). The buttons keep the host's own class (ar-dock in the dock, fpa-key in the panel foot) so the surfaces' tests and hooks find them as before. *@
 @using FlowOS.Web.Components
 
@@ -14,7 +14,10 @@
                 title="@k.Title" data-dock-role="@k.Role" aria-label="@k.Label"
                 disabled="@(!k.Enabled)" @onclick="@(() => HandleKey(k))">
             <span class="ar-circle"><FlowIcon Name="@IconFor(k)" Size="@(Variant == "foot" ? 24 : 22)" /></span>
-            <span class="ar-label">@k.Label</span>
+            @if (k.Kind != DockKeyKind.Primary)
+            {
+                <span class="ar-label">@k.Label</span>
+            }
         </button>
     }
 </div>
