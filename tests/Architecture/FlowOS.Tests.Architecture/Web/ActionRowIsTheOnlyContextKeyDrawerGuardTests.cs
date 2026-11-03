@@ -44,6 +44,18 @@ public sealed class ActionRowIsTheOnlyContextKeyDrawerGuardTests
     }
 
     [Fact]
+    public void TheKeyCell_AnswersNothingToAPress_TheCircleDoes()
+    {
+        // app.css presses every button (a tone plane and a 1 px shift); a key is a glyph, so ActionRow must undo that on the CELL and keep the press on the circle (owner 03.11, #9394).
+        var css = File.ReadAllText(Path.Combine(Root, "src/Web/FlowOS.Web/Components/Shared/ActionRow.razor.css"));
+        var cell = Regex.Match(css, @"\.ar-key:active:not\(:disabled\)\s*\{([^}]*)\}");
+        Assert.True(cell.Success, "ActionRow.razor.css has no `.ar-key:active:not(:disabled)` rule — the global button press would fill the whole cell");
+        Assert.Matches(@"background-color:\s*transparent", cell.Groups[1].Value);
+        Assert.Matches(@"translate:\s*none", cell.Groups[1].Value);
+        Assert.Matches(@"\.ar-key:active:not\(:disabled\)\s+\.ar-circle\s*\{[^}]*--glyph-press", css);
+    }
+
+    [Fact]
     public void TheScan_CanAnswerNo_AndCanAnswerYes()
     {
         Assert.Matches(DrawnKey, "<button type=\"button\" class=\"dk-act dk-act--save\">");
