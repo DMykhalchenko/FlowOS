@@ -37,6 +37,10 @@ public sealed class ConversationsEmptinessProbe : IEmptinessProbe
         if (await _db.UserMessageTemplates.AnyAsync(t => t.Owner == person, cancellationToken).ConfigureAwait(false))
             return ProbeAnswer.NonZero;
 
+        // The person's own choice of how the team chats notify them (DEC-397 item 6) is theirs until their erasure has deleted it.
+        if (await _db.TeamChatSettings.AnyAsync(s => s.ActorId == actorId, cancellationToken).ConfigureAwait(false))
+            return ProbeAnswer.NonZero;
+
         var party = await _db.Conversations
             .AnyAsync(c => (c.PartyA == person && !c.ErasedA) || (c.PartyB == person && !c.ErasedB), cancellationToken)
             .ConfigureAwait(false);

@@ -31,6 +31,9 @@ public static class ConversationsInfrastructureExtensions
 
         services.AddScoped<IConversationRepository, EfConversationRepository>();
         services.AddScoped<ITeamConversationRepository, EfTeamConversationRepository>();
+        services.AddScoped<ITeamChatSettingRepository, EfTeamChatSettingRepository>();
+        services.AddScoped<SetTeamChatNotifyLevelHandler>();
+        services.AddScoped<GetTeamChatNotifyLevelHandler>();
         services.AddScoped<TeamAccess>();
         services.AddScoped<PostTeamMessageHandler>();
         services.AddScoped<GetTeamThreadHandler>();

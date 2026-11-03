@@ -72,6 +72,7 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Conversations.Domain.Aggregates.Message"] = "Conversations.Message",
         ["FlowOS.Modules.Conversations.Domain.Aggregates.TeamMessage"] = "Conversations.Message",
         ["FlowOS.Modules.Conversations.Domain.Aggregates.TeamReadMark"] = "Conversations.Message",
+        ["FlowOS.Modules.Conversations.Domain.Aggregates.TeamChatNotificationSetting"] = "Conversations.Message",
         ["FlowOS.Modules.Messenger.Domain.Entities.MessengerIdentityBinding"] = "Messenger.MessengerIdentityBinding",
         ["FlowOS.Modules.Messenger.Domain.Entities.MessengerLinkCode"] = "Messenger.MessengerLinkCode",
         ["FlowOS.Modules.Messenger.Domain.Entities.PlatformMessengerBinding"] = "Messenger.PlatformMessengerBinding",
