@@ -53,6 +53,7 @@ public sealed class TeamChatTests
     public async Task TheFirstMessage_OpensTheOneChatOfTheSpace_AndTheNextJoinsIt()
     {
         await Poster().HandleAsync(new PostTeamMessageCommand(_teacher, _space, "один"), default);
+        _clock.Advance(TimeSpan.FromMinutes(1));
         await Poster().HandleAsync(new PostTeamMessageCommand(_owner, _space, "два"), default);
 
         Assert.Equal(1, _repo.ChatCount(_space));
@@ -78,6 +79,7 @@ public sealed class TeamChatTests
     public async Task ATeacherWhoLeft_SeesNothing_AndOneWhoCameBack_SeesTheWholeHistory()
     {
         await Poster().HandleAsync(new PostTeamMessageCommand(_teacher, _space, "до виходу"), default);
+        _clock.Advance(TimeSpan.FromMinutes(1));
         await Poster().HandleAsync(new PostTeamMessageCommand(_owner, _space, "під час відсутності"), default);
 
         _leaders.Remove(_space, _teacher);
@@ -135,6 +137,18 @@ public sealed class TeamChatTests
     }
 
     [Fact]
+    public async Task TwoFirstMarksOfOneReader_TheLoserAdvancesTheStoredMark()
+    {
+        await Poster().HandleAsync(new PostTeamMessageCommand(_owner, _space, "1"), default);
+        _repo.LoseTheNextMarkRace(_teacher, Now);
+
+        await new MarkTeamReadHandler(_repo, Access()).HandleAsync(new MarkTeamReadCommand(_teacher, _space, Now.AddMinutes(5)), default);
+
+        var mark = await _repo.FindReadMarkAsync(_space, (await _repo.FindBySpaceAsync(_space, default))!.Id, _teacher, default);
+        Assert.Equal(Now.AddMinutes(5), mark!.ReadUpTo);
+    }
+
+    [Fact]
     public async Task TheReadMark_OfOneReader_DoesNotMoveAnothers()
     {
         var second = PlatformActorId.New();
@@ -185,11 +199,15 @@ public sealed class TeamChatTests
         private readonly List<TeamReadMark> _marks = [];
         private readonly List<object> _pending = [];
         private (TenantId Space, DateTimeOffset At)? _raceFor;
+        private (PlatformActorId Reader, DateTimeOffset At)? _markRaceFor;
 
         public int ChatCount(TenantId space) => _chats.Count(c => c.TenantId == space);
         public int MessageCount(TenantId space) => _messages.Count(m => m.TenantId == space);
 
         // The next save of a NEW chat for this space finds the chat already opened by someone else, as the unique index would.
+        // The next save of a NEW mark of this reader finds one stored by a concurrent request, as the primary key would.
+        public void LoseTheNextMarkRace(PlatformActorId reader, DateTimeOffset at) => _markRaceFor = (reader, at);
+
         public void LoseTheNextOpenRace(TenantId space, DateTimeOffset at) => _raceFor = (space, at);
 
         public Task<TeamConversation?> FindBySpaceAsync(TenantId space, CancellationToken cancellationToken)
@@ -228,6 +246,14 @@ public sealed class TeamChatTests
                 _pending.Clear();
                 _chats.Add(TeamConversation.Open(race.Space, race.At));
                 throw new TeamConversationAlreadyExistsException();
+            }
+
+            if (_markRaceFor is { } markRace && _pending.OfType<TeamReadMark>().FirstOrDefault(r => r.Reader == markRace.Reader) is { } lost)
+            {
+                _markRaceFor = null;
+                _pending.Clear();
+                _marks.Add(TeamReadMark.Start(lost.ConversationId, lost.TenantId, lost.Reader, markRace.At));
+                throw new TeamReadMarkAlreadyExistsException();
             }
 
             foreach (var entity in _pending)

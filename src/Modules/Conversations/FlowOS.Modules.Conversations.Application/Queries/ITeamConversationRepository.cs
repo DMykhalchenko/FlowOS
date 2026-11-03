@@ -57,3 +57,21 @@ public sealed class TeamConversationAlreadyExistsException : Exception
     {
     }
 }
+
+/// <summary>Two first marks of one reader raced: the other one stored the mark first. The caller reads again and advances it.</summary>
+public sealed class TeamReadMarkAlreadyExistsException : Exception
+{
+    public TeamReadMarkAlreadyExistsException()
+    {
+    }
+
+    public TeamReadMarkAlreadyExistsException(string message)
+        : base(message)
+    {
+    }
+
+    public TeamReadMarkAlreadyExistsException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
