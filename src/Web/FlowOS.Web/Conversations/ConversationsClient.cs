@@ -441,7 +441,7 @@ public sealed class ConversationsClient : IConversationsClient
     }
 
     // Names are looked up once per request however many times they appear.
-    private sealed class NameBook(IServiceProvider sp, CancellationToken cancellationToken)
+    internal sealed class NameBook(IServiceProvider sp, CancellationToken cancellationToken)
     {
         private readonly Dictionary<Guid, string?> _people = [];
         private readonly Dictionary<Guid, string?> _spaces = [];
