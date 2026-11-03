@@ -1,26 +1,24 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* FlowPanelActions — board TabletSplit (D52-L6, #7320), and from 1024 px the foot of the panel the same way (#9340): a glass bar at the foot of the panel,
-   60 px high, radius 20, the cream glass of the rail's plate (--header-glass; the board draws the same rgba(248,243,234,.6) blur 18), the keys equal and separated by hairlines, the lit key in the take tone. Sticky at the foot of
-   the pane's own scroll, so a long detail scrolls under it and a short one leaves it at the bottom (the pane is a flex
-   column in this band, FlowMasterDetail.razor.css). Not drawn below 768: there the dock carries the keys. */
+/* FlowPanelActions — D52-K1 (#9394), boards ActionBarDeskActual / ActionBarDeskEvent / TabletSplit: the foot of a panel. A thin line above a row of round keys (ActionRow, 52 px); not drawn below 768 px, where the dock carries the keys.
+   The foot is the last flex row of the panel, sticky at its bottom edge, so a detail that outgrows the panel scrolls ABOVE it. */
 .fpa {
     display: none;
 }
 
 @media (min-width: 768px) {
     .fpa {
-        display: flex;
+        display: block;
     }
 }
 
-/* A detail whose only key was the drill-in «Назад»: the bar stays in the page (it is what keeps the dock from drawing that key at the bottom of the screen) and is not drawn. */
+/* A detail whose only key was the drill-in «Назад»: the foot stays in the page (it is what keeps the dock from drawing that key at the bottom of the screen) and is not drawn. */
 @media (min-width: 768px) {
     .fpa.fpa--none {
         display: none;
     }
 }
 
-/* A surface that draws its own foot from 1024 px (DockContext.HiddenOnDesktop) keeps it; this bar steps aside there. */
+/* A surface that draws its own foot from 1024 px (DockContext.HiddenOnDesktop) keeps it; this foot steps aside there. */
 @media (min-width: 1024px) {
     .fpa.fpa--own {
         display: none;
@@ -28,74 +26,16 @@
 }
 
 .fpa {
-    align-items: center;
-    gap: 4px;
     flex-shrink: 0;
     position: sticky;
-    bottom: 20px;
-    height: 60px;
-    /* 20 px from each side of the panel; the pane has 24 px of left padding of its own, so the left margin takes it back (−4). */
-    margin: auto 20px 20px -4px;
-    padding: 0 6px;
+    bottom: 0;
+    /* The panel pads its left edge by 24 px; the foot runs across the whole panel. */
+    margin: auto 0 0 -24px;
+    padding: 14px 24px 18px;
     box-sizing: border-box;
-    border-radius: 20px;
-    background: var(--header-glass);
-    backdrop-filter: var(--header-glass-blur);
-    -webkit-backdrop-filter: var(--header-glass-blur);
-    border: 1px solid var(--glass-border);
-}
-
-.fpa-key {
-    flex: 1 1 0;
-    min-width: 0;
-    height: 48px;
-    padding: 0 8px;
-    border: 0;
-    border-radius: 14px;
-    background: transparent;
-    color: var(--sumi-3);
-    font: 600 14px/1.15 var(--sans);
-    cursor: pointer;
-    transition: color var(--dur-hover), background var(--dur-hover);
-}
-
-.fpa-key:active {
-    background: var(--state-press);
-}
-
-.fpa-key:focus-visible {
-    outline: 2px solid var(--sumi);
-    outline-offset: -2px;
-}
-
-.fpa-key:disabled {
-    pointer-events: none;
-    color: var(--sumi-3);
-}
-
-.fpa-key--take {
-    background: color-mix(in srgb, var(--take) 16%, transparent);
-    color: var(--take-ink);
-    font-weight: 700;
-}
-
-.fpa-key--take:disabled {
-    background: transparent;
-}
-
-.fpa-key--danger {
-    color: var(--ouchre-ink);
-}
-
-.fpa-sep {
-    flex-shrink: 0;
-    width: 1px;
-    height: 24px;
-    background: var(--line-soft);
-}
-
-@media (hover: hover) and (min-width: 768px) {
-    .fpa-key:hover:not(:disabled) {
-        color: var(--sumi-2);
-    }
+    border-top: 1px solid var(--line-1);
+    background: color-mix(in srgb, var(--paper-2) 92%, transparent);
+    -webkit-backdrop-filter: var(--panel-glass-blur);
+    backdrop-filter: var(--panel-glass-blur);
+    border-radius: 0 0 28px 28px;
 }

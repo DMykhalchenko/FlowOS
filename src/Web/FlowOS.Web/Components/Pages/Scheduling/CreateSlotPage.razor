@@ -21,6 +21,7 @@
 @using FlowOS.Web.Scheduling
 @using Microsoft.AspNetCore.WebUtilities
 @using FlowOS.Web.Payments
+@using FlowOS.Modules.Payments.Application.Queries
 @using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Web.Leasing
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
@@ -79,7 +80,7 @@ else if (UseWizard && !_requiresSpaceOnboarding)
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost @key="(SlotId, CloneSourceId, ResumeDraftId)" OwnerTenant="_tenantId" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="@(_resumeModel ?? _cloneModel)" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" IsDraft="_editIsDraft" DeleteNotice="@(_isSuccess ? null : _message)" OnDeleteDraft="@(IsEdit && _editIsDraft ? DeleteDraftAsync : null)" />
+    <EventWizardHost @key="(SlotId, CloneSourceId, ResumeDraftId)" OwnerTenant="_tenantId" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="@(_resumeModel ?? _cloneModel)" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" StudioTrial="@(_payContextLoaded && !_payContextFailed ? _trialPolicy : null)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" IsDraft="_editIsDraft" DeleteNotice="@(_isSuccess ? null : _message)" OnDeleteDraft="@(IsEdit && _editIsDraft ? DeleteDraftAsync : null)" />
     @if (_addInstructorOpen && _tenantId is { } wizardAddInstructorTenant)
     {
         <QuickAddInstructorSheet TenantId="wizardAddInstructorTenant" OnCreated="OnInstructorAdded" OnClose="@(() => { _addInstructorOpen = false; })" />
@@ -1165,6 +1166,7 @@ else
     // pass as the payment context above. Absent a policy row this reads Disabled, which is the honest
     // default: nothing is wrong to tell the host about.
     private bool _trialPolicyEnabled;
+    private TrialClassPolicyResult? _trialPolicy;
 
     // The price as the resolver sees it: a class is "priced" only if a positive amount is actually typed.
     // Empty and 0 both mean free — 0 deliberately so, because "0" is how an owner writes "this one is on
@@ -1835,6 +1837,7 @@ else
             // to draw the form.
             var trialPolicy = await Payments.GetTrialClassPolicyAsync(_tenantId.Value.Value, CancellationToken.None);
             _trialPolicyEnabled = trialPolicy.Enabled;
+            _trialPolicy = trialPolicy;
             _payContextFailed = false;
         }
         catch (Exception ex)

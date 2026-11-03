@@ -13,3 +13,27 @@
 /* The step title wraps, it never truncates. It takes the focus on a step change (programmatically); the browser's own :focus-visible ring decides whether to show it. */
 .wiz-title { margin: 0 0 20px; font-family: var(--display); font-size: 24px; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
 
+
+/* D52-K1 (#9394): «Назад» of a wizard stands at the top left of the page, not in the key row (boards EventWherePersonal, NewSpace*). */
+.wiz-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--take-ink);
+    font: 600 16px var(--sans);
+    cursor: pointer;
+}
+
+.wiz-back:disabled {
+    color: var(--sumi-3);
+    pointer-events: none;
+}
+
+.wiz-back:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

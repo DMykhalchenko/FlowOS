@@ -41,7 +41,7 @@ public sealed class FlowMasterDetailTabletWidthCssGuardTests
 
         var bar = Read("Shared", "FlowPanelActions.razor.css");
         Assert.Matches(new Regex(@"^\s*\.fpa\s*\{\s*display:\s*none;", RegexOptions.Multiline), bar);
-        Assert.Matches(new Regex(@"@media\s*\(min-width:\s*768px\)\s*\{\s*\.fpa\s*\{\s*display:\s*flex;"), bar);
+        Assert.Matches(new Regex(@"@media\s*\(min-width:\s*768px\)\s*\{\s*\.fpa\s*\{\s*display:\s*block;"), bar);
         // The control: no upper bound is left on the bar, so the 1440 px panel draws it too.
         Assert.DoesNotMatch(new Regex(@"max-width:\s*1023\.98px\)\s*\{\s*\.fpa\s*\{"), bar);
     }

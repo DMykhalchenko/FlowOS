@@ -29,6 +29,11 @@ public sealed class ConversationsEmptinessProbe : IEmptinessProbe
         if (wrote)
             return ProbeAnswer.NonZero;
 
+        // The team chats of the spaces (DEC-397): their words there, and the read marks they hold, are theirs as much as a thread's — the same source, one answer.
+        if (await _db.TeamMessages.AnyAsync(m => m.Author == actorId && !m.IsRedacted, cancellationToken).ConfigureAwait(false)
+            || await _db.TeamReadMarks.AnyAsync(r => r.Reader == actorId, cancellationToken).ConfigureAwait(false))
+            return ProbeAnswer.NonZero;
+
         if (await _db.UserMessageTemplates.AnyAsync(t => t.Owner == person, cancellationToken).ConfigureAwait(false))
             return ProbeAnswer.NonZero;
 

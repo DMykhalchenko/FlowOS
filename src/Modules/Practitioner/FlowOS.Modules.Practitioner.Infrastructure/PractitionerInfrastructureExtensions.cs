@@ -53,6 +53,8 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<ITrustLedgerRepository, EfTrustLedgerRepository>();
         services.AddScoped<IDisciplineMasteryRepository, EfDisciplineMasteryRepository>();
         services.AddScoped<IStudioCollaborationRepository, EfStudioCollaborationRepository>();
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.ISpaceTeacherWriteBasis, SpaceTeacherCollaborationBasis>();
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.ISpaceTeamMembers, SpaceTeamCollaborationMembers>();
         services.AddScoped<IInstructorInvitationRepository, EfInstructorInvitationRepository>();
         services.AddScoped<IHostFacetRepository, EfHostFacetRepository>();
         services.AddScoped<IPractitionerFeedTokenRepository, EfPractitionerFeedTokenRepository>();

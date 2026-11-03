@@ -14,6 +14,11 @@
    column and the same reserve under the content for the dock. A wizard that drew its own frame would sit a few pixels off every other form — and did, on the first run. *@
 <div class="flow-create-view wiz" data-mode="@Mode">
     <div class="flow-create-head wiz-head">
+        @* D52-K1 (#9394): «Назад» / «Скасувати» of a wizard is not a key of the row — it stands at the top left of the page, as the boards draw it (EventWherePersonal, NewSpace*). *@
+        <button type="button" class="wiz-back" disabled="@_busy" @onclick="() => RunAsync(BackTarget)">
+            <FlowIcon Name="back-arrow" Size="16" />
+            <span>@(Mode == WizardMode.Create && Step <= 1 || Mode == WizardMode.EditOverview ? Shared["Common.Cancel"].Value : Shared["Common.Back"].Value)</span>
+        </button>
         <p class="wiz-eyebrow">@EyebrowText</p>
         @if (Mode == WizardMode.Create)
         {
@@ -138,6 +143,14 @@
         await _titleRef.FocusAsync();
     }
 
+    // The way back of the page, by mode: the first step of a create and the overview editor leave, every other step goes one step back.
+    private EventCallback BackTarget => Mode switch
+    {
+        WizardMode.Create => Step <= 1 ? OnCancel : OnBack,
+        WizardMode.EditOverview => OnCancel,
+        _ => OnBack,
+    };
+
     private void SyncDock()
     {
         var keys = new List<DockKey>(3);
@@ -151,7 +164,7 @@
                 break;
 
             case WizardMode.Create:
-                keys.Add(Key(Step <= 1 ? Shared["Common.Cancel"].Value : Shared["Common.Back"].Value, Step <= 1 ? "close" : "back-arrow", Step <= 1 ? OnCancel : OnBack));
+                keys.Add(Key(Step <= 1 ? Shared["Common.Cancel"].Value : Shared["Common.Back"].Value, Step <= 1 ? "close" : "back-arrow", Step <= 1 ? OnCancel : OnBack, role: DockRoles.PageBack));
                 if (ShowDraft)
                     keys.Add(Key(Shared["Wizard.Draft"].Value, "draft", OnDraft));
                 keys.Add(isLast
@@ -160,12 +173,12 @@
                 break;
 
             case WizardMode.EditOverview:
-                keys.Add(Key(Shared["Common.Cancel"].Value, "close", OnCancel));
+                keys.Add(Key(Shared["Common.Cancel"].Value, "close", OnCancel, role: DockRoles.PageBack));
                 keys.Add(Key(Shared["Common.Save"].Value, "check", OnSave, DockKeyKind.Primary, CanSave));
                 break;
 
             case WizardMode.EditStep:
-                keys.Add(Key(Shared["Common.Back"].Value, "back-arrow", OnBack));
+                keys.Add(Key(Shared["Common.Back"].Value, "back-arrow", OnBack, role: DockRoles.PageBack));
                 keys.Add(Key(Shared["Common.Save"].Value, "check", OnSave, DockKeyKind.Primary, CanSave));
                 break;
         }
@@ -180,8 +193,8 @@
     }
 
     // While one key's callback runs every key is off, so a double press cannot send twice; the keys come back when it returns.
-    private DockKey Key(string label, string icon, EventCallback callback, DockKeyKind kind = DockKeyKind.Default, bool enabled = true) =>
-        new(label, icon, EventCallback.Factory.Create(this, () => RunAsync(callback)), kind, Enabled: enabled && !_busy);
+    private DockKey Key(string label, string icon, EventCallback callback, DockKeyKind kind = DockKeyKind.Default, bool enabled = true, string? role = null) =>
+        new(label, icon, EventCallback.Factory.Create(this, () => RunAsync(callback)), kind, Enabled: enabled && !_busy, Role: role);
 
     private async Task RunAsync(EventCallback callback)
     {

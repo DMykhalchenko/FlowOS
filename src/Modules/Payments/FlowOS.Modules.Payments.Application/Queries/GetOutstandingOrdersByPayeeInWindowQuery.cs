@@ -33,6 +33,10 @@ public sealed class GetOutstandingOrdersByPayeeInWindowQueryHandler
 
         foreach (var order in orders)
         {
+            // #9386 — the host took this debt off its list with «Прибрати»: the order still owes the money, the list stops asking.
+            if (order.HostHiddenAt is not null)
+                continue;
+
             // Each order's OWN TenantId, not a single query-level tenant: that is the whole point of a
             // payee-scoped read — one payee's orders span as many tenants as studios they've hotelled at.
             var settlements = await _payments

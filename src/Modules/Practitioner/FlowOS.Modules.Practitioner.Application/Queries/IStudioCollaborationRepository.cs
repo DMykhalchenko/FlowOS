@@ -16,6 +16,11 @@ public interface IStudioCollaborationRepository
     // people this tenant currently works with. Live (Active|Paused) only and unpaged, unlike
     // GetByTenantAsync: the caller is the instructor roster, which needs every live row to decide which
     // of its own rows may be ended, and a page-20 window would silently omit the rest.
+    // #9400 (DEC-397 item 1) — does this practitioner have an ACTIVE collaboration with this studio. Active only: a paused or ended
+    // collaboration is not the basis of a chat. A default member so the many test doubles stay valid; only the real repository answers.
+    Task<bool> HasActiveAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
+        => throw new NotSupportedException("HasActiveAsync must be implemented by the real repository.");
+
     Task<IReadOnlyList<StudioCollaboration>> GetLiveByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
 
     // #5544 — the requests a PRACTITIONER sent this studio and nobody has answered. Separate from

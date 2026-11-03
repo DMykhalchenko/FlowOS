@@ -20,11 +20,14 @@ public sealed class ErasePersonHandler
 
     private readonly IConversationRepository _conversations;
     private readonly IUserMessageTemplateRepository _templates;
+    private readonly ITeamConversationRepository? _teamChats;
 
-    public ErasePersonHandler(IConversationRepository conversations, IUserMessageTemplateRepository templates)
+    // The team chat store is optional so a host that registers none (and every earlier caller) keeps today's erasure; the real host registers it (DEC-397).
+    public ErasePersonHandler(IConversationRepository conversations, IUserMessageTemplateRepository templates, ITeamConversationRepository? teamChats = null)
     {
         _conversations = conversations;
         _templates = templates;
+        _teamChats = teamChats;
     }
 
     public async Task HandleAsync(ErasePersonCommand command, CancellationToken cancellationToken)
@@ -32,6 +35,13 @@ public sealed class ErasePersonHandler
         var party = ConversationParty.Person(command.Person);
 
         await _conversations.RedactMessagesOnBehalfOfAsync(party, cancellationToken).ConfigureAwait(false);
+
+        // The team chats of every space (DEC-397): their words there are redacted — the thread stays for the others, with a name that no longer has a person — and their read marks go.
+        if (_teamChats is not null)
+        {
+            await _teamChats.RedactMessagesByAuthorAsync(command.Person, cancellationToken).ConfigureAwait(false);
+            await _teamChats.RemoveReadMarksOfAsync(command.Person, cancellationToken).ConfigureAwait(false);
+        }
 
         // The templates the person kept are theirs and go with the account (DEC-363). A space's templates are the space's and stay.
         await _templates.RemoveAllOfAsync(party, cancellationToken).ConfigureAwait(false);

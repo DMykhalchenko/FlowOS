@@ -45,7 +45,7 @@
       }
     }
   </style>
-<meta charset="utf-8"><!-- FlowOS redesign board · RATIFIED BY THE OWNER via PR #8876 · /admin/attendance, «Хто прийшов» → «+ Прийшла без запису», заняття студії: пошук серед людей з акаунтом, «за номером телефону», «гість без даних»; based on AttendDark, AddByPhoneDone -->
+<meta charset="utf-8"><!-- FlowOS redesign board · RATIFIED BY THE OWNER via PR #8876 · /admin/attendance, «Хто прийшов» → «+ Прийшла без запису», заняття студії: пошук серед людей з акаунтом, «за номером телефону», «гість без даних»; based on AttendDark, AddByPhoneDone · keys per D52-K1 (#9394): round keys with a label, the main key a filled green round key with a label like the others, no close key in the row -->
 <title>Прийшла без запису</title>
 <style>x-dc{display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&amp;family=Golos+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><style>body{margin:0}</style><style>body{margin:0}</style></head>
@@ -405,65 +405,12 @@
 
   
   
-    <nav aria-label="Док" style="position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 299px; height: 66px; border-radius: 22px; background: rgba(48, 45, 38, 0.58); backdrop-filter: blur(18px) saturate(1.15); border: 1px solid rgba(236, 228, 212, 0.12); box-shadow: rgba(0, 0, 0, 0.38) 0px 8px 24px; display: flex; align-items: center; padding: 0px 6px; box-sizing: border-box; z-index: 6;">
-      
-        <button aria-current="false" style="flex: 1 1 0%; min-width: 0px; height: 56px; border: 0px; border-radius: 16px; background: transparent; color: rgb(194, 183, 164); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: inherit; font-size: 11px; font-weight: 600; white-space: nowrap;">
-          
-          
-          
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
-          
-          
-          
-          
-          
-          
-          
-          
-          <span class="sc-interp">Назад</span>
-        </button>
-        <span aria-hidden="true" style="width: 1px; height: 26px; background: rgba(236, 228, 212, 0.14); flex-shrink: 0;"></span>
-      
-        <button aria-current="false" style="flex: 1 1 0%; min-width: 0px; height: 56px; border: 0px; border-radius: 16px; background: transparent; color: rgb(194, 183, 164); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: inherit; font-size: 11px; font-weight: 600; white-space: nowrap;">
-          
-          
-          
-          
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
-          
-          
-          
-          
-          
-          
-          
-          <span class="sc-interp">Усі прийшли</span>
-        </button>
-        <span aria-hidden="true" style="width: 1px; height: 26px; background: rgba(236, 228, 212, 0.14); flex-shrink: 0;"></span>
-      
-        <button aria-current="false" style="flex: 1 1 0%; min-width: 0px; height: 56px; border: 0px; border-radius: 16px; background: transparent; color: rgb(179, 205, 145); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: inherit; font-size: 11px; font-weight: 700; white-space: nowrap;">
-          
-          
-          
-          
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
-          
-          
-          
-          
-          
-          
-          
-          <span class="sc-interp">Готово</span>
-        </button>
-        
-      
-    </nav>
+    <nav aria-label="Дії" style="position:absolute;left:12px;right:12px;bottom:12px;padding:10px 6px;border-radius:24px;background:rgba(40,38,32,.92);border:1px solid rgba(255,255,255,.08);box-shadow:rgba(0,0,0,.14) 0 6px 20px;backdrop-filter:blur(18px);display:flex;justify-content:space-around;z-index:6;"><span style="display:flex;flex-direction:column;align-items:center;gap:6px;min-width:76px;"><span style="width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.06);color:rgb(236, 228, 212);border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.08);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/></svg></span><span style="font-size:12px;font-weight:600;white-space:nowrap;color:rgb(190, 180, 164);">Усі прийшли</span></span><span style="display:flex;flex-direction:column;align-items:center;gap:6px;min-width:76px;"><span role="button" aria-label="Готово" style="width:46px;height:46px;border-radius:50%;background:rgb(136, 165, 95);color:rgb(24, 23, 18);border:1px solid rgb(136, 165, 95);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.12);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span style="font-size:12px;font-weight:600;white-space:nowrap;color:rgb(149, 175, 113);">Готово</span></span></nav>
   
 
 
   
-  <div aria-hidden="true" style="position:absolute;inset:0;background:rgba(42,38,32,.30);z-index:30;"></div><section role="dialog" aria-label="Прийшла без запису" style="position:absolute;left:0;right:0;bottom:0;z-index:40;background:linear-gradient(rgb(44,43,36) 0%,rgb(33,31,26) 100%);border-top:1px solid rgba(236,228,212,.12);border-radius:28px 28px 0 0;padding:8px 20px 104px;box-sizing:border-box;"><span style="display:block;width:36px;height:4px;border-radius:2px;background:rgba(236,228,212,.30);margin:0 auto 14px;"></span><div style="font-family:&quot;Cormorant Garamond&quot;,Georgia,serif;font-size:26px;font-weight:600;">Прийшла без запису</div><div style="font-size:14px;color:rgb(194,183,164);">Мобільність · 12:00 · Камерний зал</div><div style="margin-top:14px;"><div style="font-size:12px;font-weight:600;color:rgb(194,183,164);">Ім’я учасника</div><div style="height:44px;display:flex;align-items:center;font-size:16px;color:rgb(161,151,138);border-bottom:2px solid rgb(159,187,124);">Введіть щонайменше дві літери імені.</div></div><div style="margin-top:8px;font-size:13px;color:rgb(194,183,164);">Лише люди з акаунтом на платформі</div><div style="margin-top:10px;"><a href="#" style="display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid rgba(236,228,212,.14);color:rgb(236,228,212);text-decoration:none;"><span style="flex:1 1 0%;"><span style="display:block;font-size:15px;font-weight:600;color:rgb(159,187,124);">Додати за номером телефону</span><span style="display:block;font-size:12.5px;color:rgb(194,183,164);">Людина отримає код у Telegram або SMS і назве його вам.</span></span><span style="font-size:18px;color:rgb(161,151,138);">›</span></a><a href="#" style="display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid rgba(236,228,212,.14);color:rgb(236,228,212);text-decoration:none;"><span style="flex:1 1 0%;"><span style="display:block;font-size:15px;font-weight:600;color:rgb(159,187,124);">Додати гостя без даних</span><span style="display:block;font-size:12.5px;color:rgb(194,183,164);">Гість не називає себе. Він враховується в занятті й може оплатити його, але не отримує довіру.</span></span><span style="font-size:18px;color:rgb(161,151,138);">›</span></a></div></section><nav aria-label="Док" style="position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:200px;height:64px;border-radius:22px;background:rgba(48,45,38,.96);border:1px solid rgba(236,228,212,.12);box-shadow:rgba(236,228,212,.14) 0 6px 20px;display:flex;align-items:center;padding:0 6px;box-sizing:border-box;z-index:50;"><span style="flex:1 1 0%;text-align:center;font-size:13px;font-weight:700;color:rgb(159,187,124);white-space:nowrap;">Скасувати</span></nav></div></div></div></div></div>
+  <div aria-hidden="true" style="position:absolute;inset:0;background:rgba(42,38,32,.30);z-index:30;"></div><section role="dialog" aria-label="Прийшла без запису" style="position:absolute;left:0;right:0;bottom:0;z-index:40;background:linear-gradient(rgb(44,43,36) 0%,rgb(33,31,26) 100%);border-top:1px solid rgba(236,228,212,.12);border-radius:28px 28px 0 0;padding:8px 20px 104px;box-sizing:border-box;"><span style="display:block;width:36px;height:4px;border-radius:2px;background:rgba(236,228,212,.30);margin:0 auto 14px;"></span><div style="font-family:&quot;Cormorant Garamond&quot;,Georgia,serif;font-size:26px;font-weight:600;">Прийшла без запису</div><div style="font-size:14px;color:rgb(194,183,164);">Мобільність · 12:00 · Камерний зал</div><div style="margin-top:14px;"><div style="font-size:12px;font-weight:600;color:rgb(194,183,164);">Ім’я учасника</div><div style="height:44px;display:flex;align-items:center;font-size:16px;color:rgb(161,151,138);border-bottom:2px solid rgb(159,187,124);">Введіть щонайменше дві літери імені.</div></div><div style="margin-top:8px;font-size:13px;color:rgb(194,183,164);">Лише люди з акаунтом на платформі</div><div style="margin-top:10px;"><a href="#" style="display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid rgba(236,228,212,.14);color:rgb(236,228,212);text-decoration:none;"><span style="flex:1 1 0%;"><span style="display:block;font-size:15px;font-weight:600;color:rgb(159,187,124);">Додати за номером телефону</span><span style="display:block;font-size:12.5px;color:rgb(194,183,164);">Людина отримає код у Telegram або SMS і назве його вам.</span></span><span style="font-size:18px;color:rgb(161,151,138);">›</span></a><a href="#" style="display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid rgba(236,228,212,.14);color:rgb(236,228,212);text-decoration:none;"><span style="flex:1 1 0%;"><span style="display:block;font-size:15px;font-weight:600;color:rgb(159,187,124);">Додати гостя без даних</span><span style="display:block;font-size:12.5px;color:rgb(194,183,164);">Гість не називає себе. Він враховується в занятті й може оплатити його, але не отримує довіру.</span></span><span style="font-size:18px;color:rgb(161,151,138);">›</span></a></div></section></div></div></div></div></div>
 
 
 

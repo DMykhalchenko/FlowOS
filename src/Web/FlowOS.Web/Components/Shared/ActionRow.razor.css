@@ -1,0 +1,104 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* ActionRow — D52-K1 (#9394): round keys with a label. See ActionRow.razor. */
+.ar {
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.ar--one {
+    justify-content: flex-end;
+}
+
+.ar-key {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 76px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+    color: var(--sumi);
+}
+
+.ar-circle {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--paper) 85%, transparent);
+    border: 1px solid var(--line-1);
+    color: var(--sumi);
+    transition: background var(--dur-hover), color var(--dur-hover);
+}
+
+.ar--foot .ar-circle {
+    width: 52px;
+    height: 52px;
+}
+
+.ar-label {
+    font: 600 12px/1.15 var(--sans);
+    white-space: nowrap;
+    color: var(--sumi-2);
+}
+
+.ar-key--main .ar-circle {
+    background: var(--cta-fill);
+    border-color: var(--cta-fill);
+    color: var(--cta-ink);
+}
+
+.ar-key--main .ar-label {
+    color: var(--take-ink);
+}
+
+.ar-key--danger .ar-circle {
+    color: var(--rose-ink);
+    border-color: var(--rose-line);
+}
+
+.ar-key--danger .ar-label {
+    color: var(--rose-ink);
+}
+
+.ar-key:active:not(:disabled) .ar-circle {
+    background: var(--state-press);
+}
+
+.ar-key:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+    border-radius: 14px;
+}
+
+/* A disabled key: the dashed outline and the grey ink, no opacity (D41), and it does nothing. */
+.ar-key:disabled {
+    pointer-events: none;
+}
+
+.ar-key:disabled .ar-circle {
+    background: transparent;
+    border: 1px dashed var(--line-1);
+    color: var(--sumi-3);
+}
+
+.ar-key:disabled .ar-label {
+    color: var(--sumi-3);
+}
+
+@media (hover: hover) {
+    .ar-key:hover:not(:disabled) .ar-circle {
+        background: var(--state-hover);
+    }
+
+    .ar-key--main:hover:not(:disabled) .ar-circle {
+        background: var(--cta-fill);
+    }
+}

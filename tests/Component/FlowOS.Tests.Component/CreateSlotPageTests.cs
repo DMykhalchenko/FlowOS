@@ -403,11 +403,11 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     {
         var cut = RenderPage();
         var dockCut = Render<FlowDock>();
-        dockCut.WaitForAssertion(() => Assert.NotEmpty(dockCut.FindAll("button.dk-act--save")));
+        dockCut.WaitForAssertion(() => Assert.NotEmpty(dockCut.FindAll("button.ar-key--main")));
 
         // Discipline/Space/Instructor left unset on purpose.
 
-        dockCut.Find("button.dk-act--save").Click();
+        dockCut.Find("button.ar-key--main").Click();
 
         Assert.False(_scheduleClient.CreateCalled);
         // #4090 — "Choose a discipline" alone is a false-positive substring: it's a PREFIX of

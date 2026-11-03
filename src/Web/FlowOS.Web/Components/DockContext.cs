@@ -30,9 +30,9 @@ public sealed record DockContext(
     // the contextual dock is not drawn from the desktop breakpoint up. Opt-in per surface; the keys stay in the dock for a phone, where the panel's bar is not drawn.
     bool HiddenOnDesktop = false)
 {
-    /// <summary>The most keys a contextual dock holds (owner, 2026-10-21; boards EventOwner, EventTeacher, RentRequest, HostingRequest, EditOverview).</summary>
-    public const int MaxKeys = 3;
+    /// <summary>The most keys a contextual dock holds: four (owner, 03.11, D52-K1 — it was three, owner 2026-10-21, until the round keys fitted a fourth). The drill-in exit key (DockRoles.Exit) and a page's own back key (DockRoles.PageBack) are not among them: «Назад» is not a key of the row.</summary>
+    public const int MaxKeys = 4;
 
     /// <summary>How many keys this context puts in the dock: its <see cref="Keys"/> when it has them, otherwise the Close · [Guide] · Save triple — which is at most three by construction.</summary>
-    public int KeyCount => Keys?.Count ?? 1 + (OnGuide is null ? 0 : 1) + 1;
+    public int KeyCount => Keys?.Count(k => k.Role is not (DockRoles.Exit or DockRoles.PageBack)) ?? 1 + (OnGuide is null ? 0 : 1) + 1;
 }

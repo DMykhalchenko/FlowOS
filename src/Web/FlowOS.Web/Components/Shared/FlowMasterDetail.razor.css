@@ -157,18 +157,9 @@
         overflow-y: auto;
         overflow-x: hidden;
     }
-}
 
-/* Board TabletSplit (D52-L6, #7320): from 768 to 1023 the panel is 384 px, 12 px from the edge, and the list takes the rest
-   (≥ 330 px at 768). From 1024 the rule above stands (min(520px, the rest)). */
-@media (min-width: 768px) and (max-width: 1023.98px) {
-    .fmd-detail {
-        flex: 0 0 384px;
-        margin: 12px 12px 12px 0;
-    }
-
-    /* With the keys' bar at its foot (FlowPanelActions) the pane is a column, so the bar sits at the bottom of a short detail and sticks under a long one;
-       the dock's reserve goes — the dock is not drawn while the bar is (app.css). */
+    /* D52-K1 (#9394): with the keys' foot (FlowPanelActions) the pane is a column, so the foot sits at the bottom of a short detail and sticks under a long one, never over a row; the dock's reserve goes — the dock is not
+       drawn while the foot is (app.css). From 768 px, in the tablet band and above. */
     .fmd-detail:has(> .fpa) {
         display: flex;
         flex-direction: column;
@@ -181,5 +172,14 @@
         flex-shrink: 0;
         width: 100%;
         box-sizing: border-box;
+    }
+}
+
+/* Board TabletSplit (D52-L6, #7320): from 768 to 1023 the panel is 384 px, 12 px from the edge, and the list takes the rest
+   (≥ 330 px at 768). From 1024 the rule above stands (min(520px, the rest)). */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    .fmd-detail {
+        flex: 0 0 384px;
+        margin: 12px 12px 12px 0;
     }
 }

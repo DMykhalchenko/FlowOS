@@ -33,6 +33,22 @@ public sealed class OutstandingOrdersInWindowTests
 
     // The whole point of the cell: a settled order is NOT a debt. Without this the list would name every
     // order ever opened, and a money view that cries wolf is one nobody reads.
+    // #9386 — «Прибрати»: the host took the debt off its list. The order is exactly as owed as before (the balance is the aggregate's, untouched);
+    // only the list stops asking. The control is the same order without the mark, which IS listed.
+    [Fact]
+    public async Task AHiddenDebt_LeavesTheList_AndTheSameDebtNotHiddenStaysOnIt()
+    {
+        var placed = new DateTimeOffset(2026, 11, 3, 12, 0, 0, TimeSpan.Zero);
+        var hidden = Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, "booking-hidden", 25000, "Хатха-йога", placed);
+        var shown = Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, "booking-shown", 25000, "Хатха-йога", placed);
+        hidden.HideFromHostList(placed);
+
+        var result = await Handler(orders: [hidden, shown], settlements: []).HandleAsync(Query(), CancellationToken.None);
+
+        Assert.Equal("booking-shown", Assert.Single(result).SubjectRef);
+        Assert.Equal(25000, hidden.OutstandingKopecks([]));
+    }
+
     [Fact]
     public async Task AFullySettledOrder_IsNotOwed()
     {

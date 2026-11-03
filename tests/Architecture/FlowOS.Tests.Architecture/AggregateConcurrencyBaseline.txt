@@ -21,6 +21,9 @@ ContentHubPlatformDbContext.PlatformContentPage	unclassified - no token, no mech
 ConversationsDbContext.Conversation	unclassified - no token, no mechanism named yet
 ConversationsDbContext.Message	unclassified - no token, no mechanism named yet
 ConversationsDbContext.UserMessageTemplate	unclassified - no token, no mechanism named yet
+ConversationsDbContext.TeamConversation	unique index ux_team_conversations_space (one chat per space); the only state is LastMessageAt, a monotone timestamp - DEC-397 (#9400)
+ConversationsDbContext.TeamMessage	append-only; the one mutation is redaction, a set-once idempotent flag - DEC-397 (#9400)
+ConversationsDbContext.TeamReadMark	composite key (conversation, reader); ReadUpTo only moves forward, a lost update re-reads - DEC-397 (#9400)
 CrmDbContext.Client	unclassified - no token, no mechanism named yet
 CrmDbContext.ClientInvitation	unclassified - no token, no mechanism named yet
 GamificationDbContext.Achievement	held by a NULLS NOT DISTINCT unique key; the 23505 translation is this layer (ADR-0029 row 10)
