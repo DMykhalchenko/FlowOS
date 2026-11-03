@@ -123,7 +123,9 @@ public interface IConversationsClient
 }
 
 // One row of the «новий чат» picker: the person, what they are to the space, the name the space knows them by, and the space written for.
-public sealed record NewChatCandidate(Guid PersonId, SpaceWriteCandidateKind Kind, string Name, Guid SpaceId);
+// `Name` is the name the chat head shows for the same person (the profile's; else the space's own record); null when there is none, and then `Email` — the record's — is the picker's last fallback, as a second
+// line and never as the name (owner 2026-11-03). `AvatarRef` is the photo, or null (the initial stands in).
+public sealed record NewChatCandidate(Guid PersonId, SpaceWriteCandidateKind Kind, string? Name, string? Email, string? AvatarRef, Guid SpaceId);
 
 // What the «new conversation» pane shows: the existing thread to open instead (when there is one), or the counterpart's name and the
 // space written for, for the header of an empty stream.
@@ -327,7 +329,7 @@ public sealed class ConversationsClient : IConversationsClient
 
         var actor = new PlatformActorId(actorId);
         var sources = sp.GetServices<ISpaceWriteCandidates>().ToList();
-        var rows = new List<NewChatCandidate>();
+        var rows = new List<(SpaceWriteCandidate Candidate, Guid Space)>();
         foreach (var party in await ActingPartiesAsync(sp, actor, spaceIds, cancellationToken).ConfigureAwait(false))
         {
             if (!party.IsSpace)
@@ -345,11 +347,49 @@ public sealed class ConversationsClient : IConversationsClient
                 }
             }
 
-            rows.AddRange(merged.Values.Select(c => new NewChatCandidate(c.Person.Value, c.Kind, c.Name, space.Value)));
+            rows.AddRange(merged.Values.Select(c => (Candidate: c, Space: space.Value)));
         }
 
+        var names = await ProfileNamesAsync(sp, [.. rows.Select(r => r.Candidate.Person).Distinct()], cancellationToken).ConfigureAwait(false);
+        var faces = rows.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await sp.GetRequiredService<FlowOS.Web.Profile.IPersonAvatarClient>().GetManyAsync([.. rows.Select(r => r.Candidate.Person).Distinct()], cancellationToken).ConfigureAwait(false);
+
+        var candidates = rows.Select(r =>
+        {
+            var record = string.IsNullOrWhiteSpace(r.Candidate.Name) ? null : r.Candidate.Name.Trim();
+            var name = names.TryGetValue(r.Candidate.Person.Value, out var profile) ? profile : record;
+            return new NewChatCandidate(
+                r.Candidate.Person.Value, r.Candidate.Kind, name, string.IsNullOrWhiteSpace(r.Candidate.Email) ? null : r.Candidate.Email.Trim(),
+                faces.TryGetValue(r.Candidate.Person.Value, out var face) && !string.IsNullOrEmpty(face) ? face : null, r.Space);
+        });
+
         return ConversationsResult<IReadOnlyList<NewChatCandidate>>.Success(
-            [.. rows.OrderBy(r => r.Kind).ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)]);
+            [.. candidates.OrderBy(r => r.Kind).ThenBy(r => r.Name ?? r.Email ?? string.Empty, StringComparer.CurrentCultureIgnoreCase)]);
+    }
+
+    // The name the chat head shows for a person is their PROFILE's: the student profile first, the practitioner profile as the fallback (NameBook.PersonAsync, the same order). Here for a whole list: the practitioner
+    // profiles in one read, the student profiles one by one (the repository has no bulk read) — so a person has ONE name in every place (owner 2026-11-03). A person with neither is not in the answer.
+    private static async Task<IReadOnlyDictionary<Guid, string>> ProfileNamesAsync(
+        IServiceProvider sp, IReadOnlyList<PlatformActorId> people, CancellationToken cancellationToken)
+    {
+        var names = new Dictionary<Guid, string>();
+        if (people.Count == 0)
+            return names;
+
+        var students = sp.GetRequiredService<FlowOS.Modules.Relationships.Application.Queries.IStudentProfileRepository>();
+        var practitioners = (await sp.GetRequiredService<FlowOS.Modules.Practitioner.Application.Queries.IPractitionerProfileRepository>()
+            .GetByActorIdsAsync(people, cancellationToken).ConfigureAwait(false)).ToDictionary(p => p.ActorId.Value, p => p.DisplayName);
+
+        foreach (var person in people)
+        {
+            var student = await students.FindByActorAsync(person, cancellationToken).ConfigureAwait(false);
+            var name = !string.IsNullOrWhiteSpace(student?.DisplayName) ? student.DisplayName : practitioners.GetValueOrDefault(person.Value);
+            if (!string.IsNullOrWhiteSpace(name))
+                names[person.Value] = name;
+        }
+
+        return names;
     }
 
     // The pair that already has a thread answers with its id, so the card opens it and never starts a second one (D24-Q3).

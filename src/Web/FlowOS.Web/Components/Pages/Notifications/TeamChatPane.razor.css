@@ -182,3 +182,8 @@
 .tc-send:disabled { background: transparent; border: 1px dashed var(--line-1); color: var(--sumi-3); cursor: default; }
 
 .tc-back-link { display: inline-block; padding: 12px 14px; color: var(--take-ink); }
+
+/* On a phone the app's header and the dock step aside (MainLayout), so the pane IS the screen (board ChatTeam): no card, no frame, no radius. */
+@media (max-width: 767.98px) {
+    .tc-pane { height: 100dvh; min-height: 0; border: 0; border-radius: 0; }
+}

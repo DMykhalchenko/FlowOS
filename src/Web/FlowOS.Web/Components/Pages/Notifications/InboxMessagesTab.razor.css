@@ -106,7 +106,7 @@
 .ib-empty { padding: 28px 14px 0; }
 @media (max-width: 767px) {
     /* A phone: the page's own 16 px side is the board's 16 px — the heading sits at x = 16, not doubled. */
-    .ib-empty { padding-inline: 0; }
+    .ib-empty { padding-inline: 6px; }
 }
 .ib-empty-title { margin: 0; font: 600 24px/1.2 var(--display); color: var(--sumi); }
 .ib-empty-text { margin: 8px 0 0; font: 400 15px/1.45 var(--sans); color: var(--sumi-3); }

@@ -152,9 +152,10 @@
     .ic-input { padding-inline: clamp(10px, 8vw, 120px); }
 }
 
-/* On a phone the dock steps aside (MainLayout), so the pane takes the screen: the stream scrolls inside it and the input row stays at the bottom. */
+/* On a phone the app's header and the dock step aside (MainLayout), so the pane IS the screen (boards ChatTeacher / ChatNewEmpty): no card, no frame, no radius; the stream scrolls inside it and the input row
+   stays at the bottom. */
 @media (max-width: 767.98px) {
-    .ic-pane { height: calc(100dvh - 120px); min-height: 0; }
+    .ic-pane { height: 100dvh; min-height: 0; border: 0; border-radius: 0; }
     .ic-stream { min-height: 0; max-height: none; }
 }
 
