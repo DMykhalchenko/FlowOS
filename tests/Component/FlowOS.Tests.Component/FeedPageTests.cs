@@ -1600,6 +1600,8 @@ public sealed class FeedPageTests : FlowOSTestContext
             Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
             string returnUrl, CancellationToken cancellationToken)
             => Task.FromResult<FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult?>(null);
+        public Task<FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult?> InitiateGuestBookingPaymentAsync(string token, string callbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken ct)
+            => Task.FromResult<FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult?>(null);
         public Task<FlowOS.Web.Practitioner.PractitionerCalendarConflictDto?> GetCalendarConflictAsync(Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken)
             => Task.FromResult<FlowOS.Web.Practitioner.PractitionerCalendarConflictDto?>(null);
     }

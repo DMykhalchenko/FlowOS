@@ -32,6 +32,25 @@
     margin-top: 16px;
 }
 
+.bkl-row--act { flex-direction: row; align-items: center; gap: 10px; }
+.bkl-text { display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; }
+
+.bkl-act {
+    background: none;
+    border: 0;
+    padding: 0;
+    min-height: 44px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--take-ink);
+    text-decoration: underline;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.bkl-act:focus-visible { outline: 2px solid var(--sumi); outline-offset: 2px; }
+
 .bkl-main { font-family: var(--sans); font-size: 15px; }
 
 .bkl-sub,

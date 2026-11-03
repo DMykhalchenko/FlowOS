@@ -297,6 +297,12 @@ public interface IEventDetailClient
         Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
         string returnUrl, CancellationToken cancellationToken);
 
+    // #9365 (DEC-396) — the same checkout for a guest with no account: no actor, the booking is the one the personal link's token names
+    // (resolved here, never taken from the caller), the payer is that booking's unlinked CRM client. Null as above, and for a token that
+    // names nothing or a booking that is cancelled.
+    Task<OnlineCheckoutResult?> InitiateGuestBookingPaymentAsync(
+        string token, string callbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken cancellationToken);
+
     // #4471 — the practitioner's own conflict indicator (Feature #4401's read-only surfacing half):
     // does this session overlap one of the instructor's personal-calendar busy blocks?
     // GetPractitionerCalendarConflictsHandler.HandleAsync composes Practitioner (busy blocks) with
@@ -1245,7 +1251,67 @@ public sealed class EventDetailClient : IEventDetailClient
         if (booking is null)
             return null;
 
-        var orderId = BookingPaymentOrderId.For(bookingId);
+        return await OpenCheckoutAsync(
+            sp, detail, tenantId, booking,
+            // #4638 — through the shared policy, not a raw actor id: this must agree with whatever
+            // OrderOnBookingConfirmedHandler resolved for the same person when it provisioned this order.
+            payer: async () => (
+                await sp.GetRequiredService<IPaymentPayerResolver>().ResolveFromActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false),
+                // #5389 — the paying client's own name, so PaymentDetail's hero shows who booked instead of the
+                // generic ClientFallback label. `client` was already fetched above for ownership authorization;
+                // reusing it costs nothing here and keeps this in step with the host-manual paths (RecordOfflinePaymentCommand
+                // et al.), which all thread the same FirstName/LastName join.
+                $"{client.FirstName} {client.LastName}".Trim()),
+            callbackUrl, monobankWebHookUrl, returnUrl, cancellationToken).ConfigureAwait(false);
+    }
+
+    // #9365 — a guest with no account pays by the same checkout. The booking is theirs by the personal link's token alone, so the token
+    // is what this asks for and the booking it names is the only one it can open; the payer is the unlinked CRM client the guest branch
+    // made — the identity OrderOnBookingConfirmedHandler provisioned the order under (DEC-396).
+    public async Task<OnlineCheckoutResult?> InitiateGuestBookingPaymentAsync(
+        string token, string callbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var link = await sp.GetRequiredService<GetBookingByPersonalLinkHandler>()
+            .HandleAsync(new GetBookingByPersonalLinkQuery(token), cancellationToken).ConfigureAwait(false);
+        if (link is null || link.IsCancelled)
+            return null;
+        var slotId = link.SlotId.Value;
+        var bookingId = link.BookingId.Value;
+
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
+            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        if (detail is null || detail.PriceKopecks is not > 0)
+            return null;
+
+        var tenantId = RequireTenantId(detail);
+
+        var booking = await sp.GetRequiredService<IBookingRepository>()
+            .FindAsync(new BookingId(bookingId), tenantId, cancellationToken).ConfigureAwait(false);
+        if (booking is null || booking.SlotId != new SlotId(slotId) || booking.Status != BookingStatus.Confirmed)
+            return null;
+
+        return await OpenCheckoutAsync(
+            sp, detail, tenantId, booking,
+            payer: async () =>
+            {
+                var payerClientId = await sp.GetRequiredService<IPaymentPayerResolver>()
+                    .ResolveFromCrmClientAsync(tenantId, booking.ClientId.Value, cancellationToken).ConfigureAwait(false);
+                var client = await sp.GetRequiredService<IClientRepository>()
+                    .FindAsync(new FlowOS.Modules.CRM.Domain.ValueObjects.ClientId(booking.ClientId.Value), tenantId, cancellationToken).ConfigureAwait(false);
+                return (payerClientId, client is null ? null : $"{client.FirstName} {client.LastName}".Trim());
+            },
+            callbackUrl, monobankWebHookUrl, returnUrl, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<OnlineCheckoutResult?> OpenCheckoutAsync(
+        IServiceProvider sp, EventDetailDto detail, TenantId tenantId, FlowOS.Modules.Booking.Domain.Entities.Booking booking,
+        Func<Task<(PaymentClientId PayerClientId, string? DisplayName)>> payer, string callbackUrl, string monobankWebHookUrl, string returnUrl,
+        CancellationToken cancellationToken)
+    {
+        var orderId = BookingPaymentOrderId.For(booking.Id.Value);
 
         // The belt to NeedsPayment's suspenders, asking the same member so the two cannot drift: a key that
         // is offered and then refuses is worse than one that was never offered. What it must NOT do is
@@ -1280,16 +1346,7 @@ public sealed class EventDetailClient : IEventDetailClient
         if (ChargeKopecks(existing, booking.IsDiscountedTrial, detail.PriceKopecks.Value) is not { } chargeKopecks)
             return null;
 
-        // #4638 — through the shared policy, not a raw actor id: this must agree with whatever
-        // OrderOnBookingConfirmedHandler resolved for the same person when it provisioned this order.
-        var payerClientId = await sp.GetRequiredService<IPaymentPayerResolver>()
-            .ResolveFromActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
-
-        // #5389 — the paying client's own name, so PaymentDetail's hero shows who booked instead of the
-        // generic ClientFallback label. `client` was already fetched above for ownership authorization;
-        // reusing it costs nothing here and keeps this in step with the host-manual paths (RecordOfflinePaymentCommand
-        // et al.), which all thread the same FirstName/LastName join.
-        var clientDisplayName = $"{client.FirstName} {client.LastName}".Trim();
+        var (payerClientId, clientDisplayName) = await payer().ConfigureAwait(false);
 
         // #5047 — against whichever online provider the class's owner actually has Connected, not
         // assumed to be LiqPay.
@@ -1301,6 +1358,7 @@ public sealed class EventDetailClient : IEventDetailClient
                 ClientDisplayName: clientDisplayName),
             cancellationToken).ConfigureAwait(false);
     }
+
 
     public async Task<FlowOS.Web.Practitioner.PractitionerCalendarConflictDto?> GetCalendarConflictAsync(
         Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken)

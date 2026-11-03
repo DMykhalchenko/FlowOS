@@ -11,6 +11,8 @@
 @inject StudioTime StudioTime
 @inject TimeProvider Time
 @inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+@inject NavigationManager Nav
 
 <PageTitle>@Localizer["BookingLink.PageTitle"] — FlowOS</PageTitle>
 <HeadContent>
@@ -20,8 +22,9 @@
 </HeadContent>
 
 @* #9046 layer 3 — BookingLink board: the booking of a guest who has no account, reached by its personal link. The class, when,
-   where, who teaches, what is owed, the calendar and the one-tap cancel. Not drawn: «Оплачено … картка •• 4417» and «Квитанція»
-   (a guest pays at the studio, so there is no card or receipt), and the Telegram clause of the note (no guest is bound to the bot). *@
+   where, who teaches, what is owed, the calendar and the one-tap cancel. A guest of a space that takes only a card pays here
+   (#9365, DEC-396; boards BookingLink, BookingLinkPayFailed): «Оплачено», or «Не вдалося» with the key that tries again. Not drawn:
+   «картка •• 4417» and «Квитанція» (the provider's page keeps them), and the Telegram clause of the note (no guest is bound to the bot). *@
 @if (_loading)
 {
     <div class="bkl-shell"><p class="bkl-muted" role="status">@Localizer["Booking.Loading"]</p></div>
@@ -69,7 +72,41 @@ else
         {
             <div class="bkl-row"><span class="bkl-main">@_slot.InstructorDisplayName</span></div>
         }
-        @if (_slot.PriceKopecks is > 0)
+        @if (_pay is { Mark: BookingPaymentMark.Paid })
+        {
+            <div class="bkl-row">
+                <span class="bkl-text"><span class="bkl-main">@Localizer["BookingLink.Paid", PublicPriceDisplay.Format(PaidKopecks)]</span></span>
+            </div>
+        }
+        else if (CardIsOwed)
+        {
+            <div class="bkl-row bkl-row--act">
+                <span class="bkl-text">
+                    <span class="bkl-main">@Localizer[Returned ? "BookingLink.PayFailed" : "BookingLink.PayOwed", PublicPriceDisplay.Format(OwedKopecks)]</span>
+                    <span class="bkl-sub">@Localizer[Returned ? "BookingLink.PayFailedSub" : "BookingLink.PayOwedSub"]</span>
+                </span>
+                @if (_checkout is null)
+                {
+                    <button type="button" class="bkl-act" @onclick="OpenCheckoutAsync">@Localizer[Returned ? "BookingLink.PayRetry" : "BookingLink.PayCard"]</button>
+                }
+            </div>
+            @if (_checkout is not null)
+            {
+                @if (_checkout.Provider == FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)
+                {
+                    <a class="bkl-cta" href="@_checkout.MonobankRedirectUrl">@Localizer["Booking.PayNow", PublicPriceDisplay.Format(OwedKopecks)]</a>
+                }
+                else
+                {
+                    <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8">
+                        <input type="hidden" name="data" value="@_checkout.LiqPayData" />
+                        <input type="hidden" name="signature" value="@_checkout.LiqPaySignature" />
+                        <button type="submit" class="bkl-cta">@Localizer["Booking.PayNow", PublicPriceDisplay.Format(OwedKopecks)]</button>
+                    </form>
+                }
+            }
+        }
+        else if (_slot.PriceKopecks is > 0)
         {
             <div class="bkl-row"><span class="bkl-main">@Localizer["BookingLink.PayOnSite", PublicPriceDisplay.Format(_slot.PriceKopecks.Value)]</span></div>
         }
@@ -87,19 +124,48 @@ else
 @code {
     [Parameter] public string Token { get; set; } = string.Empty;
 
+    // #9365 — the provider's return lands here with ?back=1: a debt still open then is a payment that did not go through.
+    [SupplyParameterFromQuery(Name = "back")] public string? Back { get; set; }
+
     private EventDetailViewModel? _slot;
     private bool _loading = true;
     private bool _cancelled;
+    private BookingPaymentState? _pay;
+    private FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult? _checkout;
+
+    private bool Returned => Back == "1";
+    private bool CardIsOwed => _pay is { Flow: BookingPayFlow.OnlineRequired, OwesPayment: true };
+    private long OwedKopecks => _pay!.OrderAmountDueKopecks ?? _pay.PriceKopecks;
+    private long PaidKopecks => _pay!.OrderAmountDueKopecks ?? _pay.PriceKopecks;
 
     protected override async Task OnParametersSetAsync()
     {
         _loading = true;
         _slot = null;
+        _pay = null;
+        _checkout = null;
         var booking = await PersonalLink.FindAsync(Token, CancellationToken.None);
         _cancelled = booking is { IsCancelled: true };
         if (booking is not null)
+        {
             _slot = await EventDetail.GetAsync(booking.SlotId, CancellationToken.None);
+            if (!_cancelled)
+                _pay = await EventDetail.GetBookingPaymentStateAsync(booking.SlotId, booking.BookingId, CancellationToken.None);
+        }
         _loading = false;
+    }
+
+    // Opening a checkout writes a Pending payment, so only a tap opens one — never the load, which prerenders twice (#6903).
+    // The booking is the token's own: the client resolves it from the token, never from an id the page holds.
+    private async Task OpenCheckoutAsync()
+    {
+        var baseUrl = PublicSite.Origin(Nav.BaseUri);
+        _checkout = await EventDetail.InitiateGuestBookingPaymentAsync(
+            Token,
+            callbackUrl: $"{baseUrl}/payments/callback?tenantId={_slot.TenantId}",
+            monobankWebHookUrl: $"{baseUrl}/payments/mono/callback",
+            returnUrl: $"{baseUrl}/b/{Uri.EscapeDataString(Token)}?back=1",
+            CancellationToken.None);
     }
 
     private void OnCancelled(BookingCancelled _) => _cancelled = true;
