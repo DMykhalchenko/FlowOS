@@ -162,6 +162,8 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         _invitations.DidNotReceiveWithAnyArgs().GetPendingTargetsAsync(default, default);
     }
 
+    private NavigationManager Nav => Services.GetRequiredService<NavigationManager>();
+
     private static void Open(IRenderedComponent<InstructorsSettingsBody> cut, string name) =>
         cut.FindAll(".ld-row").Single(r => r.QuerySelector(".ld-name")!.TextContent == name).QuerySelector("button.ld-main")!.Click();
 
@@ -213,6 +215,27 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("input[name=leader-name]"));
         Assert.Empty(cut.FindAll("button[name=leader-save]"));
         Assert.Empty(cut.FindAll("button[name=leader-invite]"));
+    }
+
+    [Fact]
+    public void ATeacherSheet_OffersTheOneKeyWrite_ThatOpensANewChatWithThemAsTheSpace_AnInstructorHasNone()
+    {
+        var teacher = Guid.NewGuid();
+        Returns(Leader("Maria", teacher), Leader("Ostap"));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ld-row").Count));
+        Open(cut, "Maria");
+        cut.WaitForElement(".ls-sheet");
+
+        var key = cut.Find("button.ls-write");
+        Assert.Equal("Write", key.GetAttribute("aria-label"));
+        key.Click();
+
+        Assert.EndsWith($"/me/messages/c/new?with={teacher}&as={_tenant.Value}", Nav.Uri);
+
+        cut.Find(".ls-sheet button[name=leader-remove-open]");
+        Open(cut, "Ostap");
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("button.ls-write")));
     }
 
     [Fact]
