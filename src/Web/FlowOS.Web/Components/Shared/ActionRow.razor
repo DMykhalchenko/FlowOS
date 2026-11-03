@@ -42,7 +42,7 @@
     private static string KindClass(DockKey key) => key.Kind switch
     {
         DockKeyKind.Primary => "ar-key--main",
-        DockKeyKind.Danger => "ar-key--danger",
+        DockKeyKind.Danger or DockKeyKind.Destructive => "ar-key--danger",
         _ => "",
     };
 

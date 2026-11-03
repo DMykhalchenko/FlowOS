@@ -2584,7 +2584,7 @@ else if (payOptions.Length == 1)
 
                 if (_ownsVenuelessSlot && CanCancelHostedClass)
                 {
-                    keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelClass), Enabled: !_busy, Role: DockRoles.ConfirmOpener));
+                    keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelClass), DockKeyKind.Destructive, Enabled: !_busy, Role: DockRoles.ConfirmOpener));
                 }
 
                 // #6608 — the same stopgap as the tenant dock below: a venue-less class that has begun has no «Змінити» to hold «Дублювати», so it stays a key there (нет доски, #8251).
@@ -2685,7 +2685,7 @@ else if (payOptions.Length == 1)
             var holdsPlaceForOwnBookingCancel = _myBookingId is not null && !(OwnerViewShown && !_ownerYouLead) && CanCancelBooking;
             if (CanCancelHostedClass && keys.Count - 1 + (holdsPlaceForOwnBookingCancel ? 1 : 0) < DetailKeyBudget)
             {
-                keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelClass), Enabled: !_busy, Role: DockRoles.ConfirmOpener));
+                keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelClass), DockKeyKind.Destructive, Enabled: !_busy, Role: DockRoles.ConfirmOpener));
             }
 
             // #6608 — «Дублювати» went inside «Змінити» (EditOverviewClone), but «Змінити» is withheld once the class has begun, and copying a class that already happened is the main use of the

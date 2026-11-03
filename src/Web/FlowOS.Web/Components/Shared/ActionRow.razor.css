@@ -2,13 +2,18 @@
 /* ActionRow — D52-K1 (#9394): round keys with a label. See ActionRow.razor. */
 .ar {
     display: flex;
-    justify-content: space-around;
     align-items: flex-start;
-    gap: 4px;
+    width: 100%;
 }
 
 .ar--one {
     justify-content: flex-end;
+}
+
+/* A lone key keeps its own cell width and sits at the end; with two or more, every key gets an EQUAL cell, so the circle centres stand on even steps whatever the labels say. */
+.ar--one .ar-key {
+    flex: 0 0 auto;
+    min-width: 76px;
 }
 
 .ar-key {
@@ -16,7 +21,8 @@
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    min-width: 76px;
+    flex: 1 1 0;
+    min-width: 0;
     padding: 0;
     border: 0;
     background: transparent;
@@ -45,6 +51,9 @@
 
 .ar-label {
     font: 600 12px/1.15 var(--sans);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--sumi-2);
 }
@@ -100,5 +109,17 @@
 
     .ar-key--main:hover:not(:disabled) .ar-circle {
         background: var(--cta-fill);
+    }
+}
+
+/* The dock of a wide screen is a pill the width of its content, not a bar across the screen: its keys take their own width, so no label is cut. The phone's bar and the panel's foot keep equal cells. */
+@media (min-width: 768px) {
+    .ar--dock .ar-key {
+        flex: 0 0 auto;
+        min-width: 76px;
+    }
+
+    .ar--dock .ar-label {
+        overflow: visible;
     }
 }
