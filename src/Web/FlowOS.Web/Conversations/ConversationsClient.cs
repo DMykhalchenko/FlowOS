@@ -144,6 +144,12 @@ public sealed class ConversationsClient : IConversationsClient
             unread += summaries.Count(s => s.UnreadCount > 0);
         }
 
+        // The team chats pinned in the list count too (DEC-397 item 6: muted, but counted): the SAME handler as the list, so the number never exceeds what the list shows.
+        var team = await sp.GetRequiredService<FlowOS.Modules.Conversations.Application.Queries.ListTeamChatsHandler>()
+            .HandleAsync(new FlowOS.Modules.Conversations.Application.Queries.ListTeamChatsQuery(actor, [.. spaceIds.Select(id => new TenantId(id))]), cancellationToken)
+            .ConfigureAwait(false);
+        unread += team.Count(t => t.Unread > 0);
+
         return ConversationsResult<int>.Success(unread);
     }
 

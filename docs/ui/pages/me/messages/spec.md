@@ -9,8 +9,19 @@
 | **Layout** | MainLayout, as before — not a `StudentMeLayout` page |
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | Master-detail from 768 px (page-canon §8), a list on a phone |
-| **Board** | `canvas/InboxMsgs.html`, `canvas/InboxMsgsEmpty.html`, `canvas/DeskInbox.html`, `canvas/TabletInbox.html`, `canvas/SwipeConvos.html`, `canvas/Convo.html`, `canvas/ConvoTpl.html`, `canvas/Broadcast.html` — via [`board-index.md`](../../../redesign/board-index.md) |
+| **Board** | the Telegram look — see the first section; the older `canvas/InboxMsgs.html`, `canvas/InboxMsgsEmpty.html`, `canvas/DeskInbox.html`, `canvas/TabletInbox.html`, `canvas/SwipeConvos.html`, `canvas/Convo.html`, `canvas/ConvoTpl.html`, `canvas/Broadcast.html` — via [`board-index.md`](../../../redesign/board-index.md) |
 | **Status** | boards drawn, **owner approval pending** (#9140 layer 1); the code is layer 2 |
+
+## The Telegram look and the team chat (DEC-397, #9400) — read this first
+
+**Boards:** `canvas/InboxChats.html` (the list, 390), `canvas/ChatTeam.html` / `DeskChatTeam.html` (the team chat of a space), `canvas/ChatTeacher.html` / `DeskChatTeacher.html` (a conversation of two) — ratified in #9416. They replace `InboxMsgs`, `Convo`, `DeskInbox` and `TabletInbox` as the visual source of this page; where a rule below still names the old boards, the new ones win.
+
+- **One address for every conversation.** `/me/messages/c/{id}` carries a conversation of two **or** the team chat of a space (own aggregate `TeamConversation`, DEC-397 item 5): the page asks `ITeamChatClient.IsMemberOfChatAsync` and draws `TeamChatPane` or `InboxConversation`. Before a space's first team message the chat has no id: `/me/messages/c/new?team={spaceId}` opens it, the first message creates it and the URL is replaced by `/c/{id}`. An id that is no team chat, and a team chat the reader is not in, are the one «not found» (INV-PRIV-003) — and cost the same work.
+- **The list.** Avatar 50; name; the context line (a student: «займається у вас»; a teacher of the space: «веде у вас» — neutral, no gender, A-1); the last line, with the author in a group («Олена: …», one's own «Ви: …»); the time on the right, green when something is unread; **the green counter with the number of unread messages** (the dot of D14-I3 is gone). The team chat of every space the reader belongs to is **pinned at the top** with the space's logo — an owner or administrator, or a teacher who leads in it; a student never sees one. The envelope counts one for each conversation or team chat with something unread.
+- **The bubble.** One shape holds the text, the class quote (D24-C1, the time as the eyebrow, a link to the class) and the time with the ticks: incoming light on the left, own tinted on the right; the day is a pill; in a group the author's name sits above an incoming bubble. **Ticks:** one — sent; two — in a conversation of two the other side's read mark has reached the message, in a team chat the mark of at least one OTHER member has (who is never shown).
+- **The composer.** The templates icon key (the word is its accessible name), the field, the green round send key. In a team chat an owner or administrator sees the SPACE's templates, a teacher their own.
+- **Live.** A post in a team chat signals the owners' and administrators', every leader's and the author's OWN scopes with the chat id only — never the space's tenant scope, which a student of the studio would also hear.
+- **Not yet drawn, and so not built:** the entry that starts a personal chat with a collaborating teacher, the entry that attaches a class to a team message, the per-participant notification setting of the team chat, and @-mentions (questions with the owner's design chat, #9400 layer 7).
 
 ## «Повідомлення» — the list of conversations (A6, #7459 · D24-I1…I4, DEC-262, DEC-286; own page since DEC-389)
 

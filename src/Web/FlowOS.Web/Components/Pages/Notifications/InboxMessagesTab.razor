@@ -163,7 +163,7 @@ else
             }
 
             _state = TabState.Ready;
-            await OnUnreadChanged.InvokeAsync(_rows.Count(r => r.UnreadCount > 0));
+            await OnUnreadChanged.InvokeAsync(_rows.Count(r => r.UnreadCount > 0) + _pinned.Count(t => t.Unread > 0));
         }
         catch (Exception)
         {
