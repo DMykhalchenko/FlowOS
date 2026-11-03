@@ -58,7 +58,7 @@ component spec's own migration note).
 
 ## 1. Press / interaction model
 
-- **Press = sunken key** everywhere: tone shifts inward (`--key-press`) and the content sinks `1–1.5px`. No shadow, no frame; **separators do not move**.
+- **Press acts on the VISIBLE shape, not on the cell** (owner 03.11, #9435): a control with a drawn shape (pill, round key, filled button, segment chip) answers inside that shape — the tone of the pill, `--glyph-press` in a round key; a control with none (dock key, rail key, header icon, account-menu item, text button) draws NO plane, its content sinks `1–1.5px` and that is all. **List rows keep their tone** (a feed row, «Потребує дії», `AssistRow`, a calendar day, people rows, `FlowListRow`, `FlowClassRow`): a row is a visible band between two lines. No system tap flash (`-webkit-tap-highlight-color: transparent` on `html`). No shadow, no frame; **separators do not move**.
 - Every interactive element implements: default · hover · focus-visible · active · disabled (+ loading where async). `prefers-reduced-motion` → alive lines/animations become static. Touch target ≥ 44px hit-area (48px primary). Body/input ≥ 16px on mobile (no iOS auto-zoom).
 
 ## 1a. Hover is pointer-only; touch gets the press (#4053, owner ruling 2026-08-13)
