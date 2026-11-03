@@ -20,12 +20,14 @@ public sealed class TeamChatPaneTests : FlowOSTestContext
     private static readonly DateTimeOffset Noon = new(2026, 11, 3, 12, 0, 0, TimeSpan.Zero);
 
     private readonly FakeTeamChatClient _client = new();
+    private readonly FakeTemplates _templates = new();
     private readonly ClaimsPrincipal _user;
 
     public TeamChatPaneTests()
     {
         _user = new ClaimsPrincipal(new ClaimsIdentity([new Claim("platform_actor_id", Actor.ToString())], "test"));
         Services.AddSingleton<ITeamChatClient>(_client);
+        Services.AddSingleton<IUserTemplatesClient>(_templates);
     }
 
     private static TeamChatMessage Msg(string text, bool mine = false, string? author = "Марія Бондар", bool forSpace = false, bool redacted = false, DateTimeOffset? at = null) =>
@@ -95,6 +97,61 @@ public sealed class TeamChatPaneTests : FlowOSTestContext
         var read = RenderPane(Chat);
 
         read.WaitForAssertion(() => Assert.Equal("Read", read.Find(".tc-msg--mine .tc-ticks--read").GetAttribute("aria-label")));
+    }
+
+    [Fact]
+    public void AMessageAboutAClass_ShowsTheClassAsAQuoteAboveTheText_AndAnUnavailableOneOneLabel()
+    {
+        var card = new ClassCard(Guid.NewGuid(), "Ранкова хатха", Noon.AddDays(1), Noon.AddDays(1).AddHours(1), "Камерний зал", false, false, "Простір Дихання");
+        var about = Msg("Хто може підмінити?") with { Card = new MessageCard("class", card) };
+        var gone = Msg("Те, що не бачу") with { Card = new MessageCard("class", null) };
+        _client.Threads[Chat] = Thread(Chat, 3, [], about, gone);
+
+        var cut = RenderPane(Chat);
+
+        cut.WaitForAssertion(() =>
+        {
+            var bubbles = cut.FindAll(".tc-bubble");
+            Assert.Equal("Ранкова хатха", bubbles[0].QuerySelector(".ic-class-title")!.TextContent);
+            Assert.Equal("Камерний зал · Простір Дихання", bubbles[0].QuerySelector(".ic-class-place")!.TextContent);
+            Assert.True(bubbles[0].InnerHtml.IndexOf("ic-class", StringComparison.Ordinal) < bubbles[0].InnerHtml.IndexOf("tc-text", StringComparison.Ordinal));   // the quote is above the text
+            Assert.Contains("ic-class--gone", bubbles[1].QuerySelector(".ic-class")!.ClassName);
+            Assert.Empty(bubbles[1].QuerySelectorAll("a.ic-class"));   // the unavailable label is no link
+        });
+    }
+
+    [Fact]
+    public void TheTemplatesKey_PoursTheChosenTemplateIntoTheField_AsADraft_AndSendsNothing()
+    {
+        _templates.Rows.Add(new UserTemplateRow(Guid.NewGuid(), "Зал зайнятий", "Колеги, {{space}}: зал зайнятий", ["space"]));
+        _client.Threads[Chat] = Thread(Chat, 3, [], Msg("привіт"));
+        var cut = RenderPane(Chat);
+        cut.WaitForAssertion(() => cut.Find("button.tc-tpl"));
+
+        cut.Find("button.tc-tpl").Click();
+        cut.WaitForAssertion(() => Assert.Equal("Зал зайнятий", cut.Find(".tp-row-title").TextContent));
+        cut.Find(".tp-pick").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Колеги, Простір Дихання: зал зайнятий", cut.Find(".tc-field").GetAttribute("value")));
+        Assert.Empty(cut.FindAll(".tp"));
+        Assert.Empty(_client.Sent);
+    }
+
+    [Fact]
+    public void AnOwnerOrAdministratorSeesTheSpacesTemplates_ATeacherTheirOwn()
+    {
+        _client.Threads[Chat] = Thread(Chat, 3, [], Msg("привіт")) with { MayWriteForSpace = true };
+        var owner = RenderPane(Chat);
+        owner.WaitForAssertion(() => owner.Find("button.tc-tpl"));
+        owner.Find("button.tc-tpl").Click();
+        owner.WaitForAssertion(() => Assert.Equal(Studio, _templates.LastListedForSpace));
+
+        _templates.Reset();
+        _client.Threads[Chat] = Thread(Chat, 3, [], Msg("привіт"));
+        var teacher = RenderPane(Chat);
+        teacher.WaitForAssertion(() => teacher.Find("button.tc-tpl"));
+        teacher.Find("button.tc-tpl").Click();
+        teacher.WaitForAssertion(() => Assert.True(_templates.Listed && _templates.LastListedForSpace is null));
     }
 
     [Fact]
@@ -205,5 +262,34 @@ public sealed class TeamChatPaneTests : FlowOSTestContext
         var cut = RenderPane(Chat);
 
         cut.WaitForAssertion(() => Assert.StartsWith("1 member", cut.Find(".tc-members").TextContent));
+    }
+
+    private sealed class FakeTemplates : IUserTemplatesClient
+    {
+        public List<UserTemplateRow> Rows { get; } = [];
+        public Guid? LastListedForSpace { get; private set; }
+        public bool Listed { get; private set; }
+
+        public void Reset()
+        {
+            LastListedForSpace = null;
+            Listed = false;
+        }
+
+        public Task<ConversationsResult<IReadOnlyList<UserTemplateRow>>> ListAsync(Guid actorId, Guid? actingForSpaceId, CancellationToken cancellationToken)
+        {
+            Listed = true;
+            LastListedForSpace = actingForSpaceId;
+            return Task.FromResult(ConversationsResult<IReadOnlyList<UserTemplateRow>>.Success([.. Rows]));
+        }
+
+        public Task<ConversationsResult<Guid>> CreateAsync(Guid actorId, Guid? actingForSpaceId, string? title, string? body, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<Guid>.Success(Guid.NewGuid()));
+
+        public Task<ConversationsResult<bool>> UpdateAsync(Guid actorId, Guid? actingForSpaceId, Guid templateId, string? title, string? body, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<bool>.Success(true));
+
+        public Task<ConversationsResult<bool>> DeleteAsync(Guid actorId, Guid? actingForSpaceId, Guid templateId, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<bool>.Success(true));
     }
 }

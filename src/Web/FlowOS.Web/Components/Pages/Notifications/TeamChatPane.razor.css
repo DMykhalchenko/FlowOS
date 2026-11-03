@@ -134,6 +134,24 @@
 }
 @media (min-width: 1024px) { .tc-input { padding-inline: clamp(10px, 8vw, 120px); } }
 
+.tc-tpl {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    background: none;
+    border: 0;
+    border-radius: 50%;
+    color: var(--sumi-3);
+    cursor: pointer;
+}
+.tc-tpl:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+
+/* «Шаблони» (D24-C3): the panel rises over the thread, as in the conversation of two. */
+.tc-pane { position: relative; }
+.tc-templates { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; max-height: 78%; }
+
 .tc-field {
     flex: 1;
     min-height: 44px;

@@ -2614,14 +2614,14 @@ else if (payOptions.Length == 1)
             }
 
             // #8251 — the dock is what the board draws for the audience, in the board's order, and no key sits behind «Ще»: the host's EventOwner / EventTeacher is
-            // «Написати всім · Змінити · Скасувати», and EventOwnerStarted «Написати всім · Відмітити». «Додати запис» (#6125) moved to «+ Додати» in «Записані»
+            // «Розсилка · Змінити · Скасувати», and EventOwnerStarted «Розсилка · Відмітити». «Додати запис» (#6125) moved to «+ Додати» in «Записані»
             // (EventOwnerAdd) and «Дублювати» (#6608) inside «Змінити» (EditOverviewClone), so neither is a dock key any more.
 
-            // #7451 (D24-C4) — «Написати всім»: the ownership gate of «Змінити» (_canEdit), not withheld once the class began, and
+            // #7451 (D24-C4) — «Розсилка»: the ownership gate of «Змінити» (_canEdit), not withheld once the class began, and
             // absent on a cancelled one — the cancel already told the booked, and this key is not the way to say it again.
             if (_canEdit && _model.Status != "Cancelled" && !IsDraftClass)
             {
-                keys.Add(new DockKey(Localizer["Detail.WriteToBooked"].Value, "inbox", EventCallback.Factory.Create(this, OpenWriteToBooked), Enabled: !_busy));
+                keys.Add(new DockKey(Localizer["Detail.Broadcast"].Value, "inbox", EventCallback.Factory.Create(this, OpenWriteToBooked), Enabled: !_busy));
             }
 
             // #3353 — «Змінити» on the dock (component-canon §6b's contextual-key pattern). Same ownership gate (_canEdit) and the same time gate (#3297 —
@@ -2653,7 +2653,7 @@ else if (payOptions.Length == 1)
             {
                 // #6494 — a Sealed occurrence has nothing left to conduct, and the key must not reopen the roster of a
                 // class already sealed shut. #8251 (EventOwnerPast): it used to stay as a permanently disabled
-                // «Проведено»; the board's dock of a finished class is «Написати всім · Дублювати», so a sealed
+                // «Проведено»; the board's dock of a finished class is «Розсилка · Дублювати», so a sealed
                 // class simply has no conduct key (the marks are the «Хто прийшов» rows of the body).
                 if (!_occurrenceSealed)
                     keys.Add(new DockKey(Localizer["Detail.Conduct"].Value, "attendance", EventCallback.Factory.Create(this, OpenConductFromDock), Enabled: !_busy));
@@ -2691,7 +2691,7 @@ else if (payOptions.Length == 1)
             // #6608 — «Дублювати» went inside «Змінити» (EditOverviewClone), but «Змінити» is withheld once the class has begun, and copying a class that already happened is the main use of the
             // copy. The boards draw neither «Змінити» nor «Дублювати» for a class that has begun (EventOwnerStarted), so it stays a dock key exactly where there is no «Змінити» to hold it, and only
             // while the dock has a place: нет доски, reported on #8251 as `EventDetail · дублювання минулого заняття`.
-            // #9041 (EventOwnerCancelled) — a cancelled class is as past as a begun one for this: «Змінити», «Скасувати» and «Написати всім» are gone, and the copy is the one key left.
+            // #9041 (EventOwnerCancelled) — a cancelled class is as past as a begun one for this: «Змінити», «Скасувати» and «Розсилка» are gone, and the copy is the one key left.
             if (_canEdit && (_model.StartUtc <= DateTimeOffset.UtcNow || IsCancelledClass) && keys.Count - 1 < DetailKeyBudget)
             {
                 keys.Add(new DockKey(Localizer["Detail.Clone"].Value, "recurring", EventCallback.Factory.Create(this, OpenCloneAsync), Enabled: !_busy));
