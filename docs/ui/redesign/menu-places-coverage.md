@@ -20,7 +20,7 @@
 | Ведучі (`practitioners`, `/admin/practitioners`, запросити — #9302) | кнопка «Викладачі» | **2** Люди · Ведучі |
 | Реєстр ведучих простору (`/practitioner/instructors`, `/new` — «+ Додати» на самій сторінці) — `Leaders*` | — | **2** Люди · Ведучі (веде на сторінку, а не в категорію налаштувань); у викладача без простору цього пункту немає |
 | Запросити наявного викладача FlowOS (`?group=practitioners`, `/practitioner/collaborations/new` — переспрямування) — `Leaders` / `LeadersCreated`, `LeadersInviteSheet`, `DeskLeaders`, `DeskLeadersInvite` (#9352) | — | **2** Люди · Ведучі → «+ Запросити викладача» (шторка пошуку); комірка «Практики» і `/practitioner/collaborations/new` переспрямовують на «Ведучі» |
-| Співпраця (`collaboration-requests`) | — | **2** Люди · Співпраця |
+| Співпраця (`collaboration-requests`) — запити викладачів | — | **2** Люди · Ведучі, секція «Запити від викладачів» (`LeadersRequests`); рядок «Співпраця» і комірка `collaboration-requests` переспрямовують на «Ведучі» |
 | Абонементи (`memberships`) | кнопка | **2** Гроші · Абонементи |
 | Види абонементів (`membership-plans`) | — | **2** Гроші · Види абонементів |
 | Замовлення (`orders`) | — | **2** Гроші · Замовлення |
