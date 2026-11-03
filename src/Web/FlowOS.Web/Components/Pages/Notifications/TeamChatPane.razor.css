@@ -190,3 +190,50 @@
     /* The stream takes what the pane leaves above the input row. Its 62vh cap is for the card; on the full screen it stopped the stream short and left the input row floating with an empty band under it (a real phone, 03.11). */
     .tc-stream { min-height: 0; max-height: none; }
 }
+
+/* «@» in the field (board ChatTeamMention, #9400 part 4b): the members of the team ABOVE the input row — a 34 px avatar, the name, the role in grey; the first row is highlighted (Enter inserts it). A mention in a
+   bubble is the take ink, semibold. */
+.tc-mentions {
+    flex: none;
+    max-height: 40%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 4px 0;
+    background: var(--paper-1);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -6px 16px color-mix(in srgb, var(--sumi) 8%, transparent);
+}
+.tc-mention-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 7px 14px;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    color: var(--sumi);
+    cursor: pointer;
+}
+.tc-mention-row--on { background: var(--take-lo); }
+.tc-mention-row:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+.tc-mention-avatar {
+    position: relative;
+    overflow: hidden;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--paper-1);
+    border: 1px solid var(--line-1);
+    font: 700 12px var(--sans);
+    color: var(--sumi);
+}
+.tc-mention-photo { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.tc-mention-name { font: 600 15px var(--sans); }
+.tc-mention-role { font: 400 13px var(--sans); color: var(--sumi-3); }
+.tc-mention { color: var(--take-ink); font-weight: 600; }
