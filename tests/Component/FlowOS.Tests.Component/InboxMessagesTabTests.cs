@@ -320,6 +320,18 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ThePinnedTeamChatsWithSomethingUnread_CountToo_OnceEach()
+    {
+        _client.Rows = [Row(unread: 5, last: Msg("a")), Row(unread: 0, last: Msg("c"))];
+        Services.AddSingleton<ITeamChatClient>(new FakeTeamChatClient { Rows = [Pinned(Guid.NewGuid(), 7, "x"), Pinned(Guid.NewGuid(), 0, "y")] });
+        var reported = new List<int>();
+
+        RenderTab(p => p.Add(x => x.OnUnreadChanged, EventCallback.Factory.Create<int>(this, reported.Add)));
+
+        Assert.Equal([2], reported);   // one conversation and one team chat, not 5 + 7 messages
+    }
+
+    [Fact]
     public void TheReaderIsAskedAboutTheirOwnSpace_ButOnlyAsACandidate()
     {
         _client.Rows = [];
