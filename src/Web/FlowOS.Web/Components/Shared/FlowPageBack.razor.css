@@ -1,0 +1,24 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The page's own way out, top left (D52-K1, #9394). Same look as FlowWizardShell's .wiz-back. */
+.fpb {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--take-ink);
+    font: 600 16px var(--sans);
+    cursor: pointer;
+}
+
+.fpb:disabled {
+    color: var(--sumi-3);
+    pointer-events: none;
+}
+
+.fpb:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
