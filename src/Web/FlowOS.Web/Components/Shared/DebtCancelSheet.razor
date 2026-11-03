@@ -1,0 +1,65 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@implements IDisposable
+@inject ShellDockState Dock
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+
+@* #9386 — board DebtCancel («Скасувати борг?»): the confirmation of the destructive key of a debt. A sheet with NO «Назад» (D52-E2) — a swipe, the scrim or Esc closes it — and ONE rose
+   round key in the dock that does the cancelling. The consequence is said in one sentence: the debt leaves every list and no money is recorded. The sheet only asks; the
+   caller runs the command. *@
+<FlowSheet OnClose="CloseAsync" Label="@AdminLocalizer["Payments.DebtCancelTitle"].Value">
+    <div class="dcs">
+        <p class="dcs-title">@AdminLocalizer["Payments.DebtCancelTitle"]</p>
+        <p class="dcs-body">@AdminLocalizer["Payments.DebtCancelBody", Payer, Amount, Description]</p>
+        @if (Notice is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@Notice</p>
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public string Payer { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Amount { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Description { get; set; } = string.Empty;
+
+    // A refusal the caller got back (money was collected in the meantime, say), shown in the sheet so the person sees why nothing happened.
+    [Parameter] public string? Notice { get; set; }
+
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public EventCallback OnConfirm { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private int _dockToken;
+    private bool _entered;
+
+    // The dock is not a stack: the sheet enters OVER the detail's own keys and ShellDockState hands them back when it exits (as EventWizardChoiceSheet does).
+    protected override void OnParametersSet()
+    {
+        var keys = new List<DockKey>
+        {
+            new(AdminLocalizer["Payments.DebtCancel"].Value, "cancel", EventCallback.Factory.Create(this, ConfirmAsync), DockKeyKind.Danger, Enabled: !Busy),
+        };
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+
+        if (_entered)
+        {
+            Dock.Replace(_dockToken, context);
+            return;
+        }
+
+        _entered = true;
+        _dockToken = Dock.EnterOver(context);
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private Task ConfirmAsync() => Busy ? Task.CompletedTask : OnConfirm.InvokeAsync();
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

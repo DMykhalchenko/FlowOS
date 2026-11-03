@@ -1,0 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #9386 — board DebtCancel: a serif title and one plain sentence, tokens only. */
+.dcs { display: flex; flex-direction: column; gap: 8px; padding: 8px 24px 96px; }
+.dcs-title { margin: 0; font: 500 22px/1.2 var(--display); color: var(--sumi); }
+.dcs-body { margin: 0; font-size: 15px; line-height: 1.45; color: var(--sumi-2); }
