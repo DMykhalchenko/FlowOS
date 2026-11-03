@@ -212,7 +212,7 @@ public sealed class PersonOccurrenceReaderTests
         await Relate(draft, OccurrenceRelationFlags.Leads);
         var cancelled = Stored(SlotInSpace(From.AddDays(2)));
         await Relate(cancelled, OccurrenceRelationFlags.Booked);
-        cancelled.Cancel("test", DateTimeOffset.UtcNow);
+        cancelled.Cancel("test", From);
 
         Assert.Null(await ReadOne(draft));
         Assert.Null(await ReadOne(cancelled));

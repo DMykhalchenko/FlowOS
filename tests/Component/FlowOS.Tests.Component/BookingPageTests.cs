@@ -647,7 +647,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     private TenantTrialPolicy? _trialPolicy;
 
     private static TenantTrialPolicy Policy(TrialPricingMode mode, long? discountedKopecks = null) =>
-        TenantTrialPolicy.Create(Tenant, true, mode, discountedKopecks, DateTimeOffset.UtcNow);
+        TenantTrialPolicy.Create(Tenant, true, mode, discountedKopecks, new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
 
     // The guest sheet's «Перше заняття · безкоштовно» row exists only under an enabled Free-mode policy (#9365),
     // so the tests of that row render under one; a test of another policy says so.

@@ -466,7 +466,7 @@ tests/Component/FlowOS.Tests.Component/PaymentRefundOwedOnShopOrderCancellationH
 tests/Component/FlowOS.Tests.Component/PaymentReminderSweeperTests.cs	7
 tests/Component/FlowOS.Tests.Component/PaymentsFeedSourceTests.cs	7
 tests/Component/FlowOS.Tests.Component/PaymentsSettingsBodyTests.cs	20
-tests/Component/FlowOS.Tests.Component/PersonOccurrenceReaderTests.cs	4
+tests/Component/FlowOS.Tests.Component/PersonOccurrenceReaderTests.cs	3
 tests/Component/FlowOS.Tests.Component/PersonalInfoSettingsBodyTests.cs	9
 tests/Component/FlowOS.Tests.Component/PersonalNotificationsPageTests.cs	23
 tests/Component/FlowOS.Tests.Component/PhoneKeyedAccountBookingTests.cs	2
