@@ -39,6 +39,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<IScheduleSlotEndLookup, ScheduleSlotEndLookup>();
         services.AddScoped<ISlotHostingRequestTitleLookup, SlotHostingRequestTitleLookup>();
         services.AddScoped<IStudioInstructorRepository, StudioInstructorRepository>();
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.ISpaceTeacherWriteBasis, FlowOS.Modules.Scheduling.Application.Queries.SpaceTeacherLeadsBasis>();
         services.AddScoped<IHallRepository, HallRepository>();
         services.AddScoped<IHallNameLookup, HallNameLookup>();
         services.AddScoped<IPractitionerAvailabilityRepository, PractitionerAvailabilityRepository>();

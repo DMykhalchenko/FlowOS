@@ -11,4 +11,7 @@ public enum WriteBasis
     None = 0,
     Platform = 1,
     Tenant = 2,
+
+    // #9400 (DEC-397 item 1): a space with a teacher who works with it (an active collaboration, or they lead in it). Appended: the values above are fixed.
+    Collaboration = 3,
 }
