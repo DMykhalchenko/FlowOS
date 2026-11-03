@@ -86,17 +86,8 @@ public sealed class TeamChatClient : ITeamChatClient
     public async Task<bool> IsMemberOfChatAsync(Guid actorId, Guid chatId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
-
-        try
-        {
-            await scope.ServiceProvider.GetRequiredService<GetTeamThreadByIdHandler>()
-                .HandleAsync(new GetTeamThreadByIdQuery(new PlatformActorId(actorId), new TeamConversationId(chatId), null, 1), cancellationToken).ConfigureAwait(false);
-            return true;
-        }
-        catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Conversations.NotAParticipant)
-        {
-            return false;
-        }
+        return await scope.ServiceProvider.GetRequiredService<GetTeamThreadByIdHandler>()
+            .IsMemberAsync(new PlatformActorId(actorId), new TeamConversationId(chatId), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<ConversationsResult<TeamChatThread>> OpenAsync(Guid actorId, Guid chatId, string? olderThanToken, CancellationToken cancellationToken)
