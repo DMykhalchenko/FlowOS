@@ -186,4 +186,7 @@
 /* On a phone the app's header and the dock step aside (MainLayout), so the pane IS the screen (board ChatTeam): no card, no frame, no radius. */
 @media (max-width: 767.98px) {
     .tc-pane { height: 100dvh; min-height: 0; border: 0; border-radius: 0; }
+
+    /* The stream takes what the pane leaves above the input row. Its 62vh cap is for the card; on the full screen it stopped the stream short and left the input row floating with an empty band under it (a real phone, 03.11). */
+    .tc-stream { min-height: 0; max-height: none; }
 }
