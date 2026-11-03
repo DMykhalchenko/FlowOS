@@ -42,4 +42,19 @@ public sealed class SpaceTeamCollaborationMembersTests
         Assert.False(await new SpaceTeamCollaborationMembers(_collaborations).IsLeaderAsync(_space, stranger, default));
         await _collaborations.DidNotReceive().GetLiveByTenantAsync(other, Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task TheSpacesOfAPerson_AreTheLiveCollaborationsOnly_EachOnce()
+    {
+        var person = PlatformActorId.New();
+        var live = Collaboration(_space, person);
+        live.Accept(CollaborationParty.Practitioner(person));
+        var closed = Collaboration(TenantId.New(), person);
+        closed.Decline(CollaborationParty.Practitioner(person));
+        _collaborations.GetByActorAsync(person, Arg.Any<CancellationToken>()).Returns([live, closed]);
+
+        var spaces = await new SpaceTeamCollaborationMembers(_collaborations).GetSpacesOfAsync(person, default);
+
+        Assert.Equal([_space], spaces);
+    }
 }

@@ -34,4 +34,13 @@ public sealed class SpaceTeamRosterMembersTests
         Assert.True(await members.IsLeaderAsync(_space, teacher, default));
         Assert.False(await members.IsLeaderAsync(_space, PlatformActorId.New(), default));
     }
+
+    [Fact]
+    public async Task TheSpacesOfAPerson_AreThoseWhoseRosterLinksThem_EachOnce()
+    {
+        var teacher = PlatformActorId.New();
+        _instructors.GetByLinkedActorIdsAsync(Arg.Any<IReadOnlyList<PlatformActorId>>(), Arg.Any<CancellationToken>()).Returns([Row(_space, teacher), Row(_space, teacher)]);
+
+        Assert.Equal([_space], await new SpaceTeamRosterMembers(_instructors).GetSpacesOfAsync(teacher, default));
+    }
 }

@@ -4146,4 +4146,22 @@ Email: {Email}
   <data name="Notifications.Type.InvitationExpired.Templated" xml:space="preserve">
     <value>{Name} не відповіла · {ClassName}, {When}</value>
   </data>
+  <data name="TeamChat.Label" xml:space="preserve">
+    <value>Чат команди</value>
+  </data>
+  <data name="TeamChat.Title" xml:space="preserve">
+    <value>Команда · {0}</value>
+  </data>
+  <data name="TeamChat.Members.One" xml:space="preserve">
+    <value>{0} учасник</value>
+  </data>
+  <data name="TeamChat.Members.Few" xml:space="preserve">
+    <value>{0} учасники</value>
+  </data>
+  <data name="TeamChat.Members.Many" xml:space="preserve">
+    <value>{0} учасників</value>
+  </data>
+  <data name="TeamChat.Owner" xml:space="preserve">
+    <value>від простору</value>
+  </data>
 </root>

@@ -181,6 +181,7 @@ public abstract class FlowOSTestContext : BunitContext
             new NoSignedInUser(),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<FlowOS.Web.LiveSignals.CircuitLiveSignals>.Instance));
         Services.AddSingleton<FlowOS.Web.Conversations.IConversationsClient>(new EmptyConversationsClient());
+        Services.AddSingleton<FlowOS.Web.Conversations.ITeamChatClient>(new FakeTeamChatClient());
 
         // #7317 — a page behind a release flag reads the gate; the default in every test is the production default: OFF. A test of the dark path registers its own after this.
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OffReleaseFlagGate());

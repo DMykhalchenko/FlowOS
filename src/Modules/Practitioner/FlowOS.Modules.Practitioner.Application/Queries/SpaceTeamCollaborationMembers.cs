@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Practitioner.Domain.Collaborations;
 
 namespace FlowOS.Modules.Practitioner.Application.Queries;
 
@@ -19,5 +20,11 @@ public sealed class SpaceTeamCollaborationMembers : ISpaceTeamMembers
     {
         var live = await _collaborations.GetLiveByTenantAsync(space, cancellationToken).ConfigureAwait(false);
         return [.. live.Select(c => c.PractitionerActorId).Distinct()];
+    }
+
+    public async Task<IReadOnlyList<TenantId>> GetSpacesOfAsync(PlatformActorId person, CancellationToken cancellationToken)
+    {
+        var all = await _collaborations.GetByActorAsync(person, cancellationToken).ConfigureAwait(false);
+        return [.. all.Where(c => c.Status is CollaborationStatus.Active or CollaborationStatus.Paused).Select(c => c.TenantId).Distinct()];
     }
 }

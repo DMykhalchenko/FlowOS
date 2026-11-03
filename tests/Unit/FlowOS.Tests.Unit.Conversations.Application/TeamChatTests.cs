@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -148,6 +149,55 @@ public sealed class TeamChatTests
         Assert.Equal(Now.AddMinutes(5), mark!.ReadUpTo);
     }
 
+    private GetTeamThreadByIdHandler ReaderById() => new(_repo, Access(), Reader());
+
+    private ListTeamChatsHandler Lister() => new(_repo, Access(), [_leaders]);
+
+    [Fact]
+    public async Task TheThreadByItsOwnId_ReadsForAMember()
+    {
+        var posted = await Poster().HandleAsync(new PostTeamMessageCommand(_owner, _space, "привіт"), default);
+        var chatId = (await Reader().HandleAsync(new GetTeamThreadQuery(_owner, _space), default)).ChatId!.Value;
+
+        var thread = await ReaderById().HandleAsync(new GetTeamThreadByIdQuery(_teacher, chatId), default);
+
+        Assert.Equal(_space, thread.Space);
+        Assert.Equal(posted.Id, Assert.Single(thread.Messages).Id);
+    }
+
+    [Fact]
+    public async Task AnUnknownId_AndAChatOfASpaceTheReaderIsNotIn_AnswerTheSame()
+    {
+        await Poster().HandleAsync(new PostTeamMessageCommand(_owner, _space, "привіт"), default);
+        var chatId = (await Reader().HandleAsync(new GetTeamThreadQuery(_owner, _space), default)).ChatId!.Value;
+
+        var notMine = await Assert.ThrowsAsync<InvalidOperationException>(() => ReaderById().HandleAsync(new GetTeamThreadByIdQuery(_student, chatId), default));
+        var unknown = await Assert.ThrowsAsync<InvalidOperationException>(() => ReaderById().HandleAsync(new GetTeamThreadByIdQuery(_student, new TeamConversationId(Guid.NewGuid())), default));
+
+        Assert.Equal(notMine.Message, unknown.Message);
+        Assert.Equal(DomainErrorCodes.Conversations.NotAParticipant, unknown.Message);
+    }
+
+    [Fact]
+    public async Task TheListPinsTheChatOfEverySpaceThePersonIsIn_NeverAStudentsOrAStrangers()
+    {
+        var otherSpace = TenantId.New();
+        await Poster().HandleAsync(new PostTeamMessageCommand(_owner, _space, "привіт"), default);
+        _authority.Allow(_owner, otherSpace);
+
+        var asTeacher = await Lister().HandleAsync(new ListTeamChatsQuery(_teacher, []), default);
+        var asOwner = await Lister().HandleAsync(new ListTeamChatsQuery(_owner, [_space, otherSpace]), default);
+        var asStudent = await Lister().HandleAsync(new ListTeamChatsQuery(_student, [_space]), default);
+
+        var mine = Assert.Single(asTeacher);
+        Assert.Equal(_space, mine.Space);
+        Assert.NotNull(mine.ChatId);
+        Assert.Equal(1, mine.Unread);
+        Assert.Equal(2, asOwner.Count);
+        Assert.Null(asOwner.Single(r => r.Space == otherSpace).ChatId);   // the chat of a space is opened by its first message
+        Assert.Empty(asStudent);   // a space named by the caller is only a candidate
+    }
+
     [Fact]
     public async Task TheReadMark_OfOneReader_DoesNotMoveAnothers()
     {
@@ -188,6 +238,9 @@ public sealed class TeamChatTests
         public Task<bool> IsLeaderAsync(TenantId space, PlatformActorId person, CancellationToken cancellationToken)
             => Task.FromResult(_set.Contains((space.Value, person.Value)));
 
+        public Task<IReadOnlyList<TenantId>> GetSpacesOfAsync(PlatformActorId person, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<TenantId>>([.. _set.Where(s => s.Person == person.Value).Select(s => new TenantId(s.Space))]);
+
         public Task<IReadOnlyList<PlatformActorId>> GetLeadersAsync(TenantId space, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<PlatformActorId>>([.. _set.Where(s => s.Space == space.Value).Select(s => new PlatformActorId(s.Person))]);
     }
@@ -212,6 +265,9 @@ public sealed class TeamChatTests
 
         public Task<TeamConversation?> FindBySpaceAsync(TenantId space, CancellationToken cancellationToken)
             => Task.FromResult(_chats.FirstOrDefault(c => c.TenantId == space));
+
+        public Task<TeamConversation?> FindByIdAsync(TeamConversationId id, CancellationToken cancellationToken)
+            => Task.FromResult(_chats.FirstOrDefault(c => c.Id == id));
 
         public Task AddAsync(TeamConversation conversation, CancellationToken cancellationToken) { _pending.Add(conversation); return Task.CompletedTask; }
         public Task AddMessageAsync(TeamMessage message, CancellationToken cancellationToken) { _pending.Add(message); return Task.CompletedTask; }

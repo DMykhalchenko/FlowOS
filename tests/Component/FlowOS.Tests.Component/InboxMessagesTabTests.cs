@@ -47,6 +47,57 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
             .Add(x => x.Value, Task.FromResult(new AuthenticationState(_user)))
             .AddChildContent<InboxMessagesTab>(configure ?? (_ => { })));
 
+    private static TeamChatRow Pinned(Guid? chat, int unread = 0, string? lastText = null, bool mine = false, string? author = "Олена Коваль") =>
+        new(Studio, "Простір Дихання", null, chat, author, mine, lastText, false, lastText is null ? null : new DateTimeOffset(2026, 11, 3, 12, 0, 0, TimeSpan.Zero), unread);
+
+    [Fact]
+    public void ThePinnedTeamChat_SitsAboveTheConversations_WithAnAuthorOnItsLastLine_AndTheCount()
+    {
+        var chat = Guid.NewGuid();
+        _client.Rows = [Row("Ірина Мороз")];
+        Services.AddSingleton<ITeamChatClient>(new FakeTeamChatClient { Rows = [Pinned(chat, 3, "Завтра зал на прибиранні")] });
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll(".ib-row");
+            Assert.Equal(2, rows.Count);
+            Assert.Contains("ib-row--team", rows[0].ClassName);
+            Assert.Equal($"/me/messages/c/{chat}", rows[0].GetAttribute("href"));
+            Assert.Equal("Team · Простір Дихання", rows[0].QuerySelector(".ib-name")!.TextContent);
+            Assert.Equal("Олена К.: Завтра зал на прибиранні", rows[0].QuerySelector(".ib-last")!.TextContent);
+            Assert.Equal("3", rows[0].QuerySelector(".ib-count")!.TextContent);
+        });
+    }
+
+    [Fact]
+    public void ASpaceWithNoFirstMessage_StillPinsItsChat_OnTheNewTeamAddress_AndSuppressesTheEmptyState()
+    {
+        _client.Rows = [];
+        Services.AddSingleton<ITeamChatClient>(new FakeTeamChatClient { Rows = [Pinned(null)] });
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal($"/me/messages/c/new?team={Studio}", cut.Find(".ib-row--team").GetAttribute("href"));
+            Assert.Empty(cut.FindAll(".ib-empty"));
+            Assert.Empty(cut.FindAll(".ib-count"));
+        });
+    }
+
+    [Fact]
+    public void TheOpenTeamChat_IsMarkedCurrent()
+    {
+        var chat = Guid.NewGuid();
+        Services.AddSingleton<ITeamChatClient>(new FakeTeamChatClient { Rows = [Pinned(chat)] });
+
+        var cut = RenderTab(p => p.Add(x => x.SelectedId, chat));
+
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find(".ib-row--team").GetAttribute("aria-current")));
+    }
+
     [Fact]
     public void ARowShowsTheNameTheLastMessageAndTheDotWhenUnread_AndNothingIsBold()
     {

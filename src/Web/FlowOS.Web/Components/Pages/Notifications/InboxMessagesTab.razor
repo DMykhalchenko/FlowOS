@@ -9,6 +9,7 @@
 @using FlowOS.Web.Components
 @using FlowOS.Web.Conversations
 @inject IConversationsClient Conversations
+@inject ITeamChatClient TeamChat
 @inject IStringLocalizer<SharedResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
@@ -22,7 +23,7 @@ else if (_state == TabState.Error)
                     Body="@Localizer["MyNotifications.ErrorBody"]"
                     OnRetry="LoadAsync" />
 }
-else if (_rows.Count == 0)
+else if (_rows.Count == 0 && _pinned.Count == 0)
 {
     @* DEC-286 / D29-E3 — three ways in, and NO action: nothing here can start a conversation. *@
     <div class="ib-empty">
@@ -36,6 +37,32 @@ else if (_rows.Count == 0)
 else
 {
     <ul class="ib-list">
+        @* DEC-397 item 8 — the team chat of each space the reader belongs to, pinned above everything; the avatar is the space's logo. Its address is the one every conversation has,
+           or — before its first message — the space's own `new?team=` form (boards InboxChats, DeskChatTeam). *@
+        @foreach (var team in _pinned)
+        {
+            var t = team;
+            <li>
+                <a class="ib-row ib-row--team @(t.ChatId is { } id && id == SelectedId ? "ib-row--selected" : "")"
+                   href="@PinnedRoute(t)"
+                   aria-current="@(t.ChatId is { } current && current == SelectedId ? "true" : null)">
+                    <span class="ib-avatar ib-avatar--space" aria-hidden="true">@if (!string.IsNullOrEmpty(t.LogoRef)) {<img class="ib-photo" src="@t.LogoRef" alt="" />} else {@PinnedInitials(t)}</span>
+                    <span class="ib-main">
+                        <span class="ib-line">
+                            <span class="ib-name">@Localizer["TeamChat.Title", PinnedSpaceName(t)]</span>
+                            <span class="ib-time">@PinnedTime(t)</span>
+                        </span>
+                        <span class="ib-line">
+                            <span class="ib-last">@PinnedLast(t)</span>
+                            @if (t.Unread > 0)
+                            {
+                                <span class="ib-count" role="img" aria-label="@Localizer["Inbox.Unread"]">@t.Unread</span>
+                            }
+                        </span>
+                    </span>
+                </a>
+            </li>
+        }
         @foreach (var row in _rows)
         {
             var r = row;
@@ -79,6 +106,7 @@ else
     [Parameter] public EventCallback<int> OnUnreadChanged { get; set; }
 
     private IReadOnlyList<ConversationRow> _rows = [];
+    private IReadOnlyList<TeamChatRow> _pinned = [];
     private TabState _state = TabState.Loading;
     private Guid? _actorId;
     private IReadOnlyCollection<Guid> _spaceIds = [];
@@ -121,6 +149,18 @@ else
             }
 
             _rows = result.Value ?? [];
+
+            // The pinned chats are a second read: if it fails the conversations still show, and the failure is the screen's «no team chat here», never a broken list.
+            try
+            {
+                var team = await TeamChat.ListAsync(actor, _spaceIds, CancellationToken.None);
+                _pinned = team.Kind == ConversationsResultKind.Success ? team.Value ?? [] : [];
+            }
+            catch (Exception)
+            {
+                _pinned = [];
+            }
+
             _state = TabState.Ready;
             await OnUnreadChanged.InvokeAsync(_rows.Count(r => r.UnreadCount > 0));
         }
@@ -135,6 +175,53 @@ else
     {
         await LoadAsync();
         StateHasChanged();
+    }
+
+    private static string PinnedRoute(TeamChatRow row) =>
+        row.ChatId is { } id ? $"/me/messages/c/{id}" : $"/me/messages/c/new?team={row.SpaceId}";
+
+    private string PinnedSpaceName(TeamChatRow row) =>
+        string.IsNullOrWhiteSpace(row.SpaceName) ? Localizer["Inbox.Row.UnknownName"].Value : row.SpaceName!;
+
+    private string PinnedInitials(TeamChatRow row)
+    {
+        var parts = PinnedSpaceName(row).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return parts.Length switch
+        {
+            0 => "?",
+            1 => FirstLetter(parts[0]),
+            _ => FirstLetter(parts[0]) + FirstLetter(parts[^1]),
+        };
+    }
+
+    // «Олена: Завтра зал…» — in a group the last line says who wrote it; one's own says «Ви: ».
+    private string PinnedLast(TeamChatRow row)
+    {
+        if (row.LastText is null && !row.LastIsRedacted)
+            return string.Empty;
+
+        if (row.LastIsRedacted)
+            return Localizer["Inbox.Row.Redacted"];
+
+        return row.LastIsMine
+            ? Localizer["Inbox.Row.You"] + row.LastText
+            : $"{ShortName(row.LastAuthorName)}: {row.LastText}";
+    }
+
+    private string PinnedTime(TeamChatRow row)
+    {
+        if (row.LastAt is not { } at)
+            return string.Empty;
+
+        var local = StudioTime.ToDisplay(at);
+        var days = (StudioTime.Today.Date - local.Date).Days;
+        return days switch
+        {
+            <= 0 => local.ToString("HH:mm", CultureInfo.CurrentCulture),
+            1 => Localizer["Inbox.Time.Yesterday"],
+            < 7 => local.ToString("ddd", CultureInfo.CurrentCulture),
+            _ => local.ToString("d MMM", CultureInfo.CurrentCulture),
+        };
     }
 
     private static string RouteOf(ConversationRow row) => $"/me/messages/c/{row.ConversationId}";

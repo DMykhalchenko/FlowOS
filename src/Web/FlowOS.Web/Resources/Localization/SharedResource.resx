@@ -4173,4 +4173,22 @@ Submitted: {SubmittedAt}</value>
   <data name="Notifications.Type.InvitationExpired.Templated" xml:space="preserve">
     <value>{Name} did not answer · {ClassName}, {When}</value>
   </data>
+  <data name="TeamChat.Label" xml:space="preserve">
+    <value>Team chat</value>
+  </data>
+  <data name="TeamChat.Title" xml:space="preserve">
+    <value>Team · {0}</value>
+  </data>
+  <data name="TeamChat.Members.One" xml:space="preserve">
+    <value>{0} member</value>
+  </data>
+  <data name="TeamChat.Members.Few" xml:space="preserve">
+    <value>{0} members</value>
+  </data>
+  <data name="TeamChat.Members.Many" xml:space="preserve">
+    <value>{0} members</value>
+  </data>
+  <data name="TeamChat.Owner" xml:space="preserve">
+    <value>for the space</value>
+  </data>
 </root>

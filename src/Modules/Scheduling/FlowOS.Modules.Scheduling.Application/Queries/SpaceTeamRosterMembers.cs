@@ -20,4 +20,10 @@ public sealed class SpaceTeamRosterMembers : ISpaceTeamMembers
         var roster = await _instructors.GetByTenantAsync(space, cancellationToken).ConfigureAwait(false);
         return [.. roster.Where(i => i.LinkedActorId.HasValue).Select(i => i.LinkedActorId!.Value).Distinct()];
     }
+
+    public async Task<IReadOnlyList<TenantId>> GetSpacesOfAsync(PlatformActorId person, CancellationToken cancellationToken)
+    {
+        var rows = await _instructors.GetByLinkedActorIdsAsync([person], cancellationToken).ConfigureAwait(false);
+        return [.. rows.Select(i => i.TenantId).Distinct()];
+    }
 }

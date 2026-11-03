@@ -17,4 +17,7 @@ public interface ISpaceTeamMembers
 
     /// <summary>The leaders of the space this module knows of, each once, in no particular order.</summary>
     Task<IReadOnlyList<PlatformActorId>> GetLeadersAsync(TenantId space, CancellationToken cancellationToken);
+
+    /// <summary>The spaces this person leads in, as far as this module knows — each once. Backs the pinned team-chat row of their list; the membership of a space is still decided by <see cref="IsLeaderAsync"/> on every read.</summary>
+    Task<IReadOnlyList<TenantId>> GetSpacesOfAsync(PlatformActorId person, CancellationToken cancellationToken);
 }
