@@ -234,6 +234,13 @@ sentence in both resx files, or it becomes the next #7759.
 `MessageSent` names a person, so it implements `ICarriesPersonalData` (`BuildingBlocks.Domain.Privacy`), like
 `WaitlistPromoted` does.
 
+**Consumers of `MessageSent` (outbox, #9400):** the live signal (`ConversationMessageOnMessageSentHandler`, data-free) and the web push
+(`ConversationMessagePushHandler`, owner ruling 2026-11-03, D22-M1). The push goes to the person written to, or — for a message to a space —
+to each of the space's owner and administrators (DEC-257), never to the author, and only to a person with a push device. Template key
+`conversations.message_received` (Operational/Normal, so a person may mute it for themselves), channel `WebPush` only — no e-mail, a message is
+not a mandatory letter. It carries no name and no text; the tag is the conversation (a newer push replaces the older) while the notification's
+correlation key is the message. The team chat is not this event: it pushes only on an @-mention.
+
 ### 4.4 Privacy and tenancy
 
 - A message body is personal data of both participants. The module takes part in the privacy framework that

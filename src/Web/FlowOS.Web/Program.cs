@@ -801,6 +801,8 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.InboxChangedOnNotificationRequestedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.ActionItemChangedOnActionItemChangedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.ConversationMessageOnMessageSentHandler>();
+// #9400 — the other subscriber of MessageSent: a web push to the person written to (or to a space's owner and administrators).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ConversationMessagePushHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.TeamMessagePostedSignalHandler>();
 // #3645 — the studio side of the same event: nobody on the host/instructor side was told a booking
 // happened until this. Second subscriber to BookingCreated, alongside the client's own receipt.

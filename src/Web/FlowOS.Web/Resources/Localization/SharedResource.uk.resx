@@ -4134,6 +4134,15 @@ Email: {Email}
   <data name="MyStudentCard.InviteDesk" xml:space="preserve">
     <value>Записати на заняття</value>
   </data>
+  <data name="Notifications.Type.ConversationMessage" xml:space="preserve">
+    <value>Нове повідомлення</value>
+  </data>
+  <data name="Email.conversations.message_received.Subject" xml:space="preserve">
+    <value>Нове повідомлення</value>
+  </data>
+  <data name="Email.conversations.message_received.Body" xml:space="preserve">
+    <value>Відкрийте «Повідомлення», щоб прочитати.</value>
+  </data>
   <data name="Notifications.Type.InvitationDeclined" xml:space="preserve">
     <value>Відхилила запрошення</value>
   </data>

@@ -176,6 +176,31 @@ public sealed class InboxConversationTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ANewConversationWithASpace_OpensEmpty_WithTheSpacesNameInTheHeader_AndPreparesForThatSpace()
+    {
+        _client.PrepareResult = ConversationsResult<NewConversationView>.Success(new NewConversationView(null, "Простір Дихання", null));
+
+        var cut = RenderPane(b => b.Add(x => x.NewWithSpace, Studio), Guid.Empty);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Простір Дихання", cut.Find(".ic-name").TextContent);
+            Assert.Empty(cut.FindAll(".ic-msg"));
+        });
+        Assert.Equal(Studio, _client.LastPreparedSpace);
+        Assert.Null(_client.LastPrepared);
+    }
+
+    [Fact]
+    public void ANewConversationWithASpace_WhenTheClientAnswersNotFound_ShowsNotFound_AndStartsNothing()
+    {
+        var cut = RenderPane(b => b.Add(x => x.NewWithSpace, Studio), Guid.Empty);
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("textarea.ic-field")));
+        Assert.Null(_client.LastSpaceStart);
+    }
+
+    [Fact]
     public void ANewConversation_OfAPairThatAlreadyHasAThread_OpensThatThread_NeverASecond()
     {
         var existing = Guid.NewGuid();
@@ -707,6 +732,21 @@ public sealed class InboxConversationTests : FlowOSTestContext
         public ConversationsResult<Guid>? StartResult { get; set; }
         public (Guid? Space, Guid With)? LastPrepared { get; private set; }
         public (Guid? Space, Guid With, string? Text)? LastStart { get; private set; }
+
+        public (Guid Space, string? Text)? LastSpaceStart { get; private set; }
+        public Guid? LastPreparedSpace { get; private set; }
+
+        public Task<ConversationsResult<NewConversationView>> PrepareNewWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken)
+        {
+            LastPreparedSpace = counterpartSpaceId;
+            return Task.FromResult(PrepareResult ?? ConversationsResult<NewConversationView>.NotFound());
+        }
+
+        public Task<ConversationsResult<Guid>> StartWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken)
+        {
+            LastSpaceStart = (counterpartSpaceId, text);
+            return Task.FromResult(StartResult ?? ConversationsResult<Guid>.NotFound());
+        }
 
         public Task<ConversationsResult<NewConversationView>> PrepareNewAsync(Guid actorId, Guid? actingForSpaceId, Guid counterpartPersonId, CancellationToken cancellationToken)
         {
