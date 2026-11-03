@@ -41,7 +41,7 @@
             </svg>
         </span>
     }
-    <div class="dock">
+    <div class="dock @(Dock.ContextActive && Dock.Current!.Keys is not null ? "dock--keys" : null)">
         @if (Dock.ContextActive && Dock.Current!.Keys is { } keys)
         {
             @* Morphed contextual keys (#2004) — the dock carries arbitrary actions (e.g. the event

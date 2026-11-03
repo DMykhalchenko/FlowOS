@@ -602,12 +602,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task HostsCancelKey_OnlyOpensTheStep_IsNotDanger_AndCancelsNothing()
+    public async Task HostsCancelKey_IsRose_OnlyOpensTheStep_AndCancelsNothing()
     {
         var id = Guid.NewGuid();
         var cut = RenderHostOfAClassAhead(id, Guid.NewGuid());
         cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Role == DockRoles.ConfirmOpener));
-        Assert.Equal(DockKeyKind.Default, DockKeys.Single(k => k.Role == DockRoles.ConfirmOpener).Kind);
+        Assert.Equal(DockKeyKind.Destructive, DockKeys.Single(k => k.Role == DockRoles.ConfirmOpener).Kind);
 
         await OpenTheCancelStepAsync(cut);
 
