@@ -10,10 +10,11 @@
 @inject IStringLocalizer<SharedResource> Localizer
 
 <section class="nc" aria-labelledby="nc-title" data-testid="new-chat-picker">
-    <header class="nc-head">
-        <a class="nc-back" href="/me/messages" aria-label="@Localizer["NewChat.Back"]">‹</a>
+    @* One link: the glyph and the title go back to the list together (board NewChat), so the target is the whole 44 px row and the title sits where the board puts it. *@
+    <a class="nc-head" href="/me/messages" aria-label="@Localizer["NewChat.Back"]">
+        <span class="nc-back" aria-hidden="true">‹</span>
         <h1 id="nc-title" class="nc-title">@Localizer["NewChat.Title"]</h1>
-    </header>
+    </a>
 
     <label class="nc-search">
         <FlowIcon Name="search" Size="16" Decorative="true" />

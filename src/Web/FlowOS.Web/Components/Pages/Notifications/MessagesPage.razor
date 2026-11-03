@@ -15,7 +15,7 @@
    (a phone). It was the «Повідомлення» tab of «Вхідні». Boards: InboxMsgs (phone), DeskInbox (1440), TabletInbox (834). Spec: docs/ui/pages/me/messages/spec.md. *@
 <PageTitle>@Localizer["Messages.PageTitle"] — FlowOS</PageTitle>
 
-<div class="ms-shell @(ConversationId is not null || With is not null || WithSpace is not null || Team is not null ? "ms-shell--convo" : "") @(IsPicker ? "ms-shell--convo ms-shell--pick" : "")">
+<div class="ms-shell @(ConversationId is not null || With is not null || WithSpace is not null || Team is not null ? "ms-shell--convo" : "") @(IsPicker ? "ms-shell--convo ms-shell--pick" : "") @(IsIdle ? "ms-shell--convo ms-shell--idle" : "")">
     <div class="ms-split">
         <div class="ms-master">
             @if (IsPicker)
@@ -44,6 +44,13 @@
             @* A wide screen: the picker is the list column and the pane waits (board DeskNewChat). A phone shows only the picker. *@
             <div class="ms-detail ms-detail--wait">
                 <p class="ms-wait">@Localizer["NewChat.Wait"]</p>
+            </div>
+        }
+        else if (IsIdle)
+        {
+            @* The list with no conversation open (board DeskInboxEmpty): the list column, and the pane says where a conversation will open. A phone shows only the list. *@
+            <div class="ms-detail ms-detail--wait">
+                <p class="ms-wait">@Localizer["Messages.PaneIdle"]</p>
             </div>
         }
 
@@ -116,6 +123,8 @@
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
 
     public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+
+    private bool IsIdle => !IsPicker && ConversationId is null && With is null && WithSpace is null && Team is null;
 
     private bool IsPicker =>
         ConversationId is null && With is null && WithSpace is null && Team is null

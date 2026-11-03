@@ -2145,14 +2145,14 @@ Email: {Email}
   <data name="Common.GeneralSubmitError" xml:space="preserve">
     <value>Не вдалося надіслати — спробуйте ще раз.</value>
   </data>
-  <data name="Inbox.Empty.FromCard" xml:space="preserve">
-    <value>написати учневі — з його картки</value>
+  <data name="Messages.PaneIdle" xml:space="preserve">
+    <value>Тут відкриється розмова</value>
   </data>
-  <data name="Inbox.Empty.FromClass" xml:space="preserve">
-    <value>написати записаним — зі шторки заняття</value>
+  <data name="Inbox.Empty.Title" xml:space="preserve">
+    <value>Розмов ще немає</value>
   </data>
-  <data name="Inbox.Empty.Incoming" xml:space="preserve">
-    <value>учні пишуть вам, якщо ви пов’язані</value>
+  <data name="Inbox.Empty.Text" xml:space="preserve">
+    <value>Розмова зʼявиться тут, коли ви напишете комусь — або напишуть вам.</value>
   </data>
   <data name="Inbox.Unread" xml:space="preserve">
     <value>Непрочитано</value>

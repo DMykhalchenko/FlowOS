@@ -114,11 +114,23 @@ public sealed class InboxSplitPagesTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ABareMessagesList_DoesNotCarryTheConversationMark()
+    public void ABareMessagesList_IsTheIdleShell_WithAPaneThatSaysWhereAConversationOpens()
     {
         var cut = RenderPage<MessagesPage>();
 
-        Assert.DoesNotContain("ms-shell--convo", cut.Find(".ms-shell").ClassName);
+        // Board DeskInboxEmpty: the list column and a waiting pane on a wide screen (CSS shows it only there); never the picker.
+        Assert.Contains("ms-shell--idle", cut.Find(".ms-shell").ClassName);
+        Assert.DoesNotContain("ms-shell--pick", cut.Find(".ms-shell").ClassName);
+        Assert.Equal("A conversation opens here", cut.Find(".ms-detail--wait .ms-wait").TextContent);
+    }
+
+    [Fact]
+    public void AnOpenConversation_IsNotIdle_AndHasNoWaitingPane()
+    {
+        var cut = RenderPage<MessagesPage>(p => p.Add(x => x.ConversationId, Guid.NewGuid()));
+
+        Assert.DoesNotContain("ms-shell--idle", cut.Find(".ms-shell").ClassName);
+        Assert.Empty(cut.FindAll(".ms-detail--wait"));
     }
 
     [Fact]

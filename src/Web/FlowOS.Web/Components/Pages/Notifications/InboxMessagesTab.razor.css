@@ -102,6 +102,11 @@
 }
 
 
-.ib-empty { padding: 40px 8px; text-align: center; }
-.ib-empty ul { list-style: none; margin: 0; padding: 0; }
-.ib-empty li { margin: 6px 0; font: 400 14px/1.5 var(--sans); color: var(--sumi-3); }
+/* Board InboxMsgsEmpty: a 24 px serif heading and one 15 px sentence, left-aligned under the header. */
+.ib-empty { padding: 28px 14px 0; }
+@media (max-width: 767px) {
+    /* A phone: the page's own 16 px side is the board's 16 px — the heading sits at x = 16, not doubled. */
+    .ib-empty { padding-inline: 0; }
+}
+.ib-empty-title { margin: 0; font: 600 24px/1.2 var(--display); color: var(--sumi); }
+.ib-empty-text { margin: 8px 0 0; font: 400 15px/1.45 var(--sans); color: var(--sumi-3); }
