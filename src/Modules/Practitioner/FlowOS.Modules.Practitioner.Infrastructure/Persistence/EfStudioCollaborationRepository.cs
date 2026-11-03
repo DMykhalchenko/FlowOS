@@ -32,6 +32,10 @@ internal sealed class EfStudioCollaborationRepository : IStudioCollaborationRepo
             .Where(c => c.PractitionerActorId == actorId)
             .ToListAsync(cancellationToken);
 
+    public Task<bool> HasActiveAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
+        => _db.StudioCollaborations.AnyAsync(
+            c => c.TenantId == tenantId && c.PractitionerActorId == actorId && c.Status == CollaborationStatus.Active, cancellationToken);
+
     public async Task<IReadOnlyList<StudioCollaboration>> GetLiveByTenantAsync(
         TenantId tenantId, CancellationToken cancellationToken)
         => await _db.StudioCollaborations

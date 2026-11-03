@@ -16,7 +16,7 @@ public sealed class WriteBasisDecidedInOnePlaceGuardTests
 {
     private static readonly string RepoRoot = FindRepoRoot();
 
-    private static readonly Regex Decided = new(@"\bWriteBasis\s*\.\s*(Platform|Tenant)\b", RegexOptions.Compiled);
+    private static readonly Regex Decided = new(@"\bWriteBasis\s*\.\s*(Platform|Tenant|Collaboration)\b", RegexOptions.Compiled);
 
     private static readonly string PolicyFile = Path.Combine(
         "src", "Modules", "Conversations", "FlowOS.Modules.Conversations.Application", "WriteBasisPolicy.cs");
@@ -33,7 +33,7 @@ public sealed class WriteBasisDecidedInOnePlaceGuardTests
 
         Assert.True(File.Exists(path), $"The policy moved or was renamed: {PolicyFile}. This guard must follow it, or it passes over nothing.");
         var hits = Decided.Matches(File.ReadAllText(path)).Select(m => m.Groups[1].Value).Distinct().Order().ToList();
-        Assert.Equal(new[] { "Platform", "Tenant" }, hits);
+        Assert.Equal(new[] { "Collaboration", "Platform", "Tenant" }, hits);
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class WriteBasisDecidedInOnePlaceGuardTests
 
         Assert.True(
             offenders.Count == 0,
-            "A write basis is decided in ONE place — WriteBasisPolicy — and these files name WriteBasis.Platform or WriteBasis.Tenant "
+            "A write basis is decided in ONE place — WriteBasisPolicy — and these files name WriteBasis.Platform, WriteBasis.Tenant or WriteBasis.Collaboration "
             + "themselves, which lets a send past the right to write (A0 note 4.2). Ask the policy instead:\n  "
             + string.Join("\n  ", offenders));
     }

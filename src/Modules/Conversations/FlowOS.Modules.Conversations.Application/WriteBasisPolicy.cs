@@ -9,7 +9,7 @@ namespace FlowOS.Modules.Conversations.Application;
 /// <summary>
 /// **The one place a write basis is decided** (A0 note, 4.2; D24-A0-1, D24-A0-2). The basis follows the kinds of the two
 /// parties and the two never compete: a person with a person rests on the platform basis only, a space with a person on the
-/// tenant basis only, a space with a space on nothing. A refusal is <see cref="WriteBasis.None"/> — the conversation stays
+/// tenant basis first and then the teacher basis (DEC-397), a space with a space on nothing. A refusal is <see cref="WriteBasis.None"/> — the conversation stays
 /// readable and a new message is refused (D24-Q12). It is asked on EVERY send, whichever side sends, and nothing is cached
 /// on the conversation. <c>Conversation.Send</c> cannot ask, and cannot tell a decided basis from a made-up one, so a
 /// guard test holds that nothing else in the codebase names <c>WriteBasis.Platform</c> or <c>WriteBasis.Tenant</c>.
@@ -18,11 +18,14 @@ public sealed class WriteBasisPolicy
 {
     private readonly IPlatformWriteBasis _platform;
     private readonly ITenantWriteBasis _tenant;
+    private readonly IReadOnlyList<ISpaceTeacherWriteBasis> _teachers;
 
-    public WriteBasisPolicy(IPlatformWriteBasis platform, ITenantWriteBasis tenant)
+    // The teacher basis is optional so a host that registers none (and every existing caller) keeps today's answer: a space writes to a CRM client only.
+    public WriteBasisPolicy(IPlatformWriteBasis platform, ITenantWriteBasis tenant, IEnumerable<ISpaceTeacherWriteBasis>? teachers = null)
     {
         _platform = platform;
         _tenant = tenant;
+        _teachers = [.. teachers ?? []];
     }
 
     public async Task<WriteBasis> DecideAsync(ConversationParty one, ConversationParty other, CancellationToken cancellationToken)
@@ -41,7 +44,17 @@ public sealed class WriteBasisPolicy
             var linked = await _tenant
                 .IsLinkedClientAsync(new TenantId(space.Id), new PlatformActorId(person.Id), cancellationToken)
                 .ConfigureAwait(false);
-            return linked ? WriteBasis.Tenant : WriteBasis.None;
+            if (linked)
+                return WriteBasis.Tenant;
+
+            // Not a client of the space: a teacher who works with it is the other person a space may write to (DEC-397 item 1). Any one basis is enough.
+            foreach (var teacher in _teachers)
+            {
+                if (await teacher.WorksWithSpaceAsync(new TenantId(space.Id), new PlatformActorId(person.Id), cancellationToken).ConfigureAwait(false))
+                    return WriteBasis.Collaboration;
+            }
+
+            return WriteBasis.None;
         }
 
         return WriteBasis.None;
