@@ -110,6 +110,18 @@
             {
                 <a class="me-feed-add" href="/admin/crm/new">@Localizer["Feed.ClientsAddStudent"]</a>
             }
+            @* D52-K1 (#9394, boards Actual, DeskActual): «Знайти заняття» is a pill at the right of the title of «Актуальне», not a row under the list; from 1024 px «Створити заняття» stands beside it
+               for a person who has a «Розклад» to create into (the phone keeps the create row of its cell). *@
+            @if (_activeId == FeedGroupPolicy.ActualId)
+            {
+                <div class="me-feed-head-acts">
+                    <a class="me-feed-find" href="/practitioners"><FlowIcon Name="compass" Size="17" Decorative="true" /><span>@Localizer["Feed.FindClasses"]</span></a>
+                    @if (CanCreateClassFromActual)
+                    {
+                        <a class="me-feed-add me-feed-create" href="@EventCreateRoute.Href(_tabs.Any(t => t.Id == FeedGroupPolicy.StudioId))"><FlowIcon Name="plus" Size="17" Decorative="true" /><span>@Localizer["FeedAssist.Create.Title"]</span></a>
+                    }
+                </div>
+            }
         </header>
         @* Board DeskStudents (#8286 7c): the roster's segments are a strip of text tabs under the title — «Ходять 64 · Нові 9 · Зникли 5 · Усі 142» — from 1024 px;
            below it the same axis stays the filter's «Вид». The strip is the sub-view axis itself, not a second control: one state, two faces. *@
@@ -514,7 +526,6 @@
                                 <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                             </div>
                         }
-                        <FlowFeedCatalogueLink Label="@Localizer["Feed.FindMoreClasses"]" />
                         <p class="fd-fav-note">@Localizer["Feed.Favorites.CalendarNote"]</p>
                     </div>
                 }
@@ -1444,7 +1455,6 @@
                         <FeedNowMarker Descending="@NowAxisDescending(rows)" />
                     }
                     @PeriodLineAt(rows, end: true)
-                    <FlowFeedCatalogueLink Label="@Localizer["Feed.FindMoreClasses"]" />
                 </div>
 
                 @* «в календар» terminus — the feed's finite tail (#1955): end-of-feed is
@@ -1806,6 +1816,9 @@
 
     // Board DeskSpace draws «Створити заняття» once, as the head's key; board Main draws it as the first row of the cell. The row is the phone's, so it is dropped from 1024 px where the head carries the key.
     private bool SpaceHeadShown => _actorId is not null && _tabs.Count > 0 && SpaceTabs.Count > 1 && SpaceTabs.Any(t => t.Id == _activeId);
+
+    // «Створити заняття» in the head of «Актуальне»: the person has a «Розклад» cell (the Host's or the Teacher's) to create into.
+    private bool CanCreateClassFromActual => _tabs.Any(t => t.Id == FeedGroupPolicy.StudioId || t.Id == FeedGroupPolicy.ScheduleId);
 
     private string CreateRowClass => SpaceHeadShown && _active?.AllowsCreate == true ? "me-create-row me-create-row--phone" : "me-create-row";
 
