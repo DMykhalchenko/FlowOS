@@ -179,6 +179,17 @@ public sealed class TeamChatTests
     }
 
     [Fact]
+    public async Task IsMember_IsTrueOnlyForAMemberOfThatChat_AndAnUnknownIdIsFalse()
+    {
+        await Poster().HandleAsync(new PostTeamMessageCommand(_owner, _space, "привіт"), default);
+        var chatId = (await Reader().HandleAsync(new GetTeamThreadQuery(_owner, _space), default)).ChatId!.Value;
+
+        Assert.True(await ReaderById().IsMemberAsync(_teacher, chatId, default));
+        Assert.False(await ReaderById().IsMemberAsync(_student, chatId, default));
+        Assert.False(await ReaderById().IsMemberAsync(_teacher, new TeamConversationId(Guid.NewGuid()), default));
+    }
+
+    [Fact]
     public async Task TheListPinsTheChatOfEverySpaceThePersonIsIn_NeverAStudentsOrAStrangers()
     {
         var otherSpace = TenantId.New();

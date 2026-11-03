@@ -26,6 +26,13 @@ public sealed class GetTeamThreadByIdHandler
         _thread = thread;
     }
 
+    /// <summary>Whether this id is a team chat the reader belongs to — one lookup and one membership question, no thread read. The same work for an unknown id as for a chat of another space.</summary>
+    public async Task<bool> IsMemberAsync(PlatformActorId reader, TeamConversationId chatId, CancellationToken cancellationToken)
+    {
+        var chat = await _chats.FindByIdAsync(chatId, cancellationToken).ConfigureAwait(false);
+        return await _access.RoleAsync(reader, chat?.TenantId ?? TenantId.New(), cancellationToken).ConfigureAwait(false) != TeamRole.None && chat is not null;
+    }
+
     public async Task<TeamThreadView> HandleAsync(GetTeamThreadByIdQuery query, CancellationToken cancellationToken)
     {
         var chat = await _chats.FindByIdAsync(query.Chat, cancellationToken).ConfigureAwait(false);
