@@ -30,6 +30,11 @@ public static class ConversationsInfrastructureExtensions
         services.TryAddSingleton(TimeProvider.System);
 
         services.AddScoped<IConversationRepository, EfConversationRepository>();
+        services.AddScoped<ITeamConversationRepository, EfTeamConversationRepository>();
+        services.AddScoped<TeamAccess>();
+        services.AddScoped<PostTeamMessageHandler>();
+        services.AddScoped<GetTeamThreadHandler>();
+        services.AddScoped<MarkTeamReadHandler>();
         services.AddScoped<IUserMessageTemplateRepository, EfUserMessageTemplateRepository>();
         services.AddScoped<IEmptinessProbe, ConversationsEmptinessProbe>();
 

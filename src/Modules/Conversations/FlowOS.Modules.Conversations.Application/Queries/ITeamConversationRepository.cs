@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Conversations.Domain.Aggregates;
+using FlowOS.Modules.Conversations.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Conversations.Application.Queries;
+
+/// <summary>
+/// The store of the team chats of spaces (DEC-397). **Every read takes the space**, so a space can never reach another space's chat (the chat is tenant-owned), and there is
+/// deliberately no «find by id alone». Whether the caller may read it at all is decided before any of this, by <see cref="TeamAccess"/>.
+/// </summary>
+public interface ITeamConversationRepository
+{
+    /// <summary>The team chat of this space, or null before its first message.</summary>
+    Task<TeamConversation?> FindBySpaceAsync(TenantId space, CancellationToken cancellationToken);
+
+    Task AddAsync(TeamConversation conversation, CancellationToken cancellationToken);
+
+    Task AddMessageAsync(TeamMessage message, CancellationToken cancellationToken);
+
+    /// <summary>A page of messages, newest first, strictly older than the cursor when given.</summary>
+    Task<IReadOnlyList<TeamMessage>> GetMessagesAsync(TenantId space, TeamConversationId conversation, MessageCursor? before, int take, CancellationToken cancellationToken);
+
+    /// <summary>Messages of this chat after the reader's mark that the reader did not write — unread is computed, never stored.</summary>
+    Task<int> CountUnreadAsync(TenantId space, TeamConversationId conversation, PlatformActorId reader, DateTimeOffset? after, CancellationToken cancellationToken);
+
+    Task<TeamReadMark?> FindReadMarkAsync(TenantId space, TeamConversationId conversation, PlatformActorId reader, CancellationToken cancellationToken);
+
+    Task AddReadMarkAsync(TeamReadMark mark, CancellationToken cancellationToken);
+
+    // Erasure and export (D38-D1, D24-Q7): the person's own words in the team chats of EVERY space, by author — the one deliberately cross-space read here, used only for the person's own
+    // data. A message is redacted, not deleted, so the thread still makes sense for the others; the person's read marks are theirs alone and go.
+    Task<int> RedactMessagesByAuthorAsync(PlatformActorId author, CancellationToken cancellationToken);
+
+    Task<int> RemoveReadMarksOfAsync(PlatformActorId reader, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<TeamMessage>> GetMessagesByAuthorAsync(PlatformActorId author, int skip, int take, CancellationToken cancellationToken);
+
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>Two first messages of a space raced: the chat was opened by the other one between our read and our write. The caller reads again.</summary>
+public sealed class TeamConversationAlreadyExistsException : Exception
+{
+    public TeamConversationAlreadyExistsException()
+    {
+    }
+
+    public TeamConversationAlreadyExistsException(string message)
+        : base(message)
+    {
+    }
+
+    public TeamConversationAlreadyExistsException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
