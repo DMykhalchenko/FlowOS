@@ -219,6 +219,13 @@ html:has(body .bk-over-page), body:has(.bk-over-page) {
     overscroll-behavior: none;
 }
 
+/* #9382 — a sheet whose action keys are the dock's (EnterOver: «Обрати» of the wizard's «Хто веде», RentRequest, HostingRequest) has them drawn, from 768 px, by
+   FlowPanelActions: a sticky bar in the page with no z-index, so the sheet's scrim (27) lay over it and a click on «Обрати» closed the sheet through the scrim without
+   choosing. The dock's own band (29-31, FlowSheetPanel.razor.css) is above the scrim so the lit key is always reachable; the bar joins it while a sheet is open. */
+body:has(.fsh-scrim) .fpa {
+    z-index: 31;
+}
+
 @media (max-width: 63.99rem) {
     html:has(body .bk-sheet-page), body:has(.bk-sheet-page) {
         overflow: hidden;
