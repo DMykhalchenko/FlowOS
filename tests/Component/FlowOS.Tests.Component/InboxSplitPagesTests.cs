@@ -24,6 +24,7 @@ public sealed class InboxSplitPagesTests : FlowOSTestContext
     {
         Services.AddSingleton<IConversationsClient>(_conversations);
         Services.AddSingleton<IPersonalNotificationsClient>(new OneUnreadNotification());
+        JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
     private static ConversationRow Row(int unread) => new(
