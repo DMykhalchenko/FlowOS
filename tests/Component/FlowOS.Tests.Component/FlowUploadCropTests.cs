@@ -327,6 +327,7 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
     [Theory]
     [InlineData(CropShape.Square, "1")]
     [InlineData(CropShape.Wide, "16 / 9")]
+    [InlineData(CropShape.Portrait, "3 / 4")]
     [InlineData(CropShape.Free, null)]
     public void TheStageDeclaresTheDestinationsAspect_SoFramingAndResultAreTheSamePicture(CropShape shape, string? expected)
     {
@@ -352,6 +353,7 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
     [Theory]
     [InlineData(CropShape.Square, 1)]
     [InlineData(CropShape.Wide, 0)]
+    [InlineData(CropShape.Portrait, 0)]
     [InlineData(CropShape.Free, 0)]
     public void OnlyTheAvatarGetsTheRoundMask(CropShape shape, int expected)
     {
@@ -360,6 +362,25 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
         Pick(cut);
 
         Assert.Equal(expected, cut.FindAll(".fu-crop-mask").Count);
+    }
+
+    [Theory]
+    [InlineData(CropShape.Portrait, 1)]
+    [InlineData(CropShape.Square, 0)]
+    [InlineData(CropShape.Wide, 0)]
+    [InlineData(CropShape.Free, 0)]
+    public void OnlyThePortraitCoverFrameGetsTheThirdsGrid_AndItHasNoRatioPresetsOrHandles(CropShape shape, int expectedGrid)
+    {
+        var cut = RenderWithCrop(_ => { }, shape);
+
+        Pick(cut);
+
+        Assert.Equal(expectedGrid, cut.FindAll(".fu-crop-thirds").Count);
+        if (shape == CropShape.Portrait)
+        {
+            Assert.Empty(cut.FindAll(".fu-ratio"));
+            Assert.Empty(cut.FindAll(".fu-crop-handle"));
+        }
     }
 
     // Two uploaders on one surface is the case the ids exist for (#2933). A zoom rail addressing the wrong

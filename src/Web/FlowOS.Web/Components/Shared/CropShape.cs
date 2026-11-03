@@ -13,7 +13,11 @@ public enum CropShape
     Square,
 
     /// 16:9 — the class cover and the hall photo, both of which render into wide frames.
-    Wide
+    Wide,
+
+    /// 3:4, the portrait frame of the profile hero — the cover of the gallery (DEC-177, boards GalleryEditCrop, DeskGalleryEditCrop). A fixed frame with a
+    /// thirds grid; the photo moves behind it, as for the other fixed shapes.
+    Portrait
 }
 
 /// The result of a crop: bytes that never existed as a file on disk.
