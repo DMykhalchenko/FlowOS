@@ -169,16 +169,6 @@
 
     <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null)">
         <Master>
-    @* #8171 (board FeedReadAll) — «Прочитати все» is the first row of a cell that has something unread, with the count its tab shows. It marks every unread notification counted
-       on the cell, and it is gone once they are read — its disappearance is the confirmation (#4760). It replaced the plate's icon button with the plate itself. *@
-    @if (_actorId is not null && ActiveUnreadCount is > 0)
-    {
-        <div class="fd-readall">
-            <AssistRow Icon="check" Title="@Localizer["Feed.ReadAll"]" OnClick="MarkActiveCellReadAsync">
-                <Trailing><span class="fd-readall-count">@ActiveUnreadCount</span></Trailing>
-            </AssistRow>
-        </div>
-    }
     @* #7311 (D14-H1) — «Потребує дії · N» tops «Актуальне», above the feed of all roles; it is not a feed cell of its own. *@
     @if (_actorId is not null && _activeId == FeedGroupPolicy.ActualId)
     {
@@ -3337,25 +3327,6 @@
             Logger.LogWarning(ex, "Marking the notifications of feed row {RowId} read failed.", rowId);
         }
     }
-
-    // #6257 — «Прочитати все»: every unread notification counted on the active cell.
-    private async Task MarkActiveCellReadAsync()
-    {
-        if (_actorId is not { } actor || _activeId is not { } cell)
-            return;
-
-        try
-        {
-            if (await ReadState.MarkCellReadAsync(actor, _tenantId, cell, CancellationToken.None))
-                await RefreshRingCountsAsync();
-        }
-        catch (Exception ex)
-        {
-            Logger.LogWarning(ex, "Marking feed cell {Cell} read failed.", cell);
-        }
-    }
-
-    private int? ActiveUnreadCount => _tabs.FirstOrDefault(t => t.Id == _activeId)?.Count;
 
     private async Task ShowSkeletonAfterDelayAsync(CancellationToken ct)
     {

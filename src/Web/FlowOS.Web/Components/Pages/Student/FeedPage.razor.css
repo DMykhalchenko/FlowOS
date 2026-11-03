@@ -555,14 +555,6 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     display: none;
 }
 
-/* #8171 (board FeedReadAll) — the count at the right end of «Прочитати все»: the number the cell's tab shows, in the same ink (--rose-ink). */
-.me-shell ::deep .fd-readall-count {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--rose-ink);
-    font-variant-numeric: tabular-nums;
-}
-
 /* The hall column of the class row on the wide feed (board DeskActual, «Камерний зал»): time · title · hall · state. Scoped to the feed list, so the narrow day panel (#8154) keeps its three columns. */
 @media (min-width: 1024px) {
     .fd ::deep .cr {
@@ -643,13 +635,14 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
 }
 
 .me-feed-find {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 7px;
     height: 34px;
     padding: 0 14px 0 10px;
     border-radius: 17px;
-    border: 1px solid var(--line-2);
+    border: 1px solid var(--line-1);
     background: transparent;
     color: var(--sumi);
     font: 700 13px var(--sans);
@@ -664,6 +657,13 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     min-height: 40px;
     padding: 0 16px 0 12px;
     font: 700 14px var(--sans);
+}
+
+/* The pill is 34 px high on a phone; its press area is at least 44 px (an invisible padding, boards Actual*, owner 03.11). */
+.me-feed-find::before {
+    content: "";
+    position: absolute;
+    inset: -5px 0;
 }
 
 @media (min-width: 768px) {
