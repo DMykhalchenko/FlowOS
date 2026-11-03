@@ -2,21 +2,10 @@
 /* Boards NewChat (390) / DeskNewChat (the picker in the list column): header «‹ Новий чат», a 40 px round search, small-caps section labels, 50 px avatars, one muted relation line. */
 .nc { display: flex; flex-direction: column; min-width: 0; }
 
-.nc-head { display: flex; align-items: center; gap: 6px; padding: 10px 14px 4px; }
-.nc-back {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    margin-left: -14px;
-    font-size: 26px;
-    line-height: 1;
-    color: var(--take-ink);
-    text-decoration: none;
-}
-.nc-back:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
-.nc-title { margin: 0; font: 600 26px/1.1 var(--display); color: var(--sumi); }
+.nc-head { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 10px 14px 4px; color: var(--sumi); text-decoration: none; }
+.nc-head:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+.nc-back { font-size: 26px; line-height: 1; color: var(--take-ink); }
+.nc-title { margin: 0; font: 600 28px/1.1 var(--display); color: var(--sumi); }
 
 .nc-search {
     display: flex;
@@ -58,3 +47,13 @@
 .nc-relation { font: 400 13px var(--sans); color: var(--sumi-3); }
 
 .nc-footer { margin: 0; padding: 16px 14px; font: 400 13px/1.4 var(--sans); color: var(--sumi-3); }
+
+/* A phone (board NewChat): the picker runs to the page's own 16 px side, so its own 14 px side padding would double it — the title sits at x = 30 beside its chevron, the rows at the page's edge. In the list column of a wide
+   screen (DeskNewChat) the picker is inside a card and keeps its 14 px. */
+@media (max-width: 767px) {
+    .nc-head { padding-inline: 0; }
+    .nc-search { margin-inline: 0; }
+    .nc-section,
+    .nc-row,
+    .nc-footer { padding-inline: 0; }
+}

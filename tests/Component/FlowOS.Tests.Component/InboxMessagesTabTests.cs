@@ -278,15 +278,18 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
     }
 
     [Fact]
-    public void WithNoConversations_ItSaysThreeWaysIn_AndOffersNoAction()
+    public void WithNoConversations_ItSaysOneNeutralSentence_UnderAHeading_AndOffersNoAction()
     {
         _client.Rows = [];
 
         var cut = RenderTab();
 
+        // Board InboxMsgsEmpty (owner 03.11): a heading and one sentence that is true for any reader, no list of ways in, no action.
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal(3, cut.FindAll(".ib-empty li").Count);
+            Assert.Equal("No conversations yet", cut.Find(".ib-empty-title").TextContent);
+            Assert.Equal("A conversation will appear here when you write to someone — or someone writes to you.", cut.Find(".ib-empty-text").TextContent);
+            Assert.Empty(cut.FindAll(".ib-empty li"));
             Assert.Empty(cut.FindAll("button"));
             Assert.Empty(cut.FindAll("a"));
         });

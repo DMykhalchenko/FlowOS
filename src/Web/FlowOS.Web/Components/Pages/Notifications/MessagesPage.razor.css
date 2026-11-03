@@ -11,7 +11,7 @@
 .ms-title {
     margin: 0;
     font-family: var(--display);
-    font-size: 22px;
+    font-size: 28px;
     font-weight: 600;
     color: var(--sumi);
 }
@@ -44,7 +44,7 @@
     }
 
     .ms-shell--convo .ms-split {
-        grid-template-columns: 380px minmax(0, 1fr);
+        grid-template-columns: 400px minmax(0, 1fr);
         gap: 12px;
         align-items: stretch;
         height: calc(100dvh - 196px);
@@ -72,7 +72,8 @@
 
 .ms-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
-/* The pencil of the list (board InboxChats): a 44 px round key with a hairline. */
+/* The pencil of the list (boards InboxChats / SwipeConvos, D52-K1): a round raised key of 44 px — the bar's own colour, no outline, the volume is the double shadow (--glyph-raise), pressed = the same shadows
+   inset (--glyph-press), as every action key (ActionRow). The cell is the touch target and draws no flash. */
 .ms-new {
     flex: none;
     display: inline-flex;
@@ -81,19 +82,32 @@
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    border: 1px solid var(--line-1);
+    border: 0;
+    background: transparent;
     color: var(--sumi);
     text-decoration: none;
+    box-shadow: var(--glyph-raise);
+    -webkit-tap-highlight-color: transparent;
+    transition: box-shadow var(--dur-hover);
 }
-.ms-new:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-@media (hover: hover) {
-    .ms-new:hover { background: var(--take-lo); }
-}
+.ms-new:active { box-shadow: var(--glyph-press); }
+.ms-new:focus-visible { outline: var(--focus-ring); outline-offset: 4px; }
 
 /* The picker (boards NewChat / DeskNewChat): the screen on a phone, the list column on a wide screen with the pane waiting. Placed last so it wins over the conversation rules above. */
-.ms-shell--pick .ms-master { display: flex; }
-.ms-shell--pick .ms-detail--wait { display: none; }
+.ms-shell--pick .ms-master,
+.ms-shell--idle .ms-master { display: flex; }
+.ms-shell--pick .ms-detail--wait,
+.ms-shell--idle .ms-detail--wait { display: none; }
 .ms-wait { margin: 0; font: 400 14px/1.4 var(--sans); color: var(--sumi-3); text-align: center; }
 @media (min-width: 768px) {
-    .ms-shell--pick .ms-detail--wait { display: flex; align-items: center; justify-content: center; }
+    .ms-shell--pick .ms-detail--wait,
+    .ms-shell--idle .ms-detail--wait { display: flex; align-items: center; justify-content: center; }
+}
+
+/* A phone (boards InboxChats / NewChat): the list and the picker run to the shell's 16 px side — the title sits at x = 16, the pencil's right edge at 16 from the screen's — so the page's own side padding gives way. The
+   conversation keeps its card and its margins. */
+@media (max-width: 480px) {
+    .ms-shell:not(.ms-shell--convo),
+    .ms-shell--pick,
+    .ms-shell--idle { padding-inline: 0; }
 }
