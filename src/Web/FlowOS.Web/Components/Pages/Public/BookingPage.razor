@@ -187,7 +187,18 @@ else if (_state == BookState.SignInRequired)
                                         class="bk-pay-way @(_payWay == FlowOS.Web.Booking.PaymentChoice.FirstFree ? "is-selected" : "")"
                                         @onclick="@(() => _payWay = FlowOS.Web.Booking.PaymentChoice.FirstFree)">
                                     <span class="bk-pay-way-dot" aria-hidden="true"></span>
-                                    <span class="bk-pay-way-name">@Localizer["Booking.Way.FirstFree"]</span>
+                                    @if (_guestOffer.IsDiscounted && PayFlow == BookingPayFlow.OnlineRequired)
+                                    {
+                                        @* #9365 (DEC-396, board SpaceBookDiscountCard) — a space that takes only a card: the guest hears it before the code. *@
+                                        <span class="bk-pay-way-text">
+                                            <span class="bk-pay-way-name">@Localizer["Booking.Way.FirstFree"]</span>
+                                            <span class="bk-pay-way-why">@Localizer["Booking.Way.PaidByCardAfterCode"]</span>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="bk-pay-way-name">@Localizer["Booking.Way.FirstFree"]</span>
+                                    }
                                     <span class="bk-pay-way-amount bk-pay-way-amount--free">@GuestFirstClassAmount</span>
                                 </button>
                             }
@@ -278,7 +289,7 @@ else if (_state == BookState.SignInRequired)
                                    @bind-Value="_guestCode" />
 
                     <button class="bk-confirm-btn" disabled="@_guestSending" @onclick="VerifyAndBookGuestAsync">
-                        @(_guestSending ? Localizer["Booking.Submitting"] : Localizer["Booking.Guest.Confirm"])
+                        @(_guestSending ? (GuestPaysByCard ? Localizer["Booking.Guest.GoingToPay", PublicPriceDisplay.Format(GuestChargeKopecks!.Value)] : Localizer["Booking.Submitting"]) : Localizer["Booking.Guest.Confirm"])
                     </button>
                     <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
                     @GuestConsentLine
@@ -993,6 +1004,9 @@ else
     private string SheetActionLabel => (IsPriced && _guestRegister, _payWay) switch
     {
         (false, _) when !IsPriced => Localizer["Booking.Sheet.Book"],
+        (false, _) when GuestChargeKopecks is { } charge => charge > 0
+            ? Localizer["Booking.Sheet.BookPaid", PublicPriceDisplay.Format(charge)]
+            : Localizer["Booking.Sheet.BookFree"],
         (false, _) => Localizer["Booking.Sheet.BookPaid", PriceDisplay],
         (true, FlowOS.Web.Booking.PaymentChoice.FirstFree) when _guestOffer is { IsDiscounted: true, DiscountedPriceKopecks: { } discounted }
             => Localizer["Booking.Sheet.BookPaid", PublicPriceDisplay.Format(discounted)],
@@ -1113,7 +1127,8 @@ else
     // #3767 — a Discounted-mode trial claim is priced off the SAME TrialEligibility read used to charge it
     // (ConfirmAsync), never off Slot.PriceKopecks: showing the slot's full price here while the order is
     // billed at the discounted one is exactly the defect this fixes.
-    private long? EffectivePriceKopecks => TrialChosen && _trial.IsDiscounted ? _trial.DiscountedPriceKopecks : Slot?.PriceKopecks;
+    private long? _guestCheckoutKopecks;
+    private long? EffectivePriceKopecks => _guestCheckoutKopecks ?? (TrialChosen && _trial.IsDiscounted ? _trial.DiscountedPriceKopecks : Slot?.PriceKopecks);
     private string FullPriceDisplay => Slot?.PriceKopecks is { } full ? PublicPriceDisplay.Format(full) : string.Empty;
     private string PriceDisplay => EffectivePriceKopecks is { } k
         ? PublicPriceDisplay.Format(k)
@@ -1413,6 +1428,7 @@ else
             }
 
             _guestOffer = await ResolveGuestOfferAsync();
+            await RefreshPayRailAsync();
             _state = BookState.SignInRequired;
             return;
         }
@@ -1691,6 +1707,27 @@ else
             ? FlowOS.Web.Booking.TrialEligibility.None
             : await TrialEligibility.ResolveAsync(
                 Slot.TenantId, Guid.Empty, Slot.Discipline, Slot.PriceKopecks, CancellationToken.None);
+
+    private async Task RefreshPayRailAsync()
+    {
+        _policy = await Payments.GetPaymentTimingPolicyAsync(Slot!.TenantId.Value, CancellationToken.None);
+        var connections = await Payments.GetConnectionsAsync(Slot.Owner.ToSubject(), CancellationToken.None);
+        _onlineProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections);
+    }
+
+    // #9365 — what the guest's chosen way costs, from the same read that draws the button (_guestOffer) — never a second figure.
+    // Null for a way that costs nothing at the door (a membership has no account to hold it here).
+    // With the account switch off the sheet has no way row and the first class applies by itself (VerifyAndBookGuestAsync claims it
+    // whenever the offer holds), so the amount is the offer's; with it on, the amount is the row the guest chose.
+    private long? GuestChargeKopecks => (_guestRegister, _payWay) switch
+    {
+        (true, FlowOS.Web.Booking.PaymentChoice.Membership) => null,
+        (true, FlowOS.Web.Booking.PaymentChoice.Single) => Slot?.PriceKopecks,
+        _ when _guestOffer.TrialApplies => _guestOffer.IsDiscounted ? _guestOffer.DiscountedPriceKopecks : 0,
+        _ => Slot?.PriceKopecks,
+    };
+
+    private bool GuestPaysByCard => PayFlow == BookingPayFlow.OnlineRequired && GuestChargeKopecks is > 0;
 
     private string GuestFirstClassAmount => _guestOffer is { IsDiscounted: true, DiscountedPriceKopecks: { } discounted }
         ? PublicPriceDisplay.Format(discounted)
@@ -2089,6 +2126,7 @@ else
             var membershipId = await UsableMembership.FindForAsync(Slot.TenantId, crmClientId.Value, SlotId, CancellationToken.None);
             var trial = await TrialEligibility.ResolveAsync(
                 Slot.TenantId, crmClientId.Value, Slot.Discipline, Slot.PriceKopecks, CancellationToken.None);
+            await RefreshPayRailAsync();
 
             var guestBooking = await BookingHandler.HandleAsync(new CreateBookingCommand(
                 Slot.TenantId, new ClientId(crmClientId.Value), new SlotId(SlotId),
@@ -2107,6 +2145,31 @@ else
                 BookerHasVerifiedPhone: true), CancellationToken.None);
 
             _guestLinkToken = await IssueGuestLinkAsync(guestBooking.Id);
+
+            // #9365 (DEC-396) — a space that takes only a card is paid now, by the same checkout a signed-in student gets, and the
+            // provider returns the guest to the personal link: it is the only key to the booking they hold.
+            var charge = trial.TrialApplies ? (trial.IsDiscounted ? trial.DiscountedPriceKopecks : 0) : Slot.PriceKopecks;
+            if (PayFlow == BookingPayFlow.OnlineRequired && charge is > 0 && _guestLinkToken is not null)
+            {
+                var baseUrl = PublicSite.Origin(Nav.BaseUri);
+                _checkout = await EventDetail.InitiateGuestBookingPaymentAsync(
+                    _guestLinkToken,
+                    callbackUrl: $"{baseUrl}/payments/callback?tenantId={Slot.TenantId.Value}",
+                    monobankWebHookUrl: $"{baseUrl}/payments/mono/callback",
+                    returnUrl: $"{baseUrl}{PersonalLinkPath}?back=1",
+                    CancellationToken.None);
+                if (_checkout is not null)
+                {
+                    _guestCheckoutKopecks = charge;
+                    _state = BookState.PayRedirect;
+                    return;
+                }
+
+                // The order is not provisioned yet (the booking's outbox event has not drained): the personal link offers the card key.
+                Nav.NavigateTo(PersonalLinkPath);
+                return;
+            }
+
             _state = BookState.GuestConfirmed;
         }
         catch (InvalidOperationException ex)

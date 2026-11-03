@@ -7227,6 +7227,33 @@
   <data name="BookingLink.Note" xml:space="preserve">
     <value>Посилання особисте — воно на екрані «Записано» і в календарі. За ним можна скасувати запис, тож не пересилайте його.</value>
   </data>
+  <data name="BookingLink.Paid" xml:space="preserve">
+    <value>Оплачено · {0}</value>
+  </data>
+  <data name="BookingLink.PayFailed" xml:space="preserve">
+    <value>Не вдалося · {0}</value>
+  </data>
+  <data name="BookingLink.PayFailedSub" xml:space="preserve">
+    <value>гроші не списано</value>
+  </data>
+  <data name="BookingLink.PayOwed" xml:space="preserve">
+    <value>До сплати · {0}</value>
+  </data>
+  <data name="BookingLink.PayOwedSub" xml:space="preserve">
+    <value>оплата карткою</value>
+  </data>
+  <data name="BookingLink.PayRetry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="BookingLink.PayCard" xml:space="preserve">
+    <value>Оплатити карткою</value>
+  </data>
+  <data name="Booking.Way.PaidByCardAfterCode" xml:space="preserve">
+    <value>оплата карткою після коду</value>
+  </data>
+  <data name="Booking.Guest.GoingToPay" xml:space="preserve">
+    <value>Переходимо до оплати · {0}</value>
+  </data>
   <data name="BookingLink.NotFound.Title" xml:space="preserve">
     <value>Запис не знайдено</value>
   </data>
