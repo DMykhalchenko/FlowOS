@@ -38,7 +38,8 @@ public interface ITeamChatClient
     // The thread of a space whose chat does not exist yet: the empty chat a member sees before the first message.
     Task<ConversationsResult<TeamChatThread>> OpenForSpaceAsync(Guid actorId, Guid spaceId, CancellationToken cancellationToken);
 
-    Task<ConversationsResult<Guid>> SendAsync(Guid actorId, Guid spaceId, string text, CancellationToken cancellationToken);
+    // `mentions` are the people the author chose from the chat's members (DEC-397 item 6; ids, never parsed from the text). A person who is not a member now is dropped by the handler, not an error.
+    Task<ConversationsResult<Guid>> SendAsync(Guid actorId, Guid spaceId, string text, IReadOnlyCollection<Guid> mentions, CancellationToken cancellationToken);
 
     Task<ConversationsResult<bool>> MarkReadAsync(Guid actorId, Guid spaceId, DateTimeOffset readUpTo, CancellationToken cancellationToken);
 }
@@ -126,7 +127,7 @@ public sealed class TeamChatClient : ITeamChatClient
         }
     }
 
-    public async Task<ConversationsResult<Guid>> SendAsync(Guid actorId, Guid spaceId, string text, CancellationToken cancellationToken)
+    public async Task<ConversationsResult<Guid>> SendAsync(Guid actorId, Guid spaceId, string text, IReadOnlyCollection<Guid> mentions, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -134,7 +135,7 @@ public sealed class TeamChatClient : ITeamChatClient
         try
         {
             var sent = await sp.GetRequiredService<PostTeamMessageHandler>()
-                .HandleAsync(new PostTeamMessageCommand(new PlatformActorId(actorId), new TenantId(spaceId), text), cancellationToken).ConfigureAwait(false);
+                .HandleAsync(new PostTeamMessageCommand(new PlatformActorId(actorId), new TenantId(spaceId), text, Mentions: [.. mentions.Select(m => new PlatformActorId(m))]), cancellationToken).ConfigureAwait(false);
             return ConversationsResult<Guid>.Success(sent.Id);
         }
         catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Conversations.NotAParticipant)

@@ -151,6 +151,8 @@ public sealed class ConversationsDbContext : DbContext
             b.Property(m => m.IsRedacted).HasColumnName("is_redacted");
             b.Property(m => m.ContextKind).HasColumnName("context_kind").HasMaxLength(MessageContext.MaxKindLength);
             b.Property(m => m.ContextId).HasColumnName("context_id");
+            // The people the author chose to mention (DEC-397 item 6): ids, a uuid[] that is never null — the empty array is «nobody», so the push handler never has a third case.
+            b.Property(m => m.MentionedActorIds).HasColumnName("mentioned_actor_ids").HasColumnType("uuid[]").HasDefaultValueSql("'{}'::uuid[]");
             b.Ignore(m => m.Context);
 
             b.HasOne<TeamConversation>().WithMany().HasForeignKey(m => m.ConversationId).OnDelete(DeleteBehavior.Restrict);

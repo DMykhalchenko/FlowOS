@@ -92,6 +92,16 @@ internal sealed class EfTeamConversationRepository : ITeamConversationRepository
                 set => set.SetProperty(m => m.Text, string.Empty).SetProperty(m => m.IsRedacted, true).SetProperty(m => m.ContextKind, (string?)null).SetProperty(m => m.ContextId, (Guid?)null),
                 cancellationToken);
 
+    public async Task<int> ClearMentionsOfAsync(PlatformActorId person, CancellationToken cancellationToken)
+    {
+        var id = person.Value;
+        var made = await _db.Database.ExecuteSqlAsync(
+            $"UPDATE conversations.team_messages SET mentioned_actor_ids = '{{}}'::uuid[] WHERE author_id = {id} AND cardinality(mentioned_actor_ids) > 0", cancellationToken).ConfigureAwait(false);
+        var received = await _db.Database.ExecuteSqlAsync(
+            $"UPDATE conversations.team_messages SET mentioned_actor_ids = array_remove(mentioned_actor_ids, {id}) WHERE {id} = ANY(mentioned_actor_ids)", cancellationToken).ConfigureAwait(false);
+        return made + received;
+    }
+
     public Task<int> RemoveReadMarksOfAsync(PlatformActorId reader, CancellationToken cancellationToken)
         => _db.TeamReadMarks.Where(r => r.Reader == reader).ExecuteDeleteAsync(cancellationToken);
 

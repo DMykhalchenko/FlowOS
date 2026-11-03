@@ -31,8 +31,11 @@ public sealed class FakeTeamChatClient : ITeamChatClient
     public Task<ConversationsResult<TeamChatThread>> OpenForSpaceAsync(Guid actorId, Guid spaceId, CancellationToken cancellationToken) =>
         Task.FromResult(EmptySpaces.TryGetValue(spaceId, out var thread) ? ConversationsResult<TeamChatThread>.Success(thread) : ConversationsResult<TeamChatThread>.NotFound());
 
-    public Task<ConversationsResult<Guid>> SendAsync(Guid actorId, Guid spaceId, string text, CancellationToken cancellationToken)
+    public IReadOnlyCollection<Guid> LastMentions { get; private set; } = [];
+
+    public Task<ConversationsResult<Guid>> SendAsync(Guid actorId, Guid spaceId, string text, IReadOnlyCollection<Guid> mentions, CancellationToken cancellationToken)
     {
+        LastMentions = mentions;
         Sent.Add((spaceId, text));
         return Task.FromResult(SendResult ?? ConversationsResult<Guid>.Success(Guid.NewGuid()));
     }

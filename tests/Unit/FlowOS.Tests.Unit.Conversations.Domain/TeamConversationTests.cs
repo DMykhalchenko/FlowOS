@@ -103,4 +103,65 @@ public sealed class TeamConversationTests
         Assert.Equal(Now.AddMinutes(3), mark.ReadUpTo);
         Assert.Equal(chat.TenantId, mark.TenantId);
     }
+    // DEC-397 item 6 — a mention is the id of a person the author chose, stored with the message: made canonical here (each once, never the author) and carried on the event, the only thing the push reads.
+    [Fact]
+    public void Post_StoresTheMentionsOnce_NeverTheAuthor_AndCarriesThemOnTheEvent()
+    {
+        var chat = TeamConversation.Open(TenantId.New(), Now);
+        chat.ClearDomainEvents();
+        var author = PlatformActorId.New();
+        var maria = PlatformActorId.New();
+        var olena = PlatformActorId.New();
+
+        var message = chat.Post(author, onBehalfOfSpace: false, "@Марія, @Олена", Now, mentions: [maria, author, olena, maria]);
+
+        Assert.Equal([maria.Value, olena.Value], message.MentionedActorIds);
+        var posted = Assert.IsType<TeamMessagePosted>(Assert.Single(chat.DomainEvents));
+        Assert.Equal([maria, olena], posted.Mentions);
+    }
+
+    [Fact]
+    public void Post_WithNoMentions_StoresNone_NotNull()
+    {
+        var chat = TeamConversation.Open(TenantId.New(), Now);
+
+        var message = chat.Post(PlatformActorId.New(), onBehalfOfSpace: false, "Добрий вечір", Now);
+
+        Assert.Empty(message.MentionedActorIds);
+    }
+
+    [Fact]
+    public void Post_RefusesMoreMentionsThanTheCap_AndStoresNothing()
+    {
+        var chat = TeamConversation.Open(TenantId.New(), Now);
+        chat.ClearDomainEvents();
+        var tooMany = Enumerable.Range(0, TeamMessage.MaxMentions + 1).Select(_ => PlatformActorId.New()).ToList();
+
+        var refusal = Assert.Throws<InvalidOperationException>(() => chat.Post(PlatformActorId.New(), onBehalfOfSpace: false, "всім", Now, mentions: tooMany));
+
+        Assert.Equal("conversations.team_too_many_mentions", refusal.Message);
+        Assert.Empty(chat.DomainEvents);
+        Assert.Null(chat.LastMessageAt);
+    }
+
+    [Fact]
+    public void Post_AtTheCap_IsAccepted()
+    {
+        var chat = TeamConversation.Open(TenantId.New(), Now);
+        var atCap = Enumerable.Range(0, TeamMessage.MaxMentions).Select(_ => PlatformActorId.New()).ToList();
+
+        Assert.Equal(TeamMessage.MaxMentions, chat.Post(PlatformActorId.New(), onBehalfOfSpace: false, "всім", Now, mentions: atCap).MentionedActorIds.Length);
+    }
+
+    [Fact]
+    public void Redact_ClearsTheMentionsWithTheText()
+    {
+        var chat = TeamConversation.Open(TenantId.New(), Now);
+        var message = chat.Post(PlatformActorId.New(), onBehalfOfSpace: false, "@Марія", Now, mentions: [PlatformActorId.New()]);
+
+        message.Redact();
+
+        Assert.Empty(message.MentionedActorIds);
+        Assert.True(message.IsRedacted);
+    }
 }

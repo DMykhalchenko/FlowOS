@@ -4161,6 +4161,15 @@ Submitted: {SubmittedAt}</value>
   <data name="MyStudentCard.InviteDesk" xml:space="preserve">
     <value>Invite to a class</value>
   </data>
+  <data name="Notifications.Type.TeamMention" xml:space="preserve">
+    <value>Mentioned in the team chat</value>
+  </data>
+  <data name="Email.conversations.team_mention.Subject" xml:space="preserve">
+    <value>You were mentioned in the team chat</value>
+  </data>
+  <data name="Email.conversations.team_mention.Body" xml:space="preserve">
+    <value>Open «Messages» to read it.</value>
+  </data>
   <data name="Notifications.Type.ConversationMessage" xml:space="preserve">
     <value>New message</value>
   </data>

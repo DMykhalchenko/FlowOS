@@ -367,6 +367,13 @@ namespace FlowOS.Modules.Conversations.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_redacted");
 
+                    b.PrimitiveCollection<Guid[]>("MentionedActorIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("mentioned_actor_ids")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
                     b.Property<bool>("OnBehalfOfSpace")
                         .HasColumnType("boolean")
                         .HasColumnName("on_behalf_of_space");

@@ -290,7 +290,7 @@
         try
         {
             // Into the chat the person is READING (the thread on screen), never into whatever the route parameter says by now.
-            var result = await TeamChat.SendAsync(actor, thread.SpaceId, _draft, CancellationToken.None);
+            var result = await TeamChat.SendAsync(actor, thread.SpaceId, _draft, [], CancellationToken.None);
             switch (result.Kind)
             {
                 case ConversationsResultKind.Success:
