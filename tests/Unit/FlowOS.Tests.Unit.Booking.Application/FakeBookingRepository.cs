@@ -11,6 +11,9 @@ internal sealed class FakeBookingRepository : IBookingRepository
 {
     private readonly List<BookingAggregate> _store = [];
 
+    public Task<string?> ConsumeReturnKeyAsync(string keyHash, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        => Task.FromResult(_store.FirstOrDefault(b => b.ReturnKeyHash == keyHash)?.ConsumeReturnKey(nowUtc));
+
     public Task<BookingAggregate?> FindByPersonalLinkHashAsync(string tokenHash, CancellationToken cancellationToken)
         => Task.FromResult(_store.FirstOrDefault(b => b.PersonalLinkHash == tokenHash));
 

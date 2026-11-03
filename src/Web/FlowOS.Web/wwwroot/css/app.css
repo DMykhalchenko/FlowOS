@@ -219,6 +219,13 @@ html:has(body .bk-over-page), body:has(.bk-over-page) {
     overscroll-behavior: none;
 }
 
+/* #9382 — a sheet whose action keys are the dock's (EnterOver: «Обрати» of the wizard's «Хто веде», RentRequest, HostingRequest) has them drawn, from 768 px, by
+   FlowPanelActions: a sticky bar in the page with no z-index, so the sheet's scrim (27) lay over it and a click on «Обрати» closed the sheet through the scrim without
+   choosing. The dock's own band (29-31, FlowSheetPanel.razor.css) is above the scrim so the lit key is always reachable; the bar joins it while a sheet is open. */
+body:has(.fsh-scrim) .fpa {
+    z-index: 31;
+}
+
 @media (max-width: 63.99rem) {
     html:has(body .bk-sheet-page), body:has(.bk-sheet-page) {
         overflow: hidden;
@@ -1930,18 +1937,6 @@ a {
     /* The feed scrolls but hides its scrollbar (Smith 2026-07-07) — no visible scroll chrome. It is a
        named opt-out from the global scrollbar rule; the declarations live with that rule, at the top
        of this file, so both halves of the decision are read in one place. */
-}
-
-/* The settings ring is the same edge-to-edge surface as the feed ring above (#2263, page-canon §5a:
-   "the same law as the feed ring" — flush symmetric padding under the header, side-fade, full-width):
-   drop the content top + side padding so SettingsShell's ring (.ss ::deep .fr) sits flush under the
-   header instead of inset by .flow-content's own padding — sticky positioning alone only pins the ring
-   to the top of its (still-padded) scroll container, it doesn't remove the gap above it. Keep the
-   bottom padding for dock clearance. Settings-only via the .ss marker — SettingsShell's own root. */
-.flow-content:has(.ss) {
-    padding-top: 0;
-    padding-left: 0;
-    padding-right: 0;
 }
 
 /* The settings page (#8354) stands in .settings-surface, not .ss, and its own body carries the 16px side inset the board

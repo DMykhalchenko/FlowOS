@@ -123,7 +123,7 @@ A fifth copy would have re-derived them again. **One control, so the traps are s
 | `Disabled` | `bool` | **one** flag. Callers pass their own busy state; the control does not infer it from a nullable string, which is how #2658 happened |
 | `Preview` | `string?` | data-URI or media URL shown at final dimensions |
 | `Error` | `string?` | rendered in place, with a retry affordance |
-| `CropShape` | `CropShape?` (#2933) | **null = today's behaviour, unchanged.** `Square` = 1:1 with a round mask (avatar) · `Wide` = 16:9 (class cover, hall) · `Free` = unconstrained (gallery). Opt-in on purpose: three surfaces already call this control, and a crop step that arrived by default would change all of them at once |
+| `CropShape` | `CropShape?` (#2933) | **null = today's behaviour, unchanged.** `Square` = 1:1 with a round mask (avatar) · `Wide` = 16:9 (class cover, hall) · `Portrait` = 3:4 with a grid of thirds (the gallery cover, #9377, boards GalleryEditCrop, DeskGalleryEditCrop) · `Free` = unconstrained (gallery). Opt-in on purpose: three surfaces already call this control, and a crop step that arrived by default would change all of them at once |
 | `OnCropped` | `EventCallback<CroppedImage>` (#2933) | the cropped bytes + content type. Fires **instead of** `OnUpload` when `CropShape` is set |
 | `OnTooLarge` | `EventCallback<long>` | the pick (or the crop) exceeded `MaxBytes`. The control reports the fact; the surface owns the wording. **The editor closes first, always** (#3033) |
 | `OnUnsupported` | `EventCallback` (#2933) | the browser could not decode the picked file — a type forced past `Accept`, or a corrupt image. Same contract as `OnTooLarge` |
@@ -133,7 +133,7 @@ A fifth copy would have re-derived them again. **One control, so the traps are s
 ### Crop controls (#9156, boards `UploadCrop*` and `DeskUploadCrop*`)
 
 - **Rotate and flip.** «Повернути» turns the photo 90° counter-clockwise, «Віддзеркалити» mirrors it left to right. Both are applied to the output bytes, and the frame stays where it is.
-- **Free frame.** `CropShape.Free` has an adjustable frame (drag a corner) and four ratio presets: Вільно, 1:1, 4:3, 16:9. `Square` and `Wide` keep their fixed ratio and show no presets.
+- **Free frame.** `CropShape.Free` has an adjustable frame (drag a corner) and four ratio presets: Вільно, 1:1, 4:3, 16:9. `Square`, `Wide` and `Portrait` keep their fixed ratio and show no presets.
 - **Zoom.** The slider stays. A two-finger pinch and the mouse wheel change the same scale. The arrow keys move the photo, plus and minus zoom it; the controls carry aria labels.
 - **Phone** is the sheet with the one dock key «Готово». **1440 px** is a dialog with «Скасувати» and «Готово» inside the panel (no floating dock).
 - The arithmetic is pure functions in `crop-geometry.js`; only the cropped bytes cross the wire, as before.

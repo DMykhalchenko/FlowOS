@@ -167,6 +167,10 @@ public interface IHostPaymentClient
     // handler turns the announcement into the message. Refusals (too soon, nothing to remind about) bubble as InvalidOperationException with a payment.* code.
     Task RemindAsync(Guid tenantId, string subjectRef, PlatformActorId requestedBy, CancellationToken cancellationToken);
 
+    // #9386 — takes an unpaid order off «Потребує дії» without recording a payment (a test class, a class that no longer matters): Order.Void under the reason `host.dismissed`.
+    // Refused with payment.order_has_settlements once money is collected against it. A default so a test double that does not care stays valid.
+    Task DismissDebtAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
     // #5883 — records a refund the host has already returned away from FlowOS (cash at the studio) against
     // an over-settled ORDER. No provider call; the ledger reads the refund and the credit disappears.
     Task RecordRefundAsync(Guid tenantId, Guid orderId, long amountKopecks, string reason, string actorId, CancellationToken cancellationToken);
@@ -440,6 +444,14 @@ public sealed class HostPaymentClient : IHostPaymentClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RemindToPayHandler>();
         await handler.HandleAsync(new RemindToPayCommand(new TenantId(tenantId), subjectRef, requestedBy), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task DismissDebtAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<DismissUnpaidOrderHandler>();
+        var tenant = new TenantId(tenantId);
+        await handler.HandleAsync(new DismissUnpaidOrderCommand(tenant, ConnectionOwner.Studio(tenant), new OrderId(orderId)), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task RecordRefundAsync(Guid tenantId, Guid orderId, long amountKopecks, string reason, string actorId,

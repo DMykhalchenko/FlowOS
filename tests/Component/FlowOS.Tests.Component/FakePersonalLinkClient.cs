@@ -22,6 +22,17 @@ internal sealed class FakePersonalLinkClient : IBookingPersonalLinkClient
     public Task<string> IssueAsync(Guid tenantId, Guid bookingId, CancellationToken cancellationToken)
         => Task.FromResult(_token ?? "issued-token");
 
+    public List<string> ReturnKeysIssuedFor { get; } = [];
+
+    public Task<string> IssueReturnKeyAsync(string token, CancellationToken cancellationToken)
+    {
+        ReturnKeysIssuedFor.Add(token);
+        return Task.FromResult("return-key-1");
+    }
+
+    public Task<string?> ExchangeReturnKeyAsync(string key, CancellationToken cancellationToken)
+        => Task.FromResult<string?>(key == "return-key-1" ? _token : null);
+
     public Task<PersonalLinkBooking?> FindAsync(string token, CancellationToken cancellationToken)
         => Task.FromResult(token == _token ? _booking : null);
 

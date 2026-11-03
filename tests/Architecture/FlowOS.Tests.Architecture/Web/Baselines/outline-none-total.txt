@@ -19,7 +19,6 @@ src/Web/FlowOS.Web/Components/Shared/DisciplineMultiSelect.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/EventDetail.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/FlowCalendar.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/FlowLineField.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/FlowRing.razor.css	4
 src/Web/FlowOS.Web/Components/Shared/FlowSheetPanel.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/FlowTextarea.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/FlowTimeField.razor.css	1

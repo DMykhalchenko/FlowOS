@@ -1,0 +1,105 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #9377, boards GalleryEdit / GalleryEditDrag / DeskGalleryEdit — 3 columns of 3:4 tiles; the first is the cover (outline + star); the add tile is the last. */
+.gre-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gre-tile,
+.gre-add {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    border-radius: 14px;
+}
+
+.gre-tile {
+    overflow: hidden;
+    background: var(--paper);
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.gre-tile--cover {
+    box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--take);
+}
+
+.gre-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+}
+
+.gre-key {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.gre-key:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.gre-remove {
+    top: 6px;
+    right: 6px;
+}
+
+.gre-handle {
+    left: 6px;
+    bottom: 6px;
+    cursor: grab;
+}
+
+.gre-star {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--take);
+    color: var(--paper);
+    font-size: 14px;
+    line-height: 1;
+}
+
+.gre-add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--line-1);
+    color: var(--take-ink);
+    font-weight: 700;
+}
+
+/* The tile being dragged follows the pointer (inline transform from the script) and lifts; the rest of the grid stays put until the drop. */
+.gre-tile.gre-dragging {
+    cursor: grabbing;
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--sumi) 28%, transparent);
+    transition: none;
+}
+
+.gre-active .gre-tile:not(.gre-dragging) {
+    opacity: .85;
+}

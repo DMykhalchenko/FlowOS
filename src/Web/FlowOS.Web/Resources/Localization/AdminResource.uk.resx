@@ -7468,4 +7468,46 @@
   <data name="MyTeachers.Empty.Action" xml:space="preserve">
     <value>Знайти заняття</value>
   </data>
+  <data name="GalleryEdit.Count" xml:space="preserve">
+    <value>{0} з {1} · перше фото — обкладинка сторінки.</value>
+  </data>
+  <data name="GalleryEdit.HintMouse" xml:space="preserve">
+    <value>Перетягніть фото за ручку, щоб змінити порядок.</value>
+  </data>
+  <data name="GalleryEdit.HintTouch" xml:space="preserve">
+    <value>Утримуйте фото, щоб перетягнути.</value>
+  </data>
+  <data name="GalleryEdit.EmptyHint" xml:space="preserve">
+    <value>Перше фото стане обкладинкою сторінки.</value>
+  </data>
+  <data name="GalleryEdit.Add" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="GalleryEdit.Handle" xml:space="preserve">
+    <value>Перетягнути фото</value>
+  </data>
+  <data name="GalleryEdit.Cover" xml:space="preserve">
+    <value>Обкладинка</value>
+  </data>
+  <data name="GalleryEdit.CropTitle" xml:space="preserve">
+    <value>Кадр обкладинки</value>
+  </data>
+  <data name="GalleryEdit.CropHint" xml:space="preserve">
+    <value>Так фото виглядатиме на вашій сторінці. Посуньте й збільште.</value>
+  </data>
+  <data name="GalleryEdit.Editing" xml:space="preserve">
+    <value>Редагування</value>
+  </data>
+  <data name="GalleryEdit.Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="GalleryEdit.MoveEarlier" xml:space="preserve">
+    <value>Посунути ближче до початку</value>
+  </data>
+  <data name="GalleryEdit.MoveLater" xml:space="preserve">
+    <value>Посунути ближче до кінця</value>
+  </data>
+  <data name="GalleryEdit.PhotoN" xml:space="preserve">
+    <value>Фото {0}</value>
+  </data>
 </root>

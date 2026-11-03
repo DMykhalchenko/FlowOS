@@ -42,84 +42,99 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         // #2933 — the gallery crops before uploading, so a pick no longer uploads: it opens the editor,
         // and the upload happens on confirm. The browser half is stubbed; each test sets what the canvas
         // hands back via _cropResult, which is the ONLY thing these assertions depend on.
+        // The tile grid hands its element to the drag script; the browser half is not under test here.
+        JSInterop.SetupVoid("flowosGalleryReorder.attach", _ => true);
+        JSInterop.SetupVoid("flowosGalleryReorder.detach", _ => true);
         JSInterop.Setup<bool>("flowosCrop.begin", _ => true).SetResult(true);
         JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult(_cropResult);
     }
 
-    // #3310 — the whole point of the feature: pressing a tile's default key persists the designation and
-    // that tile becomes the one the drum opens on (data-gallery-focus), not the middle one.
     [Fact]
-    public void PressingTheDefaultKey_DesignatesThatPhoto_AndMovesTheFocusMarker()
+    public void TheFirstPhotoIsTheCover_OutlinedAndStarred_AndTilesAreMediaImages()
     {
         _client.GalleryRefs = ["p.abc.def1", "p.abc.def2", "p.abc.def3"];
 
         var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".gallery-default-chip").Count));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".gre-img").Count));
 
-        cut.FindAll(".gallery-default-chip")[0].Click();
-
-        cut.WaitForAssertion(() => Assert.Equal("p.abc.def1", _client.DefaultGalleryRef));
-        var marked = cut.FindAll(".gallery-cell")
-            .Select((c, i) => (c, i))
-            .Where(x => x.c.HasAttribute("data-gallery-focus"))
-            .ToList();
-        Assert.Single(marked);
-        Assert.Equal(0, marked[0].i);
-        Assert.Single(cut.FindAll(".gallery-default-chip--on"));
-    }
-
-    // The same key, pressed on the tile that is already the default, un-designates it — an undo that does
-    // not cost the practitioner the photo. Without this the only way back would be deleting the picture.
-    [Fact]
-    public void PressingTheDefaultKeyOnTheChosenPhoto_UndesignatesIt()
-    {
-        _client.GalleryRefs = ["p.abc.def1", "p.abc.def2", "p.abc.def3"];
-        _client.DefaultGalleryRef = "p.abc.def1";
-
-        var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gallery-default-chip--on")));
-
-        cut.FindAll(".gallery-default-chip")[0].Click();
-
-        cut.WaitForAssertion(() => Assert.Null(_client.DefaultGalleryRef));
-        Assert.Empty(cut.FindAll(".gallery-default-chip--on"));
-    }
-
-    // AC: removing the default clears it and the drum falls back to the middle tile. The clearing itself is
-    // the aggregate's (unit-tested); what this guards is that the SURFACE re-reads it from the response
-    // instead of keeping a stale badge on a photo that is gone.
-    [Fact]
-    public void RemovingTheDefaultPhoto_DropsTheBadge_AndFocusReturnsToTheMiddle()
-    {
-        _client.GalleryRefs = ["p.abc.def1", "p.abc.def2", "p.abc.def3"];
-        _client.DefaultGalleryRef = "p.abc.def1";
-
-        var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gallery-default-chip--on")));
-
-        cut.FindAll(".gallery-remove-btn")[0].Click();
-
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".gallery-cell").Count));
-        Assert.Null(_client.DefaultGalleryRef);
-        Assert.Empty(cut.FindAll(".gallery-default-chip--on"));
-        var marked = cut.FindAll(".gallery-cell")
-            .Select((c, i) => (c, i))
-            .Where(x => x.c.HasAttribute("data-gallery-focus"))
-            .ToList();
-        Assert.Single(marked);
-        Assert.Equal(0, marked[0].i);
+        Assert.All(cut.FindAll(".gre-img"), img => Assert.StartsWith("/media/", img.GetAttribute("src")));
+        var cover = Assert.Single(cut.FindAll(".gre-tile--cover"));
+        Assert.Equal("p.abc.def1", cover.GetAttribute("data-ref"));
+        Assert.Single(cut.FindAll(".gre-star"));
     }
 
     [Fact]
-    public void GalleryRefs_RenderAsThumbImages_UnderTheGalleryDrum()
+    public void TheCounterNamesHowManyOfTwelve_AndTheCover()
     {
         _client.GalleryRefs = ["p.abc.def1", "p.abc.def2"];
 
         var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".gallery-img")));
 
-        Assert.Equal(2, cut.FindAll(".gallery-img").Count);
-        Assert.All(cut.FindAll(".gallery-img"), img => Assert.StartsWith("/media/", img.GetAttribute("src")));
+        cut.WaitForAssertion(() => Assert.Contains("2", cut.Find(".pge-sub").TextContent));
+        Assert.Contains("12", cut.Find(".pge-sub").TextContent);
+    }
+
+    [Fact]
+    public void Empty_ShowsOnlyTheAddTile_AndSaysTheFirstPhotoBecomesTheCover()
+    {
+        _client.GalleryRefs = [];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gre-add")));
+        Assert.Empty(cut.FindAll(".gre-tile"));
+        Assert.Contains("cover", cut.Find(".pge-sub").TextContent);
+    }
+
+    // The editor stages the order and the removals; nothing reaches the server until «Зберегти».
+    [Fact]
+    public void MovingAndRemoving_AreStaged_AndTheDockSaveKeyIsOnlyLitWhenSomethingChanged()
+    {
+        _client.GalleryRefs = ["p.abc.def1", "p.abc.def2", "p.abc.def3"];
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".gre-tile").Count));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.False(dock.Current!.Keys![1].Enabled);
+
+        cut.FindAll(".gre-handle")[0].KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "ArrowRight" });
+
+        cut.WaitForAssertion(() => Assert.True(dock.Current!.Keys![1].Enabled));
+        Assert.Equal(["p.abc.def2", "p.abc.def1", "p.abc.def3"], cut.FindAll(".gre-tile").Select(t => t.GetAttribute("data-ref")));
+        Assert.Empty(_client.Reordered);
+        Assert.Empty(_client.Removed);
+    }
+
+    [Fact]
+    public void Save_RemovesTheStagedPhotos_ThenWritesTheNewOrder()
+    {
+        _client.GalleryRefs = ["p.abc.def1", "p.abc.def2", "p.abc.def3"];
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".gre-tile").Count));
+        cut.FindAll(".gre-remove")[0].Click();
+        cut.FindAll(".gre-handle")[0].KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "ArrowRight" });
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.True(dock.Current!.Keys![1].Enabled));
+
+        cut.InvokeAsync(() => dock.Current!.Keys![1].OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal(["p.abc.def1"], _client.Removed));
+        Assert.Equal(["p.abc.def3", "p.abc.def2"], _client.Reordered.Single());
+    }
+
+    [Fact]
+    public void Cancel_WritesNothing()
+    {
+        _client.GalleryRefs = ["p.abc.def1", "p.abc.def2"];
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".gre-tile").Count));
+        cut.FindAll(".gre-remove")[0].Click();
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.InvokeAsync(() => dock.Current!.Keys![0].OnClick.InvokeAsync());
+
+        Assert.Empty(_client.Removed);
+        Assert.Empty(_client.Reordered);
+        Assert.Equal(DockRoles.Exit, dock.Current!.Keys![0].Role);
     }
 
     [Fact]
@@ -154,16 +169,7 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         Assert.Contains("opacity: 0", css);
     }
 
-    [Fact]
-    public void ThumbCss_UsesTheWashiGradient_NotAFlatFill()
-    {
-        var css = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "Gallery.razor.css"));
-
-        Assert.Contains("linear-gradient(135deg, var(--paper-deep), var(--paper-2))", css);
-    }
-
-    // #5542 — a real dispatched click (CDP mousePressed+mouseReleased) on .gallery-remove-btn /
+    // #5542 — a real dispatched click (CDP mousePressed+mouseReleased) on .gre-remove /
     // .gallery-default-chip landed on the outer .gallery container instead of the button, even though
     // elementFromPoint at the same coordinates agreed the button was there. It looked like a Chromium
     // compositor hit-test divergence under 3D transforms — the CSS drives that theory (perspective,
@@ -222,7 +228,7 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
 
         PickAndConfirm(cut);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gallery-img")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gre-img")));
     }
 
     // #2487: client-side rejections (too large / wrong type — the user's own input, actionable) and
@@ -247,7 +253,7 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
             var alert = cut.Find("[role=alert]");
             Assert.Contains("flow-inline-message-warning", alert.ClassName);
         });
-        Assert.Empty(cut.FindAll(".gallery-img"));
+        Assert.Empty(cut.FindAll(".gre-img"));
     }
 
     [Fact]
@@ -309,26 +315,27 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void RemoveSuccess_RemovesItem_FromTheDrum()
+    public void RemoveStagesTheRemoval_TheTileGoesAtOnce_TheServerIsNotTouched()
     {
         _client.GalleryRefs = ["p.abc.def1"];
         var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".gallery-remove-btn")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".gre-remove")));
 
-        cut.Find(".gallery-remove-btn").Click();
+        cut.Find(".gre-remove").Click();
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".gallery-img")));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".gre-img")));
+        Assert.Empty(_client.Removed);
     }
 
     [Fact]
-    public void MaxItemsReached_HidesAddTile_ShowsMaxNotice()
+    public void MaxItemsReached_HidesTheAddTile()
     {
         _client.GalleryRefs = [.. Enumerable.Range(0, 12).Select(i => $"p.abc.def{i}")];
         var cut = RenderBody();
 
-        cut.WaitForAssertion(() => Assert.Equal(12, cut.FindAll(".gallery-img").Count));
+        cut.WaitForAssertion(() => Assert.Equal(12, cut.FindAll(".gre-img").Count));
         Assert.Empty(cut.FindAll("input[type=file]"));
-        Assert.NotEmpty(cut.FindAll(".gallery-max-notice"));
+        Assert.Empty(cut.FindAll(".gre-add"));
     }
 
     private static string FindRepoRoot()
@@ -368,6 +375,8 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
             => Task.FromResult(true);
         public List<string> GalleryRefs { get; set; } = ["p.abc.def1", "p.abc.def2"];
         public string? DefaultGalleryRef { get; set; }
+        public List<string> Removed { get; } = [];
+        public List<IReadOnlyList<string>> Reordered { get; } = [];
 
         private PractitionerProfileDto Profile() => new(
             Guid.NewGuid(), actorId.Value, "Daria Koval", "daria-koval", "Active",
@@ -390,6 +399,7 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
 
         public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId id, string itemRef, CancellationToken ct)
         {
+            Removed.Add(itemRef);
             GalleryRefs = [.. GalleryRefs.Where(r => r != itemRef)];
             // Mirrors the aggregate (#3310): removing the designated photo drops the designation with it.
             if (DefaultGalleryRef == itemRef) DefaultGalleryRef = null;
@@ -399,6 +409,13 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         public Task<PractitionerProfileDto> SetDefaultGalleryItemAsync(PlatformActorId id, string? itemRef, CancellationToken ct)
         {
             DefaultGalleryRef = itemRef;
+            return Task.FromResult(Profile());
+        }
+
+        public Task<PractitionerProfileDto> ReorderGalleryAsync(PlatformActorId id, IReadOnlyList<string> itemRefs, CancellationToken ct)
+        {
+            Reordered.Add([.. itemRefs]);
+            GalleryRefs = [.. itemRefs];
             return Task.FromResult(Profile());
         }
 

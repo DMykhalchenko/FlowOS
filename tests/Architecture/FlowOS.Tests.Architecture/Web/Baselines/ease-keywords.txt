@@ -27,7 +27,6 @@ src/Web/FlowOS.Web/Components/Shared/FlowDock.razor.css	5
 src/Web/FlowOS.Web/Components/Shared/FlowLanguageSwitcher.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/FlowLineField.razor.css	6
 src/Web/FlowOS.Web/Components/Shared/FlowNotices.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/FlowRing.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/FlowSegmented.razor.css	4
 src/Web/FlowOS.Web/Components/Shared/FlowSkeleton.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/FlowTextarea.razor.css	3

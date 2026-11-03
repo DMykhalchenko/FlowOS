@@ -144,6 +144,19 @@
     pointer-events: none;
 }
 
+/* #9377, boards GalleryEditCrop / DeskGalleryEditCrop — the portrait cover frame carries a grid of thirds over the photo. It only draws; the gesture belongs to the stage. */
+.fu-crop-thirds {
+    --fu-thirds-line: color-mix(in srgb, white 55%, transparent);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(to right, transparent calc(33.333% - .5px), var(--fu-thirds-line) calc(33.333% - .5px), var(--fu-thirds-line) calc(33.333% + .5px), transparent calc(33.333% + .5px)),
+        linear-gradient(to right, transparent calc(66.666% - .5px), var(--fu-thirds-line) calc(66.666% - .5px), var(--fu-thirds-line) calc(66.666% + .5px), transparent calc(66.666% + .5px)),
+        linear-gradient(to bottom, transparent calc(33.333% - .5px), var(--fu-thirds-line) calc(33.333% - .5px), var(--fu-thirds-line) calc(33.333% + .5px), transparent calc(33.333% + .5px)),
+        linear-gradient(to bottom, transparent calc(66.666% - .5px), var(--fu-thirds-line) calc(66.666% - .5px), var(--fu-thirds-line) calc(66.666% + .5px), transparent calc(66.666% + .5px));
+}
+
 .fu-zoom {
     display: flex;
     align-items: center;

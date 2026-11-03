@@ -1,5 +1,7 @@
 # FlowRing — spec (consolidation target)
 
+> **RETIRED (#9377).** `FlowRing` was deleted with `SettingsShell`, its last caller (the gallery editor no longer hosts a ring). The text below is kept as history only.
+
 | field | value |
 |---|---|
 | **Type** | `FlowRing` *(new — consolidates two existing components)* |

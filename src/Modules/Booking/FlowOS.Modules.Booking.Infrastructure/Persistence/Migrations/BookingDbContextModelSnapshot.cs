@@ -257,6 +257,24 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("requested_at_utc");
 
+                    b.Property<DateTimeOffset?>("ReturnKeyExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("return_key_expires_at_utc");
+
+                    b.Property<string>("ReturnKeyHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("return_key_hash");
+
+                    b.Property<string>("ReturnKeySealedToken")
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)")
+                        .HasColumnName("return_key_sealed_token");
+
+                    b.Property<DateTimeOffset?>("ReturnedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("returned_at_utc");
+
                     b.Property<Guid>("SlotId")
                         .HasColumnType("uuid")
                         .HasColumnName("slot_id");
@@ -300,6 +318,11 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_bookings_personal_link_hash")
                         .HasFilter("personal_link_hash IS NOT NULL");
+
+                    b.HasIndex("ReturnKeyHash")
+                        .IsUnique()
+                        .HasDatabaseName("ux_bookings_return_key_hash")
+                        .HasFilter("return_key_hash IS NOT NULL");
 
                     b.HasIndex("TenantIdOrNull")
                         .HasDatabaseName("ix_bookings_tenant_id");

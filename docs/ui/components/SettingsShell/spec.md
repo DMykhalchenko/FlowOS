@@ -1,5 +1,7 @@
 # SettingsShell — spec
 
+> **RETIRED (#9377).** The component was deleted: its last host, `/practitioner/profile/edit` (the gallery), now draws its own hero preview and panel (boards GalleryEdit, DeskGalleryEdit). The text below is kept as history only; `FlowRing Variant="Settings"` is unchanged.
+
 | field | value |
 |---|---|
 | **Type** | `SettingsShell` |

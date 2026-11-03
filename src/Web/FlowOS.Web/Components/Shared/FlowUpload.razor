@@ -72,6 +72,10 @@
                 {
                     <div class="fu-crop-mask" aria-hidden="true"></div>
                 }
+                @if (CropShape == Shared.CropShape.Portrait)
+                {
+                    <div class="fu-crop-thirds" aria-hidden="true"></div>
+                }
                 @if (CropShape == Shared.CropShape.Free)
                 {
                     @foreach (var corner in Corners)
@@ -109,7 +113,7 @@
                 <input type="range" class="fu-zoom-range" id="@_zoomId" data-stage="@_stageId"
                        min="0" max="100" value="0" step="1" aria-label="@ZoomText" />
             </div>
-            <p class="fu-crop-hint fu-crop-hint--touch">@HintTouchText</p>
+            <p class="fu-crop-hint fu-crop-hint--touch">@(CropHint ?? HintTouchText)</p>
             <p class="fu-crop-hint fu-crop-hint--keys">@HintKeysText</p>
             <div class="fu-crop-acts">
                 <button type="button" class="fu-trigger" @onclick="ConfirmCropAsync" disabled="@_applying">
@@ -198,6 +202,9 @@
 
     [Parameter] public string? ConfirmLabel { get; set; }
     [Parameter] public string? CropLabel { get; set; }
+
+    /// <summary>A surface's own one-line hint under the crop frame (boards GalleryEditCrop: «Так фото виглядатиме на вашій сторінці. Посуньте й збільште.»); replaces the touch hint.</summary>
+    [Parameter] public string? CropHint { get; set; }
     [Parameter] public string? ZoomLabel { get; set; }
 
     private string ConfirmText => ConfirmLabel ?? Loc["Common.Crop.Confirm"];
@@ -232,6 +239,7 @@
     {
         Shared.CropShape.Square => "1",
         Shared.CropShape.Wide => "16 / 9",
+        Shared.CropShape.Portrait => "3 / 4",
         _ => null
     };
 
