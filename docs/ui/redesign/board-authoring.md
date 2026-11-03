@@ -48,7 +48,7 @@ Supersedes: `board-index.md` → *Правило* items 2–3 («агент не
 - **Sizes**
   - phone: 390×844;
   - desktop: 1440×900;
-  - tablet: 834×1194 (`TabletSplit`, `TabletSlot`, `TabletStudents`, `TabletInbox` exist).
+  - tablet: 834×1194 (`TabletSplit`, `TabletSlot`, `TabletStudents` exist).
 
   A phone page longer than 844 scrolls: draw the real length, and the 844 frame shows the top.
 - **Example data** (names, sums, dates, addresses) is data, not canon; texts are canon (`canvas/README.md`). Use the recurring cast: Олена Коваль, Марія Бондар, «Простір Дихання», olena@example.com.
