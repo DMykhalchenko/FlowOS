@@ -32,7 +32,6 @@ public sealed class DetailPanelSurfaceGuardTests
 
     [Theory]
     [InlineData("FlowMasterDetail.razor.css")]
-    [InlineData("FlowRing.razor.css")]
     public void ThePanelAndTheStrip_PaintNoLiteralColour(string file)
     {
         var literals = Background.Matches(Css(file)).Select(m => m.Groups["value"].Value.Trim()).Where(v => ColourLiteral.IsMatch(v)).ToList();

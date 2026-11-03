@@ -1,0 +1,95 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* GalleryTileGrid — the tiles of the gallery editor (#9377; boards GalleryEdit, GalleryEditDrag, DeskGalleryEdit): 3:4 tiles, the first one outlined and starred as the
+   cover (DEC-177), each with a remove key and a handle, the add trigger as the last tile. It owns no order: a drop or an arrow key reports (from, to) and the
+   surface moves the photo. A mouse drags by the handle, a finger by holding the tile (js/gallery-reorder.js); the handle is also a key — the arrows move the photo
+   one place — so the order is never a pointer-only thing. *@
+@using Microsoft.JSInterop
+@using FlowOS.Web.Localization
+@using Microsoft.Extensions.Localization
+@inject IJSRuntime Js
+@inject IStringLocalizer<AdminResource> Localizer
+@implements IAsyncDisposable
+
+<div class="gre" @ref="_root">
+    <ul class="gre-grid">
+        @for (var i = 0; i < Refs.Count; i++)
+        {
+            var index = i;
+            var photoRef = Refs[i];
+            <li class="gre-tile @(i == 0 ? "gre-tile--cover" : null)" data-gre-tile data-ref="@photoRef">
+                <img class="gre-img" src="/media/@photoRef" alt="@string.Format(Localizer["GalleryEdit.PhotoN"].Value, i + 1)" draggable="false" />
+                <button type="button" class="gre-key gre-remove" data-gre-remove aria-label="@Localizer["MediaLibrary.Remove"]"
+                        @onclick="() => OnRemove.InvokeAsync(photoRef)">
+                    <FlowIcon Name="close" Size="14" />
+                </button>
+                <button type="button" class="gre-key gre-handle" data-gre-handle aria-label="@Localizer["GalleryEdit.Handle"]"
+                        title="@Localizer["GalleryEdit.MoveEarlier"] / @Localizer["GalleryEdit.MoveLater"]"
+                        @onkeydown="e => OnHandleKeyAsync(e, index)">
+                    <FlowIcon Name="dots" Size="14" />
+                </button>
+                @if (i == 0)
+                {
+                    <span class="gre-star" role="img" aria-label="@Localizer["GalleryEdit.Cover"]">★</span>
+                }
+            </li>
+        }
+        @if (AddContent is not null && CanAdd)
+        {
+            <li class="gre-add">@AddContent</li>
+        }
+    </ul>
+</div>
+
+@code {
+    private ElementReference _root;
+    private DotNetObjectReference<GalleryTileGrid>? _self;
+
+    [Parameter, EditorRequired] public IReadOnlyList<string> Refs { get; set; } = [];
+
+    /// <summary>The last tile: the add trigger. Absent when no more photos can be added.</summary>
+    [Parameter] public RenderFragment? AddContent { get; set; }
+
+    /// <summary>False at the cap: the add tile is not drawn at all.</summary>
+    [Parameter] public bool CanAdd { get; set; } = true;
+
+    [Parameter] public EventCallback<string> OnRemove { get; set; }
+
+    /// <summary>(from, to) — the index the photo had and the index it should now have.</summary>
+    [Parameter] public EventCallback<(int From, int To)> OnMove { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _self = DotNetObjectReference.Create(this);
+        await Js.InvokeVoidAsync("flowosGalleryReorder.attach", _root, _self);
+    }
+
+    [JSInvokable]
+    public Task Move(int from, int to) => OnMove.InvokeAsync((from, to));
+
+    private async Task OnHandleKeyAsync(KeyboardEventArgs e, int index)
+    {
+        var to = e.Key switch
+        {
+            "ArrowLeft" or "ArrowUp" => index - 1,
+            "ArrowRight" or "ArrowDown" => index + 1,
+            _ => index,
+        };
+        if (to != index && to >= 0 && to < Refs.Count)
+            await OnMove.InvokeAsync((index, to));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("flowosGalleryReorder.detach", _root);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone; there is nothing left to detach from.
+        }
+
+        _self?.Dispose();
+    }
+}

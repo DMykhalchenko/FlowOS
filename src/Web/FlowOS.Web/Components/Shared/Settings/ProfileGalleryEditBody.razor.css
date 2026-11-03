@@ -1,12 +1,102 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Gallery settings body (#2324 — rehomed from the retired standalone /practitioner/media-library page). */
+/* Gallery editor body (#9377; boards GalleryEdit, DeskGalleryEdit). The tile grid is GalleryTileGrid; this is the head, the lines and the add trigger. */
 .pge-loading {
     font: var(--text-sm)/1.5 var(--sans);
     color: var(--sumi-3);
 }
 
-.pge-empty {
-    font: var(--text-sm)/1.5 var(--sans);
+.pge-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.pge-title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--sumi);
+}
+
+/* The close mark is the panel's own (board DeskGalleryEdit); a phone closes with the dock's «Скасувати». */
+.pge-close {
+    display: none;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--line-1);
+    background: transparent;
+    color: var(--sumi);
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.pge-close:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+@media (min-width: 768px) {
+    .pge-close {
+        display: flex;
+    }
+}
+
+.pge-sub {
+    margin: 6px 0 14px;
+    font: var(--text-sm)/1.45 var(--sans);
+    color: var(--sumi-2);
+}
+
+.pge-hint {
+    margin: 12px 0 0;
+    font: var(--text-xs)/1.4 var(--sans);
     color: var(--sumi-3);
-    margin: 0 0 12px;
+}
+
+.pge-hint--mouse {
+    display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .pge-hint--touch {
+        display: none;
+    }
+
+    .pge-hint--mouse {
+        display: block;
+    }
+}
+
+/* The add tile: FlowUpload's label fills the 3:4 tile. */
+.pge ::deep .gre-add .fu {
+    width: 100%;
+    height: 100%;
+}
+
+.pge ::deep .pge-add {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: var(--take-ink);
+    text-shadow: none; /* the text trigger's glow reads as a blur on a tile */
+    cursor: pointer;
+}
+
+.pge-add-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    font-size: 14px;
 }
