@@ -1,0 +1,112 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #9400 (boards NewChat / DeskNewChat, D24-I3, DEC-397) — the pencil of the list of messages opens this: the people the reader, acting for a space, has a basis to write to — its
+   teachers («веде у вас») and its students («займається у вас») — with a search by name. A person with no account is not here (D24-K3). A row opens `/me/messages/c/new?with=&as=`,
+   where the first message starts the thread, or the existing one opens (D24-Q3). The list is a read; the send asks the basis again. Spec: docs/ui/pages/me/messages/spec.md. *@
+@using System.Security.Claims
+@using FlowOS.BuildingBlocks.Application.Platform
+@using FlowOS.Web.Components
+@using FlowOS.Web.Conversations
+@inject IConversationsClient Conversations
+@inject IStringLocalizer<SharedResource> Localizer
+
+<section class="nc" aria-labelledby="nc-title" data-testid="new-chat-picker">
+    <header class="nc-head">
+        <a class="nc-back" href="/me/messages" aria-label="@Localizer["NewChat.Back"]">‹</a>
+        <h1 id="nc-title" class="nc-title">@Localizer["NewChat.Title"]</h1>
+    </header>
+
+    <label class="nc-search">
+        <FlowIcon Name="search" Size="16" Decorative="true" />
+        <input type="search" class="nc-field" autocomplete="off" placeholder="@Localizer["NewChat.Search"]" aria-label="@Localizer["NewChat.Search"]"
+               @bind="Query" @bind:event="oninput" data-testid="new-chat-search" />
+    </label>
+
+    @if (_state == PickerState.Loading)
+    {
+        <FlowSkeleton Lines="3" />
+    }
+    else if (_state == PickerState.Error)
+    {
+        <FlowErrorState Title="@Localizer["MyNotifications.ErrorTitle"]" Body="@Localizer["MyNotifications.ErrorBody"]" OnRetry="LoadAsync" />
+    }
+    else
+    {
+        @foreach (var (kind, label, relation) in Sections)
+        {
+            var rows = Visible(kind);
+            if (rows.Count == 0)
+                continue;
+
+            <h2 class="nc-section">@label</h2>
+            <ul class="nc-list">
+                @foreach (var row in rows)
+                {
+                    <li>
+                        <a class="nc-row" href="@RouteOf(row)" data-testid="new-chat-row">
+                            <span class="nc-avatar" aria-hidden="true">@Initial(row.Name)</span>
+                            <span class="nc-main">
+                                <span class="nc-name">@row.Name</span>
+                                <span class="nc-relation">@relation</span>
+                            </span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+
+        <p class="nc-footer">@Localizer["NewChat.Footer"]</p>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private enum PickerState { Loading, Ready, Error }
+
+    private PickerState _state = PickerState.Loading;
+    private IReadOnlyList<NewChatCandidate> _candidates = [];
+
+    private string Query { get; set; } = string.Empty;
+
+    private IEnumerable<(SpaceWriteCandidateKind Kind, string Label, string Relation)> Sections =>
+    [
+        (SpaceWriteCandidateKind.Teacher, Localizer["NewChat.Teachers"].Value, Localizer["NewChat.TeacherRelation"].Value),
+        (SpaceWriteCandidateKind.Student, Localizer["NewChat.Students"].Value, Localizer["NewChat.StudentRelation"].Value),
+    ];
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _state = PickerState.Loading;
+        try
+        {
+            var state = AuthenticationStateTask is null ? null : await AuthenticationStateTask;
+            if (!Guid.TryParse(state?.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actor))
+            {
+                _state = PickerState.Error;
+                return;
+            }
+
+            // The tenant claim is only a CANDIDATE space: the client asks ISpaceAuthority and drops one the person is not in.
+            var tenant = state!.User.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value ?? state.User.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+            IReadOnlyCollection<Guid> spaces = Guid.TryParse(tenant, out var space) ? [space] : [];
+
+            var result = await Conversations.ListNewChatCandidatesAsync(actor, spaces, CancellationToken.None);
+            _candidates = result.Kind == ConversationsResultKind.Success ? result.Value! : [];
+            _state = result.Kind == ConversationsResultKind.Success ? PickerState.Ready : PickerState.Error;
+        }
+        catch (Exception)
+        {
+            _state = PickerState.Error;
+        }
+    }
+
+    private IReadOnlyList<NewChatCandidate> Visible(SpaceWriteCandidateKind kind) =>
+        [.. _candidates.Where(c => c.Kind == kind && (string.IsNullOrWhiteSpace(Query) || c.Name.Contains(Query.Trim(), StringComparison.CurrentCultureIgnoreCase)))];
+
+    private static string RouteOf(NewChatCandidate row) => $"/me/messages/c/new?with={row.PersonId}&as={row.SpaceId}";
+
+    private static string Initial(string name) => string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[..1].ToUpperInvariant();
+}

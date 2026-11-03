@@ -30,11 +30,15 @@ public sealed class InboxSplitPagesTests : FlowOSTestContext
         Guid.NewGuid(), ConversationCounterpartKind.Person, Guid.NewGuid(), "Ірина Мороз", ConversationRelation.None, null, null,
         Moment, unread, false, null);
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage<TPage>(Action<ComponentParameterCollectionBuilder<TPage>>? parameters = null)
+    private static readonly Guid Space = Guid.Parse("22222222-2222-2222-2222-222222222222");
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage<TPage>(Action<ComponentParameterCollectionBuilder<TPage>>? parameters = null, bool actingForASpace = false)
         where TPage : IComponent
     {
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.Name, "Student"), new Claim("platform_actor_id", Actor.ToString())], "test"));
+        List<Claim> claims = [new Claim(ClaimTypes.Name, "Student"), new Claim("platform_actor_id", Actor.ToString())];
+        if (actingForASpace)
+            claims.Add(new Claim("tenant_id", Space.ToString()));
+        var user = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
 
         return Render<CascadingValue<Task<AuthenticationState>>>(p => p
             .Add(x => x.Value, Task.FromResult(new AuthenticationState(user)))
@@ -140,8 +144,93 @@ public sealed class InboxSplitPagesTests : FlowOSTestContext
         Assert.EndsWith($"/me/messages/c/new?with={person}&as={space}", Nav.Uri, StringComparison.Ordinal);
     }
 
+    // #9400 (boards InboxChats / NewChat / DeskNewChat) — the pencil of the list and the picker it opens.
+    private static NewChatCandidate Candidate(string name, FlowOS.BuildingBlocks.Application.Platform.SpaceWriteCandidateKind kind) =>
+        new(Guid.NewGuid(), kind, name, Space);
+
+    [Fact]
+    public void TheListOfAReaderWhoActsForASpace_CarriesThePencil_ThatOpensThePicker()
+    {
+        var cut = RenderPage<MessagesPage>(actingForASpace: true);
+
+        Assert.Equal("/me/messages/c/new", cut.Find("[data-testid=new-chat-key]").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void TheListOfAReaderWhoActsForNoSpace_HasNoPencil()
+    {
+        var cut = RenderPage<MessagesPage>();
+
+        Assert.Empty(cut.FindAll("[data-testid=new-chat-key]"));
+        Assert.NotNull(cut.Find(".ms-title"));
+    }
+
+    [Fact]
+    public void ThePicker_ListsTeachersAndStudentsInTwoSections_EachRowOpeningTheirChatAsTheSpace()
+    {
+        var teacher = Candidate("Марія Бондар", FlowOS.BuildingBlocks.Application.Platform.SpaceWriteCandidateKind.Teacher);
+        var student = Candidate("Ірина Шевчук", FlowOS.BuildingBlocks.Application.Platform.SpaceWriteCandidateKind.Student);
+        _conversations.Candidates = [teacher, student];
+        Nav.NavigateTo("/me/messages/c/new");
+
+        var cut = RenderPage<MessagesPage>(actingForASpace: true);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=new-chat-row]").Count));
+        Assert.Equal(["Teachers of the space", "Students"], cut.FindAll(".nc-section").Select(h => h.TextContent));
+        Assert.Equal($"/me/messages/c/new?with={teacher.PersonId}&as={Space}", cut.FindAll("[data-testid=new-chat-row]")[0].GetAttribute("href"));
+        Assert.Contains("ms-shell--pick", cut.Find(".ms-shell").ClassName);
+        Assert.Empty(cut.FindAll("[data-testid=new-chat-key]"));
+    }
+
+    [Fact]
+    public void ThePickerSearch_NarrowsByName_AndDropsASectionWithNoMatch()
+    {
+        _conversations.Candidates =
+        [
+            Candidate("Марія Бондар", FlowOS.BuildingBlocks.Application.Platform.SpaceWriteCandidateKind.Teacher),
+            Candidate("Ірина Шевчук", FlowOS.BuildingBlocks.Application.Platform.SpaceWriteCandidateKind.Student),
+        ];
+        Nav.NavigateTo("/me/messages/c/new");
+        var cut = RenderPage<MessagesPage>(actingForASpace: true);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=new-chat-row]").Count));
+
+        cut.Find("[data-testid=new-chat-search]").Input("шевч");
+
+        var row = Assert.Single(cut.FindAll("[data-testid=new-chat-row]"));
+        Assert.Contains("Ірина Шевчук", row.TextContent);
+        Assert.Equal(["Students"], cut.FindAll(".nc-section").Select(h => h.TextContent));
+    }
+
+    [Fact]
+    public void ThePicker_WithNoOneToWriteTo_StillSaysWhoIsListed()
+    {
+        Nav.NavigateTo("/me/messages/c/new");
+
+        var cut = RenderPage<MessagesPage>(actingForASpace: true);
+
+        cut.WaitForAssertion(() => Assert.Contains("Only people you can write to", cut.Find(".nc-footer").TextContent));
+        Assert.Empty(cut.FindAll("[data-testid=new-chat-row]"));
+    }
+
+    [Fact]
+    public void ANewChatWithAPerson_IsNotThePicker()
+    {
+        var person = Guid.NewGuid();
+        Nav.NavigateTo($"/me/messages/c/new?with={person}&as={Space}");
+
+        var cut = RenderPage<MessagesPage>(actingForASpace: true);
+
+        Assert.Empty(cut.FindAll("[data-testid=new-chat-picker]"));
+        Assert.DoesNotContain("ms-shell--pick", cut.Find(".ms-shell").ClassName);
+    }
+
     private sealed class CountingClient : IConversationsClient
     {
+        public IReadOnlyList<NewChatCandidate> Candidates { get; set; } = [];
+
+        public Task<ConversationsResult<IReadOnlyList<NewChatCandidate>>> ListNewChatCandidatesAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<IReadOnlyList<NewChatCandidate>>.Success(Candidates));
+
         public Task<ConversationsResult<NewConversationView>> PrepareNewWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken) =>
             Task.FromResult(ConversationsResult<NewConversationView>.NotFound());
 

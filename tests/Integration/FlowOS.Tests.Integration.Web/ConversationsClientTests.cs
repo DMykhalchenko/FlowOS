@@ -439,6 +439,42 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         Assert.Empty((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
         Assert.Empty((await world_.Client.ListAsync(stranger.Value, [], default)).Value!);
     }
+    // #9400 (board NewChat) — the picker's list, through the real host: the space's linked students and the teachers who lead in it, each once, named by
+    // the space's own records; the reader is asked as a space, never on the caller's word.
+    [Fact]
+    public async Task TheHostOfASpace_ListsItsStudentsAndTeachers_AndNoOneElse()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var teacher = await SeedLinkedInstructorAsync(world_.Services, world_.Studio);
+        await SeedLinkedInstructorAsync(world_.Services, TenantId.New());
+
+        var listed = await world_.Client.ListNewChatCandidatesAsync(world_.Host.Value, [world_.Studio.Value], default);
+
+        Assert.Equal(ConversationsResultKind.Success, listed.Kind);
+        Assert.Equal(
+            [(teacher.Value, FlowOS.BuildingBlocks.Application.Platform.SpaceWriteCandidateKind.Teacher), (world_.Student.Value, FlowOS.BuildingBlocks.Application.Platform.SpaceWriteCandidateKind.Student)],
+            listed.Value!.Select(c => (c.PersonId, c.Kind)));
+        Assert.All(listed.Value!, c => Assert.Equal(world_.Studio.Value, c.SpaceId));
+        Assert.DoesNotContain(listed.Value!, c => c.PersonId == world_.Host.Value);
+    }
+
+    [Fact]
+    public async Task AReaderWhoIsInNoSpace_OrForgesTheSpaceHint_GetsAnEmptyList()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var stranger = PlatformActorId.New();
+
+        var forged = await world_.Client.ListNewChatCandidatesAsync(stranger.Value, [world_.Studio.Value], default);
+        var none = await world_.Client.ListNewChatCandidatesAsync(stranger.Value, [], default);
+        var student = await world_.Client.ListNewChatCandidatesAsync(world_.Student.Value, [world_.Studio.Value], default);
+
+        Assert.Empty(forged.Value!);
+        Assert.Empty(none.Value!);
+        Assert.Empty(student.Value!);
+    }
+
     // #9400 (DEC-397 item 6) — the mentions of a team message, on the real store: the migration's `uuid[]` column round-trips the chosen ids, a person who is no member is dropped, and erasing
     // a person takes their id out of what others wrote of them and clears what they themselves mentioned.
     [Fact]
