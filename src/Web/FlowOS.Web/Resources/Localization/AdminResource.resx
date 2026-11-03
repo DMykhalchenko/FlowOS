@@ -7468,4 +7468,46 @@
   <data name="MyTeachers.Empty.Action" xml:space="preserve">
     <value>Find a class</value>
   </data>
+  <data name="GalleryEdit.Count" xml:space="preserve">
+    <value>{0} of {1} · the first photo is the cover of your page.</value>
+  </data>
+  <data name="GalleryEdit.HintMouse" xml:space="preserve">
+    <value>Drag a photo by its handle to change the order.</value>
+  </data>
+  <data name="GalleryEdit.HintTouch" xml:space="preserve">
+    <value>Hold a photo to drag it.</value>
+  </data>
+  <data name="GalleryEdit.EmptyHint" xml:space="preserve">
+    <value>The first photo becomes the cover of your page.</value>
+  </data>
+  <data name="GalleryEdit.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="GalleryEdit.Handle" xml:space="preserve">
+    <value>Drag the photo</value>
+  </data>
+  <data name="GalleryEdit.Cover" xml:space="preserve">
+    <value>Cover</value>
+  </data>
+  <data name="GalleryEdit.CropTitle" xml:space="preserve">
+    <value>Cover frame</value>
+  </data>
+  <data name="GalleryEdit.CropHint" xml:space="preserve">
+    <value>This is how the photo will look on your page. Move it and zoom in.</value>
+  </data>
+  <data name="GalleryEdit.Editing" xml:space="preserve">
+    <value>Editing</value>
+  </data>
+  <data name="GalleryEdit.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="GalleryEdit.MoveEarlier" xml:space="preserve">
+    <value>Move towards the start</value>
+  </data>
+  <data name="GalleryEdit.MoveLater" xml:space="preserve">
+    <value>Move towards the end</value>
+  </data>
+  <data name="GalleryEdit.PhotoN" xml:space="preserve">
+    <value>Photo {0}</value>
+  </data>
 </root>

@@ -1932,18 +1932,6 @@ a {
        of this file, so both halves of the decision are read in one place. */
 }
 
-/* The settings ring is the same edge-to-edge surface as the feed ring above (#2263, page-canon §5a:
-   "the same law as the feed ring" — flush symmetric padding under the header, side-fade, full-width):
-   drop the content top + side padding so SettingsShell's ring (.ss ::deep .fr) sits flush under the
-   header instead of inset by .flow-content's own padding — sticky positioning alone only pins the ring
-   to the top of its (still-padded) scroll container, it doesn't remove the gap above it. Keep the
-   bottom padding for dock clearance. Settings-only via the .ss marker — SettingsShell's own root. */
-.flow-content:has(.ss) {
-    padding-top: 0;
-    padding-left: 0;
-    padding-right: 0;
-}
-
 /* The settings page (#8354) stands in .settings-surface, not .ss, and its own body carries the 16px side inset the board
    draws — so the shell's side padding, left on, made it 32px on a phone (#9130). Only the sides, and only on a phone: the
    top keeps its band, and the wide master-detail was laid out against the shell's padding (#8354). */

@@ -7,44 +7,62 @@
 @using Microsoft.AspNetCore.Authorization
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> Admin
 
-@* The practitioner Profile's own §4a editing surface — GALLERY-ONLY since #6958. «Основне» (handle/«про
-   себе»/practice-since) and «Соцмережі» moved to settings' «Профіль» (PersonalInfoSettingsBody); gallery
-   (#2324) stays a Profile-page concern (E3 of docs/ui/pages/settings/spec.md). Every non-gallery
-   ?active= — the retired main/bio/social ids, or a bare URL (old default was «main») — redirects to
-   /settings?active=profile so old deep-links, bookmarks and the former EditHref keep working. Reuses
-   SettingsShell as-is: §4a is the one canonical editing-surface pattern. *@
+@* The practitioner Profile's gallery editor — GALLERY-ONLY since #6958 («Основне» and «Соцмережі» live in settings' «Профіль»). #9377 (boards GalleryEdit,
+   DeskGalleryEdit): the gallery is edited beside the cover it makes (DEC-176/177) — the left half is a preview of the hero (the first photo, the dots, the arrows),
+   the right a glass panel on 1440 px and a sheet under the hero on a phone. The hero is a preview of the working order, not the profile page itself: the profile's own
+   edit mode (#7319) will open this same panel. Every other ?active= redirects to /settings?active=profile so old deep-links keep working. *@
 
 <PageTitle>@Localizer["ProfileGalleryEdit.PageTitle"] — FlowOS</PageTitle>
 
 @if (_showGallery)
 {
     <div class="pge-surface">
-        <button type="button" class="pge-back" @onclick="GoBack">
-            <FlowIcon Name="back-arrow" Size="16" />
-            <span>@Localizer["Detail.Back"]</span>
-        </button>
-        <SettingsShell Categories="_categories" ActiveId="gallery" OnActivate="SelectCategory" AriaLabel="@Localizer["ProfileGalleryEdit.PageTitle"]">
-            <ProfileGalleryEditBody />
-        </SettingsShell>
+        <section class="pge-hero" aria-label="@Localizer["ProfileGalleryEdit.PageTitle"]">
+            @if (_photos.Count > 0)
+            {
+                <img class="pge-hero-img" src="/media/@_photos[_heroIndex]" alt="" />
+            }
+            <span class="pge-hero-tag">@Admin["GalleryEdit.Editing"]</span>
+            @if (_photos.Count > 1)
+            {
+                <button type="button" class="pge-hero-arrow pge-hero-arrow--prev" aria-label="@Admin["GalleryEdit.MoveEarlier"]" @onclick="() => Step(-1)">
+                    <FlowIcon Name="chevron-left" Size="18" />
+                </button>
+                <button type="button" class="pge-hero-arrow pge-hero-arrow--next" aria-label="@Admin["GalleryEdit.MoveLater"]" @onclick="() => Step(1)">
+                    <FlowIcon Name="chevron-right" Size="18" />
+                </button>
+            }
+            @if (_photos.Count > 0)
+            {
+                <div class="pge-hero-dots" aria-hidden="true">
+                    @for (var i = 0; i < _photos.Count; i++)
+                    {
+                        <span class="pge-hero-dot @(i == _heroIndex ? "pge-hero-dot--on" : null)"></span>
+                    }
+                </div>
+            }
+        </section>
+        <aside class="pge-panel" aria-label="@Localizer["ProfileSocial.GalleryLabel"]">
+            <ProfileGalleryEditBody OnOrderChanged="OnOrderChanged" />
+            <FlowPanelActions />
+        </aside>
     </div>
 }
 
 @code {
-    // One category now — a plain list so a future profile-scoped (non-settings) category could extend it
-    // without reshaping the page.
-    private IReadOnlyList<SettingsCategory> _categories = [];
-    // False while redirecting, so the gallery body is not mounted on the way to /settings.
+    // False while redirecting, so the editor is not mounted on the way to /settings.
     private bool _showGallery;
+    private IReadOnlyList<string> _photos = [];
+    private int _heroIndex;
 
     [SupplyParameterFromQuery(Name = "active")]
     public string? RequestedActive { get; set; }
 
     protected override void OnInitialized()
     {
-        // #6958 — only «gallery» renders here. Anything else (the retired main/bio/social ids or a bare
-        // URL) goes to settings' «Профіль», where those fields now live. Nothing 404s or shows an empty
-        // drum.
+        // #6958 — only «gallery» renders here. Anything else (the retired main/bio/social ids or a bare URL) goes to settings' «Профіль», where those fields now live.
         if (!string.Equals(RequestedActive, "gallery", StringComparison.Ordinal))
         {
             Nav.NavigateTo("/settings?active=profile", replace: true);
@@ -52,11 +70,14 @@
         }
 
         _showGallery = true;
-        _categories = [new SettingsCategory("gallery", Localizer["ProfileSocial.GalleryLabel"])];
     }
 
-    private void GoBack() => Nav.NavigateTo("/practitioner/profile");
+    // The working order of the editor: the first photo is the cover, and the hero shows it again whenever the order changes.
+    private void OnOrderChanged(IReadOnlyList<string> order)
+    {
+        _photos = [.. order];
+        _heroIndex = 0;
+    }
 
-    // Single category — selecting it is a no-op; there is nowhere else to go on this page.
-    private void SelectCategory(string id) { }
+    private void Step(int by) => _heroIndex = (_heroIndex + by + _photos.Count) % _photos.Count;
 }

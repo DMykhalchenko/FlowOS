@@ -1,10 +1,9 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* Gallery category body (#2324 — the practitioner Profile's §4a edit-form drum, Галерея category).
-   Extracted from the retired /practitioner/media-library page: same upload/remove/12-cap logic, now
-   rendered inline via the canon horizontal drum (Gallery, Editable=true) instead of a flat CSS grid,
-   and wired to the shared contextual dock (mirrors AdminDisciplinesSettingsBody's pattern). Each
-   upload/remove already persists immediately — there is no batch commit — so the dock's Save key is
-   «Done» and always enabled; it just closes back to the profile. *@
+@* Gallery editor (#9377; boards GalleryEdit, GalleryEditDrag, GalleryEditEmpty, DeskGalleryEdit, DeskGalleryEditEmpty). DEC-177: the gallery is an ordered
+   list whose FIRST photo is the cover of the profile hero. The tiles are a working copy: a photo's removal and the order are staged and written by «Зберегти»
+   (removals, then the new order); «Скасувати» throws them away. A NEW photo is written the moment its cover frame is confirmed — the bytes have to go to the
+   server to be a photo at all — and then stands in the working copy like any other, so cancelling does not take it back; removing its tile and saving does.
+   The page hands its hero preview the working order through OnOrderChanged. *@
 
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
@@ -26,78 +25,106 @@
 }
 else
 {
-    @if (!string.IsNullOrWhiteSpace(_message))
-    {
-        <p class="@MessageClass" role="@(_messageKind == MessageKind.Success ? "status" : "alert")">@_message</p>
-    }
+    <div class="pge">
+        <div class="pge-head">
+            <h2 class="pge-title">@Public["ProfileSocial.GalleryLabel"]</h2>
+            <button type="button" class="pge-close" aria-label="@Localizer["GalleryEdit.Close"]" @onclick="Close">
+                <FlowIcon Name="close" Size="16" />
+            </button>
+        </div>
 
-    @if (_galleryRefs.Count == 0 && !_uploading)
-    {
-        <p class="pge-empty">@Localizer["MediaLibrary.Empty"]</p>
-    }
+        @if (_order.Count == 0)
+        {
+            <p class="pge-sub">@Localizer["GalleryEdit.EmptyHint"]</p>
+        }
+        else
+        {
+            <p class="pge-sub">@string.Format(Localizer["GalleryEdit.Count"].Value, _order.Count, MaxItems)</p>
+        }
 
-    <Gallery Items="GalleryImageSrcs"
-             Label="@Public["ProfileSocial.GalleryLabel"].Value"
-             Alt="@Public["ProfileSocial.GalleryLabel"].Value"
-             Editable="true"
-             OnRemove="RemoveItemAsync"
-             Removing="@_removing"
-             FocusRef="@_defaultRef"
-             OnSetDefault="ToggleDefaultAsync"
-             SettingDefault="@_settingDefault"
-             Uploading="_uploading"
-             OnUpload="UploadItemAsync"
-             OnCropped="UploadCroppedAsync"
-             OnUnsupported="ShowUnsupported"
-             OnTooLarge="ShowTooLarge"
-             MaxBytes="MaxFileBytes"
-             CanAddMore="_galleryRefs.Count < MaxItems"
-             RemoveLabel="@Localizer["MediaLibrary.Remove"].Value"
-             RemovingLabel="@Localizer["MediaLibrary.Removing"].Value"
-             UploadingLabel="@Localizer["MediaLibrary.Uploading"].Value"
-             AddLabel="@Localizer["MediaLibrary.AddPhoto"].Value"
-             MaxReachedLabel="@Localizer["MediaLibrary.MaxReached"].Value"
-             SetDefaultLabel="@Localizer["MediaLibrary.SetDefault"].Value"
-             ShortDefaultLabel="@Localizer["MediaLibrary.DefaultShort"].Value"
-             SettingDefaultLabel="@Localizer["MediaLibrary.SettingDefault"].Value"
-             DefaultBadgeLabel="@Localizer["MediaLibrary.DefaultBadge"].Value" />
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="@MessageClass" role="@(_messageKind == MessageKind.Success ? "status" : "alert")">@_message</p>
+        }
+
+        <GalleryTileGrid Refs="_order" CanAdd="@(_order.Count < MaxItems)" OnMove="MoveAsync" OnRemove="RemoveItem">
+            <AddContent>
+                <FlowUpload Label="@Localizer["MediaLibrary.AddPhoto"].Value"
+                            CropShape="CropShape.Portrait"
+                            OnCropped="UploadCroppedAsync"
+                            OnUnsupported="ShowUnsupported"
+                            OnTooLarge="ShowTooLarge"
+                            MaxBytes="MaxFileBytes"
+                            Disabled="@(_uploading || _saving)"
+                            CropLabel="@Localizer["GalleryEdit.CropTitle"].Value"
+                            CropHint="@Localizer["GalleryEdit.CropHint"].Value"
+                            ConfirmLabel="@Public["ProfileGalleryEdit.Done"].Value"
+                            TriggerClass="pge-add"
+                            TriggerContent="AddTrigger" />
+            </AddContent>
+        </GalleryTileGrid>
+
+        @if (_order.Count > 0)
+        {
+            <p class="pge-hint pge-hint--touch">@Localizer["GalleryEdit.HintTouch"]</p>
+            <p class="pge-hint pge-hint--mouse">@Localizer["GalleryEdit.HintMouse"]</p>
+        }
+    </div>
 }
 
 @code {
+    private RenderFragment AddTrigger => @<span class="pge-add-body"><FlowIcon Name="plus" Size="22" /><span>@Localizer["GalleryEdit.Add"]</span></span>;
+
     private int _dockToken;
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    /// <summary>The working order, first photo = cover; the page draws its hero from it.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<string>> OnOrderChanged { get; set; }
+
     private const int MaxItems = 12;
     private const long MaxFileBytes = 10 * 1024 * 1024;
 
-    private List<string> _galleryRefs = [];
-    // #3310 — the designated default photo, mirrored from every command response so the badge and the
-    // read-only drum agree without a re-fetch.
-    private string? _defaultRef;
-    private string? _settingDefault;
+    // What the server holds, and the working copy the tiles show. They differ by the staged removals and the staged order.
+    private List<string> _server = [];
+    private List<string> _order = [];
     private bool _loading = true;
     private bool _uploading;
-    private string? _removing;
+    private bool _saving;
     private string? _message;
     private MessageKind _messageKind;
+    private bool _lastCanSave;
 
-    // #2487: "your file is wrong (here's why)" and "we broke (try again)" collapsed into one banner —
-    // the user could not tell which of the two they could do anything about. ClientRejection = the
-    // user's own input was rejected (wrong type/size, a domain validation) — actionable, warning tone.
-    // ServerFailure = an unresolved actor or an unexpected exception — not the user's fault, error tone.
+    // #2487: "your file is wrong (here's why)" and "we broke (try again)" are different banners: a ClientRejection is the person's own input
+    // (actionable, warning tone), a ServerFailure is not their fault (error tone).
     private enum MessageKind { Success, ClientRejection, ServerFailure }
 
-    private IReadOnlyList<string> GalleryImageSrcs => _galleryRefs.Select(r => $"/media/{r}").ToList();
+    private bool Dirty => !_order.SequenceEqual(_server, StringComparer.Ordinal);
+
+    private bool CanSave => Dirty && !_saving && !_uploading;
 
     protected override void OnInitialized()
     {
         Dock.Changed += OnDockChanged;
-        // One key, as on the board DeskGalleryEdit (#9371): a key that only closes is not in the foot — «Назад» is the page's own link. The key list
-        // (not the Close · Save triple) is what puts the key in the panel's bar from 768 px instead of in the dock beside the rail (#9340 layer 6).
-        var done = new DockKey(Public["ProfileGalleryEdit.Done"], "check", EventCallback.Factory.Create(this, DoneAsync), DockKeyKind.Primary);
-        _dockToken = Dock.Enter(new DockContext(
-            OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: [done]));
+        _lastCanSave = CanSave;
+        _dockToken = Dock.Enter(BuildDock());
+    }
+
+    // One dock context with two keys: «Скасувати» (the exit role: a key that only closes is not drawn in the panel's bar from 768 px, the board shows only
+    // «Зберегти» there) and «Зберегти». It is replaced, not re-entered, when the save key's state changes.
+    private DockContext BuildDock()
+    {
+        var cancel = new DockKey(Shared["Common.Cancel"], "close", EventCallback.Factory.Create(this, Close), Role: DockRoles.Exit);
+        var save = new DockKey(Shared["Common.Save"], "check", EventCallback.Factory.Create(this, SaveAsync), DockKeyKind.Primary, Enabled: CanSave);
+        return new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: [cancel, save]);
+    }
+
+    private void RefreshDock()
+    {
+        if (_lastCanSave == CanSave) return;
+        _lastCanSave = CanSave;
+        Dock.Replace(_dockToken, BuildDock());
     }
 
     private void OnDockChanged() => InvokeAsync(StateHasChanged);
@@ -108,11 +135,7 @@ else
         Dock.Exit(_dockToken);
     }
 
-    private Task DoneAsync()
-    {
-        Nav.NavigateTo("/practitioner/profile");
-        return Task.CompletedTask;
-    }
+    private void Close() => Nav.NavigateTo("/practitioner/profile");
 
     protected override async Task OnInitializedAsync()
     {
@@ -123,92 +146,51 @@ else
             if (actorId is null) return;
 
             var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
-            _galleryRefs = profile?.GalleryRefs.ToList() ?? [];
-            _defaultRef = profile?.DefaultGalleryRef;
+            _server = profile?.GalleryRefs.ToList() ?? [];
+            _order = [.. _server];
+            await OnOrderChanged.InvokeAsync(_order);
         }
         finally
         {
-            // Fixed (#2324): the retired page's early `return` on an unresolvable actor id skipped this,
-            // leaving the skeleton spinning forever instead of settling into an (empty) loaded state.
+            // Fixed (#2324): an early `return` on an unresolvable actor id skipped this, leaving the skeleton spinning forever.
             _loading = false;
         }
     }
 
-    // #2662 — the guard now runs inside FlowUpload (before the bytes travel), and hands the rejection back
-    // here so the message is this surface's own, localized copy.
-    private void ShowTooLarge(long _) => ShowError(Localizer["MediaLibrary.TooLarge"], isClientRejection: true);
-
-    private async Task UploadItemAsync(InputFileChangeEventArgs e)
+    private async Task MoveAsync((int From, int To) move)
     {
-        if (_uploading || _removing is not null) return;
-        var file = e.File;
-
-        if (file.Size > MaxFileBytes)
-        {
-            ShowError(Localizer["MediaLibrary.TooLarge"], isClientRejection: true);
-            return;
-        }
-
-        if (!IsAllowedType(file.ContentType))
-        {
-            ShowError(Localizer["MediaLibrary.InvalidType"], isClientRejection: true);
-            return;
-        }
-
-        _uploading = true;
+        if (_saving || move.From == move.To || move.From < 0 || move.To < 0 || move.From >= _order.Count || move.To >= _order.Count) return;
+        var item = _order[move.From];
+        _order.RemoveAt(move.From);
+        _order.Insert(move.To, item);
         ClearMessage();
-
-        try
-        {
-            var actorId = await GetActorIdAsync();
-            if (actorId is null)
-            {
-                // #2487: was a bare `return` — the spinner just stopped with no message, indistinguishable
-                // from nothing happening. An upload that cannot proceed must always say so.
-                // #2751 — and it must say so to US too: a broken auth-claim resolution mid-session had
-                // the same zero-trace gap as the catch blocks below, just without an exception to carry it.
-                Logger.LogWarning("Gallery upload aborted: actor id could not be resolved from claims");
-                ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
-                return;
-            }
-
-            using var stream = file.OpenReadStream(maxAllowedSize: MaxFileBytes);
-            var profile = await PractitionerClient.AddGalleryItemAsync(
-                actorId.Value, file.ContentType, stream, file.Size, CancellationToken.None);
-            _galleryRefs = profile.GalleryRefs.ToList();
-            _defaultRef = profile.DefaultGalleryRef;
-        }
-        catch (InvalidOperationException ex)
-        {
-            ShowError(DomainErrorLocalizer.Localize(ex.Message), isClientRejection: true);
-        }
-        catch (Exception ex)
-        {
-            // #2751 — the generic catch swallowed the exception with zero server-side trace, so a real
-            // upload failure was invisible to log tailing. Log it before showing the contained message.
-            Logger.LogError(ex, "Gallery upload failed");
-            ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
-        }
-        finally
-        {
-            _uploading = false;
-        }
+        RefreshDock();
+        await OnOrderChanged.InvokeAsync(_order);
     }
 
-    // #2933 — the crop could not decode the pick. Same message the pick-time type guard used to show, so
-    // enabling crop does not cost the surface a rejection it already had.
-    private void ShowUnsupported()
-        => ShowError(Localizer["MediaLibrary.InvalidType"], isClientRejection: true);
+    private void RemoveItem(string galleryRef)
+    {
+        if (_saving) return;
+        _order.Remove(galleryRef);
+        ClearMessage();
+        RefreshDock();
+        _ = OnOrderChanged.InvokeAsync(_order);
+    }
 
-    // #2933 — the cropped path. Deliberately NOT re-checking size or type: FlowUpload already enforced
-    // MaxBytes against these very bytes and re-encoded into the allowlist, so a second guard here would
-    // be checking the wrong thing (the crop, against limits meant for the pick) while reading as safety.
+    // #2662 — the guard runs inside FlowUpload (before the bytes travel), and hands the rejection back here so the message is this surface's own copy.
+    private void ShowTooLarge(long _) => ShowError(Localizer["MediaLibrary.TooLarge"], isClientRejection: true);
+
+    // #2933 — the crop could not decode the pick.
+    private void ShowUnsupported() => ShowError(Localizer["MediaLibrary.InvalidType"], isClientRejection: true);
+
+    // The cropped path. Deliberately NOT re-checking size or type: FlowUpload already enforced MaxBytes against these very bytes and re-encoded them into the allowlist.
     private async Task UploadCroppedAsync(CroppedImage image)
     {
-        if (_uploading || _removing is not null) return;
+        if (_uploading || _saving) return;
 
         _uploading = true;
         ClearMessage();
+        RefreshDock();
 
         try
         {
@@ -223,8 +205,12 @@ else
             using var stream = new MemoryStream(image.Bytes);
             var profile = await PractitionerClient.AddGalleryItemAsync(
                 actorId.Value, image.ContentType, stream, image.Bytes.LongLength, CancellationToken.None);
-            _galleryRefs = profile.GalleryRefs.ToList();
-            _defaultRef = profile.DefaultGalleryRef;
+
+            // The new photo is whatever the server now holds that it did not before; it stands last in the working copy.
+            var added = profile.GalleryRefs.Where(r => !_server.Contains(r, StringComparer.Ordinal)).ToList();
+            _server = profile.GalleryRefs.ToList();
+            _order.AddRange(added);
+            await OnOrderChanged.InvokeAsync(_order);
         }
         catch (InvalidOperationException ex)
         {
@@ -238,29 +224,41 @@ else
         finally
         {
             _uploading = false;
+            RefreshDock();
         }
     }
 
-    private async Task RemoveItemAsync(string galleryRef)
+    private async Task SaveAsync()
     {
-        if (_removing is not null || _uploading) return;
-        _removing = galleryRef;
+        if (!CanSave) return;
+        _saving = true;
         ClearMessage();
+        RefreshDock();
 
         try
         {
             var actorId = await GetActorIdAsync();
             if (actorId is null)
             {
-                Logger.LogWarning("Gallery item removal aborted: actor id could not be resolved from claims");
+                Logger.LogWarning("Gallery save aborted: actor id could not be resolved from claims");
                 ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
                 return;
             }
 
-            var profile = await PractitionerClient.RemoveGalleryItemAsync(
-                actorId.Value, galleryRef, CancellationToken.None);
-            _galleryRefs = profile.GalleryRefs.ToList();
-            _defaultRef = profile.DefaultGalleryRef;
+            // Removals first, so the new order is a permutation of what the server then holds (ReorderGallery refuses anything else).
+            foreach (var removed in _server.Where(r => !_order.Contains(r, StringComparer.Ordinal)).ToList())
+            {
+                var afterRemove = await PractitionerClient.RemoveGalleryItemAsync(actorId.Value, removed, CancellationToken.None);
+                _server = afterRemove.GalleryRefs.ToList();
+            }
+
+            if (!_order.SequenceEqual(_server, StringComparer.Ordinal))
+            {
+                var afterReorder = await PractitionerClient.ReorderGalleryAsync(actorId.Value, _order, CancellationToken.None);
+                _server = afterReorder.GalleryRefs.ToList();
+            }
+
+            Close();
         }
         catch (InvalidOperationException ex)
         {
@@ -268,52 +266,13 @@ else
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Gallery item removal failed for {GalleryRef}", galleryRef);
+            Logger.LogError(ex, "Gallery save failed");
             ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
         }
         finally
         {
-            _removing = null;
-        }
-    }
-
-    // #3310 — one key, two meanings: pressing the CURRENT default un-designates it (a null ref clears the
-    // choice server-side), pressing any other tile designates that one. Persists immediately, like every
-    // other mutation on this surface — there is no batch commit to defer it to.
-    private async Task ToggleDefaultAsync(string galleryRef)
-    {
-        if (_settingDefault is not null || _removing is not null || _uploading) return;
-        _settingDefault = galleryRef;
-        ClearMessage();
-
-        try
-        {
-            var actorId = await GetActorIdAsync();
-            if (actorId is null)
-            {
-                Logger.LogWarning("Gallery default change aborted: actor id could not be resolved from claims");
-                ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
-                return;
-            }
-
-            var next = _defaultRef == galleryRef ? null : galleryRef;
-            var profile = await PractitionerClient.SetDefaultGalleryItemAsync(
-                actorId.Value, next, CancellationToken.None);
-            _galleryRefs = profile.GalleryRefs.ToList();
-            _defaultRef = profile.DefaultGalleryRef;
-        }
-        catch (InvalidOperationException ex)
-        {
-            ShowError(DomainErrorLocalizer.Localize(ex.Message), isClientRejection: true);
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Gallery default change failed for {GalleryRef}", galleryRef);
-            ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
-        }
-        finally
-        {
-            _settingDefault = null;
+            _saving = false;
+            RefreshDock();
         }
     }
 
@@ -343,7 +302,4 @@ else
         MessageKind.ServerFailure => "flow-inline-message flow-inline-message-error",
         _ => "flow-inline-message flow-inline-message-success",
     };
-
-    private static bool IsAllowedType(string contentType) =>
-        contentType is "image/jpeg" or "image/png" or "image/webp";
 }
