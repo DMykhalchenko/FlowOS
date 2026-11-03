@@ -12,6 +12,10 @@ public static class DockRoles
     // detail, so the key is the way back; from 768 px the list stands beside the panel and the panel's bar does not draw it (#9340; boards TabletSplit, DeskActual).
     public const string Exit = "exit";
 
+    // «Назад» / «Скасувати» of a surface that draws its own back link at the top of the page (a wizard, D52-K1 #9394): it stays in the context's key list — the surface's own logic and tests address it there —
+    // but it is not a key of the row, so neither the dock nor the foot of a panel draws it, and it is not counted against DockContext.MaxKeys.
+    public const string PageBack = "page-back";
+
     // The destructive key of a confirmation step.
     public const string Confirm = "confirm";
 
