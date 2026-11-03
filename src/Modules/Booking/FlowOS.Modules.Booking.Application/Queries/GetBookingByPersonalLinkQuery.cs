@@ -9,13 +9,18 @@ public sealed record GetBookingByPersonalLinkQuery(string Token);
 
 // What the holder of a personal link is told about the booking and nothing more: which booking, whose tenant, which
 // class and whether it still stands. Cancelling goes through the ordinary CancelBookingHandler with these ids.
-public sealed record BookingPersonalLinkView(BookingId BookingId, TenantId TenantId, SlotId SlotId, bool IsCancelled);
+public sealed record BookingPersonalLinkView(BookingId BookingId, TenantId TenantId, SlotId SlotId, bool IsCancelled, bool ReturnedFromProvider = false);
 
 public sealed class GetBookingByPersonalLinkHandler
 {
     private readonly IBookingRepository _repository;
+    private readonly TimeProvider _clock;
 
-    public GetBookingByPersonalLinkHandler(IBookingRepository repository) => _repository = repository;
+    public GetBookingByPersonalLinkHandler(IBookingRepository repository, TimeProvider? clock = null)
+    {
+        _repository = repository;
+        _clock = clock ?? TimeProvider.System;
+    }
 
     public async Task<BookingPersonalLinkView?> HandleAsync(GetBookingByPersonalLinkQuery query, CancellationToken cancellationToken)
     {
@@ -25,7 +30,9 @@ public sealed class GetBookingByPersonalLinkHandler
         var booking = await _repository.FindByPersonalLinkHashAsync(BookingPersonalLink.Hash(query.Token), cancellationToken)
             .ConfigureAwait(false);
         return booking is { TenantIdOrNull: { } tenantId }
-            ? new BookingPersonalLinkView(booking.Id, tenantId, booking.SlotId, booking.Status == Domain.Entities.BookingStatus.Cancelled)
+            ? new BookingPersonalLinkView(booking.Id, tenantId, booking.SlotId, booking.Status == Domain.Entities.BookingStatus.Cancelled,
+                // #9373 — «just back from the provider» is the server's record of a spent return key, never a query the caller types.
+                booking.ReturnedAtUtc is { } returned && _clock.GetUtcNow() - returned < BookingPersonalLink.ReturnedWindow)
             : null;
     }
 }

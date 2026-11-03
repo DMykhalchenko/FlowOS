@@ -27,6 +27,34 @@ public sealed class BookingRepository : IBookingRepository
     public Task<BookingAggregate?> FindByPersonalLinkHashAsync(string tokenHash, CancellationToken cancellationToken)
         => _db.Bookings.FirstOrDefaultAsync(b => b.PersonalLinkHash == tokenHash, cancellationToken);
 
+    // #9373 — a return key is spent by ONE conditional UPDATE («clear, only while the hash is still this one»), so two exchanges that
+    // both read the row before either wrote cannot both win: PostgreSQL re-evaluates the WHERE on the row the first one committed
+    // and the loser touches 0 rows. Cross-tenant by design, like the token lookup above. ADR-0029: a transition of one aggregate's own
+    // state; a row version would also make every unrelated Booking writer retry, which a one-shot key does not need.
+    public async Task<string?> ConsumeReturnKeyAsync(string keyHash, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+    {
+        var seen = await _db.Bookings.AsNoTracking()
+            .Where(b => b.ReturnKeyHash == keyHash)
+            .Select(b => new { b.ReturnKeySealedToken, b.ReturnKeyExpiresAtUtc })
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        if (seen is null)
+            return null;
+
+        var live = seen.ReturnKeyExpiresAtUtc is { } expires && nowUtc < expires;
+        var spent = _db.Bookings.Where(b => b.ReturnKeyHash == keyHash);
+        var changed = live
+            ? await spent.ExecuteUpdateAsync(s => s
+                .SetProperty(b => b.ReturnKeyHash, (string?)null)
+                .SetProperty(b => b.ReturnKeySealedToken, (string?)null)
+                .SetProperty(b => b.ReturnKeyExpiresAtUtc, (DateTimeOffset?)null)
+                .SetProperty(b => b.ReturnedAtUtc, (DateTimeOffset?)nowUtc), cancellationToken).ConfigureAwait(false)
+            : await spent.ExecuteUpdateAsync(s => s
+                .SetProperty(b => b.ReturnKeyHash, (string?)null)
+                .SetProperty(b => b.ReturnKeySealedToken, (string?)null)
+                .SetProperty(b => b.ReturnKeyExpiresAtUtc, (DateTimeOffset?)null), cancellationToken).ConfigureAwait(false);
+        return changed == 1 && live ? seen.ReturnKeySealedToken : null;
+    }
+
     public Task<BookingAggregate?> FindAsync(BookingId id, TenantId tenantId, CancellationToken cancellationToken)
         => _db.Bookings.FirstOrDefaultAsync(b => b.Id == id && b.TenantIdOrNull == tenantId, cancellationToken);
 
