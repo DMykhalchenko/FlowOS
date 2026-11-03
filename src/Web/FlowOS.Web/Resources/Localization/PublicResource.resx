@@ -2352,8 +2352,8 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.ToCalendar" xml:space="preserve">
     <value>Open calendar</value>
   </data>
-  <data name="Feed.FindMoreClasses" xml:space="preserve">
-    <value>Find more classes ›</value>
+  <data name="Feed.FindClasses" xml:space="preserve">
+    <value>Find classes</value>
   </data>
   <data name="Feed.Favorites.People" xml:space="preserve">
     <value>Teachers</value>
@@ -4728,9 +4728,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="SignIn.Error.LockedNeutral" xml:space="preserve">
     <value>Your account is temporarily locked. {0}</value>
-  </data>
-  <data name="Feed.ReadAll" xml:space="preserve">
-    <value>Read all</value>
   </data>
   <data name="Feed.Period" xml:space="preserve">
     <value>Period</value>

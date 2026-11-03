@@ -2355,8 +2355,8 @@
   <data name="Feed.ToCalendar" xml:space="preserve">
     <value>У календар</value>
   </data>
-  <data name="Feed.FindMoreClasses" xml:space="preserve">
-    <value>Знайти ще заняття ›</value>
+  <data name="Feed.FindClasses" xml:space="preserve">
+    <value>Знайти заняття</value>
   </data>
   <data name="Feed.Favorites.People" xml:space="preserve">
     <value>Викладачі</value>
@@ -4731,9 +4731,6 @@
   </data>
   <data name="SignIn.Error.LockedNeutral" xml:space="preserve">
     <value>Ваш акаунт тимчасово заблоковано. {0}</value>
-  </data>
-  <data name="Feed.ReadAll" xml:space="preserve">
-    <value>Прочитати все</value>
   </data>
   <data name="Feed.Period" xml:space="preserve">
     <value>Період</value>
