@@ -89,6 +89,27 @@ public sealed class InboxSplitPagesTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ATeamChatId_OpensTheTeamPane_AndAnyOtherIdTheConversation()
+    {
+        var chat = Guid.NewGuid();
+        var team = new FakeTeamChatClient();
+        team.Threads[chat] = new TeamChatThread(chat, Guid.NewGuid(), "Простір", null, 2, [], [], false, null, 0);
+        Services.AddSingleton<ITeamChatClient>(team);
+        Nav.NavigateTo($"/me/messages/c/{chat}");
+
+        var teamPage = RenderPage<MessagesPage>(p => p.Add(x => x.ConversationId, chat));
+
+        teamPage.WaitForAssertion(() => Assert.NotEmpty(teamPage.FindAll(".tc-pane")));
+        Assert.Empty(teamPage.FindAll(".ic-pane"));
+
+        var other = Guid.NewGuid();
+        var page = RenderPage<MessagesPage>(p => p.Add(x => x.ConversationId, other));
+
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".ic-pane")));
+        Assert.Empty(page.FindAll(".tc-pane"));
+    }
+
+    [Fact]
     public void ABareMessagesList_DoesNotCarryTheConversationMark()
     {
         var cut = RenderPage<MessagesPage>();

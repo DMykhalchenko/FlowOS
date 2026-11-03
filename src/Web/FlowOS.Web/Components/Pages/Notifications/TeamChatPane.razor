@@ -1,0 +1,354 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #9400 (layer 3a, DEC-397) — the team chat of a space, drawn like Telegram: the pinned chat's thread (boards ChatTeam 390, DeskChatTeam 1440). One address with every other
+   conversation, `/me/messages/c/{id}`; `/me/messages/c/new?team={spaceId}` is the same chat before its first message. It reads and writes through ITeamChatClient only; whether this
+   person is a member is decided there, on every call. A chat that is no team chat, and one the reader is not in, are the one «not found» (INV-PRIV-003). *@
+@using System.Diagnostics
+@using System.Globalization
+@using System.Security.Claims
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.Web.Components
+@using FlowOS.Web.Conversations
+@inject ITeamChatClient TeamChat
+@inject NavigationManager Nav
+@inject IStringLocalizer<SharedResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject FlowOS.Web.Notifications.NotificationReadSignal ReadSignal
+
+<section class="tc-pane" aria-label="@Localizer["TeamChat.Label"]">
+    @if (_state == PaneState.Loading)
+    {
+        <FlowSkeleton Lines="4" />
+    }
+    else if (_state == PaneState.Error)
+    {
+        <FlowErrorState Title="@Localizer["MyNotifications.ErrorTitle"]"
+                        Body="@Localizer["MyNotifications.ErrorBody"]"
+                        OnRetry="LoadAsync" />
+    }
+    else if (_state == PaneState.NotFound)
+    {
+        <FlowEmptyState Icon="inbox" Message="@Localizer["Inbox.Convo.NotFound"]" />
+        <a class="tc-back-link" href="/me/messages">@Localizer["Inbox.Convo.Back"]</a>
+    }
+    else if (_thread is { } thread)
+    {
+        <header class="tc-head">
+            <a class="tc-back" href="/me/messages" aria-label="@Localizer["Inbox.Convo.Back"]">‹</a>
+            <span class="tc-logo" aria-hidden="true">@if (!string.IsNullOrEmpty(thread.LogoRef)) {<img class="tc-photo" src="@thread.LogoRef" alt="" />} else {@Initials(thread.SpaceName)}</span>
+            <span class="tc-who">
+                <span class="tc-name">@Localizer["TeamChat.Title", SpaceName(thread)]</span>
+                <span class="tc-members">@MembersLine(thread)</span>
+            </span>
+        </header>
+
+        <div class="tc-stream" role="log" aria-live="polite" aria-label="@Localizer["TeamChat.Label"]">
+          <div class="tc-stream-inner">
+            @if (thread.HasOlder)
+            {
+                <button type="button" class="tc-older" @onclick="LoadOlderAsync" disabled="@_loadingOlder">@Localizer["Inbox.Convo.Older"]</button>
+            }
+
+            @foreach (var day in Days(thread.Messages))
+            {
+                <div class="tc-day"><span>@day.Label</span></div>
+                @foreach (var m in day.Items)
+                {
+                    <div class="tc-msg @(m.IsMine ? "tc-msg--mine" : "")">
+                        <div class="tc-bubble">
+                            @if (!m.IsMine)
+                            {
+                                <div class="tc-author tc-author--@AuthorTone(m.AuthorId)">@AuthorLine(m)</div>
+                            }
+                            <span class="tc-text">@(m.IsRedacted ? Localizer["Inbox.Row.Redacted"].Value : m.Text)</span>
+                            <span class="tc-time">@StudioTime.ToDisplay(m.SentAt).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+                        </div>
+                    </div>
+                }
+            }
+          </div>
+        </div>
+
+        @if (_sendFailed)
+        {
+            <FlowGeneralError TraceId="@_traceId" Busy="_sending" OnRetry="SendAsync" />
+        }
+        else if (_refusal is { Length: > 0 })
+        {
+            <p class="tc-refusal" role="alert">@_refusal</p>
+        }
+
+        <form class="tc-input" @onsubmit="SendAsync" @onsubmit:preventDefault="true">
+            <textarea class="tc-field" rows="1" @bind="_draft" @bind:event="oninput" @onkeydown="OnKeyDown"
+                      placeholder="@Localizer["Inbox.Convo.Placeholder"]" aria-label="@Localizer["Inbox.Convo.Placeholder"]"></textarea>
+            <button type="submit" class="tc-send" disabled="@(_sending || string.IsNullOrWhiteSpace(_draft))"
+                    aria-label="@Localizer["Inbox.Convo.Send"]">→</button>
+        </form>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    // Either the chat's own id, or — before the space's first message, when the chat has none — the space.
+    [Parameter] public Guid? ChatId { get; set; }
+    [Parameter] public Guid? NewSpace { get; set; }
+
+    // Raised after the chat was marked read, so the list beside it can drop its counter.
+    [Parameter] public EventCallback OnRead { get; set; }
+
+    private PaneState _state = PaneState.Loading;
+    private TeamChatThread? _thread;
+    private Guid? _actorId;
+    private string? _loaded;
+    private string _draft = string.Empty;
+    private bool _sending;
+    private bool _sendFailed;
+    private bool _loadingOlder;
+    private string? _refusal;
+    private string? _traceId;
+    private DateTimeOffset _markedUpTo = DateTimeOffset.MinValue;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await GetUserAsync();
+        if (Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actorId))
+            _actorId = actorId;
+        else
+            _state = PaneState.Error;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var key = $"{ChatId}|{NewSpace}";
+        if (_loaded == key || _actorId is null)
+            return;
+
+        _loaded = key;
+        _markedUpTo = DateTimeOffset.MinValue;
+        _draft = string.Empty;
+        _sendFailed = false;
+        _refusal = null;
+        _state = PaneState.Loading;
+        _thread = null;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (_actorId is not { } actor)
+            return;
+
+        // The screen can move to another chat while this read is in flight: an answer for the one that was asked is dropped.
+        var asked = $"{ChatId}|{NewSpace}";
+        try
+        {
+            var result = ChatId is { } chat
+                ? await TeamChat.OpenAsync(actor, chat, null, CancellationToken.None)
+                : await TeamChat.OpenForSpaceAsync(actor, NewSpace ?? Guid.Empty, CancellationToken.None);
+            if (asked != $"{ChatId}|{NewSpace}")
+                return;
+
+            switch (result.Kind)
+            {
+                case ConversationsResultKind.Success:
+                    _thread = KeepOlderPages(_thread, result.Value!);
+                    _state = PaneState.Ready;
+                    await MarkReadAsync();
+                    break;
+                case ConversationsResultKind.NotFound:
+                    _thread = null;
+                    _state = PaneState.NotFound;
+                    break;
+                default:
+                    _state = PaneState.Error;
+                    break;
+            }
+        }
+        catch (Exception)
+        {
+            if (asked == $"{ChatId}|{NewSpace}")
+                _state = PaneState.Error;
+        }
+    }
+
+    // A re-read returns the newest page only; the older pages the person already pulled in stay where they are.
+    private static TeamChatThread KeepOlderPages(TeamChatThread? shown, TeamChatThread fresh)
+    {
+        if (shown is null || shown.SpaceId != fresh.SpaceId || fresh.Messages.Count == 0)
+            return fresh;
+
+        var firstFresh = fresh.Messages[0].SentAt;
+        var older = shown.Messages.Where(m => m.SentAt < firstFresh).ToList();
+        return older.Count == 0
+            ? fresh
+            : fresh with { Messages = [.. older, .. fresh.Messages], HasOlder = shown.HasOlder, OlderBeforeToken = shown.OlderBeforeToken };
+    }
+
+    private async Task LoadOlderAsync()
+    {
+        if (_actorId is not { } actor || ChatId is not { } chat || _thread is not { OlderBeforeToken: { } token })
+            return;
+
+        _loadingOlder = true;
+        try
+        {
+            var result = await TeamChat.OpenAsync(actor, chat, token, CancellationToken.None);
+            if (chat == ChatId && _thread is { } now && result is { Kind: ConversationsResultKind.Success, Value: { } older })
+                _thread = now with { Messages = [.. older.Messages, .. now.Messages], HasOlder = older.HasOlder, OlderBeforeToken = older.OlderBeforeToken };
+        }
+        finally
+        {
+            _loadingOlder = false;
+        }
+    }
+
+    // Seeing the newest message marks the chat read — the reader's own mark, which moves nobody else's counter and never backwards.
+    private async Task MarkReadAsync()
+    {
+        if (_actorId is not { } actor || _thread is not { Messages: { Count: > 0 } messages } thread)
+            return;
+
+        var newest = messages[^1];
+        if (newest.IsMine || newest.SentAt <= _markedUpTo)
+            return;
+
+        var result = await TeamChat.MarkReadAsync(actor, thread.SpaceId, newest.SentAt, CancellationToken.None);
+        if (result.Kind != ConversationsResultKind.Success)
+            return;
+
+        _markedUpTo = newest.SentAt;
+        ReadSignal.Raise();
+        await OnRead.InvokeAsync();
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e is { Key: "Enter", CtrlKey: true } or { Key: "Enter", MetaKey: true })
+            await SendAsync();
+    }
+
+    private async Task SendAsync()
+    {
+        if (_actorId is not { } actor || _thread is not { } thread || _sending || string.IsNullOrWhiteSpace(_draft))
+            return;
+
+        _sending = true;
+        _sendFailed = false;
+        _refusal = null;
+        try
+        {
+            // Into the chat the person is READING (the thread on screen), never into whatever the route parameter says by now.
+            var result = await TeamChat.SendAsync(actor, thread.SpaceId, _draft, CancellationToken.None);
+            switch (result.Kind)
+            {
+                case ConversationsResultKind.Success:
+                    _draft = string.Empty;
+                    await AfterSendAsync(actor, thread);
+                    break;
+                case ConversationsResultKind.Refused:
+                    _refusal = result.Message is { } key && DomainErrorLocalizer.TryLocalize(key, out var words) ? words : Localizer["Inbox.Convo.SendFailed"].Value;
+                    break;
+                default:
+                    _state = PaneState.NotFound;
+                    break;
+            }
+        }
+        catch (Exception)
+        {
+            // The text stays in the field and the plate offers the same send again (FlowGeneralError, #7651).
+            _traceId = Activity.Current?.TraceId.ToString();
+            _sendFailed = true;
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    // The first message opens the chat: from then on it has its own id, and the address becomes the one every conversation has.
+    private async Task AfterSendAsync(Guid actor, TeamChatThread sent)
+    {
+        if (sent.ChatId is null)
+        {
+            var opened = await TeamChat.OpenForSpaceAsync(actor, sent.SpaceId, CancellationToken.None);
+            if (opened is { Kind: ConversationsResultKind.Success, Value.ChatId: { } id })
+            {
+                Nav.NavigateTo($"/me/messages/c/{id}", replace: true);
+                return;
+            }
+        }
+
+        await LoadAsync();
+    }
+
+    private string SpaceName(TeamChatThread thread) =>
+        string.IsNullOrWhiteSpace(thread.SpaceName) ? Localizer["Inbox.Row.UnknownName"].Value : thread.SpaceName!;
+
+    private string Initials(string? name)
+    {
+        var parts = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return parts.Length switch
+        {
+            0 => "?",
+            1 => FirstLetter(parts[0]),
+            _ => FirstLetter(parts[0]) + FirstLetter(parts[^1]),
+        };
+    }
+
+    private static string FirstLetter(string word) => StringInfo.GetNextTextElement(word).ToUpperInvariant();
+
+    // «5 учасників» always; the first names beside it only on a wide screen, where the board has room for them (CSS hides the second span on a phone).
+    private MarkupString MembersLine(TeamChatThread thread)
+    {
+        var count = Localizer[PluralKey(thread.MemberCount), thread.MemberCount].Value;
+        var names = thread.MemberNames.Count == 0 ? string.Empty : $"<span class=\"tc-member-names\"> · {System.Net.WebUtility.HtmlEncode(string.Join(", ", thread.MemberNames))}</span>";
+        return new MarkupString($"{System.Net.WebUtility.HtmlEncode(count)}{names}");
+    }
+
+    // Ukrainian plural: 1 учасник · 2–4 учасники · the rest учасників (11–14 are «the rest»).
+    private static string PluralKey(int n) => (n % 10, n % 100) switch
+    {
+        (1, not 11) => "TeamChat.Members.One",
+        (>= 2 and <= 4, not (>= 12 and <= 14)) => "TeamChat.Members.Few",
+        _ => "TeamChat.Members.Many",
+    };
+
+    // The author's name above an incoming bubble: a person who wrote for the space says so (the owner and the administrators write for it, DEC-257).
+    private string AuthorLine(TeamChatMessage m)
+    {
+        var name = string.IsNullOrWhiteSpace(m.AuthorName) ? Localizer["Inbox.Row.UnknownName"].Value : m.AuthorName!;
+        return m.OnBehalfOfSpace ? $"{name} · {Localizer["TeamChat.Owner"]}" : name;
+    }
+
+    // Four tones of an author's name, stable per person: the board colours the names so one voice is told from another.
+    private static int AuthorTone(Guid author) => author.ToByteArray()[0] % 4;
+
+    private IEnumerable<DayGroup> Days(IReadOnlyList<TeamChatMessage> messages)
+    {
+        var today = StudioTime.Today.Date;
+        foreach (var group in messages.GroupBy(m => StudioTime.ToDisplay(m.SentAt).Date))
+        {
+            var days = (today - group.Key).Days;
+            var label = days switch
+            {
+                0 => Localizer["MyNotifications.Today"].Value,
+                1 => Localizer["MyNotifications.Yesterday"].Value,
+                _ => group.Key.ToString("ddd, d MMMM", CultureInfo.CurrentCulture),
+            };
+            yield return new DayGroup(label, [.. group]);
+        }
+    }
+
+    private async Task<ClaimsPrincipal> GetUserAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return new ClaimsPrincipal(new ClaimsIdentity());
+        var state = await AuthenticationStateTask;
+        return state.User;
+    }
+
+    private sealed record DayGroup(string Label, IReadOnlyList<TeamChatMessage> Items);
+
+    private enum PaneState { Loading, Ready, NotFound, Error }
+}

@@ -4,12 +4,15 @@
 @page "/me/messages/c/new"
 @attribute [Authorize]
 @inject IStringLocalizer<SharedResource> Localizer
+@inject FlowOS.Web.Conversations.ITeamChatClient TeamChat
+@using System.Security.Claims
+@using FlowOS.Web.Components
 
 @* DEC-389 (#9140) — the page the envelope key opens: the conversation list, and one conversation beside it (a wide screen) or instead of it
    (a phone). It was the «Повідомлення» tab of «Вхідні». Boards: InboxMsgs (phone), DeskInbox (1440), TabletInbox (834). Spec: docs/ui/pages/me/messages/spec.md. *@
 <PageTitle>@Localizer["Messages.PageTitle"] — FlowOS</PageTitle>
 
-<div class="ms-shell @(ConversationId is not null || With is not null ? "ms-shell--convo" : "")">
+<div class="ms-shell @(ConversationId is not null || With is not null || Team is not null ? "ms-shell--convo" : "")">
     <div class="ms-split">
         <div class="ms-master">
             <h1 class="ms-title">@Localizer["Messages.Title"]</h1>
@@ -18,8 +21,26 @@
 
         @if (ConversationId is { } conversation)
         {
+            @* One address for every conversation: the id says whether it is a team chat (DEC-397, own aggregate) or a conversation of two. Nothing is drawn until that is known. *@
+            @if (_isTeamChat is { } isTeam)
+            {
+                <div class="ms-detail">
+                    @if (isTeam)
+                    {
+                        <TeamChatPane ChatId="conversation" OnRead="RefreshListAsync" />
+                    }
+                    else
+                    {
+                        <InboxConversation ConversationId="conversation" OnRead="RefreshListAsync" />
+                    }
+                </div>
+            }
+        }
+        else if (Team is { } team)
+        {
+            @* The team chat of a space before its first message: it has no id yet; the first message opens it and the address becomes /c/{id}. *@
             <div class="ms-detail">
-                <InboxConversation ConversationId="conversation" OnRead="RefreshListAsync" />
+                <TeamChatPane NewSpace="team" OnRead="RefreshListAsync" />
             </div>
         }
         else if (With is { } with)
@@ -40,7 +61,35 @@
     [SupplyParameterFromQuery(Name = "with")] private Guid? With { get; set; }
     [SupplyParameterFromQuery(Name = "as")] private Guid? As { get; set; }
 
+    // The fourth form of the address: `/me/messages/c/new?team={spaceId}` — the team chat of a space that has not had its first message.
+    [SupplyParameterFromQuery(Name = "team")] private Guid? Team { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
     private InboxMessagesTab? _messagesList;
+    private Guid? _resolvedFor;
+    private bool? _isTeamChat;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (ConversationId is not { } id)
+        {
+            _resolvedFor = null;
+            _isTeamChat = null;
+            return;
+        }
+
+        if (_resolvedFor == id)
+            return;
+
+        _resolvedFor = id;
+        _isTeamChat = null;
+        var state = AuthenticationStateTask is null ? null : await AuthenticationStateTask;
+        var isTeam = Guid.TryParse(state?.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actor)
+            && await TeamChat.IsMemberOfChatAsync(actor, id, CancellationToken.None);
+        if (_resolvedFor == id)
+            _isTeamChat = isTeam;
+    }
 
     private async Task RefreshListAsync()
     {

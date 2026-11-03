@@ -30,6 +30,9 @@ public interface ITeamChatClient
 {
     Task<ConversationsResult<IReadOnlyList<TeamChatRow>>> ListAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken);
 
+    // Whether this id is a team chat the reader belongs to — what `/me/messages/c/{id}` asks before it picks the pane. An id that is none, and one that is not theirs, answer alike: false.
+    Task<bool> IsMemberOfChatAsync(Guid actorId, Guid chatId, CancellationToken cancellationToken);
+
     Task<ConversationsResult<TeamChatThread>> OpenAsync(Guid actorId, Guid chatId, string? olderThanToken, CancellationToken cancellationToken);
 
     // The thread of a space whose chat does not exist yet: the empty chat a member sees before the first message.
@@ -78,6 +81,22 @@ public sealed class TeamChatClient : ITeamChatClient
         }
 
         return ConversationsResult<IReadOnlyList<TeamChatRow>>.Success(rows);
+    }
+
+    public async Task<bool> IsMemberOfChatAsync(Guid actorId, Guid chatId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        try
+        {
+            await scope.ServiceProvider.GetRequiredService<GetTeamThreadByIdHandler>()
+                .HandleAsync(new GetTeamThreadByIdQuery(new PlatformActorId(actorId), new TeamConversationId(chatId), null, 1), cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Conversations.NotAParticipant)
+        {
+            return false;
+        }
     }
 
     public async Task<ConversationsResult<TeamChatThread>> OpenAsync(Guid actorId, Guid chatId, string? olderThanToken, CancellationToken cancellationToken)
