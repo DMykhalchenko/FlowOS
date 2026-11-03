@@ -112,6 +112,15 @@ public sealed class BookingDbContext : DbContext
              .HasDatabaseName("ux_bookings_personal_link_hash")
              .IsUnique()
              .HasFilter("personal_link_hash IS NOT NULL");
+            // #9373 — the one-time return key handed to the payment provider; see Booking.IssueReturnKey.
+            b.Property(x => x.ReturnKeyHash).HasColumnName("return_key_hash").HasMaxLength(BookingAggregate.ReturnKeyHashLength);
+            b.Property(x => x.ReturnKeySealedToken).HasColumnName("return_key_sealed_token").HasMaxLength(BookingAggregate.MaxSealedTokenLength);
+            b.Property(x => x.ReturnKeyExpiresAtUtc).HasColumnName("return_key_expires_at_utc");
+            b.Property(x => x.ReturnedAtUtc).HasColumnName("returned_at_utc");
+            b.HasIndex(x => x.ReturnKeyHash)
+             .HasDatabaseName("ux_bookings_return_key_hash")
+             .IsUnique()
+             .HasFilter("return_key_hash IS NOT NULL");
             // DEC-394 (#9279) — an invitation of a teacher: who invited and until when the student may answer. Both null for every ordinary booking.
             b.Property(x => x.InvitedByActorId).HasColumnName("invited_by_actor_id");
             b.Property(x => x.InviteExpiresAtUtc).HasColumnName("invite_expires_at_utc");

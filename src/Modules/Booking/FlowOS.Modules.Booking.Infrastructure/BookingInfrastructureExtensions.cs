@@ -47,6 +47,8 @@ public static class BookingInfrastructureExtensions
         services.AddHeartbeatWorker<BookingInvitationExpiryWorker>("booking-invitation-expiry", BookingInvitationExpiryWorker.SweepInterval);
         services.AddScoped<CancelBookingHandler>();
         services.AddScoped<IssueBookingPersonalLinkHandler>();
+        services.AddScoped<IssueBookingReturnKeyHandler>();
+        services.AddScoped<ExchangeBookingReturnKeyHandler>();
         services.AddScoped<GetBookingByPersonalLinkHandler>();
         services.AddScoped<CancelBookingMovedOnlineHandler>();
         services.AddScoped<CancelBookingLeaderReplacedHandler>();
