@@ -10,8 +10,10 @@ using Microsoft.Extensions.Localization;
 namespace FlowOS.Web.Feed;
 
 // «Замовлення» (#2520, epic #2473) — the studio's shop orders, replacing the retired /admin/shop/orders
-// screen. A WINDOW over every status: status is what places a row (pending above «зараз», confirmed and
-// cancelled below), so filtering by it here would throw away the fact the cell is built on.
+// screen. A WINDOW over every status, with no filter by it. Today a shop order is Confirmed the moment it is placed
+// (nothing makes one Pending), so the cell reads as HISTORY: every row sits below «зараз», newest first. The cell
+// promises no «pending, awaiting payment» axis; that arrives with the payment of shop orders (ADR-0017, its own
+// Feature). The sort below still lifts a Pending row above the rest — dormant until such an order can exist.
 internal sealed class OrdersFeedSource
 {
     private readonly IShopAdminClient _shop;
