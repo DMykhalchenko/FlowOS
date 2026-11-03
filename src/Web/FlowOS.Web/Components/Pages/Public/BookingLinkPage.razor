@@ -124,16 +124,16 @@ else
 @code {
     [Parameter] public string Token { get; set; } = string.Empty;
 
-    // #9365 — the provider's return lands here with ?back=1: a debt still open then is a payment that did not go through.
-    [SupplyParameterFromQuery(Name = "back")] public string? Back { get; set; }
-
     private EventDetailViewModel? _slot;
     private bool _loading = true;
     private bool _cancelled;
     private BookingPaymentState? _pay;
     private FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult? _checkout;
 
-    private bool Returned => Back == "1";
+    // #9365 / #9373 — a debt still open right after the guest came back from the provider is a payment that did not go through.
+    // The server derives it from the spent return key; no query the visitor can type says so.
+    private bool _returned;
+    private bool Returned => _returned;
     private bool CardIsOwed => _pay is { Flow: BookingPayFlow.OnlineRequired, OwesPayment: true };
     private long OwedKopecks => _pay!.OrderAmountDueKopecks ?? _pay.PriceKopecks;
     private long PaidKopecks => _pay!.OrderAmountDueKopecks ?? _pay.PriceKopecks;
@@ -146,6 +146,7 @@ else
         _checkout = null;
         var booking = await PersonalLink.FindAsync(Token, CancellationToken.None);
         _cancelled = booking is { IsCancelled: true };
+        _returned = booking is { ReturnedFromProvider: true };
         if (booking is not null)
         {
             _slot = await EventDetail.GetAsync(booking.SlotId, CancellationToken.None);
@@ -160,11 +161,12 @@ else
     private async Task OpenCheckoutAsync()
     {
         var baseUrl = PublicSite.Origin(Nav.BaseUri);
+        var returnKey = await PersonalLink.IssueReturnKeyAsync(Token, CancellationToken.None);
         _checkout = await EventDetail.InitiateGuestBookingPaymentAsync(
             Token,
             callbackUrl: $"{baseUrl}/payments/callback?tenantId={_slot!.TenantId}",
             monobankWebHookUrl: $"{baseUrl}/payments/mono/callback",
-            returnUrl: $"{baseUrl}/b/{Uri.EscapeDataString(Token)}?back=1",
+            returnUrl: $"{baseUrl}/b/return/{Uri.EscapeDataString(returnKey)}",
             CancellationToken.None);
     }
 

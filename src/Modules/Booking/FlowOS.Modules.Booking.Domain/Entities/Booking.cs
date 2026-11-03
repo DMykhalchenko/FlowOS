@@ -117,6 +117,21 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 
     public string? PersonalLinkHash { get; private set; }
 
+    // #9373 (DEC-396 item 7) — what the payment provider gets instead of the personal link: a one-time key for the way back from its
+    // checkout. Only the key's hash is kept, with the personal token sealed by the host (the token itself is kept only as a hash, so
+    // the exchange cannot recompute it) and the moment the key stops working. ReturnedAtUtc is the server's own record that the guest
+    // came back from the provider — the page derives «Не вдалося» from it, never from a query a stranger can type.
+    public const int ReturnKeyHashLength = 64;
+    public const int MaxSealedTokenLength = 1024;
+
+    public string? ReturnKeyHash { get; private set; }
+
+    public string? ReturnKeySealedToken { get; private set; }
+
+    public DateTimeOffset? ReturnKeyExpiresAtUtc { get; private set; }
+
+    public DateTimeOffset? ReturnedAtUtc { get; private set; }
+
     // #7675 / DEC-355 item 11 — what the student writes at the booking, for the LEADER of the class and nobody
     // else. A new thing: NOT the CRM `Client.PrivateNote` (the studio's own note about a client), which is not
     // shown in a class roster and is not this. Personal data: it is described into the export by
@@ -651,6 +666,48 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         }
 
         PersonalLinkHash = tokenHash;
+    }
+
+    // One key per booking: a new checkout replaces the previous key. It is the booking's way back from the provider and nothing else.
+    public void IssueReturnKey(string keyHash, string sealedToken, DateTimeOffset nowUtc, TimeSpan lifetime)
+    {
+        if (keyHash is not { Length: ReturnKeyHashLength })
+        {
+            throw new InvalidOperationException("booking.return_key_hash_invalid");
+        }
+
+        if (sealedToken is not { Length: > 0 and <= MaxSealedTokenLength })
+        {
+            throw new InvalidOperationException("booking.return_key_token_invalid");
+        }
+
+        if (PersonalLinkHash is null)
+        {
+            throw new InvalidOperationException("booking.return_key_requires_personal_link");
+        }
+
+        ReturnKeyHash = keyHash;
+        ReturnKeySealedToken = sealedToken;
+        ReturnKeyExpiresAtUtc = nowUtc + lifetime;
+        // A new checkout begins: the previous return no longer says anything about it.
+        ReturnedAtUtc = null;
+    }
+
+    // Valid once: whatever the outcome the key is spent. Returns the sealed token only while the key lives.
+    public string? ConsumeReturnKey(DateTimeOffset nowUtc)
+    {
+        var sealedToken = ReturnKeySealedToken;
+        var live = ReturnKeyExpiresAtUtc is { } expires && nowUtc < expires;
+        ReturnKeyHash = null;
+        ReturnKeySealedToken = null;
+        ReturnKeyExpiresAtUtc = null;
+        if (!live)
+        {
+            return null;
+        }
+
+        ReturnedAtUtc = nowUtc;
+        return sealedToken;
     }
 
     // #6591 — the class itself was cancelled by whoever runs it, so the participant's own cancellation

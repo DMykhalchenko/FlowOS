@@ -1759,6 +1759,7 @@ app.MapMetaDeauthorizeEndpoints();
 app.MapConversionEndpoints();
 app.MapFeedbackEndpoints();
 app.MapInvitationEndpoints();
+app.MapBookingReturnEndpoints();
 app.MapCultureEndpoints();
 app.MapTenantIntegrationAdminEndpoints();
 app.MapIntegrationsGoogleConnectEndpoints();
