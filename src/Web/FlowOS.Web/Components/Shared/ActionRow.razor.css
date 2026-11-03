@@ -77,6 +77,13 @@
     color: var(--rose-ink);
 }
 
+/* The global press of a button (app.css «button:not(:disabled):active» — a tone plane and a 1 px shift) is the CELL's, and a key is a glyph: the cell answers nothing, the circle is pressed in. Specificity (0,4,0)
+   beats the global rule (0,2,1) and FlowDock's `.dk-act:active` (0,3,0), which the dock still passes as the key class. */
+.ar-key:active:not(:disabled) {
+    background-color: transparent;
+    translate: none;
+}
+
 .ar-key:active:not(:disabled) .ar-circle {
     box-shadow: var(--glyph-press);
 }

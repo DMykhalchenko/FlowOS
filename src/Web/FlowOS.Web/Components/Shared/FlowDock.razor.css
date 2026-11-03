@@ -101,10 +101,6 @@
     color: var(--sumi);
 }
 
-.dk-key:active {
-    background: var(--state-press);
-}
-
 /* Inner — icon + label that sinks on press (translateY only here, not on the separator) */
 .dk-inner {
     display: flex;
@@ -169,7 +165,6 @@
 @media (hover: hover) {
     .dk-act:hover { color: var(--sumi-2); }
 }
-.dk-act:active { background: var(--state-press); }
 .dk-act:active .dk-inner { transform: translateY(1.5px); }
 .dk-act.is-on { color: var(--take-ink); }
 .dk-act.is-dis,
