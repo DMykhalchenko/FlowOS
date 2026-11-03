@@ -105,6 +105,15 @@ public interface IConversationsClient
     // only when the message is accepted. Returns the conversation's id; a refusal comes back as its key and stores nothing.
     Task<ConversationsResult<Guid>> StartAsync(
         Guid actorId, Guid? actingForSpaceId, Guid counterpartPersonId, string? text, CancellationToken cancellationToken);
+
+    // #9400 layer 9 — the other direction of «Написати»: a teacher writes to a SPACE they collaborate with (DEC-397 item 1), as themselves. The
+    // reader acts as a person, never for a space; a space that does not exist, one the reader owns or administers, and one with no basis to
+    // write and no thread are ONE answer, NotFound (INV-PRIV-003). The name on the empty stream is the space's.
+    Task<ConversationsResult<NewConversationView>> PrepareNewWithSpaceAsync(
+        Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken);
+
+    Task<ConversationsResult<Guid>> StartWithSpaceAsync(
+        Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken);
 }
 
 // What the «new conversation» pane shows: the existing thread to open instead (when there is one), or the counterpart's name and the
@@ -284,6 +293,27 @@ public sealed class ConversationsClient : IConversationsClient
         if (counterpart == as_ || !await MayActAsync(sp, actor, as_, cancellationToken).ConfigureAwait(false))
             return ConversationsResult<NewConversationView>.NotFound();
 
+        return await PrepareAsync(sp, as_, counterpart, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ConversationsResult<NewConversationView>> PrepareNewWithSpaceAsync(
+        Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var actor = new PlatformActorId(actorId);
+        var counterpart = ConversationParty.Space(new TenantId(counterpartSpaceId));
+        if (await MayActAsync(sp, actor, counterpart, cancellationToken).ConfigureAwait(false))
+            return ConversationsResult<NewConversationView>.NotFound();
+
+        return await PrepareAsync(sp, ConversationParty.Person(actor), counterpart, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The pair that already has a thread answers with its id, so the card opens it and never starts a second one (D24-Q3).
+    private static async Task<ConversationsResult<NewConversationView>> PrepareAsync(
+        IServiceProvider sp, ConversationParty as_, ConversationParty counterpart, CancellationToken cancellationToken)
+    {
         var existing = await sp.GetRequiredService<IConversationRepository>()
             .FindByPairAsync(as_, counterpart, cancellationToken).ConfigureAwait(false);
         if (existing is not null)
@@ -295,25 +325,42 @@ public sealed class ConversationsClient : IConversationsClient
         var names = new NameBook(sp, cancellationToken);
         return ConversationsResult<NewConversationView>.Success(new NewConversationView(
             null,
-            await names.PersonAsync(new PlatformActorId(counterpartPersonId)).ConfigureAwait(false),
+            counterpart.IsSpace
+                ? await names.SpaceAsync(new TenantId(counterpart.Id)).ConfigureAwait(false)
+                : await names.PersonAsync(new PlatformActorId(counterpart.Id)).ConfigureAwait(false),
             as_.IsSpace ? await names.SpaceAsync(new TenantId(as_.Id)).ConfigureAwait(false) : null));
     }
 
     public async Task<ConversationsResult<Guid>> StartAsync(
         Guid actorId, Guid? actingForSpaceId, Guid counterpartPersonId, string? text, CancellationToken cancellationToken)
     {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var sp = scope.ServiceProvider;
-
         var actor = new PlatformActorId(actorId);
         var counterpart = ConversationParty.Person(new PlatformActorId(counterpartPersonId));
         var as_ = ActingAs(actor, actingForSpaceId);
-        if (counterpart == as_)
+        return counterpart == as_
+            ? ConversationsResult<Guid>.NotFound()
+            : await SendFirstAsync(actor, as_, counterpart, text, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ConversationsResult<Guid>> StartWithSpaceAsync(
+        Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken)
+    {
+        var actor = new PlatformActorId(actorId);
+        var counterpart = ConversationParty.Space(new TenantId(counterpartSpaceId));
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        if (await MayActAsync(scope.ServiceProvider, actor, counterpart, cancellationToken).ConfigureAwait(false))
             return ConversationsResult<Guid>.NotFound();
 
+        return await SendFirstAsync(actor, ConversationParty.Person(actor), counterpart, text, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<ConversationsResult<Guid>> SendFirstAsync(
+        PlatformActorId actor, ConversationParty as_, ConversationParty counterpart, string? text, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
         try
         {
-            var sent = await sp.GetRequiredService<SendMessageHandler>()
+            var sent = await scope.ServiceProvider.GetRequiredService<SendMessageHandler>()
                 .HandleAsync(new SendMessageCommand(actor, as_, counterpart, text), cancellationToken)
                 .ConfigureAwait(false);
             return ConversationsResult<Guid>.Success(sent.ConversationId.Value);

@@ -38,7 +38,26 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Contains("Sakura Yoga Studio", cut.Markup));
-        Assert.DoesNotContain(tenantId.ToString()[..8], cut.Markup);
+        Assert.DoesNotContain(tenantId.ToString()[..8], cut.Find(".cl-studio-name").TextContent);
+    }
+
+    [Fact]
+    public void ActiveCollaboration_OffersWriteToTheSpace_AndOnlyAnActiveOne()
+    {
+        var active = Guid.NewGuid();
+        var paused = Guid.NewGuid();
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
+        {
+            Own = [MakeDto(active, "Active", tenantName: "Простір Дихання"), MakeDto(paused, "Paused", tenantName: "Танцпростір")],
+        });
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            var write = Assert.Single(cut.FindAll("[data-testid=collaboration-write]"));
+            Assert.Equal($"/me/messages/c/new?space={active}", write.GetAttribute("href"));
+        });
     }
 
     [Fact]
@@ -54,7 +73,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Contains("Studio", cut.Markup));
-        Assert.DoesNotContain(tenantId.ToString()[..8], cut.Markup);
+        Assert.DoesNotContain(tenantId.ToString()[..8], cut.Find(".cl-studio-name").TextContent);
     }
 
     [Fact]
