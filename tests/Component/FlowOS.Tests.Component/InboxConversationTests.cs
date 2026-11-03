@@ -736,6 +736,9 @@ public sealed class InboxConversationTests : FlowOSTestContext
         public (Guid Space, string? Text)? LastSpaceStart { get; private set; }
         public Guid? LastPreparedSpace { get; private set; }
 
+        public Task<ConversationsResult<IReadOnlyList<NewChatCandidate>>> ListNewChatCandidatesAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<IReadOnlyList<NewChatCandidate>>.Success([]));
+
         public Task<ConversationsResult<NewConversationView>> PrepareNewWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken)
         {
             LastPreparedSpace = counterpartSpaceId;

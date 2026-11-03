@@ -4170,6 +4170,36 @@ Submitted: {SubmittedAt}</value>
   <data name="Email.conversations.message_received.Body" xml:space="preserve">
     <value>Open «Messages» to read it.</value>
   </data>
+  <data name="NewChat.Title" xml:space="preserve">
+    <value>New chat</value>
+  </data>
+  <data name="NewChat.Back" xml:space="preserve">
+    <value>Back to messages</value>
+  </data>
+  <data name="NewChat.Search" xml:space="preserve">
+    <value>Search by name</value>
+  </data>
+  <data name="NewChat.Teachers" xml:space="preserve">
+    <value>Teachers of the space</value>
+  </data>
+  <data name="NewChat.Students" xml:space="preserve">
+    <value>Students</value>
+  </data>
+  <data name="NewChat.TeacherRelation" xml:space="preserve">
+    <value>leads with you</value>
+  </data>
+  <data name="NewChat.StudentRelation" xml:space="preserve">
+    <value>studies with you</value>
+  </data>
+  <data name="NewChat.Footer" xml:space="preserve">
+    <value>Only people you can write to are here. A student without an account does not appear in the list.</value>
+  </data>
+  <data name="NewChat.Wait" xml:space="preserve">
+    <value>Choose who to start a conversation with</value>
+  </data>
+  <data name="NewChat.Open" xml:space="preserve">
+    <value>New chat</value>
+  </data>
   <data name="Notifications.Type.InvitationDeclined" xml:space="preserve">
     <value>Invitation declined</value>
   </data>

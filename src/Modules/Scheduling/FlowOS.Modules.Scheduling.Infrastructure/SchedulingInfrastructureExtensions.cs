@@ -41,6 +41,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<IStudioInstructorRepository, StudioInstructorRepository>();
         services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.ISpaceTeacherWriteBasis, FlowOS.Modules.Scheduling.Application.Queries.SpaceTeacherLeadsBasis>();
         services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.ISpaceTeamMembers, FlowOS.Modules.Scheduling.Application.Queries.SpaceTeamRosterMembers>();
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.ISpaceWriteCandidates, FlowOS.Modules.Scheduling.Application.Queries.SpaceTeacherRosterCandidates>();
         services.AddScoped<IHallRepository, HallRepository>();
         services.AddScoped<IHallNameLookup, HallNameLookup>();
         services.AddScoped<IPractitionerAvailabilityRepository, PractitionerAvailabilityRepository>();

@@ -114,7 +114,16 @@ public interface IConversationsClient
 
     Task<ConversationsResult<Guid>> StartWithSpaceAsync(
         Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken);
+
+    // #9400 (board NewChat) — the people a reader acting for a space has a basis to write to: its teachers (an active collaboration, or they lead in it) and its
+    // students (linked clients), each once, a person with no account never. `spaceIds` is only a HINT — each one is checked through ISpaceAuthority and one the
+    // reader is not in is simply not asked, so a reader who is in none gets an empty list, not an error. The send asks the basis again.
+    Task<ConversationsResult<IReadOnlyList<NewChatCandidate>>> ListNewChatCandidatesAsync(
+        Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken);
 }
+
+// One row of the «новий чат» picker: the person, what they are to the space, the name the space knows them by, and the space written for.
+public sealed record NewChatCandidate(Guid PersonId, SpaceWriteCandidateKind Kind, string Name, Guid SpaceId);
 
 // What the «new conversation» pane shows: the existing thread to open instead (when there is one), or the counterpart's name and the
 // space written for, for the header of an empty stream.
@@ -308,6 +317,39 @@ public sealed class ConversationsClient : IConversationsClient
             return ConversationsResult<NewConversationView>.NotFound();
 
         return await PrepareAsync(sp, ConversationParty.Person(actor), counterpart, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ConversationsResult<IReadOnlyList<NewChatCandidate>>> ListNewChatCandidatesAsync(
+        Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var actor = new PlatformActorId(actorId);
+        var sources = sp.GetServices<ISpaceWriteCandidates>().ToList();
+        var rows = new List<NewChatCandidate>();
+        foreach (var party in await ActingPartiesAsync(sp, actor, spaceIds, cancellationToken).ConfigureAwait(false))
+        {
+            if (!party.IsSpace)
+                continue;
+
+            var space = new TenantId(party.Id);
+            var merged = new Dictionary<Guid, SpaceWriteCandidate>();
+            foreach (var source in sources)
+            {
+                foreach (var candidate in await source.ListAsync(space, cancellationToken).ConfigureAwait(false))
+                {
+                    // A person who is both a teacher and a student of the space is listed once, as a teacher.
+                    if (candidate.Person != actor && (!merged.TryGetValue(candidate.Person.Value, out var known) || candidate.Kind < known.Kind))
+                        merged[candidate.Person.Value] = candidate;
+                }
+            }
+
+            rows.AddRange(merged.Values.Select(c => new NewChatCandidate(c.Person.Value, c.Kind, c.Name, space.Value)));
+        }
+
+        return ConversationsResult<IReadOnlyList<NewChatCandidate>>.Success(
+            [.. rows.OrderBy(r => r.Kind).ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)]);
     }
 
     // The pair that already has a thread answers with its id, so the card opens it and never starts a second one (D24-Q3).

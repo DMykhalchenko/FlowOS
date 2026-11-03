@@ -1595,6 +1595,10 @@ public abstract class FlowOSTestContext : BunitContext
 
     private sealed class EmptyConversationsClient : FlowOS.Web.Conversations.IConversationsClient
     {
+        public Task<FlowOS.Web.Conversations.ConversationsResult<IReadOnlyList<FlowOS.Web.Conversations.NewChatCandidate>>> ListNewChatCandidatesAsync(
+            Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken) =>
+            Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<IReadOnlyList<FlowOS.Web.Conversations.NewChatCandidate>>.Success([]));
+
         public Task<FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.NewConversationView>> PrepareNewWithSpaceAsync(
             Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken) =>
             Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.NewConversationView>.NotFound());

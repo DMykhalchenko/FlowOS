@@ -4143,6 +4143,36 @@ Email: {Email}
   <data name="Email.conversations.message_received.Body" xml:space="preserve">
     <value>Відкрийте «Повідомлення», щоб прочитати.</value>
   </data>
+  <data name="NewChat.Title" xml:space="preserve">
+    <value>Новий чат</value>
+  </data>
+  <data name="NewChat.Back" xml:space="preserve">
+    <value>Назад до повідомлень</value>
+  </data>
+  <data name="NewChat.Search" xml:space="preserve">
+    <value>Пошук за іменем</value>
+  </data>
+  <data name="NewChat.Teachers" xml:space="preserve">
+    <value>Викладачі простору</value>
+  </data>
+  <data name="NewChat.Students" xml:space="preserve">
+    <value>Учні</value>
+  </data>
+  <data name="NewChat.TeacherRelation" xml:space="preserve">
+    <value>веде у вас</value>
+  </data>
+  <data name="NewChat.StudentRelation" xml:space="preserve">
+    <value>займається у вас</value>
+  </data>
+  <data name="NewChat.Footer" xml:space="preserve">
+    <value>Тут лише ті, кому ви можете написати. Учень без облікового запису в списку не з’являється.</value>
+  </data>
+  <data name="NewChat.Wait" xml:space="preserve">
+    <value>Оберіть, з ким почати розмову</value>
+  </data>
+  <data name="NewChat.Open" xml:space="preserve">
+    <value>Новий чат</value>
+  </data>
   <data name="Notifications.Type.InvitationDeclined" xml:space="preserve">
     <value>Відхилила запрошення</value>
   </data>

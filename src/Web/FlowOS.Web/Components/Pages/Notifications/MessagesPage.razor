@@ -5,19 +5,47 @@
 @attribute [Authorize]
 @inject IStringLocalizer<SharedResource> Localizer
 @inject FlowOS.Web.Conversations.ITeamChatClient TeamChat
+@implements IDisposable
+@inject NavigationManager Nav
 @using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Routing
 @using FlowOS.Web.Components
 
 @* DEC-389 (#9140) — the page the envelope key opens: the conversation list, and one conversation beside it (a wide screen) or instead of it
    (a phone). It was the «Повідомлення» tab of «Вхідні». Boards: InboxMsgs (phone), DeskInbox (1440), TabletInbox (834). Spec: docs/ui/pages/me/messages/spec.md. *@
 <PageTitle>@Localizer["Messages.PageTitle"] — FlowOS</PageTitle>
 
-<div class="ms-shell @(ConversationId is not null || With is not null || WithSpace is not null || Team is not null ? "ms-shell--convo" : "")">
+<div class="ms-shell @(ConversationId is not null || With is not null || WithSpace is not null || Team is not null ? "ms-shell--convo" : "") @(IsPicker ? "ms-shell--convo ms-shell--pick" : "")">
     <div class="ms-split">
         <div class="ms-master">
-            <h1 class="ms-title">@Localizer["Messages.Title"]</h1>
-            <InboxMessagesTab @ref="_messagesList" SelectedId="ConversationId" />
+            @if (IsPicker)
+            {
+                @* The pencil of the list opens `/c/new` with nothing else on it: the people the reader may write to (boards NewChat / DeskNewChat, #9400). *@
+                <NewChatPicker />
+            }
+            else
+            {
+                <div class="ms-head">
+                    <h1 class="ms-title">@Localizer["Messages.Title"]</h1>
+                    @if (_canStartChat)
+                    {
+                        @* A reader who acts for a space may start a chat (board InboxChats). The server checks the right again: this is only whether to draw the key. *@
+                        <a class="ms-new" href="/me/messages/c/new" aria-label="@Localizer["NewChat.Open"]" data-testid="new-chat-key">
+                            <FlowIcon Name="edit" Size="18" Decorative="true" />
+                        </a>
+                    }
+                </div>
+                <InboxMessagesTab @ref="_messagesList" SelectedId="ConversationId" />
+            }
         </div>
+
+        @if (IsPicker)
+        {
+            @* A wide screen: the picker is the list column and the pane waits (board DeskNewChat). A phone shows only the picker. *@
+            <div class="ms-detail ms-detail--wait">
+                <p class="ms-wait">@Localizer["NewChat.Wait"]</p>
+            </div>
+        }
 
         @if (ConversationId is { } conversation)
         {
@@ -77,11 +105,28 @@
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private InboxMessagesTab? _messagesList;
+    private bool _canStartChat;
     private Guid? _resolvedFor;
     private bool? _isTeamChat;
 
+    // `/me/messages` and `/me/messages/c/new` are two routes of this one page with no parameter that tells them apart, so a step between them changes no parameter and Blazor
+    // would not draw the page again: the address itself is listened to.
+    protected override void OnInitialized() => Nav.LocationChanged += OnLocationChanged;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+
+    private bool IsPicker =>
+        ConversationId is null && With is null && WithSpace is null && Team is null
+        && string.Equals(Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].TrimEnd('/'), "me/messages/c/new", StringComparison.OrdinalIgnoreCase);
+
     protected override async Task OnParametersSetAsync()
     {
+        var reader = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User;
+        _canStartChat = reader?.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value is { Length: > 0 }
+            || reader?.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value is { Length: > 0 };
+
         if (ConversationId is not { } id)
         {
             _resolvedFor = null;
