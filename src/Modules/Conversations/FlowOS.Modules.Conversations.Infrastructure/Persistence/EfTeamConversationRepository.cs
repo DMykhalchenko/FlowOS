@@ -22,6 +22,9 @@ internal sealed class EfTeamConversationRepository : ITeamConversationRepository
     public Task<TeamConversation?> FindBySpaceAsync(TenantId space, CancellationToken cancellationToken)
         => _db.TeamConversations.FirstOrDefaultAsync(c => c.TenantId == space, cancellationToken);
 
+    public Task<TeamConversation?> FindByIdAsync(TeamConversationId id, CancellationToken cancellationToken)
+        => _db.TeamConversations.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+
     public async Task AddAsync(TeamConversation conversation, CancellationToken cancellationToken)
     {
         await _db.TeamConversations.AddAsync(conversation, cancellationToken).ConfigureAwait(false);

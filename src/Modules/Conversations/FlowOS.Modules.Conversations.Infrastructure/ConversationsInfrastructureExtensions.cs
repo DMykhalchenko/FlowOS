@@ -35,6 +35,8 @@ public static class ConversationsInfrastructureExtensions
         services.AddScoped<PostTeamMessageHandler>();
         services.AddScoped<GetTeamThreadHandler>();
         services.AddScoped<MarkTeamReadHandler>();
+        services.AddScoped<GetTeamThreadByIdHandler>();
+        services.AddScoped<ListTeamChatsHandler>();
         services.AddScoped<IUserMessageTemplateRepository, EfUserMessageTemplateRepository>();
         services.AddScoped<IEmptinessProbe, ConversationsEmptinessProbe>();
 
