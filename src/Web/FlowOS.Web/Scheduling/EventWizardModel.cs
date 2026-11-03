@@ -194,6 +194,9 @@ public sealed class EventWizardModel
 
     public EventTrial Trial { get; set; } = EventTrial.Full;
 
+    // #9410 — set once the person picks a first-lesson value themselves; until then the studio's trial policy owns the starting value (StudioTrialStart).
+    public bool TrialTouched { get; set; }
+
     // The percent of «Своя»; empty until the person types it, and a chosen «Своя» without a valid one stops step 4.
     public int? CustomTrialPercent { get; set; }
 
