@@ -46,18 +46,7 @@
         {
             @* Morphed contextual keys (#2004) — the dock carries arbitrary actions (e.g. the event
                detail's Записатися / Скасувати …), keys change by context. *@
-            @foreach (var key in keys)
-            {
-                var k = key;
-                <div class="dk-wrap">
-                    <button type="button"
-                            class="dk-act @DockKeyClass(k)"
-                            title="@k.Title" data-dock-role="@k.Role"
-                            disabled="@(!k.Enabled)" @onclick="@(() => HandleKey(k))">
-                        <div class="dk-inner">@if (!string.IsNullOrEmpty(k.IconName)){<FlowIcon Name="@k.IconName" Size="22" />}<span>@k.Label</span></div>
-                    </button>
-                </div>
-            }
+            <ActionRow Keys="keys" Variant="dock" ButtonClass="ar-dock" Label="@Localizer["Panel.Actions"]" />
         }
         else if (Dock.ContextActive)
         {
@@ -318,19 +307,8 @@
     // owning component when the handler completes, exactly like HandleSave below. Calling it as a
     // bare delegate re-rendered FlowDock instead — the owning page's own state change never reached
     // the screen.
-    private static async Task HandleKey(DockKey key)
-    {
-        if (key.Enabled)
-            await key.OnClick.InvokeAsync();
-    }
 
     // Prim = the lit take key (like the settings save key); Danger = rose; Default = quiet.
-    private static string DockKeyClass(DockKey key) => key.Kind switch
-    {
-        DockKeyKind.Primary => "dk-act--save",
-        DockKeyKind.Danger => "dk-act--danger",
-        _ => "",
-    };
 
     private bool IsActive(string href)
     {

@@ -28,10 +28,12 @@ public sealed class FlowPanelActionsTests : FlowOSTestContext
 
         var keys = cut.FindAll(".fpa .fpa-key");
         Assert.Equal(["Пауза", "Змінити", "Відмітити всіх"], keys.Select(k => k.TextContent.Trim()));
-        Assert.Contains("fpa-key--take", keys[2].ClassName);
-        Assert.DoesNotContain("fpa-key--take", keys[0].ClassName);
-        Assert.Equal(2, cut.FindAll(".fpa-sep").Count);
-        Assert.Equal("toolbar", cut.Find(".fpa").GetAttribute("role"));
+        Assert.Contains("ar-key--main", keys[2].ClassName);
+        Assert.DoesNotContain("ar-key--main", keys[0].ClassName);
+        // D52-K1: round keys with a label, no separators between them; the main key keeps its label like the others.
+        Assert.Empty(cut.FindAll(".fpa-sep"));
+        Assert.Equal(["Пауза", "Змінити", "Відмітити всіх"], cut.FindAll(".fpa .ar-label").Select(l => l.TextContent.Trim()));
+        Assert.Equal("toolbar", cut.Find(".fpa .ar").GetAttribute("role"));
     }
 
     [Fact]
@@ -46,7 +48,7 @@ public sealed class FlowPanelActionsTests : FlowOSTestContext
 
         Assert.Equal(["edit"], clicked);
         Assert.True(cut.FindAll(".fpa-key")[1].HasAttribute("disabled"));
-        Assert.Contains("fpa-key--danger", cut.FindAll(".fpa-key")[1].ClassName);
+        Assert.Contains("ar-key--danger", cut.FindAll(".fpa-key")[1].ClassName);
     }
 
     // #9340 — the drill-in «Назад» (DockKey.Exit) is the dock's way back to a list a phone cannot show beside the detail; from 768 px the list is beside the panel
@@ -61,7 +63,7 @@ public sealed class FlowPanelActionsTests : FlowOSTestContext
         var cut = Render<FlowPanelActions>();
 
         Assert.Equal(["Усі прийшли", "Готово"], cut.FindAll(".fpa .fpa-key").Select(k => k.TextContent.Trim()));
-        Assert.Single(cut.FindAll(".fpa-sep"));
+        Assert.Empty(cut.FindAll(".fpa-sep"));
         Assert.DoesNotContain("fpa--none", cut.Find(".fpa").ClassName);
     }
 

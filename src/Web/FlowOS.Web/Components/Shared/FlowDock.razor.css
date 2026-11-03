@@ -250,3 +250,9 @@
         display: none;
     }
 }
+
+/* D52-K1 (#9394): the contextual dock of a surface that hands over keys is the row of round keys with a label (ActionRow), so the pill pads itself around them, and the height the pages reserve above it grows with it
+   (--dock-h is the nav dock's 73 px; a row of 46 px keys with a label is 95 px). The row's own class is another component's, hence the :has() reach. */
+.dock:has(> ::deep .ar) {
+    padding: 10px 6px;
+}

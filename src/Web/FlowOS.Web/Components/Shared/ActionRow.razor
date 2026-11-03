@@ -1,0 +1,54 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* ActionRow — the one row of action keys for every place with actions (D52-K1, #9394; boards ActionBarEventOwner, ActionBarDeskActual, ActionBarDeskEvent). A key is a round key — 52 px in the foot of a desktop
+   panel, 46 px in the phone dock — with an icon and a 12/600 label beneath it. The main key (DockKeyKind.Primary) is a filled green circle WITH its label, like the others (owner ruling 03.11: a key without
+   a label stands taller than its neighbours); a destructive key (Danger) is rose; the rest are light round keys; a disabled key is a dashed outline with the grey ink, never an opacity. «Назад» / «Закрити» are not keys
+   of the row: the drill-in exit (DockRoles.Exit) is dropped in the panel's foot and kept in the phone's dock only as a plain back key, because a full-swap detail has no swipe to leave by. At most four keys; the dock's
+   contract is three (DockContext.MaxKeys). The buttons keep the host's own class (ar-dock in the dock, fpa-key in the panel foot) so the surfaces' tests and hooks find them as before. *@
+@using FlowOS.Web.Components
+
+<div class="ar ar--@Variant @(Keys.Count(Shown) == 1 ? "ar--one" : null)" role="toolbar" aria-label="@Label">
+    @foreach (var key in Keys.Where(Shown))
+    {
+        var k = key;
+        <button type="button"
+                class="ar-key @ButtonClass @KindClass(k)"
+                title="@k.Title" data-dock-role="@k.Role" aria-label="@k.Label"
+                disabled="@(!k.Enabled)" @onclick="@(() => HandleKey(k))">
+            <span class="ar-circle"><FlowIcon Name="@IconFor(k)" Size="@(Variant == "foot" ? 24 : 22)" /></span>
+            <span class="ar-label">@k.Label</span>
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<DockKey> Keys { get; set; } = [];
+
+    /// <summary>"foot" — the foot of a desktop panel (52 px keys); "dock" — the phone's contextual dock (46 px keys).</summary>
+    [Parameter] public string Variant { get; set; } = "dock";
+
+    /// <summary>The class the host's tests and hooks look the keys up by (dk-act, fpa-key).</summary>
+    [Parameter] public string? ButtonClass { get; set; }
+
+    [Parameter] public string? Label { get; set; }
+
+    private bool Shown(DockKey key) => Variant != "foot" || key.Role != DockRoles.Exit;
+
+    private static async Task HandleKey(DockKey key)
+    {
+        if (key.Enabled)
+            await key.OnClick.InvokeAsync();
+    }
+
+    private static string KindClass(DockKey key) => key.Kind switch
+    {
+        DockKeyKind.Primary => "ar-key--main",
+        DockKeyKind.Danger => "ar-key--danger",
+        _ => "",
+    };
+
+    // A key that carries no icon of its own gets one by its kind, so the row never shows an empty circle.
+    private static string IconFor(DockKey key) =>
+        !string.IsNullOrEmpty(key.IconName) ? key.IconName
+        : key.Kind == DockKeyKind.Primary ? "check"
+        : "dots";
+}

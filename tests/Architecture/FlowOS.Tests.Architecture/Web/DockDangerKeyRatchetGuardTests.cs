@@ -32,15 +32,13 @@ public sealed class DockDangerKeyRatchetGuardTests
         new(StringComparer.Ordinal) { "src/Web/FlowOS.Web/Components/Shared/FlowConfirmStep.razor" };
 
     /// <summary>
-    /// The dock itself. <c>FlowDock</c> maps the kind to the class <c>dk-act--danger</c> when it DRAWS a key; it arms no confirmation and is not a place to migrate, so it is not counted
-    /// (the reply of 2026-10-15 (b)). It is named here, not left in the baseline, so the exemption has a reason where a reader will look for one.
+    /// The row of keys itself. <c>ActionRow</c> (D52-K1, #9394) maps the kind to the class <c>ar-key--danger</c> when it DRAWS a key, in the phone dock and in the foot of a panel; it arms no confirmation and is not a place to migrate, so it is not counted
+    /// (the reply of 2026-10-15 (b)). It is named here, not left in the baseline, so the exemption has a reason where a reader will look for one. <c>FlowDock</c> and <c>FlowPanelActions</c> used to be named here; they hand the keys to the row and no longer name the kind.
     /// </summary>
     private static readonly HashSet<string> RendererFiles =
         new(StringComparer.Ordinal)
         {
-            "src/Web/FlowOS.Web/Components/Shared/FlowDock.razor",
-            // #7320 — the same keys drawn as a bar at the foot of a detail panel on 768–1023 (FlowPanelActions): it maps the kind to a class and arms nothing.
-            "src/Web/FlowOS.Web/Components/Shared/FlowPanelActions.razor",
+            "src/Web/FlowOS.Web/Components/Shared/ActionRow.razor",
         };
 
     private static readonly Regex BlockComments =

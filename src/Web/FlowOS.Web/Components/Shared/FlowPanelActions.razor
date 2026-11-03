@@ -1,12 +1,9 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* FlowPanelActions — the contextual dock keys of an open surface, drawn as a glass bar at the foot of its panel (#7320;
-   boards TabletSplit, D52-L6, DeskActual, DeskActionClassPlace). From 768 px the panel stands beside the list or the rail and the
-   keys belong to it, not to a dock at the bottom of the screen (#9340): the bar takes the keys the surface already handed to the
-   dock (ShellDockState.Current.Keys) and the dock is not drawn while the bar is (app.css). The panel HOSTS draw it —
-   FlowMasterDetail, FlowCreatePanel, FlowWizardShell — so a surface does not draw its own; the ones that do
-   (DockContext.HiddenOnDesktop: the student card's «Ще · Записати») keep theirs from 1024 px and this bar steps aside there.
-   The drill-in «Назад» is not drawn in the bar (DockRoles.Exit). The Close · Guide · Save triple of an editor is not a panel's action and stays in the dock. Below 768 the panel is a sheet
-   and the dock stays. *@
+@* FlowPanelActions — the keys of an open surface, drawn as the foot of its panel (D52-K1, #9394; #7320, #9340; boards ActionBarDeskActual, ActionBarDeskEvent, TabletSplit). From 768 px the panel stands beside the list or the rail and the
+   keys belong to it, not to a dock at the bottom of the screen: the foot takes the keys the surface already handed to the dock (ShellDockState.Current.Keys) and draws them with ActionRow — round keys with a label, a thin line above the
+   row — and the dock is not drawn while the foot is (app.css). The foot is the LAST ROW OF THE PANEL, outside what scrolls: a long detail scrolls above it, a short one leaves it at the bottom of the panel, and it never lies over a row.
+   The panel hosts draw it — FlowMasterDetail, FlowCreatePanel, FlowWizardShell — so a surface does not draw its own; the ones that do (DockContext.HiddenOnDesktop: the student card's «Ще · Записати») keep theirs from 1024 px and this
+   foot steps aside there. The drill-in «Назад» is not drawn in the foot (DockRoles.Exit). The Close · Guide · Save triple of an editor is not a panel's action and stays in the dock. Below 768 the panel is a sheet and the dock stays. *@
 @using FlowOS.Web.Localization
 @using Microsoft.Extensions.Localization
 @inject ShellDockState Dock
@@ -19,18 +16,10 @@
        and no board draws it in the panel's bar (#9340). A detail whose only key is that one keeps an EMPTY bar in the page, hidden: its presence is what
        keeps the contextual dock from drawing the key at the bottom of the screen instead (app.css). *@
     var keys = allKeys.Where(k => k.Role != DockRoles.Exit).ToList();
-    <div class="fpa @(Dock.Current!.HiddenOnDesktop ? "fpa--own" : null) @(keys.Count == 0 ? "fpa--none" : null)" role="toolbar" aria-label="@Localizer["Panel.Actions"]">
-        @for (var i = 0; i < keys.Count; i++)
+    <div class="fpa @(Dock.Current!.HiddenOnDesktop ? "fpa--own" : null) @(keys.Count == 0 ? "fpa--none" : null)">
+        @if (keys.Count > 0)
         {
-            var key = keys[i];
-            if (i > 0)
-            {
-                <span class="fpa-sep" aria-hidden="true"></span>
-            }
-            <button type="button"
-                    class="fpa-key @KeyClass(key)"
-                    title="@key.Title" data-dock-role="@key.Role"
-                    disabled="@(!key.Enabled)" @onclick="@(() => HandleKey(key))">@key.Label</button>
+            <ActionRow Keys="keys" Variant="foot" ButtonClass="fpa-key" Label="@Localizer["Panel.Actions"]" />
         }
     </div>
 }
@@ -39,20 +28,6 @@
     protected override void OnInitialized() => Dock.Changed += OnDockChanged;
 
     private void OnDockChanged() => _ = InvokeAsync(StateHasChanged);
-
-    private static async Task HandleKey(DockKey key)
-    {
-        if (key.Enabled)
-            await key.OnClick.InvokeAsync();
-    }
-
-    // Prim = the lit take key; Danger = ouchre; Default = quiet — the same three tones as the dock's keys.
-    private static string KeyClass(DockKey key) => key.Kind switch
-    {
-        DockKeyKind.Primary => "fpa-key--take",
-        DockKeyKind.Danger => "fpa-key--danger",
-        _ => "",
-    };
 
     public void Dispose() => Dock.Changed -= OnDockChanged;
 }
