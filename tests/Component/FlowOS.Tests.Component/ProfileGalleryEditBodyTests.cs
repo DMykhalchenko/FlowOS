@@ -402,6 +402,12 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
             return Task.FromResult(Profile());
         }
 
+        public Task<PractitionerProfileDto> ReorderGalleryAsync(PlatformActorId id, IReadOnlyList<string> itemRefs, CancellationToken ct)
+        {
+            GalleryRefs = [.. itemRefs];
+            return Task.FromResult(Profile());
+        }
+
         public Task<PractitionerProfileDto> CreateProfileAsync(PlatformActorId id, string displayName, CancellationToken ct) =>
             throw new NotSupportedException();
         public Task<PractitionerProfileDto> ActivateProfileAsync(PractitionerProfileId profileId, CancellationToken ct) =>

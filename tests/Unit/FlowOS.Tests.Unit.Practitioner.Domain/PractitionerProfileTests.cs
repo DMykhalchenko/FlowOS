@@ -361,6 +361,61 @@ public sealed class PractitionerProfileTests
     }
 
     [Fact]
+    public void ReorderGallery_PutsThePhotosInTheGivenOrder_FirstIsTheCover()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        var a = MediaRef.From($"p.{Guid.NewGuid():N}.{Guid.NewGuid():N}");
+        var b = MediaRef.From($"p.{Guid.NewGuid():N}.{Guid.NewGuid():N}");
+        var c = MediaRef.From($"p.{Guid.NewGuid():N}.{Guid.NewGuid():N}");
+        profile.AddGalleryItem(a);
+        profile.AddGalleryItem(b);
+        profile.AddGalleryItem(c);
+
+        profile.ReorderGallery([c, a, b]);
+
+        Assert.Equal([c.Key, a.Key, b.Key], profile.Gallery.Select(g => g.Key));
+    }
+
+    [Fact]
+    public void ReorderGallery_ADroppedPhoto_Throws()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        var a = MediaRef.From($"p.{Guid.NewGuid():N}.{Guid.NewGuid():N}");
+        var b = MediaRef.From($"p.{Guid.NewGuid():N}.{Guid.NewGuid():N}");
+        profile.AddGalleryItem(a);
+        profile.AddGalleryItem(b);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.ReorderGallery([a]));
+
+        Assert.Equal("practitioner.gallery_order_invalid", ex.Message);
+        Assert.Equal([a.Key, b.Key], profile.Gallery.Select(g => g.Key));
+    }
+
+    [Fact]
+    public void ReorderGallery_AForeignPhoto_Throws()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        profile.AddGalleryItem(MediaRef.From($"p.{Guid.NewGuid():N}.{Guid.NewGuid():N}"));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.ReorderGallery([MediaRef.From($"p.{Guid.NewGuid():N}.{Guid.NewGuid():N}")]));
+
+        Assert.Equal("practitioner.gallery_order_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void ReorderGallery_ARepeatedPhoto_Throws()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        var a = MediaRef.From($"p.{Guid.NewGuid():N}.{Guid.NewGuid():N}");
+        profile.AddGalleryItem(a);
+        profile.AddGalleryItem(MediaRef.From($"p.{Guid.NewGuid():N}.{Guid.NewGuid():N}"));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.ReorderGallery([a, a]));
+
+        Assert.Equal("practitioner.gallery_order_invalid", ex.Message);
+    }
+
+    [Fact]
     public void RemoveGalleryItem_RemovesFromGallery()
     {
         var profile = PractitionerProfile.Create(ActorId, "Olena");

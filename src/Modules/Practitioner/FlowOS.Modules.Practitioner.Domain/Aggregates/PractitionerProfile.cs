@@ -363,6 +363,23 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
             DefaultGalleryItem = null;
     }
 
+    // #9377, DEC-177 — the gallery is an ordered list whose FIRST photo is the cover of the profile hero. Reordering takes the whole new
+    // order and accepts only a permutation of the current photos: it can neither add nor drop one, so «reorder» cannot be used to smuggle
+    // an upload past MaxGalleryItems or to delete behind a remove's back.
+    public void ReorderGallery(IReadOnlyList<MediaRef> order)
+    {
+        EnsureNotDeleted();
+
+        if (order.Count != _gallery.Count
+            || order.Select(o => o.Key).Distinct(StringComparer.Ordinal).Count() != order.Count
+            || order.Any(o => _gallery.All(g => g.Key != o.Key)))
+            throw new InvalidOperationException("practitioner.gallery_order_invalid");
+
+        var byKey = _gallery.ToDictionary(g => g.Key, StringComparer.Ordinal);
+        _gallery.Clear();
+        _gallery.AddRange(order.Select(o => byKey[o.Key]));
+    }
+
     // #3310 — one designated default per profile, enforced by holding a single ref rather than a flag per
     // item: "at most one" is then structural, not an invariant something has to remember to re-check.
     public void SetDefaultGalleryItem(MediaRef item)
