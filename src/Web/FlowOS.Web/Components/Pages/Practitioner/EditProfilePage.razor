@@ -20,6 +20,10 @@
 @if (_showGallery)
 {
     <div class="pge-surface">
+        <button type="button" class="pge-back" @onclick="GoBack">
+            <FlowIcon Name="back-arrow" Size="16" />
+            <span>@Localizer["Detail.Back"]</span>
+        </button>
         <SettingsShell Categories="_categories" ActiveId="gallery" OnActivate="SelectCategory" AriaLabel="@Localizer["ProfileGalleryEdit.PageTitle"]">
             <ProfileGalleryEditBody />
         </SettingsShell>
@@ -50,6 +54,8 @@
         _showGallery = true;
         _categories = [new SettingsCategory("gallery", Localizer["ProfileSocial.GalleryLabel"])];
     }
+
+    private void GoBack() => Nav.NavigateTo("/practitioner/profile");
 
     // Single category — selecting it is a no-op; there is nowhere else to go on this page.
     private void SelectCategory(string id) { }

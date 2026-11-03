@@ -1824,6 +1824,9 @@ Email: {Email}
   <data name="MeFeedback.Submit" xml:space="preserve">
     <value>Надіслати</value>
   </data>
+  <data name="MeFeedback.DoneAction" xml:space="preserve">
+    <value>До «Актуальне»</value>
+  </data>
   <data name="MeFeedback.Close" xml:space="preserve">
     <value>Назад</value>
   </data>

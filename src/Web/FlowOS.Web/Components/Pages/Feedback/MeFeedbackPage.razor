@@ -28,6 +28,21 @@
 <PageTitle>@Localizer["MeFeedback.PageTitle"] — FlowOS</PageTitle>
 
 <div class="mf-shell">
+    @* Boards FeedbackForm / DeskFeedbackForm (#9371): «Назад» stands at the top left on every width; a key that only closes is not in the foot. *@
+    <button type="button" class="mf-back" @onclick="GoBack">
+        <FlowIcon Name="back-arrow" Size="16" />
+        <span>@Localizer["MeFeedback.Close"]</span>
+    </button>
+    @if (!Done)
+    {
+        <div class="mf-head">
+            <p class="mf-eyebrow">@Localizer["MeFeedback.Eyebrow"]</p>
+            <h1 class="mf-title">@Localizer["MeFeedback.Title"]</h1>
+            <p class="mf-sub">@Localizer["MeFeedback.Subtitle"]</p>
+        </div>
+    }
+    @* From 768 px the form stands in a glass panel and its one key is the bar at the panel's foot (D52-L2, #9340 layer 6). *@
+    <div class="mf-panel">
     @if (Done)
     {
         <div class="mf-done" role="status">
@@ -40,12 +55,6 @@
     }
     else
     {
-        <div class="mf-head">
-            <p class="mf-eyebrow">@Localizer["MeFeedback.Eyebrow"]</p>
-            <h1 class="mf-title">@Localizer["MeFeedback.Title"]</h1>
-            <p class="mf-sub">@Localizer["MeFeedback.Subtitle"]</p>
-        </div>
-
         <form id="mf-form" method="post" action="/public/feedback" class="mf-form">
             <input type="hidden" name="ReturnTo" value="/me/feedback" />
 
@@ -81,6 +90,8 @@
            dock the account-key gate and content-hub editors use, so it renders as the shared bottom
            dock's Save key instead of a second, page-local footer. *@
     }
+    <FlowPanelActions />
+    </div>
 </div>
 
 @code {
@@ -130,19 +141,15 @@
             }
         }
 
-        if (!Done)
-        {
-            _dockToken = Dock.Enter(new DockContext(
-                OnSave: EventCallback.Factory.Create(this, SubmitAsync),
-                SaveLabel: Localizer["MeFeedback.Submit"],
-                OnClose: () => Nav.NavigateTo("/calendar"),
-                CloseLabel: Localizer["MeFeedback.Close"]));
-            // Unconditional, same as NewAccountProfilePage: the server-side PRG error round-trip
-            // already covers the required-message case, and live client-side gating buys nothing
-            // here that the public form's own no-JS-required contract doesn't already have.
-            Dock.SetCanSave(true);
-        }
+        // One key, as on the boards: «Надіслати» before sending, «До «Актуальне»» after. «Назад» is the page's own link, not a dock key.
+        var key = Done
+            ? new DockKey(Localizer["MeFeedback.DoneAction"], "check", EventCallback.Factory.Create(this, GoBack), DockKeyKind.Primary)
+            : new DockKey(Localizer["MeFeedback.Submit"], "check", EventCallback.Factory.Create(this, SubmitAsync), DockKeyKind.Primary);
+        _dockToken = Dock.Enter(new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: [key]));
     }
+
+    private void GoBack() => Nav.NavigateTo("/calendar");
 
     // Save submits the REAL form — a native POST is what this page wants (same PRG contract as the
     // public page), so the dock key clicks the form's own submit rather than posting over an interop
