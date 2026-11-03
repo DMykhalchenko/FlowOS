@@ -33,3 +33,39 @@
     .ms-shell--convo .ms-split { display: grid; grid-template-columns: minmax(300px, 440px) 1fr; gap: 24px; align-items: start; }
     .ms-shell--convo .ms-master { display: flex; }
 }
+
+/* Desktop 1440 (boards DeskChatTeam / DeskChatTeacher, owner 03.11): no centred column. The list is a 380 px panel, the chat takes everything to the right edge, both the full height of the page with a 12 px
+   margin; the stream and the input row keep their own 120 px side padding (the panes' CSS) so a line does not run across the screen. Below 1024 the rules above stay. The rail itself is the shell's. */
+@media (min-width: 1024px) {
+    .ms-shell--convo {
+        max-width: none;
+        margin: 0;
+        padding: 12px;
+    }
+
+    .ms-shell--convo .ms-split {
+        grid-template-columns: 380px minmax(0, 1fr);
+        gap: 12px;
+        align-items: stretch;
+        height: calc(100dvh - 196px);
+        min-height: 480px;
+    }
+
+    .ms-shell--convo .ms-master {
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        gap: 0;
+        padding: 14px 0;
+        background: var(--paper-1);
+        border: 1px solid var(--line);
+        border-radius: 24px;
+    }
+
+    .ms-shell--convo .ms-title { padding: 0 14px 6px; }
+    .ms-shell--convo .ms-detail { min-height: 0; display: flex; }
+    .ms-shell--convo .ms-detail ::deep .ic-pane,
+    .ms-shell--convo .ms-detail ::deep .tc-pane { flex: 1; height: 100%; min-height: 0; border-radius: 24px; }
+    .ms-shell--convo .ms-detail ::deep .ic-stream,
+    .ms-shell--convo .ms-detail ::deep .tc-stream { flex: 1 1 0; min-height: 0; max-height: none; }
+}

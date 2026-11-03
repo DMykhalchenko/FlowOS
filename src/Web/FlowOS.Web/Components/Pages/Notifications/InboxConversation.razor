@@ -38,7 +38,7 @@
     {
         <header class="ic-head">
             <a class="ic-back" href="/me/messages" aria-label="@Localizer["Inbox.Convo.Back"]">‹</a>
-            <span class="ic-avatar @(thread.Header.CounterpartKind == ConversationCounterpartKind.Space ? "ic-avatar--space" : "")" aria-hidden="true">@if (!string.IsNullOrEmpty(thread.Header.CounterpartAvatarRef)) {<img class="ic-photo" src="@($"/media/{thread.Header.CounterpartAvatarRef}")" alt="" />} else {@Initials(thread.Header)}</span>
+            <span class="ic-avatar @(thread.Header.CounterpartKind == ConversationCounterpartKind.Space ? "ic-avatar--space" : "")" aria-hidden="true">@Initials(thread.Header)@if (!string.IsNullOrEmpty(thread.Header.CounterpartAvatarRef)) {<img class="ic-photo" src="@($"/media/{thread.Header.CounterpartAvatarRef}")" alt="" />}</span>
             <span class="ic-who">
                 <span class="ic-name">@NameOf(thread.Header)</span>
                 @if (RelationOf(thread.Header) is { } relation)

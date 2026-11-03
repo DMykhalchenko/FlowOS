@@ -36,7 +36,7 @@
     {
         <header class="tc-head">
             <a class="tc-back" href="/me/messages" aria-label="@Localizer["Inbox.Convo.Back"]">‹</a>
-            <span class="tc-logo" aria-hidden="true">@if (!string.IsNullOrEmpty(thread.LogoRef)) {<img class="tc-photo" src="@thread.LogoRef" alt="" />} else {@Initials(thread.SpaceName)}</span>
+            <span class="tc-logo" aria-hidden="true">@Initials(thread.SpaceName)@if (!string.IsNullOrEmpty(thread.LogoRef)) {<img class="tc-photo" src="@($"/media/{thread.LogoRef}")" alt="" />}</span>
             <span class="tc-who">
                 <span class="tc-name">@Localizer["TeamChat.Title", SpaceName(thread)]</span>
                 <span class="tc-members">@MembersLine(thread)</span>
