@@ -142,6 +142,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddScoped<ITenantStatusQuery>(_ => Substitute.For<ITenantStatusQuery>());
 
         var policies = Substitute.For<ITenantTrialPolicyRepository>();
+        policies.FindByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(_trialPolicy);
         var bookings = Substitute.For<IBookingRepository>();
         var slots = Substitute.For<IScheduleSlotRepository>();
         Services.AddScoped(_ => new TrialEligibilityLookup(new GetTrialClassPolicyQueryHandler(policies), bookings, slots, new FlowOS.Modules.Attendance.Application.Queries.GetAttendedSlotIdsBySubjectInTenantQueryHandler(Substitute.For<FlowOS.Modules.Attendance.Application.Queries.IActOccurrenceRepository>()), Substitute.For<FlowOS.Modules.CRM.Application.Queries.IClientRepository>()));
@@ -393,6 +394,22 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Contains("Single", selected.TextContent, StringComparison.Ordinal);
     }
 
+    // #9365 — «безкоштовно» is a claim about the studio's policy: a studio whose first class costs 300 ₴, or that
+    // offers none, must not hear it from the sheet. Without the row the guest still has «Разово» and «Абонемент».
+    [Theory]
+    [InlineData(true, 30_000L)]
+    [InlineData(false, null)]
+    public void GuestForm_PolicyThatIsNotAFreeFirstClass_ShowsNoFreeRow(bool discounted, long? kopecks)
+    {
+        var (cut, _) = discounted
+            ? RenderGuestForm(Policy(TrialPricingMode.Discounted, kopecks))
+            : RenderGuestForm(noPolicy: true);
+
+        Assert.Equal(2, cut.FindAll(".bk-pay-ways button[role=radio]").Count);
+        Assert.DoesNotContain("безкоштовно", cut.Find(".bk-pay-ways").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Single", cut.Find(".bk-pay-ways button.is-selected").TextContent, StringComparison.Ordinal);
+    }
+
     // #7408 — «Абонемент» needs an account to hold it, so the way choice shows only while the registration
     // switch is on; the CRM-only no-account path keeps its minimal auto-resolve and offers no radio.
     [Fact]
@@ -627,9 +644,16 @@ public sealed class BookingPageTests : FlowOSTestContext
         10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
 
     private bool _botConfigured = true;
+    private TenantTrialPolicy? _trialPolicy;
 
-    private (IRenderedComponent<BookingPage> Cut, NavigationManager Nav) RenderGuestForm()
+    private static TenantTrialPolicy Policy(TrialPricingMode mode, long? discountedKopecks = null) =>
+        TenantTrialPolicy.Create(Tenant, true, mode, discountedKopecks, DateTimeOffset.UtcNow);
+
+    // The guest sheet's «Перше заняття · безкоштовно» row exists only under an enabled Free-mode policy (#9365),
+    // so the tests of that row render under one; a test of another policy says so.
+    private (IRenderedComponent<BookingPage> Cut, NavigationManager Nav) RenderGuestForm(TenantTrialPolicy? policy = null, bool noPolicy = false)
     {
+        _trialPolicy = noPolicy ? null : policy ?? Policy(TrialPricingMode.Free);
         var (cut, nav) = RenderWithLookup(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser());
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
         return (cut, nav);
