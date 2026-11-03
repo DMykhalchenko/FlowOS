@@ -49,6 +49,47 @@ public sealed class FlowPanelActionsTests : FlowOSTestContext
         Assert.Contains("fpa-key--danger", cut.FindAll(".fpa-key")[1].ClassName);
     }
 
+    // #9340 — the drill-in «Назад» (DockKey.Exit) is the dock's way back to a list a phone cannot show beside the detail; from 768 px the list is beside the panel
+    // and no board draws it in the panel's bar. The bar holds the other keys, with no separator left behind for the one it does not draw.
+    [Fact]
+    public void TheDrillInExitKey_IsNotInTheBar_AndLeavesNoSeparatorBehind()
+    {
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var exit = Key("Назад", () => { }) with { Role = DockRoles.Exit };
+        dock.Enter(Keys(exit, Key("Усі прийшли", () => { }), Key("Готово", () => { }, DockKeyKind.Primary)));
+
+        var cut = Render<FlowPanelActions>();
+
+        Assert.Equal(["Усі прийшли", "Готово"], cut.FindAll(".fpa .fpa-key").Select(k => k.TextContent.Trim()));
+        Assert.Single(cut.FindAll(".fpa-sep"));
+        Assert.DoesNotContain("fpa--none", cut.Find(".fpa").ClassName);
+    }
+
+    // The control, and the reason the bar is not simply left out: a detail whose ONLY key is the exit keeps an empty bar in the page, marked hidden, because the bar's
+    // presence is what keeps the contextual dock from drawing «Назад» at the bottom of the screen on a desktop (app.css).
+    [Fact]
+    public void ADetailWithOnlyTheExitKey_KeepsAnEmptyHiddenBar()
+    {
+        var dock = Services.GetRequiredService<ShellDockState>();
+        dock.Enter(Keys(Key("Назад", () => { }) with { Role = DockRoles.Exit }));
+
+        var cut = Render<FlowPanelActions>();
+
+        Assert.Empty(cut.FindAll(".fpa-key"));
+        Assert.Contains("fpa--none", cut.Find(".fpa").ClassName);
+    }
+
+    // The exit factory itself carries the role, so no call site has to remember it (27 of them).
+    [Fact]
+    public void TheSharedExitFactory_CarriesTheExitRole()
+    {
+        var localizer = Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource>>();
+
+        var key = DockKey.Exit(localizer, EventCallback.Empty);
+
+        Assert.Equal(DockRoles.Exit, key.Role);
+    }
+
     // The control: an editor's Close · Guide · Save triple is not a panel's action, and with no context there is nothing to draw.
     [Fact]
     public void NoBar_ForAnEditorsTriple_AndNoneOnceTheContextIsGone()

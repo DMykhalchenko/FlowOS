@@ -35,5 +35,5 @@ public sealed record DockKey(
     // close. One shared definition instead of four copy-pasted `(Localizer["Detail.Close"], "close", ...)`
     // literals — and an icon a destructive dock key (EventDetail's Cancel) can never collide with again.
     internal static DockKey Exit(IStringLocalizer<PublicResource> localizer, EventCallback onClick) =>
-        new(localizer["Detail.Back"].Value, "back-arrow", onClick);
+        new(localizer["Detail.Back"].Value, "back-arrow", onClick, Role: DockRoles.Exit);
 }
