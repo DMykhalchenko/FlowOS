@@ -43,8 +43,8 @@ A category exists on a cell **only if the cell can be narrowed by it**, and a ca
 | Surface | Categories | Notes |
 |---|---|---|
 | Studio schedule (phone) | Пошук · Період · Вид · Зал · Формат · Дисципліна | `canvas/FeedFan.html`, `FeedNarrowedDark.html`, `DeskSpace.html` |
-| Calendar | Пошук · Роль · Статус · Формат · Дисципліна | «Роль» = Усі · Викладаю · Мій простір · Відвідую, **multi** (D13-N5, DEC-188 B2); «Статус» = Майбутні · Завершені · Скасовані (board `DeskCalStatus`, owner 2026-10-21), **multi with a default**: nothing picked = «Майбутні»; picking another keeps «Майбутні» beside it, and ending on «Майбутні» alone is no narrowing (#8201 C2f) |
-| «Актуальне» | Роль | D13-N5 |
+| Calendar | Пошук · Джерело · Статус · Формат · Дисципліна | «Роль» = Усі · Викладаю · Мій простір · Відвідую, **multi** (D13-N5, DEC-188 B2); «Статус» = Майбутні · Завершені · Скасовані (board `DeskCalStatus`, owner 2026-10-21), **multi with a default**: nothing picked = «Майбутні»; picking another keeps «Майбутні» beside it, and ending on «Майбутні» alone is no narrowing (#8201 C2f) | **Owner 03.11:** «Роль» → «Джерело» = Мої події · Обрані викладачі · Обрані простори, multi, all three on by default (boards `RoleFilter`, `RoleFilterFollow`).
+| «Актуальне» | Джерело | D13-N5 as amended 03.11 — the same three chips, all on by default |
 | Other feed cells | Пошук, plus Період / Вид where the cell has a «зараз» axis / sub-views | D12-B4 |
 | Public catalogue, `/s/{slug}/classes`, «Мої учні», «Учні» | *deferred — not in this spec* | S6/S7; «Учні» is blocked by an owner question |
 

@@ -46,7 +46,7 @@
     }
   </style>
 <meta charset="utf-8">
-<!-- FlowOS redesign board · RATIFIED BY THE OWNER 2026-10-22 · category «Роль» = Усі · Викладаю · Мій простір · Відвідую · Стежу; several can be picked; «Стежу» (dashed, separate) adds the PUBLIC classes of followed people and spaces and is OFF by default — «Усі» does not include it (22m, DEC-377). Selection matches an occurrence if any of its relations matches. -->
+<!-- FlowOS redesign board · DRAWN IN THE OWNER'S DESIGN CHAT 2026-11-03 · RATIFIED BY THE OWNER PENDING · the category «Роль» becomes «Джерело» (owner 03.11, supersedes the role chips of D13-N5 and «Стежу» off by default of DEC-377): Мої події (I teach, attend, or it runs in my space) · Обрані викладачі · Обрані простори (the public classes of whom I follow); several can be picked; ALL THREE ON by default; the same filter in «Календар» and «Актуальне» · ratified by the owner's approval of the docs PR · narrowed to «Мої події»: «Усі» brings all three back -->
 <title>Календар · роль і «Стежу»</title>
 <style>x-dc{display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&amp;family=Golos+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><style>body{margin:0}</style><style>body{margin:0}</style></head>
@@ -480,10 +480,10 @@
   
 
   
-    <section aria-label="Роль" style="position: absolute; left: 0px; right: 0px; bottom: 0px; z-index: 5; max-height: 400px; display: flex; flex-direction: column; background: linear-gradient(rgb(244, 238, 228) 0%, rgb(236, 227, 210) 100%); border-radius: 28px 28px 0px 0px; border-top: 1px solid rgba(42, 38, 32, 0.09); box-shadow: rgba(42, 38, 32, 0.12) 0px -8px 28px; padding: 10px 20px 96px; box-sizing: border-box;">
+    <section aria-label="Джерело" style="position: absolute; left: 0px; right: 0px; bottom: 0px; z-index: 5; max-height: 400px; display: flex; flex-direction: column; background: linear-gradient(rgb(244, 238, 228) 0%, rgb(236, 227, 210) 100%); border-radius: 28px 28px 0px 0px; border-top: 1px solid rgba(42, 38, 32, 0.09); box-shadow: rgba(42, 38, 32, 0.12) 0px -8px 28px; padding: 10px 20px 96px; box-sizing: border-box;">
       <div aria-hidden="true" style="width: 40px; height: 5px; border-radius: 3px; background: rgb(90, 81, 68); opacity: 0.45; margin: 0px auto 12px; flex-shrink: 0;"></div>
       <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-shrink: 0;">
-        <h2 style="margin: 0px; font-family: &quot;Cormorant Garamond&quot;, Georgia, serif; font-weight: 600; font-size: 22px; line-height: 1.1;"><span class="sc-interp">Роль</span></h2>
+        <h2 style="margin: 0px; font-family: &quot;Cormorant Garamond&quot;, Georgia, serif; font-weight: 600; font-size: 22px; line-height: 1.1;"><span class="sc-interp">Джерело</span></h2>
         <button style="height: 40px; padding: 0px 2px; border: 0px; background: transparent; font-family: inherit; font-size: 13px; font-weight: 600; color: rgb(73, 94, 48);"><span class="sc-interp">Усі</span></button>
       </div>
       
@@ -491,20 +491,11 @@
       <div style="flex: 1 1 0%; min-height: 0px; overflow: hidden; margin-top: 12px;">
         
         
-          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-            
-              <button aria-pressed="false" style="height: 40px; padding: 0px 14px; border-radius: 20px; border: 1px solid rgba(42, 38, 32, 0.13); background: transparent; font-family: inherit; font-size: 14px; font-weight: 600; color: rgb(42, 38, 32); white-space: nowrap;"><span class="sc-interp">Викладаю</span></button>
-            
-              <button aria-pressed="false" style="height: 40px; padding: 0px 14px; border-radius: 20px; border: 1px solid rgba(42, 38, 32, 0.13); background: transparent; font-family: inherit; font-size: 14px; font-weight: 600; color: rgb(42, 38, 32); white-space: nowrap;"><span class="sc-interp">Мій простір</span></button>
-            
-              <button aria-pressed="false" style="height: 40px; padding: 0px 14px; border-radius: 20px; border: 1px solid rgba(42, 38, 32, 0.13); background: transparent; font-family: inherit; font-size: 14px; font-weight: 600; color: rgb(42, 38, 32); white-space: nowrap;"><span class="sc-interp">Відвідую</span></button>
-              <button aria-pressed="false" style="height: 40px; padding: 0px 14px 0px 12px; border-radius: 20px; border: 1px dashed rgba(42, 38, 32, 0.4); background: transparent; font-family: inherit; font-size: 14px; font-weight: 600; color: rgb(42, 38, 32); white-space: nowrap; display: inline-flex; align-items: center; gap: 7px;"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; border: 1.5px dashed rgb(90, 81, 68); box-sizing: border-box;"></span><span class="sc-interp">Стежу</span></button>
-            
-          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;"><button aria-pressed="true" style="height: 40px; padding: 0px 14px 0px 11px; border-radius: 20px; border: 1px solid rgba(88, 115, 58, 0.45); background: rgba(110, 140, 74, 0.22); font-family: inherit; font-size: 14px; font-weight: 600; color: rgb(73, 94, 48); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sc-interp">Мої події</span></button><button aria-pressed="false" style="height: 40px; padding: 0px 14px; border-radius: 20px; border: 1px solid rgba(42, 38, 32, 0.13); background: transparent; font-family: inherit; font-size: 14px; font-weight: 600; color: rgb(42, 38, 32); white-space: nowrap;"><span class="sc-interp">Обрані викладачі</span></button><button aria-pressed="false" style="height: 40px; padding: 0px 14px; border-radius: 20px; border: 1px solid rgba(42, 38, 32, 0.13); background: transparent; font-family: inherit; font-size: 14px; font-weight: 600; color: rgb(42, 38, 32); white-space: nowrap;"><span class="sc-interp">Обрані простори</span></button></div>
         
         
       </div>
-      <p style="margin: 12px 0px 0px; max-width: calc(100% - 76px); min-height: 40px; font-size: 12px; line-height: 1.45; color: rgb(90, 81, 68); flex-shrink: 0;"><span class="sc-interp">Можна обрати кілька. «Стежу» додає заняття тих, за ким ви стежите, — за замовчуванням вимкнено.</span></p>
+      <p style="margin: 12px 0px 0px; max-width: calc(100% - 76px); min-height: 40px; font-size: 12px; line-height: 1.45; color: rgb(90, 81, 68); flex-shrink: 0;"><span class="sc-interp">Можна обрати кілька. «Обрані» — публічні заняття тих, за ким ви стежите.</span></p>
     </section>
   
 
