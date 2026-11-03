@@ -69,3 +69,31 @@
     .ms-shell--convo .ms-detail ::deep .ic-stream,
     .ms-shell--convo .ms-detail ::deep .tc-stream { flex: 1 1 0; min-height: 0; max-height: none; }
 }
+
+.ms-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* The pencil of the list (board InboxChats): a 44 px round key with a hairline. */
+.ms-new {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--line-1);
+    color: var(--sumi);
+    text-decoration: none;
+}
+.ms-new:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+@media (hover: hover) {
+    .ms-new:hover { background: var(--take-lo); }
+}
+
+/* The picker (boards NewChat / DeskNewChat): the screen on a phone, the list column on a wide screen with the pane waiting. Placed last so it wins over the conversation rules above. */
+.ms-shell--pick .ms-master { display: flex; }
+.ms-shell--pick .ms-detail--wait { display: none; }
+.ms-wait { margin: 0; font: 400 14px/1.4 var(--sans); color: var(--sumi-3); text-align: center; }
+@media (min-width: 768px) {
+    .ms-shell--pick .ms-detail--wait { display: flex; align-items: center; justify-content: center; }
+}

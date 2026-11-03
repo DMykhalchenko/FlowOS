@@ -170,6 +170,9 @@ public sealed class MainLayoutInboxBellTests : FlowOSTestContext
 
     private sealed class FakeConversations : IConversationsClient
     {
+        public Task<ConversationsResult<IReadOnlyList<NewChatCandidate>>> ListNewChatCandidatesAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<IReadOnlyList<NewChatCandidate>>.Success([]));
+
         public Task<ConversationsResult<NewConversationView>> PrepareNewWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken) =>
             Task.FromResult(ConversationsResult<NewConversationView>.NotFound());
 
