@@ -48,8 +48,16 @@
             </span>
         </header>
 
-        <div class="ic-stream" role="log" aria-live="polite" aria-label="@Localizer["Inbox.Convo.Label"]">
+        <div class="ic-stream @(thread.Messages.Count == 0 ? "ic-stream--empty" : "")" role="log" aria-live="polite" aria-label="@Localizer["Inbox.Convo.Label"]">
           <div class="ic-stream-inner">
+            @if (thread.Messages.Count == 0 && !thread.HasOlder)
+            {
+                @* Board ChatNewEmpty (owner 03.11): an empty thread is not a blank background — a plate says what the first message does (it starts the thread, D24-Q3) and who will see it, by the first name. *@
+                <div class="ic-empty" data-testid="chat-empty">
+                    <div class="ic-empty-title">@Localizer["Inbox.Convo.EmptyTitle"]</div>
+                    <div class="ic-empty-text">@(EmptyText(thread.Header))</div>
+                </div>
+            }
             @if (thread.HasOlder)
             {
                 <button type="button" class="ic-older" @onclick="LoadOlderAsync" disabled="@_loadingOlder">@Localizer["Inbox.Convo.Older"]</button>
@@ -229,6 +237,18 @@
             if (asked == ConversationId)
                 _state = PaneState.Error;
         }
+    }
+
+    // «Напишіть перше повідомлення — {Імʼя} побачить його у своїх «Повідомленнях».»: a person by their FIRST name (as the board writes «Марія»), a space by its name; with no name the sentence names nobody.
+    private string EmptyText(ConversationRow header)
+    {
+        if (string.IsNullOrWhiteSpace(header.CounterpartName))
+            return Localizer["Inbox.Convo.EmptyTextNoName"].Value;
+
+        var name = header.CounterpartKind == ConversationCounterpartKind.Person
+            ? header.CounterpartName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)[0]
+            : header.CounterpartName.Trim();
+        return string.Format(Localizer["Inbox.Convo.EmptyText"].Value, name);
     }
 
     private bool IsNew => ConversationId == Guid.Empty && (NewWith is not null || NewWithSpace is not null);

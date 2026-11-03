@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* Boards NewChat (390) / DeskNewChat (the picker in the list column): header «‹ Новий чат», a 40 px round search, small-caps section labels, 50 px avatars, one muted relation line. */
 .nc { display: flex; flex-direction: column; min-width: 0; min-height: 0; flex: 1; }
-.nc-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: calc(var(--dock-fade-h, 0px) + 8px); }
+.nc-scroll { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; padding-bottom: calc(var(--dock-fade-h, 0px) + 8px); }
 
-.nc-head { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 10px 14px 4px; color: var(--sumi); text-decoration: none; }
+.nc-head { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 2px 14px 4px; color: var(--sumi); text-decoration: none; }
 .nc-head:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 .nc-back { font-size: 26px; line-height: 1; color: var(--take-ink); }
 .nc-title { margin: 0; font: 600 28px/1.1 var(--display); color: var(--sumi); }

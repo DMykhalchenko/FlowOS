@@ -200,6 +200,37 @@ public sealed class InboxConversationTests : FlowOSTestContext
         Assert.Null(_client.LastSpaceStart);
     }
 
+    // Board ChatNewEmpty (owner 03.11): an empty thread says what the first message does and who will see it — by the FIRST name of a person, the name of a space.
+    [Fact]
+    public void AnEmptyNewChat_SaysWhoWillSeeTheFirstMessage_ByTheFirstName()
+    {
+        _client.PrepareResult = ConversationsResult<NewConversationView>.Success(new NewConversationView(null, "Дарія Коваль", null));
+
+        var cut = RenderNew();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("No conversation yet", cut.Find("[data-testid=chat-empty] .ic-empty-title").TextContent);
+            Assert.Equal("Write the first message — Дарія will see it in their «Messages».", cut.Find("[data-testid=chat-empty] .ic-empty-text").TextContent);
+            Assert.Contains("ic-stream--empty", cut.Find(".ic-stream").ClassName);
+        });
+    }
+
+    [Fact]
+    public void AnEmptyChatWithASpace_NamesTheSpaceWhole_AndAThreadWithMessagesHasNoPlate()
+    {
+        _client.PrepareResult = ConversationsResult<NewConversationView>.Success(new NewConversationView(null, "Простір Дихання", null));
+        var cut = RenderPane(b => b.Add(x => x.NewWithSpace, Studio), Guid.Empty);
+
+        cut.WaitForAssertion(() => Assert.Contains("Простір Дихання will see it", cut.Find("[data-testid=chat-empty] .ic-empty-text").TextContent));
+
+        Thread(Header(Studio, "Flow Studio"), Msg("a"));
+        var withMessage = RenderPane();
+
+        withMessage.WaitForAssertion(() => Assert.NotEmpty(withMessage.FindAll(".ic-msg")));
+        Assert.Empty(withMessage.FindAll("[data-testid=chat-empty]"));
+    }
+
     [Fact]
     public void ANewConversation_OfAPairThatAlreadyHasAThread_OpensThatThread_NeverASecond()
     {

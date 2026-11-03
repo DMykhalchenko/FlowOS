@@ -119,7 +119,7 @@
 
 /* A list page's head and navigation never scroll away (owner 03.11): the title and the pencil (and, in the picker, the header and the search) stay put and only the list scrolls. The wrapper is the scroller; it
    leaves room under the last row for the dock's fade. A phone: the page fills the content area (MainLayout drops its padding for it); from 1024 the master panel is the frame. */
-.ms-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: calc(var(--dock-fade-h, 0px) + 8px); }
+.ms-scroll { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; padding-bottom: calc(var(--dock-fade-h, 0px) + 8px); }
 
 @media (max-width: 767.98px) {
     .ms-shell:not(.ms-shell--convo),

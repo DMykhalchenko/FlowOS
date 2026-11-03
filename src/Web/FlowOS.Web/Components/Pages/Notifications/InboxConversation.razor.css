@@ -175,3 +175,10 @@
     cursor: pointer;
 }
 .ic-tpl:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+
+/* Board ChatNewEmpty: an empty thread centres a plate in the stream — 15 px bold title, 13.5 px text, a 16 px radius, a quiet tone, at most 260 px wide. */
+.ic-stream--empty { display: flex; align-items: center; justify-content: center; }
+.ic-stream--empty .ic-stream-inner { display: flex; justify-content: center; padding-inline: 40px; }
+.ic-empty { max-width: 260px; padding: 14px 18px; border-radius: 16px; background: var(--state-press); text-align: center; }
+.ic-empty-title { margin-bottom: 4px; font: 700 15px/1.3 var(--sans); color: var(--sumi); }
+.ic-empty-text { font: 400 13.5px/1.4 var(--sans); color: var(--sumi-2); }
