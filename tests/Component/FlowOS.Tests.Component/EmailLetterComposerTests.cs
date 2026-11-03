@@ -42,7 +42,10 @@ public sealed class EmailLetterComposerTests
                or SlotHostingNotificationTemplateKeys.Expired
                // #9279 / DEC-394 — the teacher's two quiet rows about an invitation are in-app only: the answer is read in «Події», nothing is emailed.
                or BookingInvitationDeclinedNotificationHandler.Key
-               or BookingInvitationExpiredNotificationHandler.Key;
+               or BookingInvitationExpiredNotificationHandler.Key
+               // #9400 — the message push is Web Push only (D22-M1: a message is not one of the mandatory letters). Its Email.* resx is the push's own title and line,
+               // read through the shared template resolver, never an email.
+               or ConversationMessagePushHandler.Key;
 
     // The one that fails when someone adds a notification and not a mood. A letter with no mood does not
     // break — it silently falls back to plain text, which is exactly the shape of failure nobody notices.
