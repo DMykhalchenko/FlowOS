@@ -178,13 +178,18 @@ else if (_state == BookState.SignInRequired)
                            lapsed reconciles to the full price before any confirmation, never a silent charge. *@
                         <div class="bk-sheet-label" id="bk-way-label">@Localizer["Booking.Way.Label"]</div>
                         <div class="bk-pay-ways" role="radiogroup" aria-labelledby="bk-way-label">
-                            <button type="button" role="radio" aria-checked="@(_payWay == FlowOS.Web.Booking.PaymentChoice.FirstFree ? "true" : "false")"
-                                    class="bk-pay-way @(_payWay == FlowOS.Web.Booking.PaymentChoice.FirstFree ? "is-selected" : "")"
-                                    @onclick="@(() => _payWay = FlowOS.Web.Booking.PaymentChoice.FirstFree)">
-                                <span class="bk-pay-way-dot" aria-hidden="true"></span>
-                                <span class="bk-pay-way-name">@Localizer["Booking.Way.FirstFree"]</span>
-                                <span class="bk-pay-way-amount bk-pay-way-amount--free">@Localizer["Booking.Way.FirstFreeAmount"]</span>
-                            </button>
+                            @if (_guestFirstClassFree)
+                            {
+                                @* #9365 — «безкоштовно» is said only when the studio's policy IS a free first class. A Discounted or
+                                   switched-off policy has no such row here; the discounted amount on a guest sheet awaits its board. *@
+                                <button type="button" role="radio" aria-checked="@(_payWay == FlowOS.Web.Booking.PaymentChoice.FirstFree ? "true" : "false")"
+                                        class="bk-pay-way @(_payWay == FlowOS.Web.Booking.PaymentChoice.FirstFree ? "is-selected" : "")"
+                                        @onclick="@(() => _payWay = FlowOS.Web.Booking.PaymentChoice.FirstFree)">
+                                    <span class="bk-pay-way-dot" aria-hidden="true"></span>
+                                    <span class="bk-pay-way-name">@Localizer["Booking.Way.FirstFree"]</span>
+                                    <span class="bk-pay-way-amount bk-pay-way-amount--free">@Localizer["Booking.Way.FirstFreeAmount"]</span>
+                                </button>
+                            }
                             <button type="button" role="radio" aria-checked="@(_payWay == FlowOS.Web.Booking.PaymentChoice.Single ? "true" : "false")"
                                     class="bk-pay-way @(_payWay == FlowOS.Web.Booking.PaymentChoice.Single ? "is-selected" : "")"
                                     @onclick="@(() => _payWay = FlowOS.Web.Booking.PaymentChoice.Single)">
@@ -1042,6 +1047,7 @@ else
     // of the slot's full price (GetTrialEligibilityAsync/TrialEligibilityLookup already resolves this; the
     // gap was the page never reading it).
     private FlowOS.Web.Booking.TrialEligibility _trial;
+    private bool _guestFirstClassFree;
 
     // #4022 — resolved in OnParametersSetAsync, same read-only pattern as trial eligibility: never mints a
     // CRM client just to check (a mere viewer must not). True only when UsableMembershipLookup — the single
@@ -1403,6 +1409,7 @@ else
                 Logger.LogInformation("Booking page on slot {SlotId} shows sign-in (circuit)", SlotId);
             }
 
+            _guestFirstClassFree = await ResolveGuestFirstClassFreeAsync();
             _state = BookState.SignInRequired;
             return;
         }
@@ -1670,6 +1677,19 @@ else
         var client = await Clients.FindByLinkedActorAsync(Slot.TenantId, new PlatformActorId(actorGuid), CancellationToken.None);
         return await TrialEligibility.ResolveAsync(
             Slot.TenantId, client?.Id.Value ?? Guid.Empty, Slot.Discipline, Slot.PriceKopecks, CancellationToken.None);
+    }
+
+    // #9365 — a guest has no history to read, so the offer is the studio's policy alone: asked as a newcomer
+    // (empty client), a row that says «безкоштовно» exists only when the policy is enabled in Free mode on a
+    // priced class of a known discipline. The post-OTP door still re-resolves the right (D19-C5).
+    private async Task<bool> ResolveGuestFirstClassFreeAsync()
+    {
+        if (Slot is null)
+            return false;
+
+        var offer = await TrialEligibility.ResolveAsync(
+            Slot.TenantId, Guid.Empty, Slot.Discipline, Slot.PriceKopecks, CancellationToken.None);
+        return offer is { TrialApplies: true, IsDiscounted: false };
     }
 
     private async Task ConfirmAsync()
