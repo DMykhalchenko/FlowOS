@@ -323,6 +323,8 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         public Task<TrialEligibility> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<OnlineCheckoutResult?> InitiateGuestBookingPaymentAsync(string token, string callbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken ct)
+            => Task.FromResult<OnlineCheckoutResult?>(null);
         public Task<FlowOS.Web.Practitioner.PractitionerCalendarConflictDto?> GetCalendarConflictAsync(Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 

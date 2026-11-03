@@ -4207,6 +4207,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
             string returnUrl, CancellationToken ct)
             => Task.FromResult<OnlineCheckoutResult?>(null);
+        public Task<OnlineCheckoutResult?> InitiateGuestBookingPaymentAsync(string token, string callbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken ct)
+            => Task.FromResult<OnlineCheckoutResult?>(null);
         public Task<FlowOS.Web.Practitioner.PractitionerCalendarConflictDto?> GetCalendarConflictAsync(Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken ct)
             => Task.FromResult<FlowOS.Web.Practitioner.PractitionerCalendarConflictDto?>(null);
     }
@@ -4405,6 +4407,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // #4776 — the fake still exposes a plain bool at its constructor (every call site only cares whether
         // a conflict exists), converted here to the nullable DTO the real interface now returns; the actual
         // busy-window values don't matter to these tests, only whether the banner renders at all.
+        public Task<OnlineCheckoutResult?> InitiateGuestBookingPaymentAsync(string token, string callbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken ct)
+            => Task.FromResult<OnlineCheckoutResult?>(null);
         public Task<FlowOS.Web.Practitioner.PractitionerCalendarConflictDto?> GetCalendarConflictAsync(Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken ct)
             => Task.FromResult(_hasCalendarConflict
                 ? new FlowOS.Web.Practitioner.PractitionerCalendarConflictDto(slotId, null, string.Empty, startUtc, endUtc, startUtc, endUtc)

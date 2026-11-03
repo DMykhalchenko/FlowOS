@@ -119,7 +119,8 @@ public sealed class BookingPageTests : FlowOSTestContext
         IEventDetailClient? eventDetail = null, IPaymentProviderConnectionsClient? payments = null,
         IClientRepository? clientRepository = null, IBookingRepository? bookingLookup = null,
         StudioNapProfile? napProfile = null, bool interactive = true,
-        IsActorSlotInstructorHandler? slotInstructor = null)
+        IsActorSlotInstructorHandler? slotInstructor = null, ITenantStatusQuery? tenantStatus = null,
+        IPhoneVerificationCodeRepository? phoneCodes = null)
     {
         AddSpacePageServices();
         // #9152 — the Telegram row of the sheet of ways is behind this flag; the tests of that row are the lit path (last registration wins).
@@ -139,7 +140,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddSingleton<IPublicScheduleClient>(new FixedLookupScheduleClient(lookup, napProfile));
         Services.AddScoped<IEventDetailClient>(_ => eventDetail ?? new NoResumeEventDetailClient());
         Services.AddSingleton(payments ?? new ConnectedOptionalPayments());
-        Services.AddScoped<ITenantStatusQuery>(_ => Substitute.For<ITenantStatusQuery>());
+        Services.AddScoped<ITenantStatusQuery>(_ => tenantStatus ?? Substitute.For<ITenantStatusQuery>());
 
         var policies = Substitute.For<ITenantTrialPolicyRepository>();
         policies.FindByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(_trialPolicy);
@@ -158,7 +159,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddScoped(sp => new ResolveOrCreateUnlinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
         Services.AddScoped(_ => new SendPhoneVerificationCodeHandler(Substitute.For<IPhoneVerificationCodeRepository>(), _sms));
         Services.AddScoped(_ => new VerifyPhoneVerificationCodeHandler(
-            Substitute.For<IPhoneVerificationCodeRepository>(), Substitute.For<IAccountPhoneConfirmation>()));
+            phoneCodes ?? Substitute.For<IPhoneVerificationCodeRepository>(), Substitute.For<IAccountPhoneConfirmation>()));
         // #6246 — the standing-lookup rate limiter + the circuit's captured IP; @inject resolves both at
         // component creation regardless of state, same reasoning as the guest-form commands above. An
         // empty in-memory config leaves the limiter's own defaults (Enabled=true, 10/5min) in effect.
@@ -416,6 +417,63 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.DoesNotContain("Booking.Way.FirstFreeAmount", rows[0].TextContent, StringComparison.Ordinal);
     }
 
+    // #9365 (DEC-396, board SpaceBookDiscountCard) — a space that takes only a card says so under the first-class row, before the code.
+    [Fact]
+    public void GuestForm_CardOnlySpace_DiscountedFirstClass_SaysItIsPaidByCardAfterTheCode()
+    {
+        var (cut, _) = RenderGuestForm(Policy(TrialPricingMode.Discounted, 30_000), payments: new ConnectedOptionalPayments(timing: PaymentTimingPolicy.Required));
+
+        var firstClass = cut.FindAll(".bk-pay-ways button[role=radio]")[0];
+        Assert.Contains("pay by card after the code", firstClass.TextContent, StringComparison.Ordinal);
+        Assert.Contains(PublicPriceDisplay.Format(30_000), firstClass.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GuestForm_SpaceThatAlsoTakesCashOnSite_SaysNothingAboutHowTheFirstClassIsPaid()
+    {
+        var (cut, _) = RenderGuestForm(Policy(TrialPricingMode.Discounted, 30_000));
+
+        Assert.DoesNotContain("pay by card after the code", cut.Find(".bk-pay-ways").TextContent, StringComparison.Ordinal);
+    }
+
+    // #9365 (DEC-396) — the amount the button names is the amount the checkout page asks for, and the booking is the discounted first class.
+    [Fact]
+    public async Task GuestWithoutAnAccount_CardOnlySpace_AfterTheCode_PaysTheAmountTheButtonNamed()
+    {
+        var discounted = PublicPriceDisplay.Format(30_000);
+        var phone = AccountPhoneKey.TryCreate("+380671237555", out var key) ? key : throw new InvalidOperationException();
+        var codes = Substitute.For<IPhoneVerificationCodeRepository>();
+        codes.FindLatestAsync(phone, PhoneOtpPurpose.UnauthenticatedBooking, Arg.Any<CancellationToken>())
+            .Returns(PhoneVerificationCode.Issue(phone, PhoneOtpPurpose.UnauthenticatedBooking, "123456", TimeProvider.System.GetUtcNow()));
+        var tenantStatus = Substitute.For<ITenantStatusQuery>();
+        tenantStatus.IsBookingOpenAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
+        var eventDetail = Substitute.For<IEventDetailClient>();
+        eventDetail.InitiateGuestBookingPaymentAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new OnlineCheckoutResult(PaymentProvider.Monobank, Guid.NewGuid(), null, null, "https://pay.example/invoice"));
+        _trialPolicy = Policy(TrialPricingMode.Discounted, 30_000);
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(),
+            eventDetail: eventDetail, payments: new ConnectedOptionalPayments(timing: PaymentTimingPolicy.Required),
+            tenantStatus: tenantStatus, phoneCodes: codes);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
+
+        await cut.Find(".bk-switch").ClickAsync(new());
+        Assert.Contains(discounted, cut.Find(".bk-guest-form .bk-confirm-btn").TextContent, StringComparison.Ordinal);
+
+        await SubmitPhoneAsync(cut, "+380671237555", "Ada Lovelace");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=code]")));
+        cut.Find("input[name=code]").Change("123456");
+        await cut.Find(".bk-guest-form .bk-confirm-btn").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.Contains(discounted, cut.Find(".bk-pay-prompt").TextContent, StringComparison.Ordinal));
+        Assert.Contains(discounted, cut.Find(".bk-confirm-btn").TextContent, StringComparison.Ordinal);
+        Assert.Equal("https://pay.example/invoice", cut.Find("a.bk-confirm-btn").GetAttribute("href"));
+        await eventDetail.Received(1).InitiateGuestBookingPaymentAsync(
+            "issued-token", Arg.Any<string>(), Arg.Any<string>(),
+            Arg.Is<string>(u => u.Contains("/b/", StringComparison.Ordinal) && u.EndsWith("?back=1", StringComparison.Ordinal)), Arg.Any<CancellationToken>());
+    }
+
     // #7408 — «Абонемент» needs an account to hold it, so the way choice shows only while the registration
     // switch is on; the CRM-only no-account path keeps its minimal auto-resolve and offers no radio.
     [Fact]
@@ -657,10 +715,10 @@ public sealed class BookingPageTests : FlowOSTestContext
 
     // The guest sheet's «Перше заняття · безкоштовно» row exists only under an enabled Free-mode policy (#9365),
     // so the tests of that row render under one; a test of another policy says so.
-    private (IRenderedComponent<BookingPage> Cut, NavigationManager Nav) RenderGuestForm(TenantTrialPolicy? policy = null, bool noPolicy = false)
+    private (IRenderedComponent<BookingPage> Cut, NavigationManager Nav) RenderGuestForm(TenantTrialPolicy? policy = null, bool noPolicy = false, IPaymentProviderConnectionsClient? payments = null)
     {
         _trialPolicy = noPolicy ? null : policy ?? Policy(TrialPricingMode.Free);
-        var (cut, nav) = RenderWithLookup(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser());
+        var (cut, nav) = RenderWithLookup(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(), payments: payments);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
         return (cut, nav);
     }
@@ -2131,11 +2189,13 @@ public sealed class BookingPageTests : FlowOSTestContext
             Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
             string returnUrl, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public Task<OnlineCheckoutResult?> InitiateGuestBookingPaymentAsync(string token, string callbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken ct)
+            => Task.FromResult<OnlineCheckoutResult?>(null);
         public Task<FlowOS.Web.Practitioner.PractitionerCalendarConflictDto?> GetCalendarConflictAsync(Guid slotId, PlatformActorId instructorActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken)
             => Task.FromResult<FlowOS.Web.Practitioner.PractitionerCalendarConflictDto?>(null);
     }
 
-    private sealed class ConnectedOptionalPayments(PaymentProvider connected = PaymentProvider.LiqPay) : IPaymentProviderConnectionsClient
+    private sealed class ConnectedOptionalPayments(PaymentProvider connected = PaymentProvider.LiqPay, PaymentTimingPolicy timing = PaymentTimingPolicy.Optional) : IPaymentProviderConnectionsClient
     {
         // #4337 — the connect-time Pro gate is about the SETTINGS surface; this fixture is a studio that
         // already has a live online connection, so it is Pro.
@@ -2149,7 +2209,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             ]);
 
         public Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
-            => Task.FromResult(PaymentTimingPolicy.Optional);
+            => Task.FromResult(timing);
 
         public Task<PaymentsAdminResult> ConnectAsync(PaymentsSubject subject, PaymentProvider provider, string credential, Guid connectedByUserId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
