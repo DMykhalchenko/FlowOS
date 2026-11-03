@@ -61,6 +61,10 @@
                             {
                                 <div class="tc-author tc-author--@AuthorTone(m.AuthorId)">@AuthorLine(m)</div>
                             }
+                            @if (m.Card is { } card && !m.IsRedacted)
+                            {
+                                <ClassQuote Card="card.Class" />
+                            }
                             <span class="tc-text">@(m.IsRedacted ? Localizer["Inbox.Row.Redacted"].Value : m.Text)</span>
                             <span class="tc-time">@StudioTime.ToDisplay(m.SentAt).ToString("HH:mm", CultureInfo.CurrentCulture)@if (m.IsMine)
                                 {
@@ -84,7 +88,22 @@
             <p class="tc-refusal" role="alert">@_refusal</p>
         }
 
+        @if (_templatesOpen)
+        {
+            <div class="tc-templates">
+                <TemplatesPanel ActingForSpaceId="@(thread.MayWriteForSpace ? thread.SpaceId : null)"
+                                SpaceName="@thread.SpaceName"
+                                About="NewestClass(thread)"
+                                When="WhenOf"
+                                OnChosen="UseTemplate"
+                                OnClose="CloseTemplates" />
+            </div>
+        }
+
         <form class="tc-input" @onsubmit="SendAsync" @onsubmit:preventDefault="true">
+            <button type="button" class="tc-tpl" @onclick="OpenTemplates" aria-expanded="@(_templatesOpen ? "true" : "false")" aria-label="@Localizer["Inbox.Convo.Templates"]">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8M8 13h8M8 17h5" /></svg>
+            </button>
             <textarea class="tc-field" rows="1" @bind="_draft" @bind:event="oninput" @onkeydown="OnKeyDown"
                       placeholder="@Localizer["Inbox.Convo.Placeholder"]" aria-label="@Localizer["Inbox.Convo.Placeholder"]"></textarea>
             <button type="submit" class="tc-send" disabled="@(_sending || string.IsNullOrWhiteSpace(_draft))"
@@ -115,6 +134,7 @@
     private string? _refusal;
     private string? _traceId;
     private DateTimeOffset _markedUpTo = DateTimeOffset.MinValue;
+    private bool _templatesOpen;
 
     protected override async Task OnInitializedAsync()
     {
@@ -235,6 +255,23 @@
         ReadSignal.Raise();
         await OnRead.InvokeAsync();
     }
+
+    private void OpenTemplates() => _templatesOpen = !_templatesOpen;
+
+    private void CloseTemplates() => _templatesOpen = false;
+
+    // A chosen template is poured into the field as a DRAFT and the panel closes; nothing is sent (D24-C3). `{{name}}` stays as written: a team has no single recipient.
+    private void UseTemplate(string draft)
+    {
+        _draft = draft;
+        _templatesOpen = false;
+    }
+
+    // The class the chat is about, for «{{class}}» and «{{time}}»: the newest class card THIS reader may see — an unavailable one fills nothing.
+    private static ClassCard? NewestClass(TeamChatThread thread) =>
+        thread.Messages.LastOrDefault(m => m.Card?.Class is not null)?.Card!.Class;
+
+    private string WhenOf(DateTimeOffset start) => StudioTime.ToDisplay(start).ToString("ddd, d MMM · HH:mm", CultureInfo.CurrentCulture);
 
     private async Task OnKeyDown(KeyboardEventArgs e)
     {

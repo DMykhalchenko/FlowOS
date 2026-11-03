@@ -16,12 +16,12 @@ public sealed record TeamChatRow(
     DateTimeOffset? LastAt, int Unread);
 
 public sealed record TeamChatMessage(
-    Guid Id, Guid AuthorId, string? AuthorName, bool IsMine, bool OnBehalfOfSpace, string Text, bool IsRedacted, DateTimeOffset SentAt);
+    Guid Id, Guid AuthorId, string? AuthorName, bool IsMine, bool OnBehalfOfSpace, string Text, bool IsRedacted, DateTimeOffset SentAt, MessageCard? Card = null);
 
 // `ChatId` is null while the chat does not exist yet (the first message opens it). `Members` are the first names shown under the title on a wide screen.
 public sealed record TeamChatThread(
     Guid? ChatId, Guid SpaceId, string? SpaceName, string? LogoRef, int MemberCount, IReadOnlyList<string> MemberNames,
-    IReadOnlyList<TeamChatMessage> Messages, bool HasOlder, string? OlderBeforeToken, int Unread, DateTimeOffset? OthersReadUpTo = null);
+    IReadOnlyList<TeamChatMessage> Messages, bool HasOlder, string? OlderBeforeToken, int Unread, DateTimeOffset? OthersReadUpTo = null, bool MayWriteForSpace = false);
 
 // DEC-397 (#9400, layer 3a). What the team-chat screens ask of Conversations, joined with what only Web may join: names, the space's logo and its member count.
 // Membership is NOT decided here: every call goes to a handler that asks TeamAccess first. An id that is no team chat and one the reader is not in answer NotFound alike.
@@ -169,12 +169,23 @@ public sealed class TeamChatClient : ITeamChatClient
         var names = new ConversationsClient.NameBook(sp, cancellationToken);
         var space = new TenantId(spaceId);
 
+        // A member reads as themselves, or — the owner and the administrators — as the space: the SAME visibility rules of a class as in any conversation, asked for THIS reader, never for the
+        // author. One answer per distinct class; a class nobody may show is one label for every reason (INV-PRIV-003).
+        var role = await sp.GetRequiredService<FlowOS.Modules.Conversations.Application.TeamAccess>().RoleAsync(new PlatformActorId(actorId), space, cancellationToken).ConfigureAwait(false);
+        var readingAs = role == FlowOS.Modules.Conversations.Application.TeamRole.SpaceWriter ? ConversationParty.Space(space) : ConversationParty.Person(new PlatformActorId(actorId));
+        var cards = new Dictionary<Guid, ClassCard?>();
+        foreach (var classId in view.Messages.Where(m => m.Context is { Kind: ClassCardAccess.ClassKind }).Select(m => m.Context!.Value.Id).Distinct())
+            cards[classId] = await ClassCardAccess.ResolveForReaderAsync(sp, new PlatformActorId(actorId), readingAs, classId, cancellationToken).ConfigureAwait(false);
+
         var messages = new List<TeamChatMessage>();
         // The page arrives newest first; the stream reads oldest first.
         foreach (var m in view.Messages.Reverse())
             messages.Add(new TeamChatMessage(
                 m.Id, m.Author, m.IsRedacted ? null : await names.PersonAsync(new PlatformActorId(m.Author)).ConfigureAwait(false),
-                m.Author == actorId, m.OnBehalfOfSpace, m.Text, m.IsRedacted, m.SentAt));
+                m.Author == actorId, m.OnBehalfOfSpace, m.Text, m.IsRedacted, m.SentAt,
+                m.Context is { } context
+                    ? new MessageCard(context.Kind, context.Kind == ClassCardAccess.ClassKind && cards.TryGetValue(context.Id, out var card) ? card : null)
+                    : null));
 
         var members = new List<PlatformActorId>(await sp.GetRequiredService<ISpaceAuthority>().GetOwnersAndAdminsAsync(space, cancellationToken).ConfigureAwait(false));
         foreach (var source in sp.GetServices<ISpaceTeamMembers>())
@@ -191,7 +202,8 @@ public sealed class TeamChatClient : ITeamChatClient
         return new TeamChatThread(
             view.ChatId?.Value, spaceId, await names.SpaceAsync(space).ConfigureAwait(false),
             await names.FaceAsync(ConversationParty.Space(space)).ConfigureAwait(false),
-            members.Count, shown, messages, hasOlder, hasOlder && oldest is not null ? EncodeCursor(oldest) : null, view.Unread, view.OthersReadUpTo);
+            members.Count, shown, messages, hasOlder, hasOlder && oldest is not null ? EncodeCursor(oldest) : null, view.Unread, view.OthersReadUpTo,
+            role == FlowOS.Modules.Conversations.Application.TeamRole.SpaceWriter);
     }
 
     private static string EncodeCursor(TeamMessageView oldest) => $"{oldest.SentAt.UtcTicks:x}.{oldest.Id:N}";

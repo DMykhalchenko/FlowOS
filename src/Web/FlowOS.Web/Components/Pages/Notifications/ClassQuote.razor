@@ -1,0 +1,50 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D24-C1 — the class a message is about, as a QUOTE inside the bubble (boards ChatTeam, ChatTeacher): the time first, the title, the place line; a link to the class. One label for every reason there is
+   nothing to show (INV-PRIV-003): a missing class, a draft, one the reader has no right to. Shared by the conversation of two and the team chat. *@
+@using System.Globalization
+@using FlowOS.Web.Conversations
+@using FlowOS.Web.Notifications
+@inject IStringLocalizer<SharedResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+
+@if (Card is { } about)
+{
+    <a class="ic-class @(about.IsCancelled ? "ic-class--cancelled" : "")" href="@NotificationTarget.ForEvent(about.ClassId)">
+        <span class="ic-class-when">@When(about)</span>
+        <span class="ic-class-title">@about.Title</span>
+        @if (Place(about) is { } place)
+        {
+            <span class="ic-class-place">@place</span>
+        }
+    </a>
+}
+else
+{
+    <span class="ic-class ic-class--gone">@Localizer["Inbox.Card.Unavailable"]</span>
+}
+
+@code {
+    // Null: there is a class reference but nothing the reader may see.
+    [Parameter] public ClassCard? Card { get; set; }
+
+    // «10:00 · вт, 13 жовт.» — the time first, as the board has it; a class with no time (it has none the reader may see) shows no line.
+    private string When(ClassCard card)
+    {
+        if (card.StartUtc is not { } start)
+            return string.Empty;
+
+        var local = StudioTime.ToDisplay(start);
+        var when = $"{local.ToString("HH:mm", CultureInfo.CurrentCulture)} · {local.ToString("ddd, d MMM", CultureInfo.CurrentCulture)}";
+        return card.IsCancelled ? $"{when} · {Localizer["Inbox.Card.Cancelled"]}" : when;
+    }
+
+    // «зал · простір»; an online class says «онлайн» and nothing else (owner, 2026-10-17). Neither known: no line.
+    private string? Place(ClassCard card)
+    {
+        if (card.IsOnline)
+            return Localizer["Inbox.Card.Online"].Value;
+
+        var parts = new[] { card.Place, card.SpaceName }.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+}
