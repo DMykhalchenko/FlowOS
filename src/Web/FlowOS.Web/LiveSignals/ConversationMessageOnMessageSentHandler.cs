@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.LiveSignals;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
@@ -14,16 +15,18 @@ namespace FlowOS.Web.LiveSignals;
 // CONVERSATION id and nothing else (no text, no author): the screen re-reads through its own authority-filtered query, so this
 // handler cannot widen who sees what.
 //
-// It goes to the recipient's scope — the person's actor, or the space's tenant (every administrator's screen), as the blueprint's
-// table says (6.2a) — and ALSO to the sender's side: the author's actor (their other tab or device) and, for a message written
-// for a space, that space's tenant, so the other administrators see «пише Анна М.» arrive. Without those the sender's own second
-// screen would stay stale until the next read.
+// It goes to the recipient's scope — the person's actor, or for a space each owner's and administrator's own actor scope — and ALSO to
+// the sender's side: the author's actor (their other tab or device) and, for a message written for a space, the same administrators,
+// so they see «пише Анна М.» arrive. Without those the sender's own second screen would stay stale until the next read.
+// Never the space's TENANT scope (#9427): it is heard by anyone whose session carries that tenant — a student or teacher of the
+// studio among them — and «a conversation of the space changed» is activity they must not learn (INV-PRIV-003).
 //
 // Best-effort and never throws: it is one subscriber of an outbox message, and OutboxDrainer wraps all of a message's subscribers
 // in one try/catch — a failure here must not make the other subscribers' work look failed. A signal that is not published costs a
 // screen the one reload it would have done on its next visit.
 internal sealed class ConversationMessageOnMessageSentHandler(
     ILiveSignals signals,
+    ISpaceAuthority authority,
     ILogger<ConversationMessageOnMessageSentHandler> logger) : IOutboxEventHandler
 {
     public string EventType => typeof(MessageSent).FullName!;
@@ -37,12 +40,9 @@ internal sealed class ConversationMessageOnMessageSentHandler(
                 return;
 
             var signal = new LiveSignal(LiveSignalKind.ConversationMessage, sent.ConversationId.Value);
-            var scopes = new HashSet<LiveSignalScope>
-            {
-                ScopeOf(sent.Recipient),
-                ScopeOf(sent.OnBehalfOf),
-                LiveSignalScope.ForActor(sent.Author),
-            };
+            var scopes = new HashSet<LiveSignalScope> { LiveSignalScope.ForActor(sent.Author) };
+            await AddScopesOfAsync(scopes, sent.Recipient, cancellationToken).ConfigureAwait(false);
+            await AddScopesOfAsync(scopes, sent.OnBehalfOf, cancellationToken).ConfigureAwait(false);
 
             foreach (var scope in scopes)
                 await signals.PublishAsync(scope, signal, cancellationToken).ConfigureAwait(false);
@@ -57,8 +57,15 @@ internal sealed class ConversationMessageOnMessageSentHandler(
         }
     }
 
-    private static LiveSignalScope ScopeOf(ConversationParty party) =>
-        party.IsSpace
-            ? LiveSignalScope.ForTenant(new TenantId(party.Id))
-            : LiveSignalScope.ForActor(new PlatformActorId(party.Id));
+    private async Task AddScopesOfAsync(HashSet<LiveSignalScope> scopes, ConversationParty party, CancellationToken cancellationToken)
+    {
+        if (!party.IsSpace)
+        {
+            scopes.Add(LiveSignalScope.ForActor(new PlatformActorId(party.Id)));
+            return;
+        }
+
+        foreach (var admin in await authority.GetOwnersAndAdminsAsync(new TenantId(party.Id), cancellationToken).ConfigureAwait(false))
+            scopes.Add(LiveSignalScope.ForActor(admin));
+    }
 }

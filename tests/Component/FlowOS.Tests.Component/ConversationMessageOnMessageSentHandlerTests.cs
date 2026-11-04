@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.LiveSignals;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
@@ -23,8 +24,10 @@ public sealed class ConversationMessageOnMessageSentHandlerTests
     private readonly LiveSignalBroker _broker = new(NullLogger<LiveSignalBroker>.Instance);
     private readonly List<(LiveSignalScope Scope, LiveSignal Signal)> _heard = [];
 
+    private static readonly PlatformActorId Admin = PlatformActorId.New();
+
     private ConversationMessageOnMessageSentHandler Handler(ILiveSignals? signals = null) =>
-        new(signals ?? _broker, NullLogger<ConversationMessageOnMessageSentHandler>.Instance);
+        new(signals ?? _broker, new FixedAdmins(Admin), NullLogger<ConversationMessageOnMessageSentHandler>.Instance);
 
     private void Listen(LiveSignalScope scope) =>
         _broker.Subscribe(scope, s => { _heard.Add((scope, s)); return Task.CompletedTask; });
@@ -53,28 +56,32 @@ public sealed class ConversationMessageOnMessageSentHandlerTests
         Assert.Contains(_heard, h => h.Scope == LiveSignalScope.ForActor(Teacher));
     }
 
-    // The recipient is a space: every administrator's screen, through the tenant scope (blueprint 6.2a).
+    // The recipient is a space: each owner's and administrator's own screen — never the tenant scope, which a student of the studio hears (#9427).
     [Fact]
-    public async Task ToASpace_TheTenantScopeIsSignalled_SoEveryAdministratorSees()
+    public async Task ToASpace_TheAdministratorsOwnScopesAreSignalled_NotTheTenantScope()
     {
         Listen(LiveSignalScope.ForTenant(Studio));
+        Listen(LiveSignalScope.ForActor(Admin));
 
         await Handler().HandleAsync(Sent(Student, ConversationParty.Person(Student), ConversationParty.Space(Studio)), default);
 
-        Assert.Equal(LiveSignalScope.ForTenant(Studio), Assert.Single(_heard).Scope);
+        Assert.Contains(_heard, h => h.Scope == LiveSignalScope.ForActor(Admin));
+        Assert.DoesNotContain(_heard, h => h.Scope == LiveSignalScope.ForTenant(Studio));
     }
 
-    // A message written FOR a space: the other administrators see who wrote it arrive — the space's own scope is told as well.
+    // A message written FOR a space: the other administrators see who wrote it arrive, and the student it was written to.
     [Fact]
-    public async Task WrittenForASpace_TheSpacesScopeIsSignalled_AndTheStudentToo()
+    public async Task WrittenForASpace_TheAdministratorsAndTheStudentAreSignalled_NotTheTenantScope()
     {
         Listen(LiveSignalScope.ForTenant(Studio));
+        Listen(LiveSignalScope.ForActor(Admin));
         Listen(LiveSignalScope.ForActor(Student));
 
         await Handler().HandleAsync(Sent(Teacher, ConversationParty.Space(Studio), ConversationParty.Person(Student)), default);
 
-        Assert.Contains(_heard, h => h.Scope == LiveSignalScope.ForTenant(Studio));
+        Assert.Contains(_heard, h => h.Scope == LiveSignalScope.ForActor(Admin));
         Assert.Contains(_heard, h => h.Scope == LiveSignalScope.ForActor(Student));
+        Assert.DoesNotContain(_heard, h => h.Scope == LiveSignalScope.ForTenant(Studio));
     }
 
     [Fact]
@@ -108,5 +115,14 @@ public sealed class ConversationMessageOnMessageSentHandlerTests
         await Handler().HandleAsync(OutboxMessage.For(null, typeof(MessageSent).FullName!, "{not json", DateTimeOffset.UtcNow), default);
 
         Assert.Empty(_heard);
+    }
+
+    private sealed class FixedAdmins(PlatformActorId admin) : ISpaceAuthority
+    {
+        public Task<bool> IsOwnerOrAdminAsync(PlatformActorId actor, TenantId space, CancellationToken cancellationToken) => Task.FromResult(actor == admin);
+
+        public Task<IReadOnlyList<PlatformActorId>> GetOwnersAndAdminsAsync(TenantId space, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<PlatformActorId>>([admin]);
+
+        public Task<IReadOnlyList<TenantId>> GetSpacesOfAsync(PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<TenantId>>([]);
     }
 }
