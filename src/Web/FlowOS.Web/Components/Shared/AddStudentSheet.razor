@@ -14,6 +14,7 @@
 @inject ICrmAdminClient CrmClient
 @inject ITeacherStudentInvitationClient Invitations
 @inject NavigationManager Navigation
+@inject IPublicOrigin PublicSite
 @inject ShellDockState Dock
 @inject TimeProvider Clock
 @inject IStringLocalizer<PublicResource> Localizer
@@ -219,7 +220,7 @@
     private void ShowInvite(string token, string name)
     {
         _createdName = name;
-        _inviteLink = Navigation.ToAbsoluteUri($"/invite/{token}").ToString();
+        _inviteLink = InviteLink.For(PublicSite, Navigation, token);
         _inviteQr = QrCodeSvg.Encode(_inviteLink);
     }
 

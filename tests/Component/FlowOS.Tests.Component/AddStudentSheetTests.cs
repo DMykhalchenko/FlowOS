@@ -8,7 +8,9 @@ using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Admin.Crm;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.CRM;
+using FlowOS.Web.Presentation;
 using FlowOS.Web.Relationships;
+using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -89,6 +91,22 @@ public sealed class AddStudentSheetTests : FlowOSTestContext
 
         await PressPrimaryAsync(cut);
         Assert.NotEqual(Guid.Empty, _done);
+    }
+
+    [Fact]
+    public async Task TheInviteLinkCarriesThePublicOrigin_NotTheHostTheRequestArrivedOn()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Seo:BaseUrl"] = "https://flowos.example/" }).Build();
+        Services.AddSingleton<IPublicOrigin>(new PublicOriginProvider(configuration));
+        var cut = RenderSheet(space: true);
+
+        cut.Find("[role=switch]").Click();
+        cut.Find("input[name=student-first-name]").Change("Andrii");
+        cut.Find("input[name=student-contact]").Change("andrii@example.com");
+        await PressPrimaryAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Equal($"https://flowos.example/invite/{Token}", cut.Find("input.as-link").GetAttribute("value")));
+        Assert.DoesNotContain("localhost", cut.Markup);
     }
 
     [Fact]
