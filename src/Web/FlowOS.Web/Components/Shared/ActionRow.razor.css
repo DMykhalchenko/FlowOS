@@ -136,3 +136,57 @@
         overflow: visible;
     }
 }
+
+/* A key that holds rows is pressed in while its menu is open (owner 04.11): the circle shows what a tap shows. */
+.ar-key[aria-expanded="true"] .ar-circle {
+    box-shadow: var(--glyph-press);
+}
+
+/* The menu over a key (boards StudentCardMore / DeskStudentCardMore): 240 px, rows 48 px, 15/600, a 20 px icon in the second ink, a hairline between rows. It is in the top layer — key-menu.js sets
+   its right/bottom from the key's circle — so it takes the UA popover box apart first. */
+.ar-menu {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    width: 240px;
+    box-sizing: border-box;
+    padding: 6px 14px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--paper-3) 96%, transparent);
+    color: var(--sumi);
+    box-shadow: var(--shadow-lg);
+    backdrop-filter: blur(12px);
+}
+
+.ar-menu-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.ar-menu-row:first-child {
+    border-top: 0;
+}
+
+.ar-menu-icon {
+    display: flex;
+    color: var(--sumi-2);
+}
+
+.ar-menu-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}

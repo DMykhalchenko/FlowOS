@@ -314,7 +314,7 @@
     <value>Checkout</value>
   </data>
   <data name="ClientCard.ActionEnrol" xml:space="preserve">
-    <value>Enrol</value>
+    <value>Enrol on a route</value>
   </data>
   <data name="EnrolSheet.Title" xml:space="preserve">
     <value>Enrol on a path</value>

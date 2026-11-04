@@ -60,19 +60,6 @@
                          OnEditClick="@(_card.IsErased || _editing || _askingInactivate ? default : EventCallback.Factory.Create(this, ToggleEdit))"
                          SaveNote="@SaveNoteAsync" />
 
-        @if (_moreOpen && MoreActions.Count > 0)
-        {
-            @* «Ще» (owner 04.11, board DeskStudents): what used to be the plate's other keys. A sheet over the card, its own foot — the dock is hidden while it is up. *@
-            <FlowSheet HidesDock="true" Label="@Admin["ClientCard.More"].Value" OnClose="CloseMore">
-                <div class="cd-more" role="group" aria-label="@Admin["ClientCard.More"]">
-                    @foreach (var action in MoreActions)
-                    {
-                        <button type="button" class="cd-more-row" data-testid="@action.TestId" @onclick="() => PickMoreAsync(action.Callback)">@Admin[action.LabelKey]</button>
-                    }
-                </div>
-            </FlowSheet>
-        }
-
         @if (!string.IsNullOrWhiteSpace(_inviteLink))
         {
             @* #2168 — the invitation is a LINK, because there is no sender to hand it to: no email channel
@@ -152,7 +139,6 @@
     private bool _loading = true;
     private bool _busy;
     private bool _editing;
-    private bool _moreOpen;
     private bool _askingInactivate;
     private string? _notice;
     private string? _inviteLink;
@@ -174,24 +160,16 @@
             ? phone.Trim()
             : null;
 
-    private sealed record MoreAction(EventCallback Callback, string LabelKey, string TestId);
+    private sealed record MoreAction(EventCallback Callback, string LabelKey, string Icon, string TestId);
 
     // What «Ще» holds: the keys the card used to carry on its plate, each only where the host wired it (never a dead one, #2067); «Абонемент» is always there — it is a navigation, not a host callback.
     private List<MoreAction> MoreActions => new MoreAction[]
     {
-        new(OnPaymentClick, "ClientCard.ActionPayment", "client-more-payment"),
-        new(EventCallback.Factory.Create(this, OpenMembership), "ClientCard.ActionMembership", "client-more-membership"),
-        new(OnEnrolClick, "ClientCard.ActionEnrol", "client-more-enrol"),
-        new(OnCheckoutClick, "ClientCard.ActionCheckout", "client-more-checkout"),
+        new(OnPaymentClick, "ClientCard.ActionPayment", "cash", "client-more-payment"),
+        new(EventCallback.Factory.Create(this, OpenMembership), "ClientCard.ActionMembership", "card", "client-more-membership"),
+        new(OnEnrolClick, "ClientCard.ActionEnrol", "route", "client-more-enrol"),
+        new(OnCheckoutClick, "ClientCard.ActionCheckout", "receipt", "client-more-checkout"),
     }.Where(a => a.Callback.HasDelegate).ToList();
-
-    private void CloseMore() => _moreOpen = false;
-
-    private async Task PickMoreAsync(EventCallback callback)
-    {
-        _moreOpen = false;
-        await callback.InvokeAsync();
-    }
 
     // Mirrors Client.UpdateProfile's own guard (INV-CRM-003, DEC-133/#5894): email OR phone, not both
     // required — a phone-only client (Client.CreateLinked's fallback-name case) must stay saveable.
@@ -313,7 +291,8 @@
                 if (CallNumber is { } number)
                     keys.Add(new DockKey(Admin["ClientCard.ActionCall"].Value, "phone", EventCallback.Factory.Create(this, () => Nav.NavigateTo($"tel:{number}", forceLoad: true))));
 
-                keys.Add(new DockKey(Admin["ClientCard.More"].Value, "more", EventCallback.Factory.Create(this, () => _moreOpen = true), Enabled: !_busy));
+                keys.Add(new DockKey(Admin["ClientCard.More"].Value, "more", EventCallback.Empty, Enabled: !_busy,
+                    Menu: MoreActions.Select(a => new DockMenuItem(Admin[a.LabelKey].Value, a.Icon, a.Callback, a.TestId)).ToList()));
 
                 if (OnBookClick.HasDelegate)
                     keys.Add(new DockKey(Admin["ClientCard.ActionBook"].Value, "schedule", OnBookClick, DockKeyKind.Primary, Enabled: !_busy));
