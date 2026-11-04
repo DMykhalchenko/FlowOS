@@ -56,25 +56,28 @@ else
     {
         @* #3978 — a connect round-trip's outcome, stated at page level because the category that would have
            stated it never opened (a hard gate locks everything but its own category). *@
-        <p class="stg-outcome flow-inline-message @(_outcomeIsError ? "flow-inline-message-error" : "flow-inline-message-success")"
+        <p class="stg-outcome flow-list-head flow-inline-message @(_outcomeIsError ? "flow-inline-message-error" : "flow-inline-message-success")"
            role="@(_outcomeIsError ? "alert" : "status")">@_outcome</p>
     }
-    <div class="settings-surface @(_listOnly ? "is-list" : null)">
+    <div class="settings-surface flow-list-page @(_listOnly ? "is-list" : null)">
         <FlowMasterDetail DetailOpen="true">
             <Master>
                 <SettingsGroupList Title="@ListTitle" Groups="_groups" BackHref="@(_place is null ? null : FacetRoutes.Feed + "?menu=1")" BackLabel="@Shared["Menu.D.Back"]" Subtitle="@(_place is null ? null : Localizer["Settings.Title"].Value.ToLower(System.Globalization.CultureInfo.CurrentUICulture))" Mark="@PlaceMark" SquareMark="@(_place == SettingsPlace.Space)" />
             </Master>
             <Detail>
-                <div class="stg-body" role="region" aria-label="@Localizer["Settings.PageTitle"]">
+                @* #9462 — «‹ Назад» stays where it is and the category's body is the one scroller (page-canon §2). *@
+                <div class="stg-detail">
                     @if (_gateCategory is null)
                     {
                         @* «Приватність» goes back to «Безпека» (board Privacy), not to the list. *@
-                        <a class="stg-back" href="@BackHref"><span aria-hidden="true">‹ </span>@BackLabel</a>
+                        <a class="stg-back flow-list-head" href="@BackHref"><span aria-hidden="true">‹ </span>@BackLabel</a>
                     }
-                    @foreach (var id in _activeIds)
-                    {
-                        @CategoryBody(id)
-                    }
+                    <div class="stg-body flow-list-scroll" role="region" aria-label="@Localizer["Settings.PageTitle"]">
+                        @foreach (var id in _activeIds)
+                        {
+                            @CategoryBody(id)
+                        }
+                    </div>
                 </div>
             </Detail>
         </FlowMasterDetail>

@@ -26,8 +26,8 @@
 
 <PageTitle>@Localizer["Instructors.Title"]</PageTitle>
 
-<div class="ins-shell">
-    <header class="ins-hero">
+<div class="ins-shell flow-list-page">
+    <header class="ins-hero flow-list-head">
         <div class="ins-hero-txt">
             <h1 class="ins-title">@Localizer["Instructors.Title"]</h1>
             <p class="ins-sub">@Localizer["Instructors.Subtitle"]</p>
@@ -37,6 +37,8 @@
         </button>
     </header>
 
+    @* #9462 — the hero stays, the roster is the one scroller (page-canon §2). *@
+    <div class="flow-list-scroll">
     @if (_loading)
     {
         <div class="ins-skel"></div>
@@ -187,6 +189,7 @@
             }
         </div>
     }
+    </div>
 </div>
 
 @* Confirm-before-destructive (component-canon §4/§10): a native <dialog>, never window.confirm — a
