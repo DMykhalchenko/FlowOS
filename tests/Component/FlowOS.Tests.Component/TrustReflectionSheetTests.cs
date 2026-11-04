@@ -95,7 +95,7 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Done_Issues_The_Chosen_Signal_And_Closes_The_Sheet_As_Answered()
+    public async Task Done_Issues_The_Chosen_Signal_And_Closes_The_Sheet_As_Answered()
     {
         var occurrenceId = Guid.NewGuid();
         SeedTwoEdges(occurrenceId);
@@ -104,7 +104,7 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
 
         cut.WaitForElement("[data-testid=trust-reflection-yes]").Click();
         cut.FindAll("[data-testid=trust-reflection-up]")[0].Click();
-        cut.InvokeAsync(() => DoneKey(dock).OnClick.InvokeAsync()).GetAwaiter().GetResult();
+        await cut.InvokeAsync(() => DoneKey(dock).OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() =>
         {
@@ -117,7 +117,7 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
     }
 
     [Fact]
-    public void A_Second_Tap_On_The_Chosen_Circle_Clears_It_And_Nothing_Is_Written()
+    public async Task A_Second_Tap_On_The_Chosen_Circle_Clears_It_And_Nothing_Is_Written()
     {
         var occurrenceId = Guid.NewGuid();
         SeedTwoEdges(occurrenceId);
@@ -129,14 +129,14 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
         Assert.Equal("true", cut.FindAll("[data-testid=trust-reflection-down]")[1].GetAttribute("aria-checked"));
         cut.FindAll("[data-testid=trust-reflection-down]")[1].Click();
         Assert.Equal("false", cut.FindAll("[data-testid=trust-reflection-down]")[1].GetAttribute("aria-checked"));
-        cut.InvokeAsync(() => DoneKey(dock).OnClick.InvokeAsync()).GetAwaiter().GetResult();
+        await cut.InvokeAsync(() => DoneKey(dock).OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Equal(1, _done));
         Assert.Empty(_client.Issued);
     }
 
     [Fact]
-    public void No_Then_Done_Writes_Nothing()
+    public async Task No_Then_Done_Writes_Nothing()
     {
         var occurrenceId = Guid.NewGuid();
         SeedTwoEdges(occurrenceId);
@@ -144,7 +144,7 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
         var cut = RenderSheet(occurrenceId);
         cut.WaitForElement("[data-testid=trust-reflection-no]");
 
-        cut.InvokeAsync(() => DoneKey(dock).OnClick.InvokeAsync()).GetAwaiter().GetResult();
+        await cut.InvokeAsync(() => DoneKey(dock).OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Equal(1, _done));
         Assert.Empty(_client.Issued);
@@ -171,7 +171,7 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
     }
 
     [Fact]
-    public void A_Failed_Save_Says_So_Keeps_The_Choices_And_Does_Not_Close()
+    public async Task A_Failed_Save_Says_So_Keeps_The_Choices_And_Does_Not_Close()
     {
         var occurrenceId = Guid.NewGuid();
         SeedTwoEdges(occurrenceId);
@@ -181,7 +181,7 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
 
         cut.WaitForElement("[data-testid=trust-reflection-yes]").Click();
         cut.FindAll("[data-testid=trust-reflection-up]")[0].Click();
-        cut.InvokeAsync(() => DoneKey(dock).OnClick.InvokeAsync()).GetAwaiter().GetResult();
+        await cut.InvokeAsync(() => DoneKey(dock).OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains("Couldn't save", cut.Find("[data-testid=trust-reflection-notice]").TextContent));
         Assert.Equal(0, _done);
