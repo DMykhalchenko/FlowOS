@@ -65,7 +65,7 @@
 
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
 
-<div class="@(_active?.Role == FeedRole.Clients ? "me-shell me-feed me-feed--clients" : "me-shell me-feed")">
+<div class="@(_active?.Role == FeedRole.Clients ? "me-shell me-feed me-feed--clients" : "me-shell me-feed") flow-list-page flow-list-page--flush">
     @* #5619 — every sign-in door lands on this page, so it is the one place "first screen after
        sign-in" (owner ruling, component-canon §15) actually IS. PasskeyPrompt renders nothing when
        its own server-side gate fails — no [hidden] reveal step, unlike InstallPrompt. *@
@@ -77,12 +77,14 @@
        squeezed to the master's width the moment a detail opens, which was the bug. *@
     @* Owner 2026-10-22 (P0 «Оболочка», boards Main / NavPhoneHost / NavDesk / Actual): «Актуальне» is its own place of the dock, not a cell of a ring — no strip, no dots, the screen is its title in the
        display serif. The only strip left is the space's three text tabs «Оплати · Розклад · Абонементи» (the cells of ONE space); every other cell is its own screen under its own title. *@
+    @* #9462 — ONE column holds the head and the scroller, so that with a detail open on a wide screen the shell's grid has a single item beside the panel and the column keeps its height. *@
+    <div class="me-feed-col">
     @if (_actorId is not null && _tabs.Count > 0)
     {
         @if (SpaceHeadShown)
         {
             @* The head of the space (boards Payments, DeskSpace): the plate of the space, the three tabs under it and, from 1024 px, «Створити заняття» at the right of the «Розклад» cell. *@
-            <header class="me-space-head">
+            <header class="me-space-head flow-list-head">
                 <div class="me-space-head-main">
                     @if (_tenantId is { } spaceTenant)
                     {
@@ -98,7 +100,7 @@
         }
         else
         {
-            <header class="me-feed-head">
+            <header class="me-feed-head flow-list-head">
             <div class="me-feed-head-main">
                 @if (_active?.Role == FeedRole.Clients && _tenantId is { } plateTenant)
                 {
@@ -132,7 +134,7 @@
            below it the same axis stays the filter's «Вид». The strip is the sub-view axis itself, not a second control: one state, two faces. *@
         @if (_active?.Role == FeedRole.Clients && _cell is { HasSubViews: true } segmentsCell)
         {
-            <FlowFeedGroupBar Class="me-clients-segments" ShowZeroCounts="true" Tabs="ClientSegmentTabs(segmentsCell)" ActiveId="@_active.ViewId"
+            <FlowFeedGroupBar Class="me-clients-segments flow-list-head" ShowZeroCounts="true" Tabs="ClientSegmentTabs(segmentsCell)" ActiveId="@_active.ViewId"
                               OnActivate="SelectViewAsync" AriaLabel="@Localizer["Feed.ClientsSegments"]" />
             @* The phone's face of the same axis (board Students, #8286 layer 8): three numerals, drawn below 1024 px. *@
             <ClientsStats Tabs="[.. ClientSegmentTabs(segmentsCell).Where(tab => tab.Id != FeedGroupPolicy.ViewAll)]" ActiveId="@_active.ViewId" ResetId="@FeedGroupPolicy.ViewAll"
@@ -144,7 +146,7 @@
        least one hall; «Зали» replaces the cell body, the three sub-views «Відкриті · Чернетки · Усі» stay untouched under «Заняття». *@
     @if (HallsAvailable)
     {
-        <FlowSegmented Class="me-halls-switch" Items="HallsModeLabels" ActiveIndex="@(_hallsMode ? 1 : 0)" ActiveIndexChanged="OnHallsModeChanged"
+        <FlowSegmented Class="me-halls-switch flow-list-head" Items="HallsModeLabels" ActiveIndex="@(_hallsMode ? 1 : 0)" ActiveIndexChanged="OnHallsModeChanged"
                        AriaLabel="@Shared["Halls.Mode.Label"]" />
     }
     @* #8115 (FlowFilter S1, spec-first #8114) — the unified filter on ONE surface: the studio's «Розклад», phone. It is
@@ -161,6 +163,8 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
+    @* #9462 — the head above (title, pills, tabs, the segments, the halls switch, the filter) stays where it is; the cell's body is the page's one scroller (page-canon §2). *@
+    <div class="flow-list-scroll me-feed-scroll scroll-chrome-none">
     @if (HallsShown && _tenantId is { } hallsTenant)
     {
         <SpaceHallsView Tenant="hallsTenant" />
@@ -1693,6 +1697,8 @@
         </Detail>
     </FlowMasterDetail>
     }
+    </div>
+    </div>
 </div>
 
 @code {

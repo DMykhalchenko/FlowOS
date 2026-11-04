@@ -19,6 +19,27 @@
        hoisted out of the master (#3299) this gap was dormant — the shell had a single child. */
 }
 
+/* #9462 (page-canon §2) — the feed is a list page: the head above stays, the cell's body is the one scroller. The feed is the ONE surface that must NOT reserve the fade's ramp (#3315): its rows are
+   meant to dissolve under the dock as they recede — that roll-off is what the ramp is for — so the scroller clears the pill's own footprint (--dock-h) and nothing more, and the shell keeps no bottom padding
+   of its own. The scroller is a flex column so the master-detail split below it stretches the way it did under the shell. Its scrollbar is the named opt-out (.scroll-chrome-none, Smith 2026-07-07). */
+.me-feed {
+    padding-bottom: 0;
+}
+
+.me-feed-col {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.me-feed-scroll {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: calc(var(--space-4) + var(--dock-h));
+}
+
 /* When an item's detail sheet is open, FlowMasterDetail's .fmd--sheet.fmd-detail-open needs a REAL
    ancestor height to resolve its own height:100% against — min-height:100% above lets .me-shell grow
    with the (long, ~50-item) feed list instead of clamping to the viewport, so .fmd inflated to the
@@ -484,7 +505,11 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     .me-shell:has(.fmd-detail-open) {
         display: grid;
         grid-template-columns: minmax(0, 1fr) min(520px, calc(100% - 356px));
-        align-content: start;
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    .me-shell:has(.fmd-detail-open) > .me-feed-col {
+        grid-column: 1;
     }
 
     .me-shell:has(.fmd-detail-open) .me-space-head,
