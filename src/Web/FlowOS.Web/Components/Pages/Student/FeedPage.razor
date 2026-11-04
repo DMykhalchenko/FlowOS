@@ -2705,6 +2705,14 @@
             return;
         }
 
+        // «Співпраця» (the retired cell id `collaboration-requests`, requests for space) left the feed for the section «Запити від викладачів» of «Ведучі» (#9444, owner 03.11 — one place where a space meets teachers).
+        // The RAW id is read, not the resolved pair: the id aliases to «Студії → Запити», the teacher's own sent requests, which stays where it is. A link to the bare id ends in settings; one that names a request (`?item=`) still opens its sheet here.
+        if (RequestedGroup == FeedGroupPolicy.CollaborationRequestsId && RequestedItem is null)
+        {
+            Nav.NavigateTo(SettingsDeepLinks.LeadersRoute, replace: true);
+            return;
+        }
+
         var prev = _actorId;
         await ResolveIdentityAsync();
         _initialized = true;

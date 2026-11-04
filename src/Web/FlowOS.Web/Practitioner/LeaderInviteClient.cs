@@ -33,7 +33,9 @@ public sealed record TeacherInviteRow(
     string? City,
     TeacherInviteState State,
     Guid? CollaborationId = null,
-    DateTimeOffset? InvitedAtUtc = null);
+    DateTimeOffset? InvitedAtUtc = null,
+    // #9444 — the teacher's public page (`/p/{Slug}`), for the link «Профіль викладача ›» of a request's sheet; set only for a request.
+    string? Slug = null);
 
 public static class LeaderInviteRules
 {
@@ -57,6 +59,12 @@ public interface ILeaderInviteClient
 
     // The invitations this space sent that wait for an answer — the rows «запрошення надіслано · чекає» of «Викладачі».
     Task<IReadOnlyList<TeacherInviteRow>> GetInvitedAsync(TenantId tenantId, CancellationToken cancellationToken);
+
+    // The requests teachers sent THIS space (from «Знайти простір»): the rows of the section «Запити від викладачів» of «Ведучі» (#9444). The mirror of GetInvitedAsync — an invitation the space sent is not here.
+    Task<IReadOnlyList<TeacherInviteRow>> GetRequestsAsync(TenantId tenantId, CancellationToken cancellationToken);
+
+    // Only the space answers a request (DEC-129); `answeredBy` is the CALLER's own identities and the aggregate refuses the other side.
+    Task AnswerRequestAsync(Guid collaborationId, bool accept, CollaborationParty answeredBy, CancellationToken cancellationToken);
 
     // `invitedBy` is the CALLER's own identities (CollaborationPartyResolver.From(user)): StudioCollaboration.Invite decides which side that makes them, and refuses the owner inviting themself only when it sees both their actor id and the tenant.
     Task InviteAsync(TenantId tenantId, CollaborationParty invitedBy, Guid profileId, Guid actorId, CancellationToken cancellationToken);
@@ -145,6 +153,48 @@ public sealed class LeaderInviteClient : ILeaderInviteClient
                 })
                 .OrderBy(r => r.DisplayName, StringComparer.CurrentCultureIgnoreCase),
         ];
+    }
+
+    public async Task<IReadOnlyList<TeacherInviteRow>> GetRequestsAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+
+        var requests = (await StandingsAsync(services, tenantId, cancellationToken).ConfigureAwait(false)).Values
+            .Where(c => c.Status == CollaborationStatus.Invited && c.InitiatedBy == CollaborationPartyRole.Practitioner)
+            .ToList();
+        if (requests.Count == 0)
+            return [];
+
+        var actors = requests.Select(c => c.PractitionerActorId).Distinct().ToList();
+        var profiles = await services.GetRequiredService<GetPractitionersByActorIdsHandler>()
+            .HandleAsync(new GetPractitionersByActorIdsQuery(actors), cancellationToken).ConfigureAwait(false);
+        var byActor = profiles.ToDictionary(p => p.ActorId);
+        var faces = await services.GetRequiredService<IPersonAvatarClient>().GetManyAsync(actors, cancellationToken).ConfigureAwait(false);
+
+        return
+        [
+            .. requests
+                .Where(c => byActor.ContainsKey(c.PractitionerActorId.Value))
+                .Select(c =>
+                {
+                    var p = byActor[c.PractitionerActorId.Value];
+                    return new TeacherInviteRow(
+                        p.Id, p.ActorId, p.DisplayName, faces.GetValueOrDefault(p.ActorId),
+                        [.. p.Disciplines.Select(d => d.Name)], p.Location, TeacherInviteState.Pending, c.Id.Value, c.InvitedAt, p.Slug);
+                })
+                .OrderBy(r => r.InvitedAtUtc),
+        ];
+    }
+
+    public async Task AnswerRequestAsync(Guid collaborationId, bool accept, CollaborationParty answeredBy, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var client = scope.ServiceProvider.GetRequiredService<ICollaborationClient>();
+        if (accept)
+            await client.AcceptAsync(new CollaborationId(collaborationId), answeredBy, cancellationToken).ConfigureAwait(false);
+        else
+            await client.DeclineAsync(new CollaborationId(collaborationId), answeredBy, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task InviteAsync(TenantId tenantId, CollaborationParty invitedBy, Guid profileId, Guid actorId, CancellationToken cancellationToken)

@@ -8,6 +8,12 @@ Trace ID: TRC-UI-PRACTITIONER-INSTRUCTORS-001
 
 **Layout (#9075, owner 2026-10-29).** This page and `/practitioner/instructors/new` declare `@layout MainLayout`, outside the folder's `PractitionerGateLayout` — the discipline gate belongs to the teaching pages only. Hosting a place is not teaching (`docs/ui/pages/onboarding/host/spec.md`), so a space host with no discipline chosen opens the roster instead of being sent to `/settings?active=teach-disciplines`. `/practitioner/venues` and `/practitioner/venues/new` follow the same rule. Guard: `SpacePagesSkipDisciplineGateTests`.
 
+## «Запити від викладачів» (#9444, boards `LeadersRequests`, `LeaderRequestSheet`, `DeskLeadersRequest`; owner 03.11)
+
+A teacher's request for space (sent from «Знайти простір») arrives in «Ведучі» (`InstructorsSettingsBody`) as the section **«Запити від викладачів N»** ABOVE «Викладачі» — the one place where a space meets teachers. A row = avatar · name · «<напрями> · <місто> · хоче вести у вас» · the pill «Відповісти»; the row opens `LeaderRequestSheet`: name, «Викладач FlowOS · запит <дата>», «Напрями», «Місто», the text link «Профіль викладача ›» (`/p/{slug}`), and the sheet's foot: «Відхилити» · the main key «Прийняти» (no label, DEC-397). **«Написати» is not on this sheet** — it appears only after acceptance, on the card of the teacher in «Викладачі» (DEC-397). Only the space answers a request (DEC-129): `ILeaderInviteClient.GetRequestsAsync` / `AnswerRequestAsync`, the aggregate refuses the other side and the refusal is shown in the sheet. The old requests block of `/practitioner/instructors` (text buttons) is the legacy page's own and is not touched here.
+
+The retired feed cell id `collaboration-requests` (a bare `?group=collaboration-requests`, the RAW id) ends in «Ведучі» (`FeedPage`); a link that names a request (`?item=`) still opens its sheet. The cell it aliases to — «Студії → Запити», the teacher's own SENT requests — stays where it is. The menu block «Люди» of the space no longer carries a row «Співпраця»: «Ведучі» is that row.
+
 ## Purpose
 
 **The teachers a studio owns** — a «студійний інструктор» is a teacher *without* a platform account, just a

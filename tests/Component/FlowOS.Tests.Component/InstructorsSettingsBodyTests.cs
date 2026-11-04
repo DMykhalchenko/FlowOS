@@ -460,6 +460,106 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         return invites;
     }
 
+    // #9444 (boards LeadersRequests, LeaderRequestSheet; owner 03.11): a teacher's request for space arrives in «Ведучі» as the section «Запити від викладачів» ABOVE «Викладачі», with the pill «Відповісти».
+    private static TeacherInviteRow ARequest(string name = "Олена Дмитренко") =>
+        new(Guid.NewGuid(), Guid.NewGuid(), name, null, ["хатха", "пранаяма"], "Київ", TeacherInviteState.Pending, Guid.NewGuid(), new DateTimeOffset(2026, 11, 2, 9, 0, 0, TimeSpan.Zero), "olena");
+
+    [Fact]
+    public void ATeachersRequest_IsASectionAboveTeachers_WithACountAndThePillReply()
+    {
+        Returns();
+        var invites = InviteClient();
+        var request = ARequest();
+        invites.GetRequestsAsync(_tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([request]));
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button[name=leader-request-open]")));
+
+        var groups = cut.FindAll(".ld-group");
+        Assert.Contains("Requests from teachers", groups[0].QuerySelector(".ld-eyebrow")!.TextContent);
+        Assert.Contains("1", groups[0].QuerySelector(".ld-eyebrow")!.TextContent);
+        Assert.Contains("Олена Дмитренко", groups[0].TextContent);
+        Assert.Contains("wants to lead with you", groups[0].QuerySelector(".ld-caption")!.TextContent);
+        Assert.Single(groups[0].QuerySelectorAll("button[name=leader-request-reply]"));
+    }
+
+    // The sheet: name, «Викладач FlowOS · запит <дата>», disciplines, city, a link to the public page; the foot carries only «Відхилити» and the main key — NO «Написати» (it comes after acceptance, DEC-397).
+    [Fact]
+    public void TheRequestsSheet_HasDeclineAndTheMainKey_AndNoWrite()
+    {
+        Returns();
+        var invites = InviteClient();
+        invites.GetRequestsAsync(_tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([ARequest()]));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => cut.Find("button[name=leader-request-open]").Click());
+
+        cut.WaitForAssertion(() =>
+        {
+            var labels = cut.FindAll(".lrs-key").Select(k => k.GetAttribute("aria-label")).ToList();
+            Assert.Equal(["Decline", "Accept"], labels);
+        });
+        Assert.Empty(cut.Find(".lrs-key.ar-key--main").QuerySelectorAll(".ar-label"));
+        Assert.Equal("/p/olena", cut.Find("a[name=leader-request-profile]").GetAttribute("href"));
+        Assert.Contains("хатха", cut.Find(".lrs-sheet").TextContent);
+    }
+
+    [Fact]
+    public void TheMainKey_AcceptsTheRequest_AndTheSheetCloses()
+    {
+        Returns();
+        var invites = InviteClient();
+        var request = ARequest();
+        invites.GetRequestsAsync(_tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([request]));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => cut.Find("button[name=leader-request-open]").Click());
+        cut.WaitForAssertion(() => cut.Find(".lrs-key.ar-key--main").Click());
+
+        cut.WaitForAssertion(() => invites.Received(1).AnswerRequestAsync(request.CollaborationId!.Value, true, Arg.Any<CollaborationParty>(), Arg.Any<CancellationToken>()));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".lrs-sheet")));
+    }
+
+    [Fact]
+    public void Decline_AnswersNo()
+    {
+        Returns();
+        var invites = InviteClient();
+        var request = ARequest();
+        invites.GetRequestsAsync(_tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([request]));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => cut.Find("button[name=leader-request-open]").Click());
+        cut.WaitForAssertion(() => cut.Find(".lrs-key[aria-label=Decline]").Click());
+
+        cut.WaitForAssertion(() => invites.Received(1).AnswerRequestAsync(request.CollaborationId!.Value, false, Arg.Any<CollaborationParty>(), Arg.Any<CancellationToken>()));
+    }
+
+    // A refusal (the request was already answered meanwhile, …) is shown in the sheet as it is and the sheet stays.
+    [Fact]
+    public void ARefusedAnswer_IsShownInTheSheet_AndItStaysOpen()
+    {
+        Returns();
+        var invites = InviteClient();
+        invites.GetRequestsAsync(_tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([ARequest()]));
+        invites.AnswerRequestAsync(Arg.Any<Guid>(), Arg.Any<bool>(), Arg.Any<CollaborationParty>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new InvalidOperationException("studio_collaboration.not_invited")));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => cut.Find("button[name=leader-request-open]").Click());
+        cut.WaitForAssertion(() => cut.Find(".lrs-key.ar-key--main").Click());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=alert]")));
+        Assert.Single(cut.FindAll(".lrs-sheet"));
+    }
+
+    [Fact]
+    public void NoRequests_NoSection()
+    {
+        Returns();
+        InviteClient();
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[name=leader-request-open]")));
+        Assert.DoesNotContain("Requests from teachers", cut.Markup);
+    }
+
     [Fact]
     public void InviteTeacher_OpensTheSearch_WhoseRowsCarryTheirThreeStates()
     {
