@@ -443,7 +443,6 @@ public abstract class FlowOSTestContext : BunitContext
         // registers its own after this and wins.
         Services.AddScoped<FlowOS.Web.Admin.AdminDisciplineGateState>();
         Services.AddScoped<FlowOS.Web.Practitioner.PractitionerGateState>();
-        Services.AddScoped<FlowOS.Web.Student.StudentOnboardingState>();
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Student.IStudentClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Student.IAccountContactClient>());
         // DEC-391: no student profile by default — «Безпека» then draws no «Показувати викладачам» switch; a test that needs one registers its own.
