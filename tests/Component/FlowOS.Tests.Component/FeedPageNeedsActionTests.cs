@@ -65,6 +65,86 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-testid=needs-action]"));
     }
 
+    // «Джерело» (#9446, D13-N5 as amended 03.11): «Актуальне» draws it, all three on at rest, over the rows the cell already carries from the legs they came from.
+    private static StudentFeedItemDto Row(string title, CalendarEventSource source, int days) =>
+        new(Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddDays(days), DateTimeOffset.UtcNow.AddDays(days).AddHours(1), "Студія", "Марія Б.", CalendarSource: source);
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderSourced() => RenderFeed(
+        FeedGroupPolicy.ActualId,
+        new StubActionItems([]),
+        items: [Row("Моє заняття", CalendarEventSource.Own, 2), Row("Заняття викладача", CalendarEventSource.FollowedTeacher, 3), Row("Заняття простору", CalendarEventSource.FollowedStudio, 4)]);
+
+    private static void OpenSource(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        cut.Find(".ff-fab").Click();
+        cut.FindAll(".ff-cat").First(c => c.GetAttribute("aria-label")!.StartsWith("Source")).Click();
+    }
+
+    [Fact]
+    public void Actual_DrawsTheSourceFilterWithAllThreeOn_AndEveryRowShows()
+    {
+        var cut = RenderSourced();
+        cut.WaitForAssertion(() => Assert.Contains("Заняття простору", cut.Markup));
+
+        Assert.Contains("Моє заняття", cut.Markup);
+        Assert.Contains("Заняття викладача", cut.Markup);
+        Assert.Empty(cut.FindAll(".ff-badge"));
+        OpenSource(cut);
+        var chips = cut.FindAll(".ff-chip");
+        Assert.Equal(3, chips.Count);
+        Assert.All(chips, c => Assert.Equal("true", c.GetAttribute("aria-checked")));
+    }
+
+    [Fact]
+    public void TurningTheFollowedTeachersOff_HidesTheirClasses_AndAllBringsThemBack()
+    {
+        var cut = RenderSourced();
+        cut.WaitForAssertion(() => Assert.Contains("Заняття простору", cut.Markup));
+        OpenSource(cut);
+
+        cut.FindAll(".ff-chip")[1].Click();
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("Заняття викладача", cut.Markup));
+        Assert.Contains("Моє заняття", cut.Markup);
+        Assert.Contains("Заняття простору", cut.Markup);
+        Assert.Contains("My events, Followed spaces", cut.Find(".fd-filter-line").TextContent);
+
+        cut.Find(".ff-pop-all").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Заняття викладача", cut.Markup));
+    }
+
+    [Fact]
+    public void MineAlone_KeepsOnlyTheViewersOwnRows_AndResetPutsAllBack()
+    {
+        var cut = RenderSourced();
+        cut.WaitForAssertion(() => Assert.Contains("Заняття простору", cut.Markup));
+        OpenSource(cut);
+
+        cut.FindAll(".ff-chip")[1].Click();
+        cut.FindAll(".ff-chip")[2].Click();
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("Заняття простору", cut.Markup));
+        Assert.Contains("Моє заняття", cut.Markup);
+        Assert.DoesNotContain("Заняття викладача", cut.Markup);
+
+        cut.Find(".fd-filter-line button").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Заняття простору", cut.Markup));
+        Assert.Contains("Заняття викладача", cut.Markup);
+    }
+
+    [Fact]
+    public void AnotherCell_DoesNotDrawTheSourceFilter()
+    {
+        var cut = RenderFeed(FeedGroupPolicy.StudioId, new StubActionItems([]), items: [Row("Клас", CalendarEventSource.Own, 2)]);
+        cut.WaitForAssertion(() => Assert.Contains("Клас", cut.Markup));
+
+        cut.Find(".ff-fab").Click();
+
+        Assert.DoesNotContain(cut.FindAll(".ff-cat"), c => c.GetAttribute("aria-label")!.StartsWith("Source"));
+    }
+
     private ValueTask InboxChangedFor(Guid actor) => LiveBroker.PublishAsync(
         FlowOS.BuildingBlocks.Application.LiveSignals.LiveSignalScope.ForActor(new PlatformActorId(actor)),
         new FlowOS.BuildingBlocks.Application.LiveSignals.LiveSignal(FlowOS.BuildingBlocks.Application.LiveSignals.LiveSignalKind.InboxChanged, Guid.NewGuid()),
@@ -165,10 +245,10 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
                 DateTimeOffset.UtcNow.AddHours(-3), DateTimeOffset.UtcNow.AddHours(-3), ActionItemStatus.Open, null, false, null),
             title, null);
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string cell, IActionItemsClient actions, Guid? actor = null)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string cell, IActionItemsClient actions, Guid? actor = null, IReadOnlyList<IEventFeedItem>? items = null)
     {
         var actorId = actor ?? Guid.NewGuid();
-        Services.AddScoped<IActiveFeedStore>(_ => new CellStore(cell));
+        Services.AddScoped<IActiveFeedStore>(_ => new CellStore(cell, items ?? []));
         Services.AddScoped<IActionItemsClient>(_ => actions);
         Services.AddSingleton<IFeedAssistProvider>(new NullAssist());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
@@ -212,7 +292,7 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
     }
 
     // One empty cell of the requested id: the block's presence depends on WHICH cell is lit, not on what its rows are.
-    private sealed class CellStore(string cellId) : IActiveFeedStore
+    private sealed class CellStore(string cellId, IReadOnlyList<IEventFeedItem> items) : IActiveFeedStore
     {
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
             => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
@@ -225,7 +305,7 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
         {
             var role = cellId == FeedGroupPolicy.ActualId ? FeedRole.Student : FeedRole.Host;
             return Task.FromResult<IReadOnlyList<FeedGroup>>([
-                new FeedGroup(cellId, "Feed.GroupStudio", false, role, (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([])),
+                new FeedGroup(cellId, "Feed.GroupStudio", false, role, (_, _) => Task.FromResult(items)),
             ]);
         }
     }
