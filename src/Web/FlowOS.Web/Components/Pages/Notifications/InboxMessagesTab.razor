@@ -137,8 +137,6 @@ else
 
         // A message sent to or by this person, or to a space they act for, moves its row and lights the dot (ADR-0026).
         await ReloadOnAsync(LiveSignalKind.ConversationMessage, LoadAsync);
-        if (_spaceIds.Count > 0)
-            await ReloadOnTenantSignalAsync(LiveSignalKind.ConversationMessage, LoadAsync);
     }
 
     private async Task LoadAsync()

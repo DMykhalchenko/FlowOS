@@ -176,8 +176,6 @@
 
         // The signal is data-free: it names no conversation, so ANY message to this person re-reads this one (through the ordinary query).
         await ReloadOnAsync(LiveSignalKind.ConversationMessage, LoadAsync);
-        if (_spaceIds.Count > 0)
-            await ReloadOnTenantSignalAsync(LiveSignalKind.ConversationMessage, LoadAsync);
     }
 
     protected override async Task OnParametersSetAsync()

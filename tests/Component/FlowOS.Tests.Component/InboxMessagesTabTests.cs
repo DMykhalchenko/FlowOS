@@ -426,8 +426,10 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
         });
     }
 
+    // #9427 — the tenant scope is heard by anyone whose session carries that tenant, so the screen is not subscribed to it: a space's
+    // messages reach an administrator through their own actor scope (ConversationMessageOnMessageSentHandler).
     [Fact]
-    public async Task ASignalForTheSpace_AlsoMakesItReadAgain_SoEveryAdministratorSeesIt()
+    public async Task ASignalOnTheTenantScope_IsNotHeard()
     {
         _client.Rows = [Row(name: "Перша", last: Msg("a"))];
         var cut = RenderTab();
@@ -437,8 +439,9 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
         await _broker.PublishAsync(
             LiveSignalScope.ForTenant(new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(Studio)),
             new LiveSignal(LiveSignalKind.ConversationMessage, Guid.NewGuid()), CancellationToken.None);
+        await Task.Delay(300);
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ib-row").Count));
+        Assert.Single(cut.FindAll(".ib-row"));
     }
 
     private sealed class FixedUser(ClaimsPrincipal user) : AuthenticationStateProvider

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.LiveSignals;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Application.Privacy;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -23,10 +24,11 @@ public sealed class ActionItemChangedOnActionItemChangedHandlerTests
 
     private readonly LiveSignalBroker _broker = new(NullLogger<LiveSignalBroker>.Instance);
     private readonly IPersonalDataSubjectResolver _subjects = Substitute.For<IPersonalDataSubjectResolver>();
+    private readonly ISpaceAuthority _authority = Substitute.For<ISpaceAuthority>();
     private readonly List<LiveSignal> _heard = [];
 
     private ActionItemChangedOnActionItemChangedHandler Handler() =>
-        new(_broker, _subjects, NullLogger<ActionItemChangedOnActionItemChangedHandler>.Instance);
+        new(_broker, _subjects, _authority, NullLogger<ActionItemChangedOnActionItemChangedHandler>.Instance);
 
     private IDisposable Listen(LiveSignalScope scope) =>
         _broker.Subscribe(scope, s => { _heard.Add(s); return Task.CompletedTask; });
@@ -58,10 +60,13 @@ public sealed class ActionItemChangedOnActionItemChangedHandlerTests
     }
 
     [Fact]
-    public async Task ForASpaceRecipient_TheStudiosScreensAreSignalled_NotAnyPerson()
+    public async Task ForASpaceRecipient_TheAdministratorsOwnScopesAreSignalled_NotTheTenantScope()
     {
-        using var space = Listen(LiveSignalScope.ForTenant(Studio));
-        using var person = Listen(Person(Actor));
+        var admin = new PlatformActorId(Actor);
+        _authority.GetOwnersAndAdminsAsync(Studio, Arg.Any<CancellationToken>()).Returns([admin]);
+        using var tenant = Listen(LiveSignalScope.ForTenant(Studio));
+        using var person = Listen(LiveSignalScope.ForActor(admin));
+        using var stranger = Listen(Person(Guid.NewGuid()));
 
         await Handler().HandleAsync(Message($"space:{Studio.Value}", ActionItemId.New()), CancellationToken.None);
 
