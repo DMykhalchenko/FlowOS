@@ -5,9 +5,7 @@ using Xunit;
 namespace FlowOS.Tests.Unit.Platform.Application.Catalogue;
 
 // Content guard for config/disciplines/taxonomy.json v4 (DEC-353 D49-D1..D11, #7667).
-// The readers (JsonCatalogueReader, JsonDisciplineTaxonomyReader) do not yet consume
-// direction/family/synonyms — those are read by the downstream «Що викладаю» (#7668)
-// and search-by-synonyms (P3) tasks — so the v4 content invariants are asserted here
+// JsonCatalogueReader reads direction/family/nameEn/synonyms (#9311 layer 1); these invariants are asserted
 // directly against the shipped file.
 public sealed class TaxonomyV4ContentTests
 {
