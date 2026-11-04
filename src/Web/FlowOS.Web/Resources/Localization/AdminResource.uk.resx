@@ -7678,4 +7678,34 @@
   <data name="FindSpace.EmptySetDisciplines" xml:space="preserve">
     <value>Вказати мої напрями</value>
   </data>
+  <data name="Settings.Leaders.Requests" xml:space="preserve">
+    <value>Запити від викладачів</value>
+  </data>
+  <data name="Settings.Leaders.RequestReply" xml:space="preserve">
+    <value>Відповісти</value>
+  </data>
+  <data name="Settings.Leaders.RequestWants" xml:space="preserve">
+    <value>хоче вести у вас</value>
+  </data>
+  <data name="Settings.Leaders.RequestSub" xml:space="preserve">
+    <value>Викладач FlowOS · запит {0}</value>
+  </data>
+  <data name="Settings.Leaders.RequestSubUndated" xml:space="preserve">
+    <value>Викладач FlowOS</value>
+  </data>
+  <data name="Settings.Leaders.RequestDisciplines" xml:space="preserve">
+    <value>Напрями</value>
+  </data>
+  <data name="Settings.Leaders.RequestCity" xml:space="preserve">
+    <value>Місто</value>
+  </data>
+  <data name="Settings.Leaders.RequestProfile" xml:space="preserve">
+    <value>Профіль викладача</value>
+  </data>
+  <data name="Settings.Leaders.RequestAccept" xml:space="preserve">
+    <value>Прийняти</value>
+  </data>
+  <data name="Settings.Leaders.RequestDecline" xml:space="preserve">
+    <value>Відхилити</value>
+  </data>
 </root>

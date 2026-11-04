@@ -94,6 +94,16 @@ public sealed class FeedPagePersistentDiscoveryRowsTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fd"));
     }
 
+    // #9444 (owner 03.11): a teacher's requests live in «Ведучі → Запити від викладачів»; the bare cell `collaboration-requests` ends there. A link that names a request (`?item=`) still opens it here.
+    [Fact]
+    public void CollaborationRequestsCell_ABareLink_EndsInTheLeadersPage()
+    {
+        var cut = RenderFeed(FeedGroupPolicy.CollaborationRequestsId, FeedRole.CollaborationRequests, RequestRow());
+
+        cut.WaitForAssertion(() => Assert.EndsWith(FlowOS.Web.Settings.SettingsDeepLinks.LeadersRoute, Services.GetRequiredService<NavigationManager>().Uri));
+        Assert.Empty(cut.FindAll(".fd"));
+    }
+
     [Fact]
     public void RequestsCell_WithRows_OffersFindSpaceRow()
     {
