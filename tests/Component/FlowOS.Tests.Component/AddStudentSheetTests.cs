@@ -159,7 +159,7 @@ public sealed class AddStudentSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("svg.flow-qr-code")));
         Assert.Empty(cut.FindAll("input.as-link, .as-body input"));
         Assert.Equal("Olena · +380 67 ••• 67", cut.Find("[data-testid=add-student-link]").TextContent);
-        Assert.Equal(["SMS", "Share", "Copy", "Done"], cut.FindAll(".fpa .ar-key").Select(k => k.GetAttribute("aria-label")).ToArray());
+        Assert.Equal(["SMS", "Share", "Copy", "Done"], cut.FindAll(".fpa .ar-key").Select(k => k.GetAttribute("aria-label")!).ToArray());
     }
 
     [Fact]
