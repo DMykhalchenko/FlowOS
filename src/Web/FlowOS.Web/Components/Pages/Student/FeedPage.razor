@@ -1720,18 +1720,18 @@
         DropAddFromUrl();
     }
 
+    private void DropAddFromUrl()
+    {
+        if (RequestedAdd is null) return;
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["add"] = null }), replace: true);
+    }
+
     // The record was made without an invitation (or the invitation was handed over): back to the roster with the new row lit and one toast offering it.
     private async Task AddStudentDone(Guid? createdId)
     {
         ClearSelection();
         await LoadActiveAsync();
         Nav.NavigateTo(CreatedItem.WithCreated($"/me/feed?group={FeedGroupPolicy.ClientsId}&view={FeedGroupPolicy.ViewAll}", createdId));
-    }
-
-    private void DropAddFromUrl()
-    {
-        if (RequestedAdd is null) return;
-        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["add"] = null }), replace: true);
     }
 
     private Guid? _createdOffered;

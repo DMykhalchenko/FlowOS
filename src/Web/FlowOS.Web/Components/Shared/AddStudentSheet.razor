@@ -1,8 +1,11 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* «Додати учня» — one sheet for a space and a teacher (boards StudentAdd, StudentAddInvite, DeskStudentAdd, InviteStudentCreated; owner 03.11, #9445).
+@* «Додати учня» — one sheet for a space and a teacher (boards StudentAdd, StudentAddInvite, DeskStudentAdd; after it InviteStudentCreated, InviteStudentCreatedEmail; owner 03.11–04.11, #9445, #9475).
    It replaces the page /admin/crm/new with its «Без акаунту / Запросити як учня» segment and the teacher's /practitioner/students/invite. A space sees the switch «Запросити в FlowOS»
    (off: the record only; on: the record and a link + QR); a teacher has no record of their own — a student there exists once the person accepts — so the sheet always invites.
-   A phone OR an e-mail is enough (#6123). The primary key is a label-less circle (D52-K1): its name is the aria-label. *@
+   A phone OR an e-mail is enough (#6123). The keys are the sheet's FOOT (D52-K1 as amended 04.11): no «Назад» (a sheet closes by swipe, scrim, Esc), no plate, and on a phone the sheet
+   covers the app's dock. After an invitation the sheet says «Запрошення готове»: the QR, the link as a grey line (never an input), and the keys SMS / Email (the person's OWN app — FlowOS
+   sends nothing, #1967), «Поділитися», «Копіювати», «Готово». *@
+@using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
@@ -15,82 +18,97 @@
 @inject ITeacherStudentInvitationClient Invitations
 @inject NavigationManager Navigation
 @inject IPublicOrigin PublicSite
-@inject ShellDockState Dock
 @inject TimeProvider Clock
-@inject IStringLocalizer<PublicResource> Localizer
+@inject IJSRuntime JS
+@inject ShellNotices Notices
 @inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<AddStudentSheet> Logger
-@implements IDisposable
+@implements IAsyncDisposable
 
 <div class="as-shell">
-    @if (_inviteLink is not null)
-    {
-        <section class="as-created" aria-label="@AdminLocalizer["AddStudent.CreatedTitle"]">
-            <h1 class="as-title">@AdminLocalizer["AddStudent.CreatedTitle"]</h1>
-            <p class="as-hint">@string.Format(AdminLocalizer["AddStudent.CreatedHint"].Value, _createdName)</p>
-            <input class="as-link" type="text" readonly value="@_inviteLink" aria-label="@AdminLocalizer["AddStudent.CreatedTitle"]" />
-            <p class="as-hint">@AdminLocalizer["AddStudent.CreatedQr"]</p>
-            <FlowQrCode Code="_inviteQr!" AriaLabel="@AdminLocalizer["InviteStudent.QrAria"]" />
-        </section>
-    }
-    else
-    {
-        <section aria-label="@AdminLocalizer["AddStudent.Title"]">
-            @if (IsSpace)
-            {
-                <div class="as-eyebrow">@AdminLocalizer["AddStudent.SpaceEyebrow"]</div>
-            }
-            <h1 class="as-title">@AdminLocalizer["AddStudent.Title"]</h1>
-
-            @if (!string.IsNullOrWhiteSpace(_message))
-            {
-                <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
-            }
-
-            <div class="as-names">
-                <FlowLineField Label="@AdminLocalizer["AddStudent.FirstName"]" Name="student-first-name" MaxLength="100" @bind-Value="_firstName" />
-                <FlowLineField Label="@AdminLocalizer["AddStudent.LastName"]" Name="student-last-name" MaxLength="100" @bind-Value="_lastName" />
-            </div>
-            @if (_nameError is not null)
-            {
-                <p class="flow-inline-message flow-inline-message-error" role="alert">@_nameError</p>
-            }
-            <FlowLineField Label="@AdminLocalizer["AddStudent.Contact"]" Name="student-contact" Autocomplete="off" @bind-Value="_contact" />
-            @if (_contactError is not null)
-            {
-                <p class="flow-inline-message flow-inline-message-error" role="alert">@_contactError</p>
-            }
-
-            @if (IsSpace)
-            {
-                <button type="button" class="as-switch" role="switch" aria-checked="@(_invite ? "true" : "false")" name="student-invite" @onclick="ToggleInvite">
-                    <span class="as-switch-text">
-                        <span class="as-switch-title">@AdminLocalizer["AddStudent.Invite"]</span>
-                        <span class="as-switch-hint">@(_invite ? AdminLocalizer["AddStudent.InviteOnHint"] : AdminLocalizer["AddStudent.InviteOffHint"])</span>
-                    </span>
-                    <span class="as-track" aria-hidden="true"><span class="as-knob"></span></span>
-                </button>
-                <p class="as-hint">@AdminLocalizer["AddStudent.Consent"]</p>
-            }
-
-            @if (_pending.Count > 0)
-            {
-                <h2 class="as-eyebrow as-pending-head">@string.Format(AdminLocalizer["AddStudent.Pending"].Value, _pending.Count)</h2>
-                @foreach (var row in _pending)
+    @* From 768 px the sheet is a panel beside the list and closes by its ✕ in the head (D52-K1); on a phone it closes by swipe, scrim or Esc. *@
+    <button type="button" class="as-close" aria-label="@Shared["Common.Close"]" name="add-student-close" @onclick="OnClose"><FlowIcon Name="close" Size="20" Decorative="true" /></button>
+    <div class="as-body">
+        @if (_inviteLink is not null)
+        {
+            <section aria-label="@AdminLocalizer["AddStudent.CreatedTitle"]">
+                <h1 class="as-title">@AdminLocalizer["AddStudent.CreatedTitle"]</h1>
+                <p class="as-sub">@string.Format(AdminLocalizer["AddStudent.CreatedHint"].Value, ExpiresOn)</p>
+                <div class="as-qr" data-invite-link="@_inviteLink">
+                    <FlowQrCode Code="_inviteQr!" AriaLabel="@AdminLocalizer["InviteStudent.QrAria"]" />
+                </div>
+                <p class="as-linkline" data-testid="add-student-link">@LinkLine</p>
+            </section>
+        }
+        else
+        {
+            <section aria-label="@AdminLocalizer["AddStudent.Title"]">
+                @if (IsSpace)
                 {
-                    <div class="as-pending" data-testid="add-student-pending">
-                        <span class="as-pending-disc" aria-hidden="true">@Initials(row.InviteeName)</span>
-                        <span class="as-pending-what">
-                            <span class="as-pending-name">@row.InviteeName</span>
-                            <span class="as-hint">@row.Contact · @AdminLocalizer["InviteStudent.DaysLeft", DaysLeft(row.ExpiresAt)]</span>
-                        </span>
-                        <span class="as-hint">@AdminLocalizer["AddStudent.Waits"]</span>
-                    </div>
+                    <div class="as-eyebrow">@AdminLocalizer["AddStudent.SpaceEyebrow"]</div>
                 }
-            }
-        </section>
-    }
+                <h1 class="as-title">@AdminLocalizer["AddStudent.Title"]</h1>
+
+                @if (!string.IsNullOrWhiteSpace(_message))
+                {
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+                }
+
+                <div class="as-names">
+                    <label class="as-field">@AdminLocalizer["AddStudent.FirstName"]
+                        <input name="student-first-name" maxlength="100" placeholder="@AdminLocalizer["AddStudent.FirstName"]" @bind="_firstName" />
+                    </label>
+                    <label class="as-field">@AdminLocalizer["AddStudent.LastName"]
+                        <input name="student-last-name" maxlength="100" placeholder="@AdminLocalizer["AddStudent.LastNamePlaceholder"]" @bind="_lastName" />
+                    </label>
+                </div>
+                @if (_nameError is not null)
+                {
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@_nameError</p>
+                }
+                <label class="as-field">@AdminLocalizer["AddStudent.Contact"]
+                    <input name="student-contact" autocomplete="off" placeholder="@AdminLocalizer["AddStudent.ContactPlaceholder"]" @bind="_contact" />
+                </label>
+                @if (_contactError is not null)
+                {
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@_contactError</p>
+                }
+
+                @if (IsSpace)
+                {
+                    <button type="button" class="as-switch" role="switch" aria-checked="@(_invite ? "true" : "false")" name="student-invite" @onclick="ToggleInvite">
+                        <span class="as-switch-text">
+                            <span class="as-switch-title">@AdminLocalizer["AddStudent.Invite"]</span>
+                            <span class="as-switch-hint">@(_invite ? AdminLocalizer["AddStudent.InviteOnHint"] : AdminLocalizer["AddStudent.InviteOffHint"])</span>
+                        </span>
+                        <span class="as-track" aria-hidden="true"><span class="as-knob"></span></span>
+                    </button>
+                    <p class="as-hint">@AdminLocalizer["AddStudent.Consent"]</p>
+                }
+
+                @if (_pending.Count > 0)
+                {
+                    <h2 class="as-eyebrow as-pending-head">@string.Format(AdminLocalizer["AddStudent.Pending"].Value, _pending.Count)</h2>
+                    @foreach (var row in _pending)
+                    {
+                        <div class="as-pending" data-testid="add-student-pending">
+                            <span class="as-pending-disc" aria-hidden="true">@Initials(row.InviteeName)</span>
+                            <span class="as-pending-what">
+                                <span class="as-pending-name">@row.InviteeName</span>
+                                <span class="as-hint">@row.Contact · @AdminLocalizer["InviteStudent.DaysLeft", DaysLeft(row.ExpiresAt)]</span>
+                            </span>
+                            <span class="as-hint">@AdminLocalizer["AddStudent.Waits"]</span>
+                        </div>
+                    }
+                }
+            </section>
+        }
+    </div>
+
+    <div class="as-foot">
+        <ActionRow Keys="Keys" Variant="foot" ButtonClass="as-key" Label="@AdminLocalizer["AddStudent.Title"]" />
+    </div>
 </div>
 
 @code {
@@ -99,9 +117,10 @@
     /// <summary>The space the student is added to; null for a teacher, whose students are their own.</summary>
     [Parameter] public Guid? TenantId { get; set; }
 
-    /// <summary>The created record's id after «Додати» with the switch off (the place that opened the sheet highlights it), or null when the person left after an invitation.</summary>
-    [Parameter] public EventCallback<Guid?> OnDone { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The created record's id (the place that opened the sheet highlights it): after «Додати» with the switch off, or after the invitation was handed over.</summary>
+    [Parameter] public EventCallback<Guid?> OnDone { get; set; }
 
     private string? _firstName;
     private string? _lastName;
@@ -111,42 +130,48 @@
     private string? _message;
     private string? _inviteLink;
     private string? _createdName;
+    private string? _createdContact;
+    private DateTimeOffset _expiresAt;
     private Guid? _createdId;
     private QrCodeSvg? _inviteQr;
     private bool _invite;
     private bool _busy;
     private IReadOnlyList<PendingTeacherInvitationDto> _pending = [];
-    private int _dockToken;
+    private IJSObjectReference? _shareModule;
 
     private bool IsSpace => TenantId is not null;
+
+    private bool ContactIsEmail => _createdContact?.Contains('@') == true;
+
+    private string ExpiresOn => _expiresAt.ToString("d MMMM", CultureInfo.CurrentUICulture);
+
+    // The grey line under the QR: who the invitation is for and the contact they were given, its tail masked (owner 04.11 — no name in the sentence, a name has no case in code).
+    private string LinkLine => $"{_createdName} · {Mask(_createdContact!)}";
+
+    private IReadOnlyList<DockKey> Keys => _inviteLink is not null
+        ?
+        [
+            ContactIsEmail
+                ? new DockKey(AdminLocalizer["AddStudent.KeyEmail"].Value, "mail", EventCallback.Factory.Create(this, OpenEmail))
+                : new DockKey(AdminLocalizer["AddStudent.KeySms"].Value, "send", EventCallback.Factory.Create(this, OpenSms)),
+            new DockKey(AdminLocalizer["AddStudent.KeyShare"].Value, "share", EventCallback.Factory.Create(this, ShareAsync)),
+            new DockKey(AdminLocalizer["AddStudent.KeyCopy"].Value, "link", EventCallback.Factory.Create(this, CopyAsync)),
+            new DockKey(Shared["Common.Done"].Value, "check", EventCallback.Factory.Create(this, FinishAsync), DockKeyKind.Primary),
+        ]
+        :
+        [
+            new DockKey(_invite ? AdminLocalizer["AddStudent.AddInvite"].Value : AdminLocalizer["AddStudent.Add"].Value, "check",
+                EventCallback.Factory.Create(this, SaveAsync), DockKeyKind.Primary, Enabled: !_busy),
+        ];
 
     protected override async Task OnInitializedAsync()
     {
         _invite = !IsSpace;
         if (!IsSpace && await GetActorIdAsync() is { } actor)
             _pending = await Invitations.GetPendingAsync(actor, CancellationToken.None);
-        RefreshDock();
     }
 
-    private void ToggleInvite()
-    {
-        _invite = !_invite;
-        RefreshDock();
-    }
-
-    private void RefreshDock()
-    {
-        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
-        var label = _inviteLink is not null
-            ? Shared["Common.Done"].Value
-            : _invite ? AdminLocalizer["AddStudent.AddInvite"].Value : AdminLocalizer["AddStudent.Add"].Value;
-        keys.Add(new(label, "check", EventCallback.Factory.Create(this, _inviteLink is not null ? FinishAsync : SaveAsync), DockKeyKind.Primary, Enabled: !_busy));
-        _dockToken = Dock.Enter(new DockContext(
-            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
-    }
-
-    private Task CloseAsync() => _inviteLink is not null ? FinishAsync() : OnClose.InvokeAsync();
+    private void ToggleInvite() => _invite = !_invite;
 
     private Task FinishAsync() => OnDone.InvokeAsync(_createdId);
 
@@ -156,13 +181,9 @@
         _contactError = string.IsNullOrWhiteSpace(_contact) ? AdminLocalizer["InviteStudent.ContactRequired"].Value : null;
         _message = null;
         if (_nameError is not null || _contactError is not null)
-        {
-            StateHasChanged();
             return;
-        }
 
         _busy = true;
-        RefreshDock();
         try
         {
             if (TenantId is { } tenant)
@@ -182,9 +203,6 @@
         finally
         {
             _busy = false;
-            RefreshDock();
-            // Dock keys fire outside this component's event context — nothing re-renders the result without this (#2529).
-            StateHasChanged();
         }
     }
 
@@ -204,7 +222,7 @@
         }
 
         var token = await CrmClient.InviteClientAsStudentAsync(tenant, client.Id, CancellationToken.None);
-        ShowInvite(token, client.FirstName);
+        ShowInvite(token, client.FirstName, contact);
     }
 
     private async Task SaveForTeacherAsync()
@@ -213,15 +231,56 @@
         if (actor is null)
             return;
         var name = $"{_firstName!.Trim()} {_lastName?.Trim()}".Trim();
-        var token = await Invitations.InviteAsync(actor.Value, name, _contact!.Trim(), CancellationToken.None);
-        ShowInvite(token, name);
+        var contact = _contact!.Trim();
+        var token = await Invitations.InviteAsync(actor.Value, name, contact, CancellationToken.None);
+        ShowInvite(token, name, contact);
     }
 
-    private void ShowInvite(string token, string name)
+    private void ShowInvite(string token, string name, string contact)
     {
         _createdName = name;
+        _createdContact = contact;
         _inviteLink = InviteLink.For(PublicSite, Navigation, token);
         _inviteQr = QrCodeSvg.Encode(_inviteLink);
+        _expiresAt = Clock.GetUtcNow().AddDays(14);
+    }
+
+    // The person's OWN messages / mail app, prefilled; FlowOS sends nothing (#1967).
+    private string MessageText => string.Format(AdminLocalizer["AddStudent.MessageText"].Value, _createdName, _inviteLink);
+
+    private void OpenSms() =>
+        Navigation.NavigateTo($"sms:{Uri.EscapeDataString(_createdContact!)}?body={Uri.EscapeDataString(MessageText)}", forceLoad: true);
+
+    private void OpenEmail() =>
+        Navigation.NavigateTo($"mailto:{Uri.EscapeDataString(_createdContact!)}?subject={Uri.EscapeDataString(AdminLocalizer["AddStudent.MailSubject"].Value)}&body={Uri.EscapeDataString(MessageText)}", forceLoad: true);
+
+    private async Task ShareAsync()
+    {
+        var module = await ShareModuleAsync();
+        var result = await module.InvokeAsync<string>("shareOrCopy", _inviteLink, AdminLocalizer["AddStudent.MailSubject"].Value);
+        if (result == "copied")
+            Notices.ShowToast(AdminLocalizer["AddStudent.Copied"].Value);
+    }
+
+    private async Task CopyAsync()
+    {
+        var module = await ShareModuleAsync();
+        if (await module.InvokeAsync<bool>("copyText", _inviteLink))
+            Notices.ShowToast(AdminLocalizer["AddStudent.Copied"].Value);
+    }
+
+    private async Task<IJSObjectReference> ShareModuleAsync() =>
+        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+
+    // «+380671234567» → «+380 67 ••• 67», «olena@example.com» → «olena@•••».
+    private static string Mask(string contact)
+    {
+        var at = contact.IndexOf('@');
+        if (at >= 0)
+            return contact[..(at + 1)] + "•••";
+
+        var digits = new string([.. contact.Where(char.IsDigit)]);
+        return digits.Length < 9 ? contact : $"+{digits[..3]} {digits[3..5]} ••• {digits[^2..]}";
     }
 
     private static string Initials(string name)
@@ -240,5 +299,9 @@
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
     }
 
-    public void Dispose() => Dock.Exit(_dockToken);
+    public async ValueTask DisposeAsync()
+    {
+        if (_shareModule is null) return;
+        await JsInteropTeardown.DisposeQuietlyAsync(async () => await _shareModule.DisposeAsync());
+    }
 }

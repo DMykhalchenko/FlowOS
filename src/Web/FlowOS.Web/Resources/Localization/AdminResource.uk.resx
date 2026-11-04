@@ -7610,7 +7610,7 @@
     <value>Додати</value>
   </data>
   <data name="AddStudent.AddInvite" xml:space="preserve">
-    <value>Додати й запросити</value>
+    <value>Запросити</value>
   </data>
   <data name="AddStudent.Pending" xml:space="preserve">
     <value>Очікують відповіді · {0}</value>
@@ -7619,13 +7619,37 @@
     <value>чекає</value>
   </data>
   <data name="AddStudent.CreatedTitle" xml:space="preserve">
-    <value>Запрошення створено</value>
+    <value>Запрошення готове</value>
   </data>
   <data name="AddStudent.CreatedHint" xml:space="preserve">
-    <value>Передайте посилання {0} самі. Воно діє 14 днів.</value>
+    <value>Покажіть код — або надішліть посилання. Воно діє 14 днів, до {0}.</value>
   </data>
-  <data name="AddStudent.CreatedQr" xml:space="preserve">
-    <value>Або нехай людина відскануює код</value>
+  <data name="AddStudent.LastNamePlaceholder" xml:space="preserve">
+    <value>Прізвище</value>
+  </data>
+  <data name="AddStudent.ContactPlaceholder" xml:space="preserve">
+    <value>+380… або пошта</value>
+  </data>
+  <data name="AddStudent.KeySms" xml:space="preserve">
+    <value>SMS</value>
+  </data>
+  <data name="AddStudent.KeyEmail" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="AddStudent.KeyShare" xml:space="preserve">
+    <value>Поділитися</value>
+  </data>
+  <data name="AddStudent.KeyCopy" xml:space="preserve">
+    <value>Копіювати</value>
+  </data>
+  <data name="AddStudent.Copied" xml:space="preserve">
+    <value>Посилання скопійовано</value>
+  </data>
+  <data name="AddStudent.MailSubject" xml:space="preserve">
+    <value>Запрошення у FlowOS</value>
+  </data>
+  <data name="AddStudent.MessageText" xml:space="preserve">
+    <value>{0}, вас запрошують у FlowOS: {1}</value>
   </data>
   <data name="FindSpace.YourDisciplines" xml:space="preserve">
     <value>За вашими напрямами: {0}</value>

@@ -2279,3 +2279,16 @@ html.lp-menu-open { overflow: hidden; }
         display: none;
     }
 }
+
+/* #9475 (boards StudentAdd, StudentAddInvite, InviteStudentCreated; owner 04.11) — «Додати учня» is a sheet whose keys are its FOOT, and on a phone it covers the app's dock: while it is open the
+   dock and its fade are not drawn, and the sheet does not reserve their room (the foot sits on the bottom edge over the safe area). From 768 px the panel stands beside the list and the dock is
+   the page's own. */
+@media (max-width: 767.98px) {
+    body:has(.as-shell) :is(.dock-wrap, .dock-fade) {
+        display: none;
+    }
+
+    .fmd--sheet.fmd-detail-open > .fmd-detail:has(> .as-shell) {
+        padding-bottom: 0;
+    }
+}
