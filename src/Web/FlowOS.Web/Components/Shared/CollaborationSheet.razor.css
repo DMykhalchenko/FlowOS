@@ -80,7 +80,6 @@
     align-items: center;
     justify-content: space-between;
     min-height: 52px;
-    border-bottom: 1px solid var(--line-row);
     font: 600 15px/1.2 var(--sans);
     color: var(--take-ink);
     text-decoration: none;
