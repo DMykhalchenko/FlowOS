@@ -2328,9 +2328,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="FeedAssist.Practitioner.JoinTitle" xml:space="preserve">
     <value>Join a studio</value>
   </data>
-  <data name="FeedAssist.Host.InviteTitle" xml:space="preserve">
-    <value>Invite a teacher</value>
-  </data>
   <data name="FeedAssist.Create.Title" xml:space="preserve">
     <value>Create a class</value>
   </data>
@@ -2351,6 +2348,12 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Feed.ToCalendar" xml:space="preserve">
     <value>Open calendar</value>
+  </data>
+  <data name="FeedAssist.Host.InviteTitle" xml:space="preserve">
+    <value>Invite a teacher</value>
+  </data>
+  <data name="Feed.InviteTeacher" xml:space="preserve">
+    <value>Invite a teacher</value>
   </data>
   <data name="Feed.FindClasses" xml:space="preserve">
     <value>Find classes</value>

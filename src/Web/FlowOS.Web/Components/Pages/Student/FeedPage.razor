@@ -116,6 +116,11 @@
             {
                 <div class="me-feed-head-acts">
                     <a class="me-feed-find" href="/practitioners"><FlowIcon Name="compass" Size="17" Decorative="true" /><span>@Localizer["Feed.FindClasses"]</span></a>
+                    @* Board DeskActual (#9498): a host also gets «Запросити викладача» among the pills — from 1024 px; it opens «Ведучі» with the invite search already open. *@
+                    @if (_actualFacet == FeedRole.Host)
+                    {
+                        <a class="me-feed-find me-feed-invite" href="@FlowOS.Web.Settings.SettingsDeepLinks.LeadersInviteRoute" data-testid="feed-invite-teacher"><FlowIcon Name="person_add" Size="17" Decorative="true" /><span>@Localizer["Feed.InviteTeacher"]</span></a>
+                    }
                     @if (CanCreateClassFromActual)
                     {
                         <a class="me-feed-add me-feed-create" href="@EventCreateRoute.Href(_tabs.Any(t => t.Id == FeedGroupPolicy.StudioId))"><FlowIcon Name="plus" Size="17" Decorative="true" /><span>@Localizer["FeedAssist.Create.Title"]</span></a>

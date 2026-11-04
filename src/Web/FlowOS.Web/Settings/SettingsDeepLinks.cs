@@ -31,6 +31,9 @@ public static class SettingsDeepLinks
     // «Ведучі» (#9352): where a space invites a teacher who already has an account — the cell «Практики» and /practitioner/collaborations/new end here.
     public const string LeadersRoute = Route + "?active=" + SettingsTree.Facilitators;
 
+    // «Запросити викладача» in the header of «Актуальне» (D52-K1, owner 04.11): the same page with the invite search already open.
+    public const string LeadersInviteRoute = LeadersRoute + "&invite=1";
+
     // «Вигляд» (theme, language, the calendar text switch) is no longer a settings category (#7318, D13-N7, DEC-203): it lives on «Профіль» — the account screen. The old `?active=appearance`
     // of every legacy route, and `/settings?active=appearance`, land there, permanently.
     public const string RetiredAppearanceId = "appearance";

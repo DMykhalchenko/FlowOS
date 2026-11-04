@@ -108,6 +108,10 @@
     private IReadOnlyList<TeacherInviteRow> _requests = [];
     private TeacherInviteRow? _requestSheet;
     private bool _inviteOpen;
+    private bool _inviteOnLoadDone;
+
+    // `?invite=1` (D52-K1, owner 04.11): the header pill «Запросити викладача» of «Актуальне» lands here with the invite search already open — once, so closing it leaves it closed.
+    [Parameter] public bool OpenInviteOnLoad { get; set; }
     private TeacherInviteRow? _invitedSheet;
 
     private void OpenRequest(TeacherInviteRow request) => _requestSheet = request;
@@ -180,6 +184,11 @@
             _requests = requests;
             _teachers = Sorted(teachers);
             _instructors = Sorted(instructors);
+            if (OpenInviteOnLoad && !_inviteOnLoadDone)
+            {
+                _inviteOnLoadDone = true;
+                _inviteOpen = true;
+            }
         };
     }
 

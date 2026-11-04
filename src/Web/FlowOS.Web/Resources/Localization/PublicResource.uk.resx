@@ -2331,9 +2331,6 @@
   <data name="FeedAssist.Practitioner.JoinTitle" xml:space="preserve">
     <value>Долучитися до простору</value>
   </data>
-  <data name="FeedAssist.Host.InviteTitle" xml:space="preserve">
-    <value>Запросити викладача</value>
-  </data>
   <data name="FeedAssist.Create.Title" xml:space="preserve">
     <value>Створити заняття</value>
   </data>
@@ -2354,6 +2351,12 @@
   </data>
   <data name="Feed.ToCalendar" xml:space="preserve">
     <value>У календар</value>
+  </data>
+  <data name="FeedAssist.Host.InviteTitle" xml:space="preserve">
+    <value>Запросити викладача</value>
+  </data>
+  <data name="Feed.InviteTeacher" xml:space="preserve">
+    <value>Запросити викладача</value>
   </data>
   <data name="Feed.FindClasses" xml:space="preserve">
     <value>Знайти заняття</value>
