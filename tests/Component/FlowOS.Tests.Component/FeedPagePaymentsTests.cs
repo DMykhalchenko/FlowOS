@@ -329,9 +329,10 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.Equal("false", fold.GetAttribute("aria-expanded"));
         Assert.Empty(cut.FindAll("[data-testid=older-debts] .lr"));
 
-        fold.Click();
+        // The element is found again right before the click: a render between the first find and the click (the feed's own load settling) leaves the first reference pointing at a handler that no longer exists.
+        cut.Find("[data-testid=older-debts] .odf-row").Click();
 
-        Assert.Equal("true", cut.Find("[data-testid=older-debts] .odf-row").GetAttribute("aria-expanded"));
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find("[data-testid=older-debts] .odf-row").GetAttribute("aria-expanded")));
         Assert.Equal(["2 міс.", "5 тиж."], cut.FindAll("[data-testid=older-debts] .lr-age").Select(e => e.TextContent.Trim()).ToList());
         Assert.Equal(2, cut.FindAll("[data-testid=older-debts] .lr-pill").Count);
     }
