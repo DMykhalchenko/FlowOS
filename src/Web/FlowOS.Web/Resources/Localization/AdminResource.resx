@@ -289,9 +289,6 @@
   <data name="ClientCard.More" xml:space="preserve">
     <value>More</value>
   </data>
-  <data name="ClientCard.ActionBookClass" xml:space="preserve">
-    <value>Book into a class</value>
-  </data>
   <data name="ClientCard.PlateAria" xml:space="preserve">
     <value>Quick actions</value>
   </data>
@@ -7245,6 +7242,9 @@
   </data>
   <data name="ClientCard.ActionInvite" xml:space="preserve">
     <value>Invite to FlowOS</value>
+  </data>
+  <data name="ClientCard.ActionInviteVisible" xml:space="preserve">
+    <value>Invite</value>
   </data>
   <data name="ClientDetail.ConfirmInactivationQuestion" xml:space="preserve">
     <value>Deactivate the card?</value>
