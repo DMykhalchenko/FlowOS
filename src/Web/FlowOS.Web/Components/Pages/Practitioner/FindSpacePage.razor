@@ -16,23 +16,22 @@
 @using FlowOS.Web.Localization
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Web
-@implements IDisposable
 @inject IDiscoverClient DiscoverClient
 @inject IPractitionerClient PractitionerClient
 @inject ICollaborationClient CollaborationClient
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject ICollaborationRecommendationClient Recommendations
 @inject NavigationManager Navigation
-@inject ShellDockState Dock
+@inject ShellNotices Notices
+@inject TimeProvider Time
 @inject IStringLocalizer<AdminResource> Localizer
 
 <PageTitle>@Localizer["FindSpace.PageTitle"] — FlowOS</PageTitle>
 
+@* Boards FindSpace, FindSpaceSheet, FindSpaceSentSheet, FindSpaceEmpty, DeskFindSpace (owner 03.11, #9444): «Рекомендація» (the student's pinned first) and «Простори» as flat rows with a count; the pill «Запропонувати»
+   sends at once and the toast «Запит надіслано · Скасувати» holds the command back (D52-R11); a row opens the space's sheet, whose actions are round keys. *@
 <div class="fsp-shell">
-    <header class="fsp-header">
-        <h1 class="fsp-title">@Localizer["FindSpace.Title"]</h1>
-        <p class="fsp-subtitle">@Localizer["FindSpace.Subtitle"]</p>
-    </header>
+    <h1 class="fsp-title">@Localizer["FindSpace.Title"]</h1>
 
     @if (_dismissedNotice is not null)
     {
@@ -41,85 +40,52 @@
 
     @if (_loading)
     {
-        <div class="fsp-grid fsp-grid--skeleton" aria-busy="true">
-            @for (int i = 0; i < 3; i++)
-            {
-                <div class="fsp-tile fsp-tile--skeleton"></div>
-            }
-        </div>
+        <div aria-busy="true"><FlowSkeleton Lines="3" /></div>
     }
     else if (_error is not null)
     {
         <p class="fsp-error" role="alert">@_error</p>
     }
-    else if (_results.Count == 0)
+    else if (_noDisciplinesConfigured && _results.Count == 0)
     {
         <div class="fsp-empty">
-            @if (_noDisciplinesConfigured)
-            {
-                <p class="fsp-empty-text">@Localizer["FindSpace.NoDisciplinesConfigured"]</p>
-            }
-            else
-            {
-                <p class="fsp-empty-text">@Localizer["FindSpace.NoStudiosFound"]</p>
-            }
-            <a class="fsp-link" href="/practitioner/profile">@Localizer["FindSpace.EditProfile"]</a>
+            <p class="fsp-empty-text">@Localizer["FindSpace.EmptyNoDisciplines"]</p>
+            <a class="fsp-pill" href="/practitioner/settings/disciplines" name="find-space-set-disciplines">@Localizer["FindSpace.EmptySetDisciplines"]</a>
         </div>
     }
     else
     {
-        <div class="fsp-grid">
-            @foreach (var space in _results)
-            {
-                var tenantId = space.TenantId;
-                <div class="fsp-tile @(_selectedTenantId == tenantId ? "fsp-tile--selected" : null)"
-                     role="button" tabindex="0" aria-pressed="@(_selectedTenantId == tenantId)"
-                     @onclick="@(() => SelectTile(tenantId))" @onkeydown="@(e => SelectTileByKey(e, tenantId))">
-                    @if (!string.IsNullOrEmpty(space.TenantSlug))
-                    {
-                        <a class="fsp-tile-name" href="/s/@space.TenantSlug" @onclick:stopPropagation="true">@space.TenantName</a>
-                    }
-                    else
-                    {
-                        <div class="fsp-tile-name">@space.TenantName</div>
-                    }
-                    @if (space.DisciplinesWelcomed.Count > 0)
-                    {
-                        <div class="fsp-tile-disciplines">
-                            @foreach (var disc in space.DisciplinesWelcomed)
-                            {
-                                var element = GetElement(disc);
-                                <span class="disc-tag disc-tag--@element.ToLowerInvariant()">@DisciplineDisplayName.Resolve(disc, _taxonomy)</span>
-                            }
-                        </div>
-                    }
+        @if (!_noDisciplinesConfigured)
+        {
+            <p class="fsp-filter">@string.Format(Localizer["FindSpace.YourDisciplines"].Value, _ownDisciplines) · <a class="fsp-change" href="/practitioner/settings/disciplines">@Localizer["FindSpace.Change"]</a></p>
+        }
 
-                    @if (_recommendation is { } rec && rec.StudioId == tenantId)
-                    {
-                        <p class="fsp-rec-from">
-                            @(rec.RecommenderName is { } who
-                                ? Localizer["FindSpace.Recommendation.From", who].Value
-                                : Localizer["FindSpace.Recommendation.FromUnnamed"].Value)
-                        </p>
-                        @if (!string.IsNullOrWhiteSpace(rec.Note))
-                        {
-                            <blockquote class="fsp-rec-note">@rec.Note</blockquote>
-                        }
-                        <span class="fsp-rec-when">@Localizer["FindSpace.Recommendation.SentOn", FormatDate(rec.RecommendedAtUtc)]</span>
-                    }
-                    @if (_ownRequests.TryGetValue(tenantId, out var sent))
-                    {
-                        <span class="fsp-link fsp-link--sent">@Localizer["FindSpace.RequestedOn", FormatDate(sent.InvitedAt)]</span>
-                    }
-                    @if (_selectedTenantId == tenantId && _actionError is not null)
-                    {
-                        <p class="fsp-error" role="alert">@_actionError</p>
-                    }
-                </div>
-            }
-        </div>
+        @if (_results.Count == 0)
+        {
+            <div class="fsp-empty">
+                <p class="fsp-empty-text">@Localizer["FindSpace.NoStudiosFound"]</p>
+            </div>
+        }
+
+        @if (_actionError is not null && _openTenantId is null)
+        {
+            <p class="fsp-error" role="alert">@_actionError</p>
+        }
+
+        @RenderGroup("FindSpace.SectionRecommendation", _results.Where(IsRecommended))
+        @RenderGroup("FindSpace.SectionSpaces", _results.Where(r => !IsRecommended(r)))
     }
 </div>
+
+@if (_openTenantId is { } openId && _results.FirstOrDefault(r => r.TenantId == openId) is { } open)
+{
+    <FindSpaceSheet Name="@open.TenantName" Slug="@open.TenantSlug" Disciplines="@DisciplinesOf(open)"
+                    Sent="@(_ownRequests.TryGetValue(open.TenantId, out var sheetSent) ? sheetSent : null)"
+                    RecommendationLine="@(IsRecommended(open) ? RecommendationLine() : null)"
+                    Busy="_actionBusy" Message="@_actionError" OnClose="CloseSheet"
+                    OnPropose="@(() => ProposeAsync(open.TenantId, closeSheet: true))" OnWithdraw="@(() => WithdrawAsync(open.TenantId))"
+                    OnDismiss="DismissRecommendationAsync" />
+}
 
 @code {
     [CascadingParameter]
@@ -132,7 +98,7 @@
 
     private RecipientRecommendation? _recommendation;
     // Set only when the studio was ADDED for the recommendation (it was not a search result), so dismissing it
-    // knows whether the tile goes or stays.
+    // knows whether the row goes or stays.
     private bool _recommendedStudioIsPinnedOnly;
     private string? _dismissedNotice;
 
@@ -140,18 +106,87 @@
     private bool _loading = true;
     private string? _error;
     private bool _noDisciplinesConfigured;
+    private string _ownDisciplines = string.Empty;
 
     private PlatformActorId? _actorId;
     private PractitionerProfileId? _ownProfileId;
-    // #5609 — the practitioner's own sent, still-Invited requests, keyed by studio: what makes a tile
-    // render "sent 14 September" and offer Withdraw instead of Propose, even after a page reload.
+    // #5609 — the practitioner's own sent, still-Invited requests, keyed by studio: what makes a row read
+    // «запит надіслано» and offer «Відкликати» instead of «Запропонувати», even after a page reload.
     private readonly Dictionary<Guid, CollaborationDto> _ownRequests = [];
+    // A space that has invited this practitioner: the row says so and the answer lives on «Співпраця з просторами».
+    private readonly HashSet<Guid> _invitedBy = [];
 
-    private Guid? _selectedTenantId;
+    private Guid? _openTenantId;
     private bool _actionBusy;
     private string? _actionError;
-    private int _dockToken;
     private IReadOnlyList<DisciplineTaxonomyEntry> _taxonomy = [];
+
+    private bool IsRecommended(SpaceSearchResultDto space) => _recommendation is { } rec && rec.StudioId == space.TenantId;
+
+    private string RecommendationLine() => _recommendation is { } rec
+        ? (rec.RecommenderName is { } who
+            ? Localizer["FindSpace.Recommendation.From", who].Value
+            : Localizer["FindSpace.Recommendation.FromUnnamed"].Value)
+        : string.Empty;
+
+    private string DisciplinesOf(SpaceSearchResultDto space) =>
+        string.Join(" · ", space.DisciplinesWelcomed.Select(d => DisciplineDisplayName.Resolve(d, _taxonomy)));
+
+    private RenderFragment RenderGroup(string titleKey, IEnumerable<SpaceSearchResultDto> spaces) => __builder =>
+    {
+        var list = spaces.ToList();
+        if (list.Count == 0) return;
+
+        <section class="fsp-group">
+            <h2 class="fsp-eyebrow"><span>@Localizer[titleKey]</span><span>@list.Count</span></h2>
+            <ul class="fsp-list">
+                @foreach (var space in list)
+                {
+                    var tenantId = space.TenantId;
+                    var sent = _ownRequests.ContainsKey(tenantId);
+                    <li class="fsp-row">
+                        <button type="button" class="fsp-main" name="find-space-open" data-testid="find-space-row" @onclick="() => Open(tenantId)">
+                            <span class="fsp-avatar" aria-hidden="true">@Initials(space.TenantName)</span>
+                            <span class="fsp-body">
+                                <span class="fsp-name">@space.TenantName</span>
+                                <span class="fsp-caption">@Caption(space)</span>
+                            </span>
+                        </button>
+                        @if (sent)
+                        {
+                            <span class="fsp-state">@Localizer["FindSpace.StateSent"]</span>
+                        }
+                        else if (_invitedBy.Contains(tenantId))
+                        {
+                            <a class="fsp-state fsp-state--link" href="/practitioner/collaborations">@Localizer["FindSpace.StateInvitation"]</a>
+                        }
+                        else
+                        {
+                            <button type="button" class="fsp-pill" name="find-space-propose" disabled="@_actionBusy" @onclick="() => ProposeAsync(tenantId, closeSheet: false)">@Localizer["FindSpace.Propose"]</button>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    };
+
+    private string Caption(SpaceSearchResultDto space)
+    {
+        if (IsRecommended(space))
+            return RecommendationLine();
+
+        var disciplines = DisciplinesOf(space);
+        return _invitedBy.Contains(space.TenantId) && disciplines.Length > 0
+            ? $"{disciplines} · {Localizer["FindSpace.CaptionInvitedYou"]}"
+            : disciplines;
+    }
+
+    // The first letters of the first two words that start with a letter: «Студія «Ясень»» → «СЯ».
+    private static string Initials(string name) =>
+        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(word => word.FirstOrDefault(char.IsLetter))
+            .Where(letter => letter != default)
+            .Take(2)).ToUpperInvariant();
 
     protected override async Task OnInitializedAsync()
     {
@@ -177,6 +212,7 @@
             {
                 _ownProfileId = PractitionerProfileId.From(profile.Id);
                 var disciplineNames = profile.Disciplines.Select(d => d.Name).ToList();
+                _ownDisciplines = string.Join(", ", profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, _taxonomy)));
                 spaces = await DiscoverClient.SearchSpacesAsync(disciplineNames, CancellationToken.None);
             }
 
@@ -194,13 +230,12 @@
             // in-memory-only page state, so it survives a reload: only THIS practitioner's own, still
             // Invited requests count — a studio-sent invitation is not something this tile withdraws.
             var own = await CollaborationClient.GetOwnCollaborationsAsync(actorId.Value, CancellationToken.None);
-            foreach (var collaboration in own)
+            foreach (var collaboration in own.Where(c => c.Status == nameof(CollaborationStatus.Invited)))
             {
-                if (collaboration.Status == nameof(CollaborationStatus.Invited)
-                    && collaboration.InitiatedBy == CollaborationPartyRole.Practitioner)
-                {
+                if (collaboration.InitiatedBy == CollaborationPartyRole.Practitioner)
                     _ownRequests[collaboration.TenantId] = collaboration;
-                }
+                else
+                    _invitedBy.Add(collaboration.TenantId);
             }
         }
         catch (InvalidOperationException)
@@ -210,12 +245,9 @@
 
         _loading = false;
 
-        // The recommended studio arrives already selected, so the dock already offers «Запросити співпрацю».
+        // The recommended studio arrives with its sheet open: the notification's link names it, and its keys are one press away.
         if (_recommendation is { } recommended)
-        {
-            _selectedTenantId = recommended.StudioId;
-            RefreshDock();
-        }
+            _openTenantId = recommended.StudioId;
     }
 
     // #6780 — the recommended studio is shown FIRST and even when its welcomed disciplines do not overlap this
@@ -260,58 +292,122 @@
         _recommendation = found;
     }
 
-    // #5609 — tapping a tile a second time deselects it; the dock morph itself lives in RefreshDock.
-    private void SelectTile(Guid tenantId)
+    private void Open(Guid tenantId)
     {
-        _selectedTenantId = _selectedTenantId == tenantId ? null : tenantId;
+        _openTenantId = tenantId;
         _actionError = null;
-        RefreshDock();
     }
 
-    private void SelectTileByKey(KeyboardEventArgs e, Guid tenantId)
+    private void CloseSheet()
     {
-        if (e.Key is "Enter" or " " or "Spacebar")
-            SelectTile(tenantId);
+        _openTenantId = null;
+        _actionError = null;
     }
 
-    // #5609 — the propose/withdraw action lives on the contextual nav-dock, not on the tile (owner
-    // ruling): selecting a tile morphs the dock the same way EventDetail/HostLeaseDetail do, instead of
-    // growing a second per-tile button. Re-Enter()ed on every selection change.
-    private void RefreshDock()
+    // One press (the pill, or the main key of the sheet): the row reads «запит надіслано» at once and the sheet closes, while the command is held back by
+    // «Запит надіслано · Скасувати» (D52-R11, #4785's InviteCollaborationHandler reused as-is). It goes when the toast ends; «Скасувати» is the one way it does not.
+    // Commit and cancel run later and elsewhere, so they hold the client and the ids, not this page.
+    private async Task ProposeAsync(Guid tenantId, bool closeSheet)
     {
-        if (_selectedTenantId is not { } tenantId)
+        if (_actorId is not { } actorId || _ownProfileId is not { } profileId || _actionBusy || _ownRequests.ContainsKey(tenantId))
+            return;
+
+        // #5544 — the practitioner's own identities: recording the direction is what lets the studio answer and the practitioner withdraw.
+        var invitedBy = AuthenticationStateTask is null
+            ? CollaborationParty.Caller(null, null)
+            : CollaborationPartyResolver.From((await AuthenticationStateTask).User);
+
+        _actionError = null;
+        _ownRequests[tenantId] = new CollaborationDto(Guid.Empty, tenantId, actorId.Value, profileId.Value, nameof(CollaborationStatus.Invited), PorukaGranted: false,
+            InitiatedBy: CollaborationPartyRole.Practitioner, InvitedAt: Time.GetUtcNow());
+        if (closeSheet)
+            _openTenantId = null;
+
+        var client = CollaborationClient;
+        Notices.ShowDeferredToast(
+            Localizer["FindSpace.RequestSentToast"].Value,
+            Localizer["FindSpace.Undo"].Value,
+            commit: async () =>
+            {
+                CollaborationDto? sent = null;
+                string? refusal = null;
+                try
+                {
+                    sent = await client.InviteAsync(new TenantId(tenantId), actorId, profileId, invitedBy, CancellationToken.None);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    // A domain refusal is shown, not swallowed — same rule as PractitionerDetail.InviteAsync.
+                    refusal = DomainErrorLocalizer.Localize(ex.Message);
+                }
+
+                try
+                {
+                    await InvokeAsync(() =>
+                    {
+                        if (sent is not null)
+                            _ownRequests[tenantId] = sent;
+                        else
+                        {
+                            _ownRequests.Remove(tenantId);
+                            _actionError = refusal;
+                        }
+
+                        StateHasChanged();
+                    });
+                }
+                catch (ObjectDisposedException)
+                {
+                    // the circuit ended first: the request has gone, and there is no page left to refresh
+                }
+            },
+            cancel: () => InvokeAsync(() =>
+            {
+                _ownRequests.Remove(tenantId);
+                StateHasChanged();
+            }));
+    }
+
+    // #5609 — withdraw is the initiator's own transition (StudioCollaboration.Withdraw, RequireInitiator) and needs the caller's own identities;
+    // the domain, not this page, decides whether the caller may take it back. A request still held by the toast has nothing to withdraw: that is «Скасувати».
+    private async Task WithdrawAsync(Guid tenantId)
+    {
+        if (!_ownRequests.TryGetValue(tenantId, out var collaboration) || _actionBusy)
+            return;
+
+        if (collaboration.Id == Guid.Empty)
         {
-            Dock.Exit(_dockToken);
+            if (Notices.Toast is { } held)
+            {
+                Notices.DismissToast(held, commit: false);
+                if (held.Undo is not null)
+                    await held.Undo();
+            }
+
+            _openTenantId = null;
             return;
         }
 
-        var keys = new List<DockKey>
-        {
-            new(Localizer["FindSpace.CloseSelection"].Value, "close", EventCallback.Factory.Create(this, ClearSelection))
-        };
+        _actionBusy = true;
+        _actionError = null;
 
-        if (_ownRequests.ContainsKey(tenantId))
+        try
         {
-            keys.Add(new DockKey(Localizer["FindSpace.WithdrawProposal"].Value, "cancel",
-                EventCallback.Factory.Create(this, WithdrawAsync), DockKeyKind.Primary, Enabled: !_actionBusy));
+            var withdrawnBy = AuthenticationStateTask is null
+                ? CollaborationParty.Caller(null, null)
+                : CollaborationPartyResolver.From((await AuthenticationStateTask).User);
+            await CollaborationClient.WithdrawAsync(CollaborationId.From(collaboration.Id), withdrawnBy, CancellationToken.None);
+            _ownRequests.Remove(tenantId);
+            _openTenantId = null;
         }
-        else
+        catch (InvalidOperationException ex)
         {
-            keys.Add(new DockKey(Localizer["FindSpace.RequestCollaboration"].Value, "check",
-                EventCallback.Factory.Create(this, ProposeAsync), DockKeyKind.Primary, Enabled: !_actionBusy));
+            _actionError = DomainErrorLocalizer.Localize(ex.Message);
         }
-
-        // #6780 — «Відхилити»: secondary, not Danger (it deletes nothing, no confirmation), only on the tile the
-        // recommendation is about.
-        if (_recommendation is { } rec && rec.StudioId == tenantId)
+        finally
         {
-            keys.Add(new DockKey(Localizer["FindSpace.Recommendation.Dismiss"].Value, "close",
-                EventCallback.Factory.Create(this, DismissRecommendationAsync), DockKeyKind.Default, Enabled: !_actionBusy));
+            _actionBusy = false;
         }
-
-        _dockToken = Dock.Enter(new DockContext(
-            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
 
     // #6780 — one press. The recommendation line goes, and so does the pinned tile unless the studio is also an
@@ -332,8 +428,8 @@
 
             if (_recommendedStudioIsPinnedOnly)
                 _results = [.. _results.Where(r => r.TenantId != rec.StudioId)];
-            if (!_results.Any(r => r.TenantId == _selectedTenantId))
-                _selectedTenantId = null;
+            if (!_results.Any(r => r.TenantId == _openTenantId))
+                _openTenantId = null;
         }
         catch (InvalidOperationException ex)
         {
@@ -341,8 +437,8 @@
             _recommendation = null;
             if (_recommendedStudioIsPinnedOnly)
                 _results = [.. _results.Where(r => r.TenantId != rec.StudioId)];
-            if (!_results.Any(r => r.TenantId == _selectedTenantId))
-                _selectedTenantId = null;
+            if (!_results.Any(r => r.TenantId == _openTenantId))
+                _openTenantId = null;
             _actionError = DomainErrorLocalizer.Localize(ex.Message);
         }
         catch (Exception)
@@ -352,94 +448,7 @@
         finally
         {
             _actionBusy = false;
-            RefreshDock();
         }
-    }
-
-    private void ClearSelection()
-    {
-        _selectedTenantId = null;
-        _actionError = null;
-        Dock.Exit(_dockToken);
-    }
-
-    // #4785 — reuses InviteCollaborationHandler as-is: it takes (tenant, practitioner actor, profile),
-    // with no notion of which side initiated. A host calls it with the invited practitioner's identity
-    // (PractitionerDetail.InviteAsync); here the viewing practitioner calls it with their OWN identity, so
-    // the same command and the same practitioner.collaboration_already_exists guard cover both directions.
-    private async Task ProposeAsync()
-    {
-        if (_actorId is not { } actorId || _ownProfileId is not { } profileId
-            || _selectedTenantId is not { } tenantId || _actionBusy)
-            return;
-
-        _actionBusy = true;
-        _actionError = null;
-
-        try
-        {
-            // #5544 — the practitioner's own identities. This is the direction #4785 added, and recording
-            // it is what lets the studio be the one to accept or decline the request, and the
-            // practitioner the one to withdraw it — the reverse of a studio-sent invitation.
-            var invitedBy = AuthenticationStateTask is null
-                ? CollaborationParty.Caller(null, null)
-                : CollaborationPartyResolver.From((await AuthenticationStateTask).User);
-            var collaboration = await CollaborationClient.InviteAsync(
-                new TenantId(tenantId), actorId, profileId, invitedBy, CancellationToken.None);
-            _ownRequests[tenantId] = collaboration;
-        }
-        catch (InvalidOperationException ex)
-        {
-            // A domain refusal is shown, not swallowed — same rule as PractitionerDetail.InviteAsync.
-            _actionError = DomainErrorLocalizer.Localize(ex.Message);
-        }
-        finally
-        {
-            _actionBusy = false;
-            RefreshDock();
-        }
-    }
-
-    // #5609 — withdraw is the initiator's own transition (StudioCollaboration.Withdraw,
-    // RequireInitiator) and needs the caller's own identities for the same reason ProposeAsync's
-    // invite does; the domain, not this page, decides whether the caller is allowed to take it back.
-    private async Task WithdrawAsync()
-    {
-        if (_selectedTenantId is not { } tenantId
-            || !_ownRequests.TryGetValue(tenantId, out var collaboration) || _actionBusy)
-            return;
-
-        _actionBusy = true;
-        _actionError = null;
-
-        try
-        {
-            var withdrawnBy = AuthenticationStateTask is null
-                ? CollaborationParty.Caller(null, null)
-                : CollaborationPartyResolver.From((await AuthenticationStateTask).User);
-            await CollaborationClient.WithdrawAsync(
-                CollaborationId.From(collaboration.Id), withdrawnBy, CancellationToken.None);
-            _ownRequests.Remove(tenantId);
-            _selectedTenantId = null;
-            Dock.Exit(_dockToken);
-        }
-        catch (InvalidOperationException ex)
-        {
-            _actionError = DomainErrorLocalizer.Localize(ex.Message);
-        }
-        finally
-        {
-            _actionBusy = false;
-            RefreshDock();
-        }
-    }
-
-    private static string FormatDate(DateTimeOffset invitedAt) => invitedAt.LocalDateTime.ToString("d MMMM", System.Globalization.CultureInfo.CurrentCulture);
-
-    private string GetElement(string disciplineName)
-    {
-        TaxonomyReader.TryGetElement(disciplineName, out var element);
-        return string.IsNullOrEmpty(element) ? "metal" : element;
     }
 
     private async Task<PlatformActorId?> GetActorIdAsync()
@@ -460,6 +469,4 @@
         var user = (await AuthenticationStateTask).User;
         return CollaborationPartyResolver.From(user).TenantId?.Value;
     }
-
-    public void Dispose() => Dock.Exit(_dockToken);
 }

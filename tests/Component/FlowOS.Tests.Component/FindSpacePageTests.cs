@@ -69,7 +69,7 @@ public sealed class FindSpacePageTests : FlowOSTestContext
 
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Contains("Set your disciplines", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a[name=find-space-set-disciplines]")));
         Assert.DoesNotContain("Try adjusting them", cut.Markup);
     }
 
@@ -88,179 +88,174 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Contains("Try adjusting them", cut.Markup));
-        Assert.DoesNotContain("Set your disciplines", cut.Markup);
+        Assert.Empty(cut.FindAll("a[name=find-space-set-disciplines]"));
     }
 
-    // #3611 — .disc-tag rendered with no backing CSS anywhere in the shipped app, so every element
-    // tag looked identical. A class-name-present assertion would have shipped this bug too — it must
-    // be the resolved COLOUR that differs between elements.
+    // Board FindSpace: «Простори 2», a row = initials circle · name · the disciplines the space waits for; the pill «Запропонувати» proposes.
     [Fact]
-    public void DisciplineTags_ResolveToDistinctColoursPerElement()
+    public void Spaces_AreFlatRowsWithACount_AndTheDisciplinesTheySpeakOf()
     {
-        var practitionerClient = new FakePractitionerClient
-        {
-            Profile = new PractitionerProfileDto(
-                Guid.NewGuid(), Guid.NewGuid(), "Practitioner", "practitioner", "Active",
-                [new DisciplineDto("Yoga", "Movement", "wood")], [], null, null, DateTimeOffset.UtcNow),
-        };
-        var discoverClient = new FakeDiscoverClient
-        {
-            Results =
-            [
-                new SpaceSearchResultDto(Guid.NewGuid(), "Studio", "studio", ["Yoga", "Boxing"]),
-            ],
-        };
-        Services.AddSingleton<IPractitionerClient>(practitionerClient);
-        Services.AddSingleton<IDiscoverClient>(discoverClient);
-        Services.AddSingleton<IDisciplineTaxonomyReader>(new PerDisciplineTaxonomyReader());
-
-        var cut = RenderPage();
-
-        cut.WaitForAssertion(() => Assert.Contains("disc-tag--wood", cut.Markup));
-        Assert.Contains("disc-tag--fire", cut.Markup);
-
-        var css = ReadFindSpacePageCss();
-        var woodColour = ResolveDiscTagColour(css, "wood");
-        var fireColour = ResolveDiscTagColour(css, "fire");
-
-        Assert.NotNull(woodColour);
-        Assert.NotNull(fireColour);
-        Assert.NotEqual(woodColour, fireColour);
-    }
-
-    // #5609 — the propose action lives on the contextual nav-dock, not on the tile: selecting a tile
-    // morphs ShellDockState the same way EventDetail/HostLeaseDetail do (owner ruling, 2026-09-14).
-    [Fact]
-    public void SelectingATile_MorphsDockToProposeKey()
-    {
-        var tenantId = Guid.NewGuid();
         Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga());
         Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient
         {
-            Results = [new SpaceSearchResultDto(tenantId, "Studio", "studio", ["Yoga"])],
+            Results =
+            [
+                new SpaceSearchResultDto(Guid.NewGuid(), "Студія «Ясень»", "yasen", ["Yoga", "Boxing"]),
+                new SpaceSearchResultDto(Guid.NewGuid(), "Обрій", "obrii", ["Yoga"]),
+            ],
         });
         Services.AddSingleton<ICollaborationClient>(new CapturingCollaborationClient());
 
         var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-tile")));
 
-        cut.Find(".fsp-tile").Click();
-
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
-        var keys = dock.Current!.Keys!;
-        var action = Assert.Single(keys, k => k.Kind == DockKeyKind.Primary);
-        Assert.Equal("Request collaboration", action.Label);
-        Assert.True(action.Enabled);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fsp-row").Count));
+        Assert.Contains("2", cut.Find(".fsp-eyebrow").TextContent);
+        Assert.Equal("СЯ", cut.FindAll(".fsp-avatar")[0].TextContent);
+        Assert.Contains("Yoga", cut.FindAll(".fsp-caption")[0].TextContent);
+        Assert.Equal(2, cut.FindAll("button[name=find-space-propose]").Count);
     }
 
-    // #4785/#5609 — the dock key must call InviteCollaborationCommand with the VIEWING practitioner's
-    // own actor/profile id and the tile's tenant id (practitioner-initiated), reusing the same command
-    // a host uses to invite (PractitionerDetail.InviteAsync) with the roles reversed. On success the
-    // tile switches to the persisted "sent" state carrying the date (#5609).
+    // The pill sends at once and the toast «Запит надіслано · Скасувати» holds the command (D52-R11): the row reads «запит надіслано» and the client has not been called yet.
     [Fact]
-    public async Task ProposeKey_CallsInviteWithOwnActorAndTileTenant_AndTileShowsSentState()
+    public void ProposePill_MarksTheRowSentAtOnce_AndHoldsTheCommandBehindTheToast()
+    {
+        Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga());
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient { Results = [new SpaceSearchResultDto(Guid.NewGuid(), "Studio", "studio", ["Yoga"])] });
+        var client = new CapturingCollaborationClient();
+        Services.AddSingleton<ICollaborationClient>(client);
+        var notices = Services.GetRequiredService<ShellNotices>();
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("button[name=find-space-propose]").Click());
+
+        cut.WaitForAssertion(() => Assert.Contains("request sent", cut.Find(".fsp-state").TextContent));
+        Assert.Empty(cut.FindAll("button[name=find-space-propose]"));
+        Assert.NotNull(notices.Toast);
+        Assert.False(client.Invited);
+    }
+
+    // #4785/#5609 — when the toast ends the command goes with the VIEWING practitioner's own actor/profile and the row's tenant (practitioner-initiated).
+    [Fact]
+    public void WhenTheToastEnds_InviteGoesWithOwnActorProfileAndTheRowsTenant()
     {
         var actorId = Guid.NewGuid();
         var profileId = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga(actorId, profileId));
-        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient
-        {
-            Results = [new SpaceSearchResultDto(tenantId, "Studio", "studio", ["Yoga"])],
-        });
-        var collaborationClient = new CapturingCollaborationClient();
-        Services.AddSingleton<ICollaborationClient>(collaborationClient);
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient { Results = [new SpaceSearchResultDto(tenantId, "Studio", "studio", ["Yoga"])] });
+        var client = new CapturingCollaborationClient();
+        Services.AddSingleton<ICollaborationClient>(client);
+        var notices = Services.GetRequiredService<ShellNotices>();
 
         var cut = RenderPage(actorId);
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-tile")));
-        cut.Find(".fsp-tile").Click();
+        cut.WaitForAssertion(() => cut.Find("button[name=find-space-propose]").Click());
+        cut.WaitForAssertion(() => Assert.NotNull(notices.Toast));
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        var key = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary);
-        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+        notices.DismissToast();
 
-        Assert.True(collaborationClient.Invited);
-        Assert.Equal(tenantId, collaborationClient.CapturedTenantId);
-        Assert.Equal(actorId, collaborationClient.CapturedActorId);
-        Assert.Equal(profileId, collaborationClient.CapturedProfileId);
-        cut.WaitForAssertion(() => Assert.Contains("Requested", cut.Markup));
+        Assert.True(SpinWait.SpinUntil(() => client.Invited, TimeSpan.FromSeconds(5)));
+        Assert.Equal(tenantId, client.CapturedTenantId);
+        Assert.Equal(actorId, client.CapturedActorId);
+        Assert.Equal(profileId, client.CapturedProfileId);
     }
 
-    // #4785 — the shared practitioner.collaboration_already_exists guard must be shown, not swallowed,
-    // same rule PractitionerDetail.InviteAsync already follows for the host-initiated direction.
+    // «Скасувати» is the one way the command does not go: the row is a proposable row again and the client was never called.
     [Fact]
-    public async Task ProposeKey_DuplicateGuard_ShowsRefusalMessage()
+    public async Task Undo_RestoresTheRow_AndNothingWasSent()
     {
         Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga());
-        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient
-        {
-            Results = [new SpaceSearchResultDto(Guid.NewGuid(), "Studio", "studio", ["Yoga"])],
-        });
-        Services.AddSingleton<ICollaborationClient>(
-            new CapturingCollaborationClient { Throws = new InvalidOperationException("practitioner.collaboration_already_exists") });
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient { Results = [new SpaceSearchResultDto(Guid.NewGuid(), "Studio", "studio", ["Yoga"])] });
+        var client = new CapturingCollaborationClient();
+        Services.AddSingleton<ICollaborationClient>(client);
+        var notices = Services.GetRequiredService<ShellNotices>();
 
         var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-tile")));
-        cut.Find(".fsp-tile").Click();
+        cut.WaitForAssertion(() => cut.Find("button[name=find-space-propose]").Click());
+        cut.WaitForAssertion(() => Assert.NotNull(notices.Toast));
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        var key = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary);
-        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+        var toast = notices.Toast!;
+        notices.DismissToast(toast, commit: false);
+        await toast.Undo!();
 
-        cut.WaitForAssertion(() => Assert.Contains("practitioner.collaboration_already_exists", cut.Markup));
-        Assert.DoesNotContain("Requested", cut.Markup);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button[name=find-space-propose]")));
+        Assert.False(client.Invited);
     }
 
-    // #5609 — a request already sent must survive a reload: seeded from GetOwnCollaborationsAsync
-    // (Invited + InitiatedBy=Practitioner), not from in-memory-only page state, and the tile then
-    // offers Withdraw instead of Propose on select.
+    // #4785 — the shared practitioner.collaboration_already_exists guard is shown, not swallowed, and the row goes back to proposable.
     [Fact]
-    public void ExistingOwnRequest_SeedsSentState_AndOffersWithdrawOnSelect()
+    public void WhenTheInviteIsRefused_TheRefusalIsShown_AndTheRowIsProposableAgain()
+    {
+        Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga());
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient { Results = [new SpaceSearchResultDto(Guid.NewGuid(), "Studio", "studio", ["Yoga"])] });
+        Services.AddSingleton<ICollaborationClient>(new CapturingCollaborationClient { Throws = new InvalidOperationException("practitioner.collaboration_already_exists") });
+        var notices = Services.GetRequiredService<ShellNotices>();
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("button[name=find-space-propose]").Click());
+        cut.WaitForAssertion(() => Assert.NotNull(notices.Toast));
+        notices.DismissToast();
+
+        cut.WaitForAssertion(() => Assert.Contains("practitioner.collaboration_already_exists", cut.Find("[role=alert]").TextContent));
+        Assert.Single(cut.FindAll("button[name=find-space-propose]"));
+    }
+
+    // Board FindSpaceSheet: a row opens the sheet; the keys are «Сторінка» and the main key without a label.
+    [Fact]
+    public void RowOpensASheet_WhoseKeysArePageAndTheMainKey()
+    {
+        Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga());
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient { Results = [new SpaceSearchResultDto(Guid.NewGuid(), "Studio", "studio", ["Yoga"])] });
+        Services.AddSingleton<ICollaborationClient>(new CapturingCollaborationClient());
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=find-space-row]").Click());
+
+        cut.WaitForAssertion(() =>
+        {
+            var labels = cut.FindAll(".fss-key").Select(k => k.GetAttribute("aria-label")).ToList();
+            Assert.Equal(["Page", "Propose a collaboration"], labels);
+        });
+        Assert.Empty(cut.Find(".fss-key.ar-key--main").QuerySelectorAll(".ar-label"));
+    }
+
+    // #5609 — a request already sent survives a reload: seeded from GetOwnCollaborationsAsync (Invited + InitiatedBy=Practitioner); the sheet then offers «Відкликати» (board FindSpaceSentSheet).
+    [Fact]
+    public void ExistingOwnRequest_ReadsSent_AndTheSheetOffersWithdraw()
     {
         var actorId = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
-        var collaborationId = Guid.NewGuid();
-        var invitedAt = DateTimeOffset.UtcNow.AddDays(-1);
         Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga(actorId));
-        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient
-        {
-            Results = [new SpaceSearchResultDto(tenantId, "Studio", "studio", ["Yoga"])],
-        });
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient { Results = [new SpaceSearchResultDto(tenantId, "Studio", "studio", ["Yoga"])] });
         Services.AddSingleton<ICollaborationClient>(new CapturingCollaborationClient
         {
             OwnCollaborations =
             [
-                new CollaborationDto(collaborationId, tenantId, actorId, Guid.NewGuid(), "Invited", false,
-                    InitiatedBy: CollaborationPartyRole.Practitioner, InvitedAt: invitedAt),
+                new CollaborationDto(Guid.NewGuid(), tenantId, actorId, Guid.NewGuid(), "Invited", false,
+                    InitiatedBy: CollaborationPartyRole.Practitioner, InvitedAt: DateTimeOffset.UtcNow.AddDays(-1)),
             ],
         });
 
         var cut = RenderPage(actorId);
-        cut.WaitForAssertion(() => Assert.Contains("Requested", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("request sent", cut.Find(".fsp-state").TextContent));
+        cut.Find("[data-testid=find-space-row]").Click();
 
-        cut.Find(".fsp-tile").Click();
-
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
-        var action = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary);
-        Assert.Equal("Withdraw proposal", action.Label);
+        cut.WaitForAssertion(() =>
+        {
+            var labels = cut.FindAll(".fss-key").Select(k => k.GetAttribute("aria-label")).ToList();
+            Assert.Equal(["Page", "Withdraw"], labels);
+        });
     }
 
-    // #5609 — withdraw is the initiator's OWN transition (StudioCollaboration.Withdraw); the dock key
-    // must call WithdrawAsync with the collaboration id the sent state was seeded from.
+    // #5609 — the withdraw key calls WithdrawAsync with the collaboration id the sent state was seeded from.
     [Fact]
-    public async Task WithdrawKey_CallsWithdraw_AndClearsSentState()
+    public void WithdrawKey_CallsWithdraw_AndTheRowIsProposableAgain()
     {
         var actorId = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         var collaborationId = Guid.NewGuid();
         Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga(actorId));
-        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient
-        {
-            Results = [new SpaceSearchResultDto(tenantId, "Studio", "studio", ["Yoga"])],
-        });
-        var collaborationClient = new CapturingCollaborationClient
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient { Results = [new SpaceSearchResultDto(tenantId, "Studio", "studio", ["Yoga"])] });
+        var client = new CapturingCollaborationClient
         {
             OwnCollaborations =
             [
@@ -268,83 +263,201 @@ public sealed class FindSpacePageTests : FlowOSTestContext
                     InitiatedBy: CollaborationPartyRole.Practitioner, InvitedAt: DateTimeOffset.UtcNow),
             ],
         };
-        Services.AddSingleton<ICollaborationClient>(collaborationClient);
+        Services.AddSingleton<ICollaborationClient>(client);
 
         var cut = RenderPage(actorId);
-        cut.WaitForAssertion(() => Assert.Contains("Requested", cut.Markup));
-        cut.Find(".fsp-tile").Click();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=find-space-row]").Click());
+        cut.WaitForAssertion(() => cut.Find(".fss-key[aria-label=Withdraw]").Click());
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        var key = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary);
-        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
-
-        Assert.True(collaborationClient.Withdrawn);
-        Assert.Equal(collaborationId, collaborationClient.CapturedWithdrawId);
-        cut.WaitForAssertion(() => Assert.DoesNotContain("Requested", cut.Markup));
+        cut.WaitForAssertion(() => Assert.True(client.Withdrawn));
+        Assert.Equal(collaborationId, client.CapturedWithdrawId);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button[name=find-space-propose]")));
     }
 
-    // #5744 — a practitioner who also hosts a studio must not see that studio as a space to
-    // collaborate with: the domain refuses the request anyway, but offering a tile that always errors
-    // is a dead end. Two spaces come back, one of them the viewer's own tenant; only the other renders.
+    // A space that has invited this teacher says «запрошення» and leads to the answer; it offers no pill.
+    [Fact]
+    public void ASpaceThatInvitedTheTeacher_SaysSo_AndOffersNoPill()
+    {
+        var actorId = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga(actorId));
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient { Results = [new SpaceSearchResultDto(tenantId, "Ясень", "yasen", ["Yoga"])] });
+        Services.AddSingleton<ICollaborationClient>(new CapturingCollaborationClient
+        {
+            OwnCollaborations =
+            [
+                new CollaborationDto(Guid.NewGuid(), tenantId, actorId, Guid.NewGuid(), "Invited", false,
+                    InitiatedBy: CollaborationPartyRole.Studio, InvitedAt: DateTimeOffset.UtcNow),
+            ],
+        });
+
+        var cut = RenderPage(actorId);
+
+        cut.WaitForAssertion(() => Assert.Equal("/practitioner/collaborations", cut.Find("a.fsp-state").GetAttribute("href")));
+        Assert.Empty(cut.FindAll("button[name=find-space-propose]"));
+    }
+
+    // #5744 — a practitioner who also hosts a studio does not see that studio as a space to collaborate with.
     [Fact]
     public void OwnHostedStudio_IsExcludedFromResults()
     {
         var actorId = Guid.NewGuid();
         var ownTenantId = Guid.NewGuid();
-        var otherTenantId = Guid.NewGuid();
         Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga(actorId));
         Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient
         {
             Results =
             [
                 new SpaceSearchResultDto(ownTenantId, "My Own Studio", "own-studio", ["Yoga"]),
-                new SpaceSearchResultDto(otherTenantId, "Another Studio", "another-studio", ["Yoga"]),
+                new SpaceSearchResultDto(Guid.NewGuid(), "Another Studio", "another-studio", ["Yoga"]),
             ],
         });
         Services.AddSingleton<ICollaborationClient>(new CapturingCollaborationClient());
 
         var cut = RenderPage(actorId, hostOfTenantId: ownTenantId);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-tile")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-row")));
         Assert.DoesNotContain("My Own Studio", cut.Markup);
         Assert.Contains("Another Studio", cut.Markup);
     }
 
-    // The mirror case: a studio a practitioner hosts does not hide EVERY tile, only its own — and a
-    // practitioner who hosts no studio at all (the ordinary case) is unaffected by the filter.
     [Fact]
     public void HostingADifferentStudio_DoesNotExcludeIt()
     {
         var actorId = Guid.NewGuid();
-        var ownTenantId = Guid.NewGuid();
-        var otherTenantId = Guid.NewGuid();
         Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga(actorId));
-        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient
-        {
-            Results = [new SpaceSearchResultDto(otherTenantId, "Another Studio", "another-studio", ["Yoga"])],
-        });
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient { Results = [new SpaceSearchResultDto(Guid.NewGuid(), "Another Studio", "another-studio", ["Yoga"])] });
         Services.AddSingleton<ICollaborationClient>(new CapturingCollaborationClient());
 
-        var cut = RenderPage(actorId, hostOfTenantId: ownTenantId);
+        var cut = RenderPage(actorId, hostOfTenantId: Guid.NewGuid());
 
         cut.WaitForAssertion(() => Assert.Contains("Another Studio", cut.Markup));
     }
 
-    // #5609 — item 1: a tile opens the studio's public page, independent of selecting it for the
-    // propose/withdraw dock action.
+    // #6780 — the recommended studio is pinned FIRST under «Рекомендація», carries the recommender's line, and its sheet arrives open with «Відхилити».
     [Fact]
-    public void Tile_LinksToStudioPublicPage()
+    public void ARecommendedStudio_ThatIsNotASearchResult_IsPinnedFirst_UnderItsOwnGroup_WithItsSheetOpen()
     {
-        Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga());
-        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient
+        var cut = RenderRecommended(
+            new RecordingRecommendationClient(ARecommendedStudio(Guid.NewGuid())),
+            [new SpaceSearchResultDto(Guid.NewGuid(), "Інша студія", "inshа", ["Yoga"])]);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fsp-group").Count));
+        var groups = cut.FindAll(".fsp-group");
+        Assert.Contains("Тиша", groups[0].TextContent);
+        Assert.Equal("Анна recommends this studio", groups[0].QuerySelector(".fsp-caption")!.TextContent.Trim());
+        Assert.Contains("Інша студія", groups[1].TextContent);
+        Assert.Contains("Dismiss", cut.FindAll(".fss-key").Select(k => k.GetAttribute("aria-label")));
+    }
+
+    [Fact]
+    public void ARecommendedStudio_ThatIsAlsoASearchResult_IsMovedFirst_NotShownTwice()
+    {
+        var recommended = Guid.NewGuid();
+        var cut = RenderRecommended(
+            new RecordingRecommendationClient(ARecommendedStudio(recommended)),
+            [
+                new SpaceSearchResultDto(Guid.NewGuid(), "Інша студія", "inshа", ["Yoga"]),
+                new SpaceSearchResultDto(recommended, "Тиша", "tysha", ["Yoga"]),
+            ]);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fsp-row").Count));
+        Assert.Contains("Тиша", cut.FindAll(".fsp-row")[0].TextContent);
+        Assert.Equal(1, cut.FindAll(".fsp-row").Count(r => r.TextContent.Contains("Тиша")));
+    }
+
+    [Fact]
+    public void TheRecommendationSheet_OffersProposeAndAnUndangerousDismiss()
+    {
+        var cut = RenderRecommended(new RecordingRecommendationClient(ARecommendedStudio(Guid.NewGuid())), []);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fss-key[aria-label=Dismiss]")));
+        Assert.Single(cut.FindAll(".fss-key[aria-label='Propose a collaboration']"));
+        Assert.DoesNotContain("ar-key--danger", cut.Find(".fss-key[aria-label=Dismiss]").ClassName);
+    }
+
+    [Fact]
+    public void Dismiss_RemovesThePinnedRow_TheGroup_AndSaysSo()
+    {
+        var recommendations = new RecordingRecommendationClient(ARecommendedStudio(Guid.NewGuid()));
+        var cut = RenderRecommended(recommendations, [new SpaceSearchResultDto(Guid.NewGuid(), "Інша студія", "inshа", ["Yoga"])]);
+        cut.WaitForAssertion(() => cut.Find(".fss-key[aria-label=Dismiss]").Click());
+
+        cut.WaitForAssertion(() => Assert.Single(recommendations.Dismissed));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-row")));
+        Assert.DoesNotContain("Тиша", cut.Markup);
+        Assert.Equal("Recommendation dismissed.", cut.Find("[role=status]").TextContent);
+    }
+
+    [Fact]
+    public void Dismiss_OfAStudioThatIsAlsoASearchResult_KeepsItAsAnOrdinaryRow()
+    {
+        var recommended = Guid.NewGuid();
+        var recommendations = new RecordingRecommendationClient(ARecommendedStudio(recommended));
+        var cut = RenderRecommended(recommendations, [new SpaceSearchResultDto(recommended, "Тиша", "tysha", ["Yoga"])]);
+        cut.WaitForAssertion(() => cut.Find(".fss-key[aria-label=Dismiss]").Click());
+
+        cut.WaitForAssertion(() => Assert.Single(recommendations.Dismissed));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-row")));
+        Assert.Contains("Тиша", cut.Markup);
+    }
+
+    [Fact]
+    public void ARecommendationThatIsNotTheViewers_IsThePlainPage_NoPinNoDismiss()
+    {
+        var cut = RenderRecommended(
+            new RecordingRecommendationClient(found: null),
+            [new SpaceSearchResultDto(Guid.NewGuid(), "Інша студія", "inshа", ["Yoga"])]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-row")));
+        Assert.Single(cut.FindAll(".fsp-group"));
+        Assert.Empty(cut.FindAll(".fss-sheet"));
+    }
+
+    [Fact]
+    public void ARecommendedStudio_IsPinnedEvenWhenThePractitionerHasNoDisciplinesYet()
+    {
+        Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient
         {
-            Results = [new SpaceSearchResultDto(Guid.NewGuid(), "Studio", "my-studio-slug", ["Yoga"])],
+            Profile = new PractitionerProfileDto(
+                Guid.NewGuid(), Guid.NewGuid(), "Practitioner", "practitioner", "Active",
+                [], [], null, null, DateTimeOffset.UtcNow),
         });
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient());
         Services.AddSingleton<ICollaborationClient>(new CapturingCollaborationClient());
+        Services.AddScoped<ICollaborationRecommendationClient>(
+            _ => new RecordingRecommendationClient(ARecommendedStudio(Guid.NewGuid())));
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/practitioner/find-space?recommendation={Guid.NewGuid()}");
 
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Equal("/s/my-studio-slug", cut.Find(".fsp-tile-name").GetAttribute("href")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-row")));
+        Assert.Contains("Тиша", cut.Find(".fsp-row").TextContent);
+    }
+
+    // #4780 — every string on this page was hardcoded English; pin the Ukrainian text under a Ukrainian UI culture (board FindSpaceEmpty).
+    [Fact]
+    public void UnderUkrainianCulture_RendersUkrainianCopy_NotTheHardcodedEnglish()
+    {
+        InCulture("uk", () =>
+        {
+            Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient
+            {
+                Profile = new PractitionerProfileDto(
+                    Guid.NewGuid(), Guid.NewGuid(), "Practitioner", "practitioner", "Active",
+                    [], [], null, null, DateTimeOffset.UtcNow),
+            });
+            Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient());
+
+            var cut = RenderPage();
+
+            cut.WaitForAssertion(() => Assert.Contains("Знайти простір", cut.Markup));
+            Assert.Contains("вкажіть свої напрями", cut.Markup);
+            Assert.Contains("Вказати мої напрями", cut.Markup);
+            Assert.DoesNotContain("Find a space", cut.Markup, StringComparison.Ordinal);
+            Assert.DoesNotContain("Add my disciplines", cut.Markup, StringComparison.Ordinal);
+        });
     }
 
     // #6780 — direction A, the practitioner is told (canon: find-space spec → «Рекомендована студія»). The recommended
@@ -392,124 +505,6 @@ public sealed class FindSpacePageTests : FlowOSTestContext
             .NavigateTo($"/practitioner/find-space?recommendation={Guid.NewGuid()}");
         return RenderPage();
     }
-
-    [Fact]
-    public void ARecommendedStudio_ThatIsNotASearchResult_IsPinnedFirst_Selected_WithTheRecommendersLine()
-    {
-        var recommended = Guid.NewGuid();
-        var cut = RenderRecommended(
-            new RecordingRecommendationClient(ARecommendedStudio(recommended)),
-            [new SpaceSearchResultDto(Guid.NewGuid(), "Інша студія", "inshа", ["Yoga"])]);
-
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fsp-tile").Count));
-        var first = cut.FindAll(".fsp-tile")[0];
-        Assert.Contains("Тиша", first.TextContent);
-        Assert.Contains("fsp-tile--selected", first.ClassName);
-        Assert.Equal("Анна recommends this studio", first.QuerySelector(".fsp-rec-from")!.TextContent.Trim());
-        Assert.Equal("Вам би тут сподобалось", first.QuerySelector(".fsp-rec-note")!.TextContent);
-        Assert.DoesNotContain("fsp-tile--selected", cut.FindAll(".fsp-tile")[1].ClassName);
-    }
-
-    [Fact]
-    public void ARecommendedStudio_ThatIsAlsoASearchResult_IsMovedFirst_NotShownTwice()
-    {
-        var recommended = Guid.NewGuid();
-        var cut = RenderRecommended(
-            new RecordingRecommendationClient(ARecommendedStudio(recommended)),
-            [
-                new SpaceSearchResultDto(Guid.NewGuid(), "Інша студія", "inshа", ["Yoga"]),
-                new SpaceSearchResultDto(recommended, "Тиша", "tysha", ["Yoga"]),
-            ]);
-
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fsp-tile").Count));
-        Assert.Contains("Тиша", cut.FindAll(".fsp-tile")[0].TextContent);
-        Assert.Single(cut.FindAll(".fsp-rec-from"));
-    }
-
-    [Fact]
-    public void WithTheRecommendationSelected_TheDockOffersRequestAndAnUndangerousDismiss()
-    {
-        var cut = RenderRecommended(
-            new RecordingRecommendationClient(ARecommendedStudio(Guid.NewGuid())), []);
-
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
-        var keys = dock.Current!.Keys!;
-        Assert.Single(keys, k => k.Label == "Request collaboration");
-        var dismiss = Assert.Single(keys, k => k.Label == "Dismiss");
-        Assert.Equal(DockKeyKind.Default, dismiss.Kind);
-    }
-
-    [Fact]
-    public async Task Dismiss_RemovesThePinnedTile_TheLine_AndTheKey_AndSaysSo()
-    {
-        var recommended = Guid.NewGuid();
-        var recommendations = new RecordingRecommendationClient(ARecommendedStudio(recommended));
-        var cut = RenderRecommended(recommendations, [new SpaceSearchResultDto(Guid.NewGuid(), "Інша студія", "inshа", ["Yoga"])]);
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Single(dock.Current!.Keys!, k => k.Label == "Dismiss"));
-
-        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Dismiss").OnClick.InvokeAsync());
-
-        cut.WaitForAssertion(() => Assert.Single(recommendations.Dismissed));
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-tile")));
-        Assert.Empty(cut.FindAll(".fsp-rec-from"));
-        Assert.DoesNotContain("Тиша", cut.Markup);
-        Assert.Equal("Recommendation dismissed.", cut.Find("[role=status]").TextContent);
-        Assert.Null(dock.Current);
-    }
-
-    [Fact]
-    public async Task Dismiss_OfAStudioThatIsAlsoASearchResult_KeepsItAsAnOrdinaryTile()
-    {
-        var recommended = Guid.NewGuid();
-        var recommendations = new RecordingRecommendationClient(ARecommendedStudio(recommended));
-        var cut = RenderRecommended(recommendations, [new SpaceSearchResultDto(recommended, "Тиша", "tysha", ["Yoga"])]);
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Single(dock.Current!.Keys!, k => k.Label == "Dismiss"));
-
-        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Dismiss").OnClick.InvokeAsync());
-
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fsp-rec-from")));
-        Assert.Single(cut.FindAll(".fsp-tile"));
-        Assert.DoesNotContain(dock.Current?.Keys ?? [], k => k.Label == "Dismiss");
-    }
-
-    [Fact]
-    public void ARecommendationThatIsNotTheViewers_IsThePlainPage_NoPinNoLineNoDismiss()
-    {
-        var cut = RenderRecommended(
-            new RecordingRecommendationClient(found: null),
-            [new SpaceSearchResultDto(Guid.NewGuid(), "Інша студія", "inshа", ["Yoga"])]);
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-tile")));
-        Assert.Empty(cut.FindAll(".fsp-rec-from"));
-        Assert.DoesNotContain("fsp-tile--selected", cut.Find(".fsp-tile").ClassName);
-        Assert.Null(Services.GetRequiredService<ShellDockState>().Current);
-    }
-
-    [Fact]
-    public void ARecommendedStudio_IsPinnedEvenWhenThePractitionerHasNoDisciplinesYet()
-    {
-        Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient
-        {
-            Profile = new PractitionerProfileDto(
-                Guid.NewGuid(), Guid.NewGuid(), "Practitioner", "practitioner", "Active",
-                [], [], null, null, DateTimeOffset.UtcNow),
-        });
-        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient());
-        Services.AddSingleton<ICollaborationClient>(new CapturingCollaborationClient());
-        Services.AddScoped<ICollaborationRecommendationClient>(
-            _ => new RecordingRecommendationClient(ARecommendedStudio(Guid.NewGuid())));
-        Services.GetRequiredService<NavigationManager>()
-            .NavigateTo($"/practitioner/find-space?recommendation={Guid.NewGuid()}");
-
-        var cut = RenderPage();
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-tile")));
-        Assert.Contains("Тиша", cut.Find(".fsp-tile").TextContent);
-    }
-
     private static FakePractitionerClient PractitionerClientWithYoga(Guid? actorId = null, Guid? profileId = null) => new()
     {
         Profile = new PractitionerProfileDto(
@@ -520,30 +515,6 @@ public sealed class FindSpacePageTests : FlowOSTestContext
     // #4780 — every string on this page was hardcoded English, with zero @Localizer usage: the page
     // rendered identically regardless of the active locale. A markup-only assertion under the default
     // (English) test culture would not have caught that regression; this pins the Ukrainian text
-    // actually appearing under a Ukrainian UI culture, and the English literal NOT appearing.
-    [Fact]
-    public void UnderUkrainianCulture_RendersUkrainianCopy_NotTheHardcodedEnglish()
-    {
-        InCulture("uk", () =>
-        {
-            var practitionerClient = new FakePractitionerClient
-            {
-                Profile = new PractitionerProfileDto(
-                    Guid.NewGuid(), Guid.NewGuid(), "Practitioner", "practitioner", "Active",
-                    [], [], null, null, DateTimeOffset.UtcNow),
-            };
-            Services.AddSingleton<IPractitionerClient>(practitionerClient);
-            Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient());
-
-            var cut = RenderPage();
-
-            cut.WaitForAssertion(() => Assert.Contains("Знайти простір", cut.Markup));
-            Assert.Contains("Де приймають викладачів вашого напряму", cut.Markup);
-            Assert.Contains("Вкажіть свої дисципліни", cut.Markup);
-            Assert.DoesNotContain("Find your studio", cut.Markup, StringComparison.Ordinal);
-            Assert.DoesNotContain("Set your disciplines", cut.Markup, StringComparison.Ordinal);
-        });
-    }
 
     private static void InCulture(string culture, Action body)
     {
@@ -557,53 +528,6 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         {
             CultureInfo.CurrentUICulture = original;
         }
-    }
-
-    private static string ReadFindSpacePageCss()
-    {
-        var path = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages",
-            "Practitioner", "FindSpacePage.razor.css");
-        Assert.True(File.Exists(path), $"FindSpacePage.razor.css not found at {path}");
-        return File.ReadAllText(path);
-    }
-
-    private static string? ResolveDiscTagColour(string css, string element)
-    {
-        var match = Regex.Match(css, $@"\.disc-tag--{element}\s*\{{[^}}]*color:\s*var\(--[a-z0-9-]+-ink,\s*(#[0-9a-fA-F]{{3,8}})\)");
-        return match.Success ? match.Groups[1].Value : null;
-    }
-
-    private static string FindRepoRoot()
-    {
-        var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
-        if (envRoot is not null && File.Exists(Path.Combine(envRoot, "FlowOS.sln")))
-            return envRoot;
-
-        var current = AppContext.BaseDirectory;
-        while (!string.IsNullOrWhiteSpace(current))
-        {
-            if (File.Exists(Path.Combine(current, "FlowOS.sln")))
-                return current;
-
-            current = Directory.GetParent(current)?.FullName ?? string.Empty;
-        }
-
-        throw new InvalidOperationException("Could not locate repository root containing FlowOS.sln.");
-    }
-
-    private sealed class PerDisciplineTaxonomyReader : IDisciplineTaxonomyReader
-    {
-        public bool TryGetElement(string disciplineName, out string element)
-        {
-            element = disciplineName switch
-            {
-                "Boxing" => "fire",
-                _ => "wood",
-            };
-            return true;
-        }
-
-        public IReadOnlyList<DisciplineTaxonomyEntry> GetAll() => [];
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(

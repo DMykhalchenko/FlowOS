@@ -10,7 +10,6 @@ src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor.css	3
 src/Web/FlowOS.Web/Components/Pages/Notifications/NotificationsPage.razor.css	16
 src/Web/FlowOS.Web/Components/Pages/Onboarding/HostOnboardingPage.razor.css	11
 src/Web/FlowOS.Web/Components/Pages/Practitioner/CreateVenuelessEventPage.razor.css	8
-src/Web/FlowOS.Web/Components/Pages/Practitioner/FindSpacePage.razor.css	17
 src/Web/FlowOS.Web/Components/Pages/Practitioner/ProposeHostLeasePage.razor.css	5
 src/Web/FlowOS.Web/Components/Pages/Practitioner/RentChargesPage.razor.css	8
 src/Web/FlowOS.Web/Components/Pages/Practitioner/SchedulePage.razor.css	8

@@ -21,8 +21,9 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<LeaderSheet> Logger
 
-<FlowSheet Label="@Title" OnClose="OnClose">
+<FlowSheet Label="@Title" OnClose="OnClose" CssClass="@(HasWriteFoot ? "act-sheet" : null)" HidesDock="HasWriteFoot">
     <div class="ls-sheet">
+        <div class="ls-body">
         <div class="ls-title">@Title</div>
         <p class="ls-sub">@Subtitle</p>
 
@@ -86,11 +87,14 @@
         @* A teacher the space works with (an account): the sheet's one key is «Написати» — a personal chat with them, as the space (board LeaderSheetWrite, DEC-397 item 1). The basis is asked again on every
            send; if the pair already has a conversation, the page opens it instead of starting a second one (D24-Q3). The key's glyph is the icon set's «mail» — the one the envelope of the header uses for
            «Повідомлення»; the board draws a speech bubble, which the icon set does not have. *@
+        </div>
+
+        @* The key is the sheet's foot, not a plate in its middle; the sheet covers the app's dock (app.css .act-sheet, owner 04.11, #9444). *@
         @if (Leader is { IsTeacher: true, LinkedActorId: { } teacherActor })
         {
-            <FlowPlate Class="ls-dock">
-                <ActionRow Keys="WriteKeys(teacherActor)" Variant="dock" ButtonClass="ls-write" Label="@Admin["Settings.Leaders.Write"]" />
-            </FlowPlate>
+            <div class="ls-foot">
+                <ActionRow Keys="WriteKeys(teacherActor)" Variant="foot" ButtonClass="ls-write" Label="@Admin["Settings.Leaders.Write"]" />
+            </div>
         }
 
         @if (Editable)
@@ -132,6 +136,8 @@
     ];
 
     private bool Editable => Leader is null || !Leader.IsTeacher;
+
+    private bool HasWriteFoot => Leader is { IsTeacher: true, LinkedActorId: not null };
 
     private string Title => Leader?.DisplayName ?? Admin["Settings.Leaders.AddTitle"].Value;
 

@@ -121,9 +121,25 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var labels = cut.FindAll(".cs-key").Select(k => k.GetAttribute("aria-label")).ToList();
-            Assert.Equal(["Space page", "Write", "Pause", "End"], labels);
+            Assert.Equal(["Write", "Pause", "End"], labels);
         });
         Assert.Empty(cut.FindAll(".cl-row .ar-key"));
+    }
+
+    // Owner 04.11: «Сторінка простору ›» is a text link under the rows, not a key of the dock.
+    [Fact]
+    public void TheSpacesPage_IsATextLinkInTheSheet_NotAKey()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
+        {
+            Own = [MakeDto(Guid.NewGuid(), "Active", tenantName: "Простір Дихання") with { TenantSlug = "dykhannia" }],
+        });
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
+
+        cut.WaitForAssertion(() => Assert.Equal("/s/dykhannia", cut.Find("a[name=collaboration-space-page]").GetAttribute("href")));
+        Assert.DoesNotContain(cut.FindAll(".cs-key"), k => k.GetAttribute("aria-label") == "Space page");
     }
 
     [Fact]
@@ -154,7 +170,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var labels = cut.FindAll(".cs-key").Select(k => k.GetAttribute("aria-label")).ToList();
-            Assert.Equal(["Space page", "Write", "End"], labels);
+            Assert.Equal(["Write", "End"], labels);
             Assert.NotEmpty(cut.Find(".cs-note").TextContent);
         });
     }
@@ -188,7 +204,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var labels = cut.FindAll(".cs-key").Select(k => k.GetAttribute("aria-label")).ToList();
-            Assert.Equal(["Space page", "Decline", "Accept"], labels);
+            Assert.Equal(["Decline", "Accept"], labels);
         });
         Assert.Empty(cut.Find(".ar-key--main").QuerySelectorAll(".ar-label"));
     }
@@ -207,7 +223,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var labels = cut.FindAll(".cs-key").Select(k => k.GetAttribute("aria-label")).ToList();
-            Assert.Equal(["Space page", "Withdraw"], labels);
+            Assert.Equal(["Withdraw"], labels);
         });
     }
 
