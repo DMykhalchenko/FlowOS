@@ -102,7 +102,7 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
         var disciplinesProp = b.Property(x => x.Disciplines)
          .HasConversion(
              disciplines => JsonSerializer.Serialize(
-                 disciplines.Select(d => new { d.Name, d.Category, Element = d.Element.ToString(), d.IsMain, d.SinceYear, d.Credential }).ToArray(),
+                 disciplines.Select(d => new { d.Name, d.Category, Element = d.Element.ToString(), d.IsMain, d.SinceYear, d.Credential, d.IsOwn }).ToArray(),
                  JsonOptions),
              json => DeserializeDisciplines(json))
          .HasColumnName("disciplines")
@@ -142,7 +142,7 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
         foreach (var d in raw)
         {
             var element = Enum.TryParse<DisciplineElement>(d.Element, out var parsed) ? parsed : DisciplineElement.Wood;
-            result.Add(new PractitionerDiscipline(d.Name, d.Category, element, d.IsMain ?? false, d.SinceYear, d.Credential));
+            result.Add(new PractitionerDiscipline(d.Name, d.Category, element, d.IsMain ?? false, d.SinceYear, d.Credential, d.IsOwn ?? false));
         }
         return result;
     }
@@ -194,5 +194,6 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
         public bool? IsMain { get; set; }
         public int? SinceYear { get; set; }
         public string? Credential { get; set; }
+        public bool? IsOwn { get; set; }
     }
 }

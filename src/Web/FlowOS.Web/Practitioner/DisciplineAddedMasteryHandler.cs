@@ -26,7 +26,8 @@ public sealed class DisciplineAddedMasteryHandler : IOutboxEventHandler
         var payload = JsonSerializer.Deserialize<DisciplineAddedPayload>(message.Payload)
             ?? throw new InvalidOperationException("outbox.discipline_added_unreadable");
 
-        if (string.IsNullOrWhiteSpace(payload.Discipline.Name))
+        // An own discipline is not in the catalogue and has no element: nothing to grant a base mastery in (D49-D7).
+        if (string.IsNullOrWhiteSpace(payload.Discipline.Name) || payload.Discipline.IsOwn)
             return;
 
         using var scope = _scopeFactory.CreateScope();
@@ -42,5 +43,5 @@ public sealed class DisciplineAddedMasteryHandler : IOutboxEventHandler
 
     private sealed record DisciplineAddedPayload(PlatformActorId ActorId, DisciplinePayload Discipline);
 
-    private sealed record DisciplinePayload(string Name);
+    private sealed record DisciplinePayload(string Name, bool IsOwn = false);
 }

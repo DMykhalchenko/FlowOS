@@ -36,13 +36,16 @@ public sealed class PractitionerDisciplinesConversionTests
     {
         var converter = Converter();
         IReadOnlyCollection<PractitionerDiscipline> disciplines =
-            [new("Vinyasa", "Wood", DisciplineElement.Wood, true, 2012, "RYT 500")];
+            [new("Vinyasa", "Wood", DisciplineElement.Wood, true, 2012, "RYT 500"), new("Акройога", "movement-body", DisciplineElement.Earth, isOwn: true)];
 
         var restored = (IReadOnlyCollection<PractitionerDiscipline>)converter.ConvertFromProvider(converter.ConvertToProvider(disciplines)!)!;
 
-        var d = Assert.Single(restored);
+        Assert.Equal(2, restored.Count);
+        var d = restored.First();
         Assert.True(d.IsMain);
         Assert.Equal(2012, d.SinceYear);
         Assert.Equal("RYT 500", d.Credential);
+        Assert.False(d.IsOwn);
+        Assert.True(restored.Last().IsOwn);
     }
 }

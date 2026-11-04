@@ -48,10 +48,10 @@ public sealed record PractitionerProfileDto(
 // trailing-and-defaulted so positional fakes need no change.
 public sealed record DisciplineDto(
     string Name, string Category, string Element,
-    bool IsMain = false, int? SinceYear = null, string? Credential = null)
+    bool IsMain = false, int? SinceYear = null, string? Credential = null, bool IsOwn = false)
 {
     public static DisciplineDto From(PractitionerDiscipline d) =>
-        new(d.Name, d.Category, d.Element.ToString(), d.IsMain, d.SinceYear, d.Credential);
+        new(d.Name, d.Category, d.Element.ToString(), d.IsMain, d.SinceYear, d.Credential, d.IsOwn);
 }
 
 // #5514 — `Network` is the SocialNetwork member NAME, not its ordinal, for the same reason the column is:
