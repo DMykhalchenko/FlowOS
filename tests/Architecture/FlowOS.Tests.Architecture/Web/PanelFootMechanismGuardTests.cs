@@ -75,6 +75,44 @@ public sealed class PanelFootMechanismGuardTests
         Assert.Contains($"body:has(.fmd--foot.fmd-detail-open > .fmd-detail > {Foot}) :is(.dock-wrap, .dock-fade)", app);
     }
 
+    // #9483, the one-scroller invariant for the DETAIL a pane hosts: a component rendered in a <Detail> slot may not carry a body that scrolls on its own (`overflow-y: auto|scroll` with no `max-height`) unless
+    // FlowMasterDetail.razor.css turns it off inside the pane — otherwise the pane has two scrollers and the foot tears again. A bounded list (`max-height`) is a widget, not the body.
+    [Fact]
+    public void ADetailComponent_HasNoBodyScrollerOfItsOwn_ThatThePaneDoesNotSwitchOff()
+    {
+        var components = Path.Combine(Shared, "..");
+        var mdCss = StripComments(File.ReadAllText(Path.Combine(Shared, "FlowMasterDetail.razor.css")));
+        var hosted = Directory.EnumerateFiles(components, "*.razor", SearchOption.AllDirectories)
+            .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"<Detail>(?<body>.*?)</Detail>", RegexOptions.Singleline).Select(m => m.Groups["body"].Value))
+            .SelectMany(body => Regex.Matches(body, @"<(?<name>[A-Z]\w+)").Select(m => m.Groups["name"].Value))
+            .ToHashSet();
+
+        var offenders = new List<string>();
+        var found = 0;
+        foreach (var name in hosted)
+        {
+            var file = Directory.EnumerateFiles(components, name + ".razor.css", SearchOption.AllDirectories).FirstOrDefault();
+            if (file is null)
+                continue;
+
+            foreach (Match rule in Regex.Matches(StripComments(File.ReadAllText(file)), @"(?<sel>[^{}]+)\{(?<body>[^}]*)\}"))
+            {
+                var body = rule.Groups["body"].Value;
+                if (!Regex.IsMatch(body, @"overflow(-y)?\s*:\s*(auto|scroll)\b") || body.Contains("max-height"))
+                    continue;
+
+                found++;
+                foreach (Match cls in Regex.Matches(rule.Groups["sel"].Value, @"\.(?<c>[\w-]+)"))
+                    if (!Regex.IsMatch(mdCss, @"::deep :is\([^)]*\." + Regex.Escape(cls.Groups["c"].Value) + @"\b[^)]*\)\s*\{[^}]*overflow:\s*visible"))
+                        offenders.Add($"{name}: .{cls.Groups["c"].Value}");
+            }
+        }
+
+        // The positive half: the scan must actually have met the scrollers it exists to catch, or an empty offender list proves nothing.
+        Assert.True(found >= 3, "the scan found no body scrollers at all — the Detail-slot or stylesheet lookup stopped matching");
+        Assert.True(offenders.Count == 0, "A component hosted in a <Detail> slot scrolls its body on its own; add it to the `::deep :is(...)` rule in FlowMasterDetail.razor.css or bound it: " + string.Join(", ", offenders));
+    }
+
     private static string Rule(string css, string selectorPattern)
     {
         var m = Regex.Match(css, @"(?<![\w.\-\]>])" + selectorPattern + @"\s*\{(?<body>[^}]*)\}");
