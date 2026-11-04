@@ -508,6 +508,12 @@ public static class DomainErrorCodes
         public const string PracticeSinceTooEarly = "practitioner.practice_since_too_early";
         public const string PracticeSinceInvalid = "practitioner.practice_since_invalid";
 
+        // #9311 — what the teacher writes about one discipline (★, «з 2012», «сертифікат або освіта»).
+        public const string TooManyMainDisciplines = "practitioner.too_many_main_disciplines";
+        public const string DisciplineSinceYearInFuture = "practitioner.discipline_since_year_in_future";
+        public const string DisciplineSinceYearTooEarly = "practitioner.discipline_since_year_too_early";
+        public const string DisciplineCredentialTooLong = "practitioner.discipline_credential_too_long";
+
         // #6311 — the teacher's own cancellation window for a venue-less booking.
         public const string InvalidCancellationWindow = "practitioner.invalid_cancellation_window";
     }

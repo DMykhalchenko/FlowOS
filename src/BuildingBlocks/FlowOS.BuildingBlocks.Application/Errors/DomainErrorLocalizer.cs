@@ -13,6 +13,10 @@ namespace FlowOS.BuildingBlocks.Application.Errors;
 /// </summary>
 public static class DomainErrorLocalizer
 {
+    // The limits PractitionerDiscipline enforces (MaxMain, MaxCredentialLength); the shared kernel cannot reference Practitioner.
+    private const int PractitionerMainLimit = 3;
+    private const int PractitionerCredentialLimit = 300;
+
     private static readonly IReadOnlyDictionary<string, string> UkUA = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
         [DomainErrorCodes.Tenant.Suspended] = "Акаунт студії призупинено.",
@@ -237,6 +241,10 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Membership.PurchaseCancelled] = "Цю покупку скасовано.",
 
         [DomainErrorCodes.Practitioner.PracticeSinceInFuture] = "Рік початку практики не може бути в майбутньому.",
+        [DomainErrorCodes.Practitioner.TooManyMainDisciplines] = $"Головних дисциплін — щонайбільше {PractitionerMainLimit}.",
+        [DomainErrorCodes.Practitioner.DisciplineSinceYearInFuture] = "Рік початку не може бути в майбутньому.",
+        [DomainErrorCodes.Practitioner.DisciplineSinceYearTooEarly] = "Вкажіть реальний рік початку.",
+        [DomainErrorCodes.Practitioner.DisciplineCredentialTooLong] = $"Освіта або сертифікат — щонайбільше {PractitionerCredentialLimit} символів.",
         [DomainErrorCodes.Practitioner.PracticeSinceTooEarly] = "Вкажіть коректний рік початку практики.",
         [DomainErrorCodes.Practitioner.PracticeSinceInvalid] = "Вкажіть рік числом, наприклад 2015.",
         [DomainErrorCodes.Practitioner.InvalidCancellationWindow] = "Строк для скасування не може бути від’ємним.",
@@ -648,6 +656,10 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Membership.PurchaseCancelled] = "This purchase was cancelled.",
 
         [DomainErrorCodes.Practitioner.PracticeSinceInFuture] = "The year you started practising can't be in the future.",
+        [DomainErrorCodes.Practitioner.TooManyMainDisciplines] = $"You can star at most {PractitionerMainLimit} main disciplines.",
+        [DomainErrorCodes.Practitioner.DisciplineSinceYearInFuture] = "The start year can't be in the future.",
+        [DomainErrorCodes.Practitioner.DisciplineSinceYearTooEarly] = "Enter a real start year.",
+        [DomainErrorCodes.Practitioner.DisciplineCredentialTooLong] = $"Education or certificate: at most {PractitionerCredentialLimit} characters.",
         [DomainErrorCodes.Practitioner.PracticeSinceTooEarly] = "Enter a valid year you started practising.",
         [DomainErrorCodes.Practitioner.PracticeSinceInvalid] = "Enter the year as a number, e.g. 2015.",
         [DomainErrorCodes.Practitioner.InvalidCancellationWindow] = "The cancellation window cannot be negative.",

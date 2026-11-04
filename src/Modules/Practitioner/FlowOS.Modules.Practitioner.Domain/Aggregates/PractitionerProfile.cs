@@ -284,14 +284,17 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     {
         EnsureNotDeleted();
 
-        if (_disciplines.Contains(discipline))
+        if (_disciplines.Any(d => SameName(d.Name, discipline.Name)))
             throw new InvalidOperationException("practitioner.discipline_already_added");
 
         if (_disciplines.Count >= DisciplineSelectionLimit.Max)
             throw new InvalidOperationException("practitioner.too_many_disciplines");
 
+        if (discipline.IsMain && _disciplines.Count(d => d.IsMain) >= PractitionerDiscipline.MaxMain)
+            throw new InvalidOperationException("practitioner.too_many_main_disciplines");
+
         _disciplines.Add(discipline);
-        AddDomainEvent(new DisciplineAdded(ActorId, Id, discipline, DateTimeOffset.UtcNow));
+        AddDomainEvent(new DisciplineAdded(ActorId, Id, discipline.WithoutCredential(), DateTimeOffset.UtcNow));
     }
 
     // #5318 — a profile that already exceeds the cap (grandfathered before it existed) still reads
@@ -307,11 +310,46 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
         if (disciplines.Count > DisciplineSelectionLimit.Max)
             throw new InvalidOperationException("practitioner.too_many_disciplines");
 
+        // A caller that only names disciplines (the picker's toggle) must not wipe what the teacher wrote about
+        // the ones that stay: an incoming entry with no detail of its own keeps the stored one (D49-D11).
+        var next = disciplines
+            .Select(d => d.HasDetail ? d : _disciplines.FirstOrDefault(e => SameName(e.Name, d.Name)) is { HasDetail: true } kept
+                ? d.WithDetail(kept.IsMain, kept.SinceYear, kept.Credential)
+                : d)
+            .ToList();
+
+        if (next.Count(d => d.IsMain) > PractitionerDiscipline.MaxMain)
+            throw new InvalidOperationException("practitioner.too_many_main_disciplines");
+
         _disciplines.Clear();
-        _disciplines.AddRange(disciplines);
+        _disciplines.AddRange(next);
         foreach (var d in _disciplines)
-            AddDomainEvent(new DisciplineAdded(ActorId, Id, d, DateTimeOffset.UtcNow));
+            AddDomainEvent(new DisciplineAdded(ActorId, Id, d.WithoutCredential(), DateTimeOffset.UtcNow));
     }
+
+    // ★ / «з 2012» / «сертифікат або освіта» of one chosen discipline (D49-D11). Replaces all three at once: a
+    // cleared field is a null, never «unchanged».
+    public void SetDisciplineDetail(string disciplineName, bool isMain, int? sinceYear, string? credential, DateTimeOffset now)
+    {
+        EnsureNotDeleted();
+
+        var index = _disciplines.FindIndex(d => SameName(d.Name, disciplineName));
+        if (index < 0)
+            throw new InvalidOperationException("practitioner.discipline_not_found");
+
+        if (sinceYear > now.Year)
+            throw new InvalidOperationException("practitioner.discipline_since_year_in_future");
+
+        if (isMain && !_disciplines[index].IsMain && _disciplines.Count(d => d.IsMain) >= PractitionerDiscipline.MaxMain)
+            throw new InvalidOperationException("practitioner.too_many_main_disciplines");
+
+        var updated = _disciplines[index].WithDetail(isMain, sinceYear, credential);
+        _disciplines[index] = updated;
+        AddDomainEvent(new PractitionerDisciplineDetailSet(
+            ActorId, Id, updated.Name, updated.IsMain, updated.SinceYear, updated.Credential is not null, now));
+    }
+
+    private static bool SameName(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     public void RemoveDiscipline(string disciplineName)
     {
@@ -327,7 +365,7 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
             throw new InvalidOperationException("practitioner.cannot_remove_last_discipline_while_active");
 
         _disciplines.Remove(discipline);
-        AddDomainEvent(new DisciplineRemoved(ActorId, Id, discipline, DateTimeOffset.UtcNow));
+        AddDomainEvent(new DisciplineRemoved(ActorId, Id, discipline.WithoutCredential(), DateTimeOffset.UtcNow));
     }
 
     public void AddGalleryItem(MediaRef item)

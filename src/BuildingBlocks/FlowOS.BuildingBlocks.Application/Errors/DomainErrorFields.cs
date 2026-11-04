@@ -41,6 +41,8 @@ public static class DomainErrorFields
         public const string Note = "note";
         public const string Phone = "phone";
         public const string PracticeSince = "practice_since";
+        public const string DisciplineSinceYear = "discipline_since_year";
+        public const string DisciplineCredential = "discipline_credential";
         public const string Price = "price";
         public const string Quantity = "quantity";
         public const string Reason = "reason";
@@ -390,6 +392,9 @@ public static class DomainErrorFields
         [DomainErrorCodes.Practitioner.PracticeSinceInFuture] = Names.PracticeSince,
         [DomainErrorCodes.Practitioner.PracticeSinceTooEarly] = Names.PracticeSince,
         [DomainErrorCodes.Practitioner.PracticeSinceInvalid] = Names.PracticeSince,
+        [DomainErrorCodes.Practitioner.DisciplineSinceYearInFuture] = Names.DisciplineSinceYear,
+        [DomainErrorCodes.Practitioner.DisciplineSinceYearTooEarly] = Names.DisciplineSinceYear,
+        [DomainErrorCodes.Practitioner.DisciplineCredentialTooLong] = Names.DisciplineCredential,
         [DomainErrorCodes.Practitioner.InvalidCancellationWindow] = Names.CancellationWindow,
 
         // Student
