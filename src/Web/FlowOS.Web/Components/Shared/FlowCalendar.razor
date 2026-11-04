@@ -1026,13 +1026,13 @@
     // ── #8201 C2 — the FlowFilter row's state ────────────────────────────────────────────────────────────────
     private string _query = string.Empty;
     private readonly HashSet<string> _disciplines = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> _roles = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _sources = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _formats = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _statuses = new(StringComparer.OrdinalIgnoreCase);
 
     private bool ShowFilterRow => !RangeMode && _state == CalState.Loaded;
 
-    private bool Narrowed => _query.Length > 0 || _disciplines.Count > 0 || _roles.Count > 0 || _formats.Count > 0 || _statuses.Count > 0;
+    private bool Narrowed => _query.Length > 0 || _disciplines.Count > 0 || _sources.Count > 0 || _formats.Count > 0 || _statuses.Count > 0;
 
     private IReadOnlyList<FilterOption> DisciplineOptions
     {
@@ -1059,11 +1059,11 @@
             {
                 new("q", Localizer["Filter.Category.Search"].Value, "search", FilterCategoryKind.Search, [], _query.Length > 0 ? [_query] : []),
             };
-            // «Роль» (D13-N5): the roles the loaded window carries, drawn when there are two or more — a single role has nothing to narrow to (C7 data, #8221).
-            var roleOptions = RoleOptions;
-            if (roleOptions.Count >= 2 || LoadFollowed is not null)
-                categories.Add(new("role", Localizer["Filter.Category.Role"].Value, "clients", FilterCategoryKind.Multi,
-                    roleOptions, [.. roleOptions.Where(o => _roles.Contains(o.Key)).Select(o => o.Key)]));
+            // «Джерело» (D13-N5 as amended 03.11, boards RoleFilter / RoleFilterFollow, #9446): Мої події · Обрані викладачі · Обрані простори, several at once, ALL on at rest. Drawn whenever the
+            // host can load the followed classes — without that there is one source and nothing to narrow to.
+            if (LoadFollowed is not null)
+                categories.Add(new("source", Localizer["Filter.Category.Source"].Value, "clients", FilterCategoryKind.Multi,
+                    SourceOptions, [.. _sources], Help: Localizer["Filter.SourceHelp"].Value, AllOnByDefault: true));
             // «Формат» (DeskCalWeek / DeskCalMonth): the wizard's three words, drawn when the window carries two or more of them — one format has nothing to narrow to.
             var formatOptions = FormatOptions;
             if (formatOptions.Count >= 2)
@@ -1125,36 +1125,15 @@
             _ => "Wizard.Where.Offline",
         }].Value))];
 
-    // «Стежу» is offered whenever the host can load it (LoadFollowed): it is OFF by default, so no loaded row carries it until it is chosen — the other values are drawn from what the window has.
-    private IReadOnlyList<FilterOption> RoleOptions
-    {
-        get
-        {
-            var roles = _loaded.Select(i => i.CalendarRole).OfType<CalendarEventRole>().ToHashSet();
-            if (LoadFollowed is not null)
-                roles.Add(CalendarEventRole.Following);
-            return [.. roles.Order().Select(r => new FilterOption(RoleKey(r), RoleLabel(r)))];
-        }
-    }
+    private IReadOnlyList<FilterOption> SourceOptions =>
+    [
+        new(FeedFilter.SourceMine, Localizer["Calendar.SourceMine"].Value),
+        new(FeedFilter.SourceTeachers, Localizer["Calendar.SourceTeachers"].Value),
+        new(FeedFilter.SourceSpaces, Localizer["Calendar.SourceSpaces"].Value),
+    ];
 
-    private const string FollowingKey = "following";
-
-    private bool FollowingOn => LoadFollowed is not null && _roles.Contains(FollowingKey);
-
-    private static string RoleKey(CalendarEventRole role) => role.ToString().ToLowerInvariant();
-
-    // The option is the legend's word with a capital («Викладаю · Мій простір · Відвідую», board RoleFilter) — the same keys, no second set of role words.
-    private string RoleLabel(CalendarEventRole role)
-    {
-        var word = Localizer[role switch
-        {
-            CalendarEventRole.Teaching => "Calendar.RoleTeaching",
-            CalendarEventRole.OwnSpace => "Calendar.RoleOwnSpace",
-            CalendarEventRole.Following => "Calendar.RoleFollowing",
-            _ => "Calendar.RoleAttending",
-        }].Value;
-        return char.ToUpper(word[0], CultureInfo.CurrentUICulture) + word[1..];
-    }
+    // Nothing picked is all three on. The followed classes are read only while one of the two «Обрані» sources is on: turning it on (or off) changes what the window holds, not only what shows.
+    private bool FollowingOn => LoadFollowed is not null && (_sources.Count == 0 || _sources.Contains(FeedFilter.SourceTeachers) || _sources.Contains(FeedFilter.SourceSpaces));
 
     private async Task OnFilterChangeAsync(FilterChange change)
     {
@@ -1164,12 +1143,11 @@
             case "q":
                 _query = (change.Values.FirstOrDefault() ?? string.Empty).Trim();
                 break;
-            case "role":
+            case "source":
                 var wasFollowing = FollowingOn;
-                _roles.Clear();
+                _sources.Clear();
                 foreach (var key in change.Values)
-                    _roles.Add(key);
-                // «Стежу» is read only while it is on: turning it on (or off) changes what the window holds, not only what shows.
+                    _sources.Add(key);
                 followingChanged = wasFollowing != FollowingOn;
                 break;
             case "status":
@@ -1202,7 +1180,7 @@
         var wasFollowing = FollowingOn;
         _query = string.Empty;
         _disciplines.Clear();
-        _roles.Clear();
+        _sources.Clear();
         _formats.Clear();
         _statuses.Clear();
         if (wasFollowing)
@@ -1220,7 +1198,7 @@
         // event is a student-role event and never belongs on it, whatever the loader handed over. The loader is
         // the first line (it no longer adds them); this is the second, so a host that passes a wider loader still
         // cannot show a Creator someone else's schedule.
-        // The one exception is «Стежу» (22m): a followed class the viewer asked for with the filter value is shown on any calendar, whatever else the viewer is.
+        // The one exception is the followed classes (22m, «Обрані викладачі» / «Обрані простори»): the viewer asked for them with the filter, so they show on any calendar, whatever else the viewer is.
         if (Role == CalendarRole.Creator)
             items = [.. items.Where(i => i.CalendarSource == CalendarEventSource.Own || i.CalendarRole == CalendarEventRole.Following)];
 
@@ -1228,7 +1206,7 @@
                 && (_query.Length == 0 || FeedFilter.MatchesText(i, _query))
                 && (_disciplines.Count == 0 || FeedFilter.MatchesDisciplines(i, _disciplines))
                 && (_formats.Count == 0 || _formats.Contains(i.ClassFormat.ToString().ToLowerInvariant()))
-                && (_roles.Count == 0 ? i.CalendarRole != CalendarEventRole.Following : (i.CalendarRole is { } role && _roles.Contains(RoleKey(role)))))];
+                && FeedFilter.MatchesSources(i, _sources))];
     }
 
     private static string SourceLineClass(TItem item) => item.CalendarSource switch
@@ -1532,7 +1510,7 @@
     protected override async Task OnParametersSetAsync()
     {
         // The host took the followed loader away (no actor, a changed scope): the value cannot stay chosen, or the filter would keep only rows of a role nothing loads any more.
-        var droppedFollowing = LoadFollowed is null && _roles.Remove(FollowingKey);
+        var droppedFollowing = LoadFollowed is null && (_sources.Remove(FeedFilter.SourceTeachers) | _sources.Remove(FeedFilter.SourceSpaces));
         if (ReferenceEquals(LoadItems, _loadedWith) && !droppedFollowing)
             return;
         _loadedWith = LoadItems;
@@ -1838,7 +1816,7 @@
     }
 
     // #8459 — the filter row's choices are a device setting: restored once per mount, saved on every change. A failed or blocked read means nothing chosen.
-    private sealed record StoredFilter(string[]? Roles, string[]? Formats, string[]? Statuses, string[]? Disciplines);
+    private sealed record StoredFilter(string[]? Sources, string[]? Formats, string[]? Statuses, string[]? Disciplines);
 
     private async Task ReadFilterPrefAsync()
     {
@@ -1851,8 +1829,9 @@
             var stored = JsonSerializer.Deserialize<StoredFilter>(json, JsonSerializerOptions.Web);
             if (stored is null || Narrowed)
                 return;
-            foreach (var key in (stored.Roles ?? []).Where(k => LoadFollowed is not null || k != FollowingKey))
-                _roles.Add(key);
+            // Only the three sources: a value an older version wrote («teaching», «following») names nothing now and is dropped, so the filter reads as its default.
+            foreach (var key in (stored.Sources ?? []).Where(k => k is FeedFilter.SourceMine or FeedFilter.SourceTeachers or FeedFilter.SourceSpaces && (LoadFollowed is not null || k == FeedFilter.SourceMine)))
+                _sources.Add(key);
             foreach (var key in stored.Formats ?? [])
                 _formats.Add(key);
             foreach (var key in stored.Statuses ?? [])
@@ -1861,7 +1840,7 @@
                 _disciplines.Add(key);
             if (!Narrowed)
                 return;
-            // «Стежу» is read only while it is on: a restored one changes what the window holds, not only what shows.
+            // The followed classes are read only while a «Обрані» source is on: a restored narrowing changes what the window holds, not only what shows.
             if (FollowingOn)
                 await LoadAsync();
             else
@@ -1879,7 +1858,7 @@
         {
             var module = await PrefsModuleAsync();
             var json = JsonSerializer.Serialize(
-                new StoredFilter([.. _roles], [.. _formats], [.. _statuses], [.. _disciplines]), JsonSerializerOptions.Web);
+                new StoredFilter([.. _sources], [.. _formats], [.. _statuses], [.. _disciplines]), JsonSerializerOptions.Web);
             await module.InvokeVoidAsync("setFilter", json);
         }
         catch (JSException) { }

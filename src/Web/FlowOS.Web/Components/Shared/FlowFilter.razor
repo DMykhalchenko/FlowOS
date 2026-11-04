@@ -31,9 +31,17 @@
         <FlowSheet Label="@card.Label" OnClose="BackToFanAsync" CssClass="ff-card">
             <div class="ff-card-head">
                 <h2 class="ff-card-title">@card.Label</h2>
-                <span class="ff-card-hint">@CardHint(card)</span>
+                @if (card.AllOnByDefault && card.IsNarrowed)
+                {
+                    <ResetLink Class="ff-pop-all" OnClick="@(() => ApplyAsync(card.Id, []))">@Localizer["Filter.AllValue"]</ResetLink>
+                }
+                else
+                {
+                    <span class="ff-card-hint">@CardHint(card)</span>
+                }
             </div>
-            @CardBody(card, chips: false)
+            @* Board RoleFilter / RoleFilterFollow (#9446): «Джерело» is drawn as chips on the phone too — a tinted plate, ink and a tick when on — not as the rows the other multi cards use. *@
+            @CardBody(card, chips: card.AllOnByDefault)
         </FlowSheet>
     }
     <button type="button" @ref="_fab" class="@(Narrowed > 0 && _layer == Layer.Rest ? "ff-fab ff-lit" : "ff-fab")"
@@ -309,9 +317,12 @@
         if (card.Kind == FilterCategoryKind.Multi)
         {
             // A multi with a default («Статус · Майбутні») starts from that default, so adding «Завершені» keeps «Майбутні»; ending on the default alone, or on nothing, is "not narrowed".
-            IReadOnlyList<string> current = card.Selected.Count == 0 && card.DefaultKey is { } defaultKey ? [defaultKey] : card.Selected;
+            IReadOnlyList<string> current = card.Selected.Count == 0
+                ? card.AllOnByDefault ? [.. card.Options.Select(o => o.Key)] : card.DefaultKey is { } defaultKey ? [defaultKey] : card.Selected
+                : card.Selected;
             var next = current.Contains(key) ? current.Where(k => k != key).ToList() : [.. current, key];
-            values = next.Count == 0 || (card.DefaultKey is not null && next.Count == 1 && next[0] == card.DefaultKey) ? [] : next;
+            // An all-on category ends on every option, or on none, as «not narrowed»: nothing on would be a view with nothing in it.
+            values = next.Count == 0 || (card.DefaultKey is not null && next.Count == 1 && next[0] == card.DefaultKey) || (card.AllOnByDefault && next.Count == card.Options.Count) ? [] : next;
         }
         else
         {

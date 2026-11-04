@@ -5559,8 +5559,20 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Filter.PeriodHelp" xml:space="preserve">
     <value>The period is remembered for this feed on this device.</value>
   </data>
-  <data name="Filter.Category.Role" xml:space="preserve">
-    <value>Role</value>
+  <data name="Filter.Category.Source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="Filter.SourceHelp" xml:space="preserve">
+    <value>You can pick several. “Followed” means the public classes of those you follow.</value>
+  </data>
+  <data name="Calendar.SourceMine" xml:space="preserve">
+    <value>My events</value>
+  </data>
+  <data name="Calendar.SourceTeachers" xml:space="preserve">
+    <value>Followed teachers</value>
+  </data>
+  <data name="Calendar.SourceSpaces" xml:space="preserve">
+    <value>Followed spaces</value>
   </data>
   <data name="Filter.Category.Status" xml:space="preserve">
     <value>Status</value>

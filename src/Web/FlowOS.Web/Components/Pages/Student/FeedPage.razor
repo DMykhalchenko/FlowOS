@@ -1375,7 +1375,7 @@
                     }
                 </div>
             }
-            else if (Visible.Count == 0 && DisciplineNarrowed && _items.Count > 0)
+            else if (Visible.Count == 0 && (DisciplineNarrowed || SourceNarrowed) && _items.Count > 0)
             {
                 @* FlowFilter (#8115): a discipline narrowed the cell to nothing. Distinct from the cell's own empty state — a person
                    must be able to tell «nothing exists» from «nothing matches» (spec → Narrowing names itself). *@
@@ -2178,6 +2178,9 @@
     // exactly like _query; its URL key lands with the other categories in S2, so the honoured-request tuple above is untouched.
     private readonly HashSet<string> _disciplines = new(StringComparer.OrdinalIgnoreCase);
 
+    // «Джерело» (#9446, D13-N5 as amended 03.11): «Актуальне» only. Nothing picked is all three on — the followed teachers' and spaces' classes are part of the cell already, stamped by the leg they came from.
+    private readonly HashSet<string> _sources = new(StringComparer.OrdinalIgnoreCase);
+
     // «Учні» (#8286, DEC-277 D27-S7): the narrowing of the table — «Без облікового запису» / «Абонемент закінчується» (both must hold) and the
     // origin of the person. Per cell, like the disciplines: leaving the cell clears them (ClearClientFilters, at the same places).
     private const string FlagNoAccount = "noaccount";
@@ -2407,7 +2410,11 @@
     // empty a list whose category is not even drawn and so could not be undone from the FAB.
     private bool DisciplineNarrowed => ShowsFilter && _disciplines.Count > 0 && _items.Any(i => i.DisciplineKey is not null);
 
-    private bool ShowsFilterLine => ShowsFilter && (Searching || DisciplineNarrowed || PeriodNarrowed || ViewNarrowed || ClientsNarrowed) && _feedState == FeedState.Loaded && Visible.Count > 0;
+    private bool SourceShown => ShowsFilter && _activeId == FeedGroupPolicy.ActualId;
+
+    private bool SourceNarrowed => SourceShown && _sources.Count > 0;
+
+    private bool ShowsFilterLine => ShowsFilter && (Searching || DisciplineNarrowed || SourceNarrowed || PeriodNarrowed || ViewNarrowed || ClientsNarrowed) && _feedState == FeedState.Loaded && Visible.Count > 0;
 
     // A sub-view other than the cell's first is a narrowing (the first, «Відкриті», is the default and is never written, D13-F5).
     private bool ViewNarrowed => _cell is { HasSubViews: true } cell && _active is { } active && active != cell.SubViews![0];
@@ -2478,6 +2485,14 @@
                     _clientOrigin is null ? [] : [_clientOrigin],
                     DefaultKey: "all"));
             }
+            if (SourceShown)
+                categories.Add(new("source", Localizer["Filter.Category.Source"].Value, "clients", FilterCategoryKind.Multi,
+                    [
+                        new(FeedFilter.SourceMine, Localizer["Calendar.SourceMine"].Value),
+                        new(FeedFilter.SourceTeachers, Localizer["Calendar.SourceTeachers"].Value),
+                        new(FeedFilter.SourceSpaces, Localizer["Calendar.SourceSpaces"].Value),
+                    ],
+                    [.. _sources], Help: Localizer["Filter.SourceHelp"].Value, AllOnByDefault: true));
             var options = DisciplineOptions;
             if (options.Count >= 2)
                 categories.Add(new("discipline", Localizer["Filter.Category.Discipline"].Value, "discipline-tag", FilterCategoryKind.Multi,
@@ -2501,6 +2516,11 @@
                 _disciplines.Clear();
                 foreach (var key in change.Values)
                     _disciplines.Add(key);
+                break;
+            case "source":
+                _sources.Clear();
+                foreach (var key in change.Values)
+                    _sources.Add(key);
                 break;
             case "clientflags":
                 _clientFlags.Clear();
@@ -2526,6 +2546,7 @@
     {
         ClearSelection();
         _disciplines.Clear();
+        _sources.Clear();
         ClearClientFilters();
         if (ActivePeriod != FeedPeriod.All)
             await OnPeriodChanged(FeedPeriod.All);
@@ -2562,7 +2583,7 @@
         get
         {
             var items = ItemsNow;
-            if (string.IsNullOrWhiteSpace(_query) && !PeriodNarrowed && !DisciplineNarrowed && SegmentOfActiveView is null && !ClientsNarrowed)
+            if (string.IsNullOrWhiteSpace(_query) && !PeriodNarrowed && !DisciplineNarrowed && !SourceNarrowed && SegmentOfActiveView is null && !ClientsNarrowed)
                 return items;
 
             IEnumerable<IEventFeedItem> rows = items;
@@ -2582,6 +2603,9 @@
 
             if (DisciplineNarrowed)
                 rows = rows.Where(i => FeedFilter.MatchesDisciplines(i, _disciplines));
+
+            if (SourceNarrowed)
+                rows = rows.Where(i => FeedFilter.MatchesSources(i, _sources));
 
             if (PeriodNarrowed)
             {
@@ -2765,6 +2789,7 @@
         _ = RefreshActionsAsync();
         _query = honorRequestedGroup ? RequestedQuery ?? string.Empty : string.Empty;
         _disciplines.Clear();
+        _sources.Clear();
         ClearClientFilters();
         _honouredRequest = (RequestedGroup, RequestedQuery, RequestedView);
         // A retired cell id resolved through its alias (§6a-subview): the address bar takes the name the cell
@@ -2810,6 +2835,7 @@
         _ = RefreshActionsAsync();
         _query = string.Empty;
         _disciplines.Clear();
+        _sources.Clear();
         ClearClientFilters();
         ClearSelection();
         _welcomed.Clear();
@@ -2839,6 +2865,7 @@
         _viewByCell[cell.Id] = next.ViewId;
         ClearSelection();
         _disciplines.Clear();
+        _sources.Clear();
         ClearClientFilters();
         var view = next == cell.SubViews![0] ? null : next.ViewId;
         _honouredRequest = (cell.Id, RequestedQuery, view);

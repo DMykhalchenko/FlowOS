@@ -18,6 +18,20 @@ public static class FeedFilter
     public static bool MatchesDisciplines(IEventFeedItem item, IReadOnlySet<string> disciplines) =>
         item.DisciplineKey is { } key && disciplines.Contains(key);
 
+    // «Джерело» (D13-N5 as amended 03.11, #9446): the three sources a calendar or «Актуальне» row can come from. Nothing picked is all three on.
+    public const string SourceMine = "mine";
+    public const string SourceTeachers = "teachers";
+    public const string SourceSpaces = "spaces";
+
+    // A row of the viewer's own (booked, led, held by their space) is «Мої події»; one that arrived only through a follow is the followed teacher's or the followed space's.
+    public static bool MatchesSources(IEventFeedItem item, IReadOnlySet<string> sources) =>
+        sources.Count == 0 || item.CalendarSource switch
+        {
+            CalendarEventSource.FollowedTeacher => sources.Contains(SourceTeachers),
+            CalendarEventSource.FollowedStudio => sources.Contains(SourceSpaces),
+            _ => sources.Contains(SourceMine),
+        };
+
     // #6239 — which cells' rows are FUTURE occurrences (a slot, a booking) vs PAST creation/relationship
     // timestamps (a payment, a client, an order, …). Named by EXCLUSION, the same shape as
     // FeedDayMarkerRule's own Timeless set: everything defaults forward (the shape #6172 shipped with,
