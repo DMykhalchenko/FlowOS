@@ -7449,4 +7449,16 @@
   <data name="TeachDisc.Empty" xml:space="preserve">
     <value>Нічого не знайдено.</value>
   </data>
+  <data name="PractitionerPublic.Teaches" xml:space="preserve">
+    <value>Веду</value>
+  </data>
+  <data name="PractitionerPublic.TeachesMain" xml:space="preserve">
+    <value>головні</value>
+  </data>
+  <data name="PractitionerPublic.Credentials" xml:space="preserve">
+    <value>Освіта й сертифікати</value>
+  </data>
+  <data name="PractitionerPublic.OwnMark" xml:space="preserve">
+    <value>своя</value>
+  </data>
 </root>

@@ -477,6 +477,9 @@ public abstract class FlowOSTestContext : BunitContext
         // #8142 — the sums behind a class row's money lines; a test that wants lines registers its own.
         Services.AddScoped<FlowOS.Web.Notifications.ActionItems.IClassMoneyClient, NullClassMoneyClient>();
         Services.TryAddSingleton<TimeProvider>(TimeProvider.System);
+        // «Для кого» on /p (#9311) names the audiences through the catalogue; the real document, as in production.
+        Services.TryAddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(_ =>
+            FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson([File.ReadAllText(CatalogueDocument())]));
         // #6257 — the feed marks notifications read through this, and the bell listens on the signal.
         Services.AddScoped<NotificationReadSignal>();
         Services.AddScoped<IFeedReadState, NullFeedReadState>();
@@ -1635,5 +1638,13 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<FlowOS.Web.Conversations.ConversationsResult<bool>> MarkReadAsync(
             Guid actorId, Guid? actingForSpaceId, Guid conversationId, DateTimeOffset readUpTo, CancellationToken cancellationToken) =>
             Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<bool>.NotFound());
+    }
+
+    private static string CatalogueDocument()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "config", "disciplines", "taxonomy.json")))
+            dir = dir.Parent;
+        return Path.Combine(dir!.FullName, "config", "disciplines", "taxonomy.json");
     }
 }
