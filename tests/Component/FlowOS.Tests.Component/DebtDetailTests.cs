@@ -21,7 +21,8 @@ public sealed class DebtDetailTests : FlowOSTestContext
 
     private IRenderedComponent<DebtDetail> RenderDetail(
         FakeHostPaymentClient paymentClient, DebtFeedItem? item = null,
-        Action? onRecorded = null, Action? onClose = null)
+        Action? onRecorded = null, Action? onClose = null,
+        Action? onHidden = null, Action? onCancelled = null, Action? onRemind = null)
     {
         Services.AddScoped<IHostPaymentClient>(_ => paymentClient);
 
@@ -29,6 +30,9 @@ public sealed class DebtDetailTests : FlowOSTestContext
             .Add(c => c.Debt, item ?? WholeDebtItem())
             .Add(c => c.TenantId, TenantGuid)
             .Add(c => c.OnRecorded, () => onRecorded?.Invoke())
+            .Add(c => c.OnHidden, () => onHidden?.Invoke())
+            .Add(c => c.OnCancelled, () => onCancelled?.Invoke())
+            .Add(c => c.OnRemind, () => onRemind?.Invoke())
             .Add(c => c.OnClose, () => onClose?.Invoke()));
     }
 
@@ -41,6 +45,87 @@ public sealed class DebtDetailTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".dd-row"));
         Assert.Equal(3, cut.FindAll(".dd-opt").Count);
         Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Kind == DockKeyKind.Primary && !k.Enabled);
+    }
+
+    // #9386 (board DebtDetail) — the four keys of a debt: «Прибрати» · «Нагадати» · «Скасувати борг» (rose) · the primary payment key.
+    [Fact]
+    public void TheDock_CarriesTheFourKeysOfTheBoard_WithTheDestructiveOneRose()
+    {
+        RenderDetail(new FakeHostPaymentClient());
+        var keys = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+
+        Assert.Contains(keys, k => k.IconName == "visibility_off" && k.Kind == DockKeyKind.Default && k.Enabled);
+        Assert.Contains(keys, k => k.IconName == "send" && k.Kind == DockKeyKind.Default && k.Enabled);
+        Assert.Contains(keys, k => k.IconName == "cancel" && k.Kind == DockKeyKind.Destructive && k.Enabled);
+        Assert.Contains(keys, k => k.IconName == "check" && k.Kind == DockKeyKind.Primary);
+    }
+
+    [Fact]
+    public async Task Hide_HidesTheOrder_AndRaisesOnHidden_WithoutCancellingTheDebt()
+    {
+        var hidden = false;
+        var paymentClient = new FakeHostPaymentClient();
+        var item = WholeDebtItem();
+        var cut = RenderDetail(paymentClient, item: item, onHidden: () => hidden = true);
+
+        var key = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "visibility_off");
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+
+        Assert.Equal(item.Debt.OrderId, paymentClient.HiddenOrder);
+        Assert.Null(paymentClient.DismissedOrder);
+        Assert.True(hidden);
+    }
+
+    [Fact]
+    public async Task Remind_AsksTheFeed_ItDoesNotRunAReminderOfItsOwn()
+    {
+        var reminded = false;
+        var cut = RenderDetail(new FakeHostPaymentClient(), onRemind: () => reminded = true);
+
+        var key = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "send");
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+
+        Assert.True(reminded);
+    }
+
+    // The destructive key only OPENS the confirmation (board DebtCancel); nothing is cancelled until its own key is pressed.
+    [Fact]
+    public async Task CancelDebt_OpensTheConfirmation_AndCancelsOnlyAfterItsKey()
+    {
+        var cancelled = false;
+        var paymentClient = new FakeHostPaymentClient();
+        var item = WholeDebtItem();
+        var cut = RenderDetail(paymentClient, item: item, onCancelled: () => cancelled = true);
+
+        var open = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "cancel");
+        await cut.InvokeAsync(() => open.OnClick.InvokeAsync());
+
+        Assert.NotEmpty(cut.FindAll(".fcs"));
+        Assert.Null(paymentClient.DismissedOrder);
+        Assert.False(cancelled);
+
+        var confirm = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "cancel");
+        await cut.InvokeAsync(() => confirm.OnClick.InvokeAsync());
+
+        Assert.Equal(item.Debt.OrderId, paymentClient.DismissedOrder);
+        Assert.True(cancelled);
+    }
+
+    [Fact]
+    public async Task CancelDebt_WhenMoneyWasCollected_TheSheetSaysWhy_AndTheDebtStays()
+    {
+        var cancelled = false;
+        var paymentClient = new FakeHostPaymentClient(dismissException: new InvalidOperationException("payment.order_has_settlements"));
+        var cut = RenderDetail(paymentClient, onCancelled: () => cancelled = true);
+
+        var open = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "cancel");
+        await cut.InvokeAsync(() => open.OnClick.InvokeAsync());
+        var confirm = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "cancel");
+        await cut.InvokeAsync(() => confirm.OnClick.InvokeAsync());
+
+        Assert.False(cancelled);
+        Assert.NotEmpty(cut.FindAll(".fcs .flow-inline-message-error"));
+        Assert.DoesNotContain("payment.order_has_settlements", cut.Markup, StringComparison.Ordinal);
     }
 
     // The DoD line: "the partial case offers «Записати» for what is still owed".
@@ -190,8 +275,25 @@ public sealed class DebtDetailTests : FlowOSTestContext
         Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.NewGuid(), "Абонемент 8 занять",
         90000, 40000, 50000, DateTimeOffset.UtcNow, "Ірина Левченко", HasSettlementInFlight: false));
 
-    private sealed class FakeHostPaymentClient(Exception? recordException = null) : IHostPaymentClient
+    private sealed class FakeHostPaymentClient(Exception? recordException = null, Exception? dismissException = null) : IHostPaymentClient
     {
+        // #9386 — «Прибрати» hides, «Скасувати борг» voids; each remembers which order it was asked about.
+        public Guid? HiddenOrder { get; private set; }
+        public Guid? DismissedOrder { get; private set; }
+
+        public Task HideDebtAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken)
+        {
+            HiddenOrder = orderId;
+            return Task.CompletedTask;
+        }
+
+        public Task DismissDebtAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken)
+        {
+            DismissedOrder = orderId;
+            if (dismissException is not null) throw dismissException;
+            return Task.CompletedTask;
+        }
+
         public bool RecordOfflineCalled { get; private set; }
         public Guid LastTenantId { get; private set; }
         public string? LastOrderId { get; private set; }

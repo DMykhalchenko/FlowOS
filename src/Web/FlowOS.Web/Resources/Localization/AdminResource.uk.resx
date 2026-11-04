@@ -2581,6 +2581,24 @@
   <data name="Payments.Record" xml:space="preserve">
     <value>Зафіксувати платіж</value>
   </data>
+  <data name="Payments.DebtCancelBody" xml:space="preserve">
+    <value>Борг зникне з усіх списків, гроші не записуються. Скасувати можна, поки нічого не сплачено.</value>
+  </data>
+  <data name="Payments.DebtCancelDone" xml:space="preserve">
+    <value>Борг скасовано</value>
+  </data>
+  <data name="Payments.DebtCancelTitle" xml:space="preserve">
+    <value>Скасувати борг?</value>
+  </data>
+  <data name="Payments.DebtCancel" xml:space="preserve">
+    <value>Скасувати борг</value>
+  </data>
+  <data name="Payments.DebtRemind" xml:space="preserve">
+    <value>Нагадати</value>
+  </data>
+  <data name="Payments.DebtHide" xml:space="preserve">
+    <value>Прибрати</value>
+  </data>
   <data name="Feed.PaymentsRecord" xml:space="preserve">
     <value>Записати отриманий платіж</value>
   </data>

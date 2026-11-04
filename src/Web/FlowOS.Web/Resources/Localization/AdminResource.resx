@@ -2581,6 +2581,24 @@
   <data name="Payments.Record" xml:space="preserve">
     <value>Record payment</value>
   </data>
+  <data name="Payments.DebtCancelBody" xml:space="preserve">
+    <value>The debt disappears from every list and no money is recorded. It can be cancelled while nothing is paid.</value>
+  </data>
+  <data name="Payments.DebtCancelDone" xml:space="preserve">
+    <value>Debt cancelled</value>
+  </data>
+  <data name="Payments.DebtCancelTitle" xml:space="preserve">
+    <value>Cancel the debt?</value>
+  </data>
+  <data name="Payments.DebtCancel" xml:space="preserve">
+    <value>Cancel debt</value>
+  </data>
+  <data name="Payments.DebtRemind" xml:space="preserve">
+    <value>Remind</value>
+  </data>
+  <data name="Payments.DebtHide" xml:space="preserve">
+    <value>Hide</value>
+  </data>
   <data name="Feed.PaymentsRecord" xml:space="preserve">
     <value>Record a payment already received</value>
   </data>

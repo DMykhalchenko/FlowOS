@@ -1505,6 +1505,9 @@
                    rendering a payment that does not exist. *@
                 <DebtDetail Debt="debt" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                             OnRecorded="@(() => DebtRecorded(debt))"
+                            OnHidden="@(() => DebtRecorded(debt))"
+                            OnCancelled="@(() => DebtRecorded(debt))"
+                            OnRemind="@(() => RunRowActionAsync(debt, FeedRowAction.Remind))"
                             OnClose="ClearSelection" />
             }
             else if (_selectedRentCharge is { } rentCharge)
