@@ -108,28 +108,3 @@
     border: 1px solid var(--line-1);
     border-radius: 6px;
 }
-
-/* «Ще» of the card (owner 04.11, board DeskStudents): the rest of the actions, one row each, in the sheet. */
-.cd-more {
-    display: flex;
-    flex-direction: column;
-}
-
-.cd-more-row {
-    min-height: 48px;
-    padding: 0;
-    border: 0;
-    border-bottom: 1px solid var(--line-1);
-    background: transparent;
-    font: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    text-align: left;
-    color: var(--sumi);
-    cursor: pointer;
-}
-
-.cd-more-row:focus-visible {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: 2px;
-}

@@ -314,7 +314,7 @@
     <value>Чек</value>
   </data>
   <data name="ClientCard.ActionEnrol" xml:space="preserve">
-    <value>Навчання</value>
+    <value>Записати на шлях</value>
   </data>
   <data name="EnrolSheet.Title" xml:space="preserve">
     <value>Записати на план навчання</value>

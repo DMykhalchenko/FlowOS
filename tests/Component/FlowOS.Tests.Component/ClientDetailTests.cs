@@ -125,7 +125,7 @@ public sealed class ClientDetailTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TheMoreKey_OpensASheetWithTheRestOfTheActions_AndPickingOneCallsTheHost()
+    public void TheMoreKey_HoldsTheRestOfTheActionsAsAMenu_AndPickingOneCallsTheHost()
     {
         var clientId = Guid.NewGuid();
         _crmClient.Card = MakeCard(clientId, email: "a@example.com", phone: null);
@@ -138,15 +138,15 @@ public sealed class ClientDetailTests : FlowOSTestContext
             .Add(c => c.OnPaymentClick, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => paid++)));
 
         Assert.Equal(["back-arrow", "send", "more", "schedule"], Services.GetRequiredService<ShellDockState>().AllKeys().Select(k => k.IconName));
-        Assert.Empty(cut.FindAll("[data-testid='client-more-payment']"));
 
-        cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().AllKeys().Single(k => k.IconName == "more").OnClick.InvokeAsync());
+        var menu = Services.GetRequiredService<ShellDockState>().AllKeys().Single(k => k.IconName == "more").Menu;
 
-        Assert.Empty(cut.FindAll("[data-testid='client-more-enrol']"));
-        Assert.Single(cut.FindAll("[data-testid='client-more-membership']"));
-        cut.Find("[data-testid='client-more-payment']").Click();
+        Assert.NotNull(menu);
+        Assert.Equal(["client-more-payment", "client-more-membership"], menu.Select(i => i.TestId));
+        Assert.Equal(["cash", "card"], menu.Select(i => i.IconName));
+
+        cut.InvokeAsync(() => menu[0].OnClick.InvokeAsync());
         Assert.Equal(1, paid);
-        Assert.Empty(cut.FindAll("[data-testid='client-more-payment']"));
     }
 
     [Fact]
