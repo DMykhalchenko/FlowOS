@@ -31,6 +31,42 @@ public sealed class ActivateTeacherHandlerTests
     }
 
     [Fact]
+    public async Task Activate_PublishesTheProfile()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+
+        await Handler().HandleAsync(Command(actor), CancellationToken.None);
+
+        var profile = await _repository.FindByActorAsync(actor, CancellationToken.None);
+        Assert.Equal(PractitionerStatus.Active, profile!.Status);
+    }
+
+    [Fact]
+    public async Task Activate_RunTwiceKeepsTheProfileActive()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        await Handler().HandleAsync(Command(actor), CancellationToken.None);
+
+        await Handler().HandleAsync(Command(actor), CancellationToken.None);
+
+        var profile = await _repository.FindByActorAsync(actor, CancellationToken.None);
+        Assert.Equal(PractitionerStatus.Active, profile!.Status);
+    }
+
+    [Fact]
+    public async Task Activate_DoesNotLiftASuspension()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var existing = PractitionerProfile.Create(actor, "Olena Koval");
+        existing.Suspend("abuse");
+        await _repository.AddAsync(existing, CancellationToken.None);
+
+        await Handler().HandleAsync(Command(actor, existing.Slug.Value), CancellationToken.None);
+
+        Assert.Equal(PractitionerStatus.Suspended, existing.Status);
+    }
+
+    [Fact]
     public async Task Activate_RefusesATakenSlugAndCreatesNothing()
     {
         await Handler().HandleAsync(Command(new PlatformActorId(Guid.NewGuid())), CancellationToken.None);
