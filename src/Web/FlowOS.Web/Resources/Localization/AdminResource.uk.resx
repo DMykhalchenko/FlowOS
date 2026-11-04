@@ -7626,6 +7626,7 @@
   </data>
   <data name="AddStudent.CreatedQr" xml:space="preserve">
     <value>Або нехай людина відскануює код</value>
+  </data>
   <data name="FindSpace.YourDisciplines" xml:space="preserve">
     <value>За вашими напрямами: {0}</value>
   </data>
