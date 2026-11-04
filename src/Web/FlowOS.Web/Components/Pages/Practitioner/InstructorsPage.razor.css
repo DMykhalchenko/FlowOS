@@ -6,10 +6,15 @@
 .ins-shell {
     max-width: 900px;
     margin: 0 auto;
-    padding: var(--space-5) var(--space-4) var(--space-6);
-    display: flex;
-    flex-direction: column;
+    /* The list-page mechanism (#9462) takes the content area's own padding away (12 on top, none at the sides; this page had 16 and 16, 24 and 24 from 768 px): this page keeps its position by carrying it. */
+    padding: 24px 32px 0;
     gap: var(--space-3);
+}
+
+@media (min-width: 768px) {
+    .ins-shell {
+        padding: 32px 40px 0;
+    }
 }
 
 /* ── Hero ─────────────────────────────────────────────────────── */

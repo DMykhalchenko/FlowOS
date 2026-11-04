@@ -5,7 +5,14 @@
 .sgl {
     display: flex;
     flex-direction: column;
-    padding: 14px var(--space-4) calc(var(--dock-fade-h) + var(--space-4));
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 14px var(--space-4) 0;
+}
+
+/* The title stays and the groups scroll (the list-page mechanism, #9462); the scroller reserves the dock and its fade itself. */
+.sgl-scroll {
+    padding-bottom: calc(var(--dock-fade-h) + var(--space-4));
 }
 
 .sgl-title {
