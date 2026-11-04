@@ -89,6 +89,37 @@ public sealed class FlowDockMenuTests : FlowOSTestContext
     }
 
     // #6392 — no ✕ on the sheet: the lit dock key directly below it already reads «Закрити» with ✕.
+    // #9448 — the menu leaves with a motion: closed, the sheet stays mounted as «leaving» for the length of --dur-panel and answers nothing, then it is removed. A person who asked for no movement gets no wait.
+    [Fact]
+    public void Closing_TheMenu_KeepsTheSheetMountedAsLeaving_ThenRemovesIt()
+    {
+        var module = JSInterop.SetupModule($"./js/motion.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.Setup<bool>("prefersReducedMotion").SetResult(false);
+        var cut = Render<FlowDock>();
+        cut.Find(".dk-key--menu").Click();
+        Assert.DoesNotContain("ls-sheet--leaving", cut.Find(".ls-sheet").GetAttribute("class"));
+
+        cut.Find(".dk-key--menu").Click();
+
+        Assert.Contains("ls-sheet--leaving", cut.Find(".ls-sheet").GetAttribute("class"));
+        Assert.Contains("ls-scrim--leaving", cut.Find(".ls-scrim").GetAttribute("class"));
+        Assert.DoesNotContain("is-on", cut.Find(".dk-key--menu").GetAttribute("class") ?? string.Empty);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ls-sheet")), TimeSpan.FromSeconds(3));
+    }
+
+    [Fact]
+    public void Closing_TheMenu_WithReducedMotion_RemovesTheSheetAtOnce()
+    {
+        var module = JSInterop.SetupModule($"./js/motion.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.Setup<bool>("prefersReducedMotion").SetResult(true);
+        var cut = Render<FlowDock>();
+        cut.Find(".dk-key--menu").Click();
+
+        cut.Find(".dk-key--menu").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ls-sheet")), TimeSpan.FromMilliseconds(150));
+    }
+
     [Fact]
     public void The_Sheet_CarriesNoCloseButtonOfItsOwn()
     {

@@ -105,9 +105,9 @@
     </div>
 </nav>
 }
-@if (MenuOpen)
+@if (MenuOpen || _menuLeaving)
 {
-    <LauncherSheet OnClose="CloseMenu" OnNavigate="CloseMenuForNavigation" PersonRequested="_personRequested" />
+    <LauncherSheet OnClose="CloseMenu" OnNavigate="CloseMenuForNavigation" PersonRequested="_personRequested" Leaving="@(!MenuOpen)" />
 }
 
 @code {
@@ -218,10 +218,44 @@
         _keepOpenOnRequestCleared = false;
     }
 
+    // The exit motion of the menu (#9448, motion canon D41-V): the sheet is kept mounted — `Leaving` — for the length of --dur-panel, then removed. A person who asked for no movement
+    // (prefers-reduced-motion) gets no wait. A link of the panel navigates away and is not animated (CloseMenuForNavigation).
+    private const int MenuExitMs = 220;
+
+    private bool _menuLeaving;
+
+    private async Task LeaveMenuAsync()
+    {
+        _menuLeaving = true;
+        try
+        {
+            var calm = false;
+            try
+            {
+                var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/motion.js?v={FlowOS.Web.AssetVersion.Current}");
+                calm = await module.InvokeAsync<bool>("prefersReducedMotion");
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+            {
+                // No script, no circuit: nothing to wait for the movement of.
+                calm = true;
+            }
+
+            if (!calm)
+                await Task.Delay(MenuExitMs);
+        }
+        finally
+        {
+            _menuLeaving = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
     private void CloseMenu()
     {
         if (!_menuOpen)
             return;
+        _ = LeaveMenuAsync();
         _menuOpen = false;
         _personRequested = false;
         _keepOpenOnRequestCleared = false;   // the sheet it guarded is gone: a navigation that follows is an ordinary one

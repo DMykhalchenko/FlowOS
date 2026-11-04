@@ -2397,7 +2397,7 @@ else if (payOptions.Length == 1)
                     {
                         // Board Attend: «Назад · Усі прийшли · Готово». «Готово» leaves the sheet.
                         keys.Add(new DockKey(Localizer["Detail.WhoCame.AllCame"].Value, "check", EventCallback.Factory.Create(this, MarkEveryoneCameAsync), Enabled: !_conductBusy));
-                        keys.Add(new DockKey(Localizer["Detail.WhoCame.Done"].Value, "check", EventCallback.Factory.Create(this, BackFromStep), DockKeyKind.Primary, Enabled: !_conductBusy));
+                        keys.Add(new DockKey(Localizer["Detail.WhoCame.Done"].Value, "check", EventCallback.Factory.Create(this, FinishWhoCameAsync), DockKeyKind.Primary, Enabled: !_conductBusy));
                     }
                     else
                     {
@@ -3299,6 +3299,7 @@ else if (payOptions.Length == 1)
 
     private void EnterStep(Step step)
     {
+        _whoCameOpenPresent = null;
         _notice = null;
         _payTiming = null;
         _step = step;
@@ -4229,6 +4230,8 @@ else if (payOptions.Length == 1)
             ? await WalkInPayment.GetRosterAsync(SlotId, walkInParts, viewer, CancellationToken.None)
             : FlowOS.Web.Attendance.WalkInRosterPayments.None;
         _conductLoading = false;
+        if (_step == Step.Conduct && WhoCameSheet && _whoCameOpenPresent is null)
+            _whoCameOpenPresent = PresentStudentIds();
         // The dock carries the seal key, and a sealed act has nothing left to confirm — so the dock must be
         // rebuilt whenever the roster changes, or «Завершити» would linger after the act was closed.
         RefreshDock();
@@ -4378,6 +4381,47 @@ else if (payOptions.Length == 1)
         if (state.Kind == FlowOS.Web.Attendance.WalkInPaymentKind.Refused)
             _notice = Localizer["Detail.WhoCame.AcceptFailed"];
         await LoadRosterAsync();
+    }
+
+    // The students already present when the sheet opened: what «Готово» marked is the difference, and that is all «Скасувати» on the toast takes back.
+    private HashSet<Guid>? _whoCameOpenPresent;
+
+    private HashSet<Guid> PresentStudentIds()
+        => WhoCameRows.Where(r => r.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present && r.ActorId is not null).Select(r => r.ActorId!.Value).ToHashSet();
+
+    // «Готово» on the sheet «Хто прийшов» (owner 03.11, #9450): the marks are already kept, one by one; the key closes the sheet by itself and says so in a toast whose «Скасувати» retracts
+    // the marks made in this visit. Each mark has already sent the feed to re-read «Потребує дії», so the row is gone behind the toast.
+    private async Task FinishWhoCameAsync()
+    {
+        if (_model is null || _actor is null || _roster?.OccurrenceId is not { } occurrenceId)
+        {
+            await BackFromStep();
+            return;
+        }
+
+        var marked = PresentStudentIds();
+        marked.ExceptWith(_whoCameOpenPresent ?? []);
+        var tenant = _model.TenantId!.Value;
+        var actor = _actor.Value.Value;
+        var attendance = AttendanceClient;
+        var changed = OnBookingChanged;
+
+        await BackFromStep();
+        await OnClose.InvokeAsync();
+        await changed.InvokeAsync();
+
+        if (marked.Count == 0)
+            return;
+
+        Notices.ShowToast(
+            Localizer["Detail.WhoCame.Marked"].Value,
+            Localizer["Detail.Cancel"].Value,
+            async () =>
+            {
+                foreach (var student in marked)
+                    await attendance.RetractPresenceAsync(tenant, occurrenceId, student, actor, CancellationToken.None);
+                await changed.InvokeAsync();
+            });
     }
 
     private async Task MarkEveryoneCameAsync()
