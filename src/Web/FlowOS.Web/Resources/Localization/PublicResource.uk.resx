@@ -5562,8 +5562,20 @@
   <data name="Filter.PeriodHelp" xml:space="preserve">
     <value>Період запамʼятовується для цієї стрічки на цьому пристрої.</value>
   </data>
-  <data name="Filter.Category.Role" xml:space="preserve">
-    <value>Роль</value>
+  <data name="Filter.Category.Source" xml:space="preserve">
+    <value>Джерело</value>
+  </data>
+  <data name="Filter.SourceHelp" xml:space="preserve">
+    <value>Можна обрати кілька. «Обрані» — публічні заняття тих, за ким ви стежите.</value>
+  </data>
+  <data name="Calendar.SourceMine" xml:space="preserve">
+    <value>Мої події</value>
+  </data>
+  <data name="Calendar.SourceTeachers" xml:space="preserve">
+    <value>Обрані викладачі</value>
+  </data>
+  <data name="Calendar.SourceSpaces" xml:space="preserve">
+    <value>Обрані простори</value>
   </data>
   <data name="Filter.Category.Status" xml:space="preserve">
     <value>Статус</value>

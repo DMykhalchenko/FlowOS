@@ -175,6 +175,70 @@ public sealed class FlowFilterTests : FlowOSTestContext
         Assert.Equal(["yin"], Assert.Single(changes).Values);
     }
 
+    // #9446 — «Джерело»: every option is on at rest and nothing is a narrowing; picking one turns it off, and «Усі» brings them all back.
+    private static FilterCategory Source(params string[] selected) =>
+        new("source", "Джерело", "clients", FilterCategoryKind.Multi,
+            [new("mine", "Мої події"), new("teachers", "Обрані викладачі"), new("spaces", "Обрані простори")], selected, AllOnByDefault: true);
+
+    [Fact]
+    public void AnAllOnMulti_ShowsEveryOptionOnAtRest_WithoutBeingANarrowing_AndNoAllLink()
+    {
+        var cut = RenderFilter([Search(), Source()]);
+        Assert.Empty(cut.FindAll(".ff-badge"));
+        cut.Find(".ff-fab").Click();
+        cut.FindAll(".ff-cat")[1].Click();
+
+        Assert.All(cut.FindAll(".ff-option, .ff-chip"), o => Assert.Equal("true", o.GetAttribute("aria-checked")));
+        Assert.Empty(cut.FindAll(".ff-pop-all"));
+    }
+
+    [Fact]
+    public void AnAllOnMulti_PickingOne_TurnsItOffAndKeepsTheOthers()
+    {
+        var changes = new List<FilterChange>();
+        var cut = RenderFilter([Search(), Source()], changes.Add);
+        cut.Find(".ff-fab").Click();
+        cut.FindAll(".ff-cat")[1].Click();
+
+        cut.FindAll(".ff-option, .ff-chip")[1].Click();
+
+        Assert.Equal(["mine", "spaces"], Assert.Single(changes).Values);
+    }
+
+    [Fact]
+    public void AnAllOnMulti_TurningTheLastOneBackOn_IsNoNarrowing_AndTurningTheLastOffFallsBackToAll()
+    {
+        var changes = new List<FilterChange>();
+        var cut = RenderFilter([Search(), Source("mine", "teachers")], changes.Add);
+        cut.Find(".ff-fab").Click();
+        cut.FindAll(".ff-cat")[1].Click();
+
+        cut.FindAll(".ff-option, .ff-chip")[2].Click();
+        Assert.Empty(Assert.Single(changes).Values);
+
+        changes.Clear();
+        var single = RenderFilter([Search(), Source("mine")], changes.Add);
+        single.Find(".ff-fab").Click();
+        single.FindAll(".ff-cat")[1].Click();
+        single.FindAll(".ff-option, .ff-chip")[0].Click();
+        Assert.Empty(Assert.Single(changes).Values);
+    }
+
+    [Fact]
+    public void AnAllOnMulti_WhenNarrowed_DrawsTheAllLink_AndItClearsTheNarrowing()
+    {
+        var changes = new List<FilterChange>();
+        var cut = RenderFilter([Search(), Source("mine")], changes.Add);
+        cut.Find(".ff-fab").Click();
+        cut.FindAll(".ff-cat")[1].Click();
+
+        cut.Find(".ff-pop-all").Click();
+
+        var change = Assert.Single(changes);
+        Assert.Equal("source", change.CategoryId);
+        Assert.Empty(change.Values);
+    }
+
     private static FilterCategory Status(params string[] selected) =>
         new("status", "Статус", "clock", FilterCategoryKind.Multi, [new("upcoming", "Майбутні"), new("past", "Завершені"), new("cancelled", "Скасовані")], selected, "upcoming");
 
