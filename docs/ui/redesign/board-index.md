@@ -358,7 +358,7 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 | `FlowAvatar` | [`Profile`](canvas/Profile.html), [`Leaders`](canvas/Leaders.html), [`Students`](canvas/Students.html) | — | [`A11yChecklist`](canvas/A11yChecklist.html) | — | [spec](../components/FlowAvatar/spec.md) | — |
 | `FlowIcon` | [`AppIcons`](canvas/AppIcons.html), [`IconAudit`](canvas/IconAudit.html) | — | [`StatesLight`](canvas/StatesLight.html) | — | [spec](../components/FlowIcon/spec.md) | только глифы с досок AppIcons/IconAudit; новый глиф без доски — нет доски |
 | `FlowWordmark` | [`Welcome`](canvas/Welcome.html), [`LandingPhoneHero`](canvas/LandingPhoneHero.html) | [`LandingHero`](canvas/LandingHero.html) | — | — | [spec](../components/FlowWordmark/spec.md) | — |
-| `NinGyoshoFavicon` | [`AppIcons`](canvas/AppIcons.html) | — | — | — | [spec](../components/NinGyoshoFavicon/spec.md) | — |
+| `NinGyoshoFavicon` | [`AppIcons`](canvas/AppIcons.html), [`LogoDark`](canvas/LogoDark.html) | — | — | — | [spec](../components/NinGyoshoFavicon/spec.md) | — |
 | `RedirectToSignIn` | [`SignInCode`](canvas/SignInCode.html) | [`DeskSignIn`](canvas/DeskSignIn.html) | — | — | [spec](../components/RedirectToSignIn/spec.md) | — |
 | `CookieConsent` | [`CookieBanner`](canvas/CookieBanner.html) | — | — | — | [spec](../components/CookieConsent/spec.md) | — |
 | `InstallPrompt` | [`InstallApp`](canvas/InstallApp.html) | — | — | — | [spec](../components/InstallPrompt/spec.md) | — |
