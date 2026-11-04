@@ -60,6 +60,19 @@ public sealed class DebtDetailTests : FlowOSTestContext
         Assert.Contains(keys, k => k.IconName == "check" && k.Kind == DockKeyKind.Primary);
     }
 
+    // #9386 — «Нагадати» is offered only where the domain would accept it; the key stays (four keys, as the board draws) but it is not pressable.
+    [Fact]
+    public void TheRemindKey_IsDisabled_ForADebtThatCannotBeRemindedAbout()
+    {
+        var item = WholeDebtItem();
+        RenderDetail(new FakeHostPaymentClient(), item: item with { Debt = item.Debt with { Remindable = false } });
+
+        var keys = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+
+        Assert.Contains(keys, k => k.IconName == "send" && !k.Enabled);
+        Assert.Contains(keys, k => k.IconName == "visibility_off" && k.Enabled);
+    }
+
     [Fact]
     public async Task Hide_HidesTheOrder_AndRaisesOnHidden_WithoutCancellingTheDebt()
     {

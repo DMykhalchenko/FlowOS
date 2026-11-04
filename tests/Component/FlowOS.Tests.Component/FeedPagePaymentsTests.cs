@@ -415,6 +415,45 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.Empty(paymentClient.Reminded);
     }
 
+    // #9386 — a debt that cannot be reminded about (its booking lapsed, its attempt expired) stays on the list as a debt, but it does not ask for a move: no pill, and not under «Потребує дії».
+    [Fact]
+    public void ADebtThatCannotBeRemindedAbout_HasNoPill_AndIsNotUnderNeedsAction()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var stale = Debt("Хатха-йога", 25000);
+        var store = new PaymentsOnlyFeedStore([stale with { Debt = stale.Debt with { Remindable = false } }, Debt("Пілатес", 15000)]);
+
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        Assert.Equal("1", cut.Find("[data-testid=needs-action-group] .fd-group-count").TextContent.Trim());
+        Assert.Single(cut.FindAll(".lr-pill"));
+        Assert.Equal(2, cut.FindAll(".fd-item").Count);
+    }
+
+    // The list was read before the order changed: the refusal is shown, and a settled or voided order leaves the list instead of staying as a row that can only fail again.
+    [Theory]
+    [InlineData("payment.order_voided", 1)]
+    [InlineData("payment.order_already_settled", 1)]
+    [InlineData("payment.order_lapsed", 2)]
+    [InlineData("payment.order_attempt_expired", 2)]
+    public void TappingRemind_OnAnOrderThatChangedMeanwhile_SettlesTheRow(string refusal, int rowsLeft)
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var stale = Debt("Хатха-йога", 25000);
+        var other = Debt("Пілатес", 15000);
+        other = other with { Debt = other.Debt with { ClientDisplayName = "Олена Коваль" } };
+        var paymentClient = new FakePaymentClient { RemindException = new InvalidOperationException(refusal) };
+        var cut = RenderFeed(new PaymentsOnlyFeedStore([stale, other]), paymentClient);
+
+        cut.FindAll(".lr-pill").Single(p => p.GetAttribute("aria-label")!.Contains("Марта")).Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.Find("[data-testid=row-action-notice]").TextContent));
+        Assert.Equal(rowsLeft, cut.FindAll(".fd-item").Count);
+        var pills = cut.FindAll(".lr-pill");
+        Assert.Single(pills);
+        Assert.Contains("Олена", pills[0].GetAttribute("aria-label"));
+    }
+
     [Fact]
     public void TappingRefund_OpensThePaymentSheet_ItDoesNotRefundFromThePill()
     {

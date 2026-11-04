@@ -34,7 +34,9 @@ public sealed record HostDebtView(
     // #6748 — the owning studio's name; set only by the payee-scoped read (TeacherPaymentClient), like HostPaymentView.
     string? StudioName = null,
     // #9386 — when the class behind the debt ended; null for a debt that is not a booking's or whose slot is gone. «Старіші за місяць» counts from it.
-    DateTimeOffset? ClassEndUtc = null);
+    DateTimeOffset? ClassEndUtc = null,
+    // #9386 — a reminder can be asked for this debt (Order.ReminderRefusal is null). False for a lapsed or expired one: it stays on the list as a debt, without «Нагадати».
+    bool Remindable = true);
 
 // #4904 — an order that has been settled TWICE, the inverse of HostDebtView. Deliberately NOT a
 // HostDebtView with a negative sign — a credit's next move (give it back / apply elsewhere / keep and
@@ -260,7 +262,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
             views.Add(new HostDebtView(
                 d.OrderId, d.SubjectRef, d.ClientId, d.Description,
                 d.AmountDueKopecks, d.SettledKopecks, d.OutstandingKopecks, d.CreatedAt, clientDisplayName,
-                d.HasSettlementInFlight, ClassEndUtc: classEnds.TryGetValue(d.SubjectRef, out var classEnd) ? classEnd : null));
+                d.HasSettlementInFlight, ClassEndUtc: classEnds.TryGetValue(d.SubjectRef, out var classEnd) ? classEnd : null, Remindable: d.Remindable));
         }
 
         return views;

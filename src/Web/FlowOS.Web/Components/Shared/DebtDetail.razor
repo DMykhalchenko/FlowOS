@@ -166,7 +166,7 @@ else
         {
             DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)),
             new DockKey(AdminLocalizer["Payments.DebtHide"].Value, "visibility_off", EventCallback.Factory.Create(this, HideAsync), Enabled: !_busy),
-            new DockKey(AdminLocalizer["Payments.DebtRemind"].Value, "send", EventCallback.Factory.Create(this, RemindAsync), Enabled: !_busy),
+            new DockKey(AdminLocalizer["Payments.DebtRemind"].Value, "send", EventCallback.Factory.Create(this, RemindAsync), Enabled: !_busy && Debt.Debt.Remindable),
             new DockKey(AdminLocalizer["Payments.DebtCancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenConfirmation), DockKeyKind.Destructive, Enabled: !_busy, Role: DockRoles.ConfirmOpener),
             new DockKey(AdminLocalizer["Payments.Record"].Value, "check", EventCallback.Factory.Create(this, RecordAsync), DockKeyKind.Primary,
                 Enabled: _method is not null && !_busy),
