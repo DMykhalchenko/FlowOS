@@ -29,3 +29,33 @@
     color: var(--sumi);
     font-weight: 600;
 }
+
+/* #9518 — the notice for a profile that is not Active: a dashed note with the publish key under it (board PublicProfileOwnDraft). */
+.pp-notice {
+    margin: 12px 16px;
+    padding: 12px 14px;
+    border: 1.5px dashed var(--line-2, var(--line-1));
+    border-radius: 16px;
+    font: var(--text-sm)/1.4 var(--sans);
+    color: var(--sumi);
+}
+
+.pp-notice p {
+    margin: 0;
+}
+
+.pp-notice .flow-btn-publish {
+    /* The board draws the publish key as a pill (PublicProfileOwnDraft); the global rule is colour-only and !important, so the fill is stated here too. */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 12px;
+    width: 100%;
+    height: 60px;
+    border-radius: 30px;
+    font-size: 16px;
+    font-weight: 700;
+    background-color: var(--take-lo) !important;
+    border: 1px solid var(--take) !important;
+    color: var(--take-ink) !important;
+}

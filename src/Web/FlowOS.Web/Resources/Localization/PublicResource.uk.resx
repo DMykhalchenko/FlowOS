@@ -7359,4 +7359,13 @@
   <data name="Detail.Booked.SeatsLeft.Many" xml:space="preserve">
     <value>ще {0} місць</value>
   </data>
+  <data name="ProfileSocial.NoticeDraft" xml:space="preserve">
+    <value>Профіль ще не опубліковано. Студії не знаходять вас у пошуку, а публічної сторінки немає.</value>
+  </data>
+  <data name="ProfileSocial.NoticeSuspended" xml:space="preserve">
+    <value>Профіль призупинено. Студії не знаходять вас у пошуку, а публічної сторінки немає.</value>
+  </data>
+  <data name="ProfileSocial.Publish" xml:space="preserve">
+    <value>Опублікувати</value>
+  </data>
 </root>

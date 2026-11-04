@@ -7356,4 +7356,13 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.Booked.SeatsLeft.Many" xml:space="preserve">
     <value>{0} seats left</value>
   </data>
+  <data name="ProfileSocial.NoticeDraft" xml:space="preserve">
+    <value>Your profile is not published yet. Studios cannot find you in search and there is no public page.</value>
+  </data>
+  <data name="ProfileSocial.NoticeSuspended" xml:space="preserve">
+    <value>Your profile is suspended. Studios cannot find you in search and there is no public page.</value>
+  </data>
+  <data name="ProfileSocial.Publish" xml:space="preserve">
+    <value>Publish</value>
+  </data>
 </root>

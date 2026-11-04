@@ -6,6 +6,8 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Practitioner.Domain.Aggregates
+@using FlowOS.Modules.Practitioner.Domain.ValueObjects
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Profile
@@ -51,6 +53,23 @@ else
     @if (!string.IsNullOrWhiteSpace(_message))
     {
         <p class="@MessageClass" role="alert">@_message</p>
+    }
+
+    @* #9518 — a profile that is not Active leaves its owner out of search with no public page, and nothing else on this
+       screen says so. Board: PublicProfileOwnDraft / PublicProfileOwnSuspended (+ Desk). Suspended has no key: it is
+       not the owner's to lift. *@
+    @if (_hero.ProfileStatus == nameof(PractitionerStatus.Draft))
+    {
+        <div class="pp-notice" role="status">
+            <p>@Localizer["ProfileSocial.NoticeDraft"]</p>
+            <button type="button" class="flow-btn-publish" disabled="@_publishing" @onclick="PublishAsync">@Localizer["ProfileSocial.Publish"]</button>
+        </div>
+    }
+    else if (_hero.ProfileStatus == nameof(PractitionerStatus.Suspended))
+    {
+        <div class="pp-notice" role="status">
+            <p>@Localizer["ProfileSocial.NoticeSuspended"]</p>
+        </div>
     }
 
     <Profile DisplayName="@_hero.DisplayName"
@@ -146,6 +165,7 @@ else
     // stands behind it: this page knows who is here even when no profile row does.
     private string _identityName = string.Empty;
     private bool _avatarBusy;
+    private bool _publishing;
     private IReadOnlyList<string> _metaPrimary = [];
     private string? _metaSecondary;
     private string? _message;
@@ -326,6 +346,31 @@ else
             ShowMessage(Shared["Common.UnexpectedError"], MessageKind.ServerFailure);
         }
         finally { _avatarBusy = false; }
+    }
+
+    private async Task PublishAsync()
+    {
+        if (_actorId is null || _publishing) return;
+
+        _publishing = true;
+        ClearMessage();
+        try
+        {
+            var own = await PractitionerClient.GetOwnProfileAsync(_actorId.Value, CancellationToken.None);
+            if (own is not null)
+                await PractitionerClient.ActivateProfileAsync(new PractitionerProfileId(own.Id), CancellationToken.None);
+            await ReloadHeroAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            ShowMessage(DomainErrorLocalizer.Localize(ex.Message), MessageKind.ClientRejection);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Publishing the practitioner profile failed for actor {ActorId}", _actorId);
+            ShowMessage(Shared["Common.UnexpectedError"], MessageKind.ServerFailure);
+        }
+        finally { _publishing = false; }
     }
 
     private void ClearMessage() => _message = null;
