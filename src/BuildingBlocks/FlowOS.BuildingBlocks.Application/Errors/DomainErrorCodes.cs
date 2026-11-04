@@ -325,6 +325,7 @@ public static class DomainErrorCodes
         // #7329 — the host's manual «Нагадати» (RequestReminder). Each names why there is nothing to remind about, or why not yet.
         public const string OrderNotFound = "payment.order_not_found";
         public const string OrderVoided = "payment.order_voided";
+        public const string OrderHasSettlements = "payment.order_has_settlements";
         public const string OrderLapsed = "payment.order_lapsed";
         public const string OrderRefunded = "payment.order_refunded";
         public const string OrderAttemptExpired = "payment.order_attempt_expired";

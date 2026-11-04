@@ -19,6 +19,28 @@
 @inject ILogger<DebtDetail> Logger
 @implements IDisposable
 
+@if (_confirmingCancel)
+{
+    @* #9386 — «Скасувати борг» is irreversible, so it is a STEP of this sheet (D41-F6a/V3, FlowConfirmStep), not a key that runs on the first press: the body is replaced, the dock is «Назад»
+       and the destructive key, and the focus never lands on the destructive key. *@
+    <div class="dd-shell">
+        <FlowConfirmStep Question="@AdminLocalizer["Payments.DebtCancelTitle"].Value"
+                         ConfirmLabel="@AdminLocalizer["Payments.DebtCancel"].Value"
+                         ConfirmIcon="cancel"
+                         DoneAnnouncement="@AdminLocalizer["Payments.DebtCancelDone"].Value"
+                         Notice="@_cancelNotice"
+                         OnConfirm="CancelDebtAsync"
+                         OnBack="LeaveConfirmation">
+            <Facts>
+                <strong>@PayerName</strong>
+                <div>@AdminMoneyDisplay.Format(Debt.Debt.OutstandingKopecks) · @PaymentDescriptionFormatter.Localize(Debt.Debt.Description)</div>
+            </Facts>
+            <Consequences>@AdminLocalizer["Payments.DebtCancelBody"]</Consequences>
+        </FlowConfirmStep>
+    </div>
+}
+else
+{
 <div class="dd-shell">
     @* FOCUS = what is still OWED, not the order's total — the host is deciding about the remainder. *@
     <header class="dd-hero">
@@ -78,11 +100,6 @@
         <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
     }
 </div>
-
-@if (_confirmingCancel)
-{
-    <DebtCancelSheet Payer="@PayerName" Amount="@AdminMoneyDisplay.Format(Debt.Debt.OutstandingKopecks)" Description="@PaymentDescriptionFormatter.Localize(Debt.Debt.Description)"
-                     Notice="_cancelNotice" Busy="_busy" OnConfirm="CancelDebtAsync" OnClose="CloseCancelSheet" />
 }
 
 @code {
@@ -139,6 +156,10 @@
 
     private void RefreshDock()
     {
+        // While the confirmation step is up it owns the dock (FlowConfirmStep); entering ours would take it away.
+        if (_confirmingCancel)
+            return;
+
         // Board DebtDetail (#9386): «Прибрати» · «Нагадати» · «Скасувати борг» (rose) · the primary «Прийняти оплату». The drill-in «Назад» stays as the dock's Exit key, which the
         // panel bar from 768 px does not draw (DockRoles.Exit) and a phone needs until the detail is a sheet.
         var keys = new List<DockKey>
@@ -146,7 +167,7 @@
             DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)),
             new DockKey(AdminLocalizer["Payments.DebtHide"].Value, "visibility_off", EventCallback.Factory.Create(this, HideAsync), Enabled: !_busy),
             new DockKey(AdminLocalizer["Payments.DebtRemind"].Value, "send", EventCallback.Factory.Create(this, RemindAsync), Enabled: !_busy),
-            new DockKey(AdminLocalizer["Payments.DebtCancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelSheet), DockKeyKind.Danger, Enabled: !_busy),
+            new DockKey(AdminLocalizer["Payments.DebtCancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenConfirmation), DockKeyKind.Destructive, Enabled: !_busy, Role: DockRoles.ConfirmOpener),
             new DockKey(AdminLocalizer["Payments.Record"].Value, "check", EventCallback.Factory.Create(this, RecordAsync), DockKeyKind.Primary,
                 Enabled: _method is not null && !_busy),
         };
@@ -167,13 +188,23 @@
 
     private Task RemindAsync() => OnRemind.InvokeAsync();
 
-    private void OpenCancelSheet()
+    // Invoked from the DOCK, outside this component's event context, so the step needs the explicit StateHasChanged to appear.
+    private Task OpenConfirmation()
     {
         _cancelNotice = null;
         _confirmingCancel = true;
+        StateHasChanged();
+        return Task.CompletedTask;
     }
 
-    private void CloseCancelSheet() => _confirmingCancel = false;
+    // «Назад» and Esc of the step: the body returns and so does this sheet's own dock.
+    private Task LeaveConfirmation()
+    {
+        _confirmingCancel = false;
+        _cancelNotice = null;
+        RefreshDock();
+        return Task.CompletedTask;
+    }
 
     // «Прибрати» — takes the order off the list; the debt stays (Order.HostHiddenAt). Nothing is recorded, nothing is cleared.
     private async Task HideAsync()
@@ -208,11 +239,12 @@
         StateHasChanged();
     }
 
-    // «Скасувати борг» — after the confirmation: the order is voided (reason host.dismissed); refused once money is collected, and the sheet says why.
-    private async Task CancelDebtAsync()
+    // «Скасувати борг» — from the confirmation step: the order is voided (reason host.dismissed); refused once money is collected, and the step says why.
+    // true = cancelled (the step announces it and the feed drops the row); false = the error is on the step and the step stays.
+    private async Task<bool> CancelDebtAsync()
     {
         if (_busy)
-            return;
+            return false;
 
         _busy = true;
         _cancelNotice = null;
@@ -222,9 +254,8 @@
         {
             await PaymentClient.DismissDebtAsync(TenantId, Debt.Debt.OrderId, CancellationToken.None);
             _busy = false;
-            _confirmingCancel = false;
             await OnCancelled.InvokeAsync();
-            return;
+            return true;
         }
         catch (InvalidOperationException ex)
         {
@@ -238,6 +269,7 @@
 
         _busy = false;
         StateHasChanged();
+        return false;
     }
 
     private async Task RecordAsync()

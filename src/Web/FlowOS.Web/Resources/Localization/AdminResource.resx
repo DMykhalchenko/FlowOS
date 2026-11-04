@@ -2582,7 +2582,10 @@
     <value>Record payment</value>
   </data>
   <data name="Payments.DebtCancelBody" xml:space="preserve">
-    <value>{0} · {1} · {2}. The debt disappears from every list and no money is recorded. It can be cancelled while nothing is paid.</value>
+    <value>The debt disappears from every list and no money is recorded. It can be cancelled while nothing is paid.</value>
+  </data>
+  <data name="Payments.DebtCancelDone" xml:space="preserve">
+    <value>Debt cancelled</value>
   </data>
   <data name="Payments.DebtCancelTitle" xml:space="preserve">
     <value>Cancel the debt?</value>

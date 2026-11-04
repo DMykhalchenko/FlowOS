@@ -2582,7 +2582,10 @@
     <value>Зафіксувати платіж</value>
   </data>
   <data name="Payments.DebtCancelBody" xml:space="preserve">
-    <value>{0} · {1} · {2}. Борг зникне з усіх списків, гроші не записуються. Скасувати можна, поки нічого не сплачено.</value>
+    <value>Борг зникне з усіх списків, гроші не записуються. Скасувати можна, поки нічого не сплачено.</value>
+  </data>
+  <data name="Payments.DebtCancelDone" xml:space="preserve">
+    <value>Борг скасовано</value>
   </data>
   <data name="Payments.DebtCancelTitle" xml:space="preserve">
     <value>Скасувати борг?</value>

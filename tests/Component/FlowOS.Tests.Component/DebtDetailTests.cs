@@ -56,7 +56,7 @@ public sealed class DebtDetailTests : FlowOSTestContext
 
         Assert.Contains(keys, k => k.IconName == "visibility_off" && k.Kind == DockKeyKind.Default && k.Enabled);
         Assert.Contains(keys, k => k.IconName == "send" && k.Kind == DockKeyKind.Default && k.Enabled);
-        Assert.Contains(keys, k => k.IconName == "cancel" && k.Kind == DockKeyKind.Danger && k.Enabled);
+        Assert.Contains(keys, k => k.IconName == "cancel" && k.Kind == DockKeyKind.Destructive && k.Enabled);
         Assert.Contains(keys, k => k.IconName == "check" && k.Kind == DockKeyKind.Primary);
     }
 
@@ -100,7 +100,7 @@ public sealed class DebtDetailTests : FlowOSTestContext
         var open = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "cancel");
         await cut.InvokeAsync(() => open.OnClick.InvokeAsync());
 
-        Assert.NotEmpty(cut.FindAll(".dcs"));
+        Assert.NotEmpty(cut.FindAll(".fcs"));
         Assert.Null(paymentClient.DismissedOrder);
         Assert.False(cancelled);
 
@@ -124,7 +124,7 @@ public sealed class DebtDetailTests : FlowOSTestContext
         await cut.InvokeAsync(() => confirm.OnClick.InvokeAsync());
 
         Assert.False(cancelled);
-        Assert.NotEmpty(cut.FindAll(".dcs .flow-inline-message-error"));
+        Assert.NotEmpty(cut.FindAll(".fcs .flow-inline-message-error"));
         Assert.DoesNotContain("payment.order_has_settlements", cut.Markup, StringComparison.Ordinal);
     }
 
