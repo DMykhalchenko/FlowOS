@@ -63,12 +63,16 @@
     margin: 0;
     padding: 16px;
     border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(42, 38, 32, 0.08);
 }
 
 .as-qr ::deep .flow-qr-code {
     display: block;
     width: 220px;
     height: 220px;
+    background: #fff;
+    border-radius: 10px;
 }
 
 .as-linkline {
