@@ -7579,4 +7579,52 @@
   <data name="Collaborations.Undo" xml:space="preserve">
     <value>Undo</value>
   </data>
+  <data name="AddStudent.Title" xml:space="preserve">
+    <value>Add a student</value>
+  </data>
+  <data name="AddStudent.SpaceEyebrow" xml:space="preserve">
+    <value>Students</value>
+  </data>
+  <data name="AddStudent.FirstName" xml:space="preserve">
+    <value>First name</value>
+  </data>
+  <data name="AddStudent.LastName" xml:space="preserve">
+    <value>Last name · optional</value>
+  </data>
+  <data name="AddStudent.Contact" xml:space="preserve">
+    <value>Phone or email</value>
+  </data>
+  <data name="AddStudent.Invite" xml:space="preserve">
+    <value>Invite to FlowOS</value>
+  </data>
+  <data name="AddStudent.InviteOffHint" xml:space="preserve">
+    <value>the student will be on the list; you can invite later</value>
+  </data>
+  <data name="AddStudent.InviteOnHint" xml:space="preserve">
+    <value>a link and QR for 14 days — you pass it on yourself</value>
+  </data>
+  <data name="AddStudent.Consent" xml:space="preserve">
+    <value>The space records the student's consent to data processing on their behalf when creating.</value>
+  </data>
+  <data name="AddStudent.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="AddStudent.AddInvite" xml:space="preserve">
+    <value>Add and invite</value>
+  </data>
+  <data name="AddStudent.Pending" xml:space="preserve">
+    <value>Awaiting a reply · {0}</value>
+  </data>
+  <data name="AddStudent.Waits" xml:space="preserve">
+    <value>waiting</value>
+  </data>
+  <data name="AddStudent.CreatedTitle" xml:space="preserve">
+    <value>Invitation created</value>
+  </data>
+  <data name="AddStudent.CreatedHint" xml:space="preserve">
+    <value>Pass the link to {0} yourself. It is valid for 14 days.</value>
+  </data>
+  <data name="AddStudent.CreatedQr" xml:space="preserve">
+    <value>Or let the person scan the code</value>
+  </data>
 </root>
