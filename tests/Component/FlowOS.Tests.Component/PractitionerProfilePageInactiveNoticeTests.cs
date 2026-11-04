@@ -31,7 +31,7 @@ public sealed class PractitionerProfilePageInactiveNoticeTests : FlowOSTestConte
         Services.AddSingleton<IProfileHeroClient>(new Hero(() => _status));
         _practitioner.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult<PractitionerProfileDto?>(new PractitionerProfileDto(
-                _profileId, Guid.NewGuid(), "Daria Koval", "daria-koval", _status, [], [], null, null, DateTimeOffset.UtcNow)));
+                _profileId, Guid.NewGuid(), "Daria Koval", "daria-koval", _status, [], [], null, null, new DateTimeOffset(2026, 11, 4, 12, 0, 0, TimeSpan.Zero))));
         _practitioner.ActivateProfileAsync(Arg.Any<PractitionerProfileId>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {

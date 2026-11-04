@@ -34,7 +34,7 @@
 .pp-notice {
     margin: 12px 16px;
     padding: 12px 14px;
-    border: 1.5px dashed var(--line-2, var(--line-1));
+    border: 1.5px dashed var(--line-1);
     border-radius: 16px;
     font: var(--text-sm)/1.4 var(--sans);
     color: var(--sumi);
@@ -45,14 +45,15 @@
 }
 
 .pp-notice .flow-btn-publish {
-    /* The board draws the publish key as a pill (PublicProfileOwnDraft); the global rule is colour-only and !important, so the fill is stated here too. */
+    /* The board draws the publish key as a pill (PublicProfileOwnDraft); the global rule is colour-only and !important, so the fill is stated here too. Not full width: component-canon §4 forbids a full-width single-action button. */
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-top: 12px;
-    width: 100%;
-    height: 60px;
-    border-radius: 30px;
+    margin: 12px auto 0;
+    min-width: 220px;
+    height: 56px;
+    padding: 0 28px;
+    border-radius: 28px;
     font-size: 16px;
     font-weight: 700;
     background-color: var(--take-lo) !important;
