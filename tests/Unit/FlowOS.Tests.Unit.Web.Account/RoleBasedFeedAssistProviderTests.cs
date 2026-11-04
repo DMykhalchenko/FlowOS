@@ -67,11 +67,10 @@ public sealed class RoleBasedFeedAssistProviderTests
         var set = _provider.GetAssist(FeedRole.Teacher, FeedGroupPolicy.ActualId, FeedAssistContext.Empty);
 
         Assert.NotNull(set);
-        // #6479 adds a third card: create a venue-less one-off event (no studio required).
-        Assert.Equal(3, set!.Cards.Count);
+        // #9505: creating a class is a pill of the «Актуальне» header now, so the empty cell keeps only the move that is not one.
+        var card = Assert.Single(set!.Cards);
         Assert.Null(set.InlineLink); // no «change disciplines» — that is the student's move
-        Assert.Contains(set.Cards, c => c.NavigateTo == "/admin/schedule/new"); // create a class
-        Assert.Contains(set.Cards, c => c.NavigateTo == "/practitioner/events/new"); // venue-less event
+        Assert.Equal("/practitioner/find-space", card.NavigateTo);
     }
 
     // #6479 — a Host is already a studio account, so the venue-less card (meant for a practitioner
@@ -93,8 +92,9 @@ public sealed class RoleBasedFeedAssistProviderTests
         var set = _provider.GetAssist(FeedRole.Host, FeedGroupPolicy.ActualId, FeedAssistContext.Empty);
 
         Assert.NotNull(set);
-        Assert.Equal(2, set!.Cards.Count);
-        Assert.Contains(set.Cards, c => c.NavigateTo == "/admin/schedule/new");
+        // #9505: «Створити» and «Запросити викладача» are pills of the header; the empty cell keeps the one card that is not.
+        var card = Assert.Single(set!.Cards);
+        Assert.Equal("/discover", card.NavigateTo);
     }
 
     // #6502 — this cell is the Teacher's own student roster; there is no other Teacher-facing
