@@ -9,8 +9,9 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResource> Admin
 
-<FlowSheet Label="@Name" OnClose="OnClose">
+<FlowSheet Label="@Name" OnClose="OnClose" CssClass="act-sheet" HidesDock="true">
     <div class="fss-sheet">
+        <div class="fss-body">
         <div class="fss-title">@Name</div>
         <p class="fss-sub">@Subtitle</p>
 
@@ -27,9 +28,11 @@
             <p class="fss-message" role="alert">@Message</p>
         }
 
-        <FlowPlate Class="fss-dock">
-            <ActionRow Keys="Keys()" Variant="dock" ButtonClass="fss-key" Label="@Name" />
-        </FlowPlate>
+        </div>
+
+        <div class="fss-foot">
+            <ActionRow Keys="Keys()" Variant="foot" ButtonClass="fss-key" Label="@Name" />
+        </div>
     </div>
 </FlowSheet>
 

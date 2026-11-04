@@ -1,10 +1,11 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The sheet of one collaboration on «Співпраця з просторами» (boards CollaborationSheet, CollaborationInviteSheet, CollaborationPausedSheet, DeskCollaborationsActive; owner 03.11, #9444).
    A row opens the space; the actions are round keys of the dock (D52-K1), never text in a row. Which keys a status carries:
-   - an invitation of the space: «Сторінка простору» · «Відхилити» · the main key «Прийняти» (no label, DEC-397 owner ruling 03.11);
-   - the teacher's own request: «Сторінка простору» · «Відкликати»;
-   - active: «Сторінка простору» · «Написати» (DEC-397) · «Призупинити» · «Завершити» (rose);
-   - paused: «Сторінка простору» · «Написати» · «Відновити» (only the side that paused it) · «Завершити».
+   - an invitation of the space: «Відхилити» · the main key «Прийняти» (no label, DEC-397 owner ruling 03.11);
+   - the teacher's own request: «Відкликати»;
+   - active: «Написати» (DEC-397) · «Призупинити» · «Завершити» (rose);
+   - paused: «Написати» · «Відновити» (only the side that paused it) · «Завершити».
+   «Сторінка простору ›» is a text link under the rows, not a key (owner 04.11).
    The sheet decides nothing: the page runs the transition and the aggregate refuses what the viewer may not do. *@
 
 @using FlowOS.Modules.Practitioner.Application.Queries
@@ -12,8 +13,9 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResource> Admin
 
-<FlowSheet Label="@Name" OnClose="OnClose">
+<FlowSheet Label="@Name" OnClose="OnClose" CssClass="act-sheet" HidesDock="true">
     <div class="cs-sheet">
+        <div class="cs-body">
         <div class="cs-title">@Name</div>
         <p class="cs-sub">@Subtitle()</p>
 
@@ -23,6 +25,12 @@
                 <span class="cs-row-title">@Admin["Collaborations.SheetAddress"]</span>
                 <span class="cs-row-val">@Collaboration.TenantAddress</span>
             </div>
+        }
+
+        @if (!string.IsNullOrEmpty(Collaboration.TenantSlug))
+        {
+            @* The space's page is a text link under the rows, not a key (board CollaborationSheet, owner 04.11): the keys are only the actions on the collaboration. *@
+            <a class="cs-link" href="/s/@Collaboration.TenantSlug" name="collaboration-space-page">@Admin["Collaborations.SheetSpacePage"] <span aria-hidden="true">›</span></a>
         }
 
         @if (PausedByTheSpace)
@@ -35,9 +43,11 @@
             <p class="cs-message" role="alert">@Message</p>
         }
 
-        <FlowPlate Class="cs-dock">
-            <ActionRow Keys="Keys()" Variant="dock" ButtonClass="cs-key" Label="@Name" />
-        </FlowPlate>
+        </div>
+
+        <div class="cs-foot">
+            <ActionRow Keys="Keys()" Variant="foot" ButtonClass="cs-key" Label="@Name" />
+        </div>
     </div>
 </FlowSheet>
 
@@ -97,11 +107,7 @@
 
     private IReadOnlyList<DockKey> Keys()
     {
-        var keys = new List<DockKey>
-        {
-            new(Admin["Collaborations.SheetSpacePage"].Value, "link",
-                EventCallback.Factory.Create(this, () => Navigation.NavigateTo($"/s/{Collaboration.TenantSlug}"))),
-        };
+        var keys = new List<DockKey>();
 
         if (CanAnswer)
         {
