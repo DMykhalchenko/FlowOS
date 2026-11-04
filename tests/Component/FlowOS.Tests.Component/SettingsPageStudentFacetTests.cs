@@ -111,7 +111,6 @@ public sealed class SettingsPageStudentFacetTests : FlowOSTestContext
         var studentClient = new SpyStudentClient();
         Services.AddSingleton<IStudentClient>(studentClient);
         Services.AddSingleton<IDisciplineTaxonomyReader>(new OneEntryTaxonomyReader());
-        Services.AddSingleton<StudentOnboardingState>();
         Services.AddSingleton<ShellGateState>();
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
@@ -155,7 +154,6 @@ public sealed class SettingsPageStudentFacetTests : FlowOSTestContext
         var studentClient = new SpyStudentClient();
         Services.AddSingleton<IStudentClient>(studentClient);
         Services.AddSingleton<IDisciplineTaxonomyReader>(new OneEntryTaxonomyReader());
-        Services.AddSingleton<StudentOnboardingState>();
         Services.AddSingleton<ShellGateState>();
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(

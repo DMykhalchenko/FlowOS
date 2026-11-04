@@ -51,14 +51,14 @@ public sealed class DockGuideKeyLocalizationTests : FlowOSTestContext
     }
 
     // The first-run disciplines gate's guide panel. It lived on the standalone DisciplineGate component until the
-    // gate moved inside the unified settings tree (#6951); the student's own category body draws it now.
+    // gate moved inside the unified settings tree (#6951); the teacher's own category body draws it now (a student has no gate, #6959).
     [Fact]
     public void TheGateGuidePanelHeading_IsLocalized()
     {
         InCulture("uk", () =>
         {
-            Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Student.IStudentClient>());
-            var rendered = Render<StudentDisciplinesSettingsBody>(parameters => parameters
+            Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>());
+            var rendered = Render<TeacherDisciplinesSettingsBody>(parameters => parameters
                 .Add(p => p.GateActive, true));
 
             var heading = rendered.Find(".guide .gl").TextContent;
