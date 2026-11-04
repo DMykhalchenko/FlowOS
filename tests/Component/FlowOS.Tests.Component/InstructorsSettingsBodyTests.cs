@@ -63,6 +63,26 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         Assert.NotNull(cut.Find("button[name=leader-invite-teacher-open]"));          // and «+ Запросити викладача» beside it, even with nobody on the roster
     }
 
+    // `?invite=1` (D52-K1, #9505): the header pill «Запросити викладача» of «Актуальне» lands here with the search already open (once: `_inviteOnLoadDone`).
+    [Fact]
+    public void OpenInviteOnLoad_OpensTheInviteSearchAtOnce()
+    {
+        Returns();
+        var cut = Render<InstructorsSettingsBody>(p => p.Add(c => c.Tenant, _tenant).Add(c => c.OpenInviteOnLoad, true));
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("input[name=leader-invite-search]")));
+    }
+
+    [Fact]
+    public void WithoutTheParameter_TheInviteSearchStaysClosed()
+    {
+        Returns();
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button[name=leader-invite-teacher-open]")));
+        Assert.Empty(cut.FindAll("input[name=leader-invite-search]"));
+    }
+
     [Fact]
     public void TeachersAndInstructors_AreSplitIntoTwoGroups_WithTheirCounts()
     {

@@ -650,6 +650,10 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     white-space: nowrap;
 }
 
+.me-feed-head-acts .me-feed-invite {
+    display: none;
+}
+
 .me-feed-head-acts .me-feed-create {
     display: none;
     margin-top: 0;
@@ -676,7 +680,8 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
 }
 
 @media (min-width: 1024px) {
-    .me-feed-head-acts .me-feed-create {
+    .me-feed-head-acts .me-feed-create,
+    .me-feed-head-acts .me-feed-invite {
         display: inline-flex;
     }
 }

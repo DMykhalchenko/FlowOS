@@ -175,7 +175,7 @@ else
             <RoomsSettingsBody Tenant="_tenantId" />
             break;
         case SettingsTree.Facilitators:
-            <InstructorsSettingsBody Tenant="_tenantId" />
+            <InstructorsSettingsBody Tenant="_tenantId" OpenInviteOnLoad="@(RequestedInvite == "1")" />
             break;
         case SettingsTree.SpaceBookings:
             <SpaceBookingSettingsBody Tenant="_tenantId" />
@@ -244,6 +244,10 @@ else
 
     [SupplyParameterFromQuery(Name = "active")]
     public string? RequestedActive { get; set; }
+
+    // `?invite=1` on «Ведучі» — open the teacher-invite search at once (the header pill «Запросити викладача» of «Актуальне»).
+    [SupplyParameterFromQuery(Name = "invite")]
+    public string? RequestedInvite { get; set; }
 
     // #9343 layer 8 (D52-N9 / D52-N12) — `?place=space|teach|learn`: the page narrowed to ONE place of «Меню»: its mark and name over only its categories, «‹» back to the menu.
     [SupplyParameterFromQuery(Name = "place")]

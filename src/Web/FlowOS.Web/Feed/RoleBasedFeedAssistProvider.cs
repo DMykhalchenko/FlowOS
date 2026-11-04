@@ -104,10 +104,10 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         // rather than inventing a parallel one. FeedPage routes the ActualId group's assist by the RESOLVED
         // active facet (the descriptor's static role is always Student — DefaultActiveFeedStore.ResolveActualFacet).
         (FeedRole.Teacher, FeedGroupPolicy.ActualId) => new FeedAssistSet(
-            [PractitionerJoinStudio, CreateClass, CreateVenuelessClass]),
+            [PractitionerJoinStudio]),
 
         (FeedRole.Host, FeedGroupPolicy.ActualId) => new FeedAssistSet(
-            [HostInviteTeacher, CreateClass]),
+            [StudentDiscover]),
 
         // Conduct-a-class intention (#1886 catalog): join a studio + create a class.
         // «Профіль» (setup) dropped — not an intention-act.
