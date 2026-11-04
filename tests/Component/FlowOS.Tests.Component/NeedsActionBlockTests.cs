@@ -35,7 +35,7 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
     {
         var cut = RenderBlock([]);
 
-        Assert.Contains("No events need action right now", cut.Find(".na-empty").TextContent);
+        Assert.Contains("All important things are done", cut.Find(".na-empty").TextContent);
         Assert.Empty(cut.FindAll(".na-list"));
         Assert.Empty(cut.FindAll(".na-title"));
     }
@@ -61,7 +61,7 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         {
             var cut = RenderBlock([]);
 
-            Assert.Equal("Наразі немає подій, що потребують активних дій", cut.Find(".na-empty > span:not(.na-empty-ico)").TextContent.Trim());
+            Assert.Equal("Усі важливі справи зроблено", cut.Find(".na-empty > span:not(.na-empty-ico)").TextContent.Trim());
             Assert.DoesNotContain("✓", cut.Find(".na-empty").TextContent);
             Assert.Single(cut.FindAll(".na-empty svg, .na-empty .flow-icon, .na-empty [class*='icon']"));
         }
