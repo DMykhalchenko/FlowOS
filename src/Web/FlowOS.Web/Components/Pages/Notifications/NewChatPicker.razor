@@ -11,19 +11,19 @@
 
 <section class="nc" aria-labelledby="nc-title" data-testid="new-chat-picker">
     @* One link: the glyph and the title go back to the list together (board NewChat), so the target is the whole 44 px row and the title sits where the board puts it. *@
-    <a class="nc-head" href="/me/messages" aria-label="@Localizer["NewChat.Back"]">
+    <a class="nc-head flow-list-head" href="/me/messages" aria-label="@Localizer["NewChat.Back"]">
         <span class="nc-back" aria-hidden="true">‹</span>
         <h1 id="nc-title" class="nc-title">@Localizer["NewChat.Title"]</h1>
     </a>
 
-    <label class="nc-search">
+    <label class="nc-search flow-list-head">
         <FlowIcon Name="search" Size="16" Decorative="true" />
         <input type="search" class="nc-field" autocomplete="off" placeholder="@Localizer["NewChat.Search"]" aria-label="@Localizer["NewChat.Search"]"
                @bind="Query" @bind:event="oninput" data-testid="new-chat-search" />
     </label>
 
     @* The header and the search stay where they are; only the people scroll. *@
-    <div class="nc-scroll">
+    <div class="nc-scroll flow-list-scroll">
     @if (_state == PickerState.Loading)
     {
         <FlowSkeleton Lines="3" />

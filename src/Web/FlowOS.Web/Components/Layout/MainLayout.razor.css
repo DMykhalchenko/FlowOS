@@ -153,11 +153,6 @@
        page leaves no side margins. A wide screen keeps the header and the pane beside the list. */
     .flow-shell--convo .flow-header { display: none; }
     .flow-shell--convo .flow-content { padding: 0; }
-
-    /* A list page (the messages list, the picker «новий чат» — boards InboxChats / NewChat): the page fills the content area edge to edge and 12 px under the header, so its own head can stay put while the list scrolls. */
-    .flow-content:has(.ms-shell:not(.ms-shell--convo)),
-    .flow-content:has(.ms-shell--pick),
-    .flow-content:has(.ms-shell--idle) { padding: 12px 0 0; }
 }
 
 /* P0 «Оболочка» (D46-N5) — with the rail on, from 1024 px the frame is [rail | page]: no header, no resting dock. The context dock (a form's or a detail's own keys) stays until each such surface carries
