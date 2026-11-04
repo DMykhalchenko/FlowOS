@@ -131,7 +131,7 @@ public sealed class BecomeTeacherSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal("iv", cut.Find(".bt-city .bt-city-rest").TextContent));
 
         cut.Find("#bt-city").Input("Малий Тростянець");
-        Assert.Empty(cut.FindAll(".bt-city"));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".bt-city")));
         Assert.Equal("Малий Тростянець", Hidden(cut, "city"));
     }
 
