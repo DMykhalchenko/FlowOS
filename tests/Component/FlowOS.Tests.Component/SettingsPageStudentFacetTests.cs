@@ -23,17 +23,15 @@ public sealed class SettingsPageStudentFacetTests : FlowOSTestContext
     public SettingsPageStudentFacetTests() => ViewAs(AppFacet.Student);
 
     [Fact]
-    public void DisciplinesChips_BindsErrorAsExpression_NotLiteralString()
+    public void StudentDisciplinesBody_HasNoGateMode()
     {
-        // #5611 — conditional on the hard gate now (outside it, a rejection surfaces via the row's own
-        // flow-inline-message instead of DisciplineMultiSelect's Error prop) — see PractitionerSettingsPageTests'
-        // twin of this guard for the same shape.
-        // The picker moved into its own body when the three per-facet pages became one tree (#6951).
+        // #6959 — a student has no first-run gate, so the body carries no GateActive parameter and binds no gate error; its
+        // rejections surface through the row's own flow-inline-message.
         var markup = File.ReadAllText(Path.Combine(
             FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "Settings", "StudentDisciplinesSettingsBody.razor"));
 
+        Assert.DoesNotContain("GateActive", markup);
         Assert.DoesNotContain("Error=\"_error\"", markup);
-        Assert.Contains("Error=\"@(GateActive ? _error : null)\"", markup);
     }
 
     // #2571 — «Оплата» IS NOT GATED ON ALREADY HAVING A CARD, and must never be again.
