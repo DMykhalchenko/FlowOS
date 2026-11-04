@@ -4302,4 +4302,22 @@ Email: {Email}
   <data name="Wizard.Preview.Caption" xml:space="preserve">
     <value>Так заняття виглядатиме в розкладі й на публічній сторінці.</value>
   </data>
+  <data name="Wizard.Preview.Organiser" xml:space="preserve">
+    <value>Організатор</value>
+  </data>
+  <data name="Wizard.Preview.OrganiserRequest" xml:space="preserve">
+    <value>{0} · чекає підтвердження</value>
+  </data>
+  <data name="Wizard.Preview.OrganiserSelf" xml:space="preserve">
+    <value>{0} · особисто</value>
+  </data>
+  <data name="Wizard.Preview.PriceStudioRules" xml:space="preserve">
+    <value>за правилами студії</value>
+  </data>
+  <data name="Wizard.Preview.PriceFirst" xml:space="preserve">
+    <value>{0} · перше {1}</value>
+  </data>
+  <data name="Wizard.Preview.PriceFirstFree" xml:space="preserve">
+    <value>{0} · перше безкоштовне</value>
+  </data>
 </root>

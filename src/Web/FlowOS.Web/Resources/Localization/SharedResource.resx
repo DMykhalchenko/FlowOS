@@ -4329,4 +4329,22 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Preview.Caption" xml:space="preserve">
     <value>This is how the class will look in the schedule and on the public page.</value>
   </data>
+  <data name="Wizard.Preview.Organiser" xml:space="preserve">
+    <value>Organiser</value>
+  </data>
+  <data name="Wizard.Preview.OrganiserRequest" xml:space="preserve">
+    <value>{0} · awaiting confirmation</value>
+  </data>
+  <data name="Wizard.Preview.OrganiserSelf" xml:space="preserve">
+    <value>{0} · in person</value>
+  </data>
+  <data name="Wizard.Preview.PriceStudioRules" xml:space="preserve">
+    <value>by the studio's rules</value>
+  </data>
+  <data name="Wizard.Preview.PriceFirst" xml:space="preserve">
+    <value>{0} · first {1}</value>
+  </data>
+  <data name="Wizard.Preview.PriceFirstFree" xml:space="preserve">
+    <value>{0} · first one free</value>
+  </data>
 </root>

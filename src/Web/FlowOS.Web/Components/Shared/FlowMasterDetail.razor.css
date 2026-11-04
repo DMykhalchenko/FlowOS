@@ -122,6 +122,11 @@
         overflow-y: visible;
     }
 
+    /* Nor does a detail's own body (a sheet's scroller when it stands alone): the pane's body is the ONE scroller (#9483). */
+    .fmd--foot.fmd-detail-open > .fmd-detail:has(> .fpa:not([class*="fpa--"])) > .fmd-detail-body ::deep :is(.as-body, .cs-body, .fss-body) {
+        overflow: visible;
+    }
+
     .fmd--foot.fmd-detail-open > .fmd-detail ::deep > .fpa:not([class*="fpa--"]) {
         display: block;
         flex: none;
@@ -217,6 +222,11 @@
         box-sizing: border-box;
         max-height: none;
         overflow-y: visible;
+    }
+
+    /* A detail's own body (the add-student, collaboration and find-space sheets' — a scroller when the sheet stands alone) does not scroll inside the pane: the pane's body is the ONE scroller (#9483). */
+    .fmd-detail:has(> .fpa) > .fmd-detail-body ::deep :is(.as-body, .cs-body, .fss-body) {
+        overflow: visible;
     }
 }
 
