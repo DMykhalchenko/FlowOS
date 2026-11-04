@@ -107,9 +107,24 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".na-row")));
     }
 
-    // A space's item is signalled to the studio's tenant, so an administrator's open feed re-reads too.
+    // #9427 — a space's item reaches an administrator through their own actor scope; the tenant scope, which a student of the studio hears too, is not listened to.
     [Fact]
-    public async Task ASpacesItemClosing_ReReadsTheOpenFeedOfThatStudiosPeople()
+    public async Task ASpacesItemClosing_ReReadsTheAdministratorsFeed_ThroughTheirOwnScope()
+    {
+        var actor = Guid.NewGuid();
+        var client = new SequencedActionItems(
+            () => Task.FromResult<IReadOnlyList<ActionItemRow>>([OpenRow("Ранкова хатха")]),
+            () => Task.FromResult<IReadOnlyList<ActionItemRow>>([]));
+        var cut = RenderFeed(FeedGroupPolicy.ActualId, client, actor);
+        cut.WaitForAssertion(() => Assert.Equal("Ранкова хатха", cut.Find(".na-name").TextContent));
+
+        await ActionItemChangedFor(FlowOS.BuildingBlocks.Application.LiveSignals.LiveSignalScope.ForActor(new PlatformActorId(actor)));
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".na-row")));
+    }
+
+    [Fact]
+    public async Task ASignalOnTheTenantScope_IsNotHeard()
     {
         var client = new SequencedActionItems(
             () => Task.FromResult<IReadOnlyList<ActionItemRow>>([OpenRow("Ранкова хатха")]),
@@ -118,8 +133,9 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal("Ранкова хатха", cut.Find(".na-name").TextContent));
 
         await ActionItemChangedFor(FlowOS.BuildingBlocks.Application.LiveSignals.LiveSignalScope.ForTenant(new TenantId(TenantGuid)));
+        await Task.Delay(300);
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".na-row")));
+        Assert.Single(cut.FindAll(".na-row"));
     }
 
     // The slower, older read must not overwrite the newer rows.
