@@ -116,6 +116,14 @@ button.lr-open:focus-visible,
     font-variant-numeric: tabular-nums;
 }
 
+/* #9386, board PaymentsOlderOpen: how long a folded debt has been waiting, small and quiet after the amount. */
+.lr-age {
+    flex-shrink: 0;
+    margin-left: 8px;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
 /* --sumi-2 is the AA-safe secondary ink on the paper (FlowClassRow, DEC-370): hierarchy is size, not a lighter tone. */
 .lr-detail {
     overflow: hidden;

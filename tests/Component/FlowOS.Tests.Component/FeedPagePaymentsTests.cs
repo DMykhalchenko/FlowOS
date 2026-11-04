@@ -145,10 +145,10 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         });
     }
 
-    private static DebtFeedItem Debt(string description, long outstandingKopecks) =>
+    private static DebtFeedItem Debt(string description, long outstandingKopecks, DateTimeOffset? createdAt = null) =>
         new(new HostDebtView(
             Guid.NewGuid(), $"booking-{Guid.NewGuid()}", Guid.NewGuid(), description,
-            outstandingKopecks, 0, outstandingKopecks, DateTimeOffset.UtcNow, "Марта Дорошенко",
+            outstandingKopecks, 0, outstandingKopecks, createdAt ?? DateTimeOffset.UtcNow, "Марта Дорошенко",
             HasSettlementInFlight: false));
 
     private static CreditFeedItem Credit(string description, long overpaidKopecks) =>
@@ -308,6 +308,56 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var order = cut.FindAll(".fd > *").Select(e => e.ClassList.Contains("fd-group") ? "group" : e.ClassList.Contains("fd-item") ? "item" : "day").ToList();
         Assert.Equal("group", order[0]);
         Assert.Equal("item", order[1]);
+    }
+
+    private static readonly DateTimeOffset FoldDay = new(2026, 11, 4, 12, 0, 0, TimeSpan.Zero);
+
+    // #9386 — a debt older than a month is not hidden but folded into «Старіші за місяць · N»; the group's count is of the rest, and the folded rows appear when it is opened, each with its age.
+    [Fact]
+    public void PaymentsGroup_FoldsDebtsOlderThanAMonth_AndOpensThemWithTheirAge()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        Services.AddSingleton<TimeProvider>(new FixedClock(FoldDay));
+        var store = new PaymentsOnlyFeedStore([Debt("Свіжий борг", 25000, FoldDay.AddDays(-1)), Debt("Старий один", 35000, FoldDay.AddDays(-75)), Debt("Старий два", 20000, FoldDay.AddDays(-40))]);
+
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        Assert.Equal("1", cut.Find("[data-testid=needs-action-group] .fd-group-count").TextContent.Trim());
+        var fold = cut.Find("[data-testid=older-debts] .odf-row");
+        Assert.Contains("Старіші за місяць", fold.TextContent);
+        Assert.Equal("2", fold.QuerySelector(".odf-count")!.TextContent.Trim());
+        Assert.Equal("false", fold.GetAttribute("aria-expanded"));
+        Assert.Empty(cut.FindAll("[data-testid=older-debts] .lr"));
+
+        fold.Click();
+
+        Assert.Equal("true", cut.Find("[data-testid=older-debts] .odf-row").GetAttribute("aria-expanded"));
+        Assert.Equal(["2 міс.", "5 тиж."], cut.FindAll("[data-testid=older-debts] .lr-age").Select(e => e.TextContent.Trim()).ToList());
+        Assert.Equal(2, cut.FindAll("[data-testid=older-debts] .lr-pill").Count);
+    }
+
+    [Fact]
+    public void PaymentsGroup_WithOnlyOlderDebts_HasTheGroupWithoutACount_AndTheFold()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        Services.AddSingleton<TimeProvider>(new FixedClock(FoldDay));
+        var store = new PaymentsOnlyFeedStore([Debt("Старий", 35000, FoldDay.AddDays(-45))]);
+
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        Assert.Empty(cut.FindAll("[data-testid=needs-action-group] .fd-group-count"));
+        Assert.Equal("1", cut.Find("[data-testid=older-debts] .odf-count").TextContent.Trim());
+    }
+
+    [Fact]
+    public void PaymentsGroup_WithNoOlderDebt_HasNoFold()
+    {
+        Services.AddSingleton<TimeProvider>(new FixedClock(FoldDay));
+        var store = new PaymentsOnlyFeedStore([Debt("Свіжий борг", 25000, FoldDay.AddDays(-29))]);
+
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        Assert.Empty(cut.FindAll("[data-testid=older-debts]"));
     }
 
     [Fact]

@@ -2584,6 +2584,15 @@
   <data name="Payments.DebtCancelBody" xml:space="preserve">
     <value>Борг зникне з усіх списків, гроші не записуються. Скасувати можна, поки нічого не сплачено.</value>
   </data>
+  <data name="Payments.OlderFold" xml:space="preserve">
+    <value>Старіші за місяць</value>
+  </data>
+  <data name="Payments.AgeWeeks" xml:space="preserve">
+    <value>{0} тиж.</value>
+  </data>
+  <data name="Payments.AgeMonths" xml:space="preserve">
+    <value>{0} міс.</value>
+  </data>
   <data name="Payments.DebtCancelDone" xml:space="preserve">
     <value>Борг скасовано</value>
   </data>

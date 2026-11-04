@@ -2584,6 +2584,15 @@
   <data name="Payments.DebtCancelBody" xml:space="preserve">
     <value>The debt disappears from every list and no money is recorded. It can be cancelled while nothing is paid.</value>
   </data>
+  <data name="Payments.OlderFold" xml:space="preserve">
+    <value>Older than a month</value>
+  </data>
+  <data name="Payments.AgeWeeks" xml:space="preserve">
+    <value>{0} wk</value>
+  </data>
+  <data name="Payments.AgeMonths" xml:space="preserve">
+    <value>{0} mo</value>
+  </data>
   <data name="Payments.DebtCancelDone" xml:space="preserve">
     <value>Debt cancelled</value>
   </data>
