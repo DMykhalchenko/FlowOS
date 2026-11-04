@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Text.RegularExpressions;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
@@ -9,7 +8,6 @@ using FlowOS.Modules.Practitioner.Domain.Collaborations;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Practitioner;
-using FlowOS.Web.Feed;
 using FlowOS.Web.Practitioner;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -26,95 +24,234 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
     [Fact]
     public void ActiveCollaboration_ShowsResolvedStudioName_NotRawGuid()
     {
-        // #1911 — CollaborationClient now resolves TenantName once server-side; the page just
-        // renders whatever the DTO carries, it no longer looks tenants up itself.
+        // #1911 — CollaborationClient resolves TenantName once server-side; the page just renders what the DTO carries.
         var tenantId = Guid.NewGuid();
-        var client = new FakeCollaborationClient
-        {
-            Own = [MakeDto(tenantId, "Active", tenantName: "Sakura Yoga Studio")],
-        };
-        Services.AddSingleton<ICollaborationClient>(client);
-
-        var cut = RenderPage();
-
-        cut.WaitForAssertion(() => Assert.Contains("Sakura Yoga Studio", cut.Markup));
-        Assert.DoesNotContain(tenantId.ToString()[..8], cut.Find(".cl-studio-name").TextContent);
-    }
-
-    [Fact]
-    public void ActiveCollaboration_OffersWriteToTheSpace_AndOnlyAnActiveOne()
-    {
-        var active = Guid.NewGuid();
-        var paused = Guid.NewGuid();
         Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
         {
-            Own = [MakeDto(active, "Active", tenantName: "Простір Дихання"), MakeDto(paused, "Paused", tenantName: "Танцпростір")],
+            Own = [MakeDto(tenantId, "Active", tenantName: "Sakura Yoga Studio")],
         });
 
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() =>
-        {
-            var write = Assert.Single(cut.FindAll("[data-testid=collaboration-write]"));
-            Assert.Equal($"/me/messages/c/new?space={active}", write.GetAttribute("href"));
-        });
+        cut.WaitForAssertion(() => Assert.Contains("Sakura Yoga Studio", cut.Find(".cl-row .cl-name").TextContent));
+        Assert.DoesNotContain(tenantId.ToString()[..8], cut.Find(".cl-row").TextContent);
     }
 
     [Fact]
     public void UnresolvableTenant_FallsBackToGenericLabel_NotRawGuid()
     {
         var tenantId = Guid.NewGuid();
-        var client = new FakeCollaborationClient
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
         {
             Own = [MakeDto(tenantId, "Active", tenantName: "")], // unresolved by CollaborationClient
-        };
-        Services.AddSingleton<ICollaborationClient>(client);
+        });
 
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Contains("Studio", cut.Markup));
-        Assert.DoesNotContain(tenantId.ToString()[..8], cut.Find(".cl-studio-name").TextContent);
+        cut.WaitForAssertion(() => Assert.Contains("Studio", cut.Find(".cl-row .cl-name").TextContent));
+        Assert.DoesNotContain(tenantId.ToString()[..8], cut.Find(".cl-row .cl-name").TextContent);
+    }
+
+    // Board Collaborations: the circle carries the first letters of the first two words — «Студія «Ясень»» → «СЯ».
+    [Fact]
+    public void RowWithoutLogo_DrawsTheInitialsOfTheSpace()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
+        {
+            Own = [MakeDto(Guid.NewGuid(), "Active", tenantName: "Студія «Ясень»")],
+        });
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("СЯ", cut.Find(".cl-avatar").TextContent));
+    }
+
+    // Board Collaborations: «Запрошення 1» (an invitation of a space, with the pill «Відповісти») above «Співпраці 3»;
+    // the teacher's own request is not an invitation for them to answer, so it sits under «Співпраці».
+    [Fact]
+    public void Rows_AreGroupedIntoInvitationsAndCollaborations_WithACount()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
+        {
+            Own =
+            [
+                MakeDto(Guid.NewGuid(), "Invited", tenantName: "Ясень") with { InitiatedBy = CollaborationPartyRole.Studio },
+                MakeDto(Guid.NewGuid(), "Invited", tenantName: "Обрій") with { InitiatedBy = CollaborationPartyRole.Practitioner },
+                MakeDto(Guid.NewGuid(), "Active", tenantName: "Дихання"),
+                MakeDto(Guid.NewGuid(), "Paused", tenantName: "Танцпростір") with { PausedBy = CollaborationPartyRole.Studio },
+            ],
+        });
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cl-group").Count));
+        var groups = cut.FindAll(".cl-group");
+        Assert.Contains("1", groups[0].QuerySelector(".cl-eyebrow")!.TextContent);
+        Assert.Single(groups[0].QuerySelectorAll(".cl-row"));
+        Assert.Single(groups[0].QuerySelectorAll(".cl-pill"));
+        Assert.Contains("3", groups[1].QuerySelector(".cl-eyebrow")!.TextContent);
+        Assert.Equal(3, groups[1].QuerySelectorAll(".cl-row").Count);
+        Assert.Single(groups[1].QuerySelectorAll(".cl-state"));
+    }
+
+    // The first row of the page (board Collaborations): the teacher finds a space from here.
+    [Fact]
+    public void FirstRow_FindsASpace()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient());
+
+        var cut = RenderPage();
+
+        Assert.Equal("/practitioner/find-space", cut.Find("a[name=collaborations-find-space]").GetAttribute("href"));
+    }
+
+    // The actions are round keys of the sheet, never text in a row (board CollaborationSheet, D52-K1).
+    [Fact]
+    public void ActiveRow_OpensASheet_WhoseKeysAreWritePauseEnd()
+    {
+        var space = Guid.NewGuid();
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
+        {
+            Own = [MakeDto(space, "Active", tenantName: "Простір Дихання")],
+        });
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
+
+        cut.WaitForAssertion(() =>
+        {
+            var labels = cut.FindAll(".cs-key").Select(k => k.GetAttribute("aria-label")).ToList();
+            Assert.Equal(["Space page", "Write", "Pause", "End"], labels);
+        });
+        Assert.Empty(cut.FindAll(".cl-row .ar-key"));
+    }
+
+    [Fact]
+    public void WriteKey_StartsAChatWithTheSpace()
+    {
+        var space = Guid.NewGuid();
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient { Own = [MakeDto(space, "Active")] });
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
+        cut.WaitForAssertion(() => cut.Find(".cs-key[aria-label=Write]").Click());
+
+        Assert.EndsWith($"/me/messages/c/new?space={space}", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // DEC-129 point 3: a pause is lifted only by the side that took it. A pause of the space leaves the teacher «Написати» and «Завершити».
+    [Fact]
+    public void PausedBySpace_SheetHasNoResume_AndSaysWhy()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
+        {
+            Own = [MakeDto(Guid.NewGuid(), "Paused") with { PausedBy = CollaborationPartyRole.Studio }],
+        });
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
+
+        cut.WaitForAssertion(() =>
+        {
+            var labels = cut.FindAll(".cs-key").Select(k => k.GetAttribute("aria-label")).ToList();
+            Assert.Equal(["Space page", "Write", "End"], labels);
+            Assert.NotEmpty(cut.Find(".cs-note").TextContent);
+        });
+    }
+
+    [Fact]
+    public void PausedByTeacher_SheetOffersResume()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
+        {
+            Own = [MakeDto(Guid.NewGuid(), "Paused") with { PausedBy = CollaborationPartyRole.Practitioner }],
+        });
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cs-key[aria-label=Resume]")));
+        Assert.Empty(cut.FindAll(".cs-note"));
+    }
+
+    [Fact]
+    public void InvitationOfASpace_SheetHasDeclineAndTheMainKeyWithoutALabel_AndNoWrite()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
+        {
+            Own = [MakeDto(Guid.NewGuid(), "Invited") with { InitiatedBy = CollaborationPartyRole.Studio }],
+        });
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
+
+        cut.WaitForAssertion(() =>
+        {
+            var labels = cut.FindAll(".cs-key").Select(k => k.GetAttribute("aria-label")).ToList();
+            Assert.Equal(["Space page", "Decline", "Accept"], labels);
+        });
+        Assert.Empty(cut.Find(".ar-key--main").QuerySelectorAll(".ar-label"));
+    }
+
+    [Fact]
+    public void OwnRequest_SheetOffersWithdraw_NotAnAnswer()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
+        {
+            Own = [MakeDto(Guid.NewGuid(), "Invited") with { InitiatedBy = CollaborationPartyRole.Practitioner }],
+        });
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
+
+        cut.WaitForAssertion(() =>
+        {
+            var labels = cut.FindAll(".cs-key").Select(k => k.GetAttribute("aria-label")).ToList();
+            Assert.Equal(["Space page", "Withdraw"], labels);
+        });
+    }
+
+    [Fact]
+    public void EndedRow_HasNoSheet()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient { Own = [MakeDto(Guid.NewGuid(), "Ended")] });
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=collaboration-row]")));
+        Assert.Empty(cut.FindAll("button[name=collaboration-open]"));
     }
 
     [Fact]
     public void FailedTransition_ShowsLocalizedDomainMessage_ViaAlertRole_NotRawErrorCode()
     {
-        var tenantId = Guid.NewGuid();
-        var collaborationId = Guid.NewGuid();
-        var client = new FakeCollaborationClient
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
         {
-            Own = [MakeDto(tenantId, "Invited", collaborationId)],
+            Own = [MakeDto(Guid.NewGuid(), "Invited") with { InitiatedBy = CollaborationPartyRole.Studio }],
             AcceptThrows = new InvalidOperationException("studio_collaboration.not_invited"),
-        };
-        Services.AddSingleton<ICollaborationClient>(client);
+        });
 
         var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-btn--primary")));
-        cut.Find(".cl-btn--primary").Click();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
+        cut.WaitForAssertion(() => cut.Find(".cs-key.ar-key--main").Click());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=alert]")));
         Assert.DoesNotContain("studio_collaboration.not_invited", cut.Markup);
     }
 
-    // #5505 — the sibling test above passes on the ROLE alone, and the role was always right: what was
-    // wrong was the TEXT inside it. Every caller assigned its success message on the line after the
-    // transition returned, overwriting the localized refusal, so a refused transition rendered
-    // «Collaboration accepted.» under role=alert. Assert the words, not the wrapper.
+    // #5505 — a refused transition must show the refusal, not «Collaboration accepted.» under role=alert. Assert the words, not the wrapper.
     [Fact]
     public void FailedTransition_ShowsTheRefusal_NotTheSuccessMessage()
     {
-        var tenantId = Guid.NewGuid();
-        var collaborationId = Guid.NewGuid();
-        var client = new FakeCollaborationClient
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
         {
-            Own = [MakeDto(tenantId, "Invited", collaborationId)],
+            Own = [MakeDto(Guid.NewGuid(), "Invited") with { InitiatedBy = CollaborationPartyRole.Studio }],
             AcceptThrows = new InvalidOperationException("studio_collaboration.not_invited"),
-        };
-        Services.AddSingleton<ICollaborationClient>(client);
+        });
 
         var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-btn--primary")));
-        cut.Find(".cl-btn--primary").Click();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
+        cut.WaitForAssertion(() => cut.Find(".cs-key.ar-key--main").Click());
 
         cut.WaitForAssertion(() =>
         {
@@ -126,79 +263,80 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void SuccessfulTransition_UsesStatusRole_NotAlert()
+    public void SuccessfulTransition_ClosesTheSheet_AndUsesStatusRole_NotAlert()
     {
-        var tenantId = Guid.NewGuid();
-        var collaborationId = Guid.NewGuid();
-        var client = new FakeCollaborationClient
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
         {
-            Own = [MakeDto(tenantId, "Invited", collaborationId)],
-        };
-        Services.AddSingleton<ICollaborationClient>(client);
+            Own = [MakeDto(Guid.NewGuid(), "Invited") with { InitiatedBy = CollaborationPartyRole.Studio }],
+        });
 
         var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-btn--primary")));
-        cut.Find(".cl-btn--primary").Click();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
+        cut.WaitForAssertion(() => cut.Find(".cs-key.ar-key--main").Click());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=status]")));
         Assert.Empty(cut.FindAll("[role=alert]"));
+        Assert.Empty(cut.FindAll(".cs-sheet"));
     }
 
+    // Board CollaborationSheet, «Завершити» (rose; D52-R11): it closes the sheet at once — no reason form — and the row reads as ended, while the command is held
+    // back by the toast «Співпрацю завершено · Скасувати». An ended collaboration is terminal, so «Скасувати» means «not sent yet».
     [Fact]
-    public void InvitedActions_AreGroupedInsideAFlowPlate()
+    public async Task End_ClosesTheSheetAtOnce_AndUndoSendsNothing()
     {
-        var tenantId = Guid.NewGuid();
-        var client = new FakeCollaborationClient { Own = [MakeDto(tenantId, "Invited")] };
+        var client = new FakeCollaborationClient { Own = [MakeDto(Guid.NewGuid(), "Active")] };
         Services.AddSingleton<ICollaborationClient>(client);
+        var notices = Services.GetRequiredService<FlowOS.Web.Components.ShellNotices>();
 
         var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
+        cut.WaitForAssertion(() => cut.Find(".cs-key[aria-label=End]").Click());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fp.cl-actions")));
-        Assert.Equal(3, cut.FindAll(".fp.cl-actions .cl-btn").Count);
+        cut.WaitForAssertion(() => Assert.NotNull(notices.Toast));
+        Assert.Empty(cut.FindAll(".cs-sheet"));
+        Assert.Empty(cut.FindAll("button[name=collaboration-open]"));
+        Assert.Equal(0, client.EndCalls);
+
+        var toast = notices.Toast!;
+        notices.DismissToast(toast, commit: false);
+        await toast.Undo!();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button[name=collaboration-open]")));
+        Assert.Equal(0, client.EndCalls);
     }
 
-    // #2761 — «Запросити» opens the Host-only «Практики» browse (studio invites practitioner is the only
-    // invite direction; a practitioner only accepts). So it shows only while the Host facet is ACTIVE.
+    // Every other way a toast ends — its clock, another toast, the circuit closing — sends the end.
     [Fact]
-    public void HostFacetActive_ShowsInviteButton()
+    public void End_IsSentWhenTheToastEnds()
+    {
+        var client = new FakeCollaborationClient { Own = [MakeDto(Guid.NewGuid(), "Active")] };
+        Services.AddSingleton<ICollaborationClient>(client);
+        var notices = Services.GetRequiredService<FlowOS.Web.Components.ShellNotices>();
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
+        cut.WaitForAssertion(() => cut.Find(".cs-key[aria-label=End]").Click());
+        cut.WaitForAssertion(() => Assert.NotNull(notices.Toast));
+
+        notices.DismissToast();
+
+        // The commit is fire-and-forget on the thread pool (ShellNotices.RunCommit), so wait for it, not for a render.
+        Assert.True(SpinWait.SpinUntil(() => client.EndCalls == 1, TimeSpan.FromSeconds(5)));
+        Assert.Equal(PractitionerCollaborationEndReasons.ByPractitioner, client.LastEndReason);
+    }
+
+    // «Запросити» and «Відкрити студію» are not on the board: the space invites from «Ведучі».
+    [Fact]
+    public void Page_HasNoHostInviteOrOpenStudioLink()
     {
         Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient());
         var cut = RenderPage(AppFacet.Host);
 
-        var invite = cut.Find(".cl-invite");
-        Assert.Equal($"/me/feed?group={FeedGroupPolicy.PractitionersId}", invite.GetAttribute("href"));
-    }
-
-    // A pure Teacher viewing the studios that invited THEM must not see a Host invite action. D52-N1 / #9332: the question is «does the person
-    // hold Host», no longer «is the Host facet active»; a Teacher who also holds Host sees it (CollaborationsPage reads HoldsAsync).
-    [Fact]
-    public void AccountWithoutHost_HidesInviteButton()
-    {
-        Services.AddScoped<FlowOS.Web.Security.IClientPermissionCheck, ClaimsRolePermissionCheck>();
-        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient());
-        var cut = RenderPage();
-
         Assert.Empty(cut.FindAll(".cl-invite"));
+        Assert.Empty(cut.FindAll("a[href='/onboarding/host']"));
     }
 
-    // #4715 — a practitioner with no studio at all has no dead end: this link (unlike «Запросити») is
-    // always visible regardless of facet or collaboration state. The rent-charges/host-leases links that
-    // used to sit beside it moved into the «Студії» feed cell (#6498).
-    [Fact]
-    public void HostOwnStudioLink_AlwaysVisible_RegardlessOfFacetOrCollaborations()
-    {
-        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient());
-        var cut = RenderPage(AppFacet.Teacher);
-
-        var links = cut.FindAll("a[href='/onboarding/host']");
-        Assert.Single(links);
-    }
-
-    // #4968 — the empty hint used to read "… once your profile is active", a precondition every
-    // viewer of this page has already met: Activate() needs one discipline, SettingsPage activates in
-    // the same submit that saves them, and PractitionerGateLayout redirects anyone without them. The
-    // guard is on the CLAIM, not the sentence — any future rewording that reintroduces an activation
-    // precondition here fails, while an innocent copy edit does not.
+    // #4968 — the empty hint must not claim the profile has to become active: every viewer of this page already has one.
     [Fact]
     public void EmptyState_DoesNotClaimTheProfileMustBecomeActive()
     {
@@ -212,26 +350,14 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         Assert.DoesNotContain("profile becomes active", hint, StringComparison.OrdinalIgnoreCase);
     }
 
-    [Fact]
-    public void StatusPillRule_HasNoBackgroundOrPillRadius()
-    {
-        var css = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web",
-            "Components", "Pages", "Practitioner", "CollaborationsPage.razor.css"));
-        var rule = ExtractRuleBlock(css, ".cl-status-pill");
-
-        Assert.DoesNotContain("background", rule);
-        Assert.DoesNotContain("border-radius: 100px", rule);
-    }
-
     // #6289 — Порука was a bare ⭐ whose meaning lived only in a title=, invisible on touch. A status is text.
     [Fact]
     public void PorukaBadge_SaysWhatItMeans_InText_NotATitle()
     {
-        var client = new FakeCollaborationClient
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
         {
             Own = [MakeDto(Guid.NewGuid(), "Active") with { PorukaGranted = true }],
-        };
-        Services.AddSingleton<ICollaborationClient>(client);
+        });
 
         var cut = RenderPage();
 
@@ -241,16 +367,14 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         Assert.Contains("Vouched for by the studio", badge.TextContent);
     }
 
-    // #6312 — «Порука»/«Poruka» read as mutual cover-up or loan-guarantor vocabulary to a Ukrainian
-    // reader; the owner-picked replacement is «Студія ручається» / "Vouched for by the studio".
+    // #6312 — «Порука»/«Poruka» read as mutual cover-up or loan-guarantor vocabulary; the owner-picked replacement is «Студія ручається».
     [Fact]
     public void PorukaBadge_DoesNotShowTheOldWord()
     {
-        var client = new FakeCollaborationClient
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
         {
             Own = [MakeDto(Guid.NewGuid(), "Active") with { PorukaGranted = true }],
-        };
-        Services.AddSingleton<ICollaborationClient>(client);
+        });
 
         var cut = RenderPage();
 
@@ -279,35 +403,12 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
     private static CollaborationDto MakeDto(Guid tenantId, string status, Guid? id = null, string tenantName = "Studio") =>
         new(id ?? Guid.NewGuid(), tenantId, Guid.NewGuid(), Guid.NewGuid(), status, PorukaGranted: false, TenantName: tenantName);
 
-    private static string ExtractRuleBlock(string css, string selector)
-    {
-        var match = Regex.Match(css, @"(?<![\w.\-\]])" + Regex.Escape(selector) + @"\s*\{(?<body>[^}]*)\}");
-        Assert.True(match.Success, $"CSS rule '{selector}' not found");
-        return match.Groups["body"].Value;
-    }
-
-    private static string FindRepoRoot()
-    {
-        var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
-        if (envRoot is not null && File.Exists(Path.Combine(envRoot, "FlowOS.sln")))
-            return envRoot;
-
-        var current = AppContext.BaseDirectory;
-        while (!string.IsNullOrWhiteSpace(current))
-        {
-            if (File.Exists(Path.Combine(current, "FlowOS.sln")))
-                return current;
-
-            current = Directory.GetParent(current)?.FullName ?? string.Empty;
-        }
-
-        throw new InvalidOperationException("Could not locate repository root containing FlowOS.sln.");
-    }
-
     private sealed class FakeCollaborationClient : ICollaborationClient
     {
         public IReadOnlyList<CollaborationDto> Own { get; set; } = [];
         public Exception? AcceptThrows { get; set; }
+        public int EndCalls { get; private set; }
+        public string? LastEndReason { get; private set; }
 
         public Task<IReadOnlyList<CollaborationDto>> GetOwnCollaborationsAsync(
             PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult(Own);
@@ -346,7 +447,11 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
             => Task.FromResult<IReadOnlyList<CollaborationDto>>([]);
 
         public Task<CollaborationDto> EndAsync(CollaborationId id, string reasonCode, FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationParty endedBy, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        {
+            EndCalls++;
+            LastEndReason = reasonCode;
+            return Task.FromResult(Own.First(c => c.Id == id.Value) with { Status = "Ended" });
+        }
 
         public Task<CollaborationDto> GrantPorukaAsync(CollaborationId id, bool isEmergingTalent, CollaborationParty grantedBy, CancellationToken cancellationToken)
             => throw new NotSupportedException();

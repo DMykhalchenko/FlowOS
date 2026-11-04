@@ -7516,4 +7516,67 @@
   <data name="Settings.Leaders.Write" xml:space="preserve">
     <value>Написати</value>
   </data>
+  <data name="Collaborations.PageHeading" xml:space="preserve">
+    <value>Співпраця з просторами</value>
+  </data>
+  <data name="Collaborations.FindSpace" xml:space="preserve">
+    <value>Знайти простір</value>
+  </data>
+  <data name="Collaborations.FindSpaceSub" xml:space="preserve">
+    <value>простори, що чекають ваших напрямів</value>
+  </data>
+  <data name="Collaborations.FindSpaceSubFor" xml:space="preserve">
+    <value>простори за вашими напрямами: {0}</value>
+  </data>
+  <data name="Collaborations.SectionInvitations" xml:space="preserve">
+    <value>Запрошення</value>
+  </data>
+  <data name="Collaborations.SectionCollaborations" xml:space="preserve">
+    <value>Співпраці</value>
+  </data>
+  <data name="Collaborations.Reply" xml:space="preserve">
+    <value>Відповісти</value>
+  </data>
+  <data name="Collaborations.CaptionInvited" xml:space="preserve">
+    <value>запрошує вести</value>
+  </data>
+  <data name="Collaborations.CaptionRequestSent" xml:space="preserve">
+    <value>запит надіслано · чекає відповіді</value>
+  </data>
+  <data name="Collaborations.CaptionActive" xml:space="preserve">
+    <value>співпраця активна</value>
+  </data>
+  <data name="Collaborations.CaptionPausedBySpace" xml:space="preserve">
+    <value>призупинив простір</value>
+  </data>
+  <data name="Collaborations.CaptionPausedByYou" xml:space="preserve">
+    <value>ви призупинили</value>
+  </data>
+  <data name="Collaborations.CaptionEnded" xml:space="preserve">
+    <value>завершено</value>
+  </data>
+  <data name="Collaborations.StatePause" xml:space="preserve">
+    <value>пауза</value>
+  </data>
+  <data name="Collaborations.SheetAddress" xml:space="preserve">
+    <value>Адреса</value>
+  </data>
+  <data name="Collaborations.SheetSpacePage" xml:space="preserve">
+    <value>Сторінка простору</value>
+  </data>
+  <data name="Collaborations.SheetInvitedSub" xml:space="preserve">
+    <value>запрошує вас вести · {0}</value>
+  </data>
+  <data name="Collaborations.SheetRequestSub" xml:space="preserve">
+    <value>запит надіслано {0} · чекає відповіді</value>
+  </data>
+  <data name="Collaborations.SheetPausedNote" xml:space="preserve">
+    <value>Відновити співпрацю може лише простір. Ваші заняття там не плануються, поки триває пауза.</value>
+  </data>
+  <data name="Collaborations.EndedToast" xml:space="preserve">
+    <value>Співпрацю завершено</value>
+  </data>
+  <data name="Collaborations.Undo" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
 </root>
