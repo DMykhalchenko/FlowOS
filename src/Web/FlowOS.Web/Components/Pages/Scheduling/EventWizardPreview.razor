@@ -1,0 +1,95 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<SharedResource> Shared
+
+@* The live card of the class being made (boards DeskWizard, DeskWizPay, DeskWizReq; owner 04.11, #9483): a cover with the organiser's initials and the class's name, then «Коли / Де / Хто / Ціна» as the schedule and the public page will say them,
+   and the line «Так заняття виглядатиме…». It holds no state and decides nothing: every value is the EventWizardModel's, read as the person types, and what is not chosen yet says so («ще не обрано», «—»). The hall and teacher NAMES
+   are resolved from the lists the host already loaded, exactly like the review step. *@
+
+<div class="ewp">
+    <div class="ewp-cover">
+        <span class="ewp-chip" aria-hidden="true">@Initials</span>
+        <p class="ewp-name">@(string.IsNullOrWhiteSpace(Model.Title) ? Shared["Wizard.Preview.Untitled"].Value : Model.Title.Trim())</p>
+    </div>
+    <dl class="ewp-rows">
+        <div class="ewp-row"><dt>@Shared["Wizard.Preview.When"]</dt><dd>@When</dd></div>
+        <div class="ewp-row"><dt>@Shared["Wizard.Preview.Where"]</dt><dd>@Where</dd></div>
+        <div class="ewp-row"><dt>@Shared["Wizard.Preview.Who"]</dt><dd>@Who</dd></div>
+        <div class="ewp-row"><dt>@Shared["Wizard.Preview.Price"]</dt><dd>@Price</dd></div>
+    </dl>
+    <p class="ewp-caption">@Shared["Wizard.Preview.Caption"]</p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EventWizardModel Model { get; set; } = default!;
+
+    [Parameter] public IReadOnlyList<HallDto> Halls { get; set; } = [];
+
+    [Parameter] public IReadOnlyList<WizardRental> Rentals { get; set; } = [];
+
+    [Parameter] public IReadOnlyList<StudioInstructorDto> Instructors { get; set; } = [];
+
+    // The organiser's name — the teacher's own for a personal class or a request; the chip shows its initials.
+    [Parameter] public string? OrganiserName { get; set; }
+
+    private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+    // The first letters of the first two words that start with a letter: «Простір Дихання» → «ПД».
+    private string Initials
+    {
+        get
+        {
+            var from = string.IsNullOrWhiteSpace(OrganiserName) ? Model.Title : OrganiserName;
+            var letters = string.Concat((from ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Select(word => word.FirstOrDefault(char.IsLetter)).Where(c => c != default).Take(2));
+            return letters.Length == 0 ? "·" : letters.ToUpperInvariant();
+        }
+    }
+
+    private string When =>
+        $"{Model.Date.ToString("ddd, d MMM", CultureInfo.CurrentUICulture)} · {Model.Start.ToString("HH:mm", Inv)}–{Model.EndTime.ToString("HH:mm", Inv)}";
+
+    private string Where
+    {
+        get
+        {
+            if (Model.IsRequest)
+                return string.IsNullOrWhiteSpace(Model.RequestedStudioName) ? Shared["Wizard.Preview.NotChosen"].Value : Model.RequestedStudioName;
+
+            string? offline = null;
+            if (Model.IsOffline)
+            {
+                offline = Model.Place == EventPlace.InStudio
+                    ? (Model.IsSelf
+                        ? Rentals.FirstOrDefault(r => r.StudioTenantId == Model.RentalStudioId && r.HallId == Model.RentalHallId)?.HallName
+                        : Halls.FirstOrDefault(h => h.Id == Model.HallId)?.Name)
+                    : (string.IsNullOrWhiteSpace(Model.Address) ? null : Model.Address.Trim());
+            }
+
+            if (Model.IsOnline)
+                return offline is null ? Shared["Wizard.Review.Online"].Value : string.Format(Shared["Wizard.Review.PlusOnline"].Value, offline);
+
+            return offline ?? Shared["Wizard.Preview.NotChosen"].Value;
+        }
+    }
+
+    private string Who
+    {
+        get
+        {
+            if (Model.IsPersonal && !string.IsNullOrWhiteSpace(OrganiserName))
+                return OrganiserName;
+
+            var name = Instructors.FirstOrDefault(i => i.Id == Model.InstructorId)?.DisplayName;
+            return string.IsNullOrWhiteSpace(name) ? Shared["Wizard.Preview.NotChosen"].Value : name;
+        }
+    }
+
+    private string Price => Model.Price <= 0
+        ? "—"
+        : string.Format(Shared["Wizard.Review.PriceUah"].Value, Model.Price.ToString("0.##", CultureInfo.CurrentUICulture));
+}

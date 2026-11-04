@@ -2061,6 +2061,9 @@ a {
 
 .flow-content:has(.flow-create-view) {
     padding: 0;
+    /* #9483 — the wizard's live card is drawn by the width of the content (container query `wizhost`), not by a viewport value off the breakpoint scale. */
+    container-type: inline-size;
+    container-name: wizhost;
 }
 
 .flow-create-view {
@@ -2155,6 +2158,18 @@ a {
     width: calc(100% - 40px);
     max-width: 640px;
     margin: 0 0 20px;
+}
+
+/* #9483 (boards DeskWizard…) — a wizard's foot from 1024 px takes the FORM's column of the three-zone grid (FlowWizardShell.razor.css), under the form and not under the page; the keys are its own (`.fpa` belongs to FlowPanelActions, hence here). */
+@media (min-width: 1024px) {
+    .flow-create-view.wiz > .fpa {
+        grid-column: 2;
+        grid-row: 4;
+        justify-self: stretch;
+        width: auto;
+        max-width: 640px;
+        margin: 0;
+    }
 }
 
 /* ── Hide browser-native number-input spinners globally ── */
