@@ -8,6 +8,7 @@ using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Web.Admin;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -76,19 +77,20 @@ public sealed class CollaborationClient : ICollaborationClient
         if (collaborations.Count == 0) return collaborations;
 
         var tenants = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
-        var tenantInfo = new Dictionary<Guid, (string Name, string Slug, string? LogoRef, string? Address)>();
+        var settings = scope.ServiceProvider.GetRequiredService<IStudioSettingsClient>();
+        var tenantInfo = new Dictionary<Guid, (string Name, string Slug, string? LogoRef, IReadOnlyList<string> Disciplines)>();
         foreach (var tenantId in collaborations.Select(c => c.TenantId).Distinct())
         {
             var tenant = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
-            var address = string.Join(", ", new[] { tenant?.AddressLocality, tenant?.StreetAddress }.Where(part => !string.IsNullOrWhiteSpace(part)));
-            tenantInfo[tenantId] = (tenant?.Name ?? string.Empty, tenant?.Slug ?? string.Empty, tenant?.LogoRef, address.Length == 0 ? null : address);
+            var disciplines = await settings.GetDisciplinesWelcomedAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
+            tenantInfo[tenantId] = (tenant?.Name ?? string.Empty, tenant?.Slug ?? string.Empty, tenant?.LogoRef, disciplines);
         }
 
         return collaborations
             .Select(c =>
             {
-                var (name, slug, logoRef, address) = tenantInfo.GetValueOrDefault(c.TenantId);
-                return c with { TenantName = name, TenantSlug = slug, TenantLogoRef = logoRef, TenantAddress = address };
+                var (name, slug, logoRef, disciplines) = tenantInfo.GetValueOrDefault(c.TenantId);
+                return c with { TenantName = name, TenantSlug = slug, TenantLogoRef = logoRef, TenantDisciplines = disciplines };
             })
             .ToList();
     }

@@ -284,7 +284,7 @@
             var updated = await transition();
             var index = _collaborations.FindIndex(c => c.Id == id);
             if (index >= 0)
-                _collaborations[index] = updated with { TenantName = _collaborations[index].TenantName, TenantSlug = _collaborations[index].TenantSlug, TenantLogoRef = _collaborations[index].TenantLogoRef, TenantAddress = _collaborations[index].TenantAddress };
+                _collaborations[index] = updated with { TenantName = _collaborations[index].TenantName, TenantSlug = _collaborations[index].TenantSlug, TenantLogoRef = _collaborations[index].TenantLogoRef, TenantDisciplines = _collaborations[index].TenantDisciplines };
             _isSuccess = true;
             _message = successMessage;
             State = CollaborationsPageState.Loaded;

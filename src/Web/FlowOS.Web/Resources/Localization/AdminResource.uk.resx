@@ -7585,8 +7585,8 @@
   <data name="Collaborations.StatePause" xml:space="preserve">
     <value>пауза</value>
   </data>
-  <data name="Collaborations.SheetAddress" xml:space="preserve">
-    <value>Адреса</value>
+  <data name="Collaborations.SheetDisciplines" xml:space="preserve">
+    <value>Напрями</value>
   </data>
   <data name="Collaborations.SheetSpacePage" xml:space="preserve">
     <value>Сторінка простору</value>

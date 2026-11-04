@@ -142,6 +142,39 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         Assert.DoesNotContain(cut.FindAll(".cs-key"), k => k.GetAttribute("aria-label") == "Space page");
     }
 
+    // Owner 04.11 (#9444 layer 4): the sheet names what the space welcomes («Напрями»); it has no «Адреса» row — the domain does not show an address before a collaboration.
+    [Fact]
+    public void TheSheet_ShowsTheSpacesDisciplines_AndNoAddressRow()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
+        {
+            Own = [MakeDto(Guid.NewGuid(), "Active", tenantName: "Простір Дихання") with { TenantDisciplines = ["Yoga", "Hatha"] }],
+        });
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
+
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll(".cs-row");
+            var row = Assert.Single(rows);
+            Assert.Contains("Yoga", row.QuerySelector(".cs-row-val")!.TextContent);
+            Assert.Contains("Hatha", row.QuerySelector(".cs-row-val")!.TextContent);
+        });
+    }
+
+    [Fact]
+    public void TheSheet_HasNoDisciplinesRow_WhenTheSpaceDeclaredNone()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient { Own = [MakeDto(Guid.NewGuid(), "Active")] });
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cs-key")));
+        Assert.Empty(cut.FindAll(".cs-row"));
+    }
+
     [Fact]
     public void WriteKey_StartsAChatWithTheSpace()
     {
