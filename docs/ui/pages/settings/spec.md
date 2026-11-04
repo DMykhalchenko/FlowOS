@@ -333,3 +333,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 - #6959 — discipline filters in feeds will later replace the disciplines hard-gate (backlog).
 - #6957 / #6978 — online «решта» configuration (decision 5).
 - Open owner confirmations recorded as team defaults 2–9 above; `SettingsCategoryCoverageTests` (decision 8) awaits ratification.
+
+## The head stays, the rows scroll (#9462, page-canon §2)
+
+The settings surface is a list page on the shared mechanism (`flow-list-page`): the list's title («Налаштування», or the place's «‹» head) stays and the groups scroll (`sgl-scroll`); on a category the «‹ Назад» row stays and the category's body (`stg-body` — «Ведучі» and every other category) is the one scroller. On a wide screen the list column keeps its title and the panel beside it owns its body's scroll. The surface keeps the spacing it had (4 px above the content area's 12 on a phone; 12 and 24 px sides from 768). Measured at 390, 1000 and 1440 in both themes.

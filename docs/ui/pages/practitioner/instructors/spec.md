@@ -209,3 +209,7 @@ and useful thing to create (assignable to a slot today) even before anyone is li
 ## Update #7443 (DEC-258)
 
 Edit, archive and the invitation of a leader live in the settings category «Ведучі» (`InstructorsSettingsBody`, see its spec — *Redesign #7443*). This route keeps the pending collaboration requests; the per-row hard delete (#4750) is superseded there by the archive (hard delete stays only for a row no class references).
+
+## The head stays, the rows scroll (#9462, page-canon §2)
+
+The roster is a list page on the shared mechanism: the hero (title, subtitle, «Додати») stays and the cards scroll (`flow-list-scroll`). The shell keeps the position it had (24 / 32 px on a phone, 32 / 40 px from 768) because the content area no longer pads a list page.

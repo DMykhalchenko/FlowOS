@@ -21,7 +21,7 @@ public sealed class ListPageMechanismGuardTests
     private const string Mechanism = "flow-list-page";
 
     /// <summary>The ceiling of pending pages. Lower it with every page that is migrated; it never rises.</summary>
-    private const int PendingCeiling = 15;
+    private const int PendingCeiling = 12;
 
     private static readonly string Root = FindRepoRoot();
 
