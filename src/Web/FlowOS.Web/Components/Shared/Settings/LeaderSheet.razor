@@ -16,6 +16,7 @@
 @inject IStudioInstructorClient Instructors
 @inject IInstructorInvitationClient Invitations
 @inject NavigationManager Navigation
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IStringLocalizer<AdminResource> Admin
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<LeaderSheet> Logger
@@ -186,7 +187,7 @@
     {
         await Instructors.UpdateAsync(TenantId, Leader!.Id, _name.Trim(), _phone, CancellationToken.None);
 
-        var linkBase = Navigation.ToAbsoluteUri("/invite/").ToString();
+        var linkBase = FlowOS.Web.Presentation.InviteLink.Base(PublicSite, Navigation);
         var issued = await Invitations.InviteAsync(TenantId, Leader.Id, _name.Trim(), _phone!, linkBase, CancellationToken.None);
 
         _link = linkBase + issued.Token;

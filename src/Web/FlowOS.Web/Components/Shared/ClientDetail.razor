@@ -4,6 +4,7 @@
 @using FlowOS.Web.CRM
 @using FlowOS.Web.Localization
 @inject ICrmAdminClient Crm
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IClientVisitsClient ClientVisits
 @inject IClientCardFactsClient ClientFacts
 @inject IClientNoteAccess NoteAccess
@@ -289,7 +290,7 @@
         try
         {
             var token = await Crm.InviteClientAsStudentAsync(new TenantId(TenantId), ClientId, CancellationToken.None);
-            _inviteLink = Nav.ToAbsoluteUri($"/invite/{token}").ToString();
+            _inviteLink = FlowOS.Web.Presentation.InviteLink.For(PublicSite, Nav, token);
         }
         catch (InvalidOperationException)
         {
