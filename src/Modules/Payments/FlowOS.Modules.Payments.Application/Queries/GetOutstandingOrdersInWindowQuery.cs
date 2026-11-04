@@ -38,7 +38,10 @@ public sealed record OutstandingOrderDto(
     PaymentClientKind ClientKind,
     // #6748 — the owning studio. Set ONLY by the payee-scoped read (a teacher's list spans studios, so the row
     // has to say whose it is); the tenant-scoped reads leave it null — the studio there is constant.
-    Guid? TenantId = null);
+    Guid? TenantId = null,
+    // #9386 — whether a reminder can be asked for this order at all (Order.ReminderRefusal is null). False for a debt whose booking lapsed or whose attempt expired: the host can still
+    // take the money or cancel it, but «Нагадати» would be refused, so the list does not offer it and does not ask for a move.
+    bool Remindable = true);
 
 public sealed class GetOutstandingOrdersInWindowQueryHandler
 {
@@ -103,7 +106,8 @@ public sealed class GetOutstandingOrdersInWindowQueryHandler
                 order.CreatedAt,
                 displayName,
                 inFlight,
-                order.ClientId.Kind));
+                order.ClientId.Kind,
+                Remindable: order.ReminderRefusal(lines) is null));
         }
 
         return outstanding;

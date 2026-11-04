@@ -329,9 +329,10 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.Equal("false", fold.GetAttribute("aria-expanded"));
         Assert.Empty(cut.FindAll("[data-testid=older-debts] .lr"));
 
-        fold.Click();
+        // The element is found again right before the click: a render between the first find and the click (the feed's own load settling) leaves the first reference pointing at a handler that no longer exists.
+        cut.Find("[data-testid=older-debts] .odf-row").Click();
 
-        Assert.Equal("true", cut.Find("[data-testid=older-debts] .odf-row").GetAttribute("aria-expanded"));
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find("[data-testid=older-debts] .odf-row").GetAttribute("aria-expanded")));
         Assert.Equal(["2 міс.", "5 тиж."], cut.FindAll("[data-testid=older-debts] .lr-age").Select(e => e.TextContent.Trim()).ToList());
         Assert.Equal(2, cut.FindAll("[data-testid=older-debts] .lr-pill").Count);
     }
@@ -413,6 +414,45 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("вже надсилали", cut.Find("[data-testid=row-action-notice]").TextContent));
         Assert.Empty(paymentClient.Reminded);
+    }
+
+    // #9386 — a debt that cannot be reminded about (its booking lapsed, its attempt expired) stays on the list as a debt, but it does not ask for a move: no pill, and not under «Потребує дії».
+    [Fact]
+    public void ADebtThatCannotBeRemindedAbout_HasNoPill_AndIsNotUnderNeedsAction()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var stale = Debt("Хатха-йога", 25000);
+        var store = new PaymentsOnlyFeedStore([stale with { Debt = stale.Debt with { Remindable = false } }, Debt("Пілатес", 15000)]);
+
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        Assert.Equal("1", cut.Find("[data-testid=needs-action-group] .fd-group-count").TextContent.Trim());
+        Assert.Single(cut.FindAll(".lr-pill"));
+        Assert.Equal(2, cut.FindAll(".fd-item").Count);
+    }
+
+    // The list was read before the order changed: the refusal is shown, and a settled or voided order leaves the list instead of staying as a row that can only fail again.
+    [Theory]
+    [InlineData("payment.order_voided", 1)]
+    [InlineData("payment.order_already_settled", 1)]
+    [InlineData("payment.order_lapsed", 2)]
+    [InlineData("payment.order_attempt_expired", 2)]
+    public void TappingRemind_OnAnOrderThatChangedMeanwhile_SettlesTheRow(string refusal, int rowsLeft)
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var stale = Debt("Хатха-йога", 25000);
+        var other = Debt("Пілатес", 15000);
+        other = other with { Debt = other.Debt with { ClientDisplayName = "Олена Коваль" } };
+        var paymentClient = new FakePaymentClient { RemindException = new InvalidOperationException(refusal) };
+        var cut = RenderFeed(new PaymentsOnlyFeedStore([stale, other]), paymentClient);
+
+        cut.FindAll(".lr-pill").Single(p => p.GetAttribute("aria-label")!.Contains("Марта")).Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.Find("[data-testid=row-action-notice]").TextContent));
+        Assert.Equal(rowsLeft, cut.FindAll(".fd-item").Count);
+        var pills = cut.FindAll(".lr-pill");
+        Assert.Single(pills);
+        Assert.Contains("Олена", pills[0].GetAttribute("aria-label"));
     }
 
     [Fact]

@@ -3751,6 +3751,7 @@
                 catch (InvalidOperationException ex)
                 {
                     _rowActionNotice = DomainErrorLocalizer.Localize(ex.Message);
+                    SettleStaleDebtRow(debt, ex.Message);
                 }
                 catch (Exception ex)
                 {
@@ -3763,6 +3764,22 @@
                 }
                 return;
         }
+    }
+
+    // #9386 — the list was read before the order changed under it: the booking was cancelled, or the money arrived. The refusal says so, and the row must not stay behind as a debt that
+    // can be asked about — a settled or voided order leaves the list, one that merely cannot be reminded (the booking lapsed, the attempt expired, the money went back) stays as a
+    // debt without «Нагадати», the way the read draws it from the start.
+    private void SettleStaleDebtRow(DebtFeedItem debt, string refusal)
+    {
+        if (refusal is DomainErrorCodes.Payment.OrderVoided or DomainErrorCodes.Payment.OrderAlreadySettled)
+        {
+            _items.RemoveAll(i => i.Id == debt.Debt.OrderId);
+            return;
+        }
+
+        if (refusal is DomainErrorCodes.Payment.OrderLapsed or DomainErrorCodes.Payment.OrderRefunded or DomainErrorCodes.Payment.OrderAttemptExpired
+            && _items.FindIndex(i => i.Id == debt.Debt.OrderId) is >= 0 and var at)
+            _items[at] = debt with { Debt = debt.Debt with { Remindable = false } };
     }
 
     // #2434 — Оплати rows open PaymentDetail (accept).

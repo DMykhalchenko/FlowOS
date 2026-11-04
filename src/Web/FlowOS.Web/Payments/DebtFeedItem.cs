@@ -52,7 +52,7 @@ public sealed record DebtFeedItem(HostDebtView Debt, string? Age = null) : IEven
             DebtStateFormatter.Localize(IsPartiallySettled),
             Debt.StudioName),
         AdminMoneyDisplay.Format(Debt.OutstandingKopecks),
-        FeedRowAction.Remind,
+        Debt.Remindable ? FeedRowAction.Remind : null,
         Age);
 
     // An unsettled order asks the operator to collect — a warning ink either way.
