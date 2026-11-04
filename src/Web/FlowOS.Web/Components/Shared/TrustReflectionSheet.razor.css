@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Як пройшло» (boards Reflect, ReflectDark, ReflectNo, ReflectPresence, DeskReflect): the class, when and until when, one question, the «Ні · Так» segment, the table of circles. Tokens only. */
+.trs { display: flex; flex-direction: column; padding: 8px 20px 110px; }
+.trs-muted { margin: 0; color: var(--sumi-2); }
+.trs-retry { align-self: flex-start; margin-top: 8px; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--sumi); text-decoration: underline; }
+.trs-title { margin: 0; font: 600 26px/1.1 var(--display); color: var(--sumi); }
+.trs-when { margin: 2px 0 0; font-size: 15px; color: var(--sumi-2); }
+.trs-q { margin: 18px 0 2px; font-size: 15px; color: var(--sumi); }
+.trs-seg { display: flex; }
+.trs-seg-opt { flex: 1 1 0; height: 46px; border: 0; border-bottom: 1px solid var(--line-row); background: transparent; font: inherit; font-size: 15px; font-weight: 600; color: var(--sumi-2); }
+.trs-seg-opt--on { border-bottom: 2px solid var(--take); color: var(--take-ink); }
+.trs-head { display: flex; margin-top: 14px; font-size: 12px; color: var(--sumi-3); }
+.trs-head-gap { flex: 1 1 0; }
+.trs-col { width: 76px; text-align: center; }
+.trs-row { display: flex; align-items: center; gap: 10px; min-height: 54px; border-bottom: 1px solid var(--line-row); }
+.trs-avatar { width: 30px; height: 30px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--paper-3); font-size: 12px; font-weight: 700; color: var(--sumi); }
+.trs-avatar--space { border-radius: 8px; font-family: var(--display); }
+.trs-name { flex: 1 1 0; min-width: 0; font-size: 15px; color: var(--sumi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trs-cell { width: 76px; display: flex; justify-content: center; }
+.trs-dot { width: 30px; height: 30px; padding: 0; border: 1.5px solid var(--sumi-3); border-radius: 50%; background: transparent; font: inherit; font-size: 15px; font-weight: 700; line-height: 1; color: var(--ink-on-take); }
+.trs-dot--on { border-color: var(--take); background: var(--take); }
+.trs-hint { margin: 14px 0 0; font-size: 13px; line-height: 1.45; color: var(--sumi-2); }
+.trs-notice { margin: 12px 0 0; font-size: 13px; color: var(--sumi); }
+
+.trs-foot { display: none; }
+@media (min-width: 768px) {
+    .trs { padding-bottom: 0; }
+    .trs-foot { display: block; margin: 24px -20px 0; }
+}
