@@ -7610,7 +7610,7 @@
     <value>Add</value>
   </data>
   <data name="AddStudent.AddInvite" xml:space="preserve">
-    <value>Add and invite</value>
+    <value>Invite</value>
   </data>
   <data name="AddStudent.Pending" xml:space="preserve">
     <value>Awaiting a reply · {0}</value>
@@ -7619,13 +7619,37 @@
     <value>waiting</value>
   </data>
   <data name="AddStudent.CreatedTitle" xml:space="preserve">
-    <value>Invitation created</value>
+    <value>The invitation is ready</value>
   </data>
   <data name="AddStudent.CreatedHint" xml:space="preserve">
-    <value>Pass the link to {0} yourself. It is valid for 14 days.</value>
+    <value>Show the code — or send the link. It is valid for 14 days, until {0}.</value>
   </data>
-  <data name="AddStudent.CreatedQr" xml:space="preserve">
-    <value>Or let the person scan the code</value>
+  <data name="AddStudent.LastNamePlaceholder" xml:space="preserve">
+    <value>Last name</value>
+  </data>
+  <data name="AddStudent.ContactPlaceholder" xml:space="preserve">
+    <value>+380… or an e-mail</value>
+  </data>
+  <data name="AddStudent.KeySms" xml:space="preserve">
+    <value>SMS</value>
+  </data>
+  <data name="AddStudent.KeyEmail" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="AddStudent.KeyShare" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="AddStudent.KeyCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="AddStudent.Copied" xml:space="preserve">
+    <value>Link copied</value>
+  </data>
+  <data name="AddStudent.MailSubject" xml:space="preserve">
+    <value>An invitation to FlowOS</value>
+  </data>
+  <data name="AddStudent.MessageText" xml:space="preserve">
+    <value>{0}, you are invited to FlowOS: {1}</value>
   </data>
   <data name="FindSpace.YourDisciplines" xml:space="preserve">
     <value>For your disciplines: {0}</value>
