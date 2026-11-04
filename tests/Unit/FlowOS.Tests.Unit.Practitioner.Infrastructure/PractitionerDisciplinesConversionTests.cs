@@ -48,4 +48,24 @@ public sealed class PractitionerDisciplinesConversionTests
         Assert.False(d.IsOwn);
         Assert.True(restored.Last().IsOwn);
     }
+
+    private static ValueConverter AudiencesConverter()
+    {
+        using var ctx = new PractitionerDbContext(new DbContextOptionsBuilder<PractitionerDbContext>()
+            .UseNpgsql("Host=localhost;Database=model-only").Options);
+        return ctx.Model.FindEntityType(typeof(PractitionerProfile))!.FindProperty(nameof(PractitionerProfile.Audiences))!.GetValueConverter()!;
+    }
+
+    [Fact]
+    public void TheAudiences_RoundTripAsAJsonArray_AndAnEmptyOneReadsEmpty()
+    {
+        var converter = AudiencesConverter();
+        IReadOnlyCollection<string> keys = ["audience.beginners", "audience.teens"];
+
+        var json = (string)converter.ConvertToProvider(keys)!;
+        var restored = (IReadOnlyCollection<string>)converter.ConvertFromProvider(json)!;
+
+        Assert.Equal(keys, restored);
+        Assert.Empty((IReadOnlyCollection<string>)converter.ConvertFromProvider("[]")!);
+    }
 }

@@ -161,4 +161,52 @@ public sealed class PractitionerProfileDisciplineTests
         var ex = Assert.Throws<InvalidOperationException>(() => profile.AddDiscipline(Named("HATHA")));
         Assert.Equal("practitioner.discipline_already_added", ex.Message);
     }
+
+    [Fact]
+    public void SetAudiences_StoresTheNeutralOnes_InTheCatalogueOrder_AndEmptyClears()
+    {
+        var profile = MakeProfile();
+
+        profile.SetAudiences(["audience.children", "audience.beginners", "audience.children"], Now);
+        Assert.Equal(["audience.beginners", "audience.children"], profile.Audiences);
+
+        profile.SetAudiences([], Now);
+        Assert.Empty(profile.Audiences);
+    }
+
+    [Theory]
+    [InlineData("audience.veterans")]
+    [InlineData("audience.military-families")]
+    [InlineData("audience.displaced")]
+    [InlineData("audience.post-injury")]
+    public void TheSensitiveAudiences_AreRefusedUntilThePrivacyReview(string key)
+    {
+        var profile = MakeProfile();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.SetAudiences([key], Now));
+        Assert.Equal("practitioner.audience_not_yet_available", ex.Message);
+        Assert.Empty(profile.Audiences);
+    }
+
+    [Fact]
+    public void AnUnknownAudience_IsRefused_AndADisciplineKeyIsNotOne()
+    {
+        var profile = MakeProfile();
+
+        Assert.Equal("practitioner.audience_unknown",
+            Assert.Throws<InvalidOperationException>(() => profile.SetAudiences(["Hatha"], Now)).Message);
+    }
+
+    [Fact]
+    public void TheAudiencesEvent_CarriesTheKeys_AndTheyAreNotDisciplines()
+    {
+        var profile = MakeProfile();
+        profile.AddDiscipline(Hatha);
+
+        profile.SetAudiences(["audience.pregnant"], Now);
+
+        var set = profile.DomainEvents.OfType<FlowOS.Modules.Practitioner.Domain.Events.PractitionerAudiencesSet>().Single();
+        Assert.Equal(["audience.pregnant"], set.AudienceKeys);
+        Assert.Single(profile.Disciplines);
+    }
 }

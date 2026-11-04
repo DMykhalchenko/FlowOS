@@ -25,7 +25,9 @@ public sealed record PractitionerProfileDto(
     IReadOnlyList<SocialLinkDto>? SocialLinks = null,
     // #6311 — the teacher's own cancellation window for a venue-less booking. Trailing-and-defaulted like
     // the fields above, so positional test fakes need no change.
-    int CancellationWindowHours = PractitionerProfile.DefaultCancellationWindowHours)
+    int CancellationWindowHours = PractitionerProfile.DefaultCancellationWindowHours,
+    // «Для кого» (D49-D6, #9311): catalogue keys.
+    IReadOnlyList<string>? Audiences = null)
 {
     public static PractitionerProfileDto From(PractitionerProfile profile) => new(
         profile.Id.Value,
@@ -41,7 +43,8 @@ public sealed record PractitionerProfileDto(
         profile.PracticeSince?.Year,
         profile.DefaultGalleryItem?.Key,
         profile.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList(),
-        profile.CancellationWindowHours);
+        profile.CancellationWindowHours,
+        profile.Audiences.ToList());
 }
 
 // IsMain / SinceYear / Credential are what the teacher wrote about the discipline (D49-D11) and are public on /p;

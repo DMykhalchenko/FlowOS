@@ -83,6 +83,37 @@ public sealed class SetPractitionerDisciplineDetailHandlerTests
         Assert.Equal("practitioner.profile_not_found", ex.Message);
     }
 
+    [Fact]
+    public async Task Audiences_AreStoredOnTheProfile_AndTheSensitiveOnesRefused()
+    {
+        var (repo, _) = await RepoWithDisciplinesAsync();
+        var handler = new SetPractitionerAudiencesHandler(repo, Time);
+
+        var dto = await handler.HandleAsync(new SetPractitionerAudiencesCommand(Actor, ["audience.teens", "audience.beginners"]), CancellationToken.None);
+        Assert.Equal(["audience.beginners", "audience.teens"], dto.Audiences);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(new SetPractitionerAudiencesCommand(Actor, ["audience.veterans"]), CancellationToken.None));
+        Assert.Equal("practitioner.audience_not_yet_available", ex.Message);
+    }
+
+    // The domain's audience keys and the shipped catalogue's must be one list: nine entries, the four sensitive ones named apart.
+    [Fact]
+    public void TheDomainsAudienceKeys_AreTheShippedCatalogueAudiences()
+    {
+        var dir = AppContext.BaseDirectory;
+        while (dir is not null && !File.Exists(Path.Combine(dir, "config", "disciplines", "taxonomy.json")))
+            dir = Path.GetDirectoryName(dir);
+        Assert.NotNull(dir);
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(dir!, "config", "disciplines", "taxonomy.json")));
+        var shipped = doc.RootElement.GetProperty("audiences").EnumerateArray().Select(a => a.GetProperty("key").GetString()!).Order().ToList();
+
+        var domain = FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerAudiences.Neutral
+            .Concat(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerAudiences.Sensitive).Order().ToList();
+
+        Assert.Equal(shipped, domain);
+    }
+
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
