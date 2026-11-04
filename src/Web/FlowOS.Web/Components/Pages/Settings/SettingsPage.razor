@@ -134,7 +134,15 @@ else
             break;
 
         case SettingsTree.TeachDisciplines:
-            <TeacherDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)" />
+            @if (ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.PractitionerDisciplinesBoard))
+            {
+                @* #9311 — the boards TeachDisc / TeachDiscDetail / DiscTaxonomy, behind a default-off flag; the flat list below goes with it. *@
+                <TeacherDisciplinesBoard GateActive="@(_gateKind == GateKind.Disciplines)" />
+            }
+            else
+            {
+                <TeacherDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)" />
+            }
             break;
         case SettingsTree.TeacherPeople:
             @* #6950 — «Люди», the teacher lens: clients · students · followers in one list. *@
