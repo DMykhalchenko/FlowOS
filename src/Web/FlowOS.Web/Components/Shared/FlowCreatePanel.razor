@@ -19,7 +19,6 @@
 
 <div class="flow-create-view">
     <div class="flow-create-head">
-        <FlowPageBack Label="@CancelLabelResolved" OnClick="CancelAsync" />
         @* #5606 — TitleEditable folds a page's own separate "title" line-field into the header itself:
            the header shows the composed/typed name directly, with a small pencil affordance to edit it
            in place, rather than the field standing again in the body. Off by default — every other
@@ -183,7 +182,7 @@
         var keys = new List<DockKey>(3);
 
         // D52-K1 (#9394): the form's own way out is the link at the top of the page, not a key of the row; the key stays in the list for the surfaces and tests that address it.
-        keys.Add(new DockKey(CancelLabelResolved, "close", EventCallback.Factory.Create(this, CancelAsync), Role: DockRoles.PageBack));
+        keys.Add(new DockKey(CancelLabelResolved, "close", EventCallback.Factory.Create(this, CancelAsync)));
 
         if (OnDelete.HasDelegate)
             keys.Add(new DockKey(DeleteLabel ?? string.Empty, "trash", OnDelete, DockKeyKind.Danger));
