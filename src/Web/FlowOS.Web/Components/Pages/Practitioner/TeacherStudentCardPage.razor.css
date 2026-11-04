@@ -182,38 +182,8 @@
     display: none;
 }
 
-.tc-line--desk,
-.tc-desk-acts {
+.tc-line--desk {
     display: none;
-}
-
-.tc-desk-more,
-.tc-desk-invite {
-    min-height: 44px;
-    padding: 0 18px;
-    border-radius: 22px;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.tc-desk-more {
-    border: 1px solid var(--line-row);
-    background: transparent;
-    color: var(--sumi-2);
-}
-
-.tc-desk-invite {
-    border: 1px solid var(--take);
-    background: var(--take-lo);
-    color: var(--take-ink);
-}
-
-.tc-desk-more:focus-visible,
-.tc-desk-invite:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: 2px;
 }
 
 .tc-from {
@@ -266,12 +236,5 @@
 
     .tc-from.tc-line--desk {
         display: flex;
-    }
-
-    .tc-desk-acts {
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
-        margin-top: 16px;
     }
 }

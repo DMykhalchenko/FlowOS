@@ -219,8 +219,8 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
     private void PressInvite(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Invite"));
-        cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Invite").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.IconName == "schedule"));
+        cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.IconName == "schedule").OnClick.InvokeAsync());
     }
 
     [Fact]
@@ -241,16 +241,6 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-name]")));
         Assert.Empty(cut.FindAll("[data-testid=my-student-card-invited]"));
-    }
-
-    [Fact]
-    public void WithoutAnOpenChannelThereIsNoInviteKey()
-    {
-        var student = Row(channelOpen: false);
-        var cut = RenderCard([student], student.ActorId.Value);
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-name]")));
-        Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.Label == "Invite");
     }
 
     [Fact]
@@ -302,38 +292,40 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TheDesktopPanelCarriesItsOwnKeys_AndTheDockIsNotDrawnOnAWideScreen()
+    public void TheCardDrawsNoKeysOfItsOwn_TheyAreTheDocksAndSoThePanelFoot()
     {
         var student = Row(channelOpen: true);
         var cut = RenderCard([student], student.ActorId.Value);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-desk-acts]")));
-        Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-desk-more]"));
-        Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-desk-invite]"));
-        Assert.True(Services.GetRequiredService<ShellDockState>().Current!.HiddenOnDesktop);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-name]")));
+        Assert.Empty(cut.FindAll("[data-testid=my-student-card-desk-acts]"));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.False(dock.Current!.HiddenOnDesktop);
+        var keys = dock.AllKeys();
+        Assert.Equal(["back-arrow", "more", "schedule"], keys.Select(k => k.IconName));
+        Assert.Equal(DockKeyKind.Primary, keys.Single(k => k.IconName == "schedule").Kind);
     }
 
     [Fact]
-    public void ThePanelInviteKeyOpensTheSameClassSheetAsTheDockKey()
+    public void TheInviteKeyOpensTheClassSheet()
     {
         var student = Row(channelOpen: true);
         var free = new InvitableClass(Guid.NewGuid(), "Вечірня віньяса", Now.AddDays(3), 7, 10, InvitableClassState.Free, null);
         var cut = RenderCard([student], student.ActorId.Value, classes: [free]);
 
-        cut.WaitForAssertion(() => cut.Find("[data-testid=my-student-card-desk-invite]"));
-        cut.Find("[data-testid=my-student-card-desk-invite]").Click();
+        PressInvite(cut);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=invite-class-option]")));
     }
 
     [Fact]
-    public void WithoutAnOpenChannelThePanelHasNoInviteKey()
+    public void WithoutAnOpenChannelThereIsNoInviteKey()
     {
         var student = Row(channelOpen: false);
         var cut = RenderCard([student], student.ActorId.Value);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-name]")));
-        Assert.Empty(cut.FindAll("[data-testid=my-student-card-desk-invite]"));
+        Assert.DoesNotContain("schedule", Services.GetRequiredService<ShellDockState>().AllKeys().Select(k => k.IconName));
     }
 
     [Fact]
