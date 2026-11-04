@@ -222,6 +222,18 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         Assert.EndsWith("/me/feed?group=trust", nav.Uri);
     }
 
+    // #9444 layer 6b — «Ведучі» left the settings tree for its own page; an old `?active=facilitators` link lands there, the invite search with it.
+    [Theory]
+    [InlineData("facilitators", "/practitioner/instructors")]
+    [InlineData("leaders", "/practitioner/instructors")]
+    public void TheFacilitatorsCategory_RedirectsToThePageOfLeaders(string active, string route)
+    {
+        RenderPage(active);
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        Assert.EndsWith(route, nav.Uri);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string? activeQuery = null)
     {
         // The unified page shows the sections of the ACTIVE facet; this suite is the Teacher one. Set at render

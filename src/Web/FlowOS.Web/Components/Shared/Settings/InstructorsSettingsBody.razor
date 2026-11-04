@@ -1,5 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* «Ведучі» category body (docs/ui/components/InstructorsSettingsBody/spec.md → Redesign #7443; boards Leaders / LeadersCreated; DEC-258 D23-L1).
+@* «Ведучі» body (docs/ui/components/InstructorsSettingsBody/spec.md → Redesign #7443; boards Leaders / LeadersCreated; DEC-258 D23-L1) — the body of the page /practitioner/instructors (owner 04.11, #9444 layer 6b):
+   ONE FlowMasterDetail — the list on the left, the card of a person / a request / the invitation search in the panel beside it from 768 px (boards DeskLeaders, DeskLeadersInvite, DeskLeadersInvited, DeskLeadersRequest), a sheet over it below.
    Two groups: «Викладачі» (a person with an account, plus an invited person who has not answered yet) and «Інструктори»
    (no account — a dashed circle). Rows read only in this layer; the leader's sheet and the removal are the next layers of the
    #7443 stack. Reads through IStudioInstructorClient / IInstructorInvitationClient, each from its own child scope (ADR-0014),
@@ -15,8 +16,10 @@
 @inject IInstructorInvitationClient Invitations
 @inject ILeaderInviteClient LeaderInvites
 @inject IStringLocalizer<AdminResource> Admin
+@inject IStringLocalizer<PublicResource> Public
 
-<div class="instructors-settings-body">
+@{ RenderFragment list = @<div class="instructors-settings-body">
+    <h1 class="ld-title">@Public["Settings.List.Facilitators"]</h1>
     @if (Loading)
     {
         <div aria-busy="true">
@@ -71,36 +74,62 @@
 
         <button type="button" class="ld-add" name="leader-add" @onclick="OpenCreate">@Admin["Settings.Leaders.AddInstructor"]</button>
     }
+</div>; }
 
-    @if (_requestSheet is not null)
-    {
-        <LeaderRequestSheet Request="_requestSheet" OnChanged="LoadAsync" OnClose="CloseRequest" />
-    }
-
-    @if (_inviteOpen && Tenant is { } inviteTenant)
-    {
-        <LeaderInviteSheet TenantId="inviteTenant" OnChanged="LoadAsync" OnClose="CloseInvite" />
-    }
-
-    @if (_invitedSheet is not null)
-    {
-        <LeaderInvitedSheet Invited="_invitedSheet" OnChanged="LoadAsync" OnClose="CloseInvited" />
-    }
-
-    @if (_sheetOpen && Tenant is { } tenant)
-    {
-        @if (_removing && _sheetLeader is not null)
-        {
-            <LeaderRemoveSheet TenantId="tenant" Leader="_sheetLeader" OnChanged="LoadAsync" OnClose="CloseSheet" />
-        }
-        else
-        {
-            <LeaderSheet TenantId="tenant" Leader="_sheetLeader" OnChanged="LoadAsync" OnClose="CloseSheet" OnRemove="StartRemove" />
-        }
-    }
-</div>
+@if (CardOpen)
+{
+    <FlowMasterDetail Sheet="true" DetailOpen="true" OnDismiss="CloseCards">
+        <Master>@list</Master>
+        <Detail>
+            @Card
+        </Detail>
+    </FlowMasterDetail>
+}
+else
+{
+    @list
+}
 
 @code {
+    private bool CardOpen => _requestSheet is not null || _inviteOpen || _invitedSheet is not null || _sheetOpen;
+
+    // One card at a time — it is the detail of the page's FlowMasterDetail, so opening another replaces it.
+    private void CloseCards()
+    {
+        _requestSheet = null;
+        _inviteOpen = false;
+        _invitedSheet = null;
+        _sheetOpen = false;
+        _removing = false;
+    }
+
+    private RenderFragment Card => __builder =>
+    {
+        if (_requestSheet is not null)
+        {
+            <LeaderRequestSheet Request="_requestSheet" OnChanged="LoadAsync" OnClose="CloseRequest" />
+        }
+        else if (_inviteOpen && Tenant is { } inviteTenant)
+        {
+            <LeaderInviteSheet TenantId="inviteTenant" OnChanged="LoadAsync" OnClose="CloseInvite" />
+        }
+        else if (_invitedSheet is not null)
+        {
+            <LeaderInvitedSheet Invited="_invitedSheet" OnChanged="LoadAsync" OnClose="CloseInvited" />
+        }
+        else if (_sheetOpen && Tenant is { } tenant)
+        {
+            if (_removing && _sheetLeader is not null)
+            {
+                <LeaderRemoveSheet TenantId="tenant" Leader="_sheetLeader" OnChanged="LoadAsync" OnClose="CloseSheet" />
+            }
+            else
+            {
+                <LeaderSheet TenantId="tenant" Leader="_sheetLeader" OnChanged="LoadAsync" OnClose="CloseSheet" OnRemove="StartRemove" />
+            }
+        }
+    };
+
     private IReadOnlyList<StudioLeaderDto> _teachers = [];
     private IReadOnlyList<StudioLeaderDto> _instructors = [];
     private IReadOnlySet<Guid> _pending = new HashSet<Guid>();
@@ -112,9 +141,16 @@
 
     // `?invite=1` (D52-K1, owner 04.11): the header pill «Запросити викладача» of «Актуальне» lands here with the invite search already open — once, so closing it leaves it closed.
     [Parameter] public bool OpenInviteOnLoad { get; set; }
+
+    // #8849 / D52-C8 (board LeadersCreated): the instructor the form just made is drawn highlighted.
+    [Parameter] public Guid? CreatedId { get; set; }
     private TeacherInviteRow? _invitedSheet;
 
-    private void OpenRequest(TeacherInviteRow request) => _requestSheet = request;
+    private void OpenRequest(TeacherInviteRow request)
+    {
+        CloseCards();
+        _requestSheet = request;
+    }
 
     private void CloseRequest() => _requestSheet = null;
 
@@ -125,11 +161,19 @@
         return facts.Length == 0 ? wants : $"{facts} · {wants}";
     }
 
-    private void OpenInvite() => _inviteOpen = true;
+    private void OpenInvite()
+    {
+        CloseCards();
+        _inviteOpen = true;
+    }
 
     private void CloseInvite() => _inviteOpen = false;
 
-    private void OpenInvited(TeacherInviteRow row) => _invitedSheet = row;
+    private void OpenInvited(TeacherInviteRow row)
+    {
+        CloseCards();
+        _invitedSheet = row;
+    }
 
     private void CloseInvited() => _invitedSheet = null;
     private bool _sheetOpen;
@@ -137,12 +181,14 @@
 
     private void OpenLeader(StudioLeaderDto leader)
     {
+        CloseCards();
         _sheetLeader = leader;
         _sheetOpen = true;
     }
 
     private void OpenCreate()
     {
+        CloseCards();
         _sheetLeader = null;
         _sheetOpen = true;
     }
@@ -205,7 +251,7 @@
                 @foreach (var leader in leaders)
                 {
                     var pending = !leader.IsTeacher && _pending.Contains(leader.Id);
-                    <li class="ld-row">
+                    <li class="@(leader.Id == CreatedId ? "ld-row ld-row--created" : "ld-row")">
                         <button type="button" class="ld-main" name="leader-open" @onclick="() => OpenLeader(leader)">
                             @if (leader.AvatarUrl is not null)
                             {

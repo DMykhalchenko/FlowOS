@@ -176,9 +176,6 @@ else
         case SettingsTree.Rooms:
             <RoomsSettingsBody Tenant="_tenantId" />
             break;
-        case SettingsTree.Facilitators:
-            <InstructorsSettingsBody Tenant="_tenantId" OpenInviteOnLoad="@(RequestedInvite == "1")" />
-            break;
         case SettingsTree.SpaceBookings:
             <SpaceBookingSettingsBody Tenant="_tenantId" />
             break;
@@ -445,6 +442,13 @@ else
         if (string.Equals(RequestedActive, SettingsDeepLinks.RetiredAppearanceId, StringComparison.OrdinalIgnoreCase))
         {
             Nav.NavigateTo(SettingsDeepLinks.AccountRoute, replace: true);
+            return;
+        }
+
+        // «Ведучі» is its own page (owner 04.11, #9444 layer 6b); `?active=facilitators` (and the old `leaders` / `instructors`) lands there, the invite search with it.
+        if ((SettingsDeepLinks.Alias(RequestedActive, _context) ?? RequestedActive) == SettingsTree.Facilitators)
+        {
+            Nav.NavigateTo(RequestedInvite == "1" ? SettingsDeepLinks.LeadersInviteRoute : SettingsDeepLinks.LeadersRoute, replace: true);
             return;
         }
 

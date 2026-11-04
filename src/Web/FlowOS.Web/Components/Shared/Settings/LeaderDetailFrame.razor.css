@@ -1,0 +1,40 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The frame of a «Ведучі» card as the detail of FlowMasterDetail (#9444 layer 6b): the body scrolls, the ✕ is drawn from 768 px only (D52-K1). */
+
+.ldf {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.ldf-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: var(--space-4) var(--space-4) var(--space-3);
+}
+
+.ldf-close {
+    display: none;
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+.ldf-close:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+@media (min-width: 768px) {
+    .ldf { position: relative; }
+    .ldf-close { display: flex; }
+}
