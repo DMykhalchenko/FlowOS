@@ -1,0 +1,324 @@
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Student;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Tests.Component;
+
+public sealed class TrustReflectionSheetTests : FlowOSTestContext
+{
+    private readonly FakeTrustReflectionClient _client = new();
+
+    public TrustReflectionSheetTests()
+    {
+        Services.AddSingleton<ITrustReflectionClient>(_client);
+    }
+
+    private static readonly Guid TeacherSubject = Guid.NewGuid();
+    private static readonly Guid HostSubject = Guid.NewGuid();
+
+    private static TrustReflectionViewModel SettledWithTwoEdges(Guid occurrenceId) =>
+        new(
+            occurrenceId,
+            "Ранкова практика",
+            DateTimeOffset.UtcNow.AddHours(-3),
+            DateTimeOffset.UtcNow.AddHours(-2),
+            "My Studio",
+            "Олена Кравець",
+            8,
+            [
+                new ReflectionEdgeView(TeacherSubject, ActRole.Teacher, "Олена Кравець", "знання й практика"),
+                new ReflectionEdgeView(HostSubject, ActRole.Host, "My Studio", "умови й безпека"),
+            ],
+            ClosingPresence.Settled);
+
+    // Presence unsettled: no edges yet (the aggregate yields none until Present) and the gate is shown.
+    private static TrustReflectionViewModel PresenceGate(Guid occurrenceId, ClosingPresence presence) =>
+        new(
+            occurrenceId,
+            "Ранкова практика",
+            DateTimeOffset.UtcNow.AddHours(-3),
+            DateTimeOffset.UtcNow.AddHours(-2),
+            "My Studio",
+            "Олена Кравець",
+            8,
+            [],
+            presence);
+
+    // A settled participant skips the presence gate straight to the trust question — the default for the
+    // pre-#3144 trust tests, which asserted the trust flow.
+    private void SeedTwoEdges(Guid occurrenceId) => _client.Model = SettledWithTwoEdges(occurrenceId);
+
+    private int _done;
+    private int _closed;
+
+    [Fact]
+    public void Renders_The_Class_The_Window_And_The_Question_With_No_Table_Yet()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+
+        var cut = RenderSheet(occurrenceId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Ранкова практика", cut.Markup);
+            Assert.Contains("you can change it until", cut.Find("[data-testid=trust-reflection-when]").TextContent);
+            Assert.Contains("Did the class affect trust?", cut.Markup);
+        });
+        // «Ні» is the default: no table, no circles, until «Так».
+        Assert.Equal("true", cut.Find("[data-testid=trust-reflection-no]").GetAttribute("aria-checked"));
+        Assert.Empty(cut.FindAll("[data-testid=trust-reflection-edge]"));
+    }
+
+    [Fact]
+    public void Yes_Reveals_One_Row_Per_Person_Or_Space_With_Two_Circles()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        var cut = RenderSheet(occurrenceId);
+
+        cut.WaitForElement("[data-testid=trust-reflection-yes]").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll("[data-testid=trust-reflection-edge]");
+            Assert.Equal(2, rows.Count);
+            Assert.All(rows, r =>
+            {
+                Assert.Single(r.QuerySelectorAll("[data-testid=trust-reflection-up]"));
+                Assert.Single(r.QuerySelectorAll("[data-testid=trust-reflection-down]"));
+            });
+        });
+    }
+
+    [Fact]
+    public void Done_Issues_The_Chosen_Signal_And_Closes_The_Sheet_As_Answered()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var cut = RenderSheet(occurrenceId);
+
+        cut.WaitForElement("[data-testid=trust-reflection-yes]").Click();
+        cut.FindAll("[data-testid=trust-reflection-up]")[0].Click();
+        cut.InvokeAsync(() => DoneKey(dock).OnClick.InvokeAsync()).GetAwaiter().GetResult();
+
+        cut.WaitForAssertion(() =>
+        {
+            var issued = Assert.Single(_client.Issued);
+            Assert.Equal(TeacherSubject, issued.Subject);
+            Assert.Equal(ActRole.Teacher, issued.EdgeKind);
+            Assert.Equal(TrustSentiment.Strengthened, issued.Sentiment);
+            Assert.Equal(1, _done);
+        });
+    }
+
+    [Fact]
+    public void A_Second_Tap_On_The_Chosen_Circle_Clears_It_And_Nothing_Is_Written()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var cut = RenderSheet(occurrenceId);
+
+        cut.WaitForElement("[data-testid=trust-reflection-yes]").Click();
+        cut.FindAll("[data-testid=trust-reflection-down]")[1].Click();
+        Assert.Equal("true", cut.FindAll("[data-testid=trust-reflection-down]")[1].GetAttribute("aria-checked"));
+        cut.FindAll("[data-testid=trust-reflection-down]")[1].Click();
+        Assert.Equal("false", cut.FindAll("[data-testid=trust-reflection-down]")[1].GetAttribute("aria-checked"));
+        cut.InvokeAsync(() => DoneKey(dock).OnClick.InvokeAsync()).GetAwaiter().GetResult();
+
+        cut.WaitForAssertion(() => Assert.Equal(1, _done));
+        Assert.Empty(_client.Issued);
+    }
+
+    [Fact]
+    public void No_Then_Done_Writes_Nothing()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var cut = RenderSheet(occurrenceId);
+        cut.WaitForElement("[data-testid=trust-reflection-no]");
+
+        cut.InvokeAsync(() => DoneKey(dock).OnClick.InvokeAsync()).GetAwaiter().GetResult();
+
+        cut.WaitForAssertion(() => Assert.Equal(1, _done));
+        Assert.Empty(_client.Issued);
+    }
+
+    // The board's mobile dock is one key, «Готово»; «Пізніше» is the sheet closing, not a key.
+    [Fact]
+    public async Task The_Dock_Holds_The_One_Done_Key_Of_The_Sheet_And_Is_Released_With_It()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var cut = RenderSheet(occurrenceId);
+        cut.WaitForElement("[data-testid=trust-reflection-no]");
+
+        var key = DoneKey(dock);
+        Assert.Equal("Done", key.Label);
+        Assert.Equal(DockKeyKind.Primary, key.Kind);
+        Assert.Single(dock.Current!.Keys!);
+
+        await DisposeComponentsAsync();
+
+        Assert.False(dock.ContextActive);
+    }
+
+    [Fact]
+    public void A_Failed_Save_Says_So_Keeps_The_Choices_And_Does_Not_Close()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        _client.IssueFails = true;
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var cut = RenderSheet(occurrenceId);
+
+        cut.WaitForElement("[data-testid=trust-reflection-yes]").Click();
+        cut.FindAll("[data-testid=trust-reflection-up]")[0].Click();
+        cut.InvokeAsync(() => DoneKey(dock).OnClick.InvokeAsync()).GetAwaiter().GetResult();
+
+        cut.WaitForAssertion(() => Assert.Contains("Couldn't save", cut.Find("[data-testid=trust-reflection-notice]").TextContent));
+        Assert.Equal(0, _done);
+        Assert.Equal("true", cut.FindAll("[data-testid=trust-reflection-up]")[0].GetAttribute("aria-checked"));
+    }
+
+    [Fact]
+    public void Nothing_Pending_Says_So_And_Offers_No_Key()
+    {
+        _client.Model = null;
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        var cut = RenderSheet(Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=trust-reflection-gone]")));
+        Assert.Empty(dock.Current!.Keys!);
+    }
+
+    [Fact]
+    public void Presence_Is_Asked_Alone_When_The_Participant_Was_Not_Marked()
+    {
+        var occurrenceId = Guid.NewGuid();
+        _client.Model = PresenceGate(occurrenceId, ClosingPresence.SelfAttestable);
+
+        var cut = RenderSheet(occurrenceId);
+
+        cut.WaitForAssertion(() => Assert.Contains("You were not marked", cut.Markup));
+        // One question at a time: the trust question is not reachable until presence is settled.
+        Assert.DoesNotContain("Did the class affect trust?", cut.Markup);
+    }
+
+    [Fact]
+    public void Confirming_Presence_Records_It_And_Moves_To_The_Trust_Question()
+    {
+        var occurrenceId = Guid.NewGuid();
+        _client.Model = PresenceGate(occurrenceId, ClosingPresence.SelfAttestable);
+        _client.ModelAfterConfirm = SettledWithTwoEdges(occurrenceId);
+
+        var cut = RenderSheet(occurrenceId);
+        cut.WaitForElement("[data-testid=trust-reflection-presence-yes]").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(1, _client.ConfirmCalls);
+            Assert.Contains("Did the class affect trust?", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void Declining_Presence_Writes_Nothing_And_Ends_The_Sheet()
+    {
+        var occurrenceId = Guid.NewGuid();
+        _client.Model = PresenceGate(occurrenceId, ClosingPresence.SelfAttestable);
+
+        var cut = RenderSheet(occurrenceId);
+        cut.WaitForElement("[data-testid=trust-reflection-presence-no]").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(1, _done));
+        Assert.Equal(0, _client.ConfirmCalls);
+        Assert.Empty(_client.Issued);
+    }
+
+    // #4068 — a Present, host-marked walk-in is not Settled: its edges are dormant until corroborated, so it still gets the presence question.
+    [Fact]
+    public void A_WalkIn_Is_Asked_Presence_And_Corroborating_It_Wakes_Its_Edges()
+    {
+        var occurrenceId = Guid.NewGuid();
+        _client.Model = PresenceGate(occurrenceId, ClosingPresence.WalkInCorroborable);
+        _client.ModelAfterConfirm = SettledWithTwoEdges(occurrenceId);
+
+        var cut = RenderSheet(occurrenceId);
+        cut.WaitForAssertion(() => Assert.Contains("You were not marked", cut.Markup));
+        cut.Find("[data-testid=trust-reflection-presence-yes]").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(1, _client.ConfirmCalls);
+            Assert.Contains("Did the class affect trust?", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void A_Participant_The_Host_Marked_Is_Not_Asked_Presence()
+    {
+        var occurrenceId = Guid.NewGuid();
+        _client.Model = SettledWithTwoEdges(occurrenceId);
+
+        var cut = RenderSheet(occurrenceId);
+
+        cut.WaitForAssertion(() => Assert.Contains("Did the class affect trust?", cut.Markup));
+        Assert.DoesNotContain("You were not marked", cut.Markup);
+        Assert.Equal(0, _client.ConfirmCalls);
+    }
+
+    private static DockKey DoneKey(ShellDockState dock) => Assert.Single(dock.Current!.Keys!);
+
+    private IRenderedComponent<TrustReflectionSheet> RenderSheet(Guid occurrenceId)
+        => Render<TrustReflectionSheet>(parameters => parameters
+            .Add(p => p.Actor, Guid.NewGuid())
+            .Add(p => p.OccurrenceId, occurrenceId)
+            .Add(p => p.OnDone, EventCallback.Factory.Create(this, () => { _done++; }))
+            .Add(p => p.OnClose, EventCallback.Factory.Create(this, () => { _closed++; })));
+
+    private sealed record IssuedSignal(Guid Subject, ActRole EdgeKind, TrustSentiment Sentiment);
+
+    private sealed class FakeTrustReflectionClient : ITrustReflectionClient
+    {
+        private bool _confirmed;
+
+        public TrustReflectionViewModel? Model { get; set; }
+
+        // What GetAsync returns AFTER a successful ConfirmPresenceAsync — mirrors the real reload, where
+        // the now-Present participant sees the trust edges the confirmation raised.
+        public TrustReflectionViewModel? ModelAfterConfirm { get; set; }
+        public ConfirmPresenceOutcome PresenceOutcome { get; set; } = ConfirmPresenceOutcome.Confirmed;
+        public int ConfirmCalls { get; private set; }
+        public bool IssueFails { get; set; }
+        public List<IssuedSignal> Issued { get; } = [];
+
+        public Task<TrustReflectionViewModel?> GetAsync(Guid selfActor, Guid occurrenceId, CancellationToken cancellationToken)
+            => Task.FromResult(_confirmed && ModelAfterConfirm is not null ? ModelAfterConfirm : Model);
+
+        public Task<ConfirmPresenceOutcome> ConfirmPresenceAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken)
+        {
+            ConfirmCalls++;
+            if (PresenceOutcome == ConfirmPresenceOutcome.Confirmed)
+                _confirmed = true;
+            return Task.FromResult(PresenceOutcome);
+        }
+
+        public Task IssueAsync(Guid occurrenceId, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken)
+        {
+            if (IssueFails)
+                throw new InvalidOperationException("issue failed");
+
+            Issued.Add(new IssuedSignal(subject, edgeKind, sentiment));
+            return Task.CompletedTask;
+        }
+    }
+}

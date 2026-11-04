@@ -1,0 +1,296 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Modules.Attendance.Domain.ValueObjects
+@using FlowOS.Web.Components
+@using FlowOS.Web.Scheduling
+@using FlowOS.Web.Student
+@implements IDisposable
+@inject ShellDockState Dock
+@inject ITrustReflectionClient Client
+@inject IStringLocalizer<PublicResource> Localizer
+@inject StudioTime StudioTime
+@inject ILogger<TrustReflectionSheet> Logger
+
+@* «Як пройшло» (boards Reflect, ReflectDark, ReflectNo, ReflectPresence, DeskReflect; D20-T1…T8, #9482): the sheet that replaced the page /me/close/{id}. ONE question at a time, and what is known is not asked:
+   presence only when the participant was not marked (the host's record stands), then «Чи вплинуло заняття на довіру? Ні · Так» — «Ні» by default and writing nothing — and only after «Так» the table, one row per
+   person or space with two circles «Зміцнило» / «Послабило», one choice per row, a second tap clears it. The one key «Готово» is the sheet's own dock key (the commands are the page's: ConfirmPresence, IssueTrustSignal). *@
+<FlowSheet Label="@Localizer["TrustReflection.SheetLabel"].Value" OnClose="CloseAsync">
+    <div class="trs" data-testid="trust-reflection-sheet">
+        @if (_loading)
+        {
+            <p class="trs-muted" role="status">@Localizer["TrustReflection.SheetLoading"]</p>
+        }
+        else if (_failed)
+        {
+            <p class="trs-muted" role="alert" data-testid="trust-reflection-load-error">@Localizer["TrustReflection.LoadError"]</p>
+            <button type="button" class="trs-retry" @onclick="LoadAsync">@Localizer["TrustReflection.Retry"]</button>
+        }
+        else if (_model is not { } model)
+        {
+            <p class="trs-muted" role="status" data-testid="trust-reflection-gone">@Localizer["TrustReflection.NothingToProcess"]</p>
+        }
+        else
+        {
+            <h2 class="trs-title">@model.Discipline</h2>
+            <p class="trs-when" data-testid="trust-reflection-when">@WhenText(model)</p>
+
+            @if (_step == Step.Presence)
+            {
+                <div class="trs-q">@Localizer["TrustReflection.SheetPresenceQuestion"]</div>
+                <div class="trs-seg" role="radiogroup" aria-label="@Localizer["TrustReflection.SheetPresenceQuestion"]">
+                    <button type="button" role="radio" aria-checked="false" class="trs-seg-opt" disabled="@_busy" data-testid="trust-reflection-presence-yes" @onclick="OnPresenceYes">@Localizer["TrustReflection.SheetPresenceYes"]</button>
+                    <button type="button" role="radio" aria-checked="false" class="trs-seg-opt" disabled="@_busy" data-testid="trust-reflection-presence-no" @onclick="OnPresenceNo">@Localizer["TrustReflection.SheetPresenceNo"]</button>
+                </div>
+            }
+            else
+            {
+                <div class="trs-q">@Localizer["TrustReflection.SheetTrustQuestion"]</div>
+                <div class="trs-seg" role="radiogroup" aria-label="@Localizer["TrustReflection.SheetTrustLabel"]">
+                    <button type="button" role="radio" aria-checked="@Checked(!_changed)" class="trs-seg-opt @(_changed ? "" : "trs-seg-opt--on")" data-testid="trust-reflection-no" @onclick="@(() => SetChanged(false))">@Localizer["TrustReflection.SheetTrustNo"]</button>
+                    <button type="button" role="radio" aria-checked="@Checked(_changed)" class="trs-seg-opt @(_changed ? "trs-seg-opt--on" : "")" data-testid="trust-reflection-yes" @onclick="@(() => SetChanged(true))">@Localizer["TrustReflection.SheetTrustYes"]</button>
+                </div>
+
+                @if (_changed)
+                {
+                    <div class="trs-head" aria-hidden="true">
+                        <span class="trs-head-gap"></span>
+                        <span class="trs-col">@Localizer["TrustReflection.SheetStrengthened"]</span>
+                        <span class="trs-col">@Localizer["TrustReflection.SheetWeakened"]</span>
+                    </div>
+                    @foreach (var choice in _choices)
+                    {
+                        <div class="trs-row" role="radiogroup" aria-label="@choice.Edge.DisplayName" data-testid="trust-reflection-edge">
+                            <span class="trs-avatar @(choice.Edge.EdgeKind == ActRole.Host ? "trs-avatar--space" : "")" aria-hidden="true">@Initials(choice.Edge)</span>
+                            <span class="trs-name">@choice.Edge.DisplayName</span>
+                            <span class="trs-cell">
+                                <button type="button" role="radio" aria-checked="@Checked(choice.Choice == TrustSentiment.Strengthened)" aria-label="@Localizer["TrustReflection.SheetStrengthened"]"
+                                        class="trs-dot @(choice.Choice == TrustSentiment.Strengthened ? "trs-dot--on" : "")" data-testid="trust-reflection-up"
+                                        @onclick="@(() => Pick(choice, TrustSentiment.Strengthened))">@(choice.Choice == TrustSentiment.Strengthened ? "✓" : "")</button>
+                            </span>
+                            <span class="trs-cell">
+                                <button type="button" role="radio" aria-checked="@Checked(choice.Choice == TrustSentiment.Weakened)" aria-label="@Localizer["TrustReflection.SheetWeakened"]"
+                                        class="trs-dot @(choice.Choice == TrustSentiment.Weakened ? "trs-dot--on" : "")" data-testid="trust-reflection-down"
+                                        @onclick="@(() => Pick(choice, TrustSentiment.Weakened))">@(choice.Choice == TrustSentiment.Weakened ? "✓" : "")</button>
+                            </span>
+                        </div>
+                    }
+                }
+
+                <p class="trs-hint">@Localizer["TrustReflection.SheetHint"]</p>
+            }
+
+            @if (_notice is not null)
+            {
+                <p class="trs-notice" role="alert" data-testid="trust-reflection-notice">@_notice</p>
+            }
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public Guid Actor { get; set; }
+
+    [Parameter, EditorRequired] public Guid OccurrenceId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The reflection was answered (a signal stored, or «Ні» chosen): the page takes its «Потребує дії» row off and closes the sheet.</summary>
+    [Parameter] public EventCallback OnDone { get; set; }
+
+    private enum Step { Presence, Trust }
+
+    private TrustReflectionViewModel? _model;
+    private readonly List<EdgeChoice> _choices = [];
+    private Step _step = Step.Trust;
+    private bool _loading = true;
+    private bool _failed;
+    private bool _busy;
+    private bool _changed;
+    private string? _notice;
+    private int _dockToken;
+
+    protected override async Task OnInitializedAsync()
+    {
+        RefreshDock();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _failed = false;
+        _notice = null;
+        _choices.Clear();
+        try
+        {
+            _model = await Client.GetAsync(Actor, OccurrenceId, CancellationToken.None);
+            if (_model is not null)
+            {
+                // The host is the arbiter: a participant they marked present is not asked again (spec §Presence, #3155).
+                _step = _model.Presence == ClosingPresence.Settled ? Step.Trust : Step.Presence;
+                foreach (var edge in _model.Edges)
+                    _choices.Add(new EdgeChoice(edge));
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading the trust reflection failed for occurrence {OccurrenceId}", OccurrenceId);
+            _failed = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        RefreshDock();
+    }
+
+    private async Task OnPresenceYes()
+    {
+        if (_model is null || _busy)
+            return;
+
+        _busy = true;
+        _notice = null;
+        try
+        {
+            switch (await Client.ConfirmPresenceAsync(OccurrenceId, Actor, CancellationToken.None))
+            {
+                case ConfirmPresenceOutcome.Confirmed:
+                    _busy = false;
+                    await LoadAsync(); // re-read: now Present, with the trust edges the confirmation raised
+                    return;
+                case ConfirmPresenceOutcome.NotSelfCorrectable:
+                    _notice = Localizer["TrustReflection.PresenceNotSelfCorrectable"];
+                    break;
+                case ConfirmPresenceOutcome.Unavailable:
+                    _model = null;
+                    break;
+                default:
+                    _notice = Localizer["TrustReflection.PresenceFailed"];
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Confirming presence failed for occurrence {OccurrenceId}", OccurrenceId);
+            _notice = Localizer["TrustReflection.PresenceFailed"];
+        }
+
+        _busy = false;
+        RefreshDock();
+    }
+
+    // «Ні» — a terminal no-op (spec §Presence): no domain command, nobody to reflect on. The sheet is done.
+    private Task OnPresenceNo() => OnDone.InvokeAsync();
+
+    private void SetChanged(bool changed)
+    {
+        _changed = changed;
+        _notice = null;
+        RefreshDock();
+    }
+
+    // Tapping the chosen circle again clears it back to neutral.
+    private void Pick(EdgeChoice choice, TrustSentiment sentiment)
+    {
+        _notice = null;
+        choice.Choice = choice.Choice == sentiment ? null : sentiment;
+        RefreshDock();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_model is null || _busy)
+            return;
+
+        // «Ні», or «Так» with nothing chosen: nothing is written — silence and an explicit «no change» are the same.
+        var chosen = _changed ? _choices.Where(c => c.Choice is not null).ToList() : [];
+        if (chosen.Count == 0)
+        {
+            await OnDone.InvokeAsync();
+            return;
+        }
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        try
+        {
+            foreach (var choice in chosen)
+                await Client.IssueAsync(_model.OccurrenceId, Actor, choice.Edge.Subject, choice.Edge.EdgeKind, choice.Choice!.Value, CancellationToken.None);
+
+            await OnDone.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Saving the trust reflection failed for occurrence {OccurrenceId}", OccurrenceId);
+            _notice = Localizer["TrustReflection.SaveFailed"];
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+        }
+    }
+
+    // The board's mobile dock is one key, «Готово» (D20-T9); «Пізніше» is the sheet closing by swipe, scrim, Esc or system back.
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>();
+        if (_model is not null && _step == Step.Trust)
+            keys.Add(new DockKey(Localizer["TrustReflection.SheetDone"].Value, "check", EventCallback.Factory.Create(this, SaveAsync), DockKeyKind.Primary, Enabled: !_busy));
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+
+        StateHasChanged();
+    }
+
+    // A bare boolean attribute renders as an empty value or nothing; a radio needs the words.
+    private static string Checked(bool on) => on ? "true" : "false";
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    // «вчора, 19:00 · змінити можна до вт, 20:15» — the window is 48 h from the end of the class (ActOccurrence.ReflectionWindow), shown as the subtitle and nowhere else (D20-T2).
+    private string WhenText(TrustReflectionViewModel model)
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var start = StudioTime.ToDisplay(model.StartUtc);
+        var day = (StudioTime.Today - start.Date).Days switch
+        {
+            0 => Localizer["TrustReflection.DayToday"].Value,
+            1 => Localizer["TrustReflection.DayYesterday"].Value,
+            _ => start.ToString("ddd, d MMMM", culture),
+        };
+        var until = StudioTime.ToDisplay(model.EndUtc + FlowOS.Modules.Attendance.Domain.Entities.ActOccurrence.ReflectionWindow);
+        return string.Format(Localizer["TrustReflection.SheetWhen"].Value, $"{day}, {start.ToString("HH:mm", culture)}", until.ToString("ddd, HH:mm", culture));
+    }
+
+    // A person is the first letter of the name; a space is the first letters of its words (the board's «ПД» for «Простір Дихання»).
+    private static string Initials(ReflectionEdgeView edge)
+    {
+        var words = edge.DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0)
+            return string.Empty;
+
+        return edge.EdgeKind == ActRole.Host
+            ? string.Concat(words.Take(2).Select(w => char.ToUpperInvariant(w[0])))
+            : char.ToUpperInvariant(words[0][0]).ToString();
+    }
+
+    public void Dispose()
+    {
+        if (_dockToken != 0)
+            Dock.Exit(_dockToken);
+    }
+
+    private sealed class EdgeChoice(ReflectionEdgeView edge)
+    {
+        public ReflectionEdgeView Edge { get; } = edge;
+
+        public TrustSentiment? Choice { get; set; }
+    }
+}

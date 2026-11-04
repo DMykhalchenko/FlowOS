@@ -553,7 +553,7 @@ tests/Component/FlowOS.Tests.Component/TelegramSettingsBodyTests.cs	3
 tests/Component/FlowOS.Tests.Component/TrialEligibilityLookupTests.cs	5
 tests/Component/FlowOS.Tests.Component/TrustReflectionClientNothingToEvaluateTests.cs	2
 tests/Component/FlowOS.Tests.Component/TrustReflectionFeedSourceJoinableTests.cs	15
-tests/Component/FlowOS.Tests.Component/TrustReflectionPageTests.cs	4
+tests/Component/FlowOS.Tests.Component/TrustReflectionSheetTests.cs	4
 tests/Component/FlowOS.Tests.Component/UnansweredPrivacyRequestSweepTests.cs	5
 tests/Component/FlowOS.Tests.Component/UnclosedOccurrenceReminderServiceTests.cs	2
 tests/Component/FlowOS.Tests.Component/UnclosedOccurrenceReminderSweeperTests.cs	2
