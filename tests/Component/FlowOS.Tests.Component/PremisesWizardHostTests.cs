@@ -1324,7 +1324,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         _rentals.Quota = new(1, 1);
         await PressAsync(cut, 1);
 
-        Assert.Equal(["No rent", "Activate Pro"], KeyLabels());
+        Assert.Equal(["Back", "No rent", "Activate Pro"], KeyLabels());
         Assert.Empty(cut.FindAll(".premises-create-error"));
     }
 
@@ -1337,7 +1337,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         var cut = await HallStepFiveWithPriceAsync();
         await cut.InvokeAsync(() => cut.Find("input[name=premises-evening-price]").Input("abc"));
 
-        await PressAsync(cut, 0);
+        await PressAsync(cut, 1);
 
         await _hallCreator.ReceivedWithAnyArgs(1).CreateAsync(default, default!, default, default, default!, default);
     }
@@ -1348,7 +1348,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     {
         _rentals.Quota = new(1, 1);
         var cut = await HallStepFiveWithPriceAsync("350");
-        await PressAsync(cut, 1);
+        await PressAsync(cut, 2);
         Session.HallDraft = Session.HallDraft! with { Tenant = TenantId.New() };
         _rentals.Quota = new(1, 0);
 
@@ -1439,7 +1439,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         _rentals.Quota = new(1, 1);
         var cut = await HallStepFiveWithPriceAsync("350");
         await cut.InvokeAsync(() => cut.Find("input[name=premises-evening-price]").Input("450"));
-        await PressAsync(cut, 1);
+        await PressAsync(cut, 2);
         Assert.NotNull(Session.HallDraft);
 
         _rentals.Quota = new(1, 0);
@@ -1460,7 +1460,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     {
         _rentals.Quota = new(1, 1);
         var cut = await HallStepFiveWithPriceAsync();
-        await PressAsync(cut, 1);
+        await PressAsync(cut, 2);
         _rentals.Quota = new(1, 0);
         var again = RenderHallHost();
 
@@ -1502,7 +1502,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         _rentals.Quota = new(1, 1);
         var cut = await HallStepFiveWithPriceAsync();
 
-        Assert.Equal(["No rent", "Activate Pro"], KeyLabels());
+        Assert.Equal(["Back", "No rent", "Activate Pro"], KeyLabels());
     }
 
     [Fact]
@@ -1512,7 +1512,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         _hallCreator.CreateAsync(default, default!, default, default, default!, default).ReturnsForAnyArgs(MadeHall);
         var cut = await HallStepFiveWithPriceAsync();
 
-        await PressAsync(cut, 0);
+        await PressAsync(cut, 1);
 
         var terms = Assert.IsType<FlowOS.Modules.Leasing.Application.Commands.RentalTermsForm>(_hallCreator.ReceivedCalls().Single().GetArguments()[4]);
         Assert.False(terms.IsRentable);
@@ -1527,7 +1527,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         var cut = RenderHallHost();
         await GoToHallStepFiveAsync(cut);
 
-        await PressAsync(cut, 0);
+        await PressAsync(cut, 1);
 
         var terms = Assert.IsType<FlowOS.Modules.Leasing.Application.Commands.RentalTermsForm>(_hallCreator.ReceivedCalls().Single().GetArguments()[4]);
         Assert.False(terms.IsRentable);
@@ -1540,7 +1540,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         _rentals.Quota = new(1, 1);
         var cut = await HallStepFiveWithPriceAsync();
 
-        await PressAsync(cut, 1);
+        await PressAsync(cut, 2);
 
         await _hallCreator.DidNotReceiveWithAnyArgs().CreateAsync(default, default!, default, default, default!, default);
         Assert.EndsWith("/practitioner/settings", Services.GetRequiredService<NavigationManager>().Uri);

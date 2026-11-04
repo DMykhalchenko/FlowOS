@@ -118,7 +118,7 @@ public sealed class FlowWizardShellTests : FlowOSTestContext
         Assert.Equal(["Back", "Next"], KeyLabels());
     }
 
-    // NewSpaceQuota / D28-Q2: over the limit the last step is exactly «Без оренди» and «Активувати Pro» — no «Назад», no «Чернетка».
+    // NewSpaceQuota / D28-Q2: over the limit the last step is «Назад» · «Без оренди» · «Активувати Pro» (the main key) — no «Чернетка».
     [Fact]
     public async Task ALastStepWithADeclineLabel_IsTheDeclineKeyAndTheFinishKey()
     {
@@ -129,9 +129,9 @@ public sealed class FlowWizardShellTests : FlowOSTestContext
             .Add(c => c.OnDecline, EventCallback.Factory.Create(this, () => declined++))
             .Add(c => c.ChildContent, Body));
 
-        Assert.Equal(["No rent", "Activate Pro"], KeyLabels());
-        Assert.Equal(DockKeyKind.Primary, Dock.Current!.Keys![1].Kind);
-        await cut.InvokeAsync(() => Dock.Current.Keys[0].OnClick.InvokeAsync());
+        Assert.Equal(["Back", "No rent", "Activate Pro"], KeyLabels());
+        Assert.Equal(DockKeyKind.Primary, Dock.Current!.Keys![2].Kind);
+        await cut.InvokeAsync(() => Dock.Current.Keys[1].OnClick.InvokeAsync());
         Assert.Equal(1, declined);
     }
 
