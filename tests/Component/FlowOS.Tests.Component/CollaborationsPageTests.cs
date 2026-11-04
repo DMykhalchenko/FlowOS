@@ -120,7 +120,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var labels = cut.FindAll(".cs-key").Select(k => k.GetAttribute("aria-label")).ToList();
+            var labels = cut.FindAll(".fpa-key").Select(k => k.GetAttribute("aria-label")).ToList();
             Assert.Equal(["Write", "Pause", "End"], labels);
         });
         Assert.Empty(cut.FindAll(".cl-row .ar-key"));
@@ -139,7 +139,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
 
         cut.WaitForAssertion(() => Assert.Equal("/s/dykhannia", cut.Find("a[name=collaboration-space-page]").GetAttribute("href")));
-        Assert.DoesNotContain(cut.FindAll(".cs-key"), k => k.GetAttribute("aria-label") == "Space page");
+        Assert.DoesNotContain(cut.FindAll(".fpa-key"), k => k.GetAttribute("aria-label") == "Space page");
     }
 
     // Owner 04.11 (#9444 layer 4): the sheet names what the space welcomes («Напрями»); it has no «Адреса» row — the domain does not show an address before a collaboration.
@@ -171,7 +171,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         var cut = RenderPage();
         cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cs-key")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fpa-key")));
         Assert.Empty(cut.FindAll(".cs-row"));
     }
 
@@ -183,7 +183,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
 
         var cut = RenderPage();
         cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
-        cut.WaitForAssertion(() => cut.Find(".cs-key[aria-label=Write]").Click());
+        cut.WaitForAssertion(() => cut.Find(".fpa-key[aria-label=Write]").Click());
 
         Assert.EndsWith($"/me/messages/c/new?space={space}", Services.GetRequiredService<NavigationManager>().Uri);
     }
@@ -202,7 +202,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var labels = cut.FindAll(".cs-key").Select(k => k.GetAttribute("aria-label")).ToList();
+            var labels = cut.FindAll(".fpa-key").Select(k => k.GetAttribute("aria-label")).ToList();
             Assert.Equal(["Write", "End"], labels);
             Assert.NotEmpty(cut.Find(".cs-note").TextContent);
         });
@@ -219,7 +219,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         var cut = RenderPage();
         cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cs-key[aria-label=Resume]")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fpa-key[aria-label=Resume]")));
         Assert.Empty(cut.FindAll(".cs-note"));
     }
 
@@ -236,7 +236,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var labels = cut.FindAll(".cs-key").Select(k => k.GetAttribute("aria-label")).ToList();
+            var labels = cut.FindAll(".fpa-key").Select(k => k.GetAttribute("aria-label")).ToList();
             Assert.Equal(["Decline", "Accept"], labels);
         });
         Assert.Equal(["Accept"], cut.Find(".ar-key--main").QuerySelectorAll(".ar-label").Select(l => l.TextContent.Trim()));
@@ -255,7 +255,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var labels = cut.FindAll(".cs-key").Select(k => k.GetAttribute("aria-label")).ToList();
+            var labels = cut.FindAll(".fpa-key").Select(k => k.GetAttribute("aria-label")).ToList();
             Assert.Equal(["Withdraw"], labels);
         });
     }
@@ -282,7 +282,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
 
         var cut = RenderPage();
         cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
-        cut.WaitForAssertion(() => cut.Find(".cs-key.ar-key--main").Click());
+        cut.WaitForAssertion(() => cut.Find(".fpa-key.ar-key--main").Click());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=alert]")));
         Assert.DoesNotContain("studio_collaboration.not_invited", cut.Markup);
@@ -300,7 +300,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
 
         var cut = RenderPage();
         cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
-        cut.WaitForAssertion(() => cut.Find(".cs-key.ar-key--main").Click());
+        cut.WaitForAssertion(() => cut.Find(".fpa-key.ar-key--main").Click());
 
         cut.WaitForAssertion(() =>
         {
@@ -321,7 +321,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
 
         var cut = RenderPage();
         cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
-        cut.WaitForAssertion(() => cut.Find(".cs-key.ar-key--main").Click());
+        cut.WaitForAssertion(() => cut.Find(".fpa-key.ar-key--main").Click());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=status]")));
         Assert.Empty(cut.FindAll("[role=alert]"));
@@ -339,7 +339,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
 
         var cut = RenderPage();
         cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
-        cut.WaitForAssertion(() => cut.Find(".cs-key[aria-label=End]").Click());
+        cut.WaitForAssertion(() => cut.Find(".fpa-key[aria-label=End]").Click());
 
         cut.WaitForAssertion(() => Assert.NotNull(notices.Toast));
         Assert.Empty(cut.FindAll(".cs-sheet"));
@@ -364,7 +364,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
 
         var cut = RenderPage();
         cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
-        cut.WaitForAssertion(() => cut.Find(".cs-key[aria-label=End]").Click());
+        cut.WaitForAssertion(() => cut.Find(".fpa-key[aria-label=End]").Click());
         cut.WaitForAssertion(() => Assert.NotNull(notices.Toast));
 
         notices.DismissToast();

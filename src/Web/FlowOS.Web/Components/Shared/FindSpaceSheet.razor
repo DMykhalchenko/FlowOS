@@ -8,10 +8,14 @@
 @using FlowOS.Modules.Practitioner.Application.Queries
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResource> Admin
+@inject IStringLocalizer<SharedResource> Shared
+@inject ShellDockState Dock
+@implements IDisposable
 
-<FlowSheet Label="@Name" OnClose="OnClose" CssClass="act-sheet" HidesDock="true">
-    <div class="fss-sheet">
-        <div class="fss-body">
+<div class="fss-sheet">
+    @* From 768 px the sheet is a panel beside the list and closes by its ✕ (D52-K1); on a phone it closes by swipe, scrim or Esc. *@
+    <button type="button" class="fss-close" aria-label="@Shared["Common.Close"]" name="find-space-close" @onclick="OnClose"><FlowIcon Name="close" Size="20" Decorative="true" /></button>
+    <div class="fss-body">
         <div class="fss-title">@Name</div>
         <p class="fss-sub">@Subtitle</p>
 
@@ -28,13 +32,8 @@
             <p class="fss-message" role="alert">@Message</p>
         }
 
-        </div>
-
-        <div class="fss-foot">
-            <ActionRow Keys="Keys()" Variant="foot" ButtonClass="fss-key" Label="@Name" />
-        </div>
     </div>
-</FlowSheet>
+</div>
 
 @code {
     [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
@@ -61,6 +60,30 @@
     [Parameter] public EventCallback OnWithdraw { get; set; }
 
     [Parameter] public EventCallback OnDismiss { get; set; }
+
+    private int _dockToken;
+    private string? _dockSignature;
+
+    // The keys are the foot of the panel (FlowPanelActions) or the sheet's dock — one mechanism for every detail (#9483); re-handed to the dock only when what they say changes.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        var signature = $"{Sent is not null}|{RecommendationLine is not null}|{Slug}|{Busy}";
+        if (_dockToken != 0 && signature == _dockSignature)
+            return;
+
+        _dockSignature = signature;
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: Keys());
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+    }
+
+    public void Dispose()
+    {
+        if (_dockToken != 0)
+            Dock.Exit(_dockToken);
+    }
 
     private string Subtitle => Sent is { } sent
         ? string.Format(Admin["FindSpace.SheetSentSub"].Value, sent.InvitedAt.LocalDateTime.ToString("d MMMM", System.Globalization.CultureInfo.CurrentCulture))
