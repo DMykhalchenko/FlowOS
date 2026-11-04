@@ -7125,6 +7125,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.WhoCame.AcceptFailed" xml:space="preserve">
     <value>The payment could not be accepted.</value>
   </data>
+  <data name="Detail.WhoCame.Marked" xml:space="preserve">
+    <value>Marked</value>
+  </data>
   <data name="Detail.WhoCame.AllCameFailed" xml:space="preserve">
     <value>Everyone could not be marked.</value>
   </data>

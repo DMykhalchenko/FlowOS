@@ -6011,6 +6011,36 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task WhoCame_FlagOn_Done_SaysMarkedInAToast_AndItsUndoTakesBackTheMarksOfThisVisit()
+    {
+        WhoCameFlag(true);
+        var (id, tenantId, first) = WhoCameClass(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending);
+        var second = Guid.NewGuid();
+        FlowOS.Web.Attendance.RosterRowDto Row(Guid actor, string name, FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment f)
+            => new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, actor, name, f, PartId: Guid.NewGuid());
+        var pending = FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending;
+        var present = FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present;
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(), [Row(first, "Марта Дорошенко", pending), Row(second, "Ірина Коваль", pending)], []);
+
+        var cut = OpenConductSheet(id, tenantId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".wcl-sw").Count));
+
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(), [Row(first, "Марта Дорошенко", present), Row(second, "Ірина Коваль", pending)], []);
+        await cut.InvokeAsync(() => cut.FindAll(".wcl-sw")[0].Click());
+        cut.WaitForAssertion(() => Assert.Equal("1 of 2", cut.Find(".wcl-count").TextContent.Trim()));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Done").OnClick.InvokeAsync());
+
+        var notices = Services.GetRequiredService<ShellNotices>();
+        cut.WaitForAssertion(() => Assert.NotNull(notices.Toast));
+        Assert.Equal("Cancel", notices.Toast!.ActionLabel);
+        Assert.Equal(0, _attendanceClient.RetractCalls);
+        await cut.InvokeAsync(() => notices.Toast!.Undo!());
+        Assert.Equal(1, _attendanceClient.RetractCalls);
+    }
+
+    [Fact]
     public void WhoCame_FlagOn_EveryoneMarked_TheDockIsTheOneKeyThatSealsTheClass()
     {
         WhoCameFlag(true);
