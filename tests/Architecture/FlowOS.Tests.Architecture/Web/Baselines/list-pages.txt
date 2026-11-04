@@ -18,3 +18,4 @@ Admin/Memberships/MembershipListPage.razor	pending	layer 5
 Admin/Memberships/MembershipPlansListPage.razor	pending	layer 5
 Notifications/NotificationsPage.razor	pending	layer 5
 Admin/Settings/Billing/PlanComparisonPage.razor	exempt	a comparison of plans (feature bullets inside cards), not a list of rows
+CalendarPage.razor	pending	layer 5 — «Календар» (the day list); named by the owner on 04.11, missing from the first register
