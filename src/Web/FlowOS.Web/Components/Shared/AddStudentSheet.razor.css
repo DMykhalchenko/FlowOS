@@ -1,11 +1,88 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* «Додати учня» (boards StudentAdd, StudentAddInvite, DeskStudentAdd, InviteStudentCreated; #9445): flat line-fields, a switch row, a quiet pending list. */
 .as-shell {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
     max-width: 560px;
     margin: 0 auto;
-    padding: var(--space-4) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
+}
+
+.as-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: var(--space-4) var(--space-4) var(--space-3);
+}
+
+.as-field {
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    margin-top: 12px;
+    font: 400 12px/1.3 var(--sans);
+    color: var(--sumi-3);
+}
+
+.as-field input {
+    display: block;
+    width: 100%;
+    height: 44px;
+    margin-top: 2px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-1);
+    border-radius: 0;
+    background: transparent;
+    font: 400 16px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.as-field input:focus-visible {
+    border-bottom-color: var(--take);
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.as-sub {
+    margin: 6px 0 0;
+    font: 400 15px/1.4 var(--sans);
+    color: var(--sumi-2);
+}
+
+.as-qr {
+    display: flex;
+    justify-content: center;
+    margin-top: 18px;
+}
+
+.as-qr ::deep .flow-qr {
+    margin: 0;
+    padding: 16px;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(42, 38, 32, 0.08);
+}
+
+.as-qr ::deep .flow-qr-code {
+    display: block;
+    width: 220px;
+    height: 220px;
+    background: #fff;
+    border-radius: 10px;
+}
+
+.as-linkline {
+    margin: 12px 0 0;
+    text-align: center;
+    font: 400 13px/1.4 var(--sans);
+    color: var(--sumi-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .as-eyebrow {
@@ -19,13 +96,6 @@
 /* The caption over the title is drawn on the 1440 board only (DeskStudentAdd); the phone board has the title alone. */
 @media (max-width: 1023.98px) {
     .as-shell .as-eyebrow:first-child { display: none; }
-}
-
-.as-names ::deep .lf-label {
-    display: block;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
 }
 
 .as-title {
@@ -150,19 +220,29 @@
 
 .as-pending .as-hint { margin: 0; font-size: 13px; }
 
-.as-created {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
+
+/* The ✕ of the panel's head, drawn from 768 px only — a phone closes the sheet by swipe, scrim or Esc (D52-K1). */
+.as-close {
+    display: none;
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--sumi-2);
+    cursor: pointer;
 }
 
-.as-link {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 10px 12px;
-    border: 1px solid var(--line-1);
-    border-radius: 12px;
-    background: transparent;
-    font: 13px/1.3 var(--sans);
-    color: var(--sumi);
+.as-close:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+@media (min-width: 768px) {
+    .as-shell { position: relative; }
+    .as-close { display: flex; }
 }
+
+
