@@ -1,287 +1,171 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-    /* 900px, not 560 — page-canon.md §8 "Tenant-Desktop for a self-contained list/record surface" (#4970):
-       a variable-height record-row surface widens on desktop rather than staying mobile-width, matching
-       the family's other Tenant-Desktop pages (SchedulePage, FindSpacePage). max-width alone still shrinks
-       correctly on narrow viewports — no media query needed. */
-    .cl-shell {
-        max-width: 900px;
-        margin: 0 auto;
-        padding: 32px 20px max(32px, env(safe-area-inset-bottom));
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-    }
+/* «Співпраця з просторами» (boards Collaborations, CollaborationsEmpty, DeskCollaborations; owner 03.11, #9444): the first row finds a space, then
+   two groups of flat 60px rows with a hairline — the same measure as «Ведучі» (InstructorsSettingsBody). Actions live in CollaborationSheet. */
 
-    /* #7154 — the way back to Settings → Контакти: a named toward-parent link (the VenuesPage eyebrow shape). */
-    .cl-back {
-        display: inline-flex;
-        align-items: center;
-        align-self: flex-start;
-        min-height: 44px;
-        margin-bottom: -8px;
-        font: 600 0.8rem/1.2 var(--sans);
-        text-transform: uppercase;
-        letter-spacing: .08em;
-        color: var(--sumi-3);
-        text-decoration: none;
-    }
+.cl-shell {
+    display: flex;
+    flex-direction: column;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: var(--space-4) var(--space-4) var(--space-6);
+}
 
-    @media (hover: hover) {
-        .cl-back:hover { color: var(--sumi); }
-    }
+.cl-title {
+    margin: 0 0 var(--space-3);
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
+}
 
-    .cl-back:focus-visible {
-        color: var(--sumi);
-        outline: var(--focus-ring);
-        outline-offset: var(--focus-ring-offset);
-    }
+.cl-find,
+.cl-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    border-bottom: 1px solid var(--line-row);
+    color: var(--sumi);
+}
 
-    /* #4715 — a third `.cl-secondary-link` chip joins the header (Host-only Invite is conditional, so up
-       to 4 items can render together). `flex-wrap` keeps them from overflowing at phone width instead of
-       forcing a horizontal scrollbar the shell doesn't otherwise have. */
-    .cl-header { margin-bottom: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3, 16px); }
+.cl-find {
+    text-decoration: none;
+}
 
-    .cl-invite, .cl-secondary-link {
-        display: inline-flex; align-items: center; gap: 6px;
-        padding: 8px 14px; border-radius: 100px;
-        font: 600 13px/1 var(--sans); text-decoration: none; white-space: nowrap;
-    }
-    .cl-invite {
-        background: var(--take-lo); color: var(--take-ink); border: 1.5px solid var(--take);
-    }
-    /* #4642 — the rent-charges link: a DIFFERENT class from `.cl-invite` on purpose, so
-       CollaborationsPageTests' `.cl-invite` selectors (the Host-gated «Запросити» action) never match
-       this always-visible one. Same pill shape, neutral tone rather than take-tinted, since it isn't the
-       page's primary action. */
-    .cl-secondary-link {
-        background: var(--paper-2, #f3ecdd); color: var(--sumi-2, #5a5047); border: 1.5px solid var(--line-1, rgba(42,38,32,.18));
-    }
-    @media (hover: hover) {
-        .cl-invite:hover { background: color-mix(in srgb, var(--take) 18%, transparent); }
-        .cl-secondary-link:hover { background: var(--paper-1, #eee5d3); }
-    }
+.cl-find-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--take-lo);
+    color: var(--take-ink);
+}
 
-    /* #6272 — groups <h1> + the moved-in subtitle so the pair stacks as ONE flex item inside
-       .cl-header's row of chips, instead of the subtitle wrapping onto its own line as a fourth/fifth
-       chip. min-width: 0 lets it shrink below its content's natural width in the flex row rather than
-       forcing every chip onto its own wrapped line first. */
-    .cl-title-group {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        min-width: 0;
-    }
+.cl-group {
+    display: flex;
+    flex-direction: column;
+}
 
-    .cl-title {
-        margin: 0;
-        font-family: var(--display);
-        font-size: 22px;
-        font-weight: 600;
-        color: var(--sumi, #2a2620);
-    }
+.cl-eyebrow {
+    display: flex;
+    justify-content: space-between;
+    margin: 20px 0 2px;
+    font: 700 11px/1.2 var(--sans);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
 
-    /* Same quiet-remark tone as .cl-empty-hint below — a subtitle, not a warning. */
-    .cl-subtitle {
-        margin: 0;
-        font-family: var(--sans);
-        font-size: 13px;
-        color: var(--sumi-3, #6a6153);
-    }
+.cl-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
 
-    .cl-empty, .cl-empty-hint {
-        margin: 0;
-        font-family: var(--sans);
-        font-size: 14px;
-        color: var(--sumi-3, #897e6c);
-    }
+.cl-main {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
 
-    .cl-empty-state {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        padding: 32px 0;
-        align-items: center;
-        text-align: center;
-    }
+.cl-main--static {
+    cursor: default;
+}
 
-    .cl-empty-hint { font-size: 13px; color: var(--sumi-3, #6a6153); }
+.cl-main:focus-visible,
+.cl-find:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
-    .cl-list {
-        display: flex;
-        flex-direction: column;
-    }
+.cl-avatar {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--paper-deep);
+    font: 700 14px/1 var(--sans);
+    color: var(--sumi-2);
+}
 
-    .cl-card {
-        padding: 16px 2px;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        position: relative;
-    }
+.cl-body {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
 
-    .cl-card + .cl-card::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 1px;
-        background: var(--line, rgba(42,38,32,.10));
-    }
+.cl-name {
+    font: 600 16px/1.2 var(--sans);
+    color: var(--sumi);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 
-    .cl-card-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-    }
+.cl-caption {
+    font: 400 13px/1.3 var(--sans);
+    color: var(--sumi-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 
-    .cl-studio-name {
-        font-family: var(--display);
-        font-size: 15px;
-        font-weight: 600;
-        color: var(--sumi, #2a2620);
-    }
+.cl-pill {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid var(--take);
+    border-radius: 17px;
+    background: var(--take-lo);
+    font: 700 13px/1 var(--sans);
+    color: var(--take-ink);
+}
 
-    .cl-badges {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-    }
+.cl-state {
+    flex: none;
+    font: 600 13px/1 var(--sans);
+    color: var(--sumi-3);
+}
 
-    .cl-poruka-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 3px;
-        font-family: var(--sans);
-        font-size: 11px;
-        font-weight: 600;
-        line-height: 1;
-        color: var(--sumi-2);
-    }
+/* #6289 — a status is text (component-canon §4b), not an emoji explained by a title=. */
+.cl-poruka-badge {
+    flex: none;
+    font: 600 12px/1 var(--sans);
+    color: var(--sumi-2);
+}
 
-    .cl-status-pill {
-        display: inline-flex;
-        font-family: var(--sans);
-        font-size: 11px;
-        font-weight: 600;
-    }
+.cl-message {
+    margin: 12px 0 0;
+    font: 400 14px/1.4 var(--sans);
+}
 
-    .cl-status-pill--invited { color: var(--ouchre-ink, #b8923c); }
-    .cl-status-pill--active { color: var(--take-ink, #4b6132); }
+.cl-message--success { color: var(--take-ink); }
+.cl-message--error { color: var(--rose-ink); }
 
-    .cl-status-pill--paused,
-    .cl-status-pill--ended,
-    .cl-status-pill--declined,
-    .cl-status-pill--withdrawn {
-        color: var(--sumi-3, #897e6c);
-    }
+.cl-empty-state {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: var(--space-5) 0;
+}
 
-    /* #3002 — `::deep` IS REQUIRED. `.cl-actions` is handed to a CHILD component (FlowPlate), so the
-       element carries FlowPlate's scope, not this page's: a plain `.cl-actions` compiles to
-       `.cl-actions[b-collaborations]` and matches NOTHING, so this phone-width full-width rule never
-       applied. Reached from `.cl-shell`, which this page does own. Found by the render guard (#3002) —
-       and being inside a media query is why it went unnoticed: it was only ever wrong on a phone. */
-    .cl-shell ::deep .cl-actions { width: 100%; }
-
-    .cl-btn {
-        flex: 1;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 40px;
-        padding: 8px 12px;
-        font-family: var(--sans);
-        font-size: 12px;
-        font-weight: 400;
-        cursor: pointer;
-        background: none;
-        border: none;
-        border-radius: 0;
-        text-decoration: none;
-        transition: background .12s ease;
-    }
-
-    .cl-btn:disabled { cursor: default; color: var(--sumi-3); }
-    @media (hover: hover) {
-        .cl-btn:hover:not(:disabled) { background: var(--key-press, rgba(42,38,32,.05)); }
-    }
-    /* FlowOS#4238: `.cl-btn:focus-visible` is flagged against `.cl-btn:active:not(:disabled)` — the
-       FIRST selector in this SAME list (the `:not()` gives it higher specificity), so both always
-       apply the identical declaration together. No cascade risk. */
-    /* stylelint-disable-next-line no-descending-specificity */
-    .cl-btn:active:not(:disabled), .cl-btn:focus-visible { background: var(--key-press, rgba(42,38,32,.07)); }
-    .cl-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-
-    .cl-btn--primary { color: var(--take-ink, #4b6132); }
-    .cl-btn--secondary { color: var(--sumi, #2a2620); }
-    .cl-btn--ghost { color: var(--sumi-3, #897e6c); }
-    .cl-btn--danger { color: var(--rose-ink, #b87470); }
-    .cl-btn--danger-fill { color: var(--rose-ink, #b87470); font-weight: 600; }
-
-    .cl-end-form {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        padding: 12px 14px;
-        background: var(--paper-3, #e8ddc8);
-        border-radius: 8px;
-        border: 1px solid rgba(184,116,112,.2);
-    }
-
-    .cl-field { display: flex; flex-direction: column; gap: 4px; }
-
-    .cl-label {
-        font-family: var(--sans);
-        font-size: 11px;
-        font-weight: 600;
-        color: var(--sumi-2, #5a5047);
-    }
-
-    .cl-input {
-        padding: 8px 11px;
-        border-radius: 7px;
-        border: 1px solid var(--line-1, rgba(42,38,32,.18));
-        background: var(--paper, #f7f0e3);
-        font-family: var(--sans);
-        font-size: 13px;
-        color: var(--sumi, #2a2620);
-        outline: none;
-    }
-
-    .cl-input:focus { border-color: var(--take, #5e7a3f); }
-
-    .cl-message {
-        margin: 0;
-        padding: 10px 14px;
-        border-radius: 8px;
-        font-family: var(--sans);
-        font-size: 13px;
-    }
-
-    .cl-message--success {
-        background: var(--take-lo, rgba(94,122,63,.08));
-        color: var(--take-ink, #4b6132);
-        border: 1px solid var(--take-line, rgba(94,122,63,.2));
-    }
-
-    .cl-message--error {
-        background: var(--rose-lo, rgba(184,116,112,.08));
-        color: var(--rose-ink, #b87470);
-        border: 1px solid rgba(184,116,112,.2);
-    }
-
-    @media (max-width: 480px) {
-        .cl-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
-    }
-
-/* #5544 — stands in the action plate where the Resume key would be, when the studio is the side that
-   paused and only it may lift the pause. A silent gap would read as a broken row; this says whose move
-   it is. Quiet ink, no border: it is a statement, not a control. */
-.cl-hint {
-    font-size: 13px;
-    line-height: 1.4;
-    color: var(--sumi-3, #6a6153);
-    align-self: center;
-    padding: 0 4px;
+.cl-empty,
+.cl-empty-hint {
+    margin: 0;
+    font: 400 15px/1.4 var(--sans);
+    color: var(--sumi-2);
 }

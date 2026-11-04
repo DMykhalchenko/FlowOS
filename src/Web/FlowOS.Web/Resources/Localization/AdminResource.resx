@@ -7516,4 +7516,67 @@
   <data name="Settings.Leaders.Write" xml:space="preserve">
     <value>Write</value>
   </data>
+  <data name="Collaborations.PageHeading" xml:space="preserve">
+    <value>Collaboration with spaces</value>
+  </data>
+  <data name="Collaborations.FindSpace" xml:space="preserve">
+    <value>Find a space</value>
+  </data>
+  <data name="Collaborations.FindSpaceSub" xml:space="preserve">
+    <value>spaces waiting for your disciplines</value>
+  </data>
+  <data name="Collaborations.FindSpaceSubFor" xml:space="preserve">
+    <value>spaces for your disciplines: {0}</value>
+  </data>
+  <data name="Collaborations.SectionInvitations" xml:space="preserve">
+    <value>Invitations</value>
+  </data>
+  <data name="Collaborations.SectionCollaborations" xml:space="preserve">
+    <value>Collaborations</value>
+  </data>
+  <data name="Collaborations.Reply" xml:space="preserve">
+    <value>Reply</value>
+  </data>
+  <data name="Collaborations.CaptionInvited" xml:space="preserve">
+    <value>invites you to lead</value>
+  </data>
+  <data name="Collaborations.CaptionRequestSent" xml:space="preserve">
+    <value>request sent · waiting for an answer</value>
+  </data>
+  <data name="Collaborations.CaptionActive" xml:space="preserve">
+    <value>collaboration active</value>
+  </data>
+  <data name="Collaborations.CaptionPausedBySpace" xml:space="preserve">
+    <value>paused by the space</value>
+  </data>
+  <data name="Collaborations.CaptionPausedByYou" xml:space="preserve">
+    <value>paused by you</value>
+  </data>
+  <data name="Collaborations.CaptionEnded" xml:space="preserve">
+    <value>ended</value>
+  </data>
+  <data name="Collaborations.StatePause" xml:space="preserve">
+    <value>paused</value>
+  </data>
+  <data name="Collaborations.SheetAddress" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="Collaborations.SheetSpacePage" xml:space="preserve">
+    <value>Space page</value>
+  </data>
+  <data name="Collaborations.SheetInvitedSub" xml:space="preserve">
+    <value>invites you to lead · {0}</value>
+  </data>
+  <data name="Collaborations.SheetRequestSub" xml:space="preserve">
+    <value>request sent {0} · waiting for an answer</value>
+  </data>
+  <data name="Collaborations.SheetPausedNote" xml:space="preserve">
+    <value>Only the space can resume the collaboration. Your classes are not scheduled there while it is paused.</value>
+  </data>
+  <data name="Collaborations.EndedToast" xml:space="preserve">
+    <value>Collaboration ended</value>
+  </data>
+  <data name="Collaborations.Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
 </root>

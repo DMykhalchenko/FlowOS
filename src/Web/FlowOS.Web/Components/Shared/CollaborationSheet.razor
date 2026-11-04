@@ -1,0 +1,130 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The sheet of one collaboration on «Співпраця з просторами» (boards CollaborationSheet, CollaborationInviteSheet, CollaborationPausedSheet, DeskCollaborationsActive; owner 03.11, #9444).
+   A row opens the space; the actions are round keys of the dock (D52-K1), never text in a row. Which keys a status carries:
+   - an invitation of the space: «Сторінка простору» · «Відхилити» · the main key «Прийняти» (no label, DEC-397 owner ruling 03.11);
+   - the teacher's own request: «Сторінка простору» · «Відкликати»;
+   - active: «Сторінка простору» · «Написати» (DEC-397) · «Призупинити» · «Завершити» (rose);
+   - paused: «Сторінка простору» · «Написати» · «Відновити» (only the side that paused it) · «Завершити».
+   The sheet decides nothing: the page runs the transition and the aggregate refuses what the viewer may not do. *@
+
+@using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Modules.Practitioner.Domain.Collaborations
+@inject NavigationManager Navigation
+@inject IStringLocalizer<AdminResource> Admin
+
+<FlowSheet Label="@Name" OnClose="OnClose">
+    <div class="cs-sheet">
+        <div class="cs-title">@Name</div>
+        <p class="cs-sub">@Subtitle()</p>
+
+        @if (!string.IsNullOrWhiteSpace(Collaboration.TenantAddress))
+        {
+            <div class="cs-row">
+                <span class="cs-row-title">@Admin["Collaborations.SheetAddress"]</span>
+                <span class="cs-row-val">@Collaboration.TenantAddress</span>
+            </div>
+        }
+
+        @if (PausedByTheSpace)
+        {
+            <p class="cs-note">@Admin["Collaborations.SheetPausedNote"]</p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Message))
+        {
+            <p class="cs-message" role="alert">@Message</p>
+        }
+
+        <FlowPlate Class="cs-dock">
+            <ActionRow Keys="Keys()" Variant="dock" ButtonClass="cs-key" Label="@Name" />
+        </FlowPlate>
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public CollaborationDto Collaboration { get; set; } = default!;
+
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>The refusal of the last transition, shown as it is; null when there is none.</summary>
+    [Parameter] public string? Message { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    [Parameter] public EventCallback OnAccept { get; set; }
+
+    [Parameter] public EventCallback OnDecline { get; set; }
+
+    [Parameter] public EventCallback OnWithdraw { get; set; }
+
+    [Parameter] public EventCallback OnPause { get; set; }
+
+    [Parameter] public EventCallback OnResume { get; set; }
+
+    [Parameter] public EventCallback OnEnd { get; set; }
+
+    private string Name => string.IsNullOrEmpty(Collaboration.TenantName) ? Admin["Collaborations.StudioLabelUnknown"].Value : Collaboration.TenantName;
+
+    private bool IsInvited => Collaboration.Status == nameof(CollaborationStatus.Invited);
+
+    private bool IsActive => Collaboration.Status == nameof(CollaborationStatus.Active);
+
+    private bool IsPaused => Collaboration.Status == nameof(CollaborationStatus.Paused);
+
+    // A row invited before the initiator was recorded keeps the old rendering: both the answer and the withdrawal (#5544).
+    private bool CanAnswer => IsInvited && Collaboration.InitiatedBy != CollaborationPartyRole.Practitioner;
+
+    private bool CanWithdraw => IsInvited && Collaboration.InitiatedBy != CollaborationPartyRole.Studio;
+
+    private bool PausedByTheSpace => IsPaused && Collaboration.PausedBy == CollaborationPartyRole.Studio;
+
+    private string Subtitle()
+    {
+        var when = Collaboration.InvitedAt == default
+            ? string.Empty
+            : Collaboration.InvitedAt.ToString("d MMMM", System.Globalization.CultureInfo.CurrentUICulture);
+        return Collaboration.Status switch
+        {
+            nameof(CollaborationStatus.Invited) when CanAnswer => string.Format(Admin["Collaborations.SheetInvitedSub"].Value, when).TrimEnd(' ', '·'),
+            nameof(CollaborationStatus.Invited) => string.Format(Admin["Collaborations.SheetRequestSub"].Value, when).Replace("  ", " "),
+            nameof(CollaborationStatus.Paused) => PausedByTheSpace ? Admin["Collaborations.CaptionPausedBySpace"].Value : Admin["Collaborations.CaptionPausedByYou"].Value,
+            _ => Admin["Collaborations.CaptionActive"].Value,
+        };
+    }
+
+    private DockKey Key(string label, string icon, EventCallback onClick, DockKeyKind kind = DockKeyKind.Default) =>
+        new(label, icon, onClick, kind, Enabled: !Busy);
+
+    private IReadOnlyList<DockKey> Keys()
+    {
+        var keys = new List<DockKey>
+        {
+            new(Admin["Collaborations.SheetSpacePage"].Value, "link",
+                EventCallback.Factory.Create(this, () => Navigation.NavigateTo($"/s/{Collaboration.TenantSlug}"))),
+        };
+
+        if (CanAnswer)
+        {
+            keys.Add(Key(Admin["Collaborations.Decline"].Value, "close", OnDecline));
+            keys.Add(Key(Admin["Collaborations.Accept"].Value, "check", OnAccept, DockKeyKind.Primary));
+        }
+
+        if (CanWithdraw && !CanAnswer)
+            keys.Add(Key(Admin["Collaborations.Withdraw"].Value, "cancel", OnWithdraw, DockKeyKind.Destructive));
+
+        if (IsActive || IsPaused)
+            keys.Add(Key(Admin["Collaborations.Write"].Value, "mail",
+                EventCallback.Factory.Create(this, () => Navigation.NavigateTo($"/me/messages/c/new?space={Collaboration.TenantId}"))));
+
+        if (IsActive)
+            keys.Add(Key(Admin["Collaborations.Pause"].Value, "pause", OnPause));
+
+        if (IsPaused && !PausedByTheSpace)
+            keys.Add(Key(Admin["Collaborations.Resume"].Value, "play", OnResume, DockKeyKind.Primary));
+
+        if (IsActive || IsPaused)
+            keys.Add(Key(Admin["Collaborations.End"].Value, "close", OnEnd, DockKeyKind.Destructive));
+
+        return keys;
+    }
+}

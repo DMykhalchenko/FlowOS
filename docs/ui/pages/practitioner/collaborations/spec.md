@@ -11,6 +11,16 @@
 | **Эталон** | TRC-SHELL-001 |
 | **Status** | live — resolved (#2325); linked from Settings, invite-created notification trigger shipped; two of its three header links retired into the «Студії» feed cell (#6498) |
 
+## Redrawn 03.11 (#9444, boards `Collaborations*`, `CollaborationSheet`, `CollaborationInviteSheet`, `CollaborationPausedSheet`, `DeskCollaborations*`)
+
+This section is the current shape of the page and **wins over the older sections below wherever they disagree** (the hand-rolled card, the text buttons in a row, the inline reason form, the header links «Запросити» / «Відкрити студію», the «← Контакти» back link, and the «Написати» text key are gone; they stay below as history until the page is next re-audited).
+
+- **First row «Знайти простір»** (→ `/practitioner/find-space`), caption «простори за вашими напрямами: …» from the teacher's own disciplines (a generic line when there are none). It stays in the empty state.
+- **Two flat groups with a count**: «Запрошення» (an invitation of a space, pill «Відповісти») above «Співпраці» (active, paused — state word «пауза», ended, and the teacher's own sent request, caption «запит надіслано · чекає відповіді»). A row = initials circle (or the space's logo) · name · one caption line. The «Студія ручається» badge stays as text.
+- **A row opens the space's sheet** (`CollaborationSheet`; a right panel on a desktop). **Actions are round keys of the sheet's dock, never text in a row** (D52-K1): `Сторінка простору` · invitation: `Відхилити` + the main key `Прийняти` (no label, DEC-397 owner ruling 03.11) · own request: `Відкликати` · active: `Написати` (DEC-397) · `Призупинити` · `Завершити` · paused: `Написати` · `Відновити` (only the side that paused it) · `Завершити`. An **ended** row only reads — it has no sheet.
+- **«Завершити» closes at once** (rose key, no reason form) and the row reads as ended; the command is held by the shell's deferred toast «Співпрацю завершено · Скасувати» (`ShellNotices.ShowDeferredToast`, D52-R11) and goes when the toast ends. «Скасувати» is the one way it does not go — an ended collaboration is terminal, so the only undo is not having sent it. A refusal restores the row and is said in the page banner (`role=alert`). The reason code sent is `collaboration_end.by_practitioner` (`PractitionerCollaborationEndReasons`): nothing reads it back, it records who left.
+- **Sheet rows** show only what the DTO carries: the space's address (`Tenant.StreetAddress` / `AddressLocality`, joined in `CollaborationClient`) and, in the subtitle, the date of the invitation. **Not on screen yet, no source for them:** «Напрями», «Ведете N занять · з травня» and «Запросила: <name>» — see the notes on #9444 for the open question.
+
 ## Purpose
 
 The practitioner's own list of studio collaborations across their full lifecycle (Invited → Active/Paused → Ended), with the state-transition actions available at each stage — accept/decline/withdraw an invite, pause/resume/end an active one, vouch for a collaborator. The one route the empty states of `/practitioner/schedule` and `/practitioner/spaces` both point to.
