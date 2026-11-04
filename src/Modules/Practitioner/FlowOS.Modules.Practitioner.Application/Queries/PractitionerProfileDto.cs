@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Practitioner.Application.Queries;
 
@@ -32,9 +33,7 @@ public sealed record PractitionerProfileDto(
         profile.DisplayName,
         profile.Slug.Value,
         profile.Status.ToString(),
-        profile.Disciplines
-            .Select(d => new DisciplineDto(d.Name, d.Category, d.Element.ToString()))
-            .ToList(),
+        profile.Disciplines.Select(DisciplineDto.From).ToList(),
         profile.Gallery.Select(g => g.Key).ToList(),
         profile.Location?.City,
         profile.Bio?.Text,
@@ -45,7 +44,15 @@ public sealed record PractitionerProfileDto(
         profile.CancellationWindowHours);
 }
 
-public sealed record DisciplineDto(string Name, string Category, string Element);
+// IsMain / SinceYear / Credential are what the teacher wrote about the discipline (D49-D11) and are public on /p;
+// trailing-and-defaulted so positional fakes need no change.
+public sealed record DisciplineDto(
+    string Name, string Category, string Element,
+    bool IsMain = false, int? SinceYear = null, string? Credential = null)
+{
+    public static DisciplineDto From(PractitionerDiscipline d) =>
+        new(d.Name, d.Category, d.Element.ToString(), d.IsMain, d.SinceYear, d.Credential);
+}
 
 // #5514 — `Network` is the SocialNetwork member NAME, not its ordinal, for the same reason the column is:
 // the canon order this list arrives in may gain a member without renumbering what is already stored.
