@@ -28,7 +28,10 @@ public sealed record DockKey(
     string? Title = null,
     // D41-F6a (#7752) — a name the shell and js/confirm-step.js can find the key by: the focus goes to the key
     // that opened a confirmation step when the step is left. Not a style and not an id; see DockRoles.
-    string? Role = null)
+    string? Role = null,
+    // D52-K1 (#9494) — the word a key DRAWS under its circle when the full Label does not fit a key (76 px, one verb: «Запропонувати» for the aria-label «Запропонувати співпрацю»).
+    // null = the Label itself. The accessible name is always the full Label.
+    string? VisibleLabel = null)
 {
     // #2491 — the detail-sheet family's exit key (component-canon §6b): every member is entered via a
     // drill-in (FlowMasterDetail from a feed row), so leaving it is BACK navigation, not a dismissal to

@@ -76,7 +76,7 @@
         if (Sent is not null)
             keys.Add(new DockKey(Admin["FindSpace.Withdraw"].Value, "cancel", OnWithdraw, DockKeyKind.Destructive, Enabled: !Busy));
         else
-            keys.Add(new DockKey(Admin["FindSpace.ProposeKey"].Value, "check", OnPropose, DockKeyKind.Primary, Enabled: !Busy));
+            keys.Add(new DockKey(Admin["FindSpace.ProposeKey"].Value, "check", OnPropose, DockKeyKind.Primary, Enabled: !Busy, VisibleLabel: Admin["FindSpace.ProposeKeyVisible"].Value));
 
         if (RecommendationLine is not null)
             keys.Add(new DockKey(Admin["FindSpace.Recommendation.Dismiss"].Value, "close", OnDismiss, DockKeyKind.Default, Enabled: !Busy));
