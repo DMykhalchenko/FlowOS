@@ -25,9 +25,8 @@
     /* Three zones under the eyebrow: the steps (also the progress, so the bars go), the form, the live card. The head's children are placed straight on the grid. */
     .flow-create-view.wiz {
         grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
-        column-gap: 32px;
         grid-template-rows: auto auto minmax(0, 1fr) auto;
-        column-gap: 40px;
+        column-gap: 32px;
         padding: 0 24px;
         box-sizing: border-box;
     }
