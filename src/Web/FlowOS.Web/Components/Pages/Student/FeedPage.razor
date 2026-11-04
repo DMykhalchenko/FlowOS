@@ -203,6 +203,12 @@
             <ClassInvitationSheet Actor="invitedActor" BookingId="invited.Item.SubjectId" OnClose="CloseClassInvitation" OnAnswered="ClassInvitationAnswered" />
         }
 
+        @* #9482 (boards Reflect, DeskReflect) — «Як пройшло»: the sheet that replaced /me/close/{id}, opened by the row's «Відповісти» or by the link /me/feed?close=<id>. *@
+        @if (_reflectionSheet is { } reflectedOccurrence && _actorId is { } reflectActor)
+        {
+            <TrustReflectionSheet Actor="reflectActor.Value" OccurrenceId="reflectedOccurrence" OnClose="CloseReflectionSheet" OnDone="ReflectionAnswered" />
+        }
+
         @* #7431 S6d — «Підтвердити заняття»: the studio's answer to a teacher's request (board HostingRequest). The studio is the item's own tenant, the answer is the account's to give. *@
         @if (_hostingRequest is { } asked && asked.Item.TenantId is { } askedStudio)
         {
@@ -1702,6 +1708,33 @@
     [SupplyParameterFromQuery(Name = "add")]
     public bool? RequestedAdd { get; set; }
 
+    // #9482 — /me/close/{id} (the notification, the calendar, an old link) lands here with the sheet «Як пройшло» of that class open.
+    [SupplyParameterFromQuery(Name = "close")]
+    public Guid? RequestedClose { get; set; }
+
+    private Guid? _reflectionSheet;
+    private Guid? _reflectionHonoured;
+
+    private void CloseReflectionSheet()
+    {
+        _reflectionSheet = null;
+        DropCloseFromUrl();
+    }
+
+    // Answered (a signal stored, or «Ні»): the door row goes off the list, which is read again — the sheet's own commands ended the obligation.
+    private async Task ReflectionAnswered()
+    {
+        _reflectionSheet = null;
+        DropCloseFromUrl();
+        await LoadActiveAsync();
+    }
+
+    private void DropCloseFromUrl()
+    {
+        if (RequestedClose is null) return;
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["close"] = null }), replace: true);
+    }
+
     private bool _addStudentOpen;
     private bool _addStudentHonoured;
 
@@ -2705,6 +2738,14 @@
             return;
         }
 
+        // «Співпраця» (the retired cell id `collaboration-requests`, requests for space) left the feed for the section «Запити від викладачів» of «Ведучі» (#9444, owner 03.11 — one place where a space meets teachers).
+        // The RAW id is read, not the resolved pair: the id aliases to «Студії → Запити», the teacher's own sent requests, which stays where it is. A link to the bare id ends in settings; one that names a request (`?item=`) still opens its sheet here.
+        if (RequestedGroup == FeedGroupPolicy.CollaborationRequestsId && RequestedItem is null)
+        {
+            Nav.NavigateTo(SettingsDeepLinks.LeadersRoute, replace: true);
+            return;
+        }
+
         var prev = _actorId;
         await ResolveIdentityAsync();
         _initialized = true;
@@ -2719,6 +2760,15 @@
                  && ((RequestedGroup, RequestedQuery, RequestedView) != _honouredRequest
                      || (RequestedItem is { } item && item != _requestedItemHonoured)))
             await HonourRequestAsync();
+
+        if (RequestedClose is not { } requestedClose)
+            _reflectionHonoured = null;
+        else if (_actorId is not null && _reflectionHonoured != requestedClose)
+        {
+            _reflectionHonoured = requestedClose;
+            ClearSelection();
+            _reflectionSheet = requestedClose;
+        }
 
         if (RequestedAdd != true)
             _addStudentHonoured = false;
@@ -3591,9 +3641,9 @@
     {
         if (item is TrustReflectionFeedItem reflection)
         {
-            // #3144 — the door now opens the CLOSING FORM (/me/close): presence is settled here, then
-            // trust. /me/reflection still redirects, but point the live door straight at the canonical URL.
-            Nav.NavigateTo($"/me/close/{reflection.OccurrenceId}");
+            // #9482 — the door opens the sheet «Як пройшло» over the feed (D20-T1): presence is settled there, then trust.
+            ClearSelection();
+            _reflectionSheet = reflection.OccurrenceId;
             return;
         }
 

@@ -18,17 +18,6 @@
     padding: var(--space-4) var(--space-4) var(--space-3);
 }
 
-/* The keys are the sheet's foot (D52-K1, 04.11): pinned to the bottom edge over the safe area, a hairline on top, the sheet's own ground — no plate, no radius. */
-.as-foot {
-    flex: none;
-    padding: 14px var(--space-2) calc(26px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--line-1);
-}
-
-.as-foot ::deep .ar {
-    justify-content: space-evenly;
-}
-
 .as-field {
     display: block;
     flex: 1 1 0;
@@ -253,6 +242,3 @@
 }
 
 
-@media (min-width: 768px) {
-    .as-foot { padding-bottom: 14px; }
-}

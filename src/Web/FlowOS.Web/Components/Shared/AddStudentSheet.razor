@@ -21,10 +21,12 @@
 @inject TimeProvider Clock
 @inject IJSRuntime JS
 @inject ShellNotices Notices
+@inject ShellDockState Dock
 @inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<AddStudentSheet> Logger
 @implements IAsyncDisposable
+@implements IDisposable
 
 <div class="as-shell">
     @* From 768 px the sheet is a panel beside the list and closes by its ✕ in the head (D52-K1); on a phone it closes by swipe, scrim or Esc. *@
@@ -105,10 +107,6 @@
             </section>
         }
     </div>
-
-    <div class="as-foot">
-        <ActionRow Keys="Keys" Variant="foot" ButtonClass="as-key" Label="@AdminLocalizer["AddStudent.Title"]" />
-    </div>
 </div>
 
 @code {
@@ -138,6 +136,8 @@
     private bool _busy;
     private IReadOnlyList<PendingTeacherInvitationDto> _pending = [];
     private IJSObjectReference? _shareModule;
+    private int _dockToken;
+    private (bool Form, bool Invite, bool Busy, bool Email) _dockSignature;
 
     private bool IsSpace => TenantId is not null;
 
@@ -163,6 +163,21 @@
             new DockKey(_invite ? AdminLocalizer["AddStudent.AddInvite"].Value : AdminLocalizer["AddStudent.Add"].Value, "check",
                 EventCallback.Factory.Create(this, SaveAsync), DockKeyKind.Primary, Enabled: !_busy),
         ];
+
+    // The keys are the panel's foot: the sheet hands them to the dock state and the host (FlowMasterDetail → FlowPanelActions) draws them outside what scrolls (#9483).
+    protected override void OnAfterRender(bool firstRender)
+    {
+        var signature = (_inviteLink is null, _invite, _busy, ContactIsEmail);
+        if (_dockToken != 0 && signature == _dockSignature)
+            return;
+
+        _dockSignature = signature;
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: Keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -297,6 +312,12 @@
         var state = await AuthenticationStateTask;
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    public void Dispose()
+    {
+        if (_dockToken != 0)
+            Dock.Exit(_dockToken);
     }
 
     public async ValueTask DisposeAsync()

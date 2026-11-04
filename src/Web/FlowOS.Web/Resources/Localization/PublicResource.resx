@@ -3208,29 +3208,56 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="DateTimeField.QuickDays" xml:space="preserve">
     <value>Quick days</value>
   </data>
-  <data name="TrustReflection.Save" xml:space="preserve">
-    <value>Save</value>
-  </data>
-  <data name="TrustReflection.NoChangeMessage" xml:space="preserve">
-    <value>No change — nothing recorded.</value>
-  </data>
-  <data name="TrustReflection.SavedMessage" xml:space="preserve">
-    <value>Thank you — your signal was saved ({0}).</value>
-  </data>
   <data name="TrustReflection.SaveFailed" xml:space="preserve">
     <value>Couldn't save. Please try again.</value>
   </data>
-  <data name="TrustReflection.RoleTeacher" xml:space="preserve">
-    <value>teacher</value>
+  <data name="TrustReflection.SheetLabel" xml:space="preserve">
+    <value>How it went</value>
   </data>
-  <data name="TrustReflection.RoleHost" xml:space="preserve">
-    <value>space</value>
+  <data name="TrustReflection.SheetLoading" xml:space="preserve">
+    <value>Loading…</value>
   </data>
-  <data name="TrustReflection.RoleStudent" xml:space="preserve">
-    <value>participant</value>
+  <data name="TrustReflection.SheetWhen" xml:space="preserve">
+    <value>{0} · you can change it until {1}</value>
   </data>
-  <data name="TrustReflection.PageTitle" xml:space="preserve">
-    <value>Trust after the event</value>
+  <data name="TrustReflection.DayToday" xml:space="preserve">
+    <value>today</value>
+  </data>
+  <data name="TrustReflection.DayYesterday" xml:space="preserve">
+    <value>yesterday</value>
+  </data>
+  <data name="TrustReflection.SheetPresenceQuestion" xml:space="preserve">
+    <value>You were not marked. Were you at the class?</value>
+  </data>
+  <data name="TrustReflection.SheetPresenceYes" xml:space="preserve">
+    <value>Yes, I was</value>
+  </data>
+  <data name="TrustReflection.SheetPresenceNo" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="TrustReflection.SheetTrustQuestion" xml:space="preserve">
+    <value>Did the class affect trust?</value>
+  </data>
+  <data name="TrustReflection.SheetTrustLabel" xml:space="preserve">
+    <value>Effect on trust</value>
+  </data>
+  <data name="TrustReflection.SheetTrustNo" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="TrustReflection.SheetTrustYes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="TrustReflection.SheetStrengthened" xml:space="preserve">
+    <value>Strengthened</value>
+  </data>
+  <data name="TrustReflection.SheetWeakened" xml:space="preserve">
+    <value>Weakened</value>
+  </data>
+  <data name="TrustReflection.SheetHint" xml:space="preserve">
+    <value>We do not ask after every class. You can choose nothing.</value>
+  </data>
+  <data name="TrustReflection.SheetDone" xml:space="preserve">
+    <value>Done</value>
   </data>
   <data name="TrustReflection.LoadError" xml:space="preserve">
     <value>Failed to load the event.</value>
@@ -3241,59 +3268,11 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="TrustReflection.NothingToProcess" xml:space="preserve">
     <value>Nothing to process here — the event was already reflected on, nobody else was there to reflect on, or the window is closed.</value>
   </data>
-  <data name="TrustReflection.BackToFeed" xml:space="preserve">
-    <value>Back to the feed</value>
-  </data>
-  <data name="TrustReflection.EventEnded" xml:space="preserve">
-    <value>The event has ended</value>
-  </data>
-  <data name="TrustReflection.Attendees" xml:space="preserve">
-    <value>Attendees</value>
-  </data>
-  <data name="TrustReflection.Question" xml:space="preserve">
-    <value>Did this event change your trust?</value>
-  </data>
-  <data name="TrustReflection.NoChange" xml:space="preserve">
-    <value>No, no change</value>
-  </data>
-  <data name="TrustReflection.Changed" xml:space="preserve">
-    <value>Yes, it changed</value>
-  </data>
-  <data name="TrustReflection.PresenceQuestion" xml:space="preserve">
-    <value>Were you at this class?</value>
-  </data>
-  <data name="TrustReflection.PresenceYes" xml:space="preserve">
-    <value>Yes, I was</value>
-  </data>
-  <data name="TrustReflection.PresenceNo" xml:space="preserve">
-    <value>No, I wasn't</value>
-  </data>
-  <data name="TrustReflection.PresenceHint" xml:space="preserve">
-    <value>Shown only until your presence is confirmed. If the host already marked you, you go straight to the trust question.</value>
-  </data>
-  <data name="TrustReflection.PresenceDeclinedMessage" xml:space="preserve">
-    <value>Alright — thank you.</value>
-  </data>
   <data name="TrustReflection.PresenceNotSelfCorrectable" xml:space="preserve">
     <value>Attendance for this class was settled by the host and can't be changed here.</value>
   </data>
   <data name="TrustReflection.PresenceFailed" xml:space="preserve">
     <value>Couldn't record that. Please try again.</value>
-  </data>
-  <data name="TrustReflection.ToWhomQuestion" xml:space="preserve">
-    <value>To whom, and how?</value>
-  </data>
-  <data name="TrustReflection.PrivacyNote" xml:space="preserve">
-    <value>Private — only you see this. No numbers or stars; the recipient won't know. You don't have to change it for everyone.</value>
-  </data>
-  <data name="TrustReflection.Strengthened" xml:space="preserve">
-    <value>Strengthened</value>
-  </data>
-  <data name="TrustReflection.Weakened" xml:space="preserve">
-    <value>Weakened</value>
-  </data>
-  <data name="TrustReflection.Later" xml:space="preserve">
-    <value>Later</value>
   </data>
   <data name="Auth.Intent.Teach" xml:space="preserve">
     <value>Let's build your practice</value>

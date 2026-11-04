@@ -7702,4 +7702,34 @@
   <data name="FindSpace.EmptySetDisciplines" xml:space="preserve">
     <value>Add my disciplines</value>
   </data>
+  <data name="Settings.Leaders.Requests" xml:space="preserve">
+    <value>Requests from teachers</value>
+  </data>
+  <data name="Settings.Leaders.RequestReply" xml:space="preserve">
+    <value>Reply</value>
+  </data>
+  <data name="Settings.Leaders.RequestWants" xml:space="preserve">
+    <value>wants to lead with you</value>
+  </data>
+  <data name="Settings.Leaders.RequestSub" xml:space="preserve">
+    <value>FlowOS teacher · request {0}</value>
+  </data>
+  <data name="Settings.Leaders.RequestSubUndated" xml:space="preserve">
+    <value>FlowOS teacher</value>
+  </data>
+  <data name="Settings.Leaders.RequestDisciplines" xml:space="preserve">
+    <value>Disciplines</value>
+  </data>
+  <data name="Settings.Leaders.RequestCity" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="Settings.Leaders.RequestProfile" xml:space="preserve">
+    <value>Teacher's profile</value>
+  </data>
+  <data name="Settings.Leaders.RequestAccept" xml:space="preserve">
+    <value>Accept</value>
+  </data>
+  <data name="Settings.Leaders.RequestDecline" xml:space="preserve">
+    <value>Decline</value>
+  </data>
 </root>

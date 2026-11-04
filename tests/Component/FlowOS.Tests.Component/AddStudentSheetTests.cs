@@ -140,7 +140,7 @@ public sealed class AddStudentSheetTests : FlowOSTestContext
     {
         var cut = RenderSheet(space: true);
 
-        var keys = cut.FindAll(".as-foot .ar-key");
+        var keys = cut.FindAll(".fpa .ar-key");
         Assert.Single(keys);
         Assert.Contains("ar-key--main", keys[0].ClassList);
         Assert.Empty(cut.FindAll(".as-foot .flow-plate, .as-foot [data-dock-role=exit]"));
@@ -159,7 +159,7 @@ public sealed class AddStudentSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("svg.flow-qr-code")));
         Assert.Empty(cut.FindAll("input.as-link, .as-body input"));
         Assert.Equal("Olena · +380 67 ••• 67", cut.Find("[data-testid=add-student-link]").TextContent);
-        Assert.Equal(["SMS", "Share", "Copy", "Done"], cut.FindAll(".as-foot .ar-key").Select(k => k.GetAttribute("aria-label")).ToArray());
+        Assert.Equal(["SMS", "Share", "Copy", "Done"], cut.FindAll(".fpa .ar-key").Select(k => k.GetAttribute("aria-label")).ToArray());
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public sealed class AddStudentSheetTests : FlowOSTestContext
         cut.Find("input[name=student-contact]").Change("olena@example.com");
         await PressPrimaryAsync(cut);
 
-        cut.WaitForAssertion(() => Assert.Equal("Email", cut.FindAll(".as-foot .ar-key")[0].GetAttribute("aria-label")));
+        cut.WaitForAssertion(() => Assert.Equal("Email", cut.FindAll(".fpa .ar-key")[0].GetAttribute("aria-label")));
         Assert.Equal("Olena · olena@•••", cut.Find("[data-testid=add-student-link]").TextContent);
     }
 
@@ -186,7 +186,7 @@ public sealed class AddStudentSheetTests : FlowOSTestContext
 
     private async Task PressPrimaryAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
-        await cut.InvokeAsync(() => cut.Find(".as-foot .ar-key--main").Click());
+        await cut.InvokeAsync(() => cut.Find(".fpa .ar-key--main").Click());
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderSheet(bool space)
@@ -200,8 +200,14 @@ public sealed class AddStudentSheetTests : FlowOSTestContext
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
-            .AddChildContent<AddStudentSheet>(sheet => sheet
-                .Add(s => s.TenantId, space ? _tenant : null)
-                .Add(s => s.OnDone, EventCallback.Factory.Create<Guid?>(this, id => { _done = id; }))));
+            .AddChildContent(builder =>
+            {
+                builder.OpenComponent<AddStudentSheet>(0);
+                builder.AddAttribute(1, nameof(AddStudentSheet.TenantId), space ? _tenant : null);
+                builder.AddAttribute(2, nameof(AddStudentSheet.OnDone), EventCallback.Factory.Create<Guid?>(this, id => { _done = id; }));
+                builder.CloseComponent();
+                builder.OpenComponent<FlowPanelActions>(3);
+                builder.CloseComponent();
+            }));
     }
 }
