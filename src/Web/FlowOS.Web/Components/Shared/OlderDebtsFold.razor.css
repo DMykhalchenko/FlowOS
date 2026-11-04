@@ -1,0 +1,53 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #9386, boards PaymentsOlder / PaymentsOlderOpen: the folded row of the debts older than a month (OlderDebtsFold) — a dashed ring (the debts are not there yet), the label, the count and a chevron; flat like a list row. */
+.odf-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: calc(100% - 32px);
+    min-height: 56px;
+    margin: 0 16px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    background: none;
+    color: var(--sumi);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.odf-ring {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 36px;
+    height: 36px;
+    border: 1.5px dashed color-mix(in srgb, var(--sumi) 40%, transparent);
+    border-radius: 50%;
+    color: var(--sumi-2);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.odf-label {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.odf-count {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.odf-chevron {
+    color: var(--sumi-2);
+}
+
+.odf-chevron--open {
+    transform: rotate(180deg);
+}

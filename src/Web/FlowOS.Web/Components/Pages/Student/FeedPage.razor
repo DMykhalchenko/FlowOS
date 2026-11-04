@@ -626,23 +626,39 @@
                            leaving the feed source's merge invisible. *@
                         @* #8757 — the ListRow board: the rows that ASK for a move («Нагадати» a debt, «Повернути» a refund owed) stand first under «Потребує дії · N»; the rest keep the
                            cell's own day order below. A Teacher reads the cell and acts on nothing, so for one nothing asks and there is no group. *@
-                        var asking = _actualFacet == FeedRole.Teacher ? [] : rows.Where(r => r.ListRow?.Action is not null).ToList();
-                        var history = rows.Where(r => !asking.Contains(r)).ToList();
+                        var askingAll = _actualFacet == FeedRole.Teacher ? [] : rows.Where(r => r.ListRow?.Action is not null).ToList();
+                        @* #9386 — a debt older than a month is not hidden but folded into one row «Старіші за місяць · N» (boards PaymentsOlder / PaymentsOlderOpen); the group's count is of the rest. *@
+                        var olderDebts = askingAll.OfType<DebtFeedItem>().Where(d => OlderDebtPolicy.IsOlder(d, Clock.GetUtcNow())).OrderBy(d => d.Debt.CreatedAt).ToList();
+                        var asking = askingAll.Where(r => r is not DebtFeedItem d || !olderDebts.Contains(d)).ToList();
+                        var history = rows.Where(r => !askingAll.Contains(r)).ToList();
                         var ordered = asking.Concat(history).ToList();
                         @if (_rowActionNotice is { } rowNotice)
                         {
                             <p class="flow-inline-message" role="status" data-testid="row-action-notice">@rowNotice</p>
                         }
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupPayments"]" @ref="_drum">
+                            @{
+                                var olderNow = Clock.GetUtcNow();
+                                RenderFragment olderFold = @<OlderDebtsFold Count="@olderDebts.Count" Open="_olderDebtsOpen" OnToggle="ToggleOlderDebts">
+                                    @foreach (var older in olderDebts)
+                                    {
+                                        <div class="fd-item" aria-current="@OpenMark(older)">
+                                            <FlowCard Item="@(older with { Age = OlderDebtAge(older, olderNow) })" OnOpen="@(PaymentsActionCallback(() => OpenDebt(older)))" OnAction="@PaymentsRowAction(older)" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
+                                        </div>
+                                    }
+                                </OlderDebtsFold>;
+                            }
+                            @if (asking.Count == 0 && olderDebts.Count > 0)
+                            {
+                                @NeedsActionHeader(null)
+                                @olderFold
+                            }
                             @for (var i = 0; i < ordered.Count; i++)
                             {
                                 var item = ordered[i];
                                 @if (i == 0 && asking.Count > 0)
                                 {
-                                    <div class="fd-group" role="separator" aria-label="@Shared["Actual.Actions.Title"]" data-testid="needs-action-group">
-                                        <span class="fd-group-title">@Shared["Actual.Actions.Title"]</span>
-                                        <span class="fd-group-count">@asking.Count</span>
-                                    </div>
+                                    @NeedsActionHeader(asking.Count)
                                 }
                                 @if (i >= asking.Count && DayLabel(history, i - asking.Count) is { } day)
                                 {
@@ -670,6 +686,10 @@
                                         <FlowSwipeRow Keys="PaymentSwipeKeys(payment)"><FlowCard Item="@payment" OnOpen="@(PaymentsActionCallback(() => OpenPayment(payment)))" OnAction="@PaymentsRowAction(payment)" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" /></FlowSwipeRow>
                                     }
                                 </div>
+                                @if (i == asking.Count - 1 && olderDebts.Count > 0)
+                                {
+                                    @olderFold
+                                }
                             }
                         </div>
                     }
@@ -3674,6 +3694,28 @@
     // row (one per studio hotelled at) — PaymentDetail/DebtDetail/CreditDetail have nothing to plug a
     // per-row tenant into. Supplying no OnOpen is FlowCard's own read-only provision (see the
     // Achievements branch's comment above): the row renders role="article", not role="button".
+    private bool _olderDebtsOpen;
+
+    private void ToggleOlderDebts() => _olderDebtsOpen = !_olderDebtsOpen;
+
+    // «Потребує дії · N» over the rows that ask for a move; a group whose every row is folded away shows no count rather than a zero.
+    private RenderFragment NeedsActionHeader(int? count) => __builder =>
+    {
+        <div class="fd-group" role="separator" aria-label="@Shared["Actual.Actions.Title"]" data-testid="needs-action-group">
+            <span class="fd-group-title">@Shared["Actual.Actions.Title"]</span>
+            @if (count is { } n)
+            {
+                <span class="fd-group-count">@n</span>
+            }
+        </div>
+    };
+
+    private string OlderDebtAge(DebtFeedItem debt, DateTimeOffset now) => OlderDebtPolicy.Age(debt, now) switch
+    {
+        (AgeUnit.Weeks, var weeks) => AdminLocalizer["Payments.AgeWeeks", weeks].Value,
+        (_, var months) => AdminLocalizer["Payments.AgeMonths", months].Value,
+    };
+
     private EventCallback PaymentsActionCallback(Action action)
         => _actualFacet == FeedRole.Teacher ? default : EventCallback.Factory.Create(this, action);
 

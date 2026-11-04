@@ -47,6 +47,10 @@
                 {
                     <span class="lr-amount-inline">@_facts.Amount</span>
                 }
+                @if (!string.IsNullOrEmpty(_facts.Age))
+                {
+                    <span class="lr-age">@_facts.Age</span>
+                }
             </span>
         }
         else
@@ -73,7 +77,7 @@
         _initial = NameInitials.OfFirst(_facts.Name);
         _class = _action is null ? "lr" : "lr lr--action";
         // The board's move row draws the name and the amount only; the state and the class it hides are still part of what a screen reader says for the row.
-        _openLabel = _action is null ? null : string.Join(", ", new[] { _facts.Name, _facts.Amount, _facts.Detail }.Where(p => !string.IsNullOrEmpty(p)));
+        _openLabel = _action is null ? null : string.Join(", ", new[] { _facts.Name, _facts.Amount, _facts.Age, _facts.Detail }.Where(p => !string.IsNullOrEmpty(p)));
     }
 
     private string Verb(FeedRowAction action) => action switch
