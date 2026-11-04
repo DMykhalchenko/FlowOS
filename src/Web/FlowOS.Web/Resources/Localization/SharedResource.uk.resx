@@ -3091,7 +3091,7 @@ Email: {Email}
     <value>Потребує дії</value>
   </data>
   <data name="Actual.Actions.Empty" xml:space="preserve">
-    <value>Наразі немає подій, що потребують активних дій</value>
+    <value>Усі важливі справи зроблено</value>
   </data>
   <data name="Actual.Actions.Verb.Mark" xml:space="preserve">
     <value>Відмітити</value>
