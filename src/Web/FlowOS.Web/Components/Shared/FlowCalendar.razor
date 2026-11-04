@@ -1125,32 +1125,15 @@
             _ => "Wizard.Where.Offline",
         }].Value))];
 
-    private const string SourceMine = "mine";
-    private const string SourceTeachers = "teachers";
-    private const string SourceSpaces = "spaces";
-
     private IReadOnlyList<FilterOption> SourceOptions =>
     [
-        new(SourceMine, Localizer["Calendar.SourceMine"].Value),
-        new(SourceTeachers, Localizer["Calendar.SourceTeachers"].Value),
-        new(SourceSpaces, Localizer["Calendar.SourceSpaces"].Value),
+        new(FeedFilter.SourceMine, Localizer["Calendar.SourceMine"].Value),
+        new(FeedFilter.SourceTeachers, Localizer["Calendar.SourceTeachers"].Value),
+        new(FeedFilter.SourceSpaces, Localizer["Calendar.SourceSpaces"].Value),
     ];
 
     // Nothing picked is all three on. The followed classes are read only while one of the two «Обрані» sources is on: turning it on (or off) changes what the window holds, not only what shows.
-    private bool FollowingOn => LoadFollowed is not null && (_sources.Count == 0 || _sources.Contains(SourceTeachers) || _sources.Contains(SourceSpaces));
-
-    private bool SourceOn(TItem item)
-    {
-        if (_sources.Count == 0)
-            return true;
-
-        return item.CalendarSource switch
-        {
-            CalendarEventSource.FollowedTeacher => _sources.Contains(SourceTeachers),
-            CalendarEventSource.FollowedStudio => _sources.Contains(SourceSpaces),
-            _ => _sources.Contains(SourceMine),
-        };
-    }
+    private bool FollowingOn => LoadFollowed is not null && (_sources.Count == 0 || _sources.Contains(FeedFilter.SourceTeachers) || _sources.Contains(FeedFilter.SourceSpaces));
 
     private async Task OnFilterChangeAsync(FilterChange change)
     {
@@ -1223,7 +1206,7 @@
                 && (_query.Length == 0 || FeedFilter.MatchesText(i, _query))
                 && (_disciplines.Count == 0 || FeedFilter.MatchesDisciplines(i, _disciplines))
                 && (_formats.Count == 0 || _formats.Contains(i.ClassFormat.ToString().ToLowerInvariant()))
-                && SourceOn(i))];
+                && FeedFilter.MatchesSources(i, _sources))];
     }
 
     private static string SourceLineClass(TItem item) => item.CalendarSource switch
@@ -1527,7 +1510,7 @@
     protected override async Task OnParametersSetAsync()
     {
         // The host took the followed loader away (no actor, a changed scope): the value cannot stay chosen, or the filter would keep only rows of a role nothing loads any more.
-        var droppedFollowing = LoadFollowed is null && (_sources.Remove(SourceTeachers) | _sources.Remove(SourceSpaces));
+        var droppedFollowing = LoadFollowed is null && (_sources.Remove(FeedFilter.SourceTeachers) | _sources.Remove(FeedFilter.SourceSpaces));
         if (ReferenceEquals(LoadItems, _loadedWith) && !droppedFollowing)
             return;
         _loadedWith = LoadItems;
@@ -1847,7 +1830,7 @@
             if (stored is null || Narrowed)
                 return;
             // Only the three sources: a value an older version wrote («teaching», «following») names nothing now and is dropped, so the filter reads as its default.
-            foreach (var key in (stored.Sources ?? []).Where(k => k is SourceMine or SourceTeachers or SourceSpaces && (LoadFollowed is not null || k == SourceMine)))
+            foreach (var key in (stored.Sources ?? []).Where(k => k is FeedFilter.SourceMine or FeedFilter.SourceTeachers or FeedFilter.SourceSpaces && (LoadFollowed is not null || k == FeedFilter.SourceMine)))
                 _sources.Add(key);
             foreach (var key in stored.Formats ?? [])
                 _formats.Add(key);
