@@ -17,6 +17,8 @@ Restating it here is exactly what this spec refuses to do: eleven copies of one 
 
 ## Change log (pointer only — the content lives in the family spec)
 
+- **#9483** — the card's keys are the foot (D52-K1): «Написати | Запросити · Подзвонити · Ще · Записати», «Записати» the main one. «Ще» (owner, 04.11) lists the rest — Оплата, Абонемент, Навчання, Чек — in a sheet with the dock hidden, like «Ще» of the teacher's student card (MyStudentCardMore); this is the one sheet this member opens, an exception to «never opens a sheet of its own» that the owner gave in the team chat and that the family spec has not been taught yet.
+
 - **#6621** — «Активувати»: an Inactive client can be reactivated from the dock (the mirror of «Деактивувати», same slot, no confirmation). See the family spec's `ClientDetail` row.
 
 - **#5245** — a fifth body quick action, «На навчання» (`OnEnrolClick` → `EnrolSheet`), joins the four #4797/#4805 established. See [the family spec](../DetailSheet/spec.md) → *Body handoffs are not dock keys* and → *Create-form members* for what it does and why it may live in the body.
