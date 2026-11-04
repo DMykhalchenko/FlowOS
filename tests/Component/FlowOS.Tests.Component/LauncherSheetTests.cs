@@ -607,8 +607,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
             cut.FindAll(".dp-all .dp-all-h").Select(h => h.TextContent.Trim()).ToArray());                // Розклад / Люди / Гроші / Вміст
         var hrefs = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToArray();
         Assert.Contains("/me/feed?group=clients", hrefs);                                                  // #9300: «Учні»
-        Assert.Contains("/settings?active=facilitators", hrefs);                                           // «Ведучі» of the space is the page of the boards Leaders* — the category whose body draws them, where «+ Запросити викладача» is (#9352)
-        Assert.DoesNotContain("/practitioner/instructors", hrefs);
+        Assert.Contains("/practitioner/instructors", hrefs);                                           // «Ведучі» of the space is the page of the boards Leaders* — its own page since #9444 layer 6b, where «+ Запросити викладача» is (#9352)
         Assert.DoesNotContain("/me/feed?group=collaboration-requests", hrefs);                           // #9444: the row «Співпраця» went into «Ведучі → Запити від викладачів»                                         // not the old roster page
         Assert.Contains("/me/feed?group=payments", hrefs);
         Assert.Contains("/admin/payments/checkout", hrefs);                                                // «Каса» stays its own screen (coverage table)
