@@ -18,7 +18,6 @@
 @inject IStudioSettingsClient StudioSettings
 @inject IStudentClient StudentClient
 @inject IPractitionerClient PractitionerClient
-@inject StudentOnboardingState StudentGate
 @inject PractitionerGateState TeacherGate
 @inject AdminDisciplineGateState SpaceGate
 @inject NavigationManager Nav
@@ -124,7 +123,7 @@ else
             break;
 
         case SettingsTree.Disciplines:
-            <StudentDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)" />
+            <StudentDisciplinesSettingsBody />
             break;
         case SettingsTree.PaymentMethods:
             <StoredPaymentMethodsBody />
@@ -409,12 +408,10 @@ else
                 && await TeacherGate.IsGateActiveAsync(teacher, PractitionerClient, CancellationToken.None),
             AppFacet.Host => tenantId is { } tid
                 && await SpaceGate.IsGateActiveAsync(tid, StudioSettings, CancellationToken.None),
-            // A Teacher or Host has already told the app who they are through another aggregate (#2687), so the
-            // student gate is for a blank person only — the same exemption StudentMeLayout applies.
-            _ => ResolveActorId(user) is { } student
-                && !await FacetRoles.HoldsAsync(user, AppFacet.Teacher)
-                && !await FacetRoles.HoldsAsync(user, AppFacet.Host)
-                && !await StudentGate.GetIsCompleteAsync(student, StudentClient, CancellationToken.None),
+            // #6959 (owner, 04.11) — a student has no first-run gate: disciplines are optional for them (the «Дисципліна»
+            // category of the shared filter and this settings row). Teacher and space keep theirs: the discipline is a
+            // required field of activating that role.
+            _ => false,
         };
         return unmet ? (GateKind.Disciplines, disciplines) : (GateKind.None, null);
     }

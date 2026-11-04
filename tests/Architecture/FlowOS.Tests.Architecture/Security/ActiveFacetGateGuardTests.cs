@@ -62,10 +62,9 @@ public sealed class ActiveFacetGateGuardTests
         // A route gate, not a surface gate: "has this person set up ANY facet at all", used to skip the
         // student onboarding wall. A teacher who never filled in student discipline preferences is not an
         // un-onboarded student, whichever hat they are wearing — so membership is the right question.
-        ["FlowOS.Web/Components/Layout/StudentMeLayout.razor"] = "route gate: does this person hold any creator facet at all",
 
         // A route gate, not a surface gate: "has this person already completed the studio-setup wizard",
-        // same shape as StudentMeLayout above. #4743 — a Teacher collaborating in another tenant carries a
+        // same shape as the route gates above. #4743 — a Teacher collaborating in another tenant carries a
         // tenant_id claim but not the Host role, and must still reach the wizard; a person who already holds
         // Host must not run it again, whichever facet they happen to be wearing right now. IsActiveAsync
         // would wrongly re-admit a Teacher-active Host to the wizard on every visit — membership is the

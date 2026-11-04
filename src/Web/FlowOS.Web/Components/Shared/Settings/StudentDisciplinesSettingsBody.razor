@@ -1,29 +1,18 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* Учень → Дисципліни (які вивчаю) — the student's discipline preferences, extracted from the retired
    /me/settings page when the three per-facet rings became one tree (#6951, docs/ui/pages/settings/spec.md).
-   Outside the hard gate it saves itself inline like every other settings row (page-canon §5a, #5611); under
-   the first-run gate (`GateActive`) the single page-level «Зберегти й активувати» key is the only manual
-   action, because it activates the account and navigates away. *@
+   It saves itself inline like every other settings row (page-canon §5a, #5611). A student has no first-run
+   gate (#6959). *@
 @using FlowOS.BuildingBlocks.Domain.Contact
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Web.Student
-@inject ShellGateState ShellGate
 @inject IStudentClient StudentClient
 @inject IDisciplineTaxonomyReader TaxonomyReader
-@inject StudentOnboardingState OnboardingState
-@inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 
-@if (GateActive)
-{
-    <div class="guide">
-        <span class="gl">@GuideGlyph @Shared["Common.Guide"]</span>
-        <p>@Localizer["Disciplines.GuideText"]</p>
-    </div>
-}
-else if (_error is not null)
+@if (_error is not null)
 {
     <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
 }
@@ -34,30 +23,12 @@ else if (_savedMessage is not null)
 <DisciplineMultiSelect Entries="_all" Selected="_selected" OnToggle="Toggle" OnToggleAll="ToggleAll"
                        Mode="DisciplineMultiSelectMode.Cloud"
                        MaxSelected="DisciplineSelectionLimit.Max"
-                       Label="@Localizer["Disciplines.SectionDisciplines"]"
-                       Error="@(GateActive ? _error : null)" />
-@if (GateActive)
-{
-    <div class="settings-save-row">
-        <FlowButton Style="FlowButtonStyle.Primary"
-                    Disabled="@(_selected.Count == 0 || _saving)"
-                    Text="@Localizer["Disciplines.SaveAndActivate"]"
-                    Click="SubmitGateAsync" />
-    </div>
-}
+                       Label="@Localizer["Disciplines.SectionDisciplines"]" />
 
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    [Parameter] public bool GateActive { get; set; }
-
-
-    private static readonly MarkupString GuideGlyph = new(
-        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\">" +
-        "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.6 9.2a2.4 2.4 0 014.6 1c0 1.6-2.2 2-2.2 3.3M12 17.2h.01\"/></svg>");
-
-    private bool _saving;
     private string? _error;
     private string? _savedMessage;
     private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
@@ -87,8 +58,7 @@ else if (_savedMessage is not null)
         else if (_selected.Count < DisciplineSelectionLimit.Max)
             _selected.Add(name);
 
-        if (!GateActive)
-            await SaveInlineAsync();
+        await SaveInlineAsync();
     }
 
     private async Task ToggleAll(bool selectAll)
@@ -99,30 +69,7 @@ else if (_savedMessage is not null)
         else
             _selected.Clear();
 
-        if (!GateActive)
-            await SaveInlineAsync();
-    }
-
-    // The hard-gate save: activates the account and navigates on to the surface the gate exists to unlock.
-    private async Task SubmitGateAsync()
-    {
-        if (_saving || _selected.Count == 0) return;
-        _saving = true;
-        _error = null;
-        try
-        {
-            var actorId = await GetActorIdAsync();
-            if (actorId is null) return;
-            await StudentClient.SetDisciplinePreferencesAsync(actorId.Value, await GetDisplayNameAsync(), [.. _selected], CancellationToken.None);
-            OnboardingState.MarkComplete();
-            ShellGate.SetHardGate(false);
-            Nav.NavigateTo("/me/feed");
-        }
-        catch (InvalidOperationException ex)
-        {
-            _error = ex.Message;
-        }
-        finally { _saving = false; }
+        await SaveInlineAsync();
     }
 
     // The ordinary-settings save (page-canon §5a): commits immediately, stays on the page, and reports a

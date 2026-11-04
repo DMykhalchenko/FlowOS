@@ -13,7 +13,7 @@ namespace FlowOS.Tests.Architecture.Web;
 /// of the primitive fails the build, loudly, before it ships.
 ///
 /// #2741 also missed seven PRE-EXISTING `IsInRole` calls beyond the three originally audited
-/// (NotificationsSettingsBody, StudentMeLayout, MainLayout, CalendarPage, PractitionerProfilePage,
+/// (NotificationsSettingsBody, MainLayout, CalendarPage, PractitionerProfilePage,
 /// FeedPage, ActivateFacetPage) — allowlisted at first (same shrinking-allowlist shape as
 /// `WebClientScopeIsolationGuardTests`) rather than batch-migrated in the same change, since each had
 /// its own behavioural nuance (facet-switcher logic, menu-role logic) worth its own read. #2745
