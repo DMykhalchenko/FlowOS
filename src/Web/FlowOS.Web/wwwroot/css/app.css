@@ -83,16 +83,11 @@
 /* The named opt-out — two surfaces are DESIGNED to scroll with no chrome at all: the feed (Smith
    2026-07-07) and the Gallery drum, whose edge mask would be cut by a scrollbar. A class beats the
    universal selector on its own, so the opt-out holds wherever it is written, in any order. */
-.scroll-chrome-none,
-/* The feed cannot carry the class in its own markup — .flow-content is MainLayout's element and the
-   .me-feed marker lives inside @Body — so the shell names that surface with :has() instead. Still an
-   opt-out by name; the hiding is stated here, not inherited from some component's specificity. */
-.flow-content:has(.me-feed) {
+.scroll-chrome-none {
     scrollbar-width: none;
 }
 
-.scroll-chrome-none::-webkit-scrollbar,
-.flow-content:has(.me-feed)::-webkit-scrollbar {
+.scroll-chrome-none::-webkit-scrollbar {
     width: 0;
     height: 0;
 }
@@ -844,6 +839,11 @@ a {
     overflow: hidden;
 }
 
+/* --flush: the page's head sits flush under the app header (the feed's ring band is a full-bleed top band); the 12 px the content area keeps is not wanted there. */
+.flow-content:has(.flow-list-page.flow-list-page--flush:not(.flow-list-page--wide)) {
+    padding-top: 0;
+}
+
 .flow-list-page:not(.flow-list-page--wide) {
     display: flex;
     flex-direction: column;
@@ -856,6 +856,10 @@ a {
     .flow-content:has(.flow-list-page--wide) {
         padding: 12px 0 0;
         overflow: hidden;
+    }
+
+    .flow-content:has(.flow-list-page--wide.flow-list-page--flush) {
+        padding-top: 0;
     }
 
     .flow-list-page--wide {
@@ -1987,18 +1991,6 @@ a {
    drop the content top + side padding so the group-bar sits flush under the header and the focus line
    reaches the screen edges (#1816). Keep the bottom padding for dock clearance. Feed-only via the
    .me-feed marker — the other .me-shell pages keep their normal padded layout. */
-.flow-content:has(.me-feed) {
-    padding-top: 0;
-    padding-left: 0;
-    padding-right: 0;
-    /* The feed is the ONE surface that must NOT reserve the fade's ramp (#3315): its rows are meant to
-       dissolve under the dock as they recede — that roll-off is what the ramp is for. It clears the
-       pill's own footprint and nothing more. */
-    padding-bottom: calc(var(--space-4) + var(--dock-h));
-    /* The feed scrolls but hides its scrollbar (Smith 2026-07-07) — no visible scroll chrome. It is a
-       named opt-out from the global scrollbar rule; the declarations live with that rule, at the top
-       of this file, so both halves of the decision are read in one place. */
-}
 
 /* The settings page (#8354) stands in .settings-surface, not .ss, and its own body carries the 16px side inset the board
    draws — so the shell's side padding, left on, made it 32px on a phone (#9130). Only the sides, and only on a phone: the
