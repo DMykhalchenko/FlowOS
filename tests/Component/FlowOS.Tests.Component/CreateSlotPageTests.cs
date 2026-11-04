@@ -247,7 +247,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
 
         cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Default && k.Role != DockRoles.PageBack);
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.IconName == "draft");   // no «Чернетка» on an edit — the first key is now «Скасувати», the form's own way out (#9483)
     }
 
     [Fact]

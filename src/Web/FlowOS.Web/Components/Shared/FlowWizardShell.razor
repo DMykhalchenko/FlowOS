@@ -8,17 +8,14 @@
 @* #7317 (D13-W2…W4, spec: docs/ui/components/FlowWizardShell/spec.md) — the shell of a wizard: the eyebrow («Нове заняття · крок 3 з 5»), a progress
    of one segment per step, the step title and the body of the CURRENT step. It owns the dock of each state and nothing inside a step: the fields, the
    validation of a step, the draft and the move from one step to the next are the page's — the shell raises a callback and the page moves `Step`.
+   «Назад» / «Скасувати» is the FIRST key of the row, at the left (owner 04.11, #9483 — it was a link at the top of the page, which is gone: one place to leave by): «Назад» goes one step back, and on the first step and in a one-screen form it
+   is «Скасувати»; a secondary action («Чернетка») stands between it and the main key at the right. A DETAIL's foot has no such key — there the close is the ✕ of the panel's head and the drill-in «Назад» is the swipe.
    The dock is FlowDock's «contextual, morphed keys» mode (a `DockContext.Keys` list), the same mechanism FlowCreatePanel uses; no new mode. *@
 
 @* The frame is the one every form already has (app.css «FlowCreatePanel — create/edit form shell»): a head and a scrolling body, the same 20px sides, the same centred
    column and the same reserve under the content for the dock. A wizard that drew its own frame would sit a few pixels off every other form — and did, on the first run. *@
 <div class="flow-create-view wiz" data-mode="@Mode">
     <div class="flow-create-head wiz-head">
-        @* D52-K1 (#9394): «Назад» / «Скасувати» of a wizard is not a key of the row — it stands at the top left of the page, as the boards draw it (EventWherePersonal, NewSpace*). *@
-        <button type="button" class="wiz-back" disabled="@_busy" @onclick="() => RunAsync(BackTarget)">
-            <FlowIcon Name="back-arrow" Size="16" />
-            <span>@(Mode == WizardMode.Create && Step <= 1 || Mode == WizardMode.EditOverview ? Shared["Common.Cancel"].Value : Shared["Common.Back"].Value)</span>
-        </button>
         <p class="wiz-eyebrow">@EyebrowText</p>
         @if (Mode == WizardMode.Create)
         {
@@ -159,12 +156,14 @@
         switch (Mode)
         {
             case WizardMode.Create when isLast && !string.IsNullOrWhiteSpace(DeclineLabel):
+                // NewSpaceQuota / D28-Q2 (owner): over the limit the last step is exactly the decline and the finish key — no «Назад», no «Чернетка». The link at the top of the page that used to carry the way back is gone (#9483),
+                // so this one step has none until the owner says otherwise (asked in the team chat).
                 keys.Add(Key(DeclineLabel, "close", OnDecline));
                 keys.Add(Key(FinishLabelResolved, "check", OnFinish, DockKeyKind.Primary, CanFinish));
                 break;
 
             case WizardMode.Create:
-                keys.Add(Key(Step <= 1 ? Shared["Common.Cancel"].Value : Shared["Common.Back"].Value, Step <= 1 ? "close" : "back-arrow", Step <= 1 ? OnCancel : OnBack, role: DockRoles.PageBack));
+                keys.Add(Key(Step <= 1 ? Shared["Common.Cancel"].Value : Shared["Common.Back"].Value, Step <= 1 ? "close" : "back-arrow", Step <= 1 ? OnCancel : OnBack));
                 if (ShowDraft)
                     keys.Add(Key(Shared["Wizard.Draft"].Value, "draft", OnDraft));
                 keys.Add(isLast
@@ -173,12 +172,12 @@
                 break;
 
             case WizardMode.EditOverview:
-                keys.Add(Key(Shared["Common.Cancel"].Value, "close", OnCancel, role: DockRoles.PageBack));
+                keys.Add(Key(Shared["Common.Cancel"].Value, "close", OnCancel));
                 keys.Add(Key(Shared["Common.Save"].Value, "check", OnSave, DockKeyKind.Primary, CanSave));
                 break;
 
             case WizardMode.EditStep:
-                keys.Add(Key(Shared["Common.Back"].Value, "back-arrow", OnBack, role: DockRoles.PageBack));
+                keys.Add(Key(Shared["Common.Back"].Value, "back-arrow", OnBack));
                 keys.Add(Key(Shared["Common.Save"].Value, "check", OnSave, DockKeyKind.Primary, CanSave));
                 break;
         }
