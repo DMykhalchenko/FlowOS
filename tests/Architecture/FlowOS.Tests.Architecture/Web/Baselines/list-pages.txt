@@ -2,7 +2,7 @@
 # migrated = the page root carries `flow-list-page` (app.css): its head stays under the app header and only the rows scroll. pending = not yet on the mechanism; the list only shrinks (ListPageMechanismGuardTests).
 # exempt = the scan sees a list in the markup and the page is not a list of rows (the note says why). A new list page is registered as `migrated`; a pending line is removed in the PR that migrates the page. The layer is the layer of the #9462 stack that does it.
 Notifications/MessagesPage.razor	migrated	layer 1 (the sample of #9457)
-Student/FeedPage.razor	pending	layer 2 — «Актуальне» and the other cells of the feed
+Student/FeedPage.razor	migrated	layer 2 — «Актуальне» and the other cells of the feed
 Admin/Crm/ClientListPage.razor	pending	layer 3 — «Учні»
 Practitioner/TeacherStudentsPage.razor	pending	layer 3 — «Учні» of a teacher
 Settings/SettingsPage.razor	pending	layer 3 — «Ведучі» is a section of it
