@@ -13,8 +13,8 @@
 .as-body {
     flex: 1 1 auto;
     min-height: 0;
+    overflow-x: hidden;
     overflow-y: auto;
-    scrollbar-width: thin;
     padding: var(--space-4) var(--space-4) var(--space-3);
 }
 
@@ -63,15 +63,15 @@
     margin: 0;
     padding: 16px;
     border-radius: 20px;
-    background: #fff;
-    box-shadow: 0 1px 3px rgba(42, 38, 32, 0.08);
+    background: white;
+    box-shadow: var(--shadow-sm);
 }
 
 .as-qr ::deep .flow-qr-code {
     display: block;
     width: 220px;
     height: 220px;
-    background: #fff;
+    background: white;
     border-radius: 10px;
 }
 
