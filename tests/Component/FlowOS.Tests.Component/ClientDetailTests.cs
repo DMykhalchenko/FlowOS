@@ -93,7 +93,7 @@ public sealed class ClientDetailTests : FlowOSTestContext
     }
 
     // D52-K1 (#9483 layer 6) — the card's keys are the foot, drawn from the dock: «Назад» (not a key of the row), then «Запросити» where «Написати» would stand for a
-    // client with no account, «Подзвонити» when there is a number, and «Записати» last (no «Ще»: D52-E3), the main one.
+    // client with no account, «Подзвонити» when there is a number, «Ще» before «Записати» (owner 04.11), the main one last.
     [Fact]
     public void TheDock_IsInviteCallBookWithBookAsTheMainKey()
     {
@@ -106,7 +106,7 @@ public sealed class ClientDetailTests : FlowOSTestContext
             .Add(c => c.OnBookClick, Microsoft.AspNetCore.Components.EventCallback.Empty));
 
         var keys = Services.GetRequiredService<ShellDockState>().AllKeys();
-        Assert.Equal(["back-arrow", "send", "phone", "schedule"], keys.Select(k => k.IconName));
+        Assert.Equal(["back-arrow", "send", "phone", "more", "schedule"], keys.Select(k => k.IconName));
         Assert.Equal(DockKeyKind.Primary, keys.Single(k => k.IconName == "schedule").Kind);
         Assert.Equal(1, keys.Count(k => k.Kind == DockKeyKind.Primary));
     }
@@ -121,22 +121,32 @@ public sealed class ClientDetailTests : FlowOSTestContext
             .Add(c => c.ClientId, clientId)
             .Add(c => c.TenantId, Guid.NewGuid()));
 
-        Assert.Equal(["back-arrow", "send"], Services.GetRequiredService<ShellDockState>().AllKeys().Select(k => k.IconName));
+        Assert.Equal(["back-arrow", "send", "more"], Services.GetRequiredService<ShellDockState>().AllKeys().Select(k => k.IconName));
     }
 
     [Fact]
-    public void TheCard_HasNoMoreKey_EvenWhenTheHostWiredOtherActions()
+    public void TheMoreKey_OpensASheetWithTheRestOfTheActions_AndPickingOneCallsTheHost()
     {
         var clientId = Guid.NewGuid();
         _crmClient.Card = MakeCard(clientId, email: "a@example.com", phone: null);
 
-        Render<ClientDetail>(p => p
+        var paid = 0;
+        var cut = Render<ClientDetail>(p => p
             .Add(c => c.ClientId, clientId)
             .Add(c => c.TenantId, Guid.NewGuid())
             .Add(c => c.OnBookClick, Microsoft.AspNetCore.Components.EventCallback.Empty)
-            .Add(c => c.OnPaymentClick, Microsoft.AspNetCore.Components.EventCallback.Empty));
+            .Add(c => c.OnPaymentClick, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => paid++)));
 
-        Assert.Equal(["back-arrow", "send", "schedule"], Services.GetRequiredService<ShellDockState>().AllKeys().Select(k => k.IconName));
+        Assert.Equal(["back-arrow", "send", "more", "schedule"], Services.GetRequiredService<ShellDockState>().AllKeys().Select(k => k.IconName));
+        Assert.Empty(cut.FindAll("[data-testid='client-more-payment']"));
+
+        cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().AllKeys().Single(k => k.IconName == "more").OnClick.InvokeAsync());
+
+        Assert.Empty(cut.FindAll("[data-testid='client-more-enrol']"));
+        Assert.Single(cut.FindAll("[data-testid='client-more-membership']"));
+        cut.Find("[data-testid='client-more-payment']").Click();
+        Assert.Equal(1, paid);
+        Assert.Empty(cut.FindAll("[data-testid='client-more-payment']"));
     }
 
     [Fact]
@@ -149,7 +159,7 @@ public sealed class ClientDetailTests : FlowOSTestContext
             .Add(c => c.ClientId, clientId)
             .Add(c => c.TenantId, Guid.NewGuid()));
 
-        Assert.Equal(["back-arrow"], Services.GetRequiredService<ShellDockState>().AllKeys().Select(k => k.IconName));
+        Assert.Equal(["back-arrow", "more"], Services.GetRequiredService<ShellDockState>().AllKeys().Select(k => k.IconName));
     }
 
     [Fact]
