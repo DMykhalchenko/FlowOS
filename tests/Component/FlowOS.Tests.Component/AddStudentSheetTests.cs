@@ -29,7 +29,6 @@ public sealed class AddStudentSheetTests : FlowOSTestContext
     private readonly Guid _tenant = Guid.NewGuid();
     private readonly Guid _actor = Guid.NewGuid();
     private Guid? _done = Guid.Empty;
-    private int _closed;
 
     public AddStudentSheetTests()
     {
@@ -84,7 +83,7 @@ public sealed class AddStudentSheetTests : FlowOSTestContext
         await _crm.Received(1).InviteClientAsStudentAsync(new TenantId(_tenant), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains($"/invite/{Token}", cut.Find("input.as-link").GetAttribute("value"));
+            Assert.NotEmpty(cut.FindAll("svg.flow-qr-code"));
             Assert.NotEmpty(cut.FindAll("svg.flow-qr-code"));
         });
         Assert.Equal(Guid.Empty, _done);
@@ -105,7 +104,7 @@ public sealed class AddStudentSheetTests : FlowOSTestContext
         cut.Find("input[name=student-contact]").Change("andrii@example.com");
         await PressPrimaryAsync(cut);
 
-        cut.WaitForAssertion(() => Assert.Equal($"https://flowos.example/invite/{Token}", cut.Find("input.as-link").GetAttribute("value")));
+        cut.WaitForAssertion(() => Assert.Contains("https://flowos.example/invite/", cut.Find(".as-qr").GetAttribute("data-invite-link")));
         Assert.DoesNotContain("localhost", cut.Markup);
     }
 
@@ -122,7 +121,7 @@ public sealed class AddStudentSheetTests : FlowOSTestContext
 
         await _invitations.Received(1).InviteAsync(new PlatformActorId(_actor), "Ira Sydorenko", "ira@example.com", Arg.Any<CancellationToken>());
         await _crm.DidNotReceiveWithAnyArgs().AddStudentAsync(default, default!, default, default, default, default);
-        cut.WaitForAssertion(() => Assert.Contains($"/invite/{Token}", cut.Find("input.as-link").GetAttribute("value")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("svg.flow-qr-code")));
     }
 
     [Fact]
@@ -137,11 +136,44 @@ public sealed class AddStudentSheetTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ThePrimaryKeyIsOnTheDock_NotInTheBody()
+    public void TheKeysAreTheSheetsFoot_WithNoBackKey_AndNoPlate()
     {
-        RenderSheet(space: true);
+        var cut = RenderSheet(space: true);
 
-        Assert.Contains(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.Kind == DockKeyKind.Primary);
+        var keys = cut.FindAll(".fpa .ar-key");
+        Assert.Single(keys);
+        Assert.Contains("ar-key--main", keys[0].ClassList);
+        Assert.Empty(cut.FindAll(".as-foot .flow-plate, .as-foot [data-dock-role=exit]"));
+    }
+
+    [Fact]
+    public async Task TheCreatedStateSaysItIsReady_WithTheQrTheMaskedLink_AndTheShareKeys()
+    {
+        var cut = RenderSheet(space: true);
+
+        cut.Find("[role=switch]").Click();
+        cut.Find("input[name=student-first-name]").Change("Olena");
+        cut.Find("input[name=student-contact]").Change("+380671234567");
+        await PressPrimaryAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("svg.flow-qr-code")));
+        Assert.Empty(cut.FindAll("input.as-link, .as-body input"));
+        Assert.Equal("Olena · +380 67 ••• 67", cut.Find("[data-testid=add-student-link]").TextContent);
+        Assert.Equal(["SMS", "Share", "Copy", "Done"], cut.FindAll(".fpa .ar-key").Select(k => k.GetAttribute("aria-label")!).ToArray());
+    }
+
+    [Fact]
+    public async Task TheCreatedStateOffersEmailInsteadOfSms_WhenAnEmailWasGiven()
+    {
+        var cut = RenderSheet(space: true);
+
+        cut.Find("[role=switch]").Click();
+        cut.Find("input[name=student-first-name]").Change("Olena");
+        cut.Find("input[name=student-contact]").Change("olena@example.com");
+        await PressPrimaryAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Equal("Email", cut.FindAll(".fpa .ar-key")[0].GetAttribute("aria-label")));
+        Assert.Equal("Olena · olena@•••", cut.Find("[data-testid=add-student-link]").TextContent);
     }
 
     [Fact]
@@ -154,8 +186,7 @@ public sealed class AddStudentSheetTests : FlowOSTestContext
 
     private async Task PressPrimaryAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
-        var key = Services.GetRequiredService<ShellDockState>().Current!.Keys!.Single(k => k.Kind == DockKeyKind.Primary);
-        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+        await cut.InvokeAsync(() => cut.Find(".fpa .ar-key--main").Click());
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderSheet(bool space)
@@ -169,9 +200,14 @@ public sealed class AddStudentSheetTests : FlowOSTestContext
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
-            .AddChildContent<AddStudentSheet>(sheet => sheet
-                .Add(s => s.TenantId, space ? _tenant : null)
-                .Add(s => s.OnDone, EventCallback.Factory.Create<Guid?>(this, id => { _done = id; }))
-                .Add(s => s.OnClose, EventCallback.Factory.Create(this, () => { _closed++; }))));
+            .AddChildContent(builder =>
+            {
+                builder.OpenComponent<AddStudentSheet>(0);
+                builder.AddAttribute(1, nameof(AddStudentSheet.TenantId), space ? _tenant : null);
+                builder.AddAttribute(2, nameof(AddStudentSheet.OnDone), EventCallback.Factory.Create<Guid?>(this, id => { _done = id; }));
+                builder.CloseComponent();
+                builder.OpenComponent<FlowPanelActions>(3);
+                builder.CloseComponent();
+            }));
     }
 }

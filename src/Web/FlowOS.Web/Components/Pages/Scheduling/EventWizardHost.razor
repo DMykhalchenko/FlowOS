@@ -39,6 +39,10 @@
                  OnFinish="FinishAsync"
                  OnSave="SaveAsync"
                  OnStepRequested="GoToAsync">
+    <Preview>
+        <EventWizardPreview Model="_model" Halls="Halls" Rentals="Rentals" Instructors="Instructors" OrganiserName="OwnName" />
+    </Preview>
+    <ChildContent>
     @if (_step == 1)
     {
         <EventWizardWhatStep Model="_model" Disciplines="Disciplines" Errors="_whatErrors" OnChanged="WhatChanged" />
@@ -59,6 +63,7 @@
     {
         <EventWizardReviewStep Model="_model" Halls="Halls" Rentals="Rentals" Instructors="Instructors" Disciplines="Disciplines" OnEdit="GoToAsync" StudioTrialPolicy="StudioTrialPolicy" StudioTrial="StudioTrial" OwnName="@OwnName" OnDuplicate="OnDuplicate" OnDeleteDraft="@(OnDeleteDraft is null ? default : EventCallback.Factory.Create(this, () => _confirmingDelete = true))" IsDraft="IsDraft" />
     }
+    </ChildContent>
 </FlowWizardShell>
 @if (_confirmingDelete)
 {
