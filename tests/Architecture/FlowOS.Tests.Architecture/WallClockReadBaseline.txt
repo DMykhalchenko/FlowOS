@@ -201,7 +201,6 @@ src/Web/FlowOS.Web/Components/Pages/Platform/Integrations/IntegrationsOperabilit
 src/Web/FlowOS.Web/Components/Pages/Platform/Outbox/StuckOutboxPage.razor	1
 src/Web/FlowOS.Web/Components/Pages/Platform/Privacy/PrivacyRequestsPage.razor	2
 src/Web/FlowOS.Web/Components/Pages/Platform/Studios/StudioDetailPage.razor	1
-src/Web/FlowOS.Web/Components/Pages/Practitioner/InviteStudentPage.razor	1
 src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor	2
 src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor	1
 src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor	3

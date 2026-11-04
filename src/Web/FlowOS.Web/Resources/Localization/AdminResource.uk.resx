@@ -7579,4 +7579,52 @@
   <data name="Collaborations.Undo" xml:space="preserve">
     <value>Скасувати</value>
   </data>
+  <data name="AddStudent.Title" xml:space="preserve">
+    <value>Додати учня</value>
+  </data>
+  <data name="AddStudent.SpaceEyebrow" xml:space="preserve">
+    <value>Учні</value>
+  </data>
+  <data name="AddStudent.FirstName" xml:space="preserve">
+    <value>Імʼя</value>
+  </data>
+  <data name="AddStudent.LastName" xml:space="preserve">
+    <value>Прізвище · необовʼязково</value>
+  </data>
+  <data name="AddStudent.Contact" xml:space="preserve">
+    <value>Телефон або email</value>
+  </data>
+  <data name="AddStudent.Invite" xml:space="preserve">
+    <value>Запросити в FlowOS</value>
+  </data>
+  <data name="AddStudent.InviteOffHint" xml:space="preserve">
+    <value>учень буде у списку; запросити можна й пізніше</value>
+  </data>
+  <data name="AddStudent.InviteOnHint" xml:space="preserve">
+    <value>посилання й QR на 14 днів — передасте учню самі</value>
+  </data>
+  <data name="AddStudent.Consent" xml:space="preserve">
+    <value>Згоду учня на обробку даних простір фіксує від його імені під час створення.</value>
+  </data>
+  <data name="AddStudent.Add" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="AddStudent.AddInvite" xml:space="preserve">
+    <value>Додати й запросити</value>
+  </data>
+  <data name="AddStudent.Pending" xml:space="preserve">
+    <value>Очікують відповіді · {0}</value>
+  </data>
+  <data name="AddStudent.Waits" xml:space="preserve">
+    <value>чекає</value>
+  </data>
+  <data name="AddStudent.CreatedTitle" xml:space="preserve">
+    <value>Запрошення створено</value>
+  </data>
+  <data name="AddStudent.CreatedHint" xml:space="preserve">
+    <value>Передайте посилання {0} самі. Воно діє 14 днів.</value>
+  </data>
+  <data name="AddStudent.CreatedQr" xml:space="preserve">
+    <value>Або нехай людина відскануює код</value>
+  </data>
 </root>

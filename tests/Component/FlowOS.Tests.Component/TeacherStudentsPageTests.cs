@@ -83,7 +83,7 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
     {
         var cut = RenderPage([Row("Marta", 90, 1)]);
 
-        cut.WaitForAssertion(() => Assert.Equal("/practitioner/students/invite", cut.Find("[data-testid=my-students-invite-desk]").GetAttribute("href")));
+        cut.WaitForAssertion(() => Assert.Equal("/practitioner/students?add=true", cut.Find("[data-testid=my-students-invite-desk]").GetAttribute("href")));
         var dock = Services.GetRequiredService<ShellDockState>();
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Invite");
         Assert.True(dock.Current!.HiddenOnDesktop);
@@ -160,7 +160,7 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
         var cut = RenderPage([]);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-students-empty]")));
-        Assert.Equal("/practitioner/students/invite", cut.Find("a.ts-invite").GetAttribute("href"));
+        Assert.Equal("/practitioner/students?add=true", cut.Find("a.ts-invite").GetAttribute("href"));
         Assert.Empty(cut.FindAll("[data-testid=my-student-row]"));
     }
 

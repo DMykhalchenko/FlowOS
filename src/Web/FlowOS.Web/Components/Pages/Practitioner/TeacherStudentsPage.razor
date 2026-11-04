@@ -18,12 +18,12 @@
 
 @* «Мої учні» (boards MyStudents / MyStudentsEmpty, D27-T1, #8762; spec docs/ui/pages/practitioner/students/spec.md): the teacher's own list — the people who come to THEM, read from the
    teacher lens of «Люди» (actor-scoped, PEOPLE-001). Three numerals narrow it by attendance (D27-K5); «Підписники» is the people who follow. *@
-<main class="ts @(Beside ? "ts--beside" : null)" role="@(Beside ? "region" : null)" aria-label="@(Beside ? Shared["MyStudents.Title"].Value : null)">
+@{ RenderFragment list = @<main class="ts @(Beside ? "ts--beside" : null)" role="@(Beside ? "region" : null)" aria-label="@(Beside ? Shared["MyStudents.Title"].Value : null)">
     <div class="ts-head">
         <h1 class="ts-title">@Shared["MyStudents.Title"]</h1>
         @if (_state == LoadState.Loaded && _students.Count > 0)
         {
-            <a class="ts-invite ts-invite--desk" href="/practitioner/students/invite" data-testid="my-students-invite-desk"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>@Shared["MyStudents.Invite"]</a>
+            <a class="ts-invite ts-invite--desk" href="/practitioner/students?add=true" @onclick="OpenAdd" @onclick:preventDefault data-testid="my-students-invite-desk"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>@Shared["MyStudents.Invite"]</a>
         }
     </div>
 
@@ -69,7 +69,7 @@
                     <li>@Shared["MyStudents.Way2"]</li>
                     <li>@Shared["MyStudents.Way3"]</li>
                 </ol>
-                <a class="ts-invite" href="/practitioner/students/invite">@Shared["MyStudents.Invite"]</a>
+                <a class="ts-invite" href="/practitioner/students?add=true" @onclick="OpenAdd" @onclick:preventDefault>@Shared["MyStudents.Invite"]</a>
             </section>
         }
         else
@@ -126,7 +126,20 @@
             </ul>
         }
     }
-</main>
+</main>; }
+
+@if (_addOpen && !Beside)
+{
+    @* #9445 (boards StudentAdd, StudentAddInvite) — the teacher's invitation is the same «Додати учня» sheet as a space's, opened over this list; a teacher has no switch: a student here exists once the person accepts. *@
+    <FlowMasterDetail Sheet="true" DetailOpen="true" OnDismiss="CloseAdd">
+        <Master>@list</Master>
+        <Detail><AddStudentSheet OnDone="AddDone" OnClose="CloseAdd" /></Detail>
+    </FlowMasterDetail>
+}
+else
+{
+    @list
+}
 
 @code {
     // D27-T2: where the person comes to the teacher — «особисто», «онлайн», «оренда · <зал>» or «<Студія> · студія»; nothing when the class could not be read.
@@ -161,6 +174,42 @@
     private string _view = TeacherStudentSegments.All;
     private bool _followers;
     private int _dockToken;
+
+    [SupplyParameterFromQuery(Name = "add")] public bool? RequestedAdd { get; set; }
+
+    private bool _addOpen;
+    private bool _addHonoured;
+
+    protected override void OnParametersSet()
+    {
+        if (RequestedAdd != true)
+            _addHonoured = false;
+        else if (!_addHonoured && !Beside)
+        {
+            _addHonoured = true;
+            _addOpen = true;
+        }
+    }
+
+    private void OpenAdd()
+    {
+        _addOpen = true;
+    }
+
+    private void CloseAdd()
+    {
+        _addOpen = false;
+        if (RequestedAdd is not null)
+            Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?> { ["add"] = null }), replace: true);
+        EnterDock();
+    }
+
+    // Done after an invitation: the list is read again so a student who has accepted since shows, and the sheet closes.
+    private Task AddDone(Guid? _)
+    {
+        CloseAdd();
+        return Task.CompletedTask;
+    }
 
     // Set by the card page (board DeskMyStudents): the list is then drawn BESIDE the student's card from 1024 px — the row of that student is marked, the dock is the card's, and below
     // 1024 px the list is not drawn at all (the phone shows the card alone).
@@ -239,7 +288,7 @@
             Keys:
             [
                 new DockKey(Shared["Common.Back"].Value, "back-arrow", EventCallback.Factory.Create(this, () => Navigation.NavigateTo("/me/feed"))),
-                new DockKey(Shared["MyStudents.InviteDock"].Value, "add", EventCallback.Factory.Create(this, () => Navigation.NavigateTo("/practitioner/students/invite")), DockKeyKind.Primary),
+                new DockKey(Shared["MyStudents.InviteDock"].Value, "add", EventCallback.Factory.Create(this, OpenAdd), DockKeyKind.Primary),
             ],
             // From 1024 px the board (DeskMyStudents) draws «Запросити учня» in the header and no dock; the dock keeps both keys for a phone (#9303, as #8286).
             HiddenOnDesktop: true));
