@@ -4278,4 +4278,28 @@ Email: {Email}
   <data name="Inbox.Convo.Read" xml:space="preserve">
     <value>Прочитано</value>
   </data>
+  <data name="Wizard.Preview" xml:space="preserve">
+    <value>Попередній вигляд заняття</value>
+  </data>
+  <data name="Wizard.Preview.When" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="Wizard.Preview.Where" xml:space="preserve">
+    <value>Де</value>
+  </data>
+  <data name="Wizard.Preview.Who" xml:space="preserve">
+    <value>Хто</value>
+  </data>
+  <data name="Wizard.Preview.Price" xml:space="preserve">
+    <value>Ціна</value>
+  </data>
+  <data name="Wizard.Preview.NotChosen" xml:space="preserve">
+    <value>ще не обрано</value>
+  </data>
+  <data name="Wizard.Preview.Untitled" xml:space="preserve">
+    <value>Назва заняття</value>
+  </data>
+  <data name="Wizard.Preview.Caption" xml:space="preserve">
+    <value>Так заняття виглядатиме в розкладі й на публічній сторінці.</value>
+  </data>
 </root>

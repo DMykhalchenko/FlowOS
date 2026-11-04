@@ -40,6 +40,62 @@ public sealed class FlowWizardShellTests : FlowOSTestContext
 
     private string[] KeyLabels() => Dock.Current!.Keys!.Select(k => k.Label).ToArray();
 
+    // #9483 (boards DeskWizard…): the steps stand in a list of their own — done with a ✓, the current marked, the rest numbered — the same buttons the bars at the top are; the CSS shows one or the other by width.
+    [Fact]
+    public void ACreateWizard_DrawsAStepsList_DoneCurrentAndUpcoming()
+    {
+        var cut = RenderShell(step: 3);
+
+        var steps = cut.FindAll(".wiz-steps .wiz-step");
+        Assert.Equal(5, steps.Count);
+        Assert.Contains("wiz-step--done", steps[0].ClassName);
+        Assert.Contains("wiz-step--done", steps[1].ClassName);
+        Assert.Equal("✓", steps[0].QuerySelector(".wiz-step-n")!.TextContent);
+        Assert.Equal("step", steps[2].GetAttribute("aria-current"));
+        Assert.Contains("wiz-step--on", steps[2].ClassName);
+        Assert.Equal("4", steps[3].QuerySelector(".wiz-step-n")!.TextContent);
+        Assert.Equal("Хто й скільки", steps[3].QuerySelector(".wiz-step-t")!.TextContent);
+    }
+
+    [Fact]
+    public async Task ATapOnAStepInTheList_RaisesTheRequest_AndDoesNotMoveTheStep()
+    {
+        var requested = 0;
+        var cut = RenderShell(step: 2, onStepRequested: EventCallback.Factory.Create<int>(this, n => requested = n));
+
+        await cut.InvokeAsync(() => cut.FindAll(".wiz-steps .wiz-step")[3].Click());
+
+        Assert.Equal(4, requested);
+        Assert.Contains("2 of 5", cut.Find(".wiz-eyebrow").TextContent);
+    }
+
+    [Fact]
+    public void AnEditWizard_HasNoStepsList()
+    {
+        var cut = RenderShell(WizardMode.EditStep, step: 2, title: "Ранкова");
+
+        Assert.Empty(cut.FindAll(".wiz-steps"));
+    }
+
+    // The live card is the page's own; the shell gives it a place only when it is given one (and only in a create wizard).
+    [Fact]
+    public void ThePreview_IsDrawnOnlyWhenTheCallerGivesOne()
+    {
+        var without = RenderShell(step: 1);
+        Assert.Empty(without.FindAll(".wiz-preview"));
+
+        var with = Render<FlowWizardShell>(p => p
+            .Add(c => c.Step, 1).Add(c => c.StepTitles, Titles).Add(c => c.Eyebrow, "Нове заняття")
+            .Add(c => c.Preview, (RenderFragment)(b => b.AddMarkupContent(0, "<div class=\"card\">card</div>")))
+            .Add(c => c.OnNext, EventCallback.Factory.Create(this, () => { })).Add(c => c.OnBack, EventCallback.Factory.Create(this, () => { }))
+            .Add(c => c.OnCancel, EventCallback.Factory.Create(this, () => { })).Add(c => c.OnDraft, EventCallback.Factory.Create(this, () => { }))
+            .Add(c => c.OnFinish, EventCallback.Factory.Create(this, () => { })).Add(c => c.OnSave, EventCallback.Factory.Create(this, () => { }))
+            .Add(c => c.ChildContent, Body));
+
+        Assert.Single(with.FindAll(".wiz-preview .card"));
+        Assert.Contains("wiz--preview", with.Find(".wiz").ClassName);
+    }
+
     [Fact]
     public void CreateStep1_OffersCancel_Draft_Next()
     {
