@@ -66,8 +66,11 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
     }
 
     // «Джерело» (#9446, D13-N5 as amended 03.11): «Актуальне» draws it, all three on at rest, over the rows the cell already carries from the legs they came from.
-    private static StudentFeedItemDto Row(string title, CalendarEventSource source, int days) =>
-        new(Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddDays(days), DateTimeOffset.UtcNow.AddDays(days).AddHours(1), "Студія", "Марія Б.", CalendarSource: source);
+    private static StudentFeedItemDto Row(string title, CalendarEventSource source, int days)
+    {
+        var start = TimeProvider.System.GetUtcNow().AddDays(days);
+        return new(Guid.NewGuid(), title, start, start.AddHours(1), "Студія", "Марія Б.", CalendarSource: source);
+    }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderSourced() => RenderFeed(
         FeedGroupPolicy.ActualId,
