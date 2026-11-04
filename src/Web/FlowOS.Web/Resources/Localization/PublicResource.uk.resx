@@ -7128,6 +7128,9 @@
   <data name="Detail.WhoCame.AcceptFailed" xml:space="preserve">
     <value>Не вдалося прийняти оплату.</value>
   </data>
+  <data name="Detail.WhoCame.Marked" xml:space="preserve">
+    <value>Відмічено</value>
+  </data>
   <data name="Detail.WhoCame.AllCameFailed" xml:space="preserve">
     <value>Не вдалося відмітити всіх.</value>
   </data>
