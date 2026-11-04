@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* FlowPanelActions — D52-K1 (#9394), boards ActionBarDeskActual / ActionBarDeskEvent / TabletSplit: the foot of a panel. A thin line above a row of round keys (ActionRow, 52 px); not drawn below 768 px, where the dock carries the keys.
-   The foot is the last flex row of the panel, sticky at its bottom edge, so a detail that outgrows the panel scrolls ABOVE it. */
+   The foot is the last flex row of the panel, OUTSIDE the scroller (#9483), so a detail that outgrows the panel scrolls ABOVE it and the foot is the panel's bottom edge. */
 .fpa {
     display: none;
 }
@@ -26,16 +26,11 @@
 }
 
 .fpa {
-    flex-shrink: 0;
-    position: sticky;
-    bottom: 0;
+    flex: none;
     /* The panel pads its left edge by 24 px; the foot runs across the whole panel. */
-    margin: auto 0 0 -24px;
+    margin: 0 0 0 -24px;
     padding: 14px 24px 18px;
     box-sizing: border-box;
-    border-top: 1px solid var(--line-1);
-    background: color-mix(in srgb, var(--paper-2) 92%, transparent);
-    -webkit-backdrop-filter: var(--panel-glass-blur);
-    backdrop-filter: var(--panel-glass-blur);
-    border-radius: 0 0 28px 28px;
+    /* #9483 (owner 04.11, «гудзики на підносі»): the foot has NO ground of its own — it is outside the scroller, so nothing scrolls under it and the panel's own ground shows through; a hairline above, no radius. */
+    border-top: 1px solid var(--line-row);
 }

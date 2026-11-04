@@ -103,6 +103,9 @@ public sealed class DockBottomReserveGuardTests
 
         var scrollPanes = Regex.Matches(masterDetailCss, @"(?<sel>[^{}]*fmd-detail[^{}]*)\{(?<body>[^}]*)\}")
             .Where(m => m.Groups["body"].Value.Contains("overflow-y"))
+            // #9483 — the body of a pane that carries a foot (FlowPanelActions) is exempt: the keys' foot is the last row UNDER it and the dock is not drawn while the foot is (app.css), so there is no dock for its
+            // last row to rest under. The foot is what the reserve was for; reserving the fade as well would leave a blank band above the keys.
+            .Where(m => !m.Groups["sel"].Value.Contains("fmd-detail-body"))
             .ToList();
 
         Assert.True(scrollPanes.Count >= 2,
