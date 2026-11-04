@@ -1,0 +1,64 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The collaboration sheet (boards FindSpaceSheet, FindSpaceSentSheet, #9444): a title, the line
+   under it, rows of 52px with a hairline, and the round keys in the dock. Same measure as the leader's sheet (LeaderSheet). */
+
+.fss-sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.fss-title {
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
+}
+
+.fss-sub {
+    margin: 2px 0 6px;
+    font: 400 15px/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+.fss-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.fss-row-title {
+    flex: 1 1 0;
+    font: 400 15px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.fss-row-val {
+    font: 700 15px/1.3 var(--sans);
+    color: var(--sumi);
+    text-align: right;
+}
+
+.fss-note {
+    margin: 8px 0 0;
+    font: 400 14px/1.4 var(--sans);
+    color: var(--sumi-3);
+}
+
+.fss-message {
+    margin: 8px 0 0;
+    font: 400 13px/1.4 var(--sans);
+    color: var(--rose-ink);
+}
+
+.fss-sheet ::deep .fss-dock {
+    display: flex;
+    justify-content: stretch;
+    padding: var(--space-3) 0 var(--space-1);
+    margin-top: var(--space-2);
+}
+
+.fss-sheet ::deep .fss-dock .ar {
+    flex: 1 1 auto;
+    justify-content: space-evenly;
+}

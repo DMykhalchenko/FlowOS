@@ -7626,5 +7626,55 @@
   </data>
   <data name="AddStudent.CreatedQr" xml:space="preserve">
     <value>Or let the person scan the code</value>
+  <data name="FindSpace.YourDisciplines" xml:space="preserve">
+    <value>For your disciplines: {0}</value>
+  </data>
+  <data name="FindSpace.Change" xml:space="preserve">
+    <value>change</value>
+  </data>
+  <data name="FindSpace.SectionRecommendation" xml:space="preserve">
+    <value>Recommendation</value>
+  </data>
+  <data name="FindSpace.SectionSpaces" xml:space="preserve">
+    <value>Spaces</value>
+  </data>
+  <data name="FindSpace.Propose" xml:space="preserve">
+    <value>Propose</value>
+  </data>
+  <data name="FindSpace.ProposeKey" xml:space="preserve">
+    <value>Propose a collaboration</value>
+  </data>
+  <data name="FindSpace.RequestSentToast" xml:space="preserve">
+    <value>Request sent</value>
+  </data>
+  <data name="FindSpace.Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="FindSpace.StateSent" xml:space="preserve">
+    <value>request sent</value>
+  </data>
+  <data name="FindSpace.StateInvitation" xml:space="preserve">
+    <value>invitation</value>
+  </data>
+  <data name="FindSpace.CaptionInvitedYou" xml:space="preserve">
+    <value>invited you</value>
+  </data>
+  <data name="FindSpace.SheetWaiting" xml:space="preserve">
+    <value>Waiting for</value>
+  </data>
+  <data name="FindSpace.SheetSentSub" xml:space="preserve">
+    <value>request sent {0} · waiting for an answer</value>
+  </data>
+  <data name="FindSpace.SheetSpacePage" xml:space="preserve">
+    <value>Page</value>
+  </data>
+  <data name="FindSpace.Withdraw" xml:space="preserve">
+    <value>Withdraw</value>
+  </data>
+  <data name="FindSpace.EmptyNoDisciplines" xml:space="preserve">
+    <value>To find spaces that are waiting for you, add your disciplines — we will show those that invite them.</value>
+  </data>
+  <data name="FindSpace.EmptySetDisciplines" xml:space="preserve">
+    <value>Add my disciplines</value>
   </data>
 </root>

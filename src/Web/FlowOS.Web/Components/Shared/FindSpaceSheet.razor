@@ -1,0 +1,83 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The sheet of one space on «Знайти простір» (boards FindSpaceSheet, FindSpaceSentSheet, DeskFindSpace; owner 03.11, #9444). A row opens the space; its actions are round keys of the dock (D52-K1):
+   - a space not yet asked: «Сторінка» · the main key, no label («Запропонувати співпрацю», DEC-397 owner ruling 03.11);
+   - a request already sent: «Сторінка» · «Відкликати» (rose) — withdrawing is the initiator's own transition;
+   - the space a student recommended also carries «Відхилити» (#6780): secondary, not rose — it deletes nothing, and it has no board of its own, so it stays where the dock used to hold it.
+   The sheet decides nothing: the page sends and withdraws, and the aggregate refuses what the viewer may not do. *@
+
+@using FlowOS.Modules.Practitioner.Application.Queries
+@inject NavigationManager Navigation
+@inject IStringLocalizer<AdminResource> Admin
+
+<FlowSheet Label="@Name" OnClose="OnClose">
+    <div class="fss-sheet">
+        <div class="fss-title">@Name</div>
+        <p class="fss-sub">@Subtitle</p>
+
+        @if (!string.IsNullOrWhiteSpace(Disciplines))
+        {
+            <div class="fss-row">
+                <span class="fss-row-title">@Admin["FindSpace.SheetWaiting"]</span>
+                <span class="fss-row-val">@Disciplines</span>
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Message))
+        {
+            <p class="fss-message" role="alert">@Message</p>
+        }
+
+        <FlowPlate Class="fss-dock">
+            <ActionRow Keys="Keys()" Variant="dock" ButtonClass="fss-key" Label="@Name" />
+        </FlowPlate>
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    [Parameter] public string? Slug { get; set; }
+
+    /// <summary>The disciplines the space is waiting for, already resolved to their names and joined.</summary>
+    [Parameter] public string? Disciplines { get; set; }
+
+    /// <summary>The request this viewer already sent to the space, or null.</summary>
+    [Parameter] public CollaborationDto? Sent { get; set; }
+
+    /// <summary>«рекомендує учениця …» — set only on the space a student recommended.</summary>
+    [Parameter] public string? RecommendationLine { get; set; }
+
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public string? Message { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    [Parameter] public EventCallback OnPropose { get; set; }
+
+    [Parameter] public EventCallback OnWithdraw { get; set; }
+
+    [Parameter] public EventCallback OnDismiss { get; set; }
+
+    private string Subtitle => Sent is { } sent
+        ? string.Format(Admin["FindSpace.SheetSentSub"].Value, sent.InvitedAt.LocalDateTime.ToString("d MMMM", System.Globalization.CultureInfo.CurrentCulture))
+        : RecommendationLine ?? Admin["FindSpace.Subtitle"].Value;
+
+    private IReadOnlyList<DockKey> Keys()
+    {
+        var keys = new List<DockKey>();
+
+        if (!string.IsNullOrEmpty(Slug))
+            keys.Add(new DockKey(Admin["FindSpace.SheetSpacePage"].Value, "link", EventCallback.Factory.Create(this, () => Navigation.NavigateTo($"/s/{Slug}"))));
+
+        if (Sent is not null)
+            keys.Add(new DockKey(Admin["FindSpace.Withdraw"].Value, "cancel", OnWithdraw, DockKeyKind.Destructive, Enabled: !Busy));
+        else
+            keys.Add(new DockKey(Admin["FindSpace.ProposeKey"].Value, "check", OnPropose, DockKeyKind.Primary, Enabled: !Busy));
+
+        if (RecommendationLine is not null)
+            keys.Add(new DockKey(Admin["FindSpace.Recommendation.Dismiss"].Value, "close", OnDismiss, DockKeyKind.Default, Enabled: !Busy));
+
+        return keys;
+    }
+}

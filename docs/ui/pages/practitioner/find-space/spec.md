@@ -11,6 +11,16 @@
 | **Эталон** | TRC-SHELL-001 |
 | **Status** | scaffolded — spec pending → this pass |
 
+## Redrawn 03.11 (#9444, boards `FindSpace`, `FindSpaceSheet`, `FindSpaceSentSheet`, `FindSpaceEmpty`, `DeskFindSpace`)
+
+This section is the current shape of the page and **wins over the older sections below wherever they disagree** (the tile grid, the selected-tile dock, the discipline tags and the «Надіслати запит» dock key are gone).
+
+- **Header line** «За вашими напрямами: …» with the link «змінити» (→ `/practitioner/settings/disciplines`). Two flat groups with a count: «Рекомендація» (the space a student recommended, #6771/#6780, pinned first, caption «<ім'я> рекомендує цей простір») and «Простори». A row = initials circle · name · the disciplines the space is waiting for.
+- **The pill «Запропонувати» proposes at once**: the row reads «запит надіслано» and the command is held by the shell's deferred toast «Запит надіслано · Скасувати» (`ShellNotices.ShowDeferredToast`, D52-R11). It goes when the toast ends; «Скасувати» is the one way it does not. A refusal (`practitioner.collaboration_already_exists`, …) takes the row back to the pill and is shown above the list. A space that has already invited this teacher says «запрошення» (a link to «Співпраця з просторами») and has no pill.
+- **A row opens the space's sheet** (`FindSpaceSheet`; a centred dialog on a desktop): `Сторінка` (→ `/s/{slug}`) · the main key without a label (aria «Запропонувати співпрацю») — or, once a request is sent, `Сторінка` · `Відкликати` (rose; the initiator's own transition). The recommended space also carries `Відхилити` (#6780): secondary, not rose, and it has no board of its own.
+- **Empty**: no disciplines → «Щоб знайти простори, що чекають саме вас, вкажіть свої напрями …» and the one action «Вказати мої напрями».
+- **Not on screen yet, no source for them:** «Ведучих N · Залів N» and the locality of a space in the sheet (`SpaceSearchResultDto` carries only the name, slug and welcomed disciplines); on a desktop the sheet is the shell's dialog, not the right panel of `DeskFindSpace`.
+
 ## Purpose
 
 Discovery surface for a teacher **not yet** collaborating with a studio: searches studios whose welcomed disciplines overlap the practitioner's own disciplines, so they can find a place to teach. Distinct from `/practitioner/spaces` (studios already collaborating with).

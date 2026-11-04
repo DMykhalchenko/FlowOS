@@ -5,7 +5,6 @@ src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Home.razor.css	6
 src/Web/FlowOS.Web/Components/Pages/Notifications/NotificationsPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Onboarding/HostOnboardingPage.razor.css	1
-src/Web/FlowOS.Web/Components/Pages/Practitioner/FindSpacePage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Practitioner/InstructorsPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Practitioner/SchedulePage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Practitioner/VenuesPage.razor.css	11
