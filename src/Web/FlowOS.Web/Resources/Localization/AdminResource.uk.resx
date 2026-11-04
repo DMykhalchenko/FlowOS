@@ -7687,6 +7687,9 @@
   <data name="FindSpace.ProposeKey" xml:space="preserve">
     <value>Запропонувати співпрацю</value>
   </data>
+  <data name="FindSpace.ProposeKeyVisible" xml:space="preserve">
+    <value>Запропонувати</value>
+  </data>
   <data name="FindSpace.RequestSentToast" xml:space="preserve">
     <value>Запит надіслано</value>
   </data>

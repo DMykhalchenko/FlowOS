@@ -498,7 +498,7 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
             var labels = cut.FindAll(".lrs-key").Select(k => k.GetAttribute("aria-label")).ToList();
             Assert.Equal(["Decline", "Accept"], labels);
         });
-        Assert.Empty(cut.Find(".lrs-key.ar-key--main").QuerySelectorAll(".ar-label"));
+        Assert.Equal(["Accept"], cut.Find(".lrs-key.ar-key--main").QuerySelectorAll(".ar-label").Select(l => l.TextContent.Trim()));
         Assert.Equal("/p/olena", cut.Find("a[name=leader-request-profile]").GetAttribute("href"));
         Assert.Contains("хатха", cut.Find(".lrs-sheet").TextContent);
     }

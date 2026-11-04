@@ -65,10 +65,6 @@
     color: var(--cta-ink);
 }
 
-.ar-key--main .ar-label {
-    color: var(--take-ink);
-}
-
 .ar-key--danger .ar-circle {
     color: var(--rose-ink);
 }

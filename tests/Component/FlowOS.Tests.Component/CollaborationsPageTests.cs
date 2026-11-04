@@ -206,7 +206,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
             var labels = cut.FindAll(".cs-key").Select(k => k.GetAttribute("aria-label")).ToList();
             Assert.Equal(["Decline", "Accept"], labels);
         });
-        Assert.Empty(cut.Find(".ar-key--main").QuerySelectorAll(".ar-label"));
+        Assert.Equal(["Accept"], cut.Find(".ar-key--main").QuerySelectorAll(".ar-label").Select(l => l.TextContent.Trim()));
     }
 
     [Fact]

@@ -215,7 +215,7 @@ public sealed class FindSpacePageTests : FlowOSTestContext
             var labels = cut.FindAll(".fss-key").Select(k => k.GetAttribute("aria-label")).ToList();
             Assert.Equal(["Page", "Propose a collaboration"], labels);
         });
-        Assert.Empty(cut.Find(".fss-key.ar-key--main").QuerySelectorAll(".ar-label"));
+        Assert.Equal(["Propose"], cut.Find(".fss-key.ar-key--main").QuerySelectorAll(".ar-label").Select(l => l.TextContent.Trim()));
     }
 
     // #5609 — a request already sent survives a reload: seeded from GetOwnCollaborationsAsync (Invited + InitiatedBy=Practitioner); the sheet then offers «Відкликати» (board FindSpaceSentSheet).
