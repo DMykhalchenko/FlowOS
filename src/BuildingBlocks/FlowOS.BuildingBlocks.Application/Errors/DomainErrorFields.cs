@@ -299,6 +299,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Payment.OrderAlreadySettled] = Names.General,
         [DomainErrorCodes.Payment.OrderNotFound] = Names.General,
         [DomainErrorCodes.Payment.OrderVoided] = Names.General,
+        [DomainErrorCodes.Payment.OrderHasSettlements] = Names.General,
         [DomainErrorCodes.Payment.OrderLapsed] = Names.General,
         [DomainErrorCodes.Payment.OrderRefunded] = Names.General,
         [DomainErrorCodes.Payment.OrderAttemptExpired] = Names.General,

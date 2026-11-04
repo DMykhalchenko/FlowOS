@@ -628,7 +628,7 @@
                            cell's own day order below. A Teacher reads the cell and acts on nothing, so for one nothing asks and there is no group. *@
                         var askingAll = _actualFacet == FeedRole.Teacher ? [] : rows.Where(r => r.ListRow?.Action is not null).ToList();
                         @* #9386 — a debt older than a month is not hidden but folded into one row «Старіші за місяць · N» (boards PaymentsOlder / PaymentsOlderOpen); the group's count is of the rest. *@
-                        var olderDebts = askingAll.OfType<DebtFeedItem>().Where(d => OlderDebtPolicy.IsOlder(d, Clock.GetUtcNow())).OrderBy(d => d.Debt.CreatedAt).ToList();
+                        var olderDebts = askingAll.OfType<DebtFeedItem>().Where(d => OlderDebtPolicy.IsOlder(d, Clock.GetUtcNow())).OrderBy(d => d.Debt.ClassEndUtc ?? d.Debt.CreatedAt).ToList();
                         var asking = askingAll.Where(r => r is not DebtFeedItem d || !olderDebts.Contains(d)).ToList();
                         var history = rows.Where(r => !askingAll.Contains(r)).ToList();
                         var ordered = asking.Concat(history).ToList();

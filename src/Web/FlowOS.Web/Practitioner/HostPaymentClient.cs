@@ -32,7 +32,9 @@ public sealed record HostDebtView(
     // payment row already stands for the obligation, and DebtDetail's «Записати» would be refused here.
     bool HasSettlementInFlight,
     // #6748 — the owning studio's name; set only by the payee-scoped read (TeacherPaymentClient), like HostPaymentView.
-    string? StudioName = null);
+    string? StudioName = null,
+    // #9386 — when the class behind the debt ended; null for a debt that is not a booking's or whose slot is gone. «Старіші за місяць» counts from it.
+    DateTimeOffset? ClassEndUtc = null);
 
 // #4904 — an order that has been settled TWICE, the inverse of HostDebtView. Deliberately NOT a
 // HostDebtView with a negative sign — a credit's next move (give it back / apply elsewhere / keep and
@@ -230,6 +232,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
 
         var tenant = new TenantId(tenantId);
         var views = new List<HostDebtView>(dtos.Count);
+        var classEnds = await DebtClassEnds.ResolveAsync(scope.ServiceProvider, tenant, [.. dtos.Select(d => d.SubjectRef)], cancellationToken).ConfigureAwait(false);
 
         foreach (var d in dtos)
         {
@@ -257,7 +260,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
             views.Add(new HostDebtView(
                 d.OrderId, d.SubjectRef, d.ClientId, d.Description,
                 d.AmountDueKopecks, d.SettledKopecks, d.OutstandingKopecks, d.CreatedAt, clientDisplayName,
-                d.HasSettlementInFlight));
+                d.HasSettlementInFlight, ClassEndUtc: classEnds.TryGetValue(d.SubjectRef, out var classEnd) ? classEnd : null));
         }
 
         return views;

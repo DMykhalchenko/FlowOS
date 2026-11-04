@@ -11,6 +11,21 @@ public sealed class OlderDebtPolicyTests
     private static DebtFeedItem DebtOfAge(int days) =>
         new(new HostDebtView(Guid.NewGuid(), "booking-x", Guid.NewGuid(), "Хатха-йога", 25000, 0, 25000, Now.AddDays(-days), "Марта", HasSettlementInFlight: false));
 
+    private static DebtFeedItem DebtOfClassEndAge(int orderDays, int classEndDays) =>
+        new(new HostDebtView(Guid.NewGuid(), "booking-x", Guid.NewGuid(), "Хатха-йога", 25000, 0, 25000, Now.AddDays(-orderDays), "Марта", HasSettlementInFlight: false, ClassEndUtc: Now.AddDays(-classEndDays)));
+
+    // The owner's rule is «a month after the class», so a booking made long ago for a class that ended last week is not old, and one booked yesterday for a class a month and a half back is.
+    [Fact]
+    public void WithAClassEnd_TheAgeCountsFromIt_NotFromTheOrder()
+    {
+        var bookedLongAgoClassRecent = DebtOfClassEndAge(orderDays: 90, classEndDays: 7);
+        var bookedRecentlyClassLongAgo = DebtOfClassEndAge(orderDays: 1, classEndDays: 45);
+
+        Assert.False(OlderDebtPolicy.IsOlder(bookedLongAgoClassRecent, Now));
+        Assert.True(OlderDebtPolicy.IsOlder(bookedRecentlyClassLongAgo, Now));
+        Assert.Equal((AgeUnit.Weeks, 6), OlderDebtPolicy.Age(bookedRecentlyClassLongAgo, Now));
+    }
+
     [Theory]
     [InlineData(0, false)]
     [InlineData(30, false)]
