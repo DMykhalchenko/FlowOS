@@ -831,6 +831,54 @@ a {
     min-height: 0;
 }
 
+/* ── The list page (page-canon §2, owner 2026-11-03; #9462) ──
+   A page whose body is a list keeps its head (the title row, the keys or pills, the search / filter row) where it is under the app header, and only the rows scroll. ONE mechanism, three classes:
+     .flow-list-page    the page root. It is exactly the content area: .flow-content stops scrolling and gives it its whole height, so the document never scrolls either.
+     .flow-list-head    whatever stays in place (any number of siblings, in the order they read).
+     .flow-list-scroll  the rows: the ONE scroller of the page. It reserves --dock-fade-h under the last row so the dock's fade does not tint it, and declares overflow-x (a list never scrolls sideways).
+   The content area keeps 12 px under the header and no sides (the sample of #9457: the messages list and the picker); a page brings its own sides on its root, and any more room at the top inside it.
+   .flow-list-page--wide marks a page whose LIST is the screen only from 768 px: below it another surface (an open conversation) is the screen and the page keeps the old behaviour.
+   Guarded by ListPageMechanismGuardTests: a page of the list kind that does not use these classes fails the build. */
+.flow-content:has(.flow-list-page:not(.flow-list-page--wide)) {
+    padding: 12px 0 0;
+    overflow: hidden;
+}
+
+.flow-list-page:not(.flow-list-page--wide) {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: 100%;
+    min-height: 0;
+}
+
+@media (min-width: 768px) {
+    .flow-content:has(.flow-list-page--wide) {
+        padding: 12px 0 0;
+        overflow: hidden;
+    }
+
+    .flow-list-page--wide {
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+        height: 100%;
+        min-height: 0;
+    }
+}
+
+.flow-list-head {
+    flex: 0 0 auto;
+}
+
+.flow-list-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding-bottom: calc(var(--dock-fade-h, 0px) + 8px);
+}
+
 /* ── Page patterns ── */
 .flow-page-empty {
     display: grid;

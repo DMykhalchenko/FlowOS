@@ -30,31 +30,34 @@
 
 @media (min-width: 768px) {
     .ms-shell--convo { max-width: 1100px; }
-    .ms-shell--convo .ms-split { display: grid; grid-template-columns: minmax(300px, 440px) 1fr; gap: 24px; align-items: start; }
-    .ms-shell--convo .ms-master { display: flex; }
+    /* The list and the conversation fill the page (the shared list-page mechanism, #9462): the split takes the height the shell has left and each side is bounded, so the list's own scroller and the stream scroll
+       and the page does not. */
+    .ms-shell--convo .ms-split { display: grid; grid-template-columns: minmax(300px, 440px) 1fr; gap: 24px; align-items: stretch; flex: 1; min-height: 0; }
+    .ms-shell--convo .ms-master { display: flex; min-height: 0; overflow-y: hidden; }
+    .ms-shell--convo .ms-detail { min-height: 0; display: flex; }
+    .ms-shell--convo .ms-detail ::deep .ic-pane,
+    .ms-shell--convo .ms-detail ::deep .tc-pane { flex: 1; height: 100%; min-height: 0; }
+    .ms-shell--convo .ms-detail ::deep .ic-stream,
+    .ms-shell--convo .ms-detail ::deep .tc-stream { flex: 1 1 0; min-height: 0; max-height: none; }
 }
 
 /* Desktop 1440 (boards DeskChatTeam / DeskChatTeacher, owner 03.11): no centred column. The list is a 380 px panel, the chat takes everything to the right edge, both the full height of the page with a 12 px
    margin; the stream and the input row keep their own 120 px side padding (the panes' CSS) so a line does not run across the screen. Below 1024 the rules above stay. The rail itself is the shell's. */
 @media (min-width: 1024px) {
+    /* 24 px at the top: the 12 px the content area keeps under the header (the list-page mechanism) and the 12 px the boards put between the rail's top and the panels. */
     .ms-shell--convo {
         max-width: none;
         margin: 0;
-        padding: 12px;
+        padding: 24px 12px 12px;
     }
 
     .ms-shell--convo .ms-split {
         grid-template-columns: 400px minmax(0, 1fr);
         gap: 12px;
-        align-items: stretch;
-        height: calc(100dvh - 196px);
-        min-height: 480px;
     }
 
     .ms-shell--convo .ms-master {
-        min-height: 0;
         overflow-x: hidden;
-        overflow-y: auto;
         gap: 0;
         padding: 14px 0;
         background: var(--paper-1);
@@ -63,11 +66,8 @@
     }
 
     .ms-shell--convo .ms-title { padding: 0 14px 6px; }
-    .ms-shell--convo .ms-detail { min-height: 0; display: flex; }
     .ms-shell--convo .ms-detail ::deep .ic-pane,
-    .ms-shell--convo .ms-detail ::deep .tc-pane { flex: 1; height: 100%; min-height: 0; border-radius: 24px; }
-    .ms-shell--convo .ms-detail ::deep .ic-stream,
-    .ms-shell--convo .ms-detail ::deep .tc-stream { flex: 1 1 0; min-height: 0; max-height: none; }
+    .ms-shell--convo .ms-detail ::deep .tc-pane { border-radius: 24px; }
 }
 
 .ms-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -117,14 +117,13 @@
     .ms-shell--convo:not(.ms-shell--pick):not(.ms-shell--idle) { padding: 0; max-width: none; margin: 0; }
 }
 
-/* A list page's head and navigation never scroll away (owner 03.11): the title and the pencil (and, in the picker, the header and the search) stay put and only the list scrolls. The wrapper is the scroller; it
-   leaves room under the last row for the dock's fade. A phone: the page fills the content area (MainLayout drops its padding for it); from 1024 the master panel is the frame. */
-.ms-scroll { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; padding-bottom: calc(var(--dock-fade-h, 0px) + 8px); }
+/* A list page's head and navigation never scroll away (owner 03.11): the title and the pencil (and, in the picker, the header and the search) stay put and only the list scrolls. The shared mechanism of the list page
+   (app.css, .flow-list-page / .flow-list-head / .flow-list-scroll, #9462) does it; what is left here is this page's own geometry. */
 
 @media (max-width: 767.98px) {
     .ms-shell:not(.ms-shell--convo),
     .ms-shell--pick,
-    .ms-shell--idle { height: 100%; padding-top: 0; padding-bottom: 0; box-sizing: border-box; gap: 0; }
+    .ms-shell--idle { padding-top: 0; padding-bottom: 0; gap: 0; }
     .ms-shell:not(.ms-shell--convo) .ms-split,
     .ms-shell--pick .ms-split,
     .ms-shell--idle .ms-split { flex: 1; min-height: 0; }

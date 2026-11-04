@@ -15,7 +15,7 @@
    (a phone). It was the «Повідомлення» tab of «Вхідні». Boards: InboxMsgs (phone), DeskInbox (1440), TabletInbox (834). Spec: docs/ui/pages/me/messages/spec.md. *@
 <PageTitle>@Localizer["Messages.PageTitle"] — FlowOS</PageTitle>
 
-<div class="ms-shell @(ConversationId is not null || With is not null || WithSpace is not null || Team is not null ? "ms-shell--convo" : "") @(IsPicker ? "ms-shell--convo ms-shell--pick" : "") @(IsIdle ? "ms-shell--convo ms-shell--idle" : "")">
+<div class="ms-shell flow-list-page @(!IsPicker && !IsIdle ? "flow-list-page--wide" : "") @(ConversationId is not null || With is not null || WithSpace is not null || Team is not null ? "ms-shell--convo" : "") @(IsPicker ? "ms-shell--convo ms-shell--pick" : "") @(IsIdle ? "ms-shell--convo ms-shell--idle" : "")">
     <div class="ms-split">
         <div class="ms-master">
             @if (IsPicker)
@@ -25,7 +25,7 @@
             }
             else
             {
-                <div class="ms-head">
+                <div class="ms-head flow-list-head">
                     <h1 class="ms-title">@Localizer["Messages.Title"]</h1>
                     @if (_canStartChat)
                     {
@@ -36,7 +36,7 @@
                     }
                 </div>
                 @* The title and the pencil stay where they are; only the list scrolls (owner 03.11: a list page's head and navigation never scroll away). *@
-                <div class="ms-scroll">
+                <div class="ms-scroll flow-list-scroll">
                     <InboxMessagesTab @ref="_messagesList" SelectedId="ConversationId" />
                 </div>
             }
