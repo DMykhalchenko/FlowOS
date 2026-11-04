@@ -392,6 +392,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Practitioner.PracticeSinceInFuture] = Names.PracticeSince,
         [DomainErrorCodes.Practitioner.PracticeSinceTooEarly] = Names.PracticeSince,
         [DomainErrorCodes.Practitioner.PracticeSinceInvalid] = Names.PracticeSince,
+        [DomainErrorCodes.Practitioner.TooManyMainDisciplines] = Names.Disciplines,
         [DomainErrorCodes.Practitioner.DisciplineSinceYearInFuture] = Names.DisciplineSinceYear,
         [DomainErrorCodes.Practitioner.DisciplineSinceYearTooEarly] = Names.DisciplineSinceYear,
         [DomainErrorCodes.Practitioner.DisciplineCredentialTooLong] = Names.DisciplineCredential,
