@@ -9,6 +9,7 @@
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @inject ITrustReflectionClient Client
+@inject ILogger<TrustReflectionPage> Logger
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
@@ -243,8 +244,9 @@
             }
             _state = ViewState.Loaded;
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Loading the trust reflection failed for occurrence {OccurrenceId}", OccurrenceId);
             _state = ViewState.Error;
         }
     }
@@ -336,8 +338,9 @@
             _step = Step.Done;
             ExitDock();
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Saving the trust reflection failed for occurrence {OccurrenceId}", OccurrenceId);
             _notice = Localizer["TrustReflection.SaveFailed"];
         }
         finally
