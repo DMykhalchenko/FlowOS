@@ -54,6 +54,27 @@ public sealed class PanelFootMechanismGuardTests
         Assert.True(foot > body, "the foot must come after the body, outside it");
     }
 
+    // #9483, the phone: a detail sheet that can be dismissed without the dock (`fmd--foot` = Sheet + OnDismiss) carries the keys as ITS OWN foot, with one scroller above it, and the app dock is not drawn under it.
+    [Fact]
+    public void ADismissibleDetailSheet_CarriesItsOwnFoot_AndCoversTheDock()
+    {
+        const string Foot = ".fpa:not([class*=\"fpa--\"])";
+        var css = StripComments(File.ReadAllText(Path.Combine(Shared, "FlowMasterDetail.razor.css")));
+        var phone = css[css.IndexOf("@media (max-width: 767px) {\n    .fmd--foot", StringComparison.Ordinal)..];
+
+        Assert.Contains($".fmd--foot.fmd-detail-open > .fmd-detail ::deep > {Foot}", phone);
+
+        var pane = $".fmd--foot.fmd-detail-open > .fmd-detail:has(> {Foot})";
+        Assert.Contains("overflow: hidden", Rule(phone, Regex.Escape(pane)));
+        Assert.Contains("overflow-y: auto", Rule(phone, Regex.Escape(pane + " > .fmd-detail-body")));
+
+        var razor = File.ReadAllText(Path.Combine(Shared, "FlowMasterDetail.razor"));
+        Assert.Contains("Sheet && OnDismiss.HasDelegate ? \"fmd--foot\"", razor);
+
+        var app = StripComments(File.ReadAllText(Path.Combine(Shared, "..", "..", "wwwroot", "css", "app.css")));
+        Assert.Contains($"body:has(.fmd--foot.fmd-detail-open > .fmd-detail > {Foot}) :is(.dock-wrap, .dock-fade)", app);
+    }
+
     private static string Rule(string css, string selectorPattern)
     {
         var m = Regex.Match(css, @"(?<![\w.\-\]>])" + selectorPattern + @"\s*\{(?<body>[^}]*)\}");

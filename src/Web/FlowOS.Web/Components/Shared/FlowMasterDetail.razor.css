@@ -96,6 +96,41 @@
     }
 }
 
+/* #9483 (owner 04.11, the decision of #9444 made in the mechanism): a narrow detail SHEET that can be dismissed without the dock (`fmd--foot` = Sheet + OnDismiss, i.e. swipe-down / Escape) carries the keys of its detail as ITS OWN foot — the same
+   foot as the wide pane's (FlowPanelActions, one scroller above it, the panel's own ground, a hairline on top) — and covers the app dock, which is not drawn while the foot is (app.css). No key goes to the dock, and the drill-in «Назад»
+   is not a key of the row (its way out is the swipe). A sheet with no way out of its own keeps the dock as its only exit. A foot with a modifier (`fpa--none`: only the drill-in «Назад»; `fpa--own`: the surface draws its own) is not drawn here — the attribute selector names them
+   all without borrowing FlowPanelActions' classes (ScopedCssBorrowGuardTests). */
+@media (max-width: 767px) {
+    .fmd--foot.fmd-detail-open > .fmd-detail:has(> .fpa:not([class*="fpa--"])) {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding-bottom: 0;
+    }
+
+    .fmd--foot.fmd-detail-open > .fmd-detail:has(> .fpa:not([class*="fpa--"])) > .fmd-detail-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        padding-bottom: var(--space-3);
+    }
+
+    /* A detail root does not scroll on its own inside the sheet: one scroller, the body. */
+    .fmd--foot.fmd-detail-open > .fmd-detail:has(> .fpa:not([class*="fpa--"])) > .fmd-detail-body ::deep > * {
+        max-height: none;
+        overflow-y: visible;
+    }
+
+    .fmd--foot.fmd-detail-open > .fmd-detail ::deep > .fpa:not([class*="fpa--"]) {
+        display: block;
+        flex: none;
+        /* The sheet pads its sides by 16 px; the foot runs across the whole sheet, over the safe area. */
+        margin: 0 -16px;
+        padding: 12px 16px calc(26px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
 @keyframes fmd-sheet-in {
     from { transform: translateY(100%); }
     to { transform: translateY(0); }

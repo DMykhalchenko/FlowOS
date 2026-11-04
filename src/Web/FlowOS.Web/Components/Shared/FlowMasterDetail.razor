@@ -8,7 +8,7 @@
 @inject IJSRuntime JS
 @inject ILogger<FlowMasterDetail> Logger
 
-<div class="fmd @(DetailOpen ? "fmd-detail-open" : "") @(Sheet ? "fmd--sheet" : "")">
+<div class="fmd @(DetailOpen ? "fmd-detail-open" : "") @(Sheet ? "fmd--sheet" : "") @(Sheet && OnDismiss.HasDelegate ? "fmd--foot" : "")">
     <div class="fmd-master">
         @Master
     </div>

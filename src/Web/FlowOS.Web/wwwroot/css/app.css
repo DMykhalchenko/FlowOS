@@ -2279,3 +2279,11 @@ html.lp-menu-open { overflow: hidden; }
         display: none;
     }
 }
+
+/* #9483 — on a phone the same holds for a detail sheet that carries its own foot (FlowMasterDetail `fmd--foot`): the keys are the sheet's, so the app dock is not drawn under it. A sheet with no way out of its own, or whose only key is the drill-in
+   «Назад» (`fpa--none`), keeps the dock. */
+@media (max-width: 767.98px) {
+    body:has(.fmd--foot.fmd-detail-open > .fmd-detail > .fpa:not([class*="fpa--"])) :is(.dock-wrap, .dock-fade) {
+        display: none;
+    }
+}
