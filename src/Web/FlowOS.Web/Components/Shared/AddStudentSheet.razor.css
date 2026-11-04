@@ -1,26 +1,28 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* «Додати учня» (boards StudentAdd, StudentAddInvite, DeskStudentAdd, InviteStudentCreated; #9445): flat line-fields, a switch row, a quiet pending list. */
 .as-shell {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
     max-width: 560px;
     margin: 0 auto;
-    min-height: 100%;
     display: flex;
     flex-direction: column;
 }
 
 .as-body {
     flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
     padding: var(--space-4) var(--space-4) var(--space-3);
 }
 
 /* The keys are the sheet's foot (D52-K1, 04.11): pinned to the bottom edge over the safe area, a hairline on top, the sheet's own ground — no plate, no radius. */
 .as-foot {
-    position: sticky;
-    bottom: 0;
-    z-index: 1;
+    flex: none;
     padding: 14px var(--space-2) calc(26px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--line-1);
-    background: var(--sheet-grad);
 }
 
 .as-foot ::deep .ar {
@@ -48,10 +50,13 @@
     background: transparent;
     font: 400 16px/1.3 var(--sans);
     color: var(--sumi);
-    outline: none;
 }
 
-.as-field input:focus-visible { border-bottom-color: var(--take); }
+.as-field input:focus-visible {
+    border-bottom-color: var(--take);
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
 
 .as-sub {
     margin: 6px 0 0;
@@ -245,4 +250,9 @@
 @media (min-width: 768px) {
     .as-shell { position: relative; }
     .as-close { display: flex; }
+}
+
+
+@media (min-width: 768px) {
+    .as-foot { padding-bottom: 14px; }
 }

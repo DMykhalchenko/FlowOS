@@ -2280,15 +2280,23 @@ html.lp-menu-open { overflow: hidden; }
     }
 }
 
-/* #9475 (boards StudentAdd, StudentAddInvite, InviteStudentCreated; owner 04.11) — «Додати учня» is a sheet whose keys are its FOOT, and on a phone it covers the app's dock: while it is open the
-   dock and its fade are not drawn, and the sheet does not reserve their room (the foot sits on the bottom edge over the safe area). From 768 px the panel stands beside the list and the dock is
-   the page's own. */
+/* #9475 (boards StudentAdd, StudentAddInvite, InviteStudentCreated; owner 04.11) — «Додати учня» is a sheet whose keys are its FOOT. The panel is a column: the content scrolls, the foot is its last child,
+   pinned to the panel's bottom edge, whatever the width. On a phone the sheet also covers the app's dock: while it is open the dock and its fade are not drawn, the sheet runs from 96 px to the
+   bottom edge and reserves no room for the dock. From 768 px the panel stands beside the list and the dock is the page's own. */
+body:has(.as-shell) .fmd-detail:has(> .as-shell) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: 0;
+}
+
 @media (max-width: 767.98px) {
     body:has(.as-shell) :is(.dock-wrap, .dock-fade) {
         display: none;
     }
 
-    .fmd--sheet.fmd-detail-open > .fmd-detail:has(> .as-shell) {
+    body:has(.as-shell) .fmd--sheet.fmd-detail-open > .fmd-detail {
+        top: 96px;
         padding-bottom: 0;
     }
 }
