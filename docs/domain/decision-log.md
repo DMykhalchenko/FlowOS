@@ -12002,3 +12002,17 @@ broken one (#4788).
 - Consequences: the team chat is the first chat with more than two parties and lives in its own aggregates; the membership is a read at the moment of reading and sending (item 3), through kernel contracts implemented where the facts live (`Practitioner`: the collaboration; `Scheduling`: the roster; `ISpaceAuthority`: the owner and administrators who write for the space).
 - Impacted Docs: `docs/adr/0025-conversations-module-and-ownership.md` (a note on the kind); `docs/ui/redesign/board-index.md` (the boards); `docs/ui/pages/me/notifications/spec.md`; `docs/domain/invariants.md` (INV-PRIV-003 names the team chat).
 - Next Action: #9400 stack — this DEC + the boards (owner) → the personal chat on a collaboration → the team chat (domain, migration) → the list and the chat in the Telegram look (replacing `InboxMsgs` / `Convo` / `DeskInbox`).
+
+## DEC-398
+- Title: A student has no first-run disciplines gate — disciplines are optional for a student, mandatory only to activate a teacher or a space (#6959; supersedes the student part of the first-run gate in page-canon §5)
+- Status: **RATIFIED BY THE OWNER 2026-11-04** (design chat, 21:05).
+- Owner: Danylo
+- Related: #6959, #7313, DEC-116, DEC-117
+- Decision:
+  1. After registration a student goes straight into the app («Актуальне»), and a booking made from a link leads to the class without a stop in the settings. Nothing is locked: not the nav-dock, not a settings category.
+  2. A student's disciplines are optional: the «Дисципліна» category of the shared filter (D13-F, #7313) and the «Дисципліни» row in settings. The student feed does not depend on them.
+  3. A teacher and a space keep disciplines as a mandatory field of activating the role (the soft gate); the catalogue and «Знайти простір» work from them (`DisciplinesWelcomed`). Nothing changes there.
+  4. The account-key gate and the new-account name gate are unchanged.
+- Consequences: `StudentMeLayout` and `StudentOnboardingState` are gone; the student branch of the settings gate and the gate mode of `StudentDisciplinesSettingsBody` are removed (#6959 layer 1, #9526).
+- Impacted Docs: `docs/ui/page-canon.md` §5; `docs/ui/components/DisciplineGate/spec.md`.
+- Next Action: the registration proof on staging (#6959, last item of its definition of done).
