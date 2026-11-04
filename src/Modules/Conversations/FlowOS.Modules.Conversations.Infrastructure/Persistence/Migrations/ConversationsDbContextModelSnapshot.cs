@@ -313,6 +313,143 @@ namespace FlowOS.Modules.Conversations.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Conversations.Domain.Aggregates.TeamChatNotificationSetting", b =>
+                {
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("level");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("ActorId");
+
+                    b.ToTable("team_chat_settings", "conversations");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Conversations.Domain.Aggregates.TeamConversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("LastMessageAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_message_at");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_team_conversations_space");
+
+                    b.ToTable("team_conversations", "conversations");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Conversations.Domain.Aggregates.TeamMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("Author")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_id");
+
+                    b.Property<Guid?>("ContextId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("context_id");
+
+                    b.Property<string>("ContextKind")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("context_kind");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<bool>("IsRedacted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_redacted");
+
+                    b.PrimitiveCollection<Guid[]>("MentionedActorIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("mentioned_actor_ids")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
+                    b.Property<bool>("OnBehalfOfSpace")
+                        .HasColumnType("boolean")
+                        .HasColumnName("on_behalf_of_space");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Author")
+                        .HasDatabaseName("ix_team_messages_author_id");
+
+                    b.HasIndex("ConversationId", "SentAt", "Id")
+                        .IsDescending(false, true, true)
+                        .HasDatabaseName("ix_team_messages_conversation_page");
+
+                    b.ToTable("team_messages", "conversations", t =>
+                        {
+                            t.HasCheckConstraint("ck_team_messages_context_both_or_neither", "(context_kind IS NULL) = (context_id IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Conversations.Domain.Aggregates.TeamReadMark", b =>
+                {
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<Guid>("Reader")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reader_id");
+
+                    b.Property<DateTimeOffset>("ReadUpTo")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("read_up_to");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("ConversationId", "Reader");
+
+                    b.ToTable("team_read_marks", "conversations");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Conversations.Domain.Aggregates.UserMessageTemplate", b =>
                 {
                     b.Property<Guid>("Id")
@@ -362,6 +499,24 @@ namespace FlowOS.Modules.Conversations.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FlowOS.Modules.Conversations.Domain.Aggregates.Message", b =>
                 {
                     b.HasOne("FlowOS.Modules.Conversations.Domain.Aggregates.Conversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Conversations.Domain.Aggregates.TeamMessage", b =>
+                {
+                    b.HasOne("FlowOS.Modules.Conversations.Domain.Aggregates.TeamConversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Conversations.Domain.Aggregates.TeamReadMark", b =>
+                {
+                    b.HasOne("FlowOS.Modules.Conversations.Domain.Aggregates.TeamConversation", null)
                         .WithMany()
                         .HasForeignKey("ConversationId")
                         .OnDelete(DeleteBehavior.Restrict)

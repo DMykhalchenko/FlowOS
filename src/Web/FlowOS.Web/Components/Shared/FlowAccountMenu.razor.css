@@ -26,10 +26,6 @@
     }
 }
 
-.fam-trigger:active {
-    background: var(--state-press);
-}
-
 .fam-trigger-crest {
     display: grid;
     place-items: center;

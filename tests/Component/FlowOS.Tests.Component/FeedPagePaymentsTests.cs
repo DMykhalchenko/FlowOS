@@ -642,7 +642,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-readall button")));
+        cut.WaitForAssertion(() => Assert.True(store.CountsAsked >= 1));
+        var countsBefore = store.CountsAsked;
 
         cut.Find(".lr-open").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<PaymentDetail>()));
@@ -654,7 +655,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         store.Outstanding = 0;
         await cut.InvokeAsync(() => acceptKey.OnClick.InvokeAsync());
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fd-readall button")));
+        // The badge is re-read right after the accept (the «Прочитати все» row that used to show it is gone, owner 03.11): the cell asked for its counts again.
+        cut.WaitForAssertion(() => Assert.True(store.CountsAsked > countsBefore));
     }
 
     [Fact]
@@ -1054,6 +1056,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     {
         public int Outstanding { get; set; } = items.Count;
 
+        public int CountsAsked { get; private set; }
+
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
             => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items]);
 
@@ -1069,9 +1073,12 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         public Task<IReadOnlyDictionary<string, int?>> GetRingCountsAsync(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> groupIds)
-            => Task.FromResult<IReadOnlyDictionary<string, int?>>(Outstanding > 0
+        {
+            CountsAsked++;
+            return Task.FromResult<IReadOnlyDictionary<string, int?>>(Outstanding > 0
                 ? new Dictionary<string, int?> { [FeedGroupPolicy.PaymentsId] = Outstanding }
                 : new Dictionary<string, int?>());
+        }
     }
 
     // #3478 — the cell's two kinds (payments + debts) both arrive as IEventFeedItem, so the fake store

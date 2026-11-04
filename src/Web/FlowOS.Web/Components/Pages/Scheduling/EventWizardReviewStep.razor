@@ -1,7 +1,10 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using System.Globalization
+@using FlowOS.Modules.Payments.Application.Queries
 @using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
 @inject IStringLocalizer<SharedResource> Shared
 
@@ -63,6 +66,9 @@
 
     // The studio's trial-class policy is on (the page reads it from Payments).
     [Parameter] public bool StudioTrialPolicy { get; set; }
+
+    // #9410 — the studio's whole first-class policy, so the summary names a discount and its price instead of always «перше безкоштовне».
+    [Parameter] public TrialClassPolicyResult? StudioTrial { get; set; }
 
     // The teacher's own name: the «Хто» of a request is her (the board shows «Марія Бондар»).
     [Parameter] public string? OwnName { get; set; }
@@ -181,8 +187,13 @@
                 : string.Format(Shared["Wizard.Review.PriceUah"].Value, Model.Price.ToString("0.##", CultureInfo.CurrentUICulture));
 
             // The studio's first-class-free policy shows beside a priced class (board EditOverview: «14 у залі · 350 ₴ · перше безкоштовне»).
-            if ((StudioTrialPolicy || (Model.IsRequest && Model.Trial == EventTrial.Free)) && Model.Price > 0)
-                price = $"{price} · {Shared["Wizard.Review.TrialSuffix"].Value}";
+            if ((StudioTrialPolicy || StudioTrialStart.IsOn(StudioTrial) || (Model.IsRequest && Model.Trial == EventTrial.Free)) && Model.Price > 0)
+            {
+                var suffix = StudioTrialStart.EffectiveDiscountedKopecks(StudioTrial, Model.Price) is { } discounted && !Model.IsRequest
+                    ? string.Format(Shared["Wizard.Review.TrialSuffixDiscounted"].Value, AdminMoneyDisplay.Format(discounted))
+                    : Shared["Wizard.Review.TrialSuffix"].Value;
+                price = $"{price} · {suffix}";
+            }
 
             // «Індивідуальне» is one seat by definition (the «Місць» control is hidden in step 4), so the seat count would
             // only restate what «Що» already says — show the price alone.

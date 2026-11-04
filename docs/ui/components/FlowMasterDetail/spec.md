@@ -8,7 +8,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowMasterDetail.razor` |
 | **Canon** | [`../../page-canon.md`](../../page-canon.md) §2 — layout law · TRC-SHELL-001 |
 | **Vocabulary** | *(layout primitive)* |
-| **Board** | `canvas/TabletSplit.html`, `canvas/TabletStudents.html`, `canvas/TabletInbox.html`, `canvas/DeskActual.html`, `canvas/DeskInbox.html`, `canvas/DeskStudents.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Board** | `canvas/TabletSplit.html`, `canvas/TabletStudents.html`, `canvas/DeskActual.html`, `canvas/DeskChatTeacher.html`, `canvas/DeskStudents.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | **ratified** (smith) — master=FlowFeed, VS-Code tone step |
 
 The **layout law as a primitive** — narrow vs wide, decided by **CSS breakpoint only** (never a C# `IsMobile` branch, §9).

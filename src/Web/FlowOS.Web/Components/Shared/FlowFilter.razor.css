@@ -401,7 +401,9 @@ body:has(.hrs) .ff-phone {
 }
 
 .ff-chip[aria-checked="true"] {
-    border-color: var(--take);
+    /* Boards RoleFilter / RoleFilterFollow (#9446): a chosen chip is a tinted plate with ink and a tick — measured on the board: fill take-hi at 22%, border take at 45%, ink take-ink. */
+    border-color: color-mix(in srgb, var(--take) 45%, transparent);
+    background: color-mix(in srgb, var(--take-hi) 22%, transparent);
     color: var(--take-ink);
 }
 

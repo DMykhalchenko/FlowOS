@@ -5,59 +5,28 @@
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Modules.Practitioner.Domain.Collaborations
 @using FlowOS.Web.Components
-@using FlowOS.Web.Feed
 @using FlowOS.Web.Practitioner
 @inject ICollaborationClient CollaborationClient
+@inject IPractitionerClient PractitionerClient
 @inject NavigationManager Navigation
-@inject ActiveFacetRoles FacetRoles
+@inject ShellNotices Notices
 @inject IStringLocalizer<AdminResource> Localizer
-@inject IStringLocalizer<SharedResource> Shared
 
 <PageTitle>@Localizer["Collaborations.PageTitle"] — FlowOS</PageTitle>
 
+@* Boards Collaborations, CollaborationsEmpty, DeskCollaborations (owner 03.11, #9444): the first row finds a space, then «Запрошення» and «Співпраці» as flat rows with a count;
+   a row opens the space's sheet (a right panel on a desktop), where the actions are round keys. «Запросити» / «Відкрити студію» are not on the board: the space invites from «Ведучі». *@
 <div class="cl-shell">
-    @* #7154 — reached from Settings → Контакти, so it names its way back: a toward-parent link (page-canon §3), the
-       VenuesPage «← Налаштування» shape. Unconditional: «Контакти» is this page's parent in the settings tree. *@
-    <a class="cl-back" href="/settings?active=teacher-people">← @Localizer["Collaborations.BackToContacts"]</a>
-    <header class="cl-header">
-        @* #6272 (epic #6263) — component-canon §4b rung 3: the feed row's own Detail
-           («Керуйте запрошеннями та співпрацею зі студіями») moved here, the destination it opens; the
-           row keeps only its title. Grouped with the title so the two stack as one flex item inside
-           `.cl-header`'s row of chips, instead of becoming a fifth wrapping chip of its own. *@
-        <div class="cl-title-group">
-            <h1 class="cl-title">@Localizer["Collaborations.Title"]</h1>
-            <p class="cl-subtitle">@Shared["Roles.Collaborations.Detail"]</p>
-        </div>
-        @* «Запросити» opens the «Практики» cell (#2552/#2543) — the HOST-only browse where a studio invites
-           a practitioner. Inviting is a Host act (studio → practitioner is the only invite direction the
-           domain models; a practitioner only accepts, owner ruling 2026-07-15), so this is gated on HOLDING Host
-           (D52-N1 / #9332). A pure Teacher — who on this page sees the studios that invited THEM — never sees it,
-           so the click can no longer fall silently through to «Актуальне» (the Практики group is Host-only). *@
-        @if (_canInvite)
-        {
-            <a class="cl-invite" href="@($"/me/feed?group={FeedGroupPolicy.PractitionersId}")">
-                <FlowIcon Name="add" Size="16" />@Localizer["Collaborations.Invite"]
-            </a>
-        }
-        @* #6498 — the «Розрахунки» (rent-charges) and «Оренда приміщень» (host-leases) links that used to sit
-           here are GONE, not merely hidden: both now live as persistent assist rows inside the Teacher's
-           «Студії» feed cell («Оренда приміщень» sub-view, `FeedPage.razor`) — see docs/ui/pages/me/feed/spec.md
-           → «Оренда приміщень» sub-view. The owner reopened #2325's page-vs-feed split for exactly these two
-           (team chat, 2026-09-28: «не пойму почему эти кнопки не в фіді 'студії' у вчителя»), and naming the
-           feed cell as the one surface removes the duplicate entry point rather than adding a second one
-           beside it (#2907's "name the surface, skip the redirect hop", applied to the whole link this time,
-           not just its target). «Відкрити студію» stays below — a Host-onboarding action, out of scope for a
-           TEACHER-only feed cell. *@
-        @* #4715 — a practitioner with no studio at all has no path on this page (or any /practitioner/*
-           route) to the one mechanic that already lets them schedule independently: becoming their own
-           Host and self-assigning. Always visible — this completes the distinction the acceptance
-           criteria ask for (accept a collaboration / accept a host-lease / host your own; the first two
-           now live in the feed per #6498 above), rather than a competing action inside the empty state
-           below (component-canon.md §"Empty state" caps that at one). *@
-        <a class="cl-secondary-link" href="/onboarding/host">
-            <FlowIcon Name="role-host" Size="16" />@Localizer["Collaborations.HostOwnStudio"]
-        </a>
-    </header>
+    <h1 class="cl-title">@Localizer["Collaborations.PageHeading"]</h1>
+
+    <a class="cl-find" href="/practitioner/find-space" name="collaborations-find-space">
+        <span class="cl-find-icon" aria-hidden="true"><FlowIcon Name="search" Size="20" /></span>
+        <span class="cl-body">
+            <span class="cl-name">@Localizer["Collaborations.FindSpace"]</span>
+            <span class="cl-caption">@FindSpaceCaption()</span>
+        </span>
+        <FlowIcon Name="chevron-right" Size="18" />
+    </a>
 
     @if (State == CollaborationsPageState.Loading)
     {
@@ -70,122 +39,26 @@
             <p class="cl-empty-hint">@Localizer["Collaborations.EmptyHint"]</p>
         </div>
     }
-    else if (State == CollaborationsPageState.Loaded)
+    else
     {
-        @if (!string.IsNullOrWhiteSpace(_message))
+        @* A refusal is shown by the open sheet itself; the banner is for what happens with the sheet closed. *@
+        @if (!string.IsNullOrWhiteSpace(_message) && (_isSuccess || _openId is null))
         {
             <p class="cl-message cl-message--@(_isSuccess ? "success" : "error")" role="@(_isSuccess ? "status" : "alert")">@_message</p>
         }
 
-        <div class="cl-list">
-            @foreach (var c in _collaborations)
-            {
-                <div class="cl-card">
-                    <div class="cl-card-header">
-                        <div class="cl-studio-name">@(string.IsNullOrEmpty(c.TenantName) ? Localizer["Collaborations.StudioLabelUnknown"] : c.TenantName)</div>
-                        <div class="cl-badges">
-                            @if (c.PorukaGranted)
-                            {
-                                @* #6289 — a status is text (component-canon §4b), not an emoji explained by a title=. *@
-                                <span class="cl-poruka-badge"><span aria-hidden="true">⭐</span> @Localizer["Collaborations.PorukaGranted"]</span>
-                            }
-                            <span class="cl-status-pill cl-status-pill--@c.Status.ToLowerInvariant()">@StatusLabel(c.Status)</span>
-                        </div>
-                    </div>
-
-                    @* #5544 — an Invited row is one side's move, and which side depends on who asked. This
-                       page belongs to the practitioner, so they ANSWER a studio's invitation (Accept /
-                       Decline) and WITHDRAW their own request for space (#4785's Find-space flow). All
-                       three used to render on every row, which offered the practitioner a Withdraw the
-                       blueprint attributes to the studio — the disagreement DEC-129 settles. A row
-                       invited before the initiator was recorded keeps the old rendering, matching what
-                       the aggregate still allows for it. *@
-                    @if (c.Status == "Invited")
-                    {
-                        <FlowPlate Class="cl-actions" Role="group" AriaLabel="@Localizer["Collaborations.Title"]">
-                            @if (c.InitiatedBy != CollaborationPartyRole.Practitioner)
-                            {
-                                <button class="cl-btn cl-btn--primary" disabled="@IsBusy(c.Id)"
-                                        @onclick="@(() => AcceptAsync(c.Id))">
-                                    @ActionText(Localizer["Collaborations.Accept"], c.Id)
-                                </button>
-                                <button class="cl-btn cl-btn--secondary" disabled="@IsBusy(c.Id)"
-                                        @onclick="@(() => DeclineAsync(c.Id))">
-                                    @ActionText(Localizer["Collaborations.Decline"], c.Id)
-                                </button>
-                            }
-                            @if (c.InitiatedBy != CollaborationPartyRole.Studio)
-                            {
-                                <button class="cl-btn cl-btn--ghost" disabled="@IsBusy(c.Id)"
-                                        @onclick="@(() => WithdrawAsync(c.Id))">
-                                    @ActionText(Localizer["Collaborations.Withdraw"], c.Id)
-                                </button>
-                            }
-                        </FlowPlate>
-                    }
-                    else if (c.Status == "Active")
-                    {
-                        <FlowPlate Class="cl-actions" Role="group" AriaLabel="@Localizer["Collaborations.Title"]">
-                            <button class="cl-btn cl-btn--secondary" disabled="@IsBusy(c.Id)"
-                                    @onclick="@(() => PauseAsync(c.Id))">
-                                @ActionText(Localizer["Collaborations.Pause"], c.Id)
-                            </button>
-                            <button class="cl-btn cl-btn--danger" disabled="@IsBusy(c.Id)"
-                                    @onclick="@(() => PromptEndAsync(c.Id))">
-                                @Localizer["Collaborations.End"]
-                            </button>
-                        </FlowPlate>
-                    }
-                    else if (c.Status == "Paused")
-                    {
-                        <FlowPlate Class="cl-actions" Role="group" AriaLabel="@Localizer["Collaborations.Title"]">
-                            @* #5544 — a pause is lifted by the side that took it (owner ruling, DEC-129).
-                               So a collaboration the STUDIO paused offers this practitioner no Resume:
-                               what they always keep is End, which needs nobody's agreement. A row paused
-                               before PausedBy was recorded keeps the old rendering. *@
-                            @if (c.PausedBy != CollaborationPartyRole.Studio)
-                            {
-                                <button class="cl-btn cl-btn--primary" disabled="@IsBusy(c.Id)"
-                                        @onclick="@(() => ResumeAsync(c.Id))">
-                                    @ActionText(Localizer["Collaborations.Resume"], c.Id)
-                                </button>
-                            }
-                            else
-                            {
-                                <span class="cl-hint">@Localizer["Collaborations.PausedByStudio"]</span>
-                            }
-                            <button class="cl-btn cl-btn--danger" disabled="@IsBusy(c.Id)"
-                                    @onclick="@(() => PromptEndAsync(c.Id))">
-                                @Localizer["Collaborations.End"]
-                            </button>
-                        </FlowPlate>
-                    }
-
-                    @if (_endingId == c.Id)
-                    {
-                        <div class="cl-end-form">
-                            <div class="cl-field">
-                                <label class="cl-label" for="@($"end-reason-{c.Id}")">@Localizer["Collaborations.ReasonCode"]</label>
-                                <input id="@($"end-reason-{c.Id}")" class="cl-input" type="text"
-                                       placeholder="@Localizer["Collaborations.ReasonCodePlaceholder"]"
-                                       value="@_endReason"
-                                       @oninput="@(e => _endReason = e.Value?.ToString())" />
-                            </div>
-                            <FlowPlate Class="cl-actions" Role="group" AriaLabel="@Localizer["Collaborations.ConfirmEnd"]">
-                                <button class="cl-btn cl-btn--danger-fill"
-                                        disabled="@(string.IsNullOrWhiteSpace(_endReason) || IsBusy(c.Id))"
-                                        @onclick="@(() => EndAsync(c.Id))">
-                                    @Localizer["Collaborations.ConfirmEnd"]
-                                </button>
-                                <button class="cl-btn cl-btn--ghost" @onclick="CancelEnd">@Localizer["Collaborations.Cancel"]</button>
-                            </FlowPlate>
-                        </div>
-                    }
-                </div>
-            }
-        </div>
+        @RenderSection("Collaborations.SectionInvitations", Invitations)
+        @RenderSection("Collaborations.SectionCollaborations", Collaborations)
     }
 </div>
+
+@if (_openId is { } openId && _collaborations.Find(c => c.Id == openId) is { } open)
+{
+    <CollaborationSheet Collaboration="open" Busy="@(_busyId == open.Id)" Message="@_sheetMessage"
+                        OnClose="CloseSheet" OnAccept="@(() => AcceptAsync(open.Id))" OnDecline="@(() => DeclineAsync(open.Id))"
+                        OnWithdraw="@(() => WithdrawAsync(open.Id))" OnPause="@(() => PauseAsync(open.Id))"
+                        OnResume="@(() => ResumeAsync(open.Id))" OnEnd="@(() => StartEndAsync(open.Id))" />
+}
 
 @code {
     [CascadingParameter]
@@ -193,29 +66,98 @@
 
     private List<CollaborationDto> _collaborations = [];
     private string? _message;
+    private string? _sheetMessage;
     private bool _isSuccess;
     private Guid? _busyId;
-    private Guid? _endingId;
-    private string? _endReason;
+    private Guid? _openId;
+    private string? _disciplines;
     private CollaborationsPageState State { get; set; } = CollaborationsPageState.Loading;
 
-    // Whether the «Запросити» (invite a practitioner) action is offered — only to one who holds Host.
-    private bool _canInvite;
+    // An invitation of the space waits for this teacher's answer; the teacher's own request lives under «Співпраці».
+    private IEnumerable<CollaborationDto> Invitations => _collaborations.Where(IsInvitationForMe);
 
-    private bool IsBusy(Guid id) => _busyId == id;
-    private string ActionText(string label, Guid id) => _busyId == id ? Localizer["Collaborations.Saving"] : label;
+    private IEnumerable<CollaborationDto> Collaborations => _collaborations.Where(c => !IsInvitationForMe(c));
 
-    private string StatusLabel(string status) => status switch
+    private static bool IsInvitationForMe(CollaborationDto c) =>
+        c.Status == nameof(CollaborationStatus.Invited) && c.InitiatedBy != CollaborationPartyRole.Practitioner;
+
+    private string FindSpaceCaption() => string.IsNullOrWhiteSpace(_disciplines)
+        ? Localizer["Collaborations.FindSpaceSub"].Value
+        : string.Format(Localizer["Collaborations.FindSpaceSubFor"].Value, _disciplines);
+
+    private RenderFragment RenderSection(string titleKey, IEnumerable<CollaborationDto> rows) => __builder =>
     {
-        "Invited" => Localizer["Collaborations.StatusInvited"].Value,
-        "Active" => Localizer["Collaborations.StatusActive"].Value,
-        "Paused" => Localizer["Collaborations.StatusPaused"].Value,
-        "Ended" => Localizer["Collaborations.StatusEnded"].Value,
-        _ => status
+        var list = rows.ToList();
+        if (list.Count == 0) return;
+
+        <section class="cl-group">
+            <h2 class="cl-eyebrow"><span>@Localizer[titleKey]</span><span>@list.Count</span></h2>
+            <ul class="cl-list">
+                @foreach (var c in list)
+                {
+                    <li class="cl-row">
+                        @* An ended collaboration has no key left to press, so its row only reads. *@
+                        @if (c.Status == nameof(CollaborationStatus.Ended))
+                        {
+                            <div class="cl-main cl-main--static" data-testid="collaboration-row">@RenderRowBody(c)</div>
+                        }
+                        else
+                        {
+                            <button type="button" class="cl-main" name="collaboration-open" data-testid="collaboration-row" @onclick="() => Open(c.Id)">@RenderRowBody(c)</button>
+                        }
+                        @if (IsInvitationForMe(c))
+                        {
+                            <span class="cl-pill">@Localizer["Collaborations.Reply"]</span>
+                        }
+                        else if (c.Status == nameof(CollaborationStatus.Paused))
+                        {
+                            <span class="cl-state">@Localizer["Collaborations.StatePause"]</span>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
     };
 
+    private RenderFragment RenderRowBody(CollaborationDto c) => __builder =>
+    {
+        var name = string.IsNullOrEmpty(c.TenantName) ? Localizer["Collaborations.StudioLabelUnknown"].Value : c.TenantName;
+        if (!string.IsNullOrEmpty(c.TenantLogoRef))
+        {
+            <img class="cl-avatar" src="@($"/media/{c.TenantLogoRef}")" alt="" loading="lazy" />
+        }
+        else
+        {
+            <span class="cl-avatar" aria-hidden="true">@Initials(name)</span>
+        }
+        <span class="cl-body">
+            <span class="cl-name">@name</span>
+            <span class="cl-caption">@Caption(c)</span>
+        </span>
+        if (c.PorukaGranted)
+        {
+            @* #6289 — a status is text (component-canon §4b), not an emoji explained by a title=. *@
+            <span class="cl-poruka-badge"><span aria-hidden="true">⭐</span> @Localizer["Collaborations.PorukaGranted"]</span>
+        }
+    };
 
+    private string Caption(CollaborationDto c) => c.Status switch
+    {
+        nameof(CollaborationStatus.Invited) when IsInvitationForMe(c) => Localizer["Collaborations.CaptionInvited"].Value,
+        nameof(CollaborationStatus.Invited) => Localizer["Collaborations.CaptionRequestSent"].Value,
+        nameof(CollaborationStatus.Paused) => c.PausedBy == CollaborationPartyRole.Studio
+            ? Localizer["Collaborations.CaptionPausedBySpace"].Value
+            : Localizer["Collaborations.CaptionPausedByYou"].Value,
+        nameof(CollaborationStatus.Ended) => Localizer["Collaborations.CaptionEnded"].Value,
+        _ => Localizer["Collaborations.CaptionActive"].Value,
+    };
 
+    // The first letters of the first two words that start with a letter: «Студія «Ясень»» → «СЯ».
+    private static string Initials(string name) =>
+        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(word => word.FirstOrDefault(char.IsLetter))
+            .Where(letter => letter != default)
+            .Take(2)).ToUpperInvariant();
 
     protected override async Task OnParametersSetAsync()
     {
@@ -229,98 +171,108 @@
             return;
         }
 
-        await ResolveCanInviteAsync();
+        var listTask = CollaborationClient.GetOwnCollaborationsAsync(actorId.Value, CancellationToken.None);
+        var profileTask = PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
+        await Task.WhenAll(listTask, profileTask);
 
-        var list = await CollaborationClient.GetOwnCollaborationsAsync(actorId.Value, CancellationToken.None);
-        _collaborations = list.ToList();
+        _collaborations = (await listTask).ToList();
+        var profile = await profileTask;
+        _disciplines = profile is null ? null : string.Join(" · ", profile.Disciplines.Select(d => d.Name));
         State = _collaborations.Count == 0 ? CollaborationsPageState.Empty : CollaborationsPageState.Loaded;
     }
 
-    private async Task ResolveCanInviteAsync()
+    private void Open(Guid id)
     {
-        if (AuthenticationStateTask is null)
+        _openId = id;
+        _sheetMessage = null;
+    }
+
+    private void CloseSheet() => _openId = null;
+
+    private Task AcceptAsync(Guid id) => TransitionAsync(id, (actingAs) =>
+        CollaborationClient.AcceptAsync(CollaborationId.From(id), actingAs, CancellationToken.None), Localizer["Collaborations.Accepted"]);
+
+    private Task DeclineAsync(Guid id) => TransitionAsync(id, (actingAs) =>
+        CollaborationClient.DeclineAsync(CollaborationId.From(id), actingAs, CancellationToken.None), Localizer["Collaborations.Declined"]);
+
+    private Task WithdrawAsync(Guid id) => TransitionAsync(id, (actingAs) =>
+        CollaborationClient.WithdrawAsync(CollaborationId.From(id), actingAs, CancellationToken.None), Localizer["Collaborations.Withdrawn"]);
+
+    private Task PauseAsync(Guid id) => TransitionAsync(id, (actingAs) =>
+        CollaborationClient.PauseAsync(CollaborationId.From(id), actingAs, CancellationToken.None), Localizer["Collaborations.Paused"]);
+
+    private Task ResumeAsync(Guid id) => TransitionAsync(id, (actingAs) =>
+        CollaborationClient.ResumeAsync(CollaborationId.From(id), actingAs, CancellationToken.None), Localizer["Collaborations.Resumed"]);
+
+    // «Завершити» (rose key, no confirmation form — board CollaborationSheet; D52-R11): the collaboration reads as ended at once and the sheet closes, but the command is
+    // held back while «Співпрацю завершено · Скасувати» lives. It goes when the toast ends — by its clock, by another toast, or by the circuit ending — and «Скасувати» is the one way it
+    // does not: an ended collaboration is terminal, so the only undo is not having sent it. Commit and cancel run later and elsewhere, so they hold the client and the ids, not this page.
+    private async Task StartEndAsync(Guid id)
+    {
+        var index = _collaborations.FindIndex(c => c.Id == id);
+        if (index < 0) return;
+
+        var party = await ResolvePartyAsync();
+        var before = _collaborations[index];
+        _collaborations[index] = before with { Status = nameof(CollaborationStatus.Ended) };
+        _openId = null;
+
+        var client = CollaborationClient;
+        Notices.ShowDeferredToast(
+            Localizer["Collaborations.EndedToast"].Value,
+            Localizer["Collaborations.Undo"].Value,
+            commit: async () =>
+            {
+                string? failure = null;
+                try
+                {
+                    await client.EndAsync(CollaborationId.From(id), PractitionerCollaborationEndReasons.ByPractitioner, party, CancellationToken.None);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    failure = DomainErrorLocalizer.Localize(ex.Message);
+                }
+
+                if (failure is null) return;
+                try
+                {
+                    await InvokeAsync(() => Restore(id, before, failure));
+                }
+                catch (ObjectDisposedException)
+                {
+                    // the circuit ended first: the refusal has nobody to be shown to
+                }
+            },
+            cancel: () => InvokeAsync(() => Restore(id, before, null)));
+    }
+
+    // The row goes back to what the server still says, and a refusal is said where the page says them.
+    private void Restore(Guid id, CollaborationDto before, string? refusal)
+    {
+        var index = _collaborations.FindIndex(c => c.Id == id);
+        if (index >= 0)
+            _collaborations[index] = before;
+        if (refusal is not null)
         {
-            _canInvite = false;
-            return;
+            _isSuccess = false;
+            _message = refusal;
         }
 
-        var user = (await AuthenticationStateTask).User;
-        _canInvite = await FacetRoles.HoldsAsync(user, AppFacet.Host);
+        StateHasChanged();
     }
 
-    private async Task AcceptAsync(Guid id)
+    private async Task TransitionAsync(Guid id, Func<CollaborationParty, Task<CollaborationDto>> transition, string successMessage)
     {
         var actingAs = await ResolvePartyAsync();
-        await RunTransitionAsync(id, async () =>
-            await CollaborationClient.AcceptAsync(CollaborationId.From(id), actingAs, CancellationToken.None),
-            Localizer["Collaborations.Accepted"]);
+        _sheetMessage = null;
+        await RunTransitionAsync(id, () => transition(actingAs), successMessage);
+        if (_isSuccess)
+            _openId = null;
+        else
+            _sheetMessage = _message;
     }
 
-    private async Task DeclineAsync(Guid id)
-    {
-        var actingAs = await ResolvePartyAsync();
-        await RunTransitionAsync(id, async () =>
-            await CollaborationClient.DeclineAsync(CollaborationId.From(id), actingAs, CancellationToken.None),
-            Localizer["Collaborations.Declined"]);
-    }
-
-    private async Task WithdrawAsync(Guid id)
-    {
-        var actingAs = await ResolvePartyAsync();
-        await RunTransitionAsync(id, async () =>
-            await CollaborationClient.WithdrawAsync(CollaborationId.From(id), actingAs, CancellationToken.None),
-            Localizer["Collaborations.Withdrawn"]);
-    }
-
-    private async Task PauseAsync(Guid id)
-    {
-        var actingAs = await ResolvePartyAsync();
-        await RunTransitionAsync(id, async () =>
-            await CollaborationClient.PauseAsync(CollaborationId.From(id), actingAs, CancellationToken.None),
-            Localizer["Collaborations.Paused"]);
-    }
-
-    private async Task ResumeAsync(Guid id)
-    {
-        var actingAs = await ResolvePartyAsync();
-        await RunTransitionAsync(id, async () =>
-            await CollaborationClient.ResumeAsync(CollaborationId.From(id), actingAs, CancellationToken.None),
-            Localizer["Collaborations.Resumed"]);
-    }
-
-    private void PromptEndAsync(Guid id)
-    {
-        _endingId = id;
-        _endReason = null;
-    }
-
-    private void CancelEnd()
-    {
-        _endingId = null;
-        _endReason = null;
-    }
-
-    private async Task EndAsync(Guid id)
-    {
-        if (string.IsNullOrWhiteSpace(_endReason)) return;
-        var actingAs = await ResolvePartyAsync();
-        await RunTransitionAsync(id, async () =>
-            await CollaborationClient.EndAsync(CollaborationId.From(id), _endReason!, actingAs, CancellationToken.None),
-            Localizer["Collaborations.Ended"]);
-        // The reason-code form stays open on a refusal, so the studio can correct and retry rather than
-        // re-opening it from a row that has silently kept its status.
-        if (!_isSuccess) return;
-        _endingId = null;
-        _endReason = null;
-    }
-
-    // #5505 — the success message is set HERE, not by the caller. Every caller used to assign it
-    // unconditionally on the line after this returned, which overwrote the localized failure this
-    // method had just written into the same field: a refused transition rendered «Collaboration
-    // accepted.» under role=alert. Reachable before this change (a second tab ending an already-ended
-    // collaboration → already_terminal) and reachable for a second reason after it (not_a_party), so
-    // the fix belongs with the change that adds the second path. The sibling test that covered this
-    // banner asserted only its ROLE, which was always right — the text inside it was the defect.
+    // #5505 — the success message is set HERE, not by the caller, so a refused transition cannot render «accepted» under role=alert.
     private async Task RunTransitionAsync(Guid id, Func<Task<CollaborationDto>> transition, string successMessage)
     {
         _busyId = id;
@@ -332,7 +284,7 @@
             var updated = await transition();
             var index = _collaborations.FindIndex(c => c.Id == id);
             if (index >= 0)
-                _collaborations[index] = updated;
+                _collaborations[index] = updated with { TenantName = _collaborations[index].TenantName, TenantSlug = _collaborations[index].TenantSlug, TenantLogoRef = _collaborations[index].TenantLogoRef, TenantAddress = _collaborations[index].TenantAddress };
             _isSuccess = true;
             _message = successMessage;
             State = CollaborationsPageState.Loaded;
@@ -344,9 +296,7 @@
         finally { _busyId = null; }
     }
 
-    // #5505/#5544 — the acting party is resolved from this viewer's own claims, exactly as the HTTP
-    // endpoints resolve it, so no button on this page can take a transition the aggregate would refuse
-    // over the wire. The page decides what to SHOW; the aggregate decides what may happen.
+    // #5505/#5544 — the acting party is resolved from this viewer's own claims, exactly as the HTTP endpoints resolve it.
     private async Task<CollaborationParty> ResolvePartyAsync()
     {
         if (AuthenticationStateTask is null) return CollaborationParty.Caller(null, null);

@@ -49,6 +49,7 @@ The authoritative reference for **how a FlowOS page/screen is assembled** — th
 - **The feed gives one experience everywhere.** A feed is always **one mobile column wide (~375–400px)** — on mobile it is the full screen; on web it is a **fixed mobile-width column**, never stretched. The **non-feed pane is elastic** (`flex:1`); e.g. on the calendar surface the calendar is elastic and the day-feed is the fixed feed column.
 - Decided by **CSS breakpoint / container query — never a C# `if(IsMobile)`**. One content tree; the same feed/detail component on both.
 - The day-panel and the event detail never coexist with the calendar on narrow — exactly one drill-in surface is open at a time.
+- **A list page scrolls its LIST, not its head (owner 2026-11-03).** On every page whose body is a list — «Повідомлення», «Новий чат», «Учні», «Ведучі», «Актуальне», «Співпраця з просторами», «Знайти простір» and their kind — the title row and the search / filter row stay in place under the app header; only the rows below them scroll. Measured first in «Повідомлення» (#9400, PR #9457); the rest is one migration, not a per-page habit.
 
 ## 3. Navigation = movement TOWARD (TRC-FEED-PROJECTION-001 F2)
 

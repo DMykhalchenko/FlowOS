@@ -1443,6 +1443,9 @@
 </div>
 
 @code {
+    // The boards of the event detail draw at most three keys (EventOwner*, EventStudent*); the dock itself now holds four (DockContext.MaxKeys, D52-K1), but an OPTIONAL key is added only while the detail stays within its board.
+    private const int DetailKeyBudget = 3;
+
     private int _dockToken;
     [Parameter, EditorRequired] public Guid SlotId { get; set; }
 
@@ -2394,7 +2397,7 @@ else if (payOptions.Length == 1)
                     {
                         // Board Attend: «Назад · Усі прийшли · Готово». «Готово» leaves the sheet.
                         keys.Add(new DockKey(Localizer["Detail.WhoCame.AllCame"].Value, "check", EventCallback.Factory.Create(this, MarkEveryoneCameAsync), Enabled: !_conductBusy));
-                        keys.Add(new DockKey(Localizer["Detail.WhoCame.Done"].Value, "check", EventCallback.Factory.Create(this, BackFromStep), DockKeyKind.Primary, Enabled: !_conductBusy));
+                        keys.Add(new DockKey(Localizer["Detail.WhoCame.Done"].Value, "check", EventCallback.Factory.Create(this, FinishWhoCameAsync), DockKeyKind.Primary, Enabled: !_conductBusy));
                     }
                     else
                     {
@@ -2581,11 +2584,11 @@ else if (payOptions.Length == 1)
 
                 if (_ownsVenuelessSlot && CanCancelHostedClass)
                 {
-                    keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelClass), Enabled: !_busy, Role: DockRoles.ConfirmOpener));
+                    keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelClass), DockKeyKind.Destructive, Enabled: !_busy, Role: DockRoles.ConfirmOpener));
                 }
 
                 // #6608 — the same stopgap as the tenant dock below: a venue-less class that has begun has no «Змінити» to hold «Дублювати», so it stays a key there (нет доски, #8251).
-                if (_ownsVenuelessSlot && _model.StartUtc <= DateTimeOffset.UtcNow && keys.Count - 1 < DockContext.MaxKeys)
+                if (_ownsVenuelessSlot && _model.StartUtc <= DateTimeOffset.UtcNow && keys.Count - 1 < DetailKeyBudget)
                 {
                     keys.Add(new DockKey(Localizer["Detail.Clone"].Value, "recurring", EventCallback.Factory.Create(this, OpenVenuelessCloneAsync), Enabled: !_busy));
                 }
@@ -2611,14 +2614,14 @@ else if (payOptions.Length == 1)
             }
 
             // #8251 — the dock is what the board draws for the audience, in the board's order, and no key sits behind «Ще»: the host's EventOwner / EventTeacher is
-            // «Написати всім · Змінити · Скасувати», and EventOwnerStarted «Написати всім · Відмітити». «Додати запис» (#6125) moved to «+ Додати» in «Записані»
+            // «Розсилка · Змінити · Скасувати», and EventOwnerStarted «Розсилка · Відмітити». «Додати запис» (#6125) moved to «+ Додати» in «Записані»
             // (EventOwnerAdd) and «Дублювати» (#6608) inside «Змінити» (EditOverviewClone), so neither is a dock key any more.
 
-            // #7451 (D24-C4) — «Написати всім»: the ownership gate of «Змінити» (_canEdit), not withheld once the class began, and
+            // #7451 (D24-C4) — «Розсилка»: the ownership gate of «Змінити» (_canEdit), not withheld once the class began, and
             // absent on a cancelled one — the cancel already told the booked, and this key is not the way to say it again.
             if (_canEdit && _model.Status != "Cancelled" && !IsDraftClass)
             {
-                keys.Add(new DockKey(Localizer["Detail.WriteToBooked"].Value, "inbox", EventCallback.Factory.Create(this, OpenWriteToBooked), Enabled: !_busy));
+                keys.Add(new DockKey(Localizer["Detail.Broadcast"].Value, "inbox", EventCallback.Factory.Create(this, OpenWriteToBooked), Enabled: !_busy));
             }
 
             // #3353 — «Змінити» on the dock (component-canon §6b's contextual-key pattern). Same ownership gate (_canEdit) and the same time gate (#3297 —
@@ -2650,7 +2653,7 @@ else if (payOptions.Length == 1)
             {
                 // #6494 — a Sealed occurrence has nothing left to conduct, and the key must not reopen the roster of a
                 // class already sealed shut. #8251 (EventOwnerPast): it used to stay as a permanently disabled
-                // «Проведено»; the board's dock of a finished class is «Написати всім · Дублювати», so a sealed
+                // «Проведено»; the board's dock of a finished class is «Розсилка · Дублювати», so a sealed
                 // class simply has no conduct key (the marks are the «Хто прийшов» rows of the body).
                 if (!_occurrenceSealed)
                     keys.Add(new DockKey(Localizer["Detail.Conduct"].Value, "attendance", EventCallback.Factory.Create(this, OpenConductFromDock), Enabled: !_busy));
@@ -2680,16 +2683,16 @@ else if (payOptions.Length == 1)
             // yields to it (still reachable from «Змінити»). Without this the dock was four keys and ShellDockState refused it, so the detail did not open (the flag-off body; EventOwnerBooked cancels
             // the own booking from a band instead).
             var holdsPlaceForOwnBookingCancel = _myBookingId is not null && !(OwnerViewShown && !_ownerYouLead) && CanCancelBooking;
-            if (CanCancelHostedClass && keys.Count - 1 + (holdsPlaceForOwnBookingCancel ? 1 : 0) < DockContext.MaxKeys)
+            if (CanCancelHostedClass && keys.Count - 1 + (holdsPlaceForOwnBookingCancel ? 1 : 0) < DetailKeyBudget)
             {
-                keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelClass), Enabled: !_busy, Role: DockRoles.ConfirmOpener));
+                keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelClass), DockKeyKind.Destructive, Enabled: !_busy, Role: DockRoles.ConfirmOpener));
             }
 
             // #6608 — «Дублювати» went inside «Змінити» (EditOverviewClone), but «Змінити» is withheld once the class has begun, and copying a class that already happened is the main use of the
             // copy. The boards draw neither «Змінити» nor «Дублювати» for a class that has begun (EventOwnerStarted), so it stays a dock key exactly where there is no «Змінити» to hold it, and only
             // while the dock has a place: нет доски, reported on #8251 as `EventDetail · дублювання минулого заняття`.
-            // #9041 (EventOwnerCancelled) — a cancelled class is as past as a begun one for this: «Змінити», «Скасувати» and «Написати всім» are gone, and the copy is the one key left.
-            if (_canEdit && (_model.StartUtc <= DateTimeOffset.UtcNow || IsCancelledClass) && keys.Count - 1 < DockContext.MaxKeys)
+            // #9041 (EventOwnerCancelled) — a cancelled class is as past as a begun one for this: «Змінити», «Скасувати» and «Розсилка» are gone, and the copy is the one key left.
+            if (_canEdit && (_model.StartUtc <= DateTimeOffset.UtcNow || IsCancelledClass) && keys.Count - 1 < DetailKeyBudget)
             {
                 keys.Add(new DockKey(Localizer["Detail.Clone"].Value, "recurring", EventCallback.Factory.Create(this, OpenCloneAsync), Enabled: !_busy));
             }
@@ -3296,6 +3299,7 @@ else if (payOptions.Length == 1)
 
     private void EnterStep(Step step)
     {
+        _whoCameOpenPresent = null;
         _notice = null;
         _payTiming = null;
         _step = step;
@@ -4226,6 +4230,8 @@ else if (payOptions.Length == 1)
             ? await WalkInPayment.GetRosterAsync(SlotId, walkInParts, viewer, CancellationToken.None)
             : FlowOS.Web.Attendance.WalkInRosterPayments.None;
         _conductLoading = false;
+        if (_step == Step.Conduct && WhoCameSheet && _whoCameOpenPresent is null)
+            _whoCameOpenPresent = PresentStudentIds();
         // The dock carries the seal key, and a sealed act has nothing left to confirm — so the dock must be
         // rebuilt whenever the roster changes, or «Завершити» would linger after the act was closed.
         RefreshDock();
@@ -4375,6 +4381,47 @@ else if (payOptions.Length == 1)
         if (state.Kind == FlowOS.Web.Attendance.WalkInPaymentKind.Refused)
             _notice = Localizer["Detail.WhoCame.AcceptFailed"];
         await LoadRosterAsync();
+    }
+
+    // The students already present when the sheet opened: what «Готово» marked is the difference, and that is all «Скасувати» on the toast takes back.
+    private HashSet<Guid>? _whoCameOpenPresent;
+
+    private HashSet<Guid> PresentStudentIds()
+        => WhoCameRows.Where(r => r.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present && r.ActorId is not null).Select(r => r.ActorId!.Value).ToHashSet();
+
+    // «Готово» on the sheet «Хто прийшов» (owner 03.11, #9450): the marks are already kept, one by one; the key closes the sheet by itself and says so in a toast whose «Скасувати» retracts
+    // the marks made in this visit. Each mark has already sent the feed to re-read «Потребує дії», so the row is gone behind the toast.
+    private async Task FinishWhoCameAsync()
+    {
+        if (_model is null || _actor is null || _roster?.OccurrenceId is not { } occurrenceId)
+        {
+            await BackFromStep();
+            return;
+        }
+
+        var marked = PresentStudentIds();
+        marked.ExceptWith(_whoCameOpenPresent ?? []);
+        var tenant = _model.TenantId!.Value;
+        var actor = _actor.Value.Value;
+        var attendance = AttendanceClient;
+        var changed = OnBookingChanged;
+
+        await BackFromStep();
+        await OnClose.InvokeAsync();
+        await changed.InvokeAsync();
+
+        if (marked.Count == 0)
+            return;
+
+        Notices.ShowToast(
+            Localizer["Detail.WhoCame.Marked"].Value,
+            Localizer["Detail.Cancel"].Value,
+            async () =>
+            {
+                foreach (var student in marked)
+                    await attendance.RetractPresenceAsync(tenant, occurrenceId, student, actor, CancellationToken.None);
+                await changed.InvokeAsync();
+            });
     }
 
     private async Task MarkEveryoneCameAsync()

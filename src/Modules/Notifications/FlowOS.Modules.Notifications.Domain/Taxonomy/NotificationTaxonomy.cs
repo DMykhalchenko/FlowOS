@@ -46,6 +46,12 @@ public static class NotificationTaxonomy
         ["booking.class_moved_online"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         // #9279 / DEC-394 — a teacher's invitation was declined or lapsed unanswered: a quiet fact for the teacher, useful but never urgent, so it may be muted like the other host-side rows.
         ["booking.invitation_declined"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // #9400 — a push on every personal message (D22-M1). Operational/Normal: a person may mute messages on a channel for themselves, and quiet hours may hold one.
+        ["conversations.message_received"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // #9400 — a person mentioned in the team chat of a space (DEC-397 item 6): the only thing the team chat pushes. Operational/Normal, like the personal-message push.
+        ["conversations.team_mention"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // #9400 — a team-chat message pushed to a person who chose «усі» (board NotifSettingsTeam). Operational/Low: the loudest setting is the one the person asked for, and it is the one a quiet-hours window should hold back first.
+        ["conversations.team_message"] = new(NotificationCategory.Operational, NotificationPriority.Low),
         ["booking.invitation_expired"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         // #7427 / DEC-255 D21-S5 — the leader of a class a person booked was replaced: who they will practise with is part of what they booked, and the notice is what lets them
         // leave free, so it cannot be opted out of.

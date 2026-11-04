@@ -186,16 +186,16 @@ public sealed class ShellDockStateTests : FlowOSTestContext
         Keys: [.. Enumerable.Range(1, count).Select(i => Key($"K{i}"))]);
 
     [Fact]
-    public void ThreeKeysAreWelcome_FourAreRefused_InDevelopmentAndInTests()
+    public void FourKeysAreWelcome_FiveAreRefused_InDevelopmentAndInTests()
     {
         var dock = NewDock();
 
-        dock.Enter(WithKeys(3));
+        dock.Enter(WithKeys(4));
         Assert.True(dock.ContextActive);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => dock.Enter(WithKeys(4)));
+        var ex = Assert.Throws<InvalidOperationException>(() => dock.Enter(WithKeys(5)));
         Assert.Contains("dock.too_many_keys", ex.Message);
-        Assert.Contains("K4", ex.Message);                         // it names the keys, so the defect is found by reading the failure
+        Assert.Contains("K5", ex.Message);                         // it names the keys, so the defect is found by reading the failure
     }
 
     // The refusal comes BEFORE any state moves: the surface that was on screen keeps its dock, and the token it holds still ends it.
@@ -218,13 +218,13 @@ public sealed class ShellDockStateTests : FlowOSTestContext
     {
         var triple = new DockContext(EventCallback.Empty, "Save", () => { }, "Close", OnGuide: () => { }, GuideLabel: "Guide");
 
-        Assert.Equal(DockContext.MaxKeys, triple.KeyCount);
+        Assert.Equal(3, triple.KeyCount);
         NewDock().Enter(triple);
     }
 
     // There is NO exemption (owner, 2026-10-21, after an exemption let EventDetail keep five keys): the same six keys are refused whatever a surface says about itself.
     [Fact]
-    public void ThereIsNoWayToEnterMoreThanThreeKeys_InDevelopmentOrInTests()
+    public void ThereIsNoWayToEnterMoreThanFourKeys_InDevelopmentOrInTests()
     {
         var dock = NewDock();
 
@@ -242,7 +242,7 @@ public sealed class ShellDockStateTests : FlowOSTestContext
         environment.EnvironmentName.Returns(environmentName);
         var dock = new ShellDockState(Services.GetRequiredService<NavigationManager>(), null, environment);
 
-        Assert.Throws<InvalidOperationException>(() => dock.Enter(WithKeys(4)));
+        Assert.Throws<InvalidOperationException>(() => dock.Enter(WithKeys(5)));
     }
 
     // Outside Development a person must not lose a screen to a rule a developer should have met: it is logged and the dock is drawn.
@@ -254,7 +254,7 @@ public sealed class ShellDockStateTests : FlowOSTestContext
         var logger = Substitute.For<Microsoft.Extensions.Logging.ILogger<ShellDockState>>();
         var dock = new ShellDockState(Services.GetRequiredService<NavigationManager>(), logger, production);
 
-        dock.Enter(WithKeys(5));
+        dock.Enter(WithKeys(6));
 
         Assert.True(dock.ContextActive);
         logger.Received().Log(
@@ -263,18 +263,29 @@ public sealed class ShellDockStateTests : FlowOSTestContext
 
     // Replace swaps the keys of the context a token owns; it is the one door that is not Enter, so it holds the same limit (review of #8209) — and, refused, leaves what was on screen.
     [Fact]
-    public void Replace_WithFourKeys_IsRefused_AndTheKeysThatWereThereStay()
+    public void Replace_WithFiveKeys_IsRefused_AndTheKeysThatWereThereStay()
     {
         var dock = NewDock();
         var token = dock.Enter(WithKeys(2));
         var before = dock.Current;
 
-        var ex = Assert.Throws<InvalidOperationException>(() => dock.Replace(token, WithKeys(4)));
+        var ex = Assert.Throws<InvalidOperationException>(() => dock.Replace(token, WithKeys(5)));
 
         Assert.Contains("dock.too_many_keys", ex.Message);
         Assert.Same(before, dock.Current);
-        dock.Replace(token, WithKeys(3));                           // three still pass
-        Assert.Equal(3, dock.Current!.KeyCount);
+        dock.Replace(token, WithKeys(4));                           // four still pass
+        Assert.Equal(4, dock.Current!.KeyCount);
+    }
+
+    // D52-K1: «Назад» is not a key of the row — the drill-in exit does not count against the four.
+    [Fact]
+    public void TheDrillInExitKey_IsNotCountedAgainstTheLimit()
+    {
+        var dock = NewDock();
+        var context = WithKeys(4) with { Keys = [.. WithKeys(4).Keys!, Key("Back") with { Role = DockRoles.Exit }] };
+
+        Assert.Equal(4, context.KeyCount);
+        dock.Enter(context);
+        Assert.True(dock.ContextActive);
     }
 }
-

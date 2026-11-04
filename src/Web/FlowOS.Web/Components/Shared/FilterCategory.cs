@@ -27,7 +27,10 @@ public sealed record FilterCategory(
     // The one line under the options («Період запамʼятовується для цієї стрічки на цьому пристрої.», board FeedCard); null = none.
     string? Help = null,
     // Why this category cannot be changed right now, in words («пошук читає все», board FeedFanSearching). Set = the category is drawn muted and is not an action; null = ordinary.
-    string? Unavailable = null)
+    string? Unavailable = null,
+    // A MULTI whose options are ALL on at rest («Джерело · Мої події · Обрані викладачі · Обрані простори», boards RoleFilter / RoleFilterFollow, #9446): empty Selected = every
+    // option on and never a narrowing; Selected holds the narrowed subset, and the card draws «Усі» to bring them all back.
+    bool AllOnByDefault = false)
 {
     public bool IsNarrowed => Selected.Count > 0 && Unavailable is null;
 
@@ -35,7 +38,7 @@ public sealed record FilterCategory(
     public string? DefaultLabel => DefaultKey is null ? null : Options.FirstOrDefault(o => o.Key == DefaultKey)?.Label;
 
     // Whether this option reads as chosen: a picked key, or — for a category with a default — the default while nothing else is picked.
-    public bool IsOn(string key) => Selected.Contains(key) || (Selected.Count == 0 && DefaultKey == key);
+    public bool IsOn(string key) => Selected.Contains(key) || (Selected.Count == 0 && (DefaultKey == key || AllOnByDefault));
 
     // The value as the fan plate and the summary line write it: «text» for a search, labels joined by «, ».
     public string ValueText => Kind == FilterCategoryKind.Search

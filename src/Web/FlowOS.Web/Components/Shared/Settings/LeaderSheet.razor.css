@@ -5,6 +5,8 @@
 .ls-sheet {
     display: flex;
     flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
     gap: 2px;
 }
 
@@ -141,3 +143,17 @@
 }
 
 .ls-remove:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+/* A teacher's sheet: the one key «Написати» is the sheet's foot (act-sheet, app.css); what does not fit scrolls above it. */
+.ls-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 0;
+}
+
+.ls-foot {
+    flex: none;
+    border-top: 1px solid var(--line-row);
+    padding: var(--space-3) 0 calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+}

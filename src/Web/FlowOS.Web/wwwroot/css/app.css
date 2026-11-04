@@ -126,14 +126,21 @@
    with a control that already carries its own transform instead of replacing it — `.fr-prev:hover`
    scales, and a `transform: translateY(1px)` here would silently cancel that scale while pressed.
 
+   #9435 (owner 03.11): a press acts on the VISIBLE shape only. This rule paints no plane — a control with no drawn shape (a dock key, a rail key, a header icon, a menu item, a text button) would show a grey
+   RECTANGLE under its icon; it only sinks 1 px. A control with a shape of its own (a pill, a round key, a filled button, a segment chip) answers inside that shape, in its own rule; a list row keeps its tone,
+   because a row is a visible band between two lines.
+
    Specificity is deliberately low (0,1,1), so any component that has already written its own press —
    the auth-dock keys, FlowDock, the consent keys — keeps winning. `.fc-card--clickable` is excluded
    by name rather than out-specified: a feed row's press is its own LINE lighting (FlowCard.razor.css),
    and a tone plane behind the row on top of it would be two signals for one press. */
+html {
+    -webkit-tap-highlight-color: transparent;
+}
+
 button:not(:disabled):active,
 summary:active,
 [role="button"]:not(.fc-card--clickable):not([aria-disabled="true"]):active {
-    background-color: var(--state-press);
     translate: 0 1px;
 }
 
@@ -175,6 +182,13 @@ html {
 body {
     font-size: var(--text-base);
     padding-inline: env(safe-area-inset-left, 0) env(safe-area-inset-right, 0);
+}
+
+/* D52-K1 (#9394): the contextual dock that carries the row of round keys is 87 px tall, not the nav dock's 65 — so what the pages reserve over the bottom (--dock-h, --dock-fade-h)
+   grows with it, and ONLY while that row is on screen: a page with no row keeps the nav dock's reserve, so no empty strip is left under it. */
+html:has(.dock-wrap.has-context .dock--keys) {
+    --dock-h: calc(87px + max(env(safe-area-inset-bottom) - 10px, 8px));
+    --dock-fade-h: calc(var(--dock-h) + var(--dock-fade-ramp));
 }
 
 /* The public landing page (LandingLayout, .lp-root) never uses the fixed app shell above — it is a
@@ -554,7 +568,6 @@ a {
 @media (hover: hover) {
     .auth-dock .adk:hover { color: var(--sumi-2); }
 }
-.auth-dock .adk:active { background: var(--state-press); }
 .auth-dock .adk:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 .auth-dock .adk:disabled { color: var(--sumi-3); cursor: default; }
 @media (hover: hover) {
@@ -2048,6 +2061,9 @@ a {
 
 .flow-content:has(.flow-create-view) {
     padding: 0;
+    /* #9483 — the wizard's live card is drawn by the width of the content (container query `wizhost`), not by a viewport value off the breakpoint scale. */
+    container-type: inline-size;
+    container-name: wizhost;
 }
 
 .flow-create-view {
@@ -2144,6 +2160,18 @@ a {
     margin: 0 0 20px;
 }
 
+/* #9483 (boards DeskWizard…) — a wizard's foot from 1024 px takes the FORM's column of the three-zone grid (FlowWizardShell.razor.css), under the form and not under the page; the keys are its own (`.fpa` belongs to FlowPanelActions, hence here). */
+@media (min-width: 1024px) {
+    .flow-create-view.wiz > .fpa {
+        grid-column: 2;
+        grid-row: 4;
+        justify-self: stretch;
+        width: auto;
+        max-width: 640px;
+        margin: 0;
+    }
+}
+
 /* ── Hide browser-native number-input spinners globally ── */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
@@ -2233,6 +2261,16 @@ html.lp-menu-open { overflow: hidden; }
    the window by a fixed 20px 24px and do not read the variable. */
 .fsh-sheet.ws-sheet { --dock-fade-h: 0px; }
 
+/* #9444 (boards CollaborationSheet, FindSpaceSheet, owner 04.11) — a sheet whose actions are round keys (ActionRow, D52-K1): the keys are the sheet's FOOT, not a tinted plate in
+   its middle, and the sheet covers the app's dock (FlowSheet HidesDock). The panel becomes a column: the content above scrolls when it does not fit, the foot is pinned to the
+   bottom edge over the safe area with a hairline on top, the sheet's own ground and no radius. The panel's class is outside the component's scoped CSS, so the column is set here. The [role] is only to out-rank FlowSheetPanel's own scoped padding (class + b-attribute), which is loaded later. */
+.fsh-sheet.act-sheet[role="dialog"] {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: 0;
+}
+
 /* #9340, DEC-189 C3 — «at most ONE floating element in the lower zone above the dock»: on a phone that one is the filter FAB (D13-F1, boards FeedFan, Main).
    A bottom banner (passkey offer, install offer, cookie notice) used to run the full width and sit UNDER the FAB (z 40 against 38/39), so the FAB lay over
    its right end and covered a key. While a FAB is on the page the banner takes the room to its left instead; while the fan is open the banners are not drawn
@@ -2253,6 +2291,14 @@ html.lp-menu-open { overflow: hidden; }
    hence the global selector. */
 @media (min-width: 768px) {
     body:has(.fpa) :is(.dock-wrap.has-context, .dock-fade) {
+        display: none;
+    }
+}
+
+/* #9483 — on a phone the same holds for a detail sheet that carries its own foot (FlowMasterDetail `fmd--foot`): the keys are the sheet's, so the app dock is not drawn under it. A sheet with no way out of its own, or whose only key is the drill-in
+   «Назад» (`fpa--none`), keeps the dock. */
+@media (max-width: 767.98px) {
+    body:has(.fmd--foot.fmd-detail-open > .fmd-detail > .fpa:not([class*="fpa--"])) :is(.dock-wrap, .dock-fade) {
         display: none;
     }
 }

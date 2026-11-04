@@ -51,10 +51,11 @@ public sealed class FlowCreatePanelTests : FlowOSTestContext
 
         Assert.True(dock.ContextActive);
         var keys = dock.Current!.Keys!;
-        Assert.Equal(2, keys.Count);
-        Assert.Equal(DockKeyKind.Danger, keys[0].Kind);     // Скасувати подію (--ouchre)
-        Assert.Equal("Скасувати подію", keys[0].Label);
-        Assert.Equal(DockKeyKind.Primary, keys[1].Kind);    // Зберегти (take)
+        Assert.Equal(3, keys.Count);
+        Assert.Null(keys[0].Role);     // the form's own way out is the FIRST key of the row, at the left (owner 04.11, #9483) — no link at the top of the page, so no page-back role
+        Assert.Equal(DockKeyKind.Danger, keys[1].Kind);     // Скасувати подію (--ouchre)
+        Assert.Equal("Скасувати подію", keys[1].Label);
+        Assert.Equal(DockKeyKind.Primary, keys[2].Kind);    // Зберегти (take)
     }
 
     [Fact]

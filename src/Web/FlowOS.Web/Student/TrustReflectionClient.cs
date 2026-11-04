@@ -393,7 +393,12 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
     private static async Task AppendToTrustLedgerAsync(
         IServiceProvider sp, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken)
     {
-        var actType = ResolveActType(edgeKind, sentiment);
+        // The ledger prices only a Teacher (knowledge) and a Host (space) edge (DEC-041, DEC-078). A teacher or host reflecting on a PARTICIPANT is an edge of kind Student: it has no ledger
+        // dimension, so nothing is mirrored and the attendance signal is the whole record. This used to throw AFTER that signal was written, which the page showed as «не вдалося зберегти»
+        // while the signal stood (#9482).
+        if (TryResolveActType(edgeKind, sentiment) is not { } actType)
+            return;
+
         var subjectActorId = new PlatformActorId(subject);
 
         if (await sp.GetRequiredService<GetTrustLedgerHandler>().HandleAsync(new GetTrustLedgerQuery(subjectActorId), cancellationToken).ConfigureAwait(false) is null)
@@ -429,13 +434,13 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
         }
     }
 
-    private static TrustActType ResolveActType(ActRole edgeKind, TrustSentiment sentiment) =>
+    private static TrustActType? TryResolveActType(ActRole edgeKind, TrustSentiment sentiment) =>
         (edgeKind, sentiment) switch
         {
             (ActRole.Teacher, TrustSentiment.Strengthened) => TrustActType.KnowledgeStrengthened,
             (ActRole.Teacher, TrustSentiment.Weakened) => TrustActType.KnowledgeWeakened,
             (ActRole.Host, TrustSentiment.Strengthened) => TrustActType.SpaceStrengthened,
             (ActRole.Host, TrustSentiment.Weakened) => TrustActType.SpaceWeakened,
-            _ => throw new InvalidOperationException("trust.reflection_edge_kind_not_supported"),
+            _ => null,
         };
 }

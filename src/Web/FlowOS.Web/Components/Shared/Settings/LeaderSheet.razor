@@ -16,12 +16,14 @@
 @inject IStudioInstructorClient Instructors
 @inject IInstructorInvitationClient Invitations
 @inject NavigationManager Navigation
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IStringLocalizer<AdminResource> Admin
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<LeaderSheet> Logger
 
-<FlowSheet Label="@Title" OnClose="OnClose">
+<FlowSheet Label="@Title" OnClose="OnClose" CssClass="@(HasWriteFoot ? "act-sheet" : null)" HidesDock="HasWriteFoot">
     <div class="ls-sheet">
+        <div class="ls-body">
         <div class="ls-title">@Title</div>
         <p class="ls-sub">@Subtitle</p>
 
@@ -82,6 +84,19 @@
             <p class="ls-message" role="alert">@_message</p>
         }
 
+        @* A teacher the space works with (an account): the sheet's one key is «Написати» — a personal chat with them, as the space (board LeaderSheetWrite, DEC-397 item 1). The basis is asked again on every
+           send; if the pair already has a conversation, the page opens it instead of starting a second one (D24-Q3). The key's glyph is the icon set's «mail» — the one the envelope of the header uses for
+           «Повідомлення»; the board draws a speech bubble, which the icon set does not have. *@
+        </div>
+
+        @* The key is the sheet's foot, not a plate in its middle; the sheet covers the app's dock (app.css .act-sheet, owner 04.11, #9444). *@
+        @if (Leader is { IsTeacher: true, LinkedActorId: { } teacherActor })
+        {
+            <div class="ls-foot">
+                <ActionRow Keys="WriteKeys(teacherActor)" Variant="foot" ButtonClass="ls-write" Label="@Admin["Settings.Leaders.Write"]" />
+            </div>
+        }
+
         @if (Editable)
         {
             <FlowPlate Class="ls-dock">
@@ -115,7 +130,14 @@
     private string? _link;
     private string? _linkNote;
 
+    private IReadOnlyList<DockKey> WriteKeys(Guid teacherActor) =>
+    [
+        new DockKey(Admin["Settings.Leaders.Write"].Value, "mail", EventCallback.Factory.Create(this, () => Navigation.NavigateTo($"/me/messages/c/new?with={teacherActor}&as={TenantId.Value}")), DockKeyKind.Primary),
+    ];
+
     private bool Editable => Leader is null || !Leader.IsTeacher;
+
+    private bool HasWriteFoot => Leader is { IsTeacher: true, LinkedActorId: not null };
 
     private string Title => Leader?.DisplayName ?? Admin["Settings.Leaders.AddTitle"].Value;
 
@@ -171,7 +193,7 @@
     {
         await Instructors.UpdateAsync(TenantId, Leader!.Id, _name.Trim(), _phone, CancellationToken.None);
 
-        var linkBase = Navigation.ToAbsoluteUri("/invite/").ToString();
+        var linkBase = FlowOS.Web.Presentation.InviteLink.Base(PublicSite, Navigation);
         var issued = await Invitations.InviteAsync(TenantId, Leader.Id, _name.Trim(), _phone!, linkBase, CancellationToken.None);
 
         _link = linkBase + issued.Token;

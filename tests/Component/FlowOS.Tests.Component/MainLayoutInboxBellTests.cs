@@ -153,6 +153,23 @@ public sealed class MainLayoutInboxBellTests : FlowOSTestContext
         Assert.NotNull(cut.Find(".dock-wrap"));
     }
 
+    // Boards ChatTeacher / ChatNewEmpty / NewChat (owner 03.11): a new chat with someone, or with a space, is a full-screen conversation like any other; the BARE picker `/c/new` is not one — it stays in the shell with its dock.
+    [Theory]
+    [InlineData("/me/messages/c/new?with=55555555-5555-5555-5555-555555555555&as=33333333-3333-3333-3333-333333333333", true)]
+    [InlineData("/me/messages/c/new?space=33333333-3333-3333-3333-333333333333", true)]
+    [InlineData("/me/messages/c/new?team=33333333-3333-3333-3333-333333333333", true)]
+    [InlineData("/me/messages/c/new", false)]
+    [InlineData("/me/messages/c/new/", false)]
+    [InlineData("/me/messages", false)]
+    public void ANewChatIsAConversation_TheBarePickerIsNot(string route, bool isConversation)
+    {
+        Nav.NavigateTo(route);
+
+        var cut = RenderShell();
+
+        Assert.Equal(isConversation, cut.Find(".flow-shell").ClassList.Contains("flow-shell--convo"));
+    }
+
     [Fact]
     public void OnTheListAndOnOtherPages_TheShellDoesNotSayIt()
     {
@@ -170,6 +187,15 @@ public sealed class MainLayoutInboxBellTests : FlowOSTestContext
 
     private sealed class FakeConversations : IConversationsClient
     {
+        public Task<ConversationsResult<IReadOnlyList<NewChatCandidate>>> ListNewChatCandidatesAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<IReadOnlyList<NewChatCandidate>>.Success([]));
+
+        public Task<ConversationsResult<NewConversationView>> PrepareNewWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<NewConversationView>.NotFound());
+
+        public Task<ConversationsResult<Guid>> StartWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<Guid>.NotFound());
+
         public Task<ConversationsResult<NewConversationView>> PrepareNewAsync(Guid actorId, Guid? actingForSpaceId, Guid counterpartPersonId, CancellationToken cancellationToken) =>
             Task.FromResult(ConversationsResult<NewConversationView>.NotFound());
 

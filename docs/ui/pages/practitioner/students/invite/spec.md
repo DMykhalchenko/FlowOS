@@ -1,5 +1,7 @@
 # Invite a student (`/practitioner/students/invite`) — page spec
 
+> **#9445 — this page is a redirect now.** The teacher's invitation is the shared «Додати учня» sheet (`Components/Shared/AddStudentSheet.razor`, spec: `pages/admin/crm/new/spec.md`), opened over «Мої учні» at `/practitioner/students?add=true`. The text below describes the retired form and is kept for the invitation rules (link, 14 days, acceptance edge), which are unchanged.
+
 Trace ID: N/A (#6652)
 
 | field | value |

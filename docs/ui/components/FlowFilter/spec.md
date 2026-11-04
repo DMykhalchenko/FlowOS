@@ -43,8 +43,8 @@ A category exists on a cell **only if the cell can be narrowed by it**, and a ca
 | Surface | Categories | Notes |
 |---|---|---|
 | Studio schedule (phone) | Пошук · Період · Вид · Зал · Формат · Дисципліна | `canvas/FeedFan.html`, `FeedNarrowedDark.html`, `DeskSpace.html` |
-| Calendar | Пошук · Роль · Статус · Формат · Дисципліна | «Роль» = Усі · Викладаю · Мій простір · Відвідую, **multi** (D13-N5, DEC-188 B2); «Статус» = Майбутні · Завершені · Скасовані (board `DeskCalStatus`, owner 2026-10-21), **multi with a default**: nothing picked = «Майбутні»; picking another keeps «Майбутні» beside it, and ending on «Майбутні» alone is no narrowing (#8201 C2f) |
-| «Актуальне» | Роль | D13-N5 |
+| Calendar | Пошук · Джерело · Статус · Формат · Дисципліна | «Джерело» = Мої події · Обрані викладачі · Обрані простори, **multi, all three on at rest** (D13-N5 as amended 03.11, #9446): nothing picked = all three; picking turns one off; the card draws «Усі» while narrowed; kept on the device with the other calendar filters, and a value written by the old «Роль» filter is dropped; «Статус» = Майбутні · Завершені · Скасовані (board `DeskCalStatus`, owner 2026-10-21), **multi with a default**: nothing picked = «Майбутні»; picking another keeps «Майбутні» beside it, and ending on «Майбутні» alone is no narrowing (#8201 C2f) | **Owner 03.11:** «Роль» → «Джерело» = Мої події · Обрані викладачі · Обрані простори, multi, all three on by default (boards `RoleFilter`, `RoleFilterFollow`).
+| «Актуальне» | Джерело | D13-N5 as amended 03.11 — the same three chips, all on by default |
 | Other feed cells | Пошук, plus Період / Вид where the cell has a «зараз» axis / sub-views | D12-B4 |
 | Public catalogue, `/s/{slug}/classes`, «Мої учні», «Учні» | *deferred — not in this spec* | S6/S7; «Учні» is blocked by an owner question |
 
@@ -122,7 +122,7 @@ There is no FAB. The categories are **a row above the list**: each a 44px text b
 | `FlowHeaderSearch` in the app header | category «Пошук» | `FlowHeaderSearch` (already marked retired by DEC-200; its public `/p` use remains) |
 | `FlowFeedToolbar` period scope, 44px period key, sub-view axis | categories «Період», «Вид» | `FlowFeedToolbar` (S2 builds it; this slice only records the target) |
 | the plate «ONE axis at a time» | nothing on the plate; «Прочитати все» is an assist row (D12-B5) | `component-canon.md` §6a, §6a-subview |
-| calendar «Фільтр подій» panel, `flowos-calendar-sources` | «Роль», «Статус» | `FlowCalendar` (S4) |
+| calendar «Фільтр подій» panel, `flowos-calendar-sources` | «Джерело», «Статус» | `FlowCalendar` (S4) |
 
 ## Decisions (reversible, in canon — «Decision: … — источник: …»)
 

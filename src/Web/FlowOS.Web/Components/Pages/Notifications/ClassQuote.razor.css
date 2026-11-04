@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The class a message is about (D24-C1), drawn as the quote of the boards ChatTeam / ChatTeacher: a green rule on the left, a light tinted block, the time as the eyebrow. The unavailable label is the same
+   shape, not a link. */
+.ic-class {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 2px 0 6px;
+    padding: 8px 10px;
+    min-height: 44px;
+    background: color-mix(in srgb, var(--take) 10%, transparent);
+    border-left: 3px solid var(--cta-fill);
+    border-radius: 6px;
+    text-decoration: none;
+    color: var(--sumi);
+}
+a.ic-class:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+@media (hover: hover) { a.ic-class:hover { background: color-mix(in srgb, var(--take) 16%, transparent); } }
+.ic-class-when { font: 700 12px var(--sans); color: var(--take-ink); }
+.ic-class-title { font: 400 13px/1.3 var(--sans); overflow-wrap: anywhere; }
+.ic-class-place { font: 400 12px var(--sans); color: var(--sumi-3); }
+.ic-class--cancelled .ic-class-title { text-decoration: line-through; color: var(--sumi-3); }
+.ic-class--gone { font: 400 13px var(--sans); color: var(--sumi-3); border-left-style: dashed; justify-content: center; }

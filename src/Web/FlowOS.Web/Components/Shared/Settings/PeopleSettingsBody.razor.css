@@ -138,7 +138,7 @@
 }
 
 .ppl-filter-key[aria-expanded="true"],
-.ppl-filter-key:active { color: var(--sumi, #2a2620); background: var(--state-press); }
+.ppl-filter-key:active { color: var(--sumi, #2a2620); }
 
 /* Lit while a state narrows the list: take ink AND a dot, so the state is carried by a shape as well as a colour. */
 .ppl-filter-key.is-narrowed,

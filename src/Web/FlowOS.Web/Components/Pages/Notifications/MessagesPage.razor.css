@@ -11,7 +11,7 @@
 .ms-title {
     margin: 0;
     font-family: var(--display);
-    font-size: 22px;
+    font-size: 28px;
     font-weight: 600;
     color: var(--sumi);
 }
@@ -32,4 +32,121 @@
     .ms-shell--convo { max-width: 1100px; }
     .ms-shell--convo .ms-split { display: grid; grid-template-columns: minmax(300px, 440px) 1fr; gap: 24px; align-items: start; }
     .ms-shell--convo .ms-master { display: flex; }
+}
+
+/* Desktop 1440 (boards DeskChatTeam / DeskChatTeacher, owner 03.11): no centred column. The list is a 380 px panel, the chat takes everything to the right edge, both the full height of the page with a 12 px
+   margin; the stream and the input row keep their own 120 px side padding (the panes' CSS) so a line does not run across the screen. Below 1024 the rules above stay. The rail itself is the shell's. */
+@media (min-width: 1024px) {
+    .ms-shell--convo {
+        max-width: none;
+        margin: 0;
+        padding: 12px;
+    }
+
+    .ms-shell--convo .ms-split {
+        grid-template-columns: 400px minmax(0, 1fr);
+        gap: 12px;
+        align-items: stretch;
+        height: calc(100dvh - 196px);
+        min-height: 480px;
+    }
+
+    .ms-shell--convo .ms-master {
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        gap: 0;
+        padding: 14px 0;
+        background: var(--paper-1);
+        border: 1px solid var(--line);
+        border-radius: 24px;
+    }
+
+    .ms-shell--convo .ms-title { padding: 0 14px 6px; }
+    .ms-shell--convo .ms-detail { min-height: 0; display: flex; }
+    .ms-shell--convo .ms-detail ::deep .ic-pane,
+    .ms-shell--convo .ms-detail ::deep .tc-pane { flex: 1; height: 100%; min-height: 0; border-radius: 24px; }
+    .ms-shell--convo .ms-detail ::deep .ic-stream,
+    .ms-shell--convo .ms-detail ::deep .tc-stream { flex: 1 1 0; min-height: 0; max-height: none; }
+}
+
+.ms-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* The pencil of the list (boards InboxChats / SwipeConvos, D52-K1): a round raised key of 44 px — the bar's own colour, no outline, the volume is the double shadow (--glyph-raise), pressed = the same shadows
+   inset (--glyph-press), as every action key (ActionRow). The cell is the touch target and draws no flash. */
+.ms-new {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 0;
+    background: transparent;
+    color: var(--sumi);
+    text-decoration: none;
+    box-shadow: var(--glyph-raise);
+    -webkit-tap-highlight-color: transparent;
+    transition: box-shadow var(--dur-hover);
+}
+.ms-new:active { box-shadow: var(--glyph-press); }
+.ms-new:focus-visible { outline: var(--focus-ring); outline-offset: 4px; }
+
+/* The picker (boards NewChat / DeskNewChat): the screen on a phone, the list column on a wide screen with the pane waiting. Placed last so it wins over the conversation rules above. */
+.ms-shell--pick .ms-master,
+.ms-shell--idle .ms-master { display: flex; }
+.ms-shell--pick .ms-detail--wait,
+.ms-shell--idle .ms-detail--wait { display: none; }
+.ms-wait { margin: 0; font: 400 14px/1.4 var(--sans); color: var(--sumi-3); text-align: center; }
+@media (min-width: 768px) {
+    .ms-shell--pick .ms-detail--wait,
+    .ms-shell--idle .ms-detail--wait { display: flex; align-items: center; justify-content: center; }
+}
+
+/* A phone (boards InboxChats / NewChat): the list and the picker run to the shell's 16 px side — the title sits at x = 16, the pencil's right edge at 16 from the screen's — so the page's own side padding gives way. The
+   conversation keeps its card and its margins. */
+@media (max-width: 480px) {
+    .ms-shell:not(.ms-shell--convo),
+    .ms-shell--pick,
+    .ms-shell--idle { padding-inline: 0; }
+}
+
+/* A conversation on a phone (boards ChatTeacher / ChatTeam / ChatNewEmpty): the pane is the whole screen, so the page keeps no padding and no width cap. */
+@media (max-width: 767.98px) {
+    .ms-shell--convo:not(.ms-shell--pick):not(.ms-shell--idle) { padding: 0; max-width: none; margin: 0; }
+}
+
+/* A list page's head and navigation never scroll away (owner 03.11): the title and the pencil (and, in the picker, the header and the search) stay put and only the list scrolls. The wrapper is the scroller; it
+   leaves room under the last row for the dock's fade. A phone: the page fills the content area (MainLayout drops its padding for it); from 1024 the master panel is the frame. */
+.ms-scroll { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; padding-bottom: calc(var(--dock-fade-h, 0px) + 8px); }
+
+@media (max-width: 767.98px) {
+    .ms-shell:not(.ms-shell--convo),
+    .ms-shell--pick,
+    .ms-shell--idle { height: 100%; padding-top: 0; padding-bottom: 0; box-sizing: border-box; gap: 0; }
+    .ms-shell:not(.ms-shell--convo) .ms-split,
+    .ms-shell--pick .ms-split,
+    .ms-shell--idle .ms-split { flex: 1; min-height: 0; }
+    .ms-shell:not(.ms-shell--convo) .ms-master,
+    .ms-shell--pick .ms-master,
+    .ms-shell--idle .ms-master { flex: 1; min-height: 0; }
+
+    /* The page now runs to the screen's edges, so the head and the list carry the board's side: the title and the pencil at 16 px, the rows' avatars at 16. */
+    .ms-shell:not(.ms-shell--convo) .ms-head,
+    .ms-shell--idle .ms-head { padding-inline: 16px; }
+    .ms-shell:not(.ms-shell--convo) .ms-scroll,
+    .ms-shell--idle .ms-scroll { padding-inline: 10px; }
+}
+
+@media (min-width: 1024px) {
+    .ms-shell--convo .ms-master { overflow-y: hidden; }
+}
+
+/* The list column of a wide screen is a card (boards DeskChatTeam / DeskInboxEmpty): its head — the title and the pencil — and its rows keep the card's 14 px inside. The head used to be only the title and took the padding itself;
+   now it is the title AND the pencil, so the head carries it and the pencil no longer sits on the card's edge; the rows sit 8 px in beside the row's own 6. */
+@media (min-width: 1024px) {
+    .ms-shell--convo .ms-head { padding-inline: 14px; }
+    .ms-shell--convo .ms-head .ms-title { padding: 0; }
+    .ms-shell--convo .ms-scroll { padding-inline: 8px; }
 }

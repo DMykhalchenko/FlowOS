@@ -48,6 +48,26 @@
         color: var(--take-ink);
     }
 
+    .fsr-key--quiet {
+        background: var(--state-hover);
+        color: var(--sumi);
+    }
+
+    /* The conversation list (board SwipeConvos, owner 03.11): a filled tile, the glyph over the label, white ink — «Прочитано» in the take green, «Без звуку» in a quiet brown. */
+    .fsr-key--solid {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--cta-ink);
+    }
+
+    .fsr-key--solid.fsr-key--take { background: var(--cta-fill); color: var(--cta-ink); }
+    .fsr-key--solid.fsr-key--quiet { background: var(--sumi-3); color: var(--cta-ink); }
+
     .fsr-key--ouchre {
         background: color-mix(in srgb, var(--ouchre-ink) 16%, transparent);
         color: var(--ouchre-ink);

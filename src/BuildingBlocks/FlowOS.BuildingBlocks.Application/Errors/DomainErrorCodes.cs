@@ -557,6 +557,8 @@ public static class DomainErrorCodes
         public const string ParticipantDeleted = "conversations.participant_deleted";
         public const string InvalidParties = "conversations.invalid_parties";
         public const string NotAParticipant = "conversations.not_a_participant";
+        public const string TeamTooManyMentions = "conversations.team_too_many_mentions";
+        public const string TeamNotifyLevelUnknown = "conversations.team_notify_level_unknown";
         public const string AuthorNotAuthorisedForSpace = "conversations.author_not_authorised_for_space";
     }
 

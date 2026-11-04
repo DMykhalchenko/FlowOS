@@ -19,7 +19,7 @@ public enum ConversationCounterpartKind { Person, Space }
 
 // What the reader is to the space the counterpart belongs to, as far as a row's context line needs it. The word that names it is
 // the screen's — «учень», «учениця» and the rest are copy and gender, not data.
-public enum ConversationRelation { None, StudentOfThisSpace }
+public enum ConversationRelation { None, StudentOfThisSpace, LeadsInThisSpace }
 
 public sealed record ConversationLastMessage(
     Guid AuthorActorId, string? AuthorName, bool IsMine, Guid? WrittenForSpaceId, string Text, bool IsRedacted, DateTimeOffset SentAt);
@@ -44,8 +44,9 @@ public sealed record ConversationMessage(
     Guid Id, Guid AuthorActorId, string? AuthorName, bool IsMine, bool FromMySide, Guid? WrittenForSpaceId, string? WrittenForSpaceName,
     string Text, bool IsRedacted, DateTimeOffset SentAt, MessageCard? Card = null);
 
+// `CounterpartReadUpTo`: how far the OTHER side has read (their mark in a conversation of two) — what turns the one tick of an own message into two.
 public sealed record ConversationThread(
-    ConversationRow Header, IReadOnlyList<ConversationMessage> Messages, bool HasOlder, string? OlderBeforeToken);
+    ConversationRow Header, IReadOnlyList<ConversationMessage> Messages, bool HasOlder, string? OlderBeforeToken, DateTimeOffset? CounterpartReadUpTo = null);
 
 public enum ConversationsResultKind { Success, Refused, NotFound }
 
@@ -104,7 +105,27 @@ public interface IConversationsClient
     // only when the message is accepted. Returns the conversation's id; a refusal comes back as its key and stores nothing.
     Task<ConversationsResult<Guid>> StartAsync(
         Guid actorId, Guid? actingForSpaceId, Guid counterpartPersonId, string? text, CancellationToken cancellationToken);
+
+    // #9400 layer 9 — the other direction of «Написати»: a teacher writes to a SPACE they collaborate with (DEC-397 item 1), as themselves. The
+    // reader acts as a person, never for a space; a space that does not exist, one the reader owns or administers, and one with no basis to
+    // write and no thread are ONE answer, NotFound (INV-PRIV-003). The name on the empty stream is the space's.
+    Task<ConversationsResult<NewConversationView>> PrepareNewWithSpaceAsync(
+        Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken);
+
+    Task<ConversationsResult<Guid>> StartWithSpaceAsync(
+        Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken);
+
+    // #9400 (board NewChat) — the people a reader acting for a space has a basis to write to: its teachers (an active collaboration, or they lead in it) and its
+    // students (linked clients), each once, a person with no account never. `spaceIds` is only a HINT — each one is checked through ISpaceAuthority and one the
+    // reader is not in is simply not asked, so a reader who is in none gets an empty list, not an error. The send asks the basis again.
+    Task<ConversationsResult<IReadOnlyList<NewChatCandidate>>> ListNewChatCandidatesAsync(
+        Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken);
 }
+
+// One row of the «новий чат» picker: the person, what they are to the space, the name the space knows them by, and the space written for.
+// `Name` is the name the chat head shows for the same person (the profile's; else the space's own record); null when there is none, and then `Email` — the record's — is the picker's last fallback, as a second
+// line and never as the name (owner 2026-11-03). `AvatarRef` is the photo, or null (the initial stands in).
+public sealed record NewChatCandidate(Guid PersonId, SpaceWriteCandidateKind Kind, string? Name, string? Email, string? AvatarRef, Guid SpaceId);
 
 // What the «new conversation» pane shows: the existing thread to open instead (when there is one), or the counterpart's name and the
 // space written for, for the header of an empty stream.
@@ -142,6 +163,12 @@ public sealed class ConversationsClient : IConversationsClient
             var summaries = await list.HandleAsync(new ListConversationsQuery(actor, party, 0, 100), cancellationToken).ConfigureAwait(false);
             unread += summaries.Count(s => s.UnreadCount > 0);
         }
+
+        // The team chats pinned in the list count too (DEC-397 item 6: muted, but counted): the SAME handler as the list, so the number never exceeds what the list shows.
+        var team = await sp.GetRequiredService<FlowOS.Modules.Conversations.Application.Queries.ListTeamChatsHandler>()
+            .HandleAsync(new FlowOS.Modules.Conversations.Application.Queries.ListTeamChatsQuery(actor, [.. spaceIds.Select(id => new TenantId(id))]), cancellationToken)
+            .ConfigureAwait(false);
+        unread += team.Count(t => t.Unread > 0);
 
         return ConversationsResult<int>.Success(unread);
     }
@@ -191,7 +218,8 @@ public sealed class ConversationsClient : IConversationsClient
 
             var hasOlder = page.Count > PageSize;
             return ConversationsResult<ConversationThread>.Success(
-                new ConversationThread(header, messages, hasOlder, hasOlder ? EncodeCursor(shown[^1].Cursor) : null));
+                new ConversationThread(header, messages, hasOlder, hasOlder ? EncodeCursor(shown[^1].Cursor) : null,
+                    conversation.ReadUpTo(conversation.PartyA == party ? conversation.PartyB : conversation.PartyA)));
         }
 
         return ConversationsResult<ConversationThread>.NotFound();
@@ -276,6 +304,98 @@ public sealed class ConversationsClient : IConversationsClient
         if (counterpart == as_ || !await MayActAsync(sp, actor, as_, cancellationToken).ConfigureAwait(false))
             return ConversationsResult<NewConversationView>.NotFound();
 
+        return await PrepareAsync(sp, as_, counterpart, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ConversationsResult<NewConversationView>> PrepareNewWithSpaceAsync(
+        Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var actor = new PlatformActorId(actorId);
+        var counterpart = ConversationParty.Space(new TenantId(counterpartSpaceId));
+        if (await MayActAsync(sp, actor, counterpart, cancellationToken).ConfigureAwait(false))
+            return ConversationsResult<NewConversationView>.NotFound();
+
+        return await PrepareAsync(sp, ConversationParty.Person(actor), counterpart, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ConversationsResult<IReadOnlyList<NewChatCandidate>>> ListNewChatCandidatesAsync(
+        Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var actor = new PlatformActorId(actorId);
+        var sources = sp.GetServices<ISpaceWriteCandidates>().ToList();
+        var rows = new List<(SpaceWriteCandidate Candidate, Guid Space)>();
+        foreach (var party in await ActingPartiesAsync(sp, actor, spaceIds, cancellationToken).ConfigureAwait(false))
+        {
+            if (!party.IsSpace)
+                continue;
+
+            var space = new TenantId(party.Id);
+            var merged = new Dictionary<Guid, SpaceWriteCandidate>();
+            foreach (var source in sources)
+            {
+                foreach (var candidate in await source.ListAsync(space, cancellationToken).ConfigureAwait(false))
+                {
+                    // A person who is both a teacher and a student of the space is listed once, as a teacher.
+                    if (candidate.Person != actor && (!merged.TryGetValue(candidate.Person.Value, out var known) || candidate.Kind < known.Kind))
+                        merged[candidate.Person.Value] = candidate;
+                }
+            }
+
+            rows.AddRange(merged.Values.Select(c => (Candidate: c, Space: space.Value)));
+        }
+
+        var names = await ProfileNamesAsync(sp, [.. rows.Select(r => r.Candidate.Person).Distinct()], cancellationToken).ConfigureAwait(false);
+        var faces = rows.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await sp.GetRequiredService<FlowOS.Web.Profile.IPersonAvatarClient>().GetManyAsync([.. rows.Select(r => r.Candidate.Person).Distinct()], cancellationToken).ConfigureAwait(false);
+
+        var candidates = rows.Select(r =>
+        {
+            var record = string.IsNullOrWhiteSpace(r.Candidate.Name) ? null : r.Candidate.Name.Trim();
+            var name = names.TryGetValue(r.Candidate.Person.Value, out var profile) ? profile : record;
+            return new NewChatCandidate(
+                r.Candidate.Person.Value, r.Candidate.Kind, name, string.IsNullOrWhiteSpace(r.Candidate.Email) ? null : r.Candidate.Email.Trim(),
+                faces.TryGetValue(r.Candidate.Person.Value, out var face) && !string.IsNullOrEmpty(face) ? face : null, r.Space);
+        });
+
+        return ConversationsResult<IReadOnlyList<NewChatCandidate>>.Success(
+            [.. candidates.OrderBy(r => r.Kind).ThenBy(r => r.Name ?? r.Email ?? string.Empty, StringComparer.CurrentCultureIgnoreCase)]);
+    }
+
+    // The name the chat head shows for a person is their PROFILE's: the student profile first, the practitioner profile as the fallback (NameBook.PersonAsync, the same order). Here for a whole list: the practitioner
+    // profiles in one read, the student profiles one by one (the repository has no bulk read) — so a person has ONE name in every place (owner 2026-11-03). A person with neither is not in the answer.
+    private static async Task<IReadOnlyDictionary<Guid, string>> ProfileNamesAsync(
+        IServiceProvider sp, IReadOnlyList<PlatformActorId> people, CancellationToken cancellationToken)
+    {
+        var names = new Dictionary<Guid, string>();
+        if (people.Count == 0)
+            return names;
+
+        var students = sp.GetRequiredService<FlowOS.Modules.Relationships.Application.Queries.IStudentProfileRepository>();
+        var practitioners = (await sp.GetRequiredService<FlowOS.Modules.Practitioner.Application.Queries.IPractitionerProfileRepository>()
+            .GetByActorIdsAsync(people, cancellationToken).ConfigureAwait(false)).ToDictionary(p => p.ActorId.Value, p => p.DisplayName);
+
+        foreach (var person in people)
+        {
+            var student = await students.FindByActorAsync(person, cancellationToken).ConfigureAwait(false);
+            var name = !string.IsNullOrWhiteSpace(student?.DisplayName) ? student.DisplayName : practitioners.GetValueOrDefault(person.Value);
+            if (!string.IsNullOrWhiteSpace(name))
+                names[person.Value] = name;
+        }
+
+        return names;
+    }
+
+    // The pair that already has a thread answers with its id, so the card opens it and never starts a second one (D24-Q3).
+    private static async Task<ConversationsResult<NewConversationView>> PrepareAsync(
+        IServiceProvider sp, ConversationParty as_, ConversationParty counterpart, CancellationToken cancellationToken)
+    {
         var existing = await sp.GetRequiredService<IConversationRepository>()
             .FindByPairAsync(as_, counterpart, cancellationToken).ConfigureAwait(false);
         if (existing is not null)
@@ -287,25 +407,42 @@ public sealed class ConversationsClient : IConversationsClient
         var names = new NameBook(sp, cancellationToken);
         return ConversationsResult<NewConversationView>.Success(new NewConversationView(
             null,
-            await names.PersonAsync(new PlatformActorId(counterpartPersonId)).ConfigureAwait(false),
+            counterpart.IsSpace
+                ? await names.SpaceAsync(new TenantId(counterpart.Id)).ConfigureAwait(false)
+                : await names.PersonAsync(new PlatformActorId(counterpart.Id)).ConfigureAwait(false),
             as_.IsSpace ? await names.SpaceAsync(new TenantId(as_.Id)).ConfigureAwait(false) : null));
     }
 
     public async Task<ConversationsResult<Guid>> StartAsync(
         Guid actorId, Guid? actingForSpaceId, Guid counterpartPersonId, string? text, CancellationToken cancellationToken)
     {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var sp = scope.ServiceProvider;
-
         var actor = new PlatformActorId(actorId);
         var counterpart = ConversationParty.Person(new PlatformActorId(counterpartPersonId));
         var as_ = ActingAs(actor, actingForSpaceId);
-        if (counterpart == as_)
+        return counterpart == as_
+            ? ConversationsResult<Guid>.NotFound()
+            : await SendFirstAsync(actor, as_, counterpart, text, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ConversationsResult<Guid>> StartWithSpaceAsync(
+        Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken)
+    {
+        var actor = new PlatformActorId(actorId);
+        var counterpart = ConversationParty.Space(new TenantId(counterpartSpaceId));
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        if (await MayActAsync(scope.ServiceProvider, actor, counterpart, cancellationToken).ConfigureAwait(false))
             return ConversationsResult<Guid>.NotFound();
 
+        return await SendFirstAsync(actor, ConversationParty.Person(actor), counterpart, text, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<ConversationsResult<Guid>> SendFirstAsync(
+        PlatformActorId actor, ConversationParty as_, ConversationParty counterpart, string? text, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
         try
         {
-            var sent = await sp.GetRequiredService<SendMessageHandler>()
+            var sent = await scope.ServiceProvider.GetRequiredService<SendMessageHandler>()
                 .HandleAsync(new SendMessageCommand(actor, as_, counterpart, text), cancellationToken)
                 .ConfigureAwait(false);
             return ConversationsResult<Guid>.Success(sent.ConversationId.Value);
@@ -411,6 +548,15 @@ public sealed class ConversationsClient : IConversationsClient
                 .ConfigureAwait(false);
             if (clients.Any(c => c.TenantId.Value == acting.Id))
                 relation = ConversationRelation.StudentOfThisSpace;
+
+            // A teacher the space works with (DEC-397): the counterpart leads in the space the reader acts for. A student and a teacher are told apart in the list by this word.
+            if (relation == ConversationRelation.None)
+                foreach (var source in sp.GetServices<ISpaceTeamMembers>())
+                    if (await source.IsLeaderAsync(new TenantId(acting.Id), new PlatformActorId(counterpart.Id), cancellationToken).ConfigureAwait(false))
+                    {
+                        relation = ConversationRelation.LeadsInThisSpace;
+                        break;
+                    }
         }
 
         return new ConversationRow(
@@ -441,7 +587,7 @@ public sealed class ConversationsClient : IConversationsClient
     }
 
     // Names are looked up once per request however many times they appear.
-    private sealed class NameBook(IServiceProvider sp, CancellationToken cancellationToken)
+    internal sealed class NameBook(IServiceProvider sp, CancellationToken cancellationToken)
     {
         private readonly Dictionary<Guid, string?> _people = [];
         private readonly Dictionary<Guid, string?> _spaces = [];

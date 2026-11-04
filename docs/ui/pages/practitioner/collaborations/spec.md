@@ -11,6 +11,16 @@
 | **Эталон** | TRC-SHELL-001 |
 | **Status** | live — resolved (#2325); linked from Settings, invite-created notification trigger shipped; two of its three header links retired into the «Студії» feed cell (#6498) |
 
+## Redrawn 03.11 (#9444, boards `Collaborations*`, `CollaborationSheet`, `CollaborationInviteSheet`, `CollaborationPausedSheet`, `DeskCollaborations*`)
+
+This section is the current shape of the page and **wins over the older sections below wherever they disagree** (the hand-rolled card, the text buttons in a row, the inline reason form, the header links «Запросити» / «Відкрити студію», the «← Контакти» back link, and the «Написати» text key are gone; they stay below as history until the page is next re-audited).
+
+- **First row «Знайти простір»** (→ `/practitioner/find-space`), caption «простори за вашими напрямами: …» from the teacher's own disciplines (a generic line when there are none). It stays in the empty state.
+- **Two flat groups with a count**: «Запрошення» (an invitation of a space, pill «Відповісти») above «Співпраці» (active, paused — state word «пауза», ended, and the teacher's own sent request, caption «запит надіслано · чекає відповіді»). A row = initials circle (or the space's logo) · name · one caption line. The «Студія ручається» badge stays as text.
+- **A row opens the space's sheet** (`CollaborationSheet`; a right panel on a desktop). **Actions are round keys of the sheet's foot, never text in a row** (D52-K1): the foot is pinned to the sheet's bottom edge over the safe area (26 px + `env(safe-area-inset-bottom)`, a hairline above, the sheet's own ground, no plate), the sheet covers the app's dock (`FlowSheet HidesDock`) and what does not fit scrolls above the foot (`.act-sheet`, `app.css`). «Сторінка простору ›» is a **text link under the rows**, not a key (owner 04.11). Invitation: `Відхилити` + the main key `Прийняти` (no label, DEC-397 owner ruling 03.11) · own request: `Відкликати` · active: `Написати` (DEC-397) · `Призупинити` · `Завершити` · paused: `Написати` · `Відновити` (only the side that paused it) · `Завершити`. An **ended** row only reads — it has no sheet.
+- **«Завершити» closes at once** (rose key, no reason form) and the row reads as ended; the command is held by the shell's deferred toast «Співпрацю завершено · Скасувати» (`ShellNotices.ShowDeferredToast`, D52-R11) and goes when the toast ends. «Скасувати» is the one way it does not go — an ended collaboration is terminal, so the only undo is not having sent it. A refusal restores the row and is said in the page banner (`role=alert`). The reason code sent is `collaboration_end.by_practitioner` (`PractitionerCollaborationEndReasons`): nothing reads it back, it records who left.
+- **Sheet rows** show only what the DTO carries: the space's address (`Tenant.StreetAddress` / `AddressLocality`, joined in `CollaborationClient`) and, in the subtitle, the date of the invitation. **Not on screen yet, no source for them:** «Напрями», «Ведете N занять · з травня» and «Запросила: <name>» — see the notes on #9444 for the open question.
+
 ## Purpose
 
 The practitioner's own list of studio collaborations across their full lifecycle (Invited → Active/Paused → Ended), with the state-transition actions available at each stage — accept/decline/withdraw an invite, pause/resume/end an active one, vouch for a collaborator. The one route the empty states of `/practitioner/schedule` and `/practitioner/spaces` both point to.
@@ -24,6 +34,10 @@ This route was **genuinely orphaned** (zero inbound links from any nav/shell/rin
 ## Way back (#7154)
 
 The page is reached from Settings → Викладач → Контакти («Співпраці» assist row) and used to be a dead end. It now opens with a named toward-parent link **«← Контакти»** (`cl-back`, 44px hit area, the `VenuesPage` «← Налаштування» eyebrow shape) to `/settings?active=teacher-people` — movement toward a named destination, not a «Назад» arrow (page-canon §3). Unconditional: the page is also linked from the feed's assist row, but its parent in the settings tree is «Контакти», and a stable parent beats a browser-history guess. Spec of the row that links here: [`PeopleSettingsBody`](../../../components/PeopleSettingsBody/spec.md) → *Links out*.
+
+## «Написати» on an Active collaboration (#9400 layer 9, board `CollaborationSheet` — the key «Написати»)
+
+An **Active** card carries «Написати» (`Collaborations.Write`, `data-testid="collaboration-write"`) as the first action, before «Призупинити» / «Завершити»: a link to `/me/messages/c/new?space={tenantId}` — a personal chat of the teacher with the space (DEC-397 item 1, D24-I3). Invited, Paused and Ended cards do not carry it: the basis to write is an Active collaboration (a Paused one is the owner's open question, DEC-397 item 3). The link only navigates; the right to write is decided server-side on every send (see `docs/ui/pages/me/messages/spec.md`).
 
 ## Component inventory
 

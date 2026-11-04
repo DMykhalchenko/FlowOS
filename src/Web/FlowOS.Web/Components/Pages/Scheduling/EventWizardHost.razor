@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Payments.Application.Queries
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Modules.Scheduling.Domain.ValueObjects
 @using FlowOS.Web.Components
@@ -38,6 +39,10 @@
                  OnFinish="FinishAsync"
                  OnSave="SaveAsync"
                  OnStepRequested="GoToAsync">
+    <Preview>
+        <EventWizardPreview Model="_model" Halls="Halls" Rentals="Rentals" Instructors="Instructors" OrganiserName="OwnName" />
+    </Preview>
+    <ChildContent>
     @if (_step == 1)
     {
         <EventWizardWhatStep Model="_model" Disciplines="Disciplines" Errors="_whatErrors" OnChanged="WhatChanged" />
@@ -52,12 +57,13 @@
     }
     else if (_step == 4)
     {
-        <EventWizardWhoStep Model="_model" Instructors="Instructors" Errors="_whoErrors" OnChanged="WhoChanged" StudioTrialPolicy="StudioTrialPolicy" PrepayAvailable="PrepayAvailable" OnAddInstructor="OnAddInstructor" />
+        <EventWizardWhoStep Model="_model" Instructors="Instructors" Errors="_whoErrors" OnChanged="WhoChanged" StudioTrialPolicy="StudioTrialPolicy" StudioTrial="StudioTrial" PrepayAvailable="PrepayAvailable" OnAddInstructor="OnAddInstructor" />
     }
     else if (_step == 5)
     {
-        <EventWizardReviewStep Model="_model" Halls="Halls" Rentals="Rentals" Instructors="Instructors" Disciplines="Disciplines" OnEdit="GoToAsync" StudioTrialPolicy="StudioTrialPolicy" OwnName="@OwnName" OnDuplicate="OnDuplicate" OnDeleteDraft="@(OnDeleteDraft is null ? default : EventCallback.Factory.Create(this, () => _confirmingDelete = true))" IsDraft="IsDraft" />
+        <EventWizardReviewStep Model="_model" Halls="Halls" Rentals="Rentals" Instructors="Instructors" Disciplines="Disciplines" OnEdit="GoToAsync" StudioTrialPolicy="StudioTrialPolicy" StudioTrial="StudioTrial" OwnName="@OwnName" OnDuplicate="OnDuplicate" OnDeleteDraft="@(OnDeleteDraft is null ? default : EventCallback.Factory.Create(this, () => _confirmingDelete = true))" IsDraft="IsDraft" />
     }
+    </ChildContent>
 </FlowWizardShell>
 @if (_confirmingDelete)
 {
@@ -115,6 +121,9 @@
     // The studio's first-class-free policy is on, read by the page from Payments. The wizard only SHOWS it (a fact line on step 4, a suffix on the review): it is a
     // studio policy, not a field of the class, so nothing here writes it.
     [Parameter] public bool StudioTrialPolicy { get; set; }
+
+    // #9410 — the studio's first-class policy as the create page read it (null until it has been read, or when it could not be).
+    [Parameter] public TrialClassPolicyResult? StudioTrial { get; set; }
 
     // The teacher's own name, for the «Хто» of a request on the review.
     [Parameter] public string? OwnName { get; set; }
@@ -208,6 +217,11 @@
     // arrive from the create page's async load, so default when they appear — once, never over a choice already made.
     protected override void OnParametersSet()
     {
+        // #9410 — a NEW class starts «Перше заняття» from the studio's own policy; the policy is read after the page's first render, so it is applied when it arrives and
+        // again when the price changes (WhoStep), never over a value the person picked, and never over a class that is being edited, resumed or held.
+        if (Existing is null && Resume is null)
+            StudioTrialStart.Apply(_model, StudioTrial);
+
         // The instructor the page just created through «+ Додати інструктора» becomes the leader — once per new value, never over a later choice.
         if (InstructorToSelect is { } added && added != _selectedFromPage)
         {

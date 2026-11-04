@@ -1406,6 +1406,68 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ns-ios-hint"));
     }
 
+    // #9400 (board NotifSettingsTeam, DEC-397 item 6) — how the team chats of the person's spaces notify them: «без звуку · лише згадки · усі», one choice for the person, drawn only for a person who is in a team chat.
+    private FakeTeamChatSettingsClient TeamSettings()
+    {
+        var fake = new FakeTeamChatSettingsClient();
+        Services.RemoveAll<FlowOS.Web.Conversations.ITeamChatSettingsClient>();
+        Services.AddSingleton<FlowOS.Web.Conversations.ITeamChatSettingsClient>(fake);
+        return fake;
+    }
+
+    [Fact]
+    public void APersonInNoTeamChat_IsNotShownTheTeamChatRow_AndNothingSaysOneExists()
+    {
+        TeamSettings();
+
+        var cut = RenderFor(teacher: false, isClient: true, scope: NotificationsScope.Account);
+
+        Assert.Empty(cut.FindAll("[data-testid=team-chat-setting]"));
+        Assert.DoesNotContain("team chat", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void AMemberOfATeamChat_SeesTheThreeChoices_WithMentionsOnlyAsTheDefault()
+    {
+        var team = TeamSettings();
+        team.Level = FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.MentionsOnly;
+
+        var cut = RenderFor(teacher: true, scope: NotificationsScope.Account);
+
+        var row = cut.Find("[data-testid=team-chat-setting]");
+        Assert.Equal(["muted", "mentions only", "all"], row.QuerySelectorAll(".seg-item").Select(b => b.TextContent.Trim()));
+        Assert.Equal("mentions only", row.QuerySelector(".seg-on")!.TextContent.Trim());
+    }
+
+    [Theory]
+    [InlineData(0, FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.Muted)]
+    [InlineData(2, FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.All)]
+    public void ChoosingASegment_SavesThatLevel_AtOnce(int index, FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel expected)
+    {
+        var team = TeamSettings();
+        team.Level = FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.MentionsOnly;
+        var cut = RenderFor(teacher: true, scope: NotificationsScope.Account);
+
+        cut.FindAll("[data-testid=team-chat-setting] .seg-item")[index].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal([expected], team.Saved));
+        Assert.Equal(index, cut.FindAll("[data-testid=team-chat-setting] .seg-item").ToList().FindIndex(b => b.ClassList.Contains("seg-on")));
+    }
+
+    [Fact]
+    public void ARefusedSave_PutsThePreviousChoiceBack_AndSaysSo()
+    {
+        var team = TeamSettings();
+        team.Level = FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.MentionsOnly;
+        team.SetResult = FlowOS.Web.Conversations.ConversationsResult<bool>.NotFound();
+        var cut = RenderFor(teacher: true, scope: NotificationsScope.Account);
+
+        cut.FindAll("[data-testid=team-chat-setting] .seg-item")[2].Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Could not save", cut.Find("[data-testid=team-chat-setting]").TextContent));
+        Assert.Equal("mentions only", cut.Find("[data-testid=team-chat-setting] .seg-on").TextContent.Trim());
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFor(
         bool teacher, bool isClient = false, Guid? actorId = null, Guid? tenantId = null,
         bool telegramConnected = true, bool host = false, bool includeTenantClaim = true,

@@ -2355,8 +2355,8 @@
   <data name="Feed.ToCalendar" xml:space="preserve">
     <value>У календар</value>
   </data>
-  <data name="Feed.FindMoreClasses" xml:space="preserve">
-    <value>Знайти ще заняття ›</value>
+  <data name="Feed.FindClasses" xml:space="preserve">
+    <value>Знайти заняття</value>
   </data>
   <data name="Feed.Favorites.People" xml:space="preserve">
     <value>Викладачі</value>
@@ -3211,29 +3211,56 @@
   <data name="DateTimeField.QuickDays" xml:space="preserve">
     <value>Швидкий вибір дня</value>
   </data>
-  <data name="TrustReflection.Save" xml:space="preserve">
-    <value>Зберегти</value>
-  </data>
-  <data name="TrustReflection.NoChangeMessage" xml:space="preserve">
-    <value>Без змін — нічого не записано.</value>
-  </data>
-  <data name="TrustReflection.SavedMessage" xml:space="preserve">
-    <value>Дякуємо — вашу відповідь збережено ({0}).</value>
-  </data>
   <data name="TrustReflection.SaveFailed" xml:space="preserve">
     <value>Не вдалося зберегти. Спробуйте ще раз.</value>
   </data>
-  <data name="TrustReflection.RoleTeacher" xml:space="preserve">
-    <value>викладач</value>
+  <data name="TrustReflection.SheetLabel" xml:space="preserve">
+    <value>Як пройшло</value>
   </data>
-  <data name="TrustReflection.RoleHost" xml:space="preserve">
-    <value>простір</value>
+  <data name="TrustReflection.SheetLoading" xml:space="preserve">
+    <value>Завантажуємо…</value>
   </data>
-  <data name="TrustReflection.RoleStudent" xml:space="preserve">
-    <value>учасник</value>
+  <data name="TrustReflection.SheetWhen" xml:space="preserve">
+    <value>{0} · змінити можна до {1}</value>
   </data>
-  <data name="TrustReflection.PageTitle" xml:space="preserve">
-    <value>Довіра після події</value>
+  <data name="TrustReflection.DayToday" xml:space="preserve">
+    <value>сьогодні</value>
+  </data>
+  <data name="TrustReflection.DayYesterday" xml:space="preserve">
+    <value>вчора</value>
+  </data>
+  <data name="TrustReflection.SheetPresenceQuestion" xml:space="preserve">
+    <value>Вас не відмітили. Ви були на занятті?</value>
+  </data>
+  <data name="TrustReflection.SheetPresenceYes" xml:space="preserve">
+    <value>Так, був(-ла)</value>
+  </data>
+  <data name="TrustReflection.SheetPresenceNo" xml:space="preserve">
+    <value>Ні</value>
+  </data>
+  <data name="TrustReflection.SheetTrustQuestion" xml:space="preserve">
+    <value>Чи вплинуло заняття на довіру?</value>
+  </data>
+  <data name="TrustReflection.SheetTrustLabel" xml:space="preserve">
+    <value>Вплив на довіру</value>
+  </data>
+  <data name="TrustReflection.SheetTrustNo" xml:space="preserve">
+    <value>Ні</value>
+  </data>
+  <data name="TrustReflection.SheetTrustYes" xml:space="preserve">
+    <value>Так</value>
+  </data>
+  <data name="TrustReflection.SheetStrengthened" xml:space="preserve">
+    <value>Зміцнило</value>
+  </data>
+  <data name="TrustReflection.SheetWeakened" xml:space="preserve">
+    <value>Послабило</value>
+  </data>
+  <data name="TrustReflection.SheetHint" xml:space="preserve">
+    <value>Питаємо не після кожного заняття. Можна нічого не обирати.</value>
+  </data>
+  <data name="TrustReflection.SheetDone" xml:space="preserve">
+    <value>Готово</value>
   </data>
   <data name="TrustReflection.LoadError" xml:space="preserve">
     <value>Не вдалося завантажити подію.</value>
@@ -3244,59 +3271,11 @@
   <data name="TrustReflection.NothingToProcess" xml:space="preserve">
     <value>Тут нічого опрацьовувати — заняття вже оцінено, на ньому не було кого оцінювати, або час для відповіді минув.</value>
   </data>
-  <data name="TrustReflection.BackToFeed" xml:space="preserve">
-    <value>До стрічки</value>
-  </data>
-  <data name="TrustReflection.EventEnded" xml:space="preserve">
-    <value>Подія завершилась</value>
-  </data>
-  <data name="TrustReflection.Attendees" xml:space="preserve">
-    <value>Відвідувачів</value>
-  </data>
-  <data name="TrustReflection.Question" xml:space="preserve">
-    <value>Чи змінила ця подія вашу довіру?</value>
-  </data>
-  <data name="TrustReflection.NoChange" xml:space="preserve">
-    <value>Ні, без змін</value>
-  </data>
-  <data name="TrustReflection.Changed" xml:space="preserve">
-    <value>Так, змінила</value>
-  </data>
-  <data name="TrustReflection.PresenceQuestion" xml:space="preserve">
-    <value>Ви були на цьому занятті?</value>
-  </data>
-  <data name="TrustReflection.PresenceYes" xml:space="preserve">
-    <value>Так</value>
-  </data>
-  <data name="TrustReflection.PresenceNo" xml:space="preserve">
-    <value>Ні, мене не було</value>
-  </data>
-  <data name="TrustReflection.PresenceHint" xml:space="preserve">
-    <value>Показується лише поки присутність не підтверджена. Якщо хост уже відмітив вас — одразу до питання про довіру.</value>
-  </data>
-  <data name="TrustReflection.PresenceDeclinedMessage" xml:space="preserve">
-    <value>Гаразд — дякуємо.</value>
-  </data>
   <data name="TrustReflection.PresenceNotSelfCorrectable" xml:space="preserve">
     <value>Присутність на цьому занятті вже підтвердив хост — тут її не змінити.</value>
   </data>
   <data name="TrustReflection.PresenceFailed" xml:space="preserve">
     <value>Не вдалося зафіксувати. Спробуйте ще раз.</value>
-  </data>
-  <data name="TrustReflection.ToWhomQuestion" xml:space="preserve">
-    <value>Кому й у який бік?</value>
-  </data>
-  <data name="TrustReflection.PrivacyNote" xml:space="preserve">
-    <value>Приватно — тільки ви це бачите. Без чисел і зірок; отримувач не дізнається. Не обов’язково змінювати для всіх.</value>
-  </data>
-  <data name="TrustReflection.Strengthened" xml:space="preserve">
-    <value>Довіра зросла</value>
-  </data>
-  <data name="TrustReflection.Weakened" xml:space="preserve">
-    <value>Довіра знизилась</value>
-  </data>
-  <data name="TrustReflection.Later" xml:space="preserve">
-    <value>Відповім пізніше</value>
   </data>
   <data name="Auth.Intent.Teach" xml:space="preserve">
     <value>Створимо вашу практику</value>
@@ -4732,9 +4711,6 @@
   <data name="SignIn.Error.LockedNeutral" xml:space="preserve">
     <value>Ваш акаунт тимчасово заблоковано. {0}</value>
   </data>
-  <data name="Feed.ReadAll" xml:space="preserve">
-    <value>Прочитати все</value>
-  </data>
   <data name="Feed.Period" xml:space="preserve">
     <value>Період</value>
   </data>
@@ -5371,8 +5347,8 @@
   <data name="Widget.Refusal.Generic" xml:space="preserve">
     <value>Щось пішло не так. Спробуйте ще раз.</value>
   </data>
-  <data name="Detail.WriteToBooked" xml:space="preserve">
-    <value>Написати всім</value>
+  <data name="Detail.Broadcast" xml:space="preserve">
+    <value>Розсилка</value>
   </data>
   <data name="Detail.WriteToBooked.Aria" xml:space="preserve">
     <value>Повідомлення записаним</value>
@@ -5565,8 +5541,20 @@
   <data name="Filter.PeriodHelp" xml:space="preserve">
     <value>Період запамʼятовується для цієї стрічки на цьому пристрої.</value>
   </data>
-  <data name="Filter.Category.Role" xml:space="preserve">
-    <value>Роль</value>
+  <data name="Filter.Category.Source" xml:space="preserve">
+    <value>Джерело</value>
+  </data>
+  <data name="Filter.SourceHelp" xml:space="preserve">
+    <value>Можна обрати кілька. «Обрані» — публічні заняття тих, за ким ви стежите.</value>
+  </data>
+  <data name="Calendar.SourceMine" xml:space="preserve">
+    <value>Мої події</value>
+  </data>
+  <data name="Calendar.SourceTeachers" xml:space="preserve">
+    <value>Обрані викладачі</value>
+  </data>
+  <data name="Calendar.SourceSpaces" xml:space="preserve">
+    <value>Обрані простори</value>
   </data>
   <data name="Filter.Category.Status" xml:space="preserve">
     <value>Статус</value>
@@ -7130,6 +7118,9 @@
   </data>
   <data name="Detail.WhoCame.AcceptFailed" xml:space="preserve">
     <value>Не вдалося прийняти оплату.</value>
+  </data>
+  <data name="Detail.WhoCame.Marked" xml:space="preserve">
+    <value>Відмічено</value>
   </data>
   <data name="Detail.WhoCame.AllCameFailed" xml:space="preserve">
     <value>Не вдалося відмітити всіх.</value>

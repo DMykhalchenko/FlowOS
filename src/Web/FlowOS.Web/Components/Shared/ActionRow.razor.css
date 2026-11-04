@@ -2,13 +2,18 @@
 /* ActionRow — D52-K1 (#9394): round keys with a label. See ActionRow.razor. */
 .ar {
     display: flex;
-    justify-content: space-around;
     align-items: flex-start;
-    gap: 4px;
+    width: 100%;
 }
 
 .ar--one {
     justify-content: flex-end;
+}
+
+/* A lone key keeps its own cell width and sits at the end; with two or more, every key gets an EQUAL cell, so the circle centres stand on even steps whatever the labels say. */
+.ar--one .ar-key {
+    flex: 0 0 auto;
+    min-width: 76px;
 }
 
 .ar-key {
@@ -16,7 +21,8 @@
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    min-width: 76px;
+    flex: 1 1 0;
+    min-width: 0;
     padding: 0;
     border: 0;
     background: transparent;
@@ -32,10 +38,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: color-mix(in srgb, var(--paper) 85%, transparent);
-    border: 1px solid var(--line-1);
+    /* The circle is the bar's own colour (no fill, no outline); the volume is the double shadow (--glyph-raise), pressed = the same shadows inset (--glyph-press). */
+    background: transparent;
+    border: 0;
     color: var(--sumi);
-    transition: background var(--dur-hover), color var(--dur-hover);
+    box-shadow: var(--glyph-raise);
+    transition: box-shadow var(--dur-hover), background var(--dur-hover), color var(--dur-hover);
 }
 
 .ar--foot .ar-circle {
@@ -45,13 +53,15 @@
 
 .ar-label {
     font: 600 12px/1.15 var(--sans);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--sumi-2);
 }
 
 .ar-key--main .ar-circle {
     background: var(--cta-fill);
-    border-color: var(--cta-fill);
     color: var(--cta-ink);
 }
 
@@ -61,21 +71,36 @@
 
 .ar-key--danger .ar-circle {
     color: var(--rose-ink);
-    border-color: var(--rose-line);
 }
 
 .ar-key--danger .ar-label {
     color: var(--rose-ink);
 }
 
-.ar-key:active:not(:disabled) .ar-circle {
-    background: var(--state-press);
+/* The global press of a button (app.css «button:not(:disabled):active» — a tone plane and a 1 px shift) is the CELL's, and a key is a glyph: the cell answers nothing, the circle is pressed in. Specificity (0,4,0)
+   beats the global rule (0,2,1) and FlowDock's `.dk-act:active` (0,3,0), which the dock still passes as the key class. */
+.ar-key:active:not(:disabled) {
+    background-color: transparent;
+    translate: none;
 }
 
+.ar-key:active:not(:disabled) .ar-circle {
+    box-shadow: var(--glyph-press);
+}
+
+/* A key behaves like a glyph (owner 03.11): the response is the circle's alone, never the cell's. The cell is the touch target (at least 44 px) and is not seen: no tap flash, no outline. */
+.ar-key {
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* The ring is the circle's (round, 4 px off it); the cell draws none. */
 .ar-key:focus-visible {
+    outline-style: none;
+}
+
+.ar-key:focus-visible .ar-circle {
     outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-    border-radius: 14px;
+    outline-offset: 4px;
 }
 
 /* A disabled key: the dashed outline and the grey ink, no opacity (D41), and it does nothing. */
@@ -85,6 +110,7 @@
 
 .ar-key:disabled .ar-circle {
     background: transparent;
+    box-shadow: none;
     border: 1px dashed var(--line-1);
     color: var(--sumi-3);
 }
@@ -100,5 +126,17 @@
 
     .ar-key--main:hover:not(:disabled) .ar-circle {
         background: var(--cta-fill);
+    }
+}
+
+/* The dock of a wide screen is a pill the width of its content, not a bar across the screen: its keys take their own width, so no label is cut. The phone's bar and the panel's foot keep equal cells. */
+@media (min-width: 768px) {
+    .ar--dock .ar-key {
+        flex: 0 0 auto;
+        min-width: 76px;
+    }
+
+    .ar--dock .ar-label {
+        overflow: visible;
     }
 }

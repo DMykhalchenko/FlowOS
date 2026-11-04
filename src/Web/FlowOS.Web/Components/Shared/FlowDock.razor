@@ -41,7 +41,7 @@
             </svg>
         </span>
     }
-    <div class="dock">
+    <div class="dock @(Dock.ContextActive && Dock.Current!.Keys is not null ? "dock--keys" : null)">
         @if (Dock.ContextActive && Dock.Current!.Keys is { } keys)
         {
             @* Morphed contextual keys (#2004) — the dock carries arbitrary actions (e.g. the event
@@ -50,28 +50,9 @@
         }
         else if (Dock.ContextActive)
         {
-            var c = Dock.Current!;
-            <div class="dk-wrap">
-                <button type="button" class="dk-act @(c.CloseEnabled ? "" : "is-dis")"
-                        disabled="@(!c.CloseEnabled)" @onclick="HandleClose">
-                    <div class="dk-inner">@CloseIcon<span>@c.CloseLabel</span></div>
-                </button>
-            </div>
-            @if (c.OnGuide is not null)
-            {
-                <div class="dk-wrap">
-                    <button type="button" class="dk-act @(Dock.GuideOpen ? "is-on" : "")" @onclick="HandleGuide">
-                        @* #3011 — the fallback is localized, not a literal. A default nobody passes
-                           explicitly is what every surface actually renders. *@
-                        <div class="dk-inner">@GuideIcon<span>@(c.GuideLabel ?? Localizer["Common.Guide"])</span></div>
-                    </button>
-                </div>
-            }
-            <div class="dk-wrap">
-                <button type="button" class="dk-act dk-act--save" disabled="@(!Dock.CanSave)" @onclick="HandleSave">
-                    <div class="dk-inner">@CheckIcon<span>@c.SaveLabel</span></div>
-                </button>
-            </div>
+            @* The Close · [Guide] · Save triple (the editor and gate surfaces) is drawn as the same row of round keys (D52-K1, #9394): «Закрити» is the page's own way out (DockRoles.PageBack,
+               not drawn), the save key is the main key and follows CanSave live. *@
+            <ActionRow Keys="TripleKeys(Dock.Current!)" Variant="dock" ButtonClass="dk-act" Label="@Localizer["Panel.Actions"]" />
         }
         else
         {
@@ -124,9 +105,9 @@
     </div>
 </nav>
 }
-@if (MenuOpen)
+@if (MenuOpen || _menuLeaving)
 {
-    <LauncherSheet OnClose="CloseMenu" OnNavigate="CloseMenuForNavigation" PersonRequested="_personRequested" />
+    <LauncherSheet OnClose="CloseMenu" OnNavigate="CloseMenuForNavigation" PersonRequested="_personRequested" Leaving="@(!MenuOpen)" />
 }
 
 @code {
@@ -237,10 +218,44 @@
         _keepOpenOnRequestCleared = false;
     }
 
+    // The exit motion of the menu (#9448, motion canon D41-V): the sheet is kept mounted — `Leaving` — for the length of --dur-panel, then removed. A person who asked for no movement
+    // (prefers-reduced-motion) gets no wait. A link of the panel navigates away and is not animated (CloseMenuForNavigation).
+    private const int MenuExitMs = 220;
+
+    private bool _menuLeaving;
+
+    private async Task LeaveMenuAsync()
+    {
+        _menuLeaving = true;
+        try
+        {
+            var calm = false;
+            try
+            {
+                var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/motion.js?v={FlowOS.Web.AssetVersion.Current}");
+                calm = await module.InvokeAsync<bool>("prefersReducedMotion");
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+            {
+                // No script, no circuit: nothing to wait for the movement of.
+                calm = true;
+            }
+
+            if (!calm)
+                await Task.Delay(MenuExitMs);
+        }
+        finally
+        {
+            _menuLeaving = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
     private void CloseMenu()
     {
         if (!_menuOpen)
             return;
+        _ = LeaveMenuAsync();
         _menuOpen = false;
         _personRequested = false;
         _keepOpenOnRequestCleared = false;   // the sheet it guarded is gone: a navigation that follows is an ordinary one
@@ -272,6 +287,18 @@
         "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.6 9.2a2.4 2.4 0 014.6 1c0 1.6-2.2 2-2.2 3.3M12 17.2h.01\"/></svg>");
     private static readonly MarkupString CheckIcon = new(
         "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M5 12l5 5L20 6\"/></svg>");
+
+    private IReadOnlyList<DockKey> TripleKeys(DockContext c)
+    {
+        var keys = new List<DockKey>(3)
+        {
+            new(c.CloseLabel, "close", EventCallback.Factory.Create(this, HandleClose), Enabled: c.CloseEnabled, Role: DockRoles.PageBack),
+        };
+        if (c.OnGuide is not null)
+            keys.Add(new DockKey(c.GuideLabel ?? Localizer["Common.Guide"].Value, "guide", EventCallback.Factory.Create(this, HandleGuide)));
+        keys.Add(new DockKey(c.SaveLabel, "check", EventCallback.Factory.Create(this, HandleSave), DockKeyKind.Primary, Enabled: Dock.CanSave));
+        return keys;
+    }
 
     private async Task HandleSave()
     {

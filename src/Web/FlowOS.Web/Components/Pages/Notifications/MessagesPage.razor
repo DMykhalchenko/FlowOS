@@ -4,22 +4,88 @@
 @page "/me/messages/c/new"
 @attribute [Authorize]
 @inject IStringLocalizer<SharedResource> Localizer
+@inject FlowOS.Web.Conversations.ITeamChatClient TeamChat
+@implements IDisposable
+@inject NavigationManager Nav
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Routing
+@using FlowOS.Web.Components
 
 @* DEC-389 (#9140) — the page the envelope key opens: the conversation list, and one conversation beside it (a wide screen) or instead of it
    (a phone). It was the «Повідомлення» tab of «Вхідні». Boards: InboxMsgs (phone), DeskInbox (1440), TabletInbox (834). Spec: docs/ui/pages/me/messages/spec.md. *@
 <PageTitle>@Localizer["Messages.PageTitle"] — FlowOS</PageTitle>
 
-<div class="ms-shell @(ConversationId is not null || With is not null ? "ms-shell--convo" : "")">
+<div class="ms-shell @(ConversationId is not null || With is not null || WithSpace is not null || Team is not null ? "ms-shell--convo" : "") @(IsPicker ? "ms-shell--convo ms-shell--pick" : "") @(IsIdle ? "ms-shell--convo ms-shell--idle" : "")">
     <div class="ms-split">
         <div class="ms-master">
-            <h1 class="ms-title">@Localizer["Messages.Title"]</h1>
-            <InboxMessagesTab @ref="_messagesList" SelectedId="ConversationId" />
+            @if (IsPicker)
+            {
+                @* The pencil of the list opens `/c/new` with nothing else on it: the people the reader may write to (boards NewChat / DeskNewChat, #9400). *@
+                <NewChatPicker />
+            }
+            else
+            {
+                <div class="ms-head">
+                    <h1 class="ms-title">@Localizer["Messages.Title"]</h1>
+                    @if (_canStartChat)
+                    {
+                        @* A reader who acts for a space may start a chat (board InboxChats). The server checks the right again: this is only whether to draw the key. *@
+                        <a class="ms-new" href="/me/messages/c/new" aria-label="@Localizer["NewChat.Open"]" data-testid="new-chat-key">
+                            <FlowIcon Name="edit" Size="18" Decorative="true" />
+                        </a>
+                    }
+                </div>
+                @* The title and the pencil stay where they are; only the list scrolls (owner 03.11: a list page's head and navigation never scroll away). *@
+                <div class="ms-scroll">
+                    <InboxMessagesTab @ref="_messagesList" SelectedId="ConversationId" />
+                </div>
+            }
         </div>
+
+        @if (IsPicker)
+        {
+            @* A wide screen: the picker is the list column and the pane waits (board DeskNewChat). A phone shows only the picker. *@
+            <div class="ms-detail ms-detail--wait">
+                <p class="ms-wait">@Localizer["NewChat.Wait"]</p>
+            </div>
+        }
+        else if (IsIdle)
+        {
+            @* The list with no conversation open (board DeskInboxEmpty): the list column, and the pane says where a conversation will open. A phone shows only the list. *@
+            <div class="ms-detail ms-detail--wait">
+                <p class="ms-wait">@Localizer["Messages.PaneIdle"]</p>
+            </div>
+        }
 
         @if (ConversationId is { } conversation)
         {
+            @* One address for every conversation: the id says whether it is a team chat (DEC-397, own aggregate) or a conversation of two. Nothing is drawn until that is known. *@
+            @if (_isTeamChat is { } isTeam)
+            {
+                <div class="ms-detail">
+                    @if (isTeam)
+                    {
+                        <TeamChatPane ChatId="conversation" OnRead="RefreshListAsync" />
+                    }
+                    else
+                    {
+                        <InboxConversation ConversationId="conversation" OnRead="RefreshListAsync" />
+                    }
+                </div>
+            }
+        }
+        else if (Team is { } team)
+        {
+            @* The team chat of a space before its first message: it has no id yet; the first message opens it and the address becomes /c/{id}. *@
             <div class="ms-detail">
-                <InboxConversation ConversationId="conversation" OnRead="RefreshListAsync" />
+                <TeamChatPane NewSpace="team" OnRead="RefreshListAsync" />
+            </div>
+        }
+        else if (WithSpace is { } withSpace)
+        {
+            @* A teacher writing to a space they collaborate with (#9400 layer 9): as themselves, to a space. *@
+            <div class="ms-detail">
+                <InboxConversation NewWithSpace="withSpace" OnRead="RefreshListAsync" />
             </div>
         }
         else if (With is { } with)
@@ -40,7 +106,57 @@
     [SupplyParameterFromQuery(Name = "with")] private Guid? With { get; set; }
     [SupplyParameterFromQuery(Name = "as")] private Guid? As { get; set; }
 
+    // The fifth form: `/me/messages/c/new?space={spaceId}` — the reader writes, as themselves, to a space they collaborate with.
+    [SupplyParameterFromQuery(Name = "space")] private Guid? WithSpace { get; set; }
+
+    // The fourth form of the address: `/me/messages/c/new?team={spaceId}` — the team chat of a space that has not had its first message.
+    [SupplyParameterFromQuery(Name = "team")] private Guid? Team { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
     private InboxMessagesTab? _messagesList;
+    private bool _canStartChat;
+    private Guid? _resolvedFor;
+    private bool? _isTeamChat;
+
+    // `/me/messages` and `/me/messages/c/new` are two routes of this one page with no parameter that tells them apart, so a step between them changes no parameter and Blazor
+    // would not draw the page again: the address itself is listened to.
+    protected override void OnInitialized() => Nav.LocationChanged += OnLocationChanged;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+
+    private bool IsIdle => !IsPicker && ConversationId is null && With is null && WithSpace is null && Team is null;
+
+    private bool IsPicker =>
+        ConversationId is null && With is null && WithSpace is null && Team is null
+        && string.Equals(Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].TrimEnd('/'), "me/messages/c/new", StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var reader = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User;
+        _canStartChat = reader?.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value is { Length: > 0 }
+            || reader?.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value is { Length: > 0 };
+
+        if (ConversationId is not { } id)
+        {
+            _resolvedFor = null;
+            _isTeamChat = null;
+            return;
+        }
+
+        if (_resolvedFor == id)
+            return;
+
+        _resolvedFor = id;
+        _isTeamChat = null;
+        var state = AuthenticationStateTask is null ? null : await AuthenticationStateTask;
+        var isTeam = Guid.TryParse(state?.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actor)
+            && await TeamChat.IsMemberOfChatAsync(actor, id, CancellationToken.None);
+        if (_resolvedFor == id)
+            _isTeamChat = isTeam;
+    }
 
     private async Task RefreshListAsync()
     {

@@ -5,7 +5,7 @@
 
 .ib-row {
     display: grid;
-    grid-template-columns: 44px 1fr;
+    grid-template-columns: 50px 1fr;
     gap: 12px;
     align-items: center;
     min-height: 64px;
@@ -22,6 +22,8 @@
 }
 
 .ib-photo {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     border-radius: 50%;
@@ -29,17 +31,20 @@
 }
 
 .ib-avatar {
-    width: 44px;
-    height: 44px;
+    position: relative;
+    overflow: hidden;
+    width: 50px;
+    height: 50px;
     border-radius: 50%;
     display: grid;
     place-items: center;
     background: var(--paper-1);
     border: 1px solid var(--line-1);
-    font: 600 14px var(--sans);
-    color: var(--sumi-2);
+    font: 700 18px var(--sans);
+    color: var(--sumi);
 }
-.ib-avatar--space { border-radius: var(--r-md, 12px); }
+.ib-avatar--space { border-radius: 14px; }
+.ib-avatar--space .ib-photo { border-radius: 0; }
 
 .ib-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .ib-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
@@ -63,6 +68,8 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
+.ib-time--unread { color: var(--take-ink); }
+
 .ib-time {
     margin-left: auto;
     flex-shrink: 0;
@@ -78,8 +85,28 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.ib-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--take); flex-shrink: 0; }
+/* The counter of a pinned team chat (DEC-397 item 8, boards InboxChats / DeskChatTeam): a green pill with the number, not the dot of a conversation of two. */
+.ib-count {
+    flex-shrink: 0;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    background: var(--cta-fill);
+    color: var(--cta-ink);
+    font: 700 12px var(--sans);
+}
 
-.ib-empty { padding: 40px 8px; text-align: center; }
-.ib-empty ul { list-style: none; margin: 0; padding: 0; }
-.ib-empty li { margin: 6px 0; font: 400 14px/1.5 var(--sans); color: var(--sumi-3); }
+
+/* Board InboxMsgsEmpty: a 24 px serif heading and one 15 px sentence, left-aligned under the header. */
+.ib-empty { padding: 28px 14px 0; }
+@media (max-width: 767px) {
+    /* A phone: the page's own 16 px side is the board's 16 px — the heading sits at x = 16, not doubled. */
+    .ib-empty { padding-inline: 6px; }
+}
+.ib-empty-title { margin: 0; font: 600 24px/1.2 var(--display); color: var(--sumi); }
+.ib-empty-text { margin: 8px 0 0; font: 400 15px/1.45 var(--sans); color: var(--sumi-3); }

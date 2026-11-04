@@ -1,0 +1,615 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #9400 (layer 3a, DEC-397) — the team chat of a space, drawn like Telegram: the pinned chat's thread (boards ChatTeam 390, DeskChatTeam 1440). One address with every other
+   conversation, `/me/messages/c/{id}`; `/me/messages/c/new?team={spaceId}` is the same chat before its first message. It reads and writes through ITeamChatClient only; whether this
+   person is a member is decided there, on every call. A chat that is no team chat, and one the reader is not in, are the one «not found» (INV-PRIV-003). *@
+@inherits FlowOS.Web.LiveSignals.LiveComponentBase
+@using System.Diagnostics
+@using FlowOS.BuildingBlocks.Application.LiveSignals
+@using System.Globalization
+@using System.Security.Claims
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.Web.Components
+@using FlowOS.Web.Conversations
+@inject ITeamChatClient TeamChat
+@inject NavigationManager Nav
+@inject IStringLocalizer<SharedResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject FlowOS.Web.Notifications.NotificationReadSignal ReadSignal
+@inject Microsoft.JSInterop.IJSRuntime JS
+@inject ILogger<TeamChatPane> MentionLogger
+@implements IAsyncDisposable
+
+<section class="tc-pane" aria-label="@Localizer["TeamChat.Label"]">
+    @if (_state == PaneState.Loading)
+    {
+        <FlowSkeleton Lines="4" />
+    }
+    else if (_state == PaneState.Error)
+    {
+        <FlowErrorState Title="@Localizer["MyNotifications.ErrorTitle"]"
+                        Body="@Localizer["MyNotifications.ErrorBody"]"
+                        OnRetry="LoadAsync" />
+    }
+    else if (_state == PaneState.NotFound)
+    {
+        <FlowEmptyState Icon="inbox" Message="@Localizer["Inbox.Convo.NotFound"]" />
+        <a class="tc-back-link" href="/me/messages">@Localizer["Inbox.Convo.Back"]</a>
+    }
+    else if (_thread is { } thread)
+    {
+        <header class="tc-head">
+            <a class="tc-back" href="/me/messages" aria-label="@Localizer["Inbox.Convo.Back"]">‹</a>
+            <span class="tc-logo" aria-hidden="true">@Initials(thread.SpaceName)@if (!string.IsNullOrEmpty(thread.LogoRef)) {<img class="tc-photo" src="@($"/media/{thread.LogoRef}")" alt="" />}</span>
+            <span class="tc-who">
+                <span class="tc-name">@Localizer["TeamChat.Title", SpaceName(thread)]</span>
+                <span class="tc-members">@MembersLine(thread)</span>
+            </span>
+        </header>
+
+        <div class="tc-stream" role="log" aria-live="polite" aria-label="@Localizer["TeamChat.Label"]">
+          <div class="tc-stream-inner">
+            @if (thread.HasOlder)
+            {
+                <button type="button" class="tc-older" @onclick="LoadOlderAsync" disabled="@_loadingOlder">@Localizer["Inbox.Convo.Older"]</button>
+            }
+
+            @foreach (var day in Days(thread.Messages))
+            {
+                <div class="tc-day"><span>@day.Label</span></div>
+                @foreach (var m in day.Items)
+                {
+                    <div class="tc-msg @(m.IsMine ? "tc-msg--mine" : "")">
+                        <div class="tc-bubble">
+                            @if (!m.IsMine)
+                            {
+                                <div class="tc-author tc-author--@AuthorTone(m.AuthorId)">@AuthorLine(m)</div>
+                            }
+                            @if (m.Card is { } card && !m.IsRedacted)
+                            {
+                                <ClassQuote Card="card.Class" />
+                            }
+                            <span class="tc-text">@if (m.IsRedacted) { @Localizer["Inbox.Row.Redacted"].Value } else { @foreach (var part in TextParts(m, thread)) { if (part.Mention) { <span class="tc-mention">@part.Text</span> } else { @part.Text } } }</span>
+                            <span class="tc-time">@StudioTime.ToDisplay(m.SentAt).ToString("HH:mm", CultureInfo.CurrentCulture)@if (m.IsMine)
+                                {
+                                    @* Telegram's ticks (owner 03.11): one — sent; two — at least one OTHER member has read it. Who read is never shown. *@
+                                    var read = thread.OthersReadUpTo is { } readUpTo && readUpTo >= m.SentAt;
+                                    <svg class="tc-ticks @(read ? "tc-ticks--read" : "")" width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" role="img" aria-label="@Localizer[read ? "TeamChat.Read" : "TeamChat.Sent"]"><path d="@(read ? "M1 6l3 3 6-7M6 9l1 1 6-8" : "M1 6l3 3 6-7")" /></svg>
+                                }</span>
+                        </div>
+                    </div>
+                }
+            }
+          </div>
+        </div>
+
+        @if (_sendFailed)
+        {
+            <FlowGeneralError TraceId="@_traceId" Busy="_sending" OnRetry="SendAsync" />
+        }
+        else if (_refusal is { Length: > 0 })
+        {
+            <p class="tc-refusal" role="alert">@_refusal</p>
+        }
+
+        @if (_templatesOpen)
+        {
+            <div class="tc-templates">
+                <TemplatesPanel ActingForSpaceId="@(thread.MayWriteForSpace ? thread.SpaceId : null)"
+                                SpaceName="@thread.SpaceName"
+                                About="NewestClass(thread)"
+                                When="WhenOf"
+                                OnChosen="UseTemplate"
+                                OnClose="CloseTemplates" />
+            </div>
+        }
+
+        @if (_mentionOpen)
+        {
+            @* Board ChatTeamMention: «@» opens the members of the team ABOVE the field, never a sheet — narrowed by the letters after it, the first row highlighted (Enter inserts it). Only the chat's members: a student is never one. *@
+            <div class="tc-mentions" role="listbox" aria-label="@Localizer["TeamChat.Mention.Label"]" data-testid="mention-list">
+                @for (var i = 0; i < _mentionRows.Count; i++)
+                {
+                    var row = _mentionRows[i];
+                    var index = i;
+                    <button type="button" role="option" class="tc-mention-row @(i == _mentionIndex ? "tc-mention-row--on" : "")" aria-selected="@(i == _mentionIndex ? "true" : "false")"
+                            data-testid="mention-row" @onclick="() => PickMentionAsync(row)" @onmouseenter="() => _mentionIndex = index">
+                        <span class="tc-mention-avatar" aria-hidden="true">@Initial(row.Name)@if (!string.IsNullOrEmpty(row.AvatarRef)) {<img class="tc-mention-photo" src="@($"/media/{row.AvatarRef}")" alt="" loading="lazy" />}</span>
+                        <span class="tc-mention-name">@row.Name</span>
+                        <span class="tc-mention-role">@(row.IsSpaceWriter ? Localizer["TeamChat.Mention.Space"] : Localizer["TeamChat.Mention.Leader"])</span>
+                    </button>
+                }
+            </div>
+        }
+
+        <form class="tc-input" @onsubmit="SendAsync" @onsubmit:preventDefault="true">
+            <button type="button" class="tc-tpl" @onclick="OpenTemplates" aria-expanded="@(_templatesOpen ? "true" : "false")" aria-label="@Localizer["Inbox.Convo.Templates"]">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8M8 13h8M8 17h5" /></svg>
+            </button>
+            <textarea class="tc-field" rows="1" @ref="_field" @bind="_draft" @bind:event="oninput" @bind:after="OnDraftChangedAsync" @onkeydown="OnKeyDown"
+                      placeholder="@Localizer["Inbox.Convo.Placeholder"]" aria-label="@Localizer["Inbox.Convo.Placeholder"]"></textarea>
+            <button type="submit" class="tc-send" disabled="@(_sending || string.IsNullOrWhiteSpace(_draft))"
+                    aria-label="@Localizer["Inbox.Convo.Send"]">→</button>
+        </form>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    // Either the chat's own id, or — before the space's first message, when the chat has none — the space.
+    [Parameter] public Guid? ChatId { get; set; }
+    [Parameter] public Guid? NewSpace { get; set; }
+
+    // Raised after the chat was marked read, so the list beside it can drop its counter.
+    [Parameter] public EventCallback OnRead { get; set; }
+
+    private PaneState _state = PaneState.Loading;
+    private TeamChatThread? _thread;
+    private Guid? _actorId;
+    private string? _loaded;
+    private string _draft = string.Empty;
+    private bool _sending;
+    private bool _sendFailed;
+    private bool _loadingOlder;
+    private string? _refusal;
+    private string? _traceId;
+    private DateTimeOffset _markedUpTo = DateTimeOffset.MinValue;
+    private bool _templatesOpen;
+
+    // «@» in the field (board ChatTeamMention, DEC-397 item 6): the list of members above it, the one being completed, and the people chosen so far — id → the «@Імʼя» put in the text. The ids are what is stored
+    // and what pushes; the text is only what the people read, and is never parsed for them.
+    private const int MentionRowsShown = 6;
+    private ElementReference _field;
+    private IJSObjectReference? _mentionModule;
+    private DotNetObjectReference<TeamChatPane>? _self;
+    private bool _fieldAttached;
+    private bool _mentionOpen;
+    private int _mentionIndex;
+    private int _mentionAt = -1;
+    private int _mentionCaret;
+    private List<TeamChatMember> _mentionRows = [];
+    private readonly Dictionary<Guid, string> _mentions = [];
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The field exists once the thread has loaded; the keys module is attached to it once.
+        if (_fieldAttached || _thread is null)
+            return;
+
+        _fieldAttached = true;
+        _mentionModule = await OptionalJsModule.ImportAsync(JS, "team-mention", MentionLogger);
+        _self = DotNetObjectReference.Create(this);
+        await OptionalJsModule.InvokeVoidAsync(_mentionModule, MentionLogger, "attach", _field, _self);
+    }
+
+    // The draft changed: forget a mention whose text the person deleted, then see whether the caret is inside a «@word».
+    private async Task OnDraftChangedAsync()
+    {
+        foreach (var gone in _mentions.Where(m => !_draft.Contains(m.Value, StringComparison.Ordinal)).Select(m => m.Key).ToList())
+            _mentions.Remove(gone);
+
+        var caret = _draft.Length;
+        if (_mentionModule is not null)
+        {
+            try
+            {
+                caret = Math.Clamp(await _mentionModule.InvokeAsync<int>("caret", _field), 0, _draft.Length);
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+            {
+                caret = _draft.Length;
+            }
+        }
+
+        // «@» opens the list when it starts a word (the start of the text or after a space) and the letters after it, up to the caret, hold no space.
+        var at = -1;
+        for (var i = caret - 1; i >= 0 && !char.IsWhiteSpace(_draft[i]); i--)
+        {
+            if (_draft[i] == '@' && (i == 0 || char.IsWhiteSpace(_draft[i - 1])))
+            {
+                at = i;
+                break;
+            }
+        }
+
+        var previousQuery = _mentionOpen ? _mentionAt : -1;
+        if (at < 0 || _thread is not { } thread)
+        {
+            await CloseMentionAsync();
+            return;
+        }
+
+        var query = _draft[(at + 1)..caret];
+        _mentionRows = [.. MembersFor(thread, query)];
+        _mentionAt = at;
+        _mentionCaret = caret;
+        _mentionIndex = previousQuery == at ? Math.Min(_mentionIndex, Math.Max(0, _mentionRows.Count - 1)) : 0;
+        _mentionOpen = _mentionRows.Count > 0;
+        await OptionalJsModule.InvokeVoidAsync(_mentionModule, MentionLogger, "setOpen", _field, _mentionOpen);
+    }
+
+    // The members the letters narrow to: a word of the name starts with them («ма» → Марія Бондар, Марта Литвин). Never the author, never a person with no name; a student is never in the list at all —
+    // it is built from the members of THIS chat (INV-PRIV-003).
+    private IEnumerable<TeamChatMember> MembersFor(TeamChatThread thread, string query) =>
+        (thread.Members ?? [])
+            .Where(m => m.Id != _actorId && !string.IsNullOrWhiteSpace(m.Name))
+            .Where(m => query.Length == 0 || m.Name!.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(w => w.StartsWith(query, StringComparison.CurrentCultureIgnoreCase)))
+            .Take(MentionRowsShown);
+
+    private async Task CloseMentionAsync()
+    {
+        if (!_mentionOpen && _mentionAt < 0)
+            return;
+
+        _mentionOpen = false;
+        _mentionAt = -1;
+        _mentionRows = [];
+        await OptionalJsModule.InvokeVoidAsync(_mentionModule, MentionLogger, "setOpen", _field, false);
+    }
+
+    // The pick: «@ма» becomes the green «@Імʼя Прізвище » in the text, and the member's id is kept beside it.
+    private async Task PickMentionAsync(TeamChatMember member)
+    {
+        if (_mentionAt < 0 || string.IsNullOrWhiteSpace(member.Name))
+            return;
+
+        var token = "@" + member.Name.Trim();
+        var caret = Math.Min(_mentionCaret, _draft.Length);
+        _draft = _draft[.._mentionAt] + token + " " + _draft[caret..];
+        _mentions[member.Id] = token;
+        var position = _mentionAt + token.Length + 1;
+        await CloseMentionAsync();
+        await OptionalJsModule.InvokeVoidAsync(_mentionModule, MentionLogger, "focusAt", _field, position);
+    }
+
+    // The keys of the open list, taken by team-mention.js: arrows move the highlight, Enter or Tab inserts it, Escape closes the list.
+    [JSInvokable]
+    public Task OnMentionKey(string key) => InvokeAsync(async () =>
+    {
+        if (!_mentionOpen || _mentionRows.Count == 0)
+            return;
+
+        switch (key)
+        {
+            case "ArrowDown":
+                _mentionIndex = (_mentionIndex + 1) % _mentionRows.Count;
+                break;
+            case "ArrowUp":
+                _mentionIndex = (_mentionIndex - 1 + _mentionRows.Count) % _mentionRows.Count;
+                break;
+            case "Escape":
+                await CloseMentionAsync();
+                break;
+            default:
+                await PickMentionAsync(_mentionRows[_mentionIndex]);
+                break;
+        }
+
+        StateHasChanged();
+    });
+
+    // The bubble paints green exactly the «@Імʼя» of the people the author CHOSE (their ids are stored with the message) — a «@Name» typed by hand, or of someone not chosen, stays plain text.
+    private static IEnumerable<(string Text, bool Mention)> TextParts(TeamChatMessage message, TeamChatThread thread)
+    {
+        var tokens = (message.Mentions ?? [])
+            .Select(id => thread.Members?.FirstOrDefault(x => x.Id == id)?.Name)
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => "@" + name!.Trim())
+            .Distinct()
+            .OrderByDescending(t => t.Length)
+            .ToList();
+
+        var rest = message.Text;
+        while (rest.Length > 0)
+        {
+            var next = tokens.Select(t => (Token: t, At: rest.IndexOf(t, StringComparison.Ordinal))).Where(x => x.At >= 0).OrderBy(x => x.At).FirstOrDefault();
+            if (next.Token is null)
+            {
+                yield return (rest, false);
+                yield break;
+            }
+
+            if (next.At > 0)
+                yield return (rest[..next.At], false);
+
+            yield return (next.Token, true);
+            rest = rest[(next.At + next.Token.Length)..];
+        }
+    }
+
+    private static string Initial(string? name)
+    {
+        var first = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
+        return first is null ? "?" : FirstLetter(first);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+        _self?.Dispose();
+        if (_mentionModule is null)
+            return;
+
+        await JsInteropTeardown.DisposeQuietlyAsync(async () =>
+        {
+            await _mentionModule.InvokeVoidAsync("detach", _field);
+            await _mentionModule.DisposeAsync();
+        });
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await GetUserAsync();
+        if (!Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actorId))
+        {
+            _state = PaneState.Error;
+            return;
+        }
+
+        _actorId = actorId;
+
+        // The signal is data-free: it names the chat and nothing else, so a post by anyone re-reads this one through the ordinary membership-checked query. Every member is reached by their OWN scope (the
+        // handler never uses the tenant scope, which a student of the studio would hear too).
+        await ReloadOnAsync(LiveSignalKind.ConversationMessage, LoadAsync);
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var key = $"{ChatId}|{NewSpace}";
+        if (_loaded == key || _actorId is null)
+            return;
+
+        _loaded = key;
+        _markedUpTo = DateTimeOffset.MinValue;
+        _draft = string.Empty;
+        _mentions.Clear();
+        _mentionOpen = false;
+        _mentionAt = -1;
+        _mentionRows = [];
+        _sendFailed = false;
+        _refusal = null;
+        _state = PaneState.Loading;
+        _thread = null;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (_actorId is not { } actor)
+            return;
+
+        // The screen can move to another chat while this read is in flight: an answer for the one that was asked is dropped.
+        var asked = $"{ChatId}|{NewSpace}";
+        try
+        {
+            var result = ChatId is { } chat
+                ? await TeamChat.OpenAsync(actor, chat, null, CancellationToken.None)
+                : await TeamChat.OpenForSpaceAsync(actor, NewSpace ?? Guid.Empty, CancellationToken.None);
+            if (asked != $"{ChatId}|{NewSpace}")
+                return;
+
+            switch (result.Kind)
+            {
+                case ConversationsResultKind.Success:
+                    _thread = KeepOlderPages(_thread, result.Value!);
+                    _state = PaneState.Ready;
+                    await MarkReadAsync();
+                    break;
+                case ConversationsResultKind.NotFound:
+                    _thread = null;
+                    _state = PaneState.NotFound;
+                    break;
+                default:
+                    _state = PaneState.Error;
+                    break;
+            }
+        }
+        catch (Exception)
+        {
+            if (asked == $"{ChatId}|{NewSpace}")
+                _state = PaneState.Error;
+        }
+    }
+
+    // A re-read returns the newest page only; the older pages the person already pulled in stay where they are.
+    private static TeamChatThread KeepOlderPages(TeamChatThread? shown, TeamChatThread fresh)
+    {
+        if (shown is null || shown.SpaceId != fresh.SpaceId || fresh.Messages.Count == 0)
+            return fresh;
+
+        var firstFresh = fresh.Messages[0].SentAt;
+        var older = shown.Messages.Where(m => m.SentAt < firstFresh).ToList();
+        return older.Count == 0
+            ? fresh
+            : fresh with { Messages = [.. older, .. fresh.Messages], HasOlder = shown.HasOlder, OlderBeforeToken = shown.OlderBeforeToken };
+    }
+
+    private async Task LoadOlderAsync()
+    {
+        if (_actorId is not { } actor || ChatId is not { } chat || _thread is not { OlderBeforeToken: { } token })
+            return;
+
+        _loadingOlder = true;
+        try
+        {
+            var result = await TeamChat.OpenAsync(actor, chat, token, CancellationToken.None);
+            if (chat == ChatId && _thread is { } now && result is { Kind: ConversationsResultKind.Success, Value: { } older })
+                _thread = now with { Messages = [.. older.Messages, .. now.Messages], HasOlder = older.HasOlder, OlderBeforeToken = older.OlderBeforeToken };
+        }
+        finally
+        {
+            _loadingOlder = false;
+        }
+    }
+
+    // Seeing the newest message marks the chat read — the reader's own mark, which moves nobody else's counter and never backwards.
+    private async Task MarkReadAsync()
+    {
+        if (_actorId is not { } actor || _thread is not { Messages: { Count: > 0 } messages } thread)
+            return;
+
+        var newest = messages[^1];
+        if (newest.IsMine || newest.SentAt <= _markedUpTo)
+            return;
+
+        var result = await TeamChat.MarkReadAsync(actor, thread.SpaceId, newest.SentAt, CancellationToken.None);
+        if (result.Kind != ConversationsResultKind.Success)
+            return;
+
+        _markedUpTo = newest.SentAt;
+        ReadSignal.Raise();
+        await OnRead.InvokeAsync();
+    }
+
+    private void OpenTemplates() => _templatesOpen = !_templatesOpen;
+
+    private void CloseTemplates() => _templatesOpen = false;
+
+    // A chosen template is poured into the field as a DRAFT and the panel closes; nothing is sent (D24-C3). `{{name}}` stays as written: a team has no single recipient.
+    private void UseTemplate(string draft)
+    {
+        _draft = draft;
+        _templatesOpen = false;
+    }
+
+    // The class the chat is about, for «{{class}}» and «{{time}}»: the newest class card THIS reader may see — an unavailable one fills nothing.
+    private static ClassCard? NewestClass(TeamChatThread thread) =>
+        thread.Messages.LastOrDefault(m => m.Card?.Class is not null)?.Card!.Class;
+
+    private string WhenOf(DateTimeOffset start) => StudioTime.ToDisplay(start).ToString("ddd, d MMM · HH:mm", CultureInfo.CurrentCulture);
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e is { Key: "Enter", CtrlKey: true } or { Key: "Enter", MetaKey: true })
+            await SendAsync();
+    }
+
+    private async Task SendAsync()
+    {
+        if (_actorId is not { } actor || _thread is not { } thread || _sending || string.IsNullOrWhiteSpace(_draft))
+            return;
+
+        _sending = true;
+        _sendFailed = false;
+        _refusal = null;
+        try
+        {
+            // Into the chat the person is READING (the thread on screen), never into whatever the route parameter says by now.
+            // The mentions are the people chosen whose «@Імʼя» is still in the text; the ids go with the message, the text is not parsed.
+            var chosen = _mentions.Where(m => _draft.Contains(m.Value, StringComparison.Ordinal)).Select(m => m.Key).ToList();
+            var result = await TeamChat.SendAsync(actor, thread.SpaceId, _draft, chosen, CancellationToken.None);
+            switch (result.Kind)
+            {
+                case ConversationsResultKind.Success:
+                    _draft = string.Empty;
+                    _mentions.Clear();
+                    await CloseMentionAsync();
+                    await AfterSendAsync(actor, thread);
+                    break;
+                case ConversationsResultKind.Refused:
+                    _refusal = result.Message is { } key && DomainErrorLocalizer.TryLocalize(key, out var words) ? words : Localizer["Inbox.Convo.SendFailed"].Value;
+                    break;
+                default:
+                    _state = PaneState.NotFound;
+                    break;
+            }
+        }
+        catch (Exception)
+        {
+            // The text stays in the field and the plate offers the same send again (FlowGeneralError, #7651).
+            _traceId = Activity.Current?.TraceId.ToString();
+            _sendFailed = true;
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    // The first message opens the chat: from then on it has its own id, and the address becomes the one every conversation has.
+    private async Task AfterSendAsync(Guid actor, TeamChatThread sent)
+    {
+        if (sent.ChatId is null)
+        {
+            var opened = await TeamChat.OpenForSpaceAsync(actor, sent.SpaceId, CancellationToken.None);
+            if (opened is { Kind: ConversationsResultKind.Success, Value.ChatId: { } id })
+            {
+                Nav.NavigateTo($"/me/messages/c/{id}", replace: true);
+                return;
+            }
+        }
+
+        await LoadAsync();
+    }
+
+    private string SpaceName(TeamChatThread thread) =>
+        string.IsNullOrWhiteSpace(thread.SpaceName) ? Localizer["Inbox.Row.UnknownName"].Value : thread.SpaceName!;
+
+    private string Initials(string? name)
+    {
+        var parts = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return parts.Length switch
+        {
+            0 => "?",
+            1 => FirstLetter(parts[0]),
+            _ => FirstLetter(parts[0]) + FirstLetter(parts[^1]),
+        };
+    }
+
+    private static string FirstLetter(string word) => StringInfo.GetNextTextElement(word).ToUpperInvariant();
+
+    // «5 учасників» always; the first names beside it only on a wide screen, where the board has room for them (CSS hides the second span on a phone).
+    private MarkupString MembersLine(TeamChatThread thread)
+    {
+        var count = Localizer[PluralKey(thread.MemberCount), thread.MemberCount].Value;
+        var names = thread.MemberNames.Count == 0 ? string.Empty : $"<span class=\"tc-member-names\"> · {System.Net.WebUtility.HtmlEncode(string.Join(", ", thread.MemberNames))}</span>";
+        return new MarkupString($"{System.Net.WebUtility.HtmlEncode(count)}{names}");
+    }
+
+    // Ukrainian plural: 1 учасник · 2–4 учасники · the rest учасників (11–14 are «the rest»).
+    private static string PluralKey(int n) => (n % 10, n % 100) switch
+    {
+        (1, not 11) => "TeamChat.Members.One",
+        (>= 2 and <= 4, not (>= 12 and <= 14)) => "TeamChat.Members.Few",
+        _ => "TeamChat.Members.Many",
+    };
+
+    // The author's name above an incoming bubble: a person who wrote for the space says so (the owner and the administrators write for it, DEC-257).
+    private string AuthorLine(TeamChatMessage m)
+    {
+        var name = string.IsNullOrWhiteSpace(m.AuthorName) ? Localizer["Inbox.Row.UnknownName"].Value : m.AuthorName!;
+        return m.OnBehalfOfSpace ? $"{name} · {Localizer["TeamChat.Owner"]}" : name;
+    }
+
+    // Four tones of an author's name, stable per person: the board colours the names so one voice is told from another.
+    private static int AuthorTone(Guid author) => author.ToByteArray()[0] % 4;
+
+    private IEnumerable<DayGroup> Days(IReadOnlyList<TeamChatMessage> messages)
+    {
+        var today = StudioTime.Today.Date;
+        foreach (var group in messages.GroupBy(m => StudioTime.ToDisplay(m.SentAt).Date))
+        {
+            var days = (today - group.Key).Days;
+            var label = days switch
+            {
+                0 => Localizer["MyNotifications.Today"].Value,
+                1 => Localizer["MyNotifications.Yesterday"].Value,
+                _ => group.Key.ToString("ddd, d MMMM", CultureInfo.CurrentCulture),
+            };
+            yield return new DayGroup(label, [.. group]);
+        }
+    }
+
+    private async Task<ClaimsPrincipal> GetUserAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return new ClaimsPrincipal(new ClaimsIdentity());
+        var state = await AuthenticationStateTask;
+        return state.User;
+    }
+
+    private sealed record DayGroup(string Label, IReadOnlyList<TeamChatMessage> Items);
+
+    private enum PaneState { Loading, Ready, NotFound, Error }
+}

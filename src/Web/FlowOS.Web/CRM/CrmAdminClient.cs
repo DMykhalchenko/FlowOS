@@ -32,6 +32,10 @@ public interface ICrmAdminClient
     // #6245 — email is optional here (unlike the full Create-client admin page), so a picker's inline
     // create can honour #6123's name-only minimal-contact rule without forcing an email prompt mid-pick.
     Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string? email, string? phone, CancellationToken cancellationToken);
+    // #9445 — «Додати учня»: the surname is optional there (the board's «Прізвище · необовʼязково»), and a phone OR an e-mail is enough.
+    // A default member, so the many test doubles of this interface need no change; CrmAdminClient overrides it with the real create.
+    Task<ClientDto> AddStudentAsync(TenantId tenantId, string firstName, string? lastName, string? email, string? phone, CancellationToken cancellationToken)
+        => CreateClientAsync(tenantId, firstName, lastName ?? string.Empty, email, phone, cancellationToken);
     // #6365 — a visitor who gives no personal data at all, not even a name. `displayLabel` is an
     // optional, non-identifying roster tag (e.g. "Гість 1"); unlike CreateClientAsync above, no
     // first/last name is collected or required.
@@ -272,6 +276,17 @@ public sealed class CrmAdminClient : ICrmAdminClient
 
         return await create
             .HandleAsync(new CreateClientCommand(tenantId, firstName, lastName, email, phone, GdprConsentGiven: true), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<ClientDto> AddStudentAsync(
+        TenantId tenantId, string firstName, string? lastName, string? email, string? phone, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var create = scope.ServiceProvider.GetRequiredService<CreateClientHandler>();
+
+        return await create
+            .HandleAsync(new CreateClientCommand(tenantId, firstName, lastName ?? string.Empty, email, phone, GdprConsentGiven: true, LastNameOptional: true), cancellationToken)
             .ConfigureAwait(false);
     }
 

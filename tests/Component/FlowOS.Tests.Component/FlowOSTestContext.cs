@@ -181,6 +181,8 @@ public abstract class FlowOSTestContext : BunitContext
             new NoSignedInUser(),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<FlowOS.Web.LiveSignals.CircuitLiveSignals>.Instance));
         Services.AddSingleton<FlowOS.Web.Conversations.IConversationsClient>(new EmptyConversationsClient());
+        Services.AddSingleton<FlowOS.Web.Conversations.ITeamChatClient>(new FakeTeamChatClient());
+        Services.AddSingleton<FlowOS.Web.Conversations.ITeamChatSettingsClient>(new FakeTeamChatSettingsClient());
 
         // #7317 — a page behind a release flag reads the gate; the default in every test is the production default: OFF. A test of the dark path registers its own after this.
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OffReleaseFlagGate());
@@ -431,6 +433,7 @@ public abstract class FlowOSTestContext : BunitContext
         var leaderInvites = NSubstitute.Substitute.For<FlowOS.Web.Practitioner.ILeaderInviteClient>();
         NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(leaderInvites.GetInvitedAsync(default, default), Task.FromResult<IReadOnlyList<FlowOS.Web.Practitioner.TeacherInviteRow>>([]));
         NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(leaderInvites.SearchAsync(default, default, default), Task.FromResult<IReadOnlyList<FlowOS.Web.Practitioner.TeacherInviteRow>>([]));
+        NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(leaderInvites.GetRequestsAsync(default, default), Task.FromResult<IReadOnlyList<FlowOS.Web.Practitioner.TeacherInviteRow>>([]));
         Services.AddSingleton(leaderInvites);
         // #8497 — BecomeTeacherSheet's address check; a test about the sheet registers its own answers (last registration wins).
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.ITeacherActivationClient>());
@@ -1594,6 +1597,18 @@ public abstract class FlowOSTestContext : BunitContext
 
     private sealed class EmptyConversationsClient : FlowOS.Web.Conversations.IConversationsClient
     {
+        public Task<FlowOS.Web.Conversations.ConversationsResult<IReadOnlyList<FlowOS.Web.Conversations.NewChatCandidate>>> ListNewChatCandidatesAsync(
+            Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken) =>
+            Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<IReadOnlyList<FlowOS.Web.Conversations.NewChatCandidate>>.Success([]));
+
+        public Task<FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.NewConversationView>> PrepareNewWithSpaceAsync(
+            Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken) =>
+            Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.NewConversationView>.NotFound());
+
+        public Task<FlowOS.Web.Conversations.ConversationsResult<Guid>> StartWithSpaceAsync(
+            Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken) =>
+            Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<Guid>.NotFound());
+
         public Task<FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.NewConversationView>> PrepareNewAsync(
             Guid actorId, Guid? actingForSpaceId, Guid counterpartPersonId, CancellationToken cancellationToken) =>
             Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.NewConversationView>.NotFound());

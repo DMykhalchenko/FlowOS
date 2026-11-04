@@ -32,7 +32,10 @@ public sealed record CollaborationDto(
     DateTimeOffset InvitedAt = default,
     // #6756 — the studio's logo (Tenant.LogoRef: an opaque media key, never a URL), joined the same way
     // TenantName is, so the public «Студії» row can draw the studio's mark.
-    string? TenantLogoRef = null)
+    string? TenantLogoRef = null,
+    // #9444 — the space's street and locality, joined the way TenantName is, for the «Адреса» row of the collaboration
+    // sheet (board CollaborationSheet). Null when the space has not filled either in.
+    string? TenantAddress = null)
 {
     public static CollaborationDto From(StudioCollaboration collaboration) =>
         new(collaboration.Id.Value,

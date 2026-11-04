@@ -24,17 +24,22 @@ public sealed class InboxSplitPagesTests : FlowOSTestContext
     {
         Services.AddSingleton<IConversationsClient>(_conversations);
         Services.AddSingleton<IPersonalNotificationsClient>(new OneUnreadNotification());
+        JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
     private static ConversationRow Row(int unread) => new(
         Guid.NewGuid(), ConversationCounterpartKind.Person, Guid.NewGuid(), "Ірина Мороз", ConversationRelation.None, null, null,
         Moment, unread, false, null);
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage<TPage>(Action<ComponentParameterCollectionBuilder<TPage>>? parameters = null)
+    private static readonly Guid Space = Guid.Parse("22222222-2222-2222-2222-222222222222");
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage<TPage>(Action<ComponentParameterCollectionBuilder<TPage>>? parameters = null, bool actingForASpace = false)
         where TPage : IComponent
     {
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.Name, "Student"), new Claim("platform_actor_id", Actor.ToString())], "test"));
+        List<Claim> claims = [new Claim(ClaimTypes.Name, "Student"), new Claim("platform_actor_id", Actor.ToString())];
+        if (actingForASpace)
+            claims.Add(new Claim("tenant_id", Space.ToString()));
+        var user = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
 
         return Render<CascadingValue<Task<AuthenticationState>>>(p => p
             .Add(x => x.Value, Task.FromResult(new AuthenticationState(user)))
@@ -89,11 +94,44 @@ public sealed class InboxSplitPagesTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ABareMessagesList_DoesNotCarryTheConversationMark()
+    public void ATeamChatId_OpensTheTeamPane_AndAnyOtherIdTheConversation()
+    {
+        var chat = Guid.NewGuid();
+        var team = new FakeTeamChatClient();
+        team.Threads[chat] = new TeamChatThread(chat, Guid.NewGuid(), "Простір", null, 2, [], [], false, null, 0);
+        Services.AddSingleton<ITeamChatClient>(team);
+        Nav.NavigateTo($"/me/messages/c/{chat}");
+
+        var teamPage = RenderPage<MessagesPage>(p => p.Add(x => x.ConversationId, chat));
+
+        teamPage.WaitForAssertion(() => Assert.NotEmpty(teamPage.FindAll(".tc-pane")));
+        Assert.Empty(teamPage.FindAll(".ic-pane"));
+
+        var other = Guid.NewGuid();
+        var page = RenderPage<MessagesPage>(p => p.Add(x => x.ConversationId, other));
+
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".ic-pane")));
+        Assert.Empty(page.FindAll(".tc-pane"));
+    }
+
+    [Fact]
+    public void ABareMessagesList_IsTheIdleShell_WithAPaneThatSaysWhereAConversationOpens()
     {
         var cut = RenderPage<MessagesPage>();
 
-        Assert.DoesNotContain("ms-shell--convo", cut.Find(".ms-shell").ClassName);
+        // Board DeskInboxEmpty: the list column and a waiting pane on a wide screen (CSS shows it only there); never the picker.
+        Assert.Contains("ms-shell--idle", cut.Find(".ms-shell").ClassName);
+        Assert.DoesNotContain("ms-shell--pick", cut.Find(".ms-shell").ClassName);
+        Assert.Equal("A conversation opens here", cut.Find(".ms-detail--wait .ms-wait").TextContent);
+    }
+
+    [Fact]
+    public void AnOpenConversation_IsNotIdle_AndHasNoWaitingPane()
+    {
+        var cut = RenderPage<MessagesPage>(p => p.Add(x => x.ConversationId, Guid.NewGuid()));
+
+        Assert.DoesNotContain("ms-shell--idle", cut.Find(".ms-shell").ClassName);
+        Assert.Empty(cut.FindAll(".ms-detail--wait"));
     }
 
     [Fact]
@@ -119,8 +157,124 @@ public sealed class InboxSplitPagesTests : FlowOSTestContext
         Assert.EndsWith($"/me/messages/c/new?with={person}&as={space}", Nav.Uri, StringComparison.Ordinal);
     }
 
+    // #9400 (boards InboxChats / NewChat / DeskNewChat) — the pencil of the list and the picker it opens.
+    private static NewChatCandidate Candidate(string name, FlowOS.BuildingBlocks.Application.Platform.SpaceWriteCandidateKind kind) =>
+        new(Guid.NewGuid(), kind, name, null, null, Space);
+
+    [Fact]
+    public void TheListOfAReaderWhoActsForASpace_CarriesThePencil_ThatOpensThePicker()
+    {
+        var cut = RenderPage<MessagesPage>(actingForASpace: true);
+
+        Assert.Equal("/me/messages/c/new", cut.Find("[data-testid=new-chat-key]").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void TheListOfAReaderWhoActsForNoSpace_HasNoPencil()
+    {
+        var cut = RenderPage<MessagesPage>();
+
+        Assert.Empty(cut.FindAll("[data-testid=new-chat-key]"));
+        Assert.NotNull(cut.Find(".ms-title"));
+    }
+
+    [Fact]
+    public void ThePicker_ListsTeachersAndStudentsInTwoSections_EachRowOpeningTheirChatAsTheSpace()
+    {
+        var teacher = Candidate("Марія Бондар", FlowOS.BuildingBlocks.Application.Platform.SpaceWriteCandidateKind.Teacher);
+        var student = Candidate("Ірина Шевчук", FlowOS.BuildingBlocks.Application.Platform.SpaceWriteCandidateKind.Student);
+        _conversations.Candidates = [teacher, student];
+        Nav.NavigateTo("/me/messages/c/new");
+
+        var cut = RenderPage<MessagesPage>(actingForASpace: true);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=new-chat-row]").Count));
+        Assert.Equal(["Teachers of the space", "Students"], cut.FindAll(".nc-section").Select(h => h.TextContent));
+        Assert.Equal($"/me/messages/c/new?with={teacher.PersonId}&as={Space}", cut.FindAll("[data-testid=new-chat-row]")[0].GetAttribute("href"));
+        Assert.Contains("ms-shell--pick", cut.Find(".ms-shell").ClassName);
+        Assert.Empty(cut.FindAll("[data-testid=new-chat-key]"));
+    }
+
+    [Fact]
+    public void ThePickerSearch_NarrowsByName_AndDropsASectionWithNoMatch()
+    {
+        _conversations.Candidates =
+        [
+            Candidate("Марія Бондар", FlowOS.BuildingBlocks.Application.Platform.SpaceWriteCandidateKind.Teacher),
+            Candidate("Ірина Шевчук", FlowOS.BuildingBlocks.Application.Platform.SpaceWriteCandidateKind.Student),
+        ];
+        Nav.NavigateTo("/me/messages/c/new");
+        var cut = RenderPage<MessagesPage>(actingForASpace: true);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=new-chat-row]").Count));
+
+        cut.Find("[data-testid=new-chat-search]").Input("шевч");
+
+        var row = Assert.Single(cut.FindAll("[data-testid=new-chat-row]"));
+        Assert.Contains("Ірина Шевчук", row.TextContent);
+        Assert.Equal(["Students"], cut.FindAll(".nc-section").Select(h => h.TextContent));
+    }
+
+    [Fact]
+    public void ThePicker_WithNoOneToWriteTo_StillSaysWhoIsListed()
+    {
+        Nav.NavigateTo("/me/messages/c/new");
+
+        var cut = RenderPage<MessagesPage>(actingForASpace: true);
+
+        cut.WaitForAssertion(() => Assert.Contains("Only people you can write to", cut.Find(".nc-footer").TextContent));
+        Assert.Empty(cut.FindAll("[data-testid=new-chat-row]"));
+    }
+
+    // Owner 03.11: one person, one name — the picker shows what the chat head shows; with no name at all the e-mail is the LAST fallback, as a second line and never as the name; the photo is the same one.
+    [Fact]
+    public void ARowWithAName_ShowsTheNameOverTheRelation_AndARowWithNoName_ShowsTheRelationOverTheEmail()
+    {
+        var named = Candidate("Danylo Mykhalchenko", FlowOS.BuildingBlocks.Application.Platform.SpaceWriteCandidateKind.Student) with { Email = "d.mykhalchenko@example.com", AvatarRef = "photos/danylo.jpg" };
+        var nameless = Candidate("x", FlowOS.BuildingBlocks.Application.Platform.SpaceWriteCandidateKind.Student) with { Name = null, Email = "stand.payer@example.com" };
+        _conversations.Candidates = [named, nameless];
+        Nav.NavigateTo("/me/messages/c/new");
+
+        var cut = RenderPage<MessagesPage>(actingForASpace: true);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=new-chat-row]").Count));
+        var rows = cut.FindAll("[data-testid=new-chat-row]");
+        var first = rows.Single(r => r.TextContent.Contains("Danylo"));
+        var second = rows.Single(r => !r.TextContent.Contains("Danylo"));
+        Assert.Equal("Danylo Mykhalchenko", first.QuerySelector(".nc-name")!.TextContent);
+        Assert.Equal("studies with you", first.QuerySelector(".nc-relation")!.TextContent);
+        Assert.DoesNotContain("d.mykhalchenko@example.com", first.TextContent);
+        Assert.Equal("/media/photos/danylo.jpg", first.QuerySelector("img.nc-photo")!.GetAttribute("src"));
+        Assert.Equal("studies with you", second.QuerySelector(".nc-name")!.TextContent);
+        Assert.Equal("stand.payer@example.com", second.QuerySelector(".nc-relation")!.TextContent);
+        Assert.Equal("S", second.QuerySelector(".nc-avatar")!.TextContent.Trim());
+        Assert.Null(second.QuerySelector("img.nc-photo"));
+    }
+
+    [Fact]
+    public void ANewChatWithAPerson_IsNotThePicker()
+    {
+        var person = Guid.NewGuid();
+        Nav.NavigateTo($"/me/messages/c/new?with={person}&as={Space}");
+
+        var cut = RenderPage<MessagesPage>(actingForASpace: true);
+
+        Assert.Empty(cut.FindAll("[data-testid=new-chat-picker]"));
+        Assert.DoesNotContain("ms-shell--pick", cut.Find(".ms-shell").ClassName);
+    }
+
     private sealed class CountingClient : IConversationsClient
     {
+        public IReadOnlyList<NewChatCandidate> Candidates { get; set; } = [];
+
+        public Task<ConversationsResult<IReadOnlyList<NewChatCandidate>>> ListNewChatCandidatesAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<IReadOnlyList<NewChatCandidate>>.Success(Candidates));
+
+        public Task<ConversationsResult<NewConversationView>> PrepareNewWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<NewConversationView>.NotFound());
+
+        public Task<ConversationsResult<Guid>> StartWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<Guid>.NotFound());
+
         public Task<ConversationsResult<NewConversationView>> PrepareNewAsync(Guid actorId, Guid? actingForSpaceId, Guid counterpartPersonId, CancellationToken cancellationToken) =>
             Task.FromResult(ConversationsResult<NewConversationView>.NotFound());
 

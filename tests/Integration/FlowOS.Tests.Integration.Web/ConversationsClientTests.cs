@@ -384,4 +384,244 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         Assert.Empty((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
         Assert.Empty((await world_.Client.ListAsync(world_.Student.Value, [], default)).Value!);
     }
+    private static async Task<PlatformActorId> SeedLinkedInstructorAsync(IServiceProvider services, TenantId studio)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
+        var teacher = PlatformActorId.New();
+        var instructor = StudioInstructor.Create(studio, "Олена Ковальчук");
+        instructor.LinkActor(teacher);
+        db.StudioInstructors.Add(instructor);
+        await db.SaveChangesAsync();
+        return teacher;
+    }
+
+    // #9400 layer 9 — «Написати» on a collaboration card: a teacher writes to the SPACE as themselves, and the space's host reads it as the space.
+    [Fact]
+    public async Task ATeacherWhoLeadsInTheSpace_IsPreparedWithTheSpacesName_AndTheFirstSendCreatesAThreadTheHostSees()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var teacher = await SeedLinkedInstructorAsync(world_.Services, world_.Studio);
+
+        var prepared = await world_.Client.PrepareNewWithSpaceAsync(teacher.Value, world_.Studio.Value, default);
+        Assert.Equal(ConversationsResultKind.Success, prepared.Kind);
+        Assert.Null(prepared.Value!.ExistingConversationId);
+        Assert.Empty((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
+
+        var started = await world_.Client.StartWithSpaceAsync(teacher.Value, world_.Studio.Value, "Добрий день!", default);
+
+        Assert.Equal(ConversationsResultKind.Success, started.Kind);
+        var seenByHost = Assert.Single((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
+        Assert.Equal(started.Value, seenByHost.ConversationId);
+        var again = await world_.Client.PrepareNewWithSpaceAsync(teacher.Value, world_.Studio.Value, default);
+        Assert.Equal(started.Value, again.Value!.ExistingConversationId);
+    }
+
+    [Fact]
+    public async Task AWriteToASpace_ByAStranger_ByItsOwnHost_OrToAMissingSpace_IsOneAnswer_AndStoresNothing()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var stranger = PlatformActorId.New();
+        var teacherOfAnotherSpace = await SeedLinkedInstructorAsync(world_.Services, TenantId.New());
+
+        var strangerPrepared = await world_.Client.PrepareNewWithSpaceAsync(stranger.Value, world_.Studio.Value, default);
+        var otherSpacesTeacher = await world_.Client.PrepareNewWithSpaceAsync(teacherOfAnotherSpace.Value, world_.Studio.Value, default);
+        var hostToOwnSpace = await world_.Client.PrepareNewWithSpaceAsync(world_.Host.Value, world_.Studio.Value, default);
+        var missingSpace = await world_.Client.PrepareNewWithSpaceAsync(stranger.Value, Guid.NewGuid(), default);
+        var strangerStarted = await world_.Client.StartWithSpaceAsync(stranger.Value, world_.Studio.Value, "Привіт", default);
+        var hostStarted = await world_.Client.StartWithSpaceAsync(world_.Host.Value, world_.Studio.Value, "Сам собі", default);
+
+        Assert.All([strangerPrepared.Kind, otherSpacesTeacher.Kind, hostToOwnSpace.Kind, missingSpace.Kind, hostStarted.Kind],
+            kind => Assert.Equal(ConversationsResultKind.NotFound, kind));
+        Assert.Equal(ConversationsResultKind.Refused, strangerStarted.Kind);
+        Assert.Empty((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
+        Assert.Empty((await world_.Client.ListAsync(stranger.Value, [], default)).Value!);
+    }
+    // #9400 (board NewChat) — the picker's list, through the real host: the space's linked students and the teachers who lead in it, each once, named by
+    // the space's own records; the reader is asked as a space, never on the caller's word.
+    [Fact]
+    public async Task TheHostOfASpace_ListsItsStudentsAndTeachers_AndNoOneElse()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var teacher = await SeedLinkedInstructorAsync(world_.Services, world_.Studio);
+        await SeedLinkedInstructorAsync(world_.Services, TenantId.New());
+
+        var listed = await world_.Client.ListNewChatCandidatesAsync(world_.Host.Value, [world_.Studio.Value], default);
+
+        Assert.Equal(ConversationsResultKind.Success, listed.Kind);
+        Assert.Equal(
+            [(teacher.Value, FlowOS.BuildingBlocks.Application.Platform.SpaceWriteCandidateKind.Teacher), (world_.Student.Value, FlowOS.BuildingBlocks.Application.Platform.SpaceWriteCandidateKind.Student)],
+            listed.Value!.Select(c => (c.PersonId, c.Kind)));
+        Assert.All(listed.Value!, c => Assert.Equal(world_.Studio.Value, c.SpaceId));
+        Assert.DoesNotContain(listed.Value!, c => c.PersonId == world_.Host.Value);
+    }
+
+    [Fact]
+    public async Task AReaderWhoIsInNoSpace_OrForgesTheSpaceHint_GetsAnEmptyList()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var stranger = PlatformActorId.New();
+
+        var forged = await world_.Client.ListNewChatCandidatesAsync(stranger.Value, [world_.Studio.Value], default);
+        var none = await world_.Client.ListNewChatCandidatesAsync(stranger.Value, [], default);
+        var student = await world_.Client.ListNewChatCandidatesAsync(world_.Student.Value, [world_.Studio.Value], default);
+
+        Assert.Empty(forged.Value!);
+        Assert.Empty(none.Value!);
+        Assert.Empty(student.Value!);
+    }
+
+    // #9400 (DEC-397 item 6) — the mentions of a team message, on the real store: the migration's `uuid[]` column round-trips the chosen ids, a person who is no member is dropped, and erasing
+    // a person takes their id out of what others wrote of them and clears what they themselves mentioned.
+    [Fact]
+    public async Task TeamMentions_RoundTrip_DropANonMember_AndErasureClearsThemBothWays()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var teacher = await SeedLinkedInstructorAsync(world_.Services, world_.Studio);
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            var sent = await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Conversations.Application.Commands.PostTeamMessageHandler>().HandleAsync(
+                new FlowOS.Modules.Conversations.Application.Commands.PostTeamMessageCommand(
+                    world_.Host, world_.Studio, "@Марія, @Ірина", Mentions: [teacher, world_.Student, teacher]), default);
+
+            Assert.Equal([teacher.Value], sent.Mentions);
+        }
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ConversationsDbContext>();
+            var stored = await db.TeamMessages.AsNoTracking().SingleAsync(m => m.TenantId == world_.Studio);
+            Assert.Equal([teacher.Value], stored.MentionedActorIds);
+        }
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            var teams = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Conversations.Application.Queries.ITeamConversationRepository>();
+            Assert.Equal(1, await teams.ClearMentionsOfAsync(teacher, default));
+        }
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ConversationsDbContext>();
+            Assert.Empty((await db.TeamMessages.AsNoTracking().SingleAsync(m => m.TenantId == world_.Studio)).MentionedActorIds);
+        }
+    }
+
+    [Fact]
+    public async Task ErasingTheAuthor_ClearsWhatTheyMentioned_AndTheirWordsAreRedacted()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var teacher = await SeedLinkedInstructorAsync(world_.Services, world_.Studio);
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Conversations.Application.Commands.PostTeamMessageHandler>().HandleAsync(
+                new FlowOS.Modules.Conversations.Application.Commands.PostTeamMessageCommand(teacher, world_.Studio, "@Хост", Mentions: [world_.Host]), default);
+        }
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Conversations.Application.Commands.ErasePersonHandler>()
+                .HandleAsync(new FlowOS.Modules.Conversations.Application.Commands.ErasePersonCommand(teacher), default);
+        }
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ConversationsDbContext>();
+            var stored = await db.TeamMessages.AsNoTracking().SingleAsync(m => m.TenantId == world_.Studio);
+            Assert.True(stored.IsRedacted);
+            Assert.Empty(stored.MentionedActorIds);
+        }
+    }
+    // #9400 (DEC-397 item 6, board NotifSettingsTeam) — the person's own choice of how the team chats notify them, on the real store: the migration's table, a member who reads the default and chooses,
+    // a student who is never in a team chat (the read is null, the write NotFound, no row), the bulk read the push handlers use, and erasure.
+    [Fact]
+    public async Task TeamChatSetting_ADefaultThenAChoice_ForAMember_NeverForAStudent_AndErasureRemovesIt()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var settings = world_.Factory.Services.GetRequiredService<FlowOS.Web.Conversations.ITeamChatSettingsClient>();
+        var studio = new[] { world_.Studio.Value };
+
+        Assert.Equal(FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.MentionsOnly, await settings.GetAsync(world_.Host.Value, studio, default));
+
+        var saved = await settings.SetAsync(world_.Host.Value, studio, FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.All, default);
+        Assert.Equal(ConversationsResultKind.Success, saved.Kind);
+        Assert.Equal(FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.All, await settings.GetAsync(world_.Host.Value, studio, default));
+
+        // A student is in no team chat: nothing is drawn for them, nothing is stored, and the refusal says nothing about a team chat existing.
+        Assert.Null(await settings.GetAsync(world_.Student.Value, studio, default));
+        Assert.Equal(ConversationsResultKind.NotFound, (await settings.SetAsync(world_.Student.Value, studio, FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.Muted, default)).Kind);
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Conversations.Application.Queries.ITeamChatSettingRepository>();
+            var levels = await repo.LevelsOfAsync([world_.Host, world_.Student], default);
+
+            Assert.Equal(FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.All, levels[world_.Host]);
+            Assert.Equal(FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.MentionsOnly, levels[world_.Student]);
+
+            Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<ConversationsDbContext>().TeamChatSettings.CountAsync());
+        }
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Conversations.Application.Commands.ErasePersonHandler>()
+                .HandleAsync(new FlowOS.Modules.Conversations.Application.Commands.ErasePersonCommand(world_.Host), default);
+        }
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            Assert.Equal(0, await scope.ServiceProvider.GetRequiredService<ConversationsDbContext>().TeamChatSettings.CountAsync());
+        }
+        Assert.Equal(FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel.MentionsOnly, await settings.GetAsync(world_.Host.Value, studio, default));
+    }
+
+    // Owner 03.11 — one person, one name: the picker shows the PROFILE's name, the same one the chat head shows; a person with no profile shows the name the space keeps; the photo is the profile's.
+    [Fact]
+    public async Task ThePickerNames_AreTheProfilesFirst_ThenTheSpacesOwnRecord()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var teacher = await SeedLinkedInstructorAsync(world_.Services, world_.Studio);
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            var profiles = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Relationships.Application.Queries.IStudentProfileRepository>();
+            await profiles.AddAsync(FlowOS.Modules.Relationships.Domain.Aggregates.StudentProfile.Provision(world_.Student, "Ірина Профільна"), default);
+            await profiles.SaveChangesAsync(default);
+        }
+
+        var listed = (await world_.Client.ListNewChatCandidatesAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!;
+
+        Assert.Equal("Ірина Профільна", listed.Single(c => c.PersonId == world_.Student.Value).Name);
+        Assert.Equal("Олена Ковальчук", listed.Single(c => c.PersonId == teacher.Value).Name);
+    }
+    // #9400 part 4b (board ChatTeamMention, DEC-397 item 6) — what «@» offers is the MEMBERS of the chat the thread names, never a student (INV-PRIV-003); a message carries the ids of the people its author chose.
+    [Fact]
+    public async Task TheTeamThread_NamesItsMembersForAt_NeverAStudent_AndAMessageCarriesTheChosenIds()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var teacher = await SeedLinkedInstructorAsync(world_.Services, world_.Studio);
+        var team = world_.Factory.Services.GetRequiredService<FlowOS.Web.Conversations.ITeamChatClient>();
+
+        var sent = await team.SendAsync(world_.Host.Value, world_.Studio.Value, "@Олена, візьмеш суботу?", [teacher.Value, world_.Student.Value], default);
+        Assert.Equal(ConversationsResultKind.Success, sent.Kind);
+
+        var thread = (await team.OpenForSpaceAsync(world_.Host.Value, world_.Studio.Value, default)).Value!;
+
+        var members = thread.Members!;
+        Assert.Contains(members, m => m.Id == world_.Host.Value && m.IsSpaceWriter);
+        Assert.Contains(members, m => m.Id == teacher.Value && !m.IsSpaceWriter);
+        Assert.DoesNotContain(members, m => m.Id == world_.Student.Value);
+        Assert.Equal([teacher.Value], Assert.Single(thread.Messages).Mentions);
+    }
 }

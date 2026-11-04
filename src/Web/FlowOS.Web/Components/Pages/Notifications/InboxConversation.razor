@@ -38,7 +38,7 @@
     {
         <header class="ic-head">
             <a class="ic-back" href="/me/messages" aria-label="@Localizer["Inbox.Convo.Back"]">‹</a>
-            <span class="ic-avatar @(thread.Header.CounterpartKind == ConversationCounterpartKind.Space ? "ic-avatar--space" : "")" aria-hidden="true">@if (!string.IsNullOrEmpty(thread.Header.CounterpartAvatarRef)) {<img class="ic-photo" src="@($"/media/{thread.Header.CounterpartAvatarRef}")" alt="" />} else {@Initials(thread.Header)}</span>
+            <span class="ic-avatar @(thread.Header.CounterpartKind == ConversationCounterpartKind.Space ? "ic-avatar--space" : "")" aria-hidden="true">@Initials(thread.Header)@if (!string.IsNullOrEmpty(thread.Header.CounterpartAvatarRef)) {<img class="ic-photo" src="@($"/media/{thread.Header.CounterpartAvatarRef}")" alt="" />}</span>
             <span class="ic-who">
                 <span class="ic-name">@NameOf(thread.Header)</span>
                 @if (RelationOf(thread.Header) is { } relation)
@@ -48,8 +48,16 @@
             </span>
         </header>
 
-        <div class="ic-stream" role="log" aria-live="polite" aria-label="@Localizer["Inbox.Convo.Label"]">
+        <div class="ic-stream @(thread.Messages.Count == 0 ? "ic-stream--empty" : "")" role="log" aria-live="polite" aria-label="@Localizer["Inbox.Convo.Label"]">
           <div class="ic-stream-inner">
+            @if (thread.Messages.Count == 0 && !thread.HasOlder)
+            {
+                @* Board ChatNewEmpty (owner 03.11): an empty thread is not a blank background — a plate says what the first message does (it starts the thread, D24-Q3) and who will see it, by the first name. *@
+                <div class="ic-empty" data-testid="chat-empty">
+                    <div class="ic-empty-title">@Localizer["Inbox.Convo.EmptyTitle"]</div>
+                    <div class="ic-empty-text">@(EmptyText(thread.Header))</div>
+                </div>
+            }
             @if (thread.HasOlder)
             {
                 <button type="button" class="ic-older" @onclick="LoadOlderAsync" disabled="@_loadingOlder">@Localizer["Inbox.Convo.Older"]</button>
@@ -61,27 +69,17 @@
                 @foreach (var m in day.Items)
                 {
                     <div class="ic-msg @(m.FromMySide ? "ic-msg--mine" : "")">
-                        <div class="ic-bubble">@(m.IsRedacted ? Localizer["Inbox.Row.Redacted"].Value : m.Text)</div>
                         @if (m.Card is { } card)
                         {
-                            @if (card.Class is { } about)
-                            {
-                                <a class="ic-class @(about.IsCancelled ? "ic-class--cancelled" : "")" href="@NotificationTarget.ForEvent(about.ClassId)">
-                                    <span class="ic-class-when">@ClassWhen(about)</span>
-                                    <span class="ic-class-title">@about.Title</span>
-                                    @if (ClassPlace(about) is { } place)
-                                    {
-                                        <span class="ic-class-place">@place</span>
-                                    }
-                                </a>
-                            }
-                            else
-                            {
-                                @* One label for every reason there is nothing to show (INV-PRIV-003): a missing class, a draft, one the reader has no right to. *@
-                                <span class="ic-class ic-class--gone">@Localizer["Inbox.Card.Unavailable"]</span>
-                            }
+                            <ClassQuote Card="card.Class" />
                         }
-                        <div class="ic-by">@CaptionOf(m)</div>
+                        <div class="ic-bubble">@(m.IsRedacted ? Localizer["Inbox.Row.Redacted"].Value : m.Text)</div>
+                        <div class="ic-by">@CaptionOf(m)@if (m.IsMine)
+                            {
+                                @* Telegram's ticks (owner 03.11): one — sent; two — the OTHER side has read up to it. *@
+                                var read = thread.CounterpartReadUpTo is { } readUpTo && readUpTo >= m.SentAt;
+                                <svg class="ic-ticks @(read ? "ic-ticks--read" : "")" width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" role="img" aria-label="@Localizer[read ? "Inbox.Convo.Read" : "Inbox.Convo.Sent"]"><path d="@(read ? "M1 6l3 3 6-7M6 9l1 1 6-8" : "M1 6l3 3 6-7")" /></svg>
+                            }</div>
                     </div>
                 }
             }
@@ -118,7 +116,9 @@
             }
 
             <form class="ic-input" @onsubmit="SendAsync" @onsubmit:preventDefault="true">
-                <button type="button" class="ic-tpl" @onclick="OpenTemplates" aria-expanded="@(_templatesOpen ? "true" : "false")">@Localizer["Inbox.Convo.Templates"]</button>
+                <button type="button" class="ic-tpl" @onclick="OpenTemplates" aria-expanded="@(_templatesOpen ? "true" : "false")" aria-label="@Localizer["Inbox.Convo.Templates"]">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8M8 13h8M8 17h5" /></svg>
+                </button>
                 <textarea class="ic-field" rows="1" @ref="_field" @bind="_draft" @bind:event="oninput" @onkeydown="OnKeyDown"
                           placeholder="@Placeholder(thread.Header)" aria-label="@Placeholder(thread.Header)"></textarea>
                 <button type="submit" class="ic-send" disabled="@(_sending || string.IsNullOrWhiteSpace(_draft))"
@@ -137,6 +137,9 @@
     [Parameter] public Guid ConversationId { get; set; }
     [Parameter] public Guid? NewWith { get; set; }
     [Parameter] public Guid? NewAs { get; set; }
+
+    // The other direction (#9400 layer 9): a teacher writing to a SPACE they collaborate with, as themselves — `NewWith` and `NewAs` stay empty.
+    [Parameter] public Guid? NewWithSpace { get; set; }
 
     // Raised after the conversation was marked read, so the list beside it can drop its dot and the tab its number.
     [Parameter] public EventCallback OnRead { get; set; }
@@ -173,13 +176,11 @@
 
         // The signal is data-free: it names no conversation, so ANY message to this person re-reads this one (through the ordinary query).
         await ReloadOnAsync(LiveSignalKind.ConversationMessage, LoadAsync);
-        if (_spaceIds.Count > 0)
-            await ReloadOnTenantSignalAsync(LiveSignalKind.ConversationMessage, LoadAsync);
     }
 
     protected override async Task OnParametersSetAsync()
     {
-        var key = $"{ConversationId}|{NewWith}|{NewAs}";
+        var key = $"{ConversationId}|{NewWith}|{NewAs}|{NewWithSpace}";
         if (_loaded == key || _actorId is null)
             return;
 
@@ -236,17 +237,31 @@
         }
     }
 
-    private bool IsNew => ConversationId == Guid.Empty && NewWith is not null;
+    // «Напишіть перше повідомлення — {Імʼя} побачить його у своїх «Повідомленнях».»: a person by their FIRST name (as the board writes «Марія»), a space by its name; with no name the sentence names nobody.
+    private string EmptyText(ConversationRow header)
+    {
+        if (string.IsNullOrWhiteSpace(header.CounterpartName))
+            return Localizer["Inbox.Convo.EmptyTextNoName"].Value;
+
+        var name = header.CounterpartKind == ConversationCounterpartKind.Person
+            ? header.CounterpartName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)[0]
+            : header.CounterpartName.Trim();
+        return string.Format(Localizer["Inbox.Convo.EmptyText"].Value, name);
+    }
+
+    private bool IsNew => ConversationId == Guid.Empty && (NewWith is not null || NewWithSpace is not null);
 
     // «Написати» from a card: a pair that already has a thread opens it (never a second one, D24-Q3); a pair the reader may not write to, or
     // may not act for, is NotFound — the same answer as a missing conversation. Otherwise the pane opens empty, the field focused.
     private async Task PrepareNewAsync(Guid actor)
     {
-        var asked = $"{NewWith}|{NewAs}";
+        var asked = $"{NewWith}|{NewAs}|{NewWithSpace}";
         try
         {
-            var result = await Conversations.PrepareNewAsync(actor, NewAs, NewWith!.Value, CancellationToken.None);
-            if (asked != $"{NewWith}|{NewAs}")
+            var result = NewWithSpace is { } space
+                ? await Conversations.PrepareNewWithSpaceAsync(actor, space, CancellationToken.None)
+                : await Conversations.PrepareNewAsync(actor, NewAs, NewWith!.Value, CancellationToken.None);
+            if (asked != $"{NewWith}|{NewAs}|{NewWithSpace}")
                 return;
 
             switch (result.Kind)
@@ -257,10 +272,14 @@
                 case ConversationsResultKind.Success:
                     var view = result.Value!;
                     _thread = new ConversationThread(
-                        new ConversationRow(
-                            Guid.Empty, ConversationCounterpartKind.Person, NewWith.Value, view.CounterpartName,
-                            NewAs is null ? ConversationRelation.None : ConversationRelation.StudentOfThisSpace,
-                            NewAs, view.SpaceName, null, 0, false, null),
+                        NewWithSpace is { } counterpartSpace
+                            ? new ConversationRow(
+                                Guid.Empty, ConversationCounterpartKind.Space, counterpartSpace, view.CounterpartName,
+                                ConversationRelation.None, null, null, null, 0, false, null)
+                            : new ConversationRow(
+                                Guid.Empty, ConversationCounterpartKind.Person, NewWith!.Value, view.CounterpartName,
+                                NewAs is null ? ConversationRelation.None : ConversationRelation.StudentOfThisSpace,
+                                NewAs, view.SpaceName, null, 0, false, null),
                         [], false, null);
                     _state = PaneState.Ready;
                     _focusField = true;
@@ -288,7 +307,9 @@
         _refusal = null;
         try
         {
-            var result = await Conversations.StartAsync(actor, NewAs, NewWith!.Value, _draft, CancellationToken.None);
+            var result = NewWithSpace is { } space
+                ? await Conversations.StartWithSpaceAsync(actor, space, _draft, CancellationToken.None)
+                : await Conversations.StartAsync(actor, NewAs, NewWith!.Value, _draft, CancellationToken.None);
             switch (result.Kind)
             {
                 case ConversationsResultKind.Success:
@@ -478,6 +499,8 @@
         var parts = new List<string>(2);
         if (row.Relation == ConversationRelation.StudentOfThisSpace)
             parts.Add(Localizer["Inbox.Relation.StudiesWithYourSpace"]);
+        else if (row.Relation == ConversationRelation.LeadsInThisSpace)
+            parts.Add(Localizer["Inbox.Relation.LeadsInYourSpace"]);
         if (row.ActingForSpaceName is { Length: > 0 } space)
             parts.Add(space);
 
@@ -510,27 +533,6 @@
             1 => parts[0],
             _ => $"{parts[0]} {FirstLetter(parts[^1])}.",
         };
-    }
-
-    // «10:00 · вт, 13 жовт.» — the time first, as the board has it; a class with no time (it has none the reader may see) shows no line.
-    private string ClassWhen(ClassCard card)
-    {
-        if (card.StartUtc is not { } start)
-            return string.Empty;
-
-        var local = StudioTime.ToDisplay(start);
-        var when = $"{local.ToString("HH:mm", CultureInfo.CurrentCulture)} · {local.ToString("ddd, d MMM", CultureInfo.CurrentCulture)}";
-        return card.IsCancelled ? $"{when} · {Localizer["Inbox.Card.Cancelled"]}" : when;
-    }
-
-    // «зал · простір»; an online class says «онлайн» and nothing else (owner, 2026-10-17). Neither known: no line.
-    private string? ClassPlace(ClassCard card)
-    {
-        if (card.IsOnline)
-            return Localizer["Inbox.Card.Online"].Value;
-
-        var parts = new[] { card.Place, card.SpaceName }.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
-        return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 
     private string ReadOnlyNotice() =>

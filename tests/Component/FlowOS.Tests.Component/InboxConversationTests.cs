@@ -57,6 +57,26 @@ public sealed class InboxConversationTests : FlowOSTestContext
         _client.Thread = new ConversationThread(header, messages, false, null);
 
     [Fact]
+    public void MyMessage_HasOneTick_UntilTheOtherSideHasReadUpToIt_ThenTwo_AndTheirOwnHasNone()
+    {
+        var at = new DateTimeOffset(2026, 11, 3, 12, 0, 0, TimeSpan.Zero);
+        Thread(Header(), Msg("їх", at: at.AddMinutes(-5)), Msg("моє", mine: true, at: at));
+        var cut = RenderPane();
+        cut.WaitForAssertion(() =>
+        {
+            var bubbles = cut.FindAll(".ic-msg");
+            Assert.Empty(bubbles[0].QuerySelectorAll(".ic-ticks"));
+            Assert.Equal("Sent", bubbles[1].QuerySelector(".ic-ticks")!.GetAttribute("aria-label"));
+            Assert.Empty(cut.FindAll(".ic-ticks--read"));
+        });
+
+        _client.Thread = _client.Thread! with { CounterpartReadUpTo = at };
+        var read = RenderPane();
+
+        read.WaitForAssertion(() => Assert.Equal("Read", read.Find(".ic-msg--mine .ic-ticks--read").GetAttribute("aria-label")));
+    }
+
+    [Fact]
     public void ItShowsWhoTheConversationIsWith_AndInWhatRelation()
     {
         Thread(Header(Studio, "Flow Studio", relation: ConversationRelation.StudentOfThisSpace), Msg("Привіт"));
@@ -153,6 +173,62 @@ public sealed class InboxConversationTests : FlowOSTestContext
         Assert.Equal(cut.Find("textarea.ic-field").GetAttribute("blazor:elementreference"), ((ElementReference)focused.Arguments[0]!).Id);
         // Without preventScroll a phone scrolls the pane's ancestor and the header goes off the top.
         Assert.Equal(true, focused.Arguments[1]);
+    }
+
+    [Fact]
+    public void ANewConversationWithASpace_OpensEmpty_WithTheSpacesNameInTheHeader_AndPreparesForThatSpace()
+    {
+        _client.PrepareResult = ConversationsResult<NewConversationView>.Success(new NewConversationView(null, "Простір Дихання", null));
+
+        var cut = RenderPane(b => b.Add(x => x.NewWithSpace, Studio), Guid.Empty);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Простір Дихання", cut.Find(".ic-name").TextContent);
+            Assert.Empty(cut.FindAll(".ic-msg"));
+        });
+        Assert.Equal(Studio, _client.LastPreparedSpace);
+        Assert.Null(_client.LastPrepared);
+    }
+
+    [Fact]
+    public void ANewConversationWithASpace_WhenTheClientAnswersNotFound_ShowsNotFound_AndStartsNothing()
+    {
+        var cut = RenderPane(b => b.Add(x => x.NewWithSpace, Studio), Guid.Empty);
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("textarea.ic-field")));
+        Assert.Null(_client.LastSpaceStart);
+    }
+
+    // Board ChatNewEmpty (owner 03.11): an empty thread says what the first message does and who will see it — by the FIRST name of a person, the name of a space.
+    [Fact]
+    public void AnEmptyNewChat_SaysWhoWillSeeTheFirstMessage_ByTheFirstName()
+    {
+        _client.PrepareResult = ConversationsResult<NewConversationView>.Success(new NewConversationView(null, "Дарія Коваль", null));
+
+        var cut = RenderNew();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("No conversation yet", cut.Find("[data-testid=chat-empty] .ic-empty-title").TextContent);
+            Assert.Equal("Write the first message — Дарія will see it in their «Messages».", cut.Find("[data-testid=chat-empty] .ic-empty-text").TextContent);
+            Assert.Contains("ic-stream--empty", cut.Find(".ic-stream").ClassName);
+        });
+    }
+
+    [Fact]
+    public void AnEmptyChatWithASpace_NamesTheSpaceWhole_AndAThreadWithMessagesHasNoPlate()
+    {
+        _client.PrepareResult = ConversationsResult<NewConversationView>.Success(new NewConversationView(null, "Простір Дихання", null));
+        var cut = RenderPane(b => b.Add(x => x.NewWithSpace, Studio), Guid.Empty);
+
+        cut.WaitForAssertion(() => Assert.Contains("Простір Дихання will see it", cut.Find("[data-testid=chat-empty] .ic-empty-text").TextContent));
+
+        Thread(Header(Studio, "Flow Studio"), Msg("a"));
+        var withMessage = RenderPane();
+
+        withMessage.WaitForAssertion(() => Assert.NotEmpty(withMessage.FindAll(".ic-msg")));
+        Assert.Empty(withMessage.FindAll("[data-testid=chat-empty]"));
     }
 
     [Fact]
@@ -687,6 +763,24 @@ public sealed class InboxConversationTests : FlowOSTestContext
         public ConversationsResult<Guid>? StartResult { get; set; }
         public (Guid? Space, Guid With)? LastPrepared { get; private set; }
         public (Guid? Space, Guid With, string? Text)? LastStart { get; private set; }
+
+        public (Guid Space, string? Text)? LastSpaceStart { get; private set; }
+        public Guid? LastPreparedSpace { get; private set; }
+
+        public Task<ConversationsResult<IReadOnlyList<NewChatCandidate>>> ListNewChatCandidatesAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<IReadOnlyList<NewChatCandidate>>.Success([]));
+
+        public Task<ConversationsResult<NewConversationView>> PrepareNewWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken)
+        {
+            LastPreparedSpace = counterpartSpaceId;
+            return Task.FromResult(PrepareResult ?? ConversationsResult<NewConversationView>.NotFound());
+        }
+
+        public Task<ConversationsResult<Guid>> StartWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken)
+        {
+            LastSpaceStart = (counterpartSpaceId, text);
+            return Task.FromResult(StartResult ?? ConversationsResult<Guid>.NotFound());
+        }
 
         public Task<ConversationsResult<NewConversationView>> PrepareNewAsync(Guid actorId, Guid? actingForSpaceId, Guid counterpartPersonId, CancellationToken cancellationToken)
         {

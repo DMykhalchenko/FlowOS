@@ -41,7 +41,7 @@
     box-shadow: var(--glass-shadow);
     border-radius: var(--r-xl) var(--r-xl) 0 0;
     padding: 8px 16px calc(24px + var(--dock-h));
-    animation: ls-sheet-in .28s var(--ease-out) backwards;
+    animation: ls-sheet-in var(--dur-panel) var(--ease-out) backwards;
 }
 
 /* The visible half of the swipe-to-close affordance. */
@@ -95,7 +95,13 @@
         box-shadow: var(--glass-shadow);
         border-radius: var(--r-xl);
         padding: 8px 24px 28px;
-        animation: ls-window-in .2s var(--ease-out) backwards;
+        animation: ls-window-in var(--dur-panel) var(--ease-out) backwards;
+    }
+
+    .ls-sheet.ls-sheet--leaving {
+        opacity: 0;
+        transform: translateY(12px);
+        transition: opacity var(--dur-panel) var(--ease-in), transform var(--dur-panel) var(--ease-in);
     }
 
     .ls-grab {
@@ -316,6 +322,33 @@
     z-index: 31;
 }
 
+/* The scrim fades in with the sheet. */
+.ls-scrim {
+    animation: ls-scrim-in var(--dur-panel) var(--ease-out) backwards;
+}
+
+/* The exit (#9448): the sheet goes down (the window of a wide screen fades and sinks), the scrim fades out, nothing answers a tap meanwhile. The dock keeps the component mounted for --dur-panel. */
+.ls-sheet.ls-sheet--leaving {
+    animation: none;
+    transform: translateY(100%);
+    transition: transform var(--dur-panel) var(--ease-in);
+    pointer-events: none;
+}
+
+.ls-scrim.ls-scrim--leaving {
+    animation: none;
+    opacity: 0;
+    transition: opacity var(--dur-panel) var(--ease-in);
+    pointer-events: none;
+}
+
+@keyframes ls-scrim-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+
+
 /* Below 1024 px — a bottom sheet (boards MenuPlacesSpace, MenuPlacesTeach, MenuPlacesStudent; MeOwner, MeOwnerPhoto, MeStudent): above the dock (it covers it — no dock inside a sheet, D52-E2), content-sized up to the
    viewport less the header's strip, the places or — `?menu=me` — the person alone. One scroll, no list scrolling inside it. */
 .ls-sheet--menu {
@@ -323,7 +356,8 @@
     max-height: calc(100% - 56px);
     padding: 8px 20px 24px;
     box-sizing: border-box;
-    animation: none;
+    /* #9448: the phone's menu rises from the bottom edge with the motion canon's panel duration (D41-V, --dur-panel) and the same curve it leaves by; reduced motion: none (end of file). */
+    animation: ls-sheet-in var(--dur-panel) var(--ease-out) backwards;
 }
 
 .dp-me {
@@ -599,6 +633,7 @@
         backdrop-filter: var(--header-glass-blur);
         border: 1px solid var(--glass-border);
         box-shadow: var(--glass-shadow);
+        animation: ls-window-in var(--dur-panel) var(--ease-out) backwards;
     }
 
     .dp {
@@ -1090,4 +1125,16 @@
 .dp-all-back:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
+}
+
+/* No movement for a person who asked for none — last in the file so it outranks every variant above (the menu's own rule among them). */
+@media (prefers-reduced-motion: reduce) {
+    .ls-sheet,
+    .ls-sheet--menu,
+    .ls-sheet.ls-sheet--leaving,
+    .ls-scrim,
+    .ls-scrim.ls-scrim--leaving {
+        animation: none;
+        transition: none;
+    }
 }

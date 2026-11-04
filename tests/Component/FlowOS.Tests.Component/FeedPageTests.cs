@@ -1894,7 +1894,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         {
             Assert.Equal(3, cut.FindAll(".asr").Count);
             Assert.Contains("Share your profile", cut.Find("button.asr").TextContent);
-            Assert.Equal(["/practitioner/students/invite", "/p/maria-yoga"],
+            Assert.Equal(["/practitioner/students?add=true", "/p/maria-yoga"],
                 cut.FindAll("a.asr").Select(a => a.GetAttribute("href")!).ToArray());
             Assert.Empty(cut.FindAll(".fd-empty"));
             Assert.DoesNotContain("/admin/crm", cut.Markup);
@@ -1910,7 +1910,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         {
             var rows = cut.FindAll(".asr");
             Assert.Single(rows);
-            Assert.Equal("/practitioner/students/invite", rows[0].GetAttribute("href"));
+            Assert.Equal("/practitioner/students?add=true", rows[0].GetAttribute("href"));
             Assert.Empty(cut.FindAll(".fd-empty"));
         });
     }

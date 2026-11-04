@@ -2296,6 +2296,9 @@
   <data name="Collaborations.Withdraw" xml:space="preserve">
     <value>Withdraw</value>
   </data>
+  <data name="Collaborations.Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
   <data name="Collaborations.Pause" xml:space="preserve">
     <value>Pause</value>
   </data>
@@ -7524,5 +7527,224 @@
   </data>
   <data name="GalleryEdit.PhotoN" xml:space="preserve">
     <value>Photo {0}</value>
+  </data>
+  <data name="Settings.Leaders.Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
+  <data name="Collaborations.PageHeading" xml:space="preserve">
+    <value>Collaboration with spaces</value>
+  </data>
+  <data name="Collaborations.FindSpace" xml:space="preserve">
+    <value>Find a space</value>
+  </data>
+  <data name="Collaborations.FindSpaceSub" xml:space="preserve">
+    <value>spaces waiting for your disciplines</value>
+  </data>
+  <data name="Collaborations.FindSpaceSubFor" xml:space="preserve">
+    <value>spaces for your disciplines: {0}</value>
+  </data>
+  <data name="Collaborations.SectionInvitations" xml:space="preserve">
+    <value>Invitations</value>
+  </data>
+  <data name="Collaborations.SectionCollaborations" xml:space="preserve">
+    <value>Collaborations</value>
+  </data>
+  <data name="Collaborations.Reply" xml:space="preserve">
+    <value>Reply</value>
+  </data>
+  <data name="Collaborations.CaptionInvited" xml:space="preserve">
+    <value>invites you to lead</value>
+  </data>
+  <data name="Collaborations.CaptionRequestSent" xml:space="preserve">
+    <value>request sent · waiting for an answer</value>
+  </data>
+  <data name="Collaborations.CaptionActive" xml:space="preserve">
+    <value>collaboration active</value>
+  </data>
+  <data name="Collaborations.CaptionPausedBySpace" xml:space="preserve">
+    <value>paused by the space</value>
+  </data>
+  <data name="Collaborations.CaptionPausedByYou" xml:space="preserve">
+    <value>paused by you</value>
+  </data>
+  <data name="Collaborations.CaptionEnded" xml:space="preserve">
+    <value>ended</value>
+  </data>
+  <data name="Collaborations.StatePause" xml:space="preserve">
+    <value>paused</value>
+  </data>
+  <data name="Collaborations.SheetAddress" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="Collaborations.SheetSpacePage" xml:space="preserve">
+    <value>Space page</value>
+  </data>
+  <data name="Collaborations.SheetInvitedSub" xml:space="preserve">
+    <value>invites you to lead · {0}</value>
+  </data>
+  <data name="Collaborations.SheetRequestSub" xml:space="preserve">
+    <value>request sent {0} · waiting for an answer</value>
+  </data>
+  <data name="Collaborations.SheetPausedNote" xml:space="preserve">
+    <value>Only the space can resume the collaboration. Your classes are not scheduled there while it is paused.</value>
+  </data>
+  <data name="Collaborations.EndedToast" xml:space="preserve">
+    <value>Collaboration ended</value>
+  </data>
+  <data name="Collaborations.Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="AddStudent.Title" xml:space="preserve">
+    <value>Add a student</value>
+  </data>
+  <data name="AddStudent.SpaceEyebrow" xml:space="preserve">
+    <value>Students</value>
+  </data>
+  <data name="AddStudent.FirstName" xml:space="preserve">
+    <value>First name</value>
+  </data>
+  <data name="AddStudent.LastName" xml:space="preserve">
+    <value>Last name · optional</value>
+  </data>
+  <data name="AddStudent.Contact" xml:space="preserve">
+    <value>Phone or email</value>
+  </data>
+  <data name="AddStudent.Invite" xml:space="preserve">
+    <value>Invite to FlowOS</value>
+  </data>
+  <data name="AddStudent.InviteOffHint" xml:space="preserve">
+    <value>the student will be on the list; you can invite later</value>
+  </data>
+  <data name="AddStudent.InviteOnHint" xml:space="preserve">
+    <value>a link and QR for 14 days — you pass it on yourself</value>
+  </data>
+  <data name="AddStudent.Consent" xml:space="preserve">
+    <value>The space records the student's consent to data processing on their behalf when creating.</value>
+  </data>
+  <data name="AddStudent.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="AddStudent.AddInvite" xml:space="preserve">
+    <value>Invite</value>
+  </data>
+  <data name="AddStudent.Pending" xml:space="preserve">
+    <value>Awaiting a reply · {0}</value>
+  </data>
+  <data name="AddStudent.Waits" xml:space="preserve">
+    <value>waiting</value>
+  </data>
+  <data name="AddStudent.CreatedTitle" xml:space="preserve">
+    <value>The invitation is ready</value>
+  </data>
+  <data name="AddStudent.CreatedHint" xml:space="preserve">
+    <value>Show the code — or send the link. It is valid for 14 days, until {0}.</value>
+  </data>
+  <data name="AddStudent.LastNamePlaceholder" xml:space="preserve">
+    <value>Last name</value>
+  </data>
+  <data name="AddStudent.ContactPlaceholder" xml:space="preserve">
+    <value>+380… or an e-mail</value>
+  </data>
+  <data name="AddStudent.KeySms" xml:space="preserve">
+    <value>SMS</value>
+  </data>
+  <data name="AddStudent.KeyEmail" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="AddStudent.KeyShare" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="AddStudent.KeyCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="AddStudent.Copied" xml:space="preserve">
+    <value>Link copied</value>
+  </data>
+  <data name="AddStudent.MailSubject" xml:space="preserve">
+    <value>An invitation to FlowOS</value>
+  </data>
+  <data name="AddStudent.MessageText" xml:space="preserve">
+    <value>{0}, you are invited to FlowOS: {1}</value>
+  </data>
+  <data name="FindSpace.YourDisciplines" xml:space="preserve">
+    <value>For your disciplines: {0}</value>
+  </data>
+  <data name="FindSpace.Change" xml:space="preserve">
+    <value>change</value>
+  </data>
+  <data name="FindSpace.SectionRecommendation" xml:space="preserve">
+    <value>Recommendation</value>
+  </data>
+  <data name="FindSpace.SectionSpaces" xml:space="preserve">
+    <value>Spaces</value>
+  </data>
+  <data name="FindSpace.Propose" xml:space="preserve">
+    <value>Propose</value>
+  </data>
+  <data name="FindSpace.ProposeKey" xml:space="preserve">
+    <value>Propose a collaboration</value>
+  </data>
+  <data name="FindSpace.RequestSentToast" xml:space="preserve">
+    <value>Request sent</value>
+  </data>
+  <data name="FindSpace.Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="FindSpace.StateSent" xml:space="preserve">
+    <value>request sent</value>
+  </data>
+  <data name="FindSpace.StateInvitation" xml:space="preserve">
+    <value>invitation</value>
+  </data>
+  <data name="FindSpace.CaptionInvitedYou" xml:space="preserve">
+    <value>invited you</value>
+  </data>
+  <data name="FindSpace.SheetWaiting" xml:space="preserve">
+    <value>Waiting for</value>
+  </data>
+  <data name="FindSpace.SheetSentSub" xml:space="preserve">
+    <value>request sent {0} · waiting for an answer</value>
+  </data>
+  <data name="FindSpace.SheetSpacePage" xml:space="preserve">
+    <value>Page</value>
+  </data>
+  <data name="FindSpace.Withdraw" xml:space="preserve">
+    <value>Withdraw</value>
+  </data>
+  <data name="FindSpace.EmptyNoDisciplines" xml:space="preserve">
+    <value>To find spaces that are waiting for you, add your disciplines — we will show those that invite them.</value>
+  </data>
+  <data name="FindSpace.EmptySetDisciplines" xml:space="preserve">
+    <value>Add my disciplines</value>
+  </data>
+  <data name="Settings.Leaders.Requests" xml:space="preserve">
+    <value>Requests from teachers</value>
+  </data>
+  <data name="Settings.Leaders.RequestReply" xml:space="preserve">
+    <value>Reply</value>
+  </data>
+  <data name="Settings.Leaders.RequestWants" xml:space="preserve">
+    <value>wants to lead with you</value>
+  </data>
+  <data name="Settings.Leaders.RequestSub" xml:space="preserve">
+    <value>FlowOS teacher · request {0}</value>
+  </data>
+  <data name="Settings.Leaders.RequestSubUndated" xml:space="preserve">
+    <value>FlowOS teacher</value>
+  </data>
+  <data name="Settings.Leaders.RequestDisciplines" xml:space="preserve">
+    <value>Disciplines</value>
+  </data>
+  <data name="Settings.Leaders.RequestCity" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="Settings.Leaders.RequestProfile" xml:space="preserve">
+    <value>Teacher's profile</value>
+  </data>
+  <data name="Settings.Leaders.RequestAccept" xml:space="preserve">
+    <value>Accept</value>
+  </data>
+  <data name="Settings.Leaders.RequestDecline" xml:space="preserve">
+    <value>Decline</value>
   </data>
 </root>

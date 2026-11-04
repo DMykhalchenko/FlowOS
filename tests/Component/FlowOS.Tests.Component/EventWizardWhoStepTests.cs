@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using Bunit;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Pages.Scheduling;
 using FlowOS.Web.Scheduling;
@@ -200,6 +202,49 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
             Assert.Contains("First class free", cut.Find(".wzo-fact").TextContent);
             Assert.Empty(cut.FindAll("[role=switch]"));   // a fact, never a switch
         }
+    }
+
+    // #9410 — the fact line says what the studio's policy REALLY is. It used to read «first class free» whatever the studio had chosen.
+    [Fact]
+    public void TheTrialFact_NamesTheDiscountedPrice_NotFree()
+    {
+        _model.Price = 350;
+
+        var cut = Render<EventWizardWhoStep>(p => p
+            .Add(x => x.Model, _model)
+            .Add(x => x.Instructors, OneTeacher)
+            .Add(x => x.StudioTrial, new TrialClassPolicyResult(true, TrialPricingMode.Discounted, 25_000)));
+
+        var fact = cut.Find(".wzo-fact").TextContent;
+        Assert.Contains("250,00 ₴", fact);
+        Assert.DoesNotContain("free", fact, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // #9042 — a discounted first class is never offered above the class's own price.
+    [Fact]
+    public void TheTrialFact_NeverOffersAPriceAboveTheClass()
+    {
+        _model.Price = 200;
+
+        var cut = Render<EventWizardWhoStep>(p => p
+            .Add(x => x.Model, _model)
+            .Add(x => x.Instructors, OneTeacher)
+            .Add(x => x.StudioTrial, new TrialClassPolicyResult(true, TrialPricingMode.Discounted, 25_000)));
+
+        Assert.Contains("200,00 ₴", cut.Find(".wzo-fact").TextContent);
+    }
+
+    [Fact]
+    public void TheTrialFact_OfAFreePolicy_StillSaysFree()
+    {
+        _model.Price = 350;
+
+        var cut = Render<EventWizardWhoStep>(p => p
+            .Add(x => x.Model, _model)
+            .Add(x => x.Instructors, OneTeacher)
+            .Add(x => x.StudioTrial, new TrialClassPolicyResult(true, TrialPricingMode.Free, null)));
+
+        Assert.Contains("First class free", cut.Find(".wzo-fact").TextContent);
     }
 
     // The sheet's dock is «Назад · Обрати»: the last key is the primary one, and only it changes anything.

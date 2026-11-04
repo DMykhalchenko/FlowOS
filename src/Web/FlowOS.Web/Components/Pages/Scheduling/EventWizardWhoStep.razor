@@ -1,9 +1,11 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using System.Globalization
+@using FlowOS.Modules.Payments.Application.Queries
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Modules.Scheduling.Domain.ValueObjects
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
 @inject IStringLocalizer<SharedResource> Shared
 
@@ -110,7 +112,7 @@
        while the policy is on AND the class has a price — a trial is a discount on a priced class (#5010, TrialEligibility.None for an unpriced one). *@
     @if (TrialPolicyApplies)
     {
-        <p class="wzo-fact">@Shared["Wizard.Who.TrialPolicy"]</p>
+        <p class="wzo-fact">@TrialPolicyLine</p>
     }
 </div>
 
@@ -127,6 +129,9 @@
     // The studio's trial-class policy is on (read by the page from Payments); this step only shows it.
     [Parameter] public bool StudioTrialPolicy { get; set; }
 
+    // #9410 — the studio's whole first-class policy (on/off, mode, price), not only whether it is on.
+    [Parameter] public TrialClassPolicyResult? StudioTrial { get; set; }
+
     // The person has a payment rail that can charge (read by the page from Payments). Without one «Передоплата» is drawn dimmed with its reason: a student never sees a prepayment
     // that cannot be made (owner 2026-10-21, item 10).
     [Parameter] public bool PrepayAvailable { get; set; }
@@ -137,7 +142,13 @@
     // «+ Додати інструктора» in the sheet «Хто веде»: the page owns the quick-add sheet and the tenant, so this only asks. No delegate = no such key in the sheet.
     [Parameter] public EventCallback OnAddInstructor { get; set; }
 
-    private bool TrialPolicyApplies => StudioTrialPolicy && !Model.IsPersonal && Model.Price > 0;
+    private bool TrialPolicyApplies => (StudioTrialPolicy || StudioTrialStart.IsOn(StudioTrial)) && !Model.IsPersonal && Model.Price > 0;
+
+    // #9410 — the fact line says what the studio's policy really is: free, or a discounted price (never above the class's own, #9042).
+    private string TrialPolicyLine =>
+        StudioTrialStart.EffectiveDiscountedKopecks(StudioTrial, Model.Price) is { } discounted
+            ? string.Format(Shared["Wizard.Who.TrialPolicyDiscounted"].Value, AdminMoneyDisplay.Format(discounted))
+            : Shared["Wizard.Who.TrialPolicy"].Value;
 
     // Board EventPayTerms: the display order of «Перше заняття» is Безкоштовно · −50% · Повна · Своя, decoupled from the enum's numbers.
     private static readonly EventTrial[] TrialOrder = [EventTrial.Free, EventTrial.Half, EventTrial.Full, EventTrial.Custom];
@@ -176,6 +187,7 @@
         if (index >= 0 && index < TrialOrder.Length)
         {
             Model.Trial = TrialOrder[index];
+            Model.TrialTouched = true;
             await ChangedAsync();
         }
     }
@@ -231,6 +243,7 @@
         // Allow the exponent a number input can emit ("1e3" → 1000), so a real figure is not silently read as 0 (free);
         // an empty or genuinely non-numeric value is a free class (QA review #8062).
         Model.Price = decimal.TryParse(value, NumberStyles.Number | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out var price) ? price : 0m;
+        StudioTrialStart.Apply(Model, StudioTrial);
         await ChangedAsync();
     }
 }
