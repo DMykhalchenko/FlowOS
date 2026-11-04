@@ -7669,6 +7669,9 @@
   <data name="FindSpace.ProposeKey" xml:space="preserve">
     <value>Propose a collaboration</value>
   </data>
+  <data name="FindSpace.ProposeKeyVisible" xml:space="preserve">
+    <value>Propose</value>
+  </data>
   <data name="FindSpace.RequestSentToast" xml:space="preserve">
     <value>Request sent</value>
   </data>
