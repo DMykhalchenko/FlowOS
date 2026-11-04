@@ -45,7 +45,7 @@ The retired role-scoped `Actions` anchor row (`.pf-ak`) is gone from the live pa
 
 ## Notice for a profile that is not Active (#9518)
 
-Above the hero, only for the owner of a `PractitionerProfile` whose status is not Active (`ProfileHeroDto.ProfileStatus`): a dashed note saying the profile is not published, studios do not find it in search and there is no public page. **Draft** carries the key «Опублікувати», which runs `ActivatePractitionerProfile` and reloads the hero in place, so the notice goes without a page reload and «Переглянути публічно» appears. **Suspended** has its own text and no key: it is not the owner's to lift. Active, and a person with no profile, see nothing. Boards: `PublicProfileOwnDraft`, `PublicProfileOwnSuspended` (390), `DeskPublicOwnDraft`, `DeskPublicOwnSuspended` (1440).
+Above the hero, only for the owner of a `PractitionerProfile` whose status is not Active (`ProfileHeroDto.ProfileStatus`): a dashed note saying the profile is not published, studios do not find it in search and there is no public page. **Draft** carries the key «Опублікувати» — a tinted pill inside the note, right-aligned under its text (owner 04.11: one row, one pill; not full width and not centred) — which runs `ActivatePractitionerProfile` and reloads the hero in place, so the notice goes without a page reload and «Переглянути публічно» appears. **Suspended** has its own text and no key: it is not the owner's to lift. Active, and a person with no profile, see nothing. Boards: `PublicProfileOwnDraft`, `PublicProfileOwnSuspended` (390), `DeskPublicOwnDraft`, `DeskPublicOwnSuspended` (1440).
 
 ## Required states (page-canon §8)
 

@@ -45,16 +45,15 @@
 }
 
 .pp-notice .flow-btn-publish {
-    /* The board draws the publish key as a pill (PublicProfileOwnDraft); the global rule is colour-only and !important, so the fill is stated here too. Not full width: component-canon §4 forbids a full-width single-action button. */
+    /* Board PublicProfileOwnDraft (owner 04.11): a tinted pill inside the notice, right-aligned under its text — one row, one pill. The global rule is colour-only and !important, so the fill is stated here too. */
     display: flex;
     align-items: center;
     justify-content: center;
-    margin: 12px auto 0;
-    min-width: 220px;
-    height: 56px;
-    padding: 0 28px;
-    border-radius: 28px;
-    font-size: 16px;
+    margin: 12px 0 0 auto;
+    height: 44px;
+    padding: 0 22px;
+    border-radius: 22px;
+    font-size: 15px;
     font-weight: 700;
     background-color: var(--take-lo) !important;
     border: 1px solid var(--take) !important;
