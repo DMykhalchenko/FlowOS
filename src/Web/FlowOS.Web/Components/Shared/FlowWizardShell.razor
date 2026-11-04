@@ -156,8 +156,9 @@
         switch (Mode)
         {
             case WizardMode.Create when isLast && !string.IsNullOrWhiteSpace(DeclineLabel):
-                // NewSpaceQuota / D28-Q2 (owner): over the limit the last step is exactly the decline and the finish key — no «Назад», no «Чернетка». The link at the top of the page that used to carry the way back is gone (#9483),
-                // so this one step has none until the owner says otherwise (asked in the team chat).
+                // NewSpaceQuota / D28-Q2 (owner): over the limit the step has two actions of its own — the decline and the finish key; D28-Q2 never forbade «Назад» (it was written when the way out was the link at the top of the page),
+                // so the row is «Назад» · decline · the main key (owner 04.11, D52-K1).
+                keys.Add(Key(Shared["Common.Back"].Value, "back-arrow", OnBack));
                 keys.Add(Key(DeclineLabel, "close", OnDecline));
                 keys.Add(Key(FinishLabelResolved, "check", OnFinish, DockKeyKind.Primary, CanFinish));
                 break;
