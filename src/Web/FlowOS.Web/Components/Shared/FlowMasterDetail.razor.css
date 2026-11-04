@@ -158,20 +158,30 @@
         overflow-x: hidden;
     }
 
-    /* D52-K1 (#9394): with the keys' foot (FlowPanelActions) the pane is a column, so the foot sits at the bottom of a short detail and sticks under a long one, never over a row; the dock's reserve goes — the dock is not
-       drawn while the foot is (app.css). From 768 px, in the tablet band and above. */
+    /* D52-K1 (#9394), #9483: with the keys' foot (FlowPanelActions) the pane is a column that does NOT scroll itself — its body does (`.fmd-detail-body`, the ONE scroller), and the foot is the last row under it, so it sits at the bottom of a short
+       detail and at the bottom of the panel under a long one, on the panel's own ground, and never lies over a row. The dock's reserve goes with it: the foot is what the dock's reserve was for (the dock is not drawn while the foot is, app.css).
+       From 768 px, in the tablet band and above. */
     .fmd-detail:has(> .fpa) {
         display: flex;
         flex-direction: column;
         padding-bottom: 0;
+        overflow: hidden;
     }
 
-    /* A column gives an item with auto side margins its content's width, not the pane's (a detail root centred with margin-inline:auto collapsed to a narrow strip) — so each child
-       takes the pane's width explicitly and keeps its own max-width and auto margins, as it did as a block. The children are another component's root, hence ::deep. */
-    .fmd-detail:has(> .fpa) ::deep > :not(.fpa) {
-        flex-shrink: 0;
+    .fmd-detail:has(> .fpa) > .fmd-detail-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    /* A column gives an item with auto side margins its content's width, not the pane's (a detail root centred with margin-inline:auto collapsed to a narrow strip) — so each child of the body takes the pane's width explicitly and keeps its own
+       max-width and auto margins, as it did as a block. The children are another component's root, hence ::deep. A detail root does not scroll on its own inside the pane: one scroller, the body (#9483). */
+    .fmd-detail:has(> .fpa) > .fmd-detail-body ::deep > * {
         width: 100%;
         box-sizing: border-box;
+        max-height: none;
+        overflow-y: visible;
     }
 }
 

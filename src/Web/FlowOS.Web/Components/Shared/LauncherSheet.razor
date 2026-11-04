@@ -761,8 +761,7 @@ else
                     new(Shared["Menu.D.GroupPeople"].Value, Of(
                         Held(host, hostCounts, FeedGroupPolicy.ClientsId) is { } clients ? clients with { Label = Shared["Rail.Students"].Value } : null,
                         Held(host, hostCounts, FeedGroupPolicy.NewStudentsId),
-                        new(Localizer["Settings.List.Facilitators"].Value, SettingsDeepLinks.LeadersRoute),   // «Ведучі» — the page of the boards Leaders* (InstructorsSettingsBody), where «+ Запросити викладача» lives (#9352)
-                        Held(host, hostCounts, FeedGroupPolicy.CollaborationRequestsId))),
+                        new(Localizer["Settings.List.Facilitators"].Value, SettingsDeepLinks.LeadersRoute))),   // «Ведучі» — the page of the boards Leaders* (InstructorsSettingsBody), where «+ Запросити викладача» lives (#9352) and the section «Запити від викладачів» (#9444: the row «Співпраця» of this block went there)
                     new(Shared["Menu.D.GroupMoney"].Value, Of(
                         Held(host, hostCounts, FeedGroupPolicy.PaymentsId, counted: true),
                         Held(host, hostCounts, FeedGroupPolicy.MembershipsId),
