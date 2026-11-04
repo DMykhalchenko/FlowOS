@@ -57,14 +57,7 @@
 
         <CrmClientDetail Card="@_card"
                          Visits="@_visits" Facts="@_facts" NoteVisible="@_noteVisible" Origin="@_origin" RelationshipStartedAt="@_startedAt"
-                         OnMessageClick="@OnMessageClick"
                          OnEditClick="@(_card.IsErased || _editing || _askingInactivate ? default : EventCallback.Factory.Create(this, ToggleEdit))"
-                         OnInviteClick="@(CanInvite ? EventCallback.Factory.Create(this, InviteAsync) : default)"
-                         OnMembershipClick="@(EventCallback.Factory.Create(this, OpenMembership))"
-                         OnBookClick="@OnBookClick"
-                         OnPaymentClick="@OnPaymentClick"
-                         OnEnrolClick="@OnEnrolClick"
-                         OnCheckoutClick="@OnCheckoutClick"
                          SaveNote="@SaveNoteAsync" />
 
         @if (!string.IsNullOrWhiteSpace(_inviteLink))
@@ -122,6 +115,7 @@
     // #4797 — forwarded to CrmClientDetail's own FlowPlate «Оплата» action. The caller already knows
     // which client this card is (it opened this card), so the callback carries no payload — RecordPaymentSheet
     // is opened with that already-known client as its PresetClient, never asking the picker's question again.
+    // D52-E3 (board DeskStudentsNoMore): the card has no «Ще», so «Оплата», «Записати на шлях», «Чек» have no key on it; the hosts still wire them until the owner says where they live.
     [Parameter] public EventCallback OnPaymentClick { get; set; }
     // #4805 — forwarded to CrmClientDetail's «Записати» action, same reasoning as OnPaymentClick above.
     [Parameter] public EventCallback OnBookClick { get; set; }
@@ -160,6 +154,12 @@
     // erased client, on a BLOCKED one, and on one already linked to an account — so the button is absent in exactly those
     // three cases. Read from the handler's guards, not from what looked reasonable (the #2520 lesson).
     private bool CanInvite => _card is { IsErased: false, IsLinked: false } && _card.Status != "Blocked";
+
+    // «Подзвонити»: a person with an account is called only when the phone is disclosed (DEC-153); a person without one has only the number the space typed itself.
+    private string? CallNumber =>
+        _card is { IsErased: false, Phone: { } phone } && !string.IsNullOrWhiteSpace(phone) && (_card.IsLinked ? _facts?.PhoneDisclosed == true : true)
+            ? phone.Trim()
+            : null;
 
     // Mirrors Client.UpdateProfile's own guard (INV-CRM-003, DEC-133/#5894): email OR phone, not both
     // required — a phone-only client (Client.CreateLinked's fallback-name case) must stay saveable.
@@ -269,16 +269,26 @@
         {
             keys.Add(DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)));
 
-            // «Записати» only where the host wired it, and never on an erased client (nothing to book a person who is gone).
-            if (OnBookClick.HasDelegate && _card is { IsErased: false })
-                keys.Add(new DockKey(Admin["ClientCard.ActionBook"].Value, "schedule", OnBookClick, Enabled: !_busy));
+            // THE CARD'S KEYS ARE THE FOOT (D52-K1, board StudentCard): «Написати | Запросити · Подзвонити · Записати», «Записати» the main one; there is no «Ще» on a card of a client (D52-E3, board DeskStudentsNoMore). A key is drawn only where
+            // the host wired it or the domain accepts it — never a dead one (#2067): no number to call → no «Подзвонити»; a client with no account has nobody to message (D24-K3), so «Запросити» stands there.
+            if (_card is { IsErased: false })
+            {
+                if (CanInvite)
+                    keys.Add(new DockKey(Admin["ClientCard.ActionInvite"].Value, "send", EventCallback.Factory.Create(this, InviteAsync), Enabled: !_busy, VisibleLabel: Admin["ClientCard.ActionInviteVisible"].Value));
+                else if (OnMessageClick.HasDelegate)
+                    keys.Add(new DockKey(Admin["ClientCard.ActionMessage"].Value, "mail", OnMessageClick, Enabled: !_busy));
+
+                if (CallNumber is { } number)
+                    keys.Add(new DockKey(Admin["ClientCard.ActionCall"].Value, "phone", EventCallback.Factory.Create(this, () => Nav.NavigateTo($"tel:{number}", forceLoad: true))));
+
+                if (OnBookClick.HasDelegate)
+                    keys.Add(new DockKey(Admin["ClientCard.ActionBook"].Value, "schedule", OnBookClick, DockKeyKind.Primary, Enabled: !_busy));
+            }
         }
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys,
-            // The panel of a wide screen carries «Ще · Записати на заняття» at its foot (board DeskStudents: no dock); the edit step keeps the dock — its keys are the step's.
-            HiddenOnDesktop: !_editing));
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
 
     private async Task InviteAsync()
@@ -427,7 +437,6 @@
 
     // The membership hand-off the inspector had: a membership is a FORM, and a form is its own surface
     // (component-canon §4a) — so this navigates rather than growing a second form inside the sheet.
-    private void OpenMembership() => Nav.NavigateTo($"/admin/memberships/new?clientId={ClientId}");
 
     private async Task<PlatformActorId?> ViewerAsync()
     {
