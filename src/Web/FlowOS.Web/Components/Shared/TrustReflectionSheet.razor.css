@@ -21,3 +21,9 @@
 .trs-dot--on { border-color: var(--take); background: var(--take); }
 .trs-hint { margin: 14px 0 0; font-size: 13px; line-height: 1.45; color: var(--sumi-2); }
 .trs-notice { margin: 12px 0 0; font-size: 13px; color: var(--sumi); }
+
+.trs-foot { display: none; }
+@media (min-width: 768px) {
+    .trs { padding-bottom: 0; }
+    .trs-foot { display: block; margin: 24px -20px 0; }
+}

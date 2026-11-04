@@ -83,6 +83,9 @@
                 <p class="trs-notice" role="alert" data-testid="trust-reflection-notice">@_notice</p>
             }
         }
+
+        @* From 768 px the dock is not drawn (app.css): the keys of the sheet are the foot of the sheet, the same bar a panel carries. *@
+        <div class="trs-foot"><FlowPanelActions /></div>
     </div>
 </FlowSheet>
 
