@@ -17,5 +17,5 @@ Admin/Memberships/MembershipListPage.razor	exempt	a redirect to the feed's «А�
 Admin/Memberships/MembershipPlansListPage.razor	exempt	a redirect to the settings catalogue «Абонементи», not a screen of its own
 Notifications/NotificationsPage.razor	migrated	layer 5 — «Події»: the title and «Прочитати все» stay, the days and cards are the scroller
 Admin/Settings/Billing/PlanComparisonPage.razor	exempt	a comparison of plans (feature bullets inside cards), not a list of rows
-CalendarPage.razor	pending	layer 5 — «Календар» (the day list); named by the owner on 04.11, missing from the first register
-Practitioner/TeacherStudentCardPage.razor	pending	layer 5 — the list column beside a student card (≥1024)
+CalendarPage.razor	exempt	measured 05.11 (layer 6): month fits the screen, week and list already pin .fcal-header (#2938) and scroll the rows under it — the head stays in all three modes; FlowCalendar is shared, so no second mechanism is laid over it
+Practitioner/TeacherStudentCardPage.razor	migrated	the list column beside a student card (≥1024): flow-list-page--desk, the list rows and the card scroll on their own

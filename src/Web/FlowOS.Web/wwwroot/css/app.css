@@ -871,6 +871,20 @@ a {
     }
 }
 
+/* .flow-list-page--desk marks a page whose LIST is the screen only from 1024 px, beside another surface that is the whole screen below it (the student card: the card alone on a phone, the list and the card side by side from 1024). Below 1024 the page keeps the old behaviour; from 1024 the content area stops scrolling and the page's columns each carry their own scroller. */
+@media (min-width: 1024px) {
+    .flow-content:has(.flow-list-page--desk) {
+        padding: 12px 0 0;
+        overflow: hidden;
+    }
+
+    .flow-list-page--desk {
+        box-sizing: border-box;
+        height: 100%;
+        min-height: 0;
+    }
+}
+
 .flow-list-head {
     flex: 0 0 auto;
 }
