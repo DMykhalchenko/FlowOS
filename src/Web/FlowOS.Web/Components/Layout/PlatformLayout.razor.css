@@ -23,4 +23,44 @@
     .plf ::deep .fmd > .fmd-detail {
         flex: 1 1 0;
     }
+
+    /* The page inside is a list page (#9462) that keeps its head and scrolls its rows, so the frame gives it the whole height of the content area: the columns stretch, the tree scrolls by itself when the window is shorter than it, and the page's own scroller is the only other one. A page that is not a list scrolls as a whole, as before. */
+    .plf:has(.flow-list-page) ::deep .fmd {
+        align-items: stretch;
+        height: 100%;
+    }
+
+    .plf:has(.flow-list-page) ::deep .fmd.fmd-detail-open > .fmd-master {
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    .plf:has(.flow-list-page) ::deep .fmd > .fmd-detail {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        /* The dock's reserve is the page's own scroller's (.flow-list-scroll), not the detail's. */
+        padding-bottom: 0;
+        margin-bottom: 0;
+    }
+
+    .plf:has(.flow-list-page) ::deep .fmd-detail-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .plf:has(.flow-list-page) .plf-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .plf-body ::deep .flow-list-page {
+        flex: 1 1 auto;
+        height: auto;
+    }
 }

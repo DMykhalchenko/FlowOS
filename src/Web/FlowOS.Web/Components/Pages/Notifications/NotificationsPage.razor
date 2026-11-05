@@ -17,8 +17,9 @@
 
 <PageTitle>@Localizer["MyNotifications.PageTitle"] — FlowOS</PageTitle>
 
-<div class="mn-shell">
-    <header class="mn-header">
+@* #9462 (page-canon §2) — the title and «Прочитати все» stay under the app header; the days and their cards are the one scroller. *@
+<div class="mn-shell flow-list-page">
+    <header class="mn-header flow-list-head">
         <h1 class="mn-title">@Localizer["MyNotifications.Title"]</h1>
         @* #4760 — the predicate is "something is still unread", not "the list is non-empty". Marking all
            read leaves every row in place and changes only a weight and a dot, so a button that stayed lit
@@ -32,6 +33,7 @@
         }
     </header>
 
+    <div class="mn-scroll flow-list-scroll">
     @if (State == PageState.Loading)
     {
         <p class="mn-empty" aria-busy="true">@Localizer["MyNotifications.Loading"]</p>
@@ -121,6 +123,7 @@
             </div>
         }
     }
+    </div>
 </div>
 
 @code {

@@ -17,7 +17,9 @@
 @* Boards Collaborations, CollaborationsEmpty, DeskCollaborations (owner 03.11, #9444): the first row finds a space, then «Запрошення» and «Співпраці» as flat rows with a count;
    a row opens the space's sheet (a right panel on a desktop), where the actions are round keys. «Запросити» / «Відкрити студію» are not on the board: the space invites from «Ведучі». *@
 @{ RenderFragment list = @<div class="cl-shell">
-    <h1 class="cl-title">@Localizer["Collaborations.PageHeading"]</h1>
+    @* #9462 (page-canon §2) — the title stays under the app header and everything below it, the first row included, is the one scroller. *@
+    <h1 class="cl-title flow-list-head">@Localizer["Collaborations.PageHeading"]</h1>
+    <div class="cl-scroll flow-list-scroll">
 
     <a class="cl-find" href="/practitioner/find-space" name="collaborations-find-space">
         <span class="cl-find-icon" aria-hidden="true"><FlowIcon Name="search" Size="20" /></span>
@@ -50,8 +52,10 @@
         @RenderSection("Collaborations.SectionInvitations", Invitations)
         @RenderSection("Collaborations.SectionCollaborations", Collaborations)
     }
+    </div>
 </div>; }
 
+<div class="cl-page flow-list-page">
 @if (_openId is { } openId && _collaborations.Find(c => c.Id == openId) is { } open)
 {
     @* #9444 layer 4b — the collaboration is the DETAIL of the list: a panel beside it from 768 px (board DeskCollaborationsActive), a sheet over it below; its keys are the panel's foot. *@
@@ -69,6 +73,7 @@ else
 {
     @list
 }
+</div>
 
 @code {
     [CascadingParameter]

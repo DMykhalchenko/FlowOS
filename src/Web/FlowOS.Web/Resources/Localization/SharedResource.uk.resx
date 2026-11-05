@@ -4320,4 +4320,10 @@ Email: {Email}
   <data name="Wizard.Preview.PriceFirstFree" xml:space="preserve">
     <value>{0} · перше безкоштовне</value>
   </data>
+  <data name="Notifications.Type.OwnDisciplineTakenDown" xml:space="preserve">
+    <value>Одну з ваших власних дисциплін знято</value>
+  </data>
+  <data name="Notifications.Type.OwnDisciplineTakenDown.Templated" xml:space="preserve">
+    <value>«{Discipline}» знято з вашої сторінки: {Reason}</value>
+  </data>
 </root>

@@ -7762,4 +7762,37 @@
   <data name="Settings.Leaders.RequestDecline" xml:space="preserve">
     <value>Decline</value>
   </data>
+  <data name="PractDir.Own.Heading" xml:space="preserve">
+    <value>Own disciplines</value>
+  </data>
+  <data name="PractDir.Own.Key" xml:space="preserve">
+    <value>Take down «{0}»</value>
+  </data>
+  <data name="PractDir.Own.Title" xml:space="preserve">
+    <value>Take down an own discipline</value>
+  </data>
+  <data name="PractDir.Own.WhatHappens" xml:space="preserve">
+    <value>What will happen</value>
+  </data>
+  <data name="PractDir.Own.WhatHappensText" xml:space="preserve">
+    <value>It leaves /p and the teacher's page; the teacher is told with the reason.</value>
+  </data>
+  <data name="PractDir.Own.WhatNot" xml:space="preserve">
+    <value>What will not</value>
+  </data>
+  <data name="PractDir.Own.WhatNotText" xml:space="preserve">
+    <value>The other disciplines, ★, years and certificates stay; the teacher cannot restore this one, only add another.</value>
+  </data>
+  <data name="PractDir.Own.Confirm" xml:space="preserve">
+    <value>Take it down</value>
+  </data>
+  <data name="PractDir.Own.Done" xml:space="preserve">
+    <value>«{0}» is taken down from the page of {1}.</value>
+  </data>
+  <data name="PractDir.Own.Failed" xml:space="preserve">
+    <value>The take-down did not go through. Nothing was changed; try again.</value>
+  </data>
+  <data name="Audit.Action.platform.practitioners.own_discipline_takedown" xml:space="preserve">
+    <value>Teacher's own discipline taken down</value>
+  </data>
 </root>

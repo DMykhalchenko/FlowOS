@@ -20,8 +20,8 @@
 
 <PageTitle>@Localizer["Outbox.Heading"] — FlowOS</PageTitle>
 
-<section class="ox" aria-labelledby="ox-title">
-    <header class="ox-head">
+<section class="ox flow-list-page" aria-labelledby="ox-title">
+    <header class="ox-head flow-list-head">
         <h1 id="ox-title" class="ox-title">@Localizer["Outbox.Heading"]</h1>
         <p class="ox-sub">@Localizer["Outbox.Subheading"]</p>
         @if (_state == PageState.Ready && _access == MetricAccess.Ok)
@@ -30,67 +30,69 @@
         }
     </header>
 
-    @if (_toast is { } toast)
-    {
-        <p class="flow-inline-message flow-inline-message-success" role="status">
-            @string.Format(CultureInfo.CurrentCulture, Localizer["Outbox.RequeuedToast"].Value, toast)
-        </p>
-    }
-
-    @if (_state == PageState.Denied)
-    {
-        <div class="ox-state" role="status">
-            <b>@Localizer["Outbox.DeniedHeading"]</b>
-            <p>@Localizer["Outbox.DeniedBody"]</p>
-            <a class="ox-key" href="/me/feed">@Localizer["Outbox.DeniedBack"]</a>
-        </div>
-    }
-    else if (_state == PageState.Loading)
-    {
-        <div class="ox-rows" aria-busy="true">
-            @for (var i = 0; i < 3; i++)
-            {
-                <div class="ox-sk"><i class="ox-sk-a"></i><i class="ox-sk-b"></i></div>
-            }
-        </div>
-    }
-    else if (_access == MetricAccess.Unknown)
-    {
-        <div class="ox-unknown">
-            <span class="ox-unknown-text"><i class="ox-dot ox-dot-unk" aria-hidden="true"></i>@Localizer["Outbox.Unknown"]</span>
-            <button type="button" class="ox-retry" @onclick="LoadAsync">@Localizer["Outbox.Retry"]</button>
-        </div>
-    }
-    else if (_messages.Count == 0)
-    {
-        <p class="ox-empty">@Localizer["Outbox.Empty"]</p>
-    }
-    else
-    {
-        @foreach (var group in _messages.GroupBy(m => m.EventType, StringComparer.Ordinal))
+    <div class="ox-scroll flow-list-scroll">
+        @if (_toast is { } toast)
         {
-            <p class="ox-sub-group">@group.Key</p>
-            <ul class="ox-rows" role="list">
-                @foreach (var message in group)
-                {
-                    <li>
-                        <div class="ox-row" role="button" tabindex="0"
-                             @onclick="@(() => OpenSheet(message.Id))"
-                             @onkeydown="@(e => OnRowKeyDown(e, message.Id))">
-                            <span class="ox-name">
-                                @(message.SubjectId is { } subjectId ? FormatId(subjectId) : "—")
-                                <small>@Truncate(message.LastError)</small>
-                            </span>
-                            <span class="ox-meta">
-                                <span class="ox-attempts">@message.Attempts / @message.MaxAttempts</span>
-                                <span class="ox-age">@RelativeAge(message.OccurredAtUtc)</span>
-                            </span>
-                        </div>
-                    </li>
-                }
-            </ul>
+            <p class="flow-inline-message flow-inline-message-success" role="status">
+                @string.Format(CultureInfo.CurrentCulture, Localizer["Outbox.RequeuedToast"].Value, toast)
+            </p>
         }
-    }
+
+        @if (_state == PageState.Denied)
+        {
+            <div class="ox-state" role="status">
+                <b>@Localizer["Outbox.DeniedHeading"]</b>
+                <p>@Localizer["Outbox.DeniedBody"]</p>
+                <a class="ox-key" href="/me/feed">@Localizer["Outbox.DeniedBack"]</a>
+            </div>
+        }
+        else if (_state == PageState.Loading)
+        {
+            <div class="ox-rows" aria-busy="true">
+                @for (var i = 0; i < 3; i++)
+                {
+                    <div class="ox-sk"><i class="ox-sk-a"></i><i class="ox-sk-b"></i></div>
+                }
+            </div>
+        }
+        else if (_access == MetricAccess.Unknown)
+        {
+            <div class="ox-unknown">
+                <span class="ox-unknown-text"><i class="ox-dot ox-dot-unk" aria-hidden="true"></i>@Localizer["Outbox.Unknown"]</span>
+                <button type="button" class="ox-retry" @onclick="LoadAsync">@Localizer["Outbox.Retry"]</button>
+            </div>
+        }
+        else if (_messages.Count == 0)
+        {
+            <p class="ox-empty">@Localizer["Outbox.Empty"]</p>
+        }
+        else
+        {
+            @foreach (var group in _messages.GroupBy(m => m.EventType, StringComparer.Ordinal))
+            {
+                <p class="ox-sub-group">@group.Key</p>
+                <ul class="ox-rows" role="list">
+                    @foreach (var message in group)
+                    {
+                        <li>
+                            <div class="ox-row" role="button" tabindex="0"
+                                 @onclick="@(() => OpenSheet(message.Id))"
+                                 @onkeydown="@(e => OnRowKeyDown(e, message.Id))">
+                                <span class="ox-name">
+                                    @(message.SubjectId is { } subjectId ? FormatId(subjectId) : "—")
+                                    <small>@Truncate(message.LastError)</small>
+                                </span>
+                                <span class="ox-meta">
+                                    <span class="ox-attempts">@message.Attempts / @message.MaxAttempts</span>
+                                    <span class="ox-age">@RelativeAge(message.OccurredAtUtc)</span>
+                                </span>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        }
+    </div>
 </section>
 
 @if (_openMessage is { } openMessage)

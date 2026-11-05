@@ -170,7 +170,12 @@ public sealed class MutableProEntitlementQuery : IProEntitlementQuery
     public const bool Default = true;
 
     public bool IsPro { get; set; } = Default;
-    public Task<bool> IsProAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(IsPro);
+    public int TenantReads { get; private set; }
+    public Task<bool> IsProAsync(TenantId tenant, CancellationToken cancellationToken)
+    {
+        TenantReads++;
+        return Task.FromResult(IsPro);
+    }
     public Task<bool> IsProAsync(PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(IsPro);
     public Task<bool> IsAtLeastAsync(TenantId tenant, ProTier minimumTier, CancellationToken cancellationToken) => Task.FromResult(false);
     public Task<bool> IsAtLeastAsync(PlatformActorId actor, ProTier minimumTier, CancellationToken cancellationToken) => Task.FromResult(false);

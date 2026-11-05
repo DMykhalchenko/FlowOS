@@ -6,16 +6,33 @@ Student/FeedPage.razor	migrated	layer 2 — «Актуальне» and the other
 Admin/Crm/ClientListPage.razor	exempt	a redirect to the feed's «Клієнти» cell (FeedPage, layer 2), not a screen of its own
 Practitioner/TeacherStudentsPage.razor	migrated	layer 3 — «Мої учні» (the list route; the list beside a card is TeacherStudentCardPage)
 Settings/SettingsPage.razor	migrated	layer 3 — the settings surface: the list's title and «‹ Назад» stay, the category body («Ведучі» among them) is the scroller
-Practitioner/CollaborationsPage.razor	pending	layer 4 — «Співпраця з просторами»
-Practitioner/FindSpacePage.razor	pending	layer 4 — «Знайти простір»
-Practitioner/FindHallPage.razor	pending	layer 4
-Practitioner/VenuesPage.razor	pending	layer 5
-Practitioner/RentChargesPage.razor	pending	layer 5
-Practitioner/HostLeasesPage.razor	pending	layer 5
-Practitioner/SpacesPage.razor	pending	layer 5
-Admin/Memberships/MembershipListPage.razor	pending	layer 5
-Admin/Memberships/MembershipPlansListPage.razor	pending	layer 5
-Notifications/NotificationsPage.razor	pending	layer 5
+Practitioner/CollaborationsPage.razor	migrated	layer 4 — «Співпраця з просторами»: the title stays, the first row («Знайти простір») and the groups are the scroller; the list is the master of a panel / sheet
+Practitioner/FindSpacePage.razor	migrated	layer 4 — «Знайти простір»: the title, the notice and the line of the teacher's disciplines stay, the rows are the scroller
+Practitioner/FindHallPage.razor	migrated	layer 4 — «Знайти зал»: the title and the search («коли · на скільки · де») stay, the summary and the halls are the scroller
+Practitioner/VenuesPage.razor	migrated	layer 5 — «Простори»: the way back and the hero stay, the rent notice and the halls are the scroller
+Practitioner/RentChargesPage.razor	migrated	layer 5 — «Оплати → Оренда»: the title stays, the charges are the scroller
+Practitioner/HostLeasesPage.razor	exempt	a redirect to the feed's «Студії» cell (FeedPage, layer 2), not a screen of its own
+Practitioner/SpacesPage.razor	exempt	a redirect to the feed's «Простори» group (FeedPage, layer 2), not a screen of its own
+Admin/Memberships/MembershipListPage.razor	exempt	a redirect to the feed's «Абонементи» cell (FeedPage, layer 2), not a screen of its own
+Admin/Memberships/MembershipPlansListPage.razor	exempt	a redirect to the settings catalogue «Абонементи», not a screen of its own
+Notifications/NotificationsPage.razor	migrated	layer 5 — «Події»: the title and «Прочитати все» stay, the days and cards are the scroller
 Admin/Settings/Billing/PlanComparisonPage.razor	exempt	a comparison of plans (feature bullets inside cards), not a list of rows
-CalendarPage.razor	pending	layer 5 — «Календар» (the day list); named by the owner on 04.11, missing from the first register
-Practitioner/TeacherStudentCardPage.razor	pending	layer 5 — the list column beside a student card (≥1024)
+CalendarPage.razor	exempt	measured 05.11 (layer 6): month fits the screen, week and list already pin .fcal-header (#2938) and scroll the rows under it — the head stays in all three modes; FlowCalendar is shared, so no second mechanism is laid over it
+Practitioner/TeacherStudentCardPage.razor	migrated	the list column beside a student card (≥1024): flow-list-page--desk, the list rows and the card scroll on their own
+Platform/Users/UsersPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
+Platform/Notifications/NotificationsOperabilityPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
+Platform/Conversion/ConversionLeadsPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
+Platform/Audit/AuditLogPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
+Platform/Feedback/FeedbackQueuePage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
+Platform/Billing/SubscriptionsPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
+Platform/Studios/StudiosPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
+Platform/Legal/LegalDocumentsPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
+Platform/Roles/PlatformRolesPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
+Platform/Practitioners/PractitionersPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
+Platform/Integrations/IntegrationsOperabilityPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
+Platform/Privacy/PrivacyRequestsPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
+Platform/Outbox/StuckOutboxPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
+Platform/Billing/SubscriptionDetailPage.razor	exempt	measured layer 7: one subscription: facts and its invoices on a card, scrolls as a whole
+Platform/Studios/StudioDetailPage.razor	exempt	measured layer 7: one studio: a card of facts with short lists, scrolls as a whole
+Platform/Metrics/MetricsPage.razor	exempt	measured layer 7: a dashboard of metric sections, not a list of rows
+Platform/Home/PlatformHomePage.razor	exempt	measured layer 7: the operator hub: a short menu of links, not a list that grows

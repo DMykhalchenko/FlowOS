@@ -18,6 +18,7 @@ public static class DomainErrorLocalizer
     private const int PractitionerCredentialLimit = 300;
     private const int PractitionerOwnLimit = 5;
     private const int PractitionerOwnNameLimit = 30;
+    private const int PractitionerTakedownReasonMin = 10;
 
     private static readonly IReadOnlyDictionary<string, string> UkUA = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
@@ -252,7 +253,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Practitioner.OwnDisciplineIsSystem] = "Така дисципліна вже є в списку — оберіть її там.",
         [DomainErrorCodes.Practitioner.OwnDisciplineDirectionUnknown] = "Оберіть напрям зі списку.",
         [DomainErrorCodes.Practitioner.DisciplineNotOwn] = "Зняти можна лише власну дисципліну викладача.",
-        [DomainErrorCodes.Practitioner.TakedownReasonRequired] = "Вкажіть причину.",
+        [DomainErrorCodes.Practitioner.TakedownReasonRequired] = $"Вкажіть причину — від {PractitionerTakedownReasonMin} символів.",
         [DomainErrorCodes.Practitioner.AudienceNotYetAvailable] = "Ця аудиторія з’явиться після перевірки приватності.",
         [DomainErrorCodes.Practitioner.AudienceUnknown] = "Невідома аудиторія.",
         [DomainErrorCodes.Practitioner.PracticeSinceTooEarly] = "Вкажіть коректний рік початку практики.",
@@ -675,7 +676,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Practitioner.OwnDisciplineIsSystem] = "That discipline is already in the list — pick it there.",
         [DomainErrorCodes.Practitioner.OwnDisciplineDirectionUnknown] = "Pick a direction from the list.",
         [DomainErrorCodes.Practitioner.DisciplineNotOwn] = "Only a teacher's own discipline can be taken down.",
-        [DomainErrorCodes.Practitioner.TakedownReasonRequired] = "Give a reason.",
+        [DomainErrorCodes.Practitioner.TakedownReasonRequired] = $"Give a reason of at least {PractitionerTakedownReasonMin} characters.",
         [DomainErrorCodes.Practitioner.AudienceNotYetAvailable] = "This audience will be available after the privacy review.",
         [DomainErrorCodes.Practitioner.AudienceUnknown] = "Unknown audience.",
         [DomainErrorCodes.Practitioner.PracticeSinceTooEarly] = "Enter a valid year you started practising.",

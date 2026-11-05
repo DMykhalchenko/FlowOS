@@ -7762,4 +7762,37 @@
   <data name="Settings.Leaders.RequestDecline" xml:space="preserve">
     <value>Відхилити</value>
   </data>
+  <data name="PractDir.Own.Heading" xml:space="preserve">
+    <value>Власні дисципліни</value>
+  </data>
+  <data name="PractDir.Own.Key" xml:space="preserve">
+    <value>Зняти «{0}»</value>
+  </data>
+  <data name="PractDir.Own.Title" xml:space="preserve">
+    <value>Зняти власну дисципліну</value>
+  </data>
+  <data name="PractDir.Own.WhatHappens" xml:space="preserve">
+    <value>Що станеться</value>
+  </data>
+  <data name="PractDir.Own.WhatHappensText" xml:space="preserve">
+    <value>Зникає з /p і зі сторінки викладача; викладач отримує повідомлення з причиною.</value>
+  </data>
+  <data name="PractDir.Own.WhatNot" xml:space="preserve">
+    <value>Чого ні</value>
+  </data>
+  <data name="PractDir.Own.WhatNotText" xml:space="preserve">
+    <value>Інші дисципліни, ★, роки й сертифікати лишаються; зняту сам не поверне, додасть іншу.</value>
+  </data>
+  <data name="PractDir.Own.Confirm" xml:space="preserve">
+    <value>Зняти дисципліну</value>
+  </data>
+  <data name="PractDir.Own.Done" xml:space="preserve">
+    <value>«{0}» знято зі сторінки {1}.</value>
+  </data>
+  <data name="PractDir.Own.Failed" xml:space="preserve">
+    <value>Зняти не вдалося. Нічого не змінено; спробуйте ще раз.</value>
+  </data>
+  <data name="Audit.Action.platform.practitioners.own_discipline_takedown" xml:space="preserve">
+    <value>Знято власну дисципліну викладача</value>
+  </data>
 </root>

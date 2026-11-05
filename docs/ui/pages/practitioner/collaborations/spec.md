@@ -98,3 +98,7 @@ its own wrapping chip. `Roles.Collaborations.Detail` is unchanged — the same k
   take a transition the aggregate would refuse over the wire. Ruling: DEC-129.
 - **The "End" reason-code field is a bare text input**, not the canon `FlowLineField`, and the confirmation is inline rather than the canon bottom-sheet pattern for a consequential/destructive action (component-canon §4a). Not in #2325's scope. **#5505 deliberately did NOT copy this onto the studio's side**: that surface picks a reason from a fixed localized list, because propagating a known-bad field to a new surface is not consistency. This side is unchanged and the discrepancy stands.
 - **Vouching badge is an emoji + text, not a canon status dot+text** — same category of drift as the item above; not in #2325's scope.
+
+## The head stays, the rows scroll (#9462, page-canon §2)
+
+A list page on the shared mechanism: the title stays under the app header and everything below it — the «Знайти простір» row, «Запрошення» and «Співпраці» — is the one scroller (`flow-list-scroll`). The list is the master of the space's panel (sheet below 768 px), so the page root carries `flow-list-page` around the master-detail. The column keeps the position it had (title at 32 / 86 on a phone, 94 from 768).

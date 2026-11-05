@@ -379,7 +379,7 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
 
     // Post-moderation (D49-D7a): a platform administrator takes an own discipline down with a reason. Not the last-discipline rule's
     // business — it is the moderator's act, not the teacher's edit.
-    public void TakeDownOwnDiscipline(string disciplineName, string reason, DateTimeOffset now)
+    public void TakeDownOwnDiscipline(string disciplineName, string reason, PlatformActorId operatorId, DateTimeOffset now)
     {
         EnsureNotDeleted();
 
@@ -390,12 +390,12 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
         if (!_disciplines[index].IsOwn)
             throw new InvalidOperationException("practitioner.discipline_not_own");
 
-        if (string.IsNullOrWhiteSpace(reason))
+        if (reason is null || reason.Trim().Length < PractitionerDiscipline.MinTakedownReasonLength)
             throw new InvalidOperationException("practitioner.takedown_reason_required");
 
         var taken = _disciplines[index];
         _disciplines.RemoveAt(index);
-        AddDomainEvent(new OwnDisciplineTakenDown(ActorId, Id, taken.Name, reason.Trim(), now));
+        AddDomainEvent(new OwnDisciplineTakenDown(ActorId, Id, taken.Name, reason.Trim(), now, operatorId));
     }
 
     private static bool LooksLikeLinkOrContact(string text) =>

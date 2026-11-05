@@ -1049,6 +1049,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyReques
 // Platform one, so their operator audit entry is written from the event they commit, not in their transaction.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.LegalDocumentPublishedAuditHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.PractitionerProfileSuspendedAuditHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.OwnDisciplineTakenDownAuditHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.OwnDisciplineTakenDownNotificationHandler>();
 // #5975 — the Telegram-binding revoke (action B) lives in the Telegram module's own DbContext.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.PlatformTelegramBindingRevokedAuditHandler>();
 // #4619 — the automated data-export path, choreographed over the outbox: assemble on request, hand the
@@ -1357,20 +1359,9 @@ builder.Services.AddScoped<
     FlowOS.Web.Observability.CircuitLifecycleHandler>();
 builder.Services.AddOutputCache(options =>
 {
-    options.AddPolicy("tenant-products", p => p.Expire(TimeSpan.FromSeconds(60)).VaryByValue(ctx =>
-    {
-        var tenantId = ctx.User.FindFirst("tenant_id")?.Value
-            ?? ctx.User.FindFirst("tenantId")?.Value
-            ?? "anon";
-        return new KeyValuePair<string, string>("tenant", tenantId);
-    }));
-    options.AddPolicy("tenant-schedule", p => p.Expire(TimeSpan.FromSeconds(30)).VaryByValue(ctx =>
-    {
-        var tenantId = ctx.User.FindFirst("tenant_id")?.Value
-            ?? ctx.User.FindFirst("tenantId")?.Value
-            ?? "anon";
-        return new KeyValuePair<string, string>("tenant", tenantId);
-    }));
+    // Authenticated tenant reads: see TenantReadCachePolicy — valid only because UseOutputCache() runs after authorization below.
+    options.AddPolicy("tenant-products", new FlowOS.Web.Caching.TenantReadCachePolicy(TimeSpan.FromSeconds(60)));
+    options.AddPolicy("tenant-schedule", new FlowOS.Web.Caching.TenantReadCachePolicy(TimeSpan.FromSeconds(30)));
     // #3726 — /sitemap.xml is anonymous and identical for every caller, so it varies by nothing a user
     // carries. It does vary by HOST: `Seo:BaseUrl` is configured in staging and production, but falls
     // back to the request's own scheme and host when it is not, and a cache that ignored that would serve
@@ -1728,6 +1719,21 @@ app.UseDefaultFiles(new DefaultFilesOptions
 // #7251, ADR-0024 §8 — the booking widget's loader is pasted into studios' own sites under a URL that
 // never changes within a major version, so it carries a SHORT cache lifetime: a fix reaches every site
 // within minutes, with nobody re-pasting anything. Every other static file keeps the default behaviour.
+// #9384 — the two scripts linked by a plain path revalidate instead of living out the edge's default lifetime; see UnversionedScripts.
+app.Use(async (context, next) =>
+{
+    if (FlowOS.Web.Caching.UnversionedScripts.Matches(context.Request.Path))
+    {
+        context.Response.OnStarting(() =>
+        {
+            if (!context.Response.Headers.ContainsKey(Microsoft.Net.Http.Headers.HeaderNames.CacheControl))
+                context.Response.Headers.CacheControl = "no-cache";
+            return Task.CompletedTask;
+        });
+    }
+
+    await next();
+});
 app.UseStaticFiles(new StaticFileOptions
 {
     OnPrepareResponse = context =>
@@ -1746,12 +1752,14 @@ app.UseMiddleware<DomainProblemDetailsMiddleware>();
 app.UseMiddleware<FlowOS.Web.Account.OperatorLockedSignInMiddleware>();
 app.UseCors();
 app.UseRateLimiter();
-app.UseOutputCache();
 app.UseAuthentication();
 // Runs after authentication so context.User is populated; redirects suspended/deactivated tenants
 // to /account/tenant-unavailable instead of returning a raw 403 to the browser.
 app.UseMiddleware<TenantSuspensionMiddleware>();
 app.UseAuthorization();
+// After authentication AND authorization: an authenticated read is keyed by the tenant claim (TenantReadCachePolicy), and a cache ahead of either
+// would serve one tenant's answer to another caller or to an anonymous one.
+app.UseOutputCache();
 // After authentication so the user-setting culture provider can read the signed-in user's claim;
 // provider chain then falls through to cookie → Accept-Language → default (epic #942, #1014).
 app.UseFlowOsRequestLocalization();

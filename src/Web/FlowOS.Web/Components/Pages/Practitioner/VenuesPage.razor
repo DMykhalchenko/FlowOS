@@ -21,7 +21,8 @@
 
 <PageTitle>@Localizer["Venues.Title"]</PageTitle>
 
-<div class="ven-shell">
+@* #9462 (page-canon §2) — the way back and the hero (title, «Додати») stay under the app header; the rent notice and the halls are the one scroller. *@
+<div class="ven-shell flow-list-page">
     @* #5596 — this route has no breadcrumb (PractitionerGateLayout renders none) and, before this,
        no way back at all: on a phone the browser back gesture was the only escape from a deep link.
        Page-canon §3 forbids a bare "← Назад" — navigation must move toward a NAMED destination — so
@@ -31,8 +32,8 @@
        authored by a studio host or by a teacher hosting their own place (spec.md "Purpose"). Since the
        unified settings tree (#6951) every facet shares one `/settings`, so the href depends only on holding Host: a Host lands on «Простори» (`?active=rooms`), anyone else on the tree's
        first category. *@
-    <a class="ven-eyebrow" href="@_settingsHref">← @Localizer["Settings.Title"]</a>
-    <header class="ven-hero">
+    <a class="ven-eyebrow flow-list-head" href="@_settingsHref">← @Localizer["Settings.Title"]</a>
+    <header class="ven-hero flow-list-head">
         <div class="ven-hero-txt">
             <h1 class="ven-title">@Localizer["Venues.Title"]</h1>
             <p class="ven-sub">@Localizer["Venues.Subtitle"]</p>
@@ -45,6 +46,7 @@
         }
     </header>
 
+    <div class="ven-scroll flow-list-scroll">
     @if (_noRent is { } noRent)
     {
         <div class="ven-norent" role="status">
@@ -136,7 +138,7 @@
             </button>
         }
     }
-
+    </div>
 </div>
 
 @if (_rulesOpen && _rules is { } openRules && _tenantId is { } rulesTenant)

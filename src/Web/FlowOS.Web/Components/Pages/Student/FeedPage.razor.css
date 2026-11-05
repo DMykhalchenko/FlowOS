@@ -451,8 +451,12 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 16px;
+    gap: 0 16px;
     padding-right: 16px;
+    /* #9556 (board TabletActualDetail): the pills never lie over the title. When «title + pills» does not fit the COLUMN (the panel narrows it, so the window's width says nothing), the pills move to a second row under the title; the container query below
+       is the step after that. */
+    flex-wrap: wrap;
+    container-type: inline-size;
 }
 
 .me-feed-head .me-feed-title {
@@ -531,6 +535,13 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
         margin-inline: 0;
         grid-template-columns: minmax(0, 1fr) 396px;
         padding-inline-start: 24px;
+    }
+}
+
+/* #9556 (boards TabletActualDetail, TabletCalWeekSheet): the 384 px panel holds through 1365 px, so with the rail (1024–1365) the grid keeps the same 396 px column for it — the rail's own gutter replaces the 24 px start padding above. From 1366 the 520 px panel stands. */
+@media (min-width: 1024px) and (max-width: 1365.98px) {
+    .me-shell:has(.fmd-detail-open) {
+        grid-template-columns: minmax(0, 1fr) 396px;
     }
 }
 
@@ -657,6 +668,7 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     align-items: center;
     gap: 8px;
     margin-top: 16px;
+    padding-left: 16px;
 }
 
 .me-feed-find {
@@ -708,6 +720,27 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     .me-feed-head-acts .me-feed-create,
     .me-feed-head-acts .me-feed-invite {
         display: inline-flex;
+    }
+}
+
+/* key-row-fit (D52, board TabletActualDetail): when even the second row is too tight for the three labelled pills, the labels hide first — round icon keys stay (the label stays the accessible name) — and «Створити заняття» keeps its label last.
+   The measure is the head's own width, a container query, never the window. */
+@media (min-width: 768px) {
+    @container (max-width: 520px) {
+        .me-feed-head-acts .me-feed-find {
+            width: 40px;
+            padding: 0;
+            justify-content: center;
+        }
+
+        .me-feed-head-acts .me-feed-find > span {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
     }
 }
 

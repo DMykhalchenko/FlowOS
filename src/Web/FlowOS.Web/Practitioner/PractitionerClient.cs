@@ -64,9 +64,6 @@ public interface IPractitionerDisciplineDetailClient
     Task<PractitionerProfileDto> AddOwnDisciplineAsync(PlatformActorId actorId, string name, string directionKey, CancellationToken cancellationToken);
 
     Task<PractitionerProfileDto> SetAudiencesAsync(PlatformActorId actorId, IReadOnlyList<string> audienceKeys, CancellationToken cancellationToken);
-
-    // Platform administrators only — the caller enforces it (D49-D7a).
-    Task<PractitionerProfileDto> TakeDownOwnDisciplineAsync(PractitionerProfileId profileId, string disciplineName, string reason, CancellationToken cancellationToken);
 }
 
 public sealed class PractitionerClient : IPractitionerClient, IPractitionerDisciplineDetailClient
@@ -120,13 +117,6 @@ public sealed class PractitionerClient : IPractitionerClient, IPractitionerDisci
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<AddOwnDisciplineHandler>();
         return await handler.HandleAsync(new AddOwnDisciplineCommand(actorId, name, directionKey), cancellationToken).ConfigureAwait(false);
-    }
-
-    public async Task<PractitionerProfileDto> TakeDownOwnDisciplineAsync(PractitionerProfileId profileId, string disciplineName, string reason, CancellationToken cancellationToken)
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetRequiredService<TakeDownOwnDisciplineHandler>();
-        return await handler.HandleAsync(new TakeDownOwnDisciplineCommand(profileId, disciplineName, reason), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<PractitionerProfileDto> SetAudiencesAsync(PlatformActorId actorId, IReadOnlyList<string> audienceKeys, CancellationToken cancellationToken)

@@ -11,6 +11,7 @@ public readonly record struct PractitionerDiscipline
     public const int MaxMain = 3;
     public const int MaxOwn = 5;
     public const int MaxOwnNameLength = 30;
+    public const int MinTakedownReasonLength = 10;
 
     public string Name { get; }
     public string Category { get; }

@@ -13,7 +13,7 @@ namespace FlowOS.Tests.Architecture.Web;
 /// <para>
 /// "Of the list kind" is read from the markup: a page under the app's own folders (<see cref="ScopedFolders"/>) that declares a list (<c>role="list"</c>, a <c>*-list</c> class or a
 /// <c>&lt;ul&gt;</c>). A page that draws its list in a child component (the messages page) is not seen by the scan — it is in the register because it was named, not because it was found.
-/// The operator pages under Platform/ and the public pages are not the app's lists and are outside the register.
+/// The public pages are not the app's lists and are outside the register.
 /// </para>
 /// </summary>
 public sealed class ListPageMechanismGuardTests
@@ -21,13 +21,13 @@ public sealed class ListPageMechanismGuardTests
     private const string Mechanism = "flow-list-page";
 
     /// <summary>The ceiling of pending pages. Lower it with every page that is migrated; it never rises.</summary>
-    private const int PendingCeiling = 12;
+    private const int PendingCeiling = 0;
 
     private static readonly string Root = FindRepoRoot();
 
     private static readonly string PagesRoot = Path.Combine(Root, "src", "Web", "FlowOS.Web", "Components", "Pages");
 
-    private static readonly string[] ScopedFolders = ["Admin", "Notifications", "Practitioner", "Settings", "Student"];
+    private static readonly string[] ScopedFolders = ["Admin", "Notifications", "Platform", "Practitioner", "Settings", "Student"];
 
     private static readonly Regex RazorComments = new(@"@\*.*?\*@", RegexOptions.Compiled | RegexOptions.Singleline);
 
