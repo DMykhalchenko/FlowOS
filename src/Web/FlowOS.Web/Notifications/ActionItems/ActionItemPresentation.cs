@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.ActionItems;
+
+namespace FlowOS.Web.Notifications.ActionItems;
+
+// How a row of an action looks, said once for the two screens that list such rows — «Потребує дії» on «Актуальне» and «Події» (D14-G1, #7350): the glyph of its type mark, the tone
+// of the mark, and the short verb of the pill. Two copies of this would drift the day a type is added.
+public static class ActionItemPresentation
+{
+    public const string ToneUrgent = "urgent";
+    public const string ToneOffer = "offer";
+    public const string ToneNeutral = "neutral";
+
+    public static string Icon(ActionItemType type) => type switch
+    {
+        ActionItemType.MarkAttendance => "check",
+        ActionItemType.RefundOwed => "refund",
+        ActionItemType.TakeSeat => "spots",
+        ActionItemType.HallRentalRequest => "room",
+        ActionItemType.SlotHostingRequest => "schedule",
+        ActionItemType.JoinOnline => "open_in_new",
+        ActionItemType.MovedClass => "swap",
+        ActionItemType.ClassPlace => "location-pin",
+        ActionItemType.ClassInvitation => "add",
+        _ => "info",
+    };
+
+    // Terracotta — urgent (a deadline within a day), green — an offer, neutral — the rest (D14-G1).
+    public static string Tone(ActionItemDto item, DateTimeOffset now) => item.Type switch
+    {
+        ActionItemType.TakeSeat => ToneOffer,
+        ActionItemType.ClassPlace => ToneUrgent,
+        _ when item.DeadlineUtc is { } deadline && deadline - now < TimeSpan.FromDays(1) => ToneUrgent,
+        _ => ToneNeutral,
+    };
+
+    // The resource key of the pill's verb.
+    public static string VerbKey(ActionItemDto item) => item.Type switch
+    {
+        ActionItemType.MarkAttendance => "Actual.Actions.Verb.Mark",
+        ActionItemType.RefundOwed => "Actual.Actions.Verb.Refund",
+        ActionItemType.TakeSeat => "Actual.Actions.Verb.TakeSeat",
+        ActionItemType.PaymentAwaiting => "Actual.Actions.Verb.Remind",
+        ActionItemType.HallRentalRequest => "Actual.Actions.Verb.Confirm",
+        ActionItemType.SlotHostingRequest => "Actual.Actions.Verb.Confirm",
+        ActionItemType.JoinOnline when item.ForSpace => "Actual.Actions.Verb.Open",
+        ActionItemType.JoinOnline => "Actual.Actions.Verb.Join",
+        ActionItemType.MovedClass => "Actual.Actions.Verb.PickTime",
+        ActionItemType.ClassPlace => "Actual.Actions.Verb.AddPlace",
+        ActionItemType.ClassInvitation => "Actual.Actions.Verb.Reply",
+        _ => "Actual.Actions.Verb.Open",
+    };
+}

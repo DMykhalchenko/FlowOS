@@ -553,6 +553,9 @@
   <data name="MyNotifications.Yesterday" xml:space="preserve">
     <value>Вчора</value>
   </data>
+  <data name="MyNotifications.Action.Done" xml:space="preserve">
+    <value>зроблено</value>
+  </data>
   <data name="PaymentsSettings.State" xml:space="preserve">
     <value>Стан</value>
   </data>

@@ -255,6 +255,7 @@ public sealed class OrphanedHandlerGuardTests
         // first one is the «Вхідні» screen (A6, #7459), whose Web client (ADR-0014: a per-operation scope) composes them. They
         // come off this list in the commit that wires that client. A deferral with a name, not a verdict.
         ["GetClosedActionsQueryHandler"] = "#7459 — the «Вхідні» screen (A6) is the first caller",
+        ["ListRentChargesForLandlordHandler"] = "#7354 — the host's «Оплати → Оренда» screen is the first caller (#7388 built the query; the landlord must come from the session, never a request field)",
         // #7397 built the owner's reward rules end to end — domain, application, persistence, and the award path that READS them, which is
         // reached today by the four LearningPaths consumers. What has no caller is the owner's side: the screen «за що → що» that creates,
         // edits and deactivates a rule. It has no canon yet (spec and mockup first, the hard gate of AGENTS.md → UI), so it cannot be written
