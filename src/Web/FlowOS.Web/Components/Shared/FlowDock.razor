@@ -11,6 +11,7 @@
    Piano-press feedback: --key-press tone + content sinks 1–1.5px via translateY. *@
 
 @using FlowOS.Web.Components
+@using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Feed
 @using Microsoft.AspNetCore.WebUtilities
 @using FlowOS.Web.Localization
@@ -109,8 +110,8 @@
                     <button type="button" class="dk-key dk-key--actions @(ActionsOpen ? "is-on" : "")" aria-haspopup="menu" aria-expanded="@(ActionsOpen ? "true" : "false")"
                             aria-controls="dock-actions" disabled="@(IsLocked || MenuOpen)" @onclick="ToggleActions">
                         <div class="dk-inner">
-                            <span class="dk-circle">@(ActionsOpen ? Glyph(CloseGlyph) : Glyph(SlidersGlyph))</span>
-                            <span>@Localizer["Panel.Actions"]</span>
+                            <span class="dk-circle">@(ActionsOpen ? Glyph(InFilter ? BackGlyph : CloseGlyph) : Glyph(SlidersGlyph))</span>
+                            <span>@(InFilter ? Localizer["Nav.ActionsBack"] : Localizer["Panel.Actions"])</span>
                         </div>
                     </button>
                 </div>
@@ -122,21 +123,73 @@
         <div class="dka" id="dock-actions">
             <div class="dka-scrim" @onclick="CloseActions" aria-hidden="true"></div>
             <div class="dka-tint" aria-hidden="true"></div>
-            <div class="dka-col" role="menu" aria-label="@Localizer["Panel.Actions"]">
-                @foreach (var action in page.Actions)
+            <div class="dka-col" role="menu" tabindex="-1" @ref="_col" aria-label="@(InFilter ? Localizer["Nav.ActionsFilter"] : Localizer["Panel.Actions"])">
+                @if (InFilter && page.Filter is { } filter)
                 {
-                    var run = action;
-                    <div class="dka-row">
-                        <span class="@(run.Create ? "dka-plaque dka-plaque--create" : "dka-plaque")">@run.Label</span>
-                        <button type="button" role="menuitem" class="@(run.Create ? "dka-key dka-key--create" : "dka-key")" aria-label="@run.Label" @onclick="@(() => RunActionAsync(run))">@Glyph(GlyphFor(run.Icon))</button>
-                    </div>
+                    @foreach (var category in filter.Categories)
+                    {
+                        var c = category;
+                        var open = _facet == c.Id;
+                        var lit = c.IsNarrowed || open;
+                        <div class="@(open && c.Kind != FilterCategoryKind.Search && c.Options.Count > FacetRowMax ? "dka-row dka-row--tall" : "dka-row")" data-facet="@c.Id">
+                            @if (open && c.Kind == FilterCategoryKind.Search)
+                            {
+                                <input type="search" class="dka-field" @ref="_searchField" value="@(c.Selected.FirstOrDefault() ?? string.Empty)" aria-label="@c.Label"
+                                       placeholder="@Localizer["Nav.ActionsSearch"]" @oninput="@(e => ApplyAsync(filter, c.Id, string.IsNullOrWhiteSpace(e.Value?.ToString()) ? [] : [e.Value!.ToString()!.Trim()]))" />
+                            }
+                            else if (open)
+                            {
+                                <span class="@(c.Options.Count > FacetRowMax ? "dka-opts dka-opts--col" : "dka-opts")">
+                                    @foreach (var option in c.Options)
+                                    {
+                                        var key = option.Key;
+                                        <button type="button" role="@(c.Kind == FilterCategoryKind.Multi ? "menuitemcheckbox" : "menuitemradio")" aria-checked="@(c.IsOn(key) ? "true" : "false")"
+                                                class="@(c.IsOn(key) ? "dka-plaque dka-plaque--on" : "dka-plaque")" @onclick="@(() => PickAsync(filter, c, key))">@option.Label</button>
+                                    }
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="@(c.Unavailable is not null ? "dka-plaque dka-plaque--off" : c.IsNarrowed ? "dka-plaque dka-plaque--on" : "dka-plaque")">@FilterCategories.PlaqueText(c)</span>
+                            }
+                            <button type="button" role="menuitem" class="@(lit ? "dka-key dka-key--sunk" : "dka-key")" aria-expanded="@(open ? "true" : "false")" disabled="@(c.Unavailable is not null)"
+                                    aria-label="@FilterCategories.PlaqueText(c)" @onclick="@(() => ToggleFacet(c.Id))">
+                                @if (c.Kind == FilterCategoryKind.Search)
+                                {
+                                    @Glyph(SearchGlyph)
+                                }
+                                else
+                                {
+                                    <FlowIcon Name="@c.Icon" Size="22" Decorative="true" />
+                                }
+                            </button>
+                        </div>
+                    }
+                    @if (filter.OnReset.HasDelegate && filter.Categories.Any(c => c.IsNarrowed))
+                    {
+                        <div class="dka-row">
+                            <span class="dka-plaque dka-plaque--rose">@Localizer["Nav.ActionsReset"]</span>
+                            <button type="button" role="menuitem" class="dka-key dka-key--rose" aria-label="@Localizer["Nav.ActionsReset"]" @onclick="@(() => ResetAsync(filter))">@Glyph(ResetGlyph)</button>
+                        </div>
+                    }
                 }
-                @if (page.OnFilter.HasDelegate)
+                else
                 {
-                    <div class="dka-row">
-                        <span class="dka-plaque">@Localizer["Nav.ActionsFilter"]</span>
-                        <button type="button" role="menuitem" class="dka-key" aria-label="@Localizer["Nav.ActionsFilter"]" @onclick="OpenFilterAsync">@Glyph(FilterGlyph)</button>
-                    </div>
+                    @foreach (var action in page.Actions)
+                    {
+                        var run = action;
+                        <div class="dka-row">
+                            <span class="@(run.Create ? "dka-plaque dka-plaque--create" : "dka-plaque")">@run.Label</span>
+                            <button type="button" role="menuitem" class="@(run.Create ? "dka-key dka-key--create" : "dka-key")" aria-label="@run.Label" @onclick="@(() => RunActionAsync(run))">@Glyph(GlyphFor(run.Icon))</button>
+                        </div>
+                    }
+                    @if (page.Filter is not null)
+                    {
+                        <div class="dka-row">
+                            <span class="dka-plaque">@Localizer["Nav.ActionsFilter"]</span>
+                            <button type="button" role="menuitem" class="dka-key" aria-label="@Localizer["Nav.ActionsFilter"]" @onclick="OpenFilter">@Glyph(FilterGlyph)</button>
+                        </div>
+                    }
                 }
             </div>
         </div>
@@ -184,6 +237,7 @@
         // #8497 — a person who has just become a teacher lands with «Меню» up, where the teaching sections are (board BecomeTeacherDone).
         _menuOpen = TeacherWelcome.SlugFrom(Nav) is not null || AsksForMenu;
         _personRequested = _menuOpen && FlowRail.MenuPersonRequested(Nav);
+        _actionsPath = PathOf(Nav.Uri);
         Dock.Changed += OnDockChanged;
         Actions.Changed += OnDockChanged;
         // The active key is derived from the current URL; without this the dock never re-renders on
@@ -198,6 +252,9 @@
     {
         if (Dock.ContextActive)
             _menuOpen = false;
+        // A screen that withdrew its actions takes the column with it, so it does not come back by itself when another one registers.
+        if (Actions.Current is null)
+            CloseActions();
         StateHasChanged();
     });
 
@@ -224,7 +281,11 @@
         }
 
         _menuOpen = AsksForMenu;
-        _actionsOpen = false;
+        // A change of the query alone (the search field types into it) keeps the column up; another page closes it.
+        var path = PathOf(e.Location);
+        if (path != _actionsPath)
+            CloseActions();
+        _actionsPath = path;
         _personRequested = _menuOpen && FlowRail.MenuPersonRequested(Nav);
         StateHasChanged();
     });
@@ -306,6 +367,33 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_focusSearch)
+        {
+            _focusSearch = false;
+            try
+            {
+                await _searchField.FocusAsync();
+            }
+            catch (Exception ex) when (ex is JSException or InvalidOperationException)
+            {
+                // The field left the page between the render and the call: nothing to focus.
+            }
+        }
+
+        if (_focusCol)
+        {
+            _focusCol = false;
+            try
+            {
+                // The key that was tapped may have left the page with the layer it belonged to; focus then falls to the body and Escape would reach nobody. The column takes it.
+                await _col.FocusAsync();
+            }
+            catch (Exception ex) when (ex is JSException or InvalidOperationException)
+            {
+                // The column is gone (the layer closed in the same render): nothing to focus.
+            }
+        }
+
         if (!_refocusMenu)
             return;
         _refocusMenu = false;
@@ -331,33 +419,97 @@
 
     // D52-K5 — the «Дії» key and its column. The key exists in the nav-mode dock for a screen that registered page actions (ShellActionsState); the stylesheet shows it below 768 px only.
     private bool _actionsOpen;
+    private string _actionsPath = string.Empty;
+
+    private string PathOf(string uri) => new Uri(uri).AbsolutePath;
+    private bool _inFilter;
+    private string? _facet;
+    private ElementReference _searchField;
+    private ElementReference _col;
+    private bool _focusCol;
+    private bool _focusSearch;
+
+    // A facet with more options than this is a column of plaques going up instead of a row to the left (D52-K5: «≤ 3 коротких; більше — столбиком плашек вверх»).
+    private const int FacetRowMax = 3;
+
     private bool HasActionsKey => Actions.Current is not null && !Dock.ContextActive;
     private bool ActionsOpen => _actionsOpen && HasActionsKey && !IsLocked && !MenuOpen;
+    private bool InFilter => _inFilter && Actions.Current?.Filter is not null;
 
-    private void ToggleActions() => _actionsOpen = !_actionsOpen;
+    private void ToggleActions()
+    {
+        if (_actionsOpen && InFilter)
+        {
+            Back();
+            return;
+        }
+        _actionsOpen = !_actionsOpen;
+        _inFilter = false;
+        _facet = null;
+        _focusCol = _actionsOpen;
+    }
 
-    private void CloseActions() => _actionsOpen = false;
+    // «‹ Назад» — from the facet column to the actions; a screen with no actions has nowhere to go back to, so it closes.
+    private void Back()
+    {
+        _focusCol = true;
+        _facet = null;
+        _inFilter = false;
+        if (Actions.Current is { Actions.Count: 0 })
+            _actionsOpen = false;
+    }
+
+    private void CloseActions()
+    {
+        _actionsOpen = false;
+        _inFilter = false;
+        _facet = null;
+    }
 
     private void OnDockKeyDown(KeyboardEventArgs e)
     {
         if (e.Key == "Escape" && _actionsOpen)
-            _actionsOpen = false;
+            CloseActions();
     }
 
     private async Task RunActionAsync(DockPageAction action)
     {
-        _actionsOpen = false;
+        CloseActions();
         if (action.Href is { } href)
             Nav.NavigateTo(href);
         else
             await action.OnClick.InvokeAsync();
     }
 
-    private async Task OpenFilterAsync()
+    private void OpenFilter()
     {
-        _actionsOpen = false;
-        if (Actions.Current is { } page)
-            await page.OnFilter.InvokeAsync();
+        _focusCol = true;
+        _inFilter = true;
+        _facet = null;
+    }
+
+    private void ToggleFacet(string id)
+    {
+        _facet = _facet == id ? null : id;
+        _focusSearch = _facet is not null && Actions.Current?.Filter?.Categories.FirstOrDefault(c => c.Id == id)?.Kind == FilterCategoryKind.Search;
+        _focusCol = !_focusSearch;
+    }
+
+    private static Task ApplyAsync(DockFilter filter, string id, IReadOnlyList<string> values) => filter.OnChange.InvokeAsync(new FilterChange(id, values));
+
+    // A tap on an option applies it and folds the row back (D52-K5).
+    private async Task PickAsync(DockFilter filter, FilterCategory category, string key)
+    {
+        _facet = null;
+        _focusCol = true;
+        await ApplyAsync(filter, category.Id, FilterCategories.Pick(category, key));
+    }
+
+    private async Task ResetAsync(DockFilter filter)
+    {
+        _facet = null;
+        _focusCol = true;
+        await filter.OnReset.InvokeAsync();
     }
 
     // The glyphs of the boards (DockActions*): the «Дії» sliders, ✕, the create «+», the link, and the filter's three lines (not the funnel of FlowIcon «filter»).
@@ -365,6 +517,9 @@
     private const string CloseGlyph = "<path d=\"M6 6l12 12M18 6L6 18\"/>";
     private const string PlusGlyph = "<path d=\"M12 5v14M5 12h14\"/>";
     private const string LinkGlyph = "<path d=\"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1\"/><path d=\"M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1\"/>";
+    private const string BackGlyph = "<path d=\"M15 6l-6 6 6 6\"/>";
+    private const string SearchGlyph = "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-3.5-3.5\"/>";
+    private const string ResetGlyph = "<path d=\"M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5\"/>";
     private const string FilterGlyph = "<path d=\"M4 6h16M7 12h10M10 18h4\"/>";
 
     private static string GlyphFor(string name) => name switch { "plus" => PlusGlyph, "link" => LinkGlyph, _ => PlusGlyph };

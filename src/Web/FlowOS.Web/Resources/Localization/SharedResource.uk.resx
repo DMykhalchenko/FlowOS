@@ -250,6 +250,15 @@
   <data name="Nav.ActionsFilter" xml:space="preserve">
     <value>Фільтр</value>
   </data>
+  <data name="Nav.ActionsBack" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Nav.ActionsReset" xml:space="preserve">
+    <value>Скинути</value>
+  </data>
+  <data name="Nav.ActionsSearch" xml:space="preserve">
+    <value>Пошук</value>
+  </data>
   <data name="Nav.Calendar" xml:space="preserve">
     <value>Календар</value>
   </data>
