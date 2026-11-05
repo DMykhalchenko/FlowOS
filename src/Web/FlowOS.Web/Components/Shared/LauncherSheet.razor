@@ -157,7 +157,7 @@
                             var live = today is not null && MenuFactsRules.IsLive(today, StudioNow);
                             var payments = sp.PaymentsWaiting;
                             <section class="dp-grp" aria-labelledby="dp-h-spaces">
-                                <div class="dp-head"><h2 id="dp-h-spaces" class="dp-h dp-place-h">@sp.Name</h2><span class="dp-space-role">@Shared[facts.LetsHalls ? "Menu.D.OwnerLetsHalls" : "Menu.Owner"]</span></div>
+                                <div class="dp-head"><h2 id="dp-h-spaces" class="dp-h dp-place-h dp-place-h--eyebrow">@sp.Name<span class="dp-space-role"> · @Shared[facts.LetsHalls ? "Menu.D.OwnerLetsHalls" : "Menu.Owner"]</span></h2></div>
                                 <div class="dp-tiles">
                                     <a class="dp-tile dp-tile--wide" href="@($"{Group(FeedGroupPolicy.StudioId)}&view={FeedGroupPolicy.ViewAll}")" @onclick="NavigateAsync">
                                         <span class="dp-t-eyebrow">@Shared["Menu.D.ScheduleToday"]</span>

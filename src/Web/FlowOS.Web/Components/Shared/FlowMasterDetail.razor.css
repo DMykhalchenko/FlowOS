@@ -183,10 +183,12 @@
            edit block) came to rest under the dock-fade tone (#3333). */
         padding-bottom: var(--dock-fade-h);
         /* D13-L5d (owner 2026-10-22): the side panel has no fill of its own — the page shows through the glass; radius 28, no shadow, 12 px blur, 16 px from the screen edge. The narrow sheet above stays on --sheet-grad. */
-        background: var(--panel-glass);
-        -webkit-backdrop-filter: var(--panel-glass-blur);
-        backdrop-filter: var(--panel-glass-blur);
-        border: 1px solid var(--panel-glass-border);
+        /* D52-K2 (boards DeskKeyStyleActual / DeskKeyStyleMenu, owner 05.11): the detail panel is a raised plate — the key's own surface and the smaller shadow — not glass. */
+        background: var(--key-face);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        border: 0;
+        box-shadow: var(--glyph-raise-sm);
         border-radius: 28px;
         margin: 16px 16px 16px 0;
         /* The pane owns its own scroll (#3300): the shell clamps to viewport height + overflow:hidden
@@ -247,15 +249,21 @@
         top: 12px;
         right: 12px;
         z-index: 2;
-        width: 44px;
-        height: 44px;
+        width: 36px;
+        height: 36px;
         align-items: center;
         justify-content: center;
         border: 0;
         border-radius: 50%;
-        background: transparent;
-        color: var(--sumi-2);
+        /* D52-K2: the ✕ of the detail panel is a raised round key (36 px on the board). */
+        background: var(--key-face);
+        box-shadow: var(--glyph-raise);
+        color: var(--sumi);
         cursor: pointer;
+    }
+
+    .fmd-close:active {
+        box-shadow: var(--glyph-sunk);
     }
 
     .fmd-close:focus-visible {
