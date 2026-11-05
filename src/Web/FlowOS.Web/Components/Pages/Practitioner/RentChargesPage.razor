@@ -10,11 +10,13 @@
 
 <PageTitle>@Localizer["RentCharges.PageTitle"] — FlowOS</PageTitle>
 
-<div class="cl-shell">
-    <header class="cl-header">
+@* #9462 (page-canon §2) — the title stays under the app header; the charges are the one scroller. *@
+<div class="cl-shell flow-list-page">
+    <header class="cl-header flow-list-head">
         <h1 class="cl-title">@Localizer["RentCharges.Title"]</h1>
     </header>
 
+    <div class="rc-scroll flow-list-scroll">
     @if (State == RentChargesPageState.Loading)
     {
         <p class="cl-empty" aria-busy="true">@Localizer["RentCharges.Loading"]</p>
@@ -43,6 +45,7 @@
             }
         </div>
     }
+    </div>
 </div>
 
 @code {

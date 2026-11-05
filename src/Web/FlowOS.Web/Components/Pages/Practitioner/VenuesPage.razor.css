@@ -4,14 +4,19 @@
 /* 900px, not 560 — page-canon.md §8 "Tenant-Desktop for a self-contained list/record surface" (#4970):
    uniform short cards reflow into a grid at wide width (below); the shell just needs room for it. */
 .ven-shell {
-    max-width: 900px;
+    --ven-gutter: 16px;
+    box-sizing: border-box;
+    width: min(900px, calc(100% - 2 * var(--ven-gutter)));
     margin: 0 auto;
     /* No side padding: main.flow-content already insets every page by 16 px, and the boards Venues / DeskVenues draw the
        content at exactly that inset. Adding var(--space-4) here made it 32 px («сжата по краям», #8392; measured on
        staging at 390: .ven-shell and its parent both 16 px). */
-    padding: 0 0 var(--space-6);
-    display: flex;
-    flex-direction: column;
+    /* The page root is the list page (#9462, app.css): the content area keeps 12 px on top and no sides on it, so the column carries the gutter it had (16, 24 from 768 px) on its width and the rest of the top. */
+    padding: calc(var(--ven-gutter) - 12px) 0 0;
+}
+
+@media (min-width: 768px) {
+    .ven-shell { --ven-gutter: 24px; }
 }
 
 /* ── Eyebrow (#5596) — toward-parent link, same shape as PublicContentPage's tenant-name eyebrow. ── */

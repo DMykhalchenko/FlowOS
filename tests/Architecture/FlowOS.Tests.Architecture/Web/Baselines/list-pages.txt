@@ -9,13 +9,13 @@ Settings/SettingsPage.razor	migrated	layer 3 — the settings surface: the list'
 Practitioner/CollaborationsPage.razor	migrated	layer 4 — «Співпраця з просторами»: the title stays, the first row («Знайти простір») and the groups are the scroller; the list is the master of a panel / sheet
 Practitioner/FindSpacePage.razor	migrated	layer 4 — «Знайти простір»: the title, the notice and the line of the teacher's disciplines stay, the rows are the scroller
 Practitioner/FindHallPage.razor	migrated	layer 4 — «Знайти зал»: the title and the search («коли · на скільки · де») stay, the summary and the halls are the scroller
-Practitioner/VenuesPage.razor	pending	layer 5
-Practitioner/RentChargesPage.razor	pending	layer 5
-Practitioner/HostLeasesPage.razor	pending	layer 5
-Practitioner/SpacesPage.razor	pending	layer 5
-Admin/Memberships/MembershipListPage.razor	pending	layer 5
-Admin/Memberships/MembershipPlansListPage.razor	pending	layer 5
-Notifications/NotificationsPage.razor	pending	layer 5
+Practitioner/VenuesPage.razor	migrated	layer 5 — «Простори»: the way back and the hero stay, the rent notice and the halls are the scroller
+Practitioner/RentChargesPage.razor	migrated	layer 5 — «Оплати → Оренда»: the title stays, the charges are the scroller
+Practitioner/HostLeasesPage.razor	exempt	a redirect to the feed's «Студії» cell (FeedPage, layer 2), not a screen of its own
+Practitioner/SpacesPage.razor	exempt	a redirect to the feed's «Простори» group (FeedPage, layer 2), not a screen of its own
+Admin/Memberships/MembershipListPage.razor	exempt	a redirect to the feed's «Абонементи» cell (FeedPage, layer 2), not a screen of its own
+Admin/Memberships/MembershipPlansListPage.razor	exempt	a redirect to the settings catalogue «Абонементи», not a screen of its own
+Notifications/NotificationsPage.razor	migrated	layer 5 — «Події»: the title and «Прочитати все» stay, the days and cards are the scroller
 Admin/Settings/Billing/PlanComparisonPage.razor	exempt	a comparison of plans (feature bullets inside cards), not a list of rows
 CalendarPage.razor	pending	layer 5 — «Календар» (the day list); named by the owner on 04.11, missing from the first register
 Practitioner/TeacherStudentCardPage.razor	pending	layer 5 — the list column beside a student card (≥1024)
