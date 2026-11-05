@@ -79,7 +79,7 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         var cut = RenderPage(activeQuery: "teach-disciplines");
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sgl")));
-        Assert.Equal(["/settings?active=profile", "/settings?active=security", "/settings?active=privacy", "/me/whats-new"],
+        Assert.Equal(["/settings?active=profile", "/settings?active=security", "/settings?active=privacy", "/me/whats-new", "/me/feedback"],
             cut.FindAll(".sgl-row").Select(r => r.GetAttribute("href")!).ToArray());
         Assert.Single(cut.FindAll(".sgl-heading"));
     }

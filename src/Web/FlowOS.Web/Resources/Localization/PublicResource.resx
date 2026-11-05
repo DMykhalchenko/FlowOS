@@ -5955,6 +5955,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Settings.List.WhatsNew" xml:space="preserve">
     <value>What's new</value>
   </data>
+  <data name="Settings.List.Feedback" xml:space="preserve">
+    <value>Feedback about FlowOS</value>
+  </data>
   <data name="Settings.List.PaymentMethods" xml:space="preserve">
     <value>Payment methods</value>
   </data>
