@@ -28,7 +28,7 @@
 
 ## Підсумок
 
-З 145 маршрутів таблиці #8226 кліками досягнуто **52**. Решта 93: 22 — вхід, токени й системні сторінки (меню не потрібне), 19 — переадресації (клік веде на ціль), **52 — обхід не знайшов кліку; жоден з них не названо недосяжним, їх треба перевірити вручну окремим проходом** (шар 2 цього завдання: лист «Я», сторінки місць «Налаштування», `/admin/*`-переспрямування й `/platform/*` після #9554).
+З 145 маршрутів таблиці #8226 кліками досягнуто **52**. Решта 93: 22 — вхід, токени й системні сторінки (меню не потрібне), 19 — переадресації (клік веде на ціль), **52 — обхід не знайшов кліку; другий (ручний) прохід 05.11 розклав їх так:** 30 — переадресації за адресою на ціль, досяжну кліком, або вхід знайдено кліком (`/me/account`, `/admin/crm`, `/onboarding/host` …); 15 — `/platform/*`, дверей немає (#9554); 5 — знято свідомо, за адресою 404, редирект заведено (#9575); 1 — `/me/feedback`, входу немає при `MenuBoard` (#9576); 1 — `/practitioner/instructors/new`, кнопка відкриває шторку, посилання не підтверджено; 6 — вхід є в коді з живої сторінки, але клік не зроблено (у демо-сиді немає учнів і абонементів) або вхід лишився лише в старому меню (`/practitioner/profile`). Межі: один обліковий запис на роль, демо-сид, під учнем майже не ходили.
 
 ## Досяжність за маршрутами #8226
 
@@ -49,75 +49,75 @@
 | `/me/membership` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
 | `/me/notifications` | учень, викладач, власник простору, адмін платформи | /me/feed link › «Events» (/me/notifications) |
 | `/me/whats-new` | учень, викладач, власник простору, адмін платформи | /settings link › «What's new» (/me/whats-new) |
-| `/me/account` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/me/profile` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
+| `/me/account` | — | переадресація (хост, відкрито за адресою) → лист «Я»; клік: «Акаунт» (`/me/feed?menu=me`) |
+| `/me/profile` | — | переадресація (хост, відкрито за адресою) → лист «Я»; клік: «Акаунт» |
 | `/me/settings` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
-| `/me/settings/disciplines` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
+| `/me/settings/disciplines` | — | переадресація (хост, відкрито за адресою) → `/settings?active=disciplines`; клік: «Акаунт» → «Налаштування» |
 | `/me/settings/profile` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
-| `/me/feedback` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
+| `/me/feedback` | — | **без входу при `MenuBoard`**: клік-шляхи хоста, викладача й учня не знайшли посилання; плитка лишилась лише в старому меню — #9576 |
 | `/feedback` | гість | /contacts link › «Send» (/feedback) |
 | `/practitioner/find-hall` | викладач | /me/feed button «Меню» › «Усе про викладання» › «Знайти зал» (/practitioner/find-hall) |
 | `/practitioner/schedule` | викладач | /me/feed button «Меню» › «Усе про викладання» › «Мій розклад» (/practitioner/schedule) |
-| `/practitioner/calendar` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
+| `/practitioner/calendar` | — | переадресація (хост, відкрито за адресою) → `/calendar`; клік: «Календар» |
 | `/practitioner/events/new` | викладач, власник простору | /me/feed button «Фільтр» › «Меню» › «Створити заняття» (/practitioner/events/new) |
 | `/practitioner/events/{SlotId}/edit` | викладач | /me/feed button «20:00 Yin та розслаблення 0/10» › «Змінити» |
 | `/practitioner/spaces` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
 | `/practitioner/venues` | викладач | /me/feed button «Меню» › «Усе про викладання» › «Приміщення» (/practitioner/venues) |
 | `/practitioner/venues/new` | викладач | /practitioner/venues button «Add» |
 | `/practitioner/find-space` | викладач | /me/feed button «Меню» › «Усе про викладання» › «Знайти простір» (/practitioner/find-space) |
-| `/practitioner/host-leases` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
+| `/practitioner/host-leases` | — | переадресація (хост, відкрито за адресою) → `/me/feed?group=studio-relations&view=leases` |
 | `/practitioner/host-leases/new` | власник простору | /me/feed?group=host-leases link › «Offer a space» (/practitioner/host-leases/new) |
 | `/practitioner/rent-charges` | викладач | /me/feed?group=studio-relations&view=leases link › «Settlements» (/practitioner/rent-charges) |
 | `/practitioner/payments` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
 | `/practitioner/collaborations` | викладач | /me/feed button «Меню» › «Усе про викладання» › «Співпраця зі студіями» (/practitioner/collaborations) |
 | `/practitioner/instructors` | власник простору | /me/feed button «Menu» › «Everything about the space» › «Hosts» (/practitioner/instructors) |
-| `/practitioner/instructors/new` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/practitioner/collaborations/new` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
+| `/practitioner/instructors/new` | — | хост: «Меню» → «Усе про простір» → «Ведучі» → «+ Додати інструктора» відкриває шторку на місці (адреса не змінюється); посилання на сторінку в шторці клік не показав — не підтверджено |
+| `/practitioner/collaborations/new` | — | переадресація (хост, відкрито за адресою) → `/practitioner/instructors`; клік: «Меню» → «Усе про простір» → «Ведучі» |
 | `/practitioner/students/invite` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
 | `/invite/{token}` | — | вхід, токен або системна сторінка — на неї ведуть листи, редиректи чи двері; меню не потрібне |
-| `/practitioner/trust` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/practitioner/profile` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
+| `/practitioner/trust` | — | переадресація (хост, відкрито за адресою) → `/me/feed?group=trust` |
+| `/practitioner/profile` | — | у коді лише плитка старого меню (`LauncherSheet`, `FacetRoutes.Profile`) та назад-посилання з редактора; при `MenuBoard` лист «Я» веде на публічний `/p/{slug}`, на цей маршрут — ні; не підтверджено кліком, без issue |
 | `/practitioner/profile/edit` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
-| `/practitioner/settings` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/practitioner/settings/disciplines` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
+| `/practitioner/settings` | — | переадресація (хост, відкрито за адресою) → `/settings`; клік: «Акаунт» → «Налаштування» |
+| `/practitioner/settings/disciplines` | — | переадресація (хост, відкрито за адресою) → `/settings?active=teach-disciplines` |
 | `/practitioner/content` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
 | `/practitioner/content/new` | викладач | /settings?active=pages link › «Create page» (/practitioner/content/new) |
 | `/practitioner/content/{Id}` | викладач | /settings?active=pages link › «Create page» (/practitioner/content/new) |
-| `/practitioner/media-library` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
+| `/practitioner/media-library` | — | переадресація (хост, відкрито за адресою) → `/practitioner/profile/edit?active=gallery` |
 | `/admin/schedule` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
 | `/admin/schedule/new` | власник простору, адмін платформи | /me/feed button «Filter» › «Menu» › «Create a class» (/admin/schedule/new) |
 | `/admin/schedule/{SlotId}/edit` | власник простору | /me/feed button «09:00 Хатха для всіх Оксана Г. 0/14» › «Edit» |
 | `/admin/schedule/import` | власник простору, адмін платформи | /me/feed button «Menu» › «Everything about the space» › «Import a schedule» (/admin/schedule/import) |
-| `/admin/bookings` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/admin/bookings/new` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/admin/bookings/waitlist` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/admin/attendance` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/admin/crm` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
+| `/admin/bookings` | — | **404 за адресою** (хост); комірку знято свідомо (#8329), редирект — #9575 |
+| `/admin/bookings/new` | — | вхід у коді з `FlowClassCheckoutPicker`, `JoinWaitlistSheet`, `RoleBasedFeedAssistProvider`; клік не зроблено |
+| `/admin/bookings/waitlist` | — | **404 за адресою** (хост); комірку знято свідомо (#8329), редирект — #9575 |
+| `/admin/attendance` | — | переадресація (хост, відкрито за адресою) → `/calendar` |
+| `/admin/crm` | — | переадресація (хост, відкрито за адресою) → `/me/feed?group=clients`; клік: «Меню» → «Усе про простір» → «Учні» |
 | `/practitioner/students` | викладач | /me/feed button «Меню» › «Усе про викладання» › «Мої учні» (/practitioner/students) |
-| `/practitioner/students/{personid}` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
+| `/practitioner/students/{personid}` | — | вхід у коді з `TeacherStudentsPage`, `AddStudentSheet`; клік не зроблено: у демо-сиді списки «Учні» порожні (замір 05.11, `collab.host`, `s5.host`) |
 | `/admin/crm/new` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
-| `/admin/crm/{ClientId}` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
+| `/admin/crm/{ClientId}` | — | вхід у коді з `ClientDetail`, `AddStudentSheet`, `PaymentDetail`; клік не зроблено: список «Учні» порожній у демо-сиді |
 | `/admin/memberships` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
 | `/admin/memberships/new` | власник простору | /me/feed?group=memberships link › «New membership» (/admin/memberships/new) |
-| `/admin/memberships/{MembershipId}/edit` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
+| `/admin/memberships/{MembershipId}/edit` | — | вхід у коді з `ClientDetail`, `MembershipPlansSettingsBody`; клік не зроблено: у демо-сиді немає абонементів |
 | `/admin/memberships/plans` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
-| `/admin/memberships/plans/new` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
+| `/admin/memberships/plans/new` | — | вхід у коді з `MembershipPlansSettingsBody` (місце «Абонементи» в налаштуваннях); клік не зроблено |
 | `/admin/payments` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
 | `/admin/payments/checkout` | власник простору | /me/feed button «Menu» › «Everything about the space» › «Checkout» (/admin/payments/checkout) |
-| `/admin/shop/products` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/admin/shop/products/new` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/admin/shop/orders` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/admin/shop/orders/new` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/admin/analytics` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/admin/gamification` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/admin/learning-paths` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
+| `/admin/shop/products` | — | переадресація (хост, відкрито за адресою) → `/settings?active=shop`; клік: «Усе про простір» → «Магазин» |
+| `/admin/shop/products/new` | — | переадресація (хост, відкрито за адресою) → `/me/feed` |
+| `/admin/shop/orders` | — | переадресація (хост, відкрито за адресою) → `/me/feed?group=orders` |
+| `/admin/shop/orders/new` | — | переадресація (хост, відкрито за адресою) → `/me/feed` |
+| `/admin/analytics` | — | **404 за адресою** (хост); комірку знято свідомо (#8329), редирект — #9575 |
+| `/admin/gamification` | — | переадресація (хост, відкрито за адресою) → `/me/feed?group=achievements` |
+| `/admin/learning-paths` | — | **404 за адресою** (хост); комірку знято свідомо (#8329), редирект — #9575 |
 | `/admin/practitioners` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
-| `/admin/notifications` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/admin/settings` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/admin/settings/studio` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/admin/settings/disciplines` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/admin/settings/messenger` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/admin/settings/telegram` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
+| `/admin/notifications` | — | **404 за адресою** (хост); комірку знято свідомо (#8329), редирект — #9575 |
+| `/admin/settings` | — | переадресація (хост, відкрито за адресою) → `/settings`; клік: «Акаунт» → «Налаштування» |
+| `/admin/settings/studio` | — | переадресація (хост, відкрито за адресою) → `/settings?active=space-profile` |
+| `/admin/settings/disciplines` | — | переадресація (хост, відкрито за адресою) → `/settings?active=space-disciplines` |
+| `/admin/settings/messenger` | — | переадресація (хост, відкрито за адресою) → `/settings?active=messenger` |
+| `/admin/settings/telegram` | — | переадресація (хост, відкрито за адресою) → `/settings?active=telegram` |
 | `/admin/settings/billing/plans` | власник простору | /settings?active=shop link › «The shop is a Pro feature
 Compare plans» (/admin/settings/billing/plans) |
 | `/admin/content` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
@@ -138,12 +138,12 @@ Compare plans» (/admin/settings/billing/plans) |
 | `/account/settings/security` | — | вхід, токен або системна сторінка — на неї ведуть листи, редиректи чи двері; меню не потрібне |
 | `/settings` | учень, викладач, власник простору, адмін платформи | /me/feed link › «Change disciplines →» (/me/settings?active=disciplines) |
 | `/activate` | учень, адмін платформи | /me/feed button «Menu» › «Create» › «Become a teacher» (/activate) |
-| `/onboarding/host` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
+| `/onboarding/host` | — | хост; клік: «Меню» → «Створити» → «Створити простір»; викладач: «Menu» → «Create» → «Create a space» |
 | `/practitioner/spaces/new` | учень, викладач | /me/feed button «Menu» › «Create» › «Create a space» (/onboarding/host) |
 | `/telegram-miniapp/` | — | вхід, токен або системна сторінка — на неї ведуть листи, редиректи чи двері; меню не потрібне |
 | `/` | гість | start-or-queued |
 | `/pricing` | учень, викладач, власник простору, адмін платформи, гість | /practitioners link › «» (/pricing) |
-| `/bring-flowos` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
+| `/bring-flowos` | — | власна сторінка; клік-шлях ще не знайдено (відкривається за адресою) |
 | `/discover` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
 | `/practitioners` | учень, викладач, власник простору, адмін платформи, гість | /me/feed link › «Find classes» (/practitioners) |
 | `/contacts` | учень, викладач, власник простору, адмін платформи, гість | /pricing link › «Contacts» (/contacts) |
@@ -174,19 +174,19 @@ nearest — Today, 11:00» (/s/demo-crm/book/993b73f1-e779-4283-a29c-16ee938c520
 nearest — Saturday, 20:00» (/events/9ee4ad6e-98d6-4958-8907-ece43cd330df/book) |
 | `/embed/s/{Slug}` | — | вхід, токен або системна сторінка — на неї ведуть листи, редиректи чи двері; меню не потрібне |
 | `/payments/mono-terminal/return/{paymentId}` | — | вхід, токен або системна сторінка — на неї ведуть листи, редиректи чи двері; меню не потрібне |
-| `/platform` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/platform/audit` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/platform/conversion-leads` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/platform/feedback` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/platform/integrations` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/platform/legal` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/platform/metrics` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/platform/notifications` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/platform/outbox` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/platform/practitioners` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/platform/privacy-requests` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/platform/roles` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/platform/studios` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/platform/subscriptions` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
-| `/platform/users` | — | обхід не знайшов кліку (ліміт сторінок на роль) — потребує ручної перевірки |
+| `/platform` | — | без входу: двері з меню немає — #9554 |
+| `/platform/audit` | — | без входу: двері з меню немає — #9554 |
+| `/platform/conversion-leads` | — | без входу: двері з меню немає — #9554 |
+| `/platform/feedback` | — | без входу: двері з меню немає — #9554 |
+| `/platform/integrations` | — | без входу: двері з меню немає — #9554 |
+| `/platform/legal` | — | без входу: двері з меню немає — #9554 |
+| `/platform/metrics` | — | без входу: двері з меню немає — #9554 |
+| `/platform/notifications` | — | без входу: двері з меню немає — #9554 |
+| `/platform/outbox` | — | без входу: двері з меню немає — #9554 |
+| `/platform/practitioners` | — | без входу: двері з меню немає — #9554 |
+| `/platform/privacy-requests` | — | без входу: двері з меню немає — #9554 |
+| `/platform/roles` | — | без входу: двері з меню немає — #9554 |
+| `/platform/studios` | — | без входу: двері з меню немає — #9554 |
+| `/platform/subscriptions` | — | без входу: двері з меню немає — #9554 |
+| `/platform/users` | — | без входу: двері з меню немає — #9554 |
 | `/favicon.ico` | — | вхід, токен або системна сторінка — на неї ведуть листи, редиректи чи двері; меню не потрібне |
