@@ -71,3 +71,6 @@
 .pd-fact { font-size: 12px; line-height: 1.5; color: var(--sumi-2); margin: 0; padding: 0 20px; }
 .pd-act { margin: 8px 20px 12px; }
 .pd-done { margin-top: 12px; }
+
+.pd-own-head { margin-top: 4px; }
+.pd-own-key { margin: 4px 20px 8px; color: var(--rose-ink); }
