@@ -7879,4 +7879,19 @@
   <data name="Demand.PanelNoteInterest" xml:space="preserve">
     <value>Хто саме цікавиться, ви не бачите. Майстер підставить дисципліну, а ви зможете змінити будь-що.</value>
   </data>
+  <data name="Payments.Mark.Card" xml:space="preserve">
+    <value>картка</value>
+  </data>
+  <data name="Payments.Mark.OnSite" xml:space="preserve">
+    <value>на місці</value>
+  </data>
+  <data name="Payments.Mark.Returned" xml:space="preserve">
+    <value>повернення</value>
+  </data>
+  <data name="Payments.Week.Title" xml:space="preserve">
+    <value>Цей тиждень</value>
+  </data>
+  <data name="Payments.Week.ByDay" xml:space="preserve">
+    <value>Оплати по днях</value>
+  </data>
 </root>

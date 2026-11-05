@@ -282,6 +282,17 @@
     color: var(--sumi-2);
 }
 
+/* #7354, board Payments: the day's sum stands at the right of the header, the date keeps its place beside the word. */
+.fd-day--sum .fd-day-date {
+    margin-inline: 8px auto;
+}
+
+.fd-day-sum {
+    font: 400 12px/1.2 var(--sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--sumi-2);
+}
+
 /* #8757 — «Потребує дії · N» over the rows of «Оплати» that ask for a move (ListRow board: 13px/700 title, the count at 12px on the right, one line at the ink's 45%).
    Flat like .fd-day (#8766): nothing recedes, so it takes no depth timeline. */
 .fd-group {

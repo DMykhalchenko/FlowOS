@@ -21,10 +21,10 @@ public sealed class PaymentFigureRowTests : FlowOSTestContext
     [Fact]
     public void Payment_DrawsThePayerAsTheName_TheAmountAsTheFigure_AndTheClassAndStateAsTheDetail()
     {
-        var cut = Render<FlowCard>(p => p.Add(c => c.Item, Payment("Completed", payer: "Ірина Мороз")));
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, Payment("Pending", payer: "Ірина Мороз")));
 
         Assert.Equal("Ірина Мороз", cut.Find(".lr-name").TextContent.Trim());
-        Assert.Equal(AdminMoneyDisplay.Format(120_000), cut.Find(".lr-amount").TextContent.Trim());
+        Assert.Equal(AdminMoneyDisplay.FormatCompact(120_000), cut.Find(".lr-amount").TextContent.Trim());
         Assert.StartsWith("Хатха-йога · ", cut.Find(".lr-detail").TextContent.Trim());
         Assert.Empty(cut.FindAll(".fc-card"));
     }
@@ -32,9 +32,9 @@ public sealed class PaymentFigureRowTests : FlowOSTestContext
     [Fact]
     public void Payment_StatusIsAWordOnTheDetailLine_NeverTheName()
     {
-        var cut = Render<FlowCard>(p => p.Add(c => c.Item, Payment("Completed", payer: "Ірина Мороз")));
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, Payment("Pending", payer: "Ірина Мороз")));
 
-        var status = ((IEventFeedItem)Payment("Completed")).StatusSuffix!;
+        var status = ((IEventFeedItem)Payment("Pending")).StatusSuffix!;
         Assert.Contains(status, cut.Find(".lr-detail").TextContent);
         Assert.DoesNotContain(status, cut.Find(".lr-name").TextContent);
     }
@@ -107,7 +107,7 @@ public sealed class PaymentFigureRowTests : FlowOSTestContext
     [Fact]
     public void Payment_LetterNeverComesFromTheAmount()
     {
-        var cut = Render<FlowCard>(p => p.Add(c => c.Item, Payment("Completed", description: "Разовий візит", kopecks: 555_00)));
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, Payment("Pending", description: "Разовий візит", kopecks: 555_00)));
 
         Assert.Equal("Р", cut.Find(".lr-disc").TextContent.Trim());
     }

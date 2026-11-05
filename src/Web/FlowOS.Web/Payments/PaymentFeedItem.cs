@@ -49,10 +49,15 @@ public sealed record PaymentFeedItem(PaymentDto Payment, string? OwningStudioNam
         Payment.ClientDisplayName is { Length: > 0 } payer ? payer : PaymentDescriptionFormatter.Localize(Payment.Description),
         ListRowFacts.JoinDetail(
             Payment.ClientDisplayName is { Length: > 0 } ? PaymentDescriptionFormatter.Localize(Payment.Description) : null,
-            PaymentStatusFormatter.Localize(Payment.Status),
+            PaymentsWeek.IsReceived(Payment) || PaymentsWeek.IsReturned(Payment) ? null : PaymentStatusFormatter.Localize(Payment.Status),
             OwningStudioName),
-        AdminMoneyDisplay.Format(Payment.AmountKopecks),
-        string.Equals(Payment.Status, nameof(PaymentStatus.RefundOwed), StringComparison.OrdinalIgnoreCase) ? FeedRowAction.Refund : null);
+        AdminMoneyDisplay.FormatCompact(Payment.AmountKopecks),
+        string.Equals(Payment.Status, nameof(PaymentStatus.RefundOwed), StringComparison.OrdinalIgnoreCase) ? FeedRowAction.Refund : null,
+        // Money that moved (kept or going back) is a history row of the board Payments; a payment still in flight or failed keeps the disc row with its state in words.
+        At: PaymentsWeek.IsReceived(Payment) || PaymentsWeek.IsReturned(Payment) ? Payment.CreatedAt : null,
+        Mark: PaymentsWeek.MarkOf(Payment),
+        MarkLabel: PaymentsWeek.MarkLabelOf(Payment),
+        Struck: PaymentsWeek.IsReturned(Payment));
 
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;
