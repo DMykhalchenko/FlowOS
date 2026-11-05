@@ -9,6 +9,19 @@ public sealed class DisciplineTaxonomyReaderTests
     private static JsonDisciplineTaxonomyReader BuildReader(string json) =>
         JsonDisciplineTaxonomyReader.FromJson(json);
 
+    [Theory]
+    [InlineData("psychological-support", "art-therapy", true)]
+    [InlineData("rehabilitation", "post-injury", true)]
+    [InlineData("movement-body", "yoga", false)]
+    public void GetAll_MarksPsychologicalSupportAndPostInjuryAsConfidential(string direction, string family, bool confidential)
+    {
+        var reader = BuildReader($$"""
+            {"version":"t","disciplines":[{"name":"X","element":"Water","direction":"{{direction}}","family":"{{family}}"}]}
+            """);
+
+        Assert.Equal(confidential, Assert.Single(reader.GetAll()).Confidential);
+    }
+
     [Fact]
     public void GetElement_KnownDiscipline_ReturnsCorrectElement()
     {

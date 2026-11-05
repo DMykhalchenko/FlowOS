@@ -32,7 +32,7 @@ Trace ID: TRC-BOUNDED-CONTEXTS-001
 - Main concepts: TeacherStudentRelationship (two independent directed edges), StudentProfile, channel-right, SessionInterestRequest, CollaborationRecommendation.
 - Owned entities: TeacherStudentRelationship (or two single-edge aggregates — see blueprint §13.3), StudentProfile, SessionInterestRequest, CollaborationRecommendation (`IPlatformOwned`; the studio is a `Guid`, never a Practitioner type).
 - Scope: platform-scoped — IPlatformOwned, no TenantId. Edge endpoints are registered PlatformActorIds only.
-- External dependencies: Identity & Access (User → PlatformActorId), Notifications (delivery via INotificationChannel).
+- External dependencies: Identity & Access (User → PlatformActorId), Notifications (delivery via INotificationChannel); `ISpaceAuthority` and `ISpaceActiveLinkedStudents` (kernel contracts; CRM implements the second) for the space-demand read (#7464, DEC-270) — no module reference and no read of CRM's tables.
 - Events published: StudentProfileProvisioned, StudentEdgeEstablished/Severed, TeacherEdgeEstablished/Severed, RelationshipChannelRevoked, CollaborationRecommended/Dismissed/Expired/Superseded.
 - Events consumed: none mandatory (M7); CollaborationInvited and CollaborationActivated supersede a pair's Open recommendations (#6776).
 - Must not own: trust ledger (Practitioner/platform), slots/bookings (tenant), contact data (channel-right only — Article II), a StudioCollaboration (a recommendation never creates or activates one), a trust signal — a recommendation is never one (INV-REL-013, TRC-COLLAB-RECOMMEND-001).
