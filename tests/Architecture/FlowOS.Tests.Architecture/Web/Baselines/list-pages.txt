@@ -6,9 +6,9 @@ Student/FeedPage.razor	migrated	layer 2 — «Актуальне» and the other
 Admin/Crm/ClientListPage.razor	exempt	a redirect to the feed's «Клієнти» cell (FeedPage, layer 2), not a screen of its own
 Practitioner/TeacherStudentsPage.razor	migrated	layer 3 — «Мої учні» (the list route; the list beside a card is TeacherStudentCardPage)
 Settings/SettingsPage.razor	migrated	layer 3 — the settings surface: the list's title and «‹ Назад» stay, the category body («Ведучі» among them) is the scroller
-Practitioner/CollaborationsPage.razor	pending	layer 4 — «Співпраця з просторами»
-Practitioner/FindSpacePage.razor	pending	layer 4 — «Знайти простір»
-Practitioner/FindHallPage.razor	pending	layer 4
+Practitioner/CollaborationsPage.razor	migrated	layer 4 — «Співпраця з просторами»: the title stays, the first row («Знайти простір») and the groups are the scroller; the list is the master of a panel / sheet
+Practitioner/FindSpacePage.razor	migrated	layer 4 — «Знайти простір»: the title, the notice and the line of the teacher's disciplines stay, the rows are the scroller
+Practitioner/FindHallPage.razor	migrated	layer 4 — «Знайти зал»: the title and the search («коли · на скільки · де») stay, the summary and the halls are the scroller
 Practitioner/VenuesPage.razor	pending	layer 5
 Practitioner/RentChargesPage.razor	pending	layer 5
 Practitioner/HostLeasesPage.razor	pending	layer 5
