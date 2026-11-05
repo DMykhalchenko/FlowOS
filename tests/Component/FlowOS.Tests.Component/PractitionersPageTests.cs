@@ -254,6 +254,62 @@ public sealed class PractitionersPageTests : FlowOSTestContext
     private static PractitionerListItem Item(string name, PractitionerStatus status, bool internalAccount = false)
         => new(Guid.NewGuid(), Guid.NewGuid(), name, name.ToLowerInvariant().Replace(' ', '-'), status, internalAccount);
 
+    // D49-D7a (#9546, boards PlatformTeachersOwn / PlatformTeachersTakeDown) — an own discipline of a teacher can be taken down, with a reason.
+    private static PractitionerListItem WithOwn(string name, params string[] own)
+        => Item(name, PractitionerStatus.Active) with { OwnDisciplines = [.. own.Select(o => new OperatorOwnDiscipline(o, "movement-body"))] };
+
+    [Fact]
+    public void ARowWithOwnDisciplines_ListsThemWithATakeDownKey_AndARowWithoutNoneDoesNot()
+    {
+        _client.Page = Page(WithOwn("Андрій", "Акройога для пар", "Гончарство"), Item("Ірина", PractitionerStatus.Active));
+
+        var cut = Render();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("li.pd-row-item").Count));
+        Assert.Equal(2, cut.FindAll("button.pd-own-key").Count);
+        Assert.Contains("Акройога для пар", cut.FindAll("button.pd-own-key")[0].TextContent);
+        Assert.Empty(cut.FindAll("li.pd-row-item")[1].QuerySelectorAll("button.pd-own-key"));
+    }
+
+    [Fact]
+    public void TheTakeDown_NeedsAReasonOfTenCharacters_ThenCallsTheClient_AndTheKeyLeavesTheRow()
+    {
+        var teacher = WithOwn("Андрій", "Акройога для пар", "Гончарство");
+        _client.Page = Page(teacher);
+        var cut = Render();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("button.pd-own-key").Count));
+
+        cut.FindAll("button.pd-own-key")[0].Click();
+        Assert.True(cut.Find("button.ots-primary").HasAttribute("disabled"));
+        cut.Find("input.ots-fld-in").Input("коротко");
+        Assert.True(cut.Find("button.ots-primary").HasAttribute("disabled"));
+        cut.Find("input.ots-fld-in").Input("Назва — реклама з телефоном");
+        Assert.False(cut.Find("button.ots-primary").HasAttribute("disabled"));
+        cut.Find("button.ots-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.pd-own-key")));
+        var call = Assert.Single(_client.TakeDowns);
+        Assert.Equal((teacher.Id, "Акройога для пар", "Назва — реклама з телефоном"), call);
+        Assert.Empty(cut.FindAll("button.ots-primary"));
+        Assert.Contains("Гончарство", cut.Find("button.pd-own-key").TextContent);
+    }
+
+    [Fact]
+    public void ARefusedTakeDown_KeepsTheSheetOpen_WithTheReason_AndTheRowAsItWas()
+    {
+        _client.Page = Page(WithOwn("Андрій", "Акройога для пар"));
+        _client.Change = PractitionersResult<bool>.Fail("practitioner.discipline_not_own");
+        var cut = Render();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.pd-own-key")));
+
+        cut.Find("button.pd-own-key").Click();
+        cut.Find("input.ots-fld-in").Input("Назва — реклама з телефоном");
+        cut.Find("button.ots-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ots .flow-inline-message-error")));
+        Assert.Single(cut.FindAll("button.pd-own-key"));
+    }
+
     private static PractitionerPage Page(params PractitionerListItem[] items)
         => new(items, items.Length, items.GroupBy(i => i.Status).ToDictionary(g => g.Key, g => g.Count()));
 
@@ -295,6 +351,14 @@ public sealed class PractitionersPageTests : FlowOSTestContext
         public Task<PractitionersResult<bool>> RestoreToCatalogueAsync(Guid actorId, string reason, string operatorId, CancellationToken cancellationToken)
         {
             Changes.Add((actorId, reason, false));
+            return Task.FromResult(Change);
+        }
+
+        public List<(Guid ProfileId, string Discipline, string Reason)> TakeDowns { get; } = [];
+
+        public Task<PractitionersResult<bool>> TakeDownOwnDisciplineAsync(Guid profileId, string disciplineName, string reason, string operatorId, CancellationToken cancellationToken)
+        {
+            TakeDowns.Add((profileId, disciplineName, reason));
             return Task.FromResult(Change);
         }
     }

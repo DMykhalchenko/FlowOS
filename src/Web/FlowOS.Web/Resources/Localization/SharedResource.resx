@@ -4347,4 +4347,10 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Preview.PriceFirstFree" xml:space="preserve">
     <value>{0} · first one free</value>
   </data>
+  <data name="Notifications.Type.OwnDisciplineTakenDown" xml:space="preserve">
+    <value>One of your own disciplines was taken down</value>
+  </data>
+  <data name="Notifications.Type.OwnDisciplineTakenDown.Templated" xml:space="preserve">
+    <value>«{Discipline}» was taken down from your page: {Reason}</value>
+  </data>
 </root>

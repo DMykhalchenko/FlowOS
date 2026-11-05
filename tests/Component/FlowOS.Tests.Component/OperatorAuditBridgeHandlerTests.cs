@@ -32,6 +32,8 @@ public sealed class OperatorAuditBridgeHandlerTests
 
     private PractitionerProfileSuspendedAuditHandler PractitionerHandler() => new(new OperatorAuditTrail(_repository));
 
+    private OwnDisciplineTakenDownAuditHandler OwnDisciplineHandler() => new(new OperatorAuditTrail(_repository));
+
     private PlatformTelegramBindingRevokedAuditHandler TelegramRevokeHandler() => new(new OperatorAuditTrail(_repository));
 
     private static OutboxMessage Message(object domainEvent)
@@ -93,6 +95,24 @@ public sealed class OperatorAuditBridgeHandlerTests
         Assert.Equal(OperatorAuditSubjectKind.Practitioner, entry.SubjectKind);
         Assert.Equal(practitioner.Value, entry.SubjectId);
         Assert.Equal("fraud", entry.Reason);
+    }
+
+    [Fact]
+    public async Task AnOwnDisciplineTakeDown_IsRecordedAgainstThePerson_WithTheDisciplineAndTheReason()
+    {
+        var teacher = PlatformActorId.New();
+        var message = Message(new OwnDisciplineTakenDown(
+            teacher, PractitionerProfileId.From(Guid.NewGuid()), "Акройога для пар", "Назва — реклама з телефоном", Now, Operator));
+
+        await OwnDisciplineHandler().HandleAsync(message, default);
+
+        var entry = Assert.Single(_repository.Entries);
+        Assert.Equal(Operator, entry.ActorId);
+        Assert.Equal(OperatorAuditActions.PractitionersOwnDisciplineTakedown, entry.Action);
+        Assert.Equal(OperatorAuditSubjectKind.Practitioner, entry.SubjectKind);
+        Assert.Equal(teacher.Value, entry.SubjectId);
+        Assert.Equal("«Акройога для пар»: Назва — реклама з телефоном", entry.Reason);
+        Assert.Equal(message.Id, entry.SourceEventId);
     }
 
     [Fact]

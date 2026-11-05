@@ -10,6 +10,7 @@ namespace FlowOS.Tests.Unit.Practitioner.Application;
 public sealed class AddOwnDisciplineHandlerTests
 {
     private static readonly PlatformActorId Actor = PlatformActorId.New();
+    private static readonly PlatformActorId Operator = PlatformActorId.New();
 
     private sealed class FakeCatalogue : ICatalogueReader
     {
@@ -126,15 +127,16 @@ public sealed class AddOwnDisciplineHandlerTests
         var handler = new TakeDownOwnDisciplineHandler(repo, new FixedTime(new(2026, 11, 5, 9, 0, 0, TimeSpan.Zero)));
 
         Assert.Equal("practitioner.discipline_not_own", await CodeAsync(() =>
-            handler.HandleAsync(new TakeDownOwnDisciplineCommand(profileId, "Hatha", "x"), CancellationToken.None)));
+            handler.HandleAsync(new TakeDownOwnDisciplineCommand(profileId, "Hatha", "Реклама з номером", Operator), CancellationToken.None)));
         Assert.Equal("practitioner.takedown_reason_required", await CodeAsync(() =>
-            handler.HandleAsync(new TakeDownOwnDisciplineCommand(profileId, "Акройога для пар", "  "), CancellationToken.None)));
+            handler.HandleAsync(new TakeDownOwnDisciplineCommand(profileId, "Акройога для пар", "коротко", Operator), CancellationToken.None)));
 
-        var dto = await handler.HandleAsync(new TakeDownOwnDisciplineCommand(profileId, "Акройога для пар", "Реклама"), CancellationToken.None);
+        var dto = await handler.HandleAsync(new TakeDownOwnDisciplineCommand(profileId, "Акройога для пар", "Реклама з номером телефону", Operator), CancellationToken.None);
 
         Assert.Equal(["Hatha"], dto.Disciplines.Select(d => d.Name));
         var taken = (await repo.FindAsync(profileId, CancellationToken.None))!.DomainEvents
             .OfType<FlowOS.Modules.Practitioner.Domain.Events.OwnDisciplineTakenDown>().Single();
-        Assert.Equal("Реклама", taken.Reason);
+        Assert.Equal("Реклама з номером телефону", taken.Reason);
+        Assert.Equal(Operator, taken.OperatorId);
     }
 }

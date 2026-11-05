@@ -36,6 +36,10 @@ public interface IPractitionersAdminClient
     Task<PractitionersResult<bool>> HideFromCatalogueAsync(Guid actorId, string reason, string operatorId, CancellationToken cancellationToken);
 
     Task<PractitionersResult<bool>> RestoreToCatalogueAsync(Guid actorId, string reason, string operatorId, CancellationToken cancellationToken);
+
+    // D49-D7a — takes ONE own discipline off the teacher's /p, with a reason (≥10 characters). The operator audit entry is written from the
+    // event the aggregate raises (ADR-0022), so a take-down that did not commit leaves no entry.
+    Task<PractitionersResult<bool>> TakeDownOwnDisciplineAsync(Guid profileId, string disciplineName, string reason, string operatorId, CancellationToken cancellationToken);
 }
 
 // Each call resolves its handler from its OWN fresh DI child scope (#2453, ADR-0014).
@@ -112,6 +116,32 @@ public sealed class PractitionersAdminClient : IPractitionersAdminClient
     public Task<PractitionersResult<bool>> RestoreToCatalogueAsync(
         Guid actorId, string reason, string operatorId, CancellationToken cancellationToken) =>
         ChangeAsync(operatorId, (handler, context) => handler.ClearAsync(new ClearCatalogueHideCommand(context, actorId, reason), cancellationToken));
+
+    public async Task<PractitionersResult<bool>> TakeDownOwnDisciplineAsync(
+        Guid profileId, string disciplineName, string reason, string operatorId, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(operatorId, out var actor))
+            return PractitionersResult<bool>.Fail(ErrorNoOperator);
+
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Practitioner.Application.Commands.TakeDownOwnDisciplineHandler>()
+                .HandleAsync(new FlowOS.Modules.Practitioner.Application.Commands.TakeDownOwnDisciplineCommand(
+                    FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId.From(profileId), disciplineName, reason, PlatformActorId.From(actor)), cancellationToken)
+                .ConfigureAwait(false);
+            return PractitionersResult<bool>.Success(true);
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return PractitionersResult<bool>.Fail(ex.Message);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "A platform own-discipline take-down failed");
+            return PractitionersResult<bool>.Fail(ErrorChangeFailed);
+        }
+    }
 
     // A refusal the domain or handler names (a dot-namespaced key) reaches the page as that key, so it can say
     // WHICH refusal it was; anything else is the generic failure and is logged, never shown as done.
