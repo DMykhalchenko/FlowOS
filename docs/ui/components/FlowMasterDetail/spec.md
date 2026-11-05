@@ -20,6 +20,7 @@ The **layout law as a primitive** — narrow vs wide, decided by **CSS breakpoin
 | `Master` | `RenderFragment` | — | The list column. |
 | `Detail` | `RenderFragment?` | `null` | The detail pane. |
 | `DetailOpen` | `bool` | `false` | Narrow: is the detail showing in place. |
+| `Scrim` | `bool` | `false` | #9556 — the surface may open the detail as a SIDE SHEET over a full-width list (the calendar, by its container's width); with `Scrim` a backdrop is rendered and a tap on it dismisses the panel (`OnDismiss`). The page's css decides when it is drawn; elsewhere it is `display: none`. |
 | `Sheet` | `bool` | `false` | Narrow behaviour: `false` → detail **replaces** the master (full swap, admin list→detail); `true` → detail is a **bottom-sheet** that pushes the master into a top band (feed item-open, #2004). Wide is master-detail either way. |
 
 ## Behaviour (§2)
