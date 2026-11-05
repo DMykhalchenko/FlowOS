@@ -46,7 +46,7 @@ public sealed class InkContrastGuardTests
     /// <summary>Tokens canon permits as text at body sizes — see docs/ui/design-tokens.md § Ink ladder.</summary>
     private static readonly string[] TextInkTokens =
     [
-        "--sumi", "--sumi-2", "--sumi-3", "--take-ink", "--ouchre-ink", "--rose-ink",
+        "--sumi", "--sumi-2", "--sumi-3", "--take-ink", "--ouchre-ink", "--rose-ink", "--key-rose",
         // #3595 — the element twins. Each holds its element's hue and moves only lightness/saturation,
         // so a discipline's label still reads as the same element as its aura (canon §2, owner ruling).
         "--wood-ink", "--fire-ink", "--earth-ink", "--metal-ink", "--water-ink",

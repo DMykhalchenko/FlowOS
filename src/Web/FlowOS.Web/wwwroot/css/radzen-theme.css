@@ -542,6 +542,9 @@
     /* D52-K2 (owner 05.11; boards KeyStyle*): the face of a raised navigation / action key is its own surface colour (--key-face), also the colour the dock's fade ends in; a CURRENT key is pressed in with the smaller inset below. Named --glyph-* / --key-face because --key-raise / --key-press of the decision text collide with the dock plane --key-press. */
     --key-face: #e9e0cf;
     --key-face-rgb: 233,224,207;
+    /* D52-K5 (boards DockActionsFilter / Period / Search): a chosen facet's plaque is an opaque tint, the reset key is rose. */
+    --plaque-tint: rgb(214,216,180);
+    --key-rose: #9c4630;
     --glyph-sunk: var(--key-press);
     /* The smaller raise of a plate or a pill (boards KeyStyleMenu, DeskKeyStyleActual: the desktop detail panel, «Усе про простір»). */
     --glyph-raise-sm: 3px 3px 7px rgba(140,120,90,.34), -3px -3px 7px rgba(255,255,255,.8);
@@ -960,6 +963,8 @@ body:has(.flow-bottom-bar) {
     --glyph-press: var(--key-press);
     --key-face: #21211c;
     --key-face-rgb: 33,33,28;
+    --plaque-tint: rgb(52,60,40);
+    --key-rose: #e39a7c;
     --glyph-sunk: var(--key-press);
     --glyph-raise-sm: 3px 3px 7px rgba(0,0,0,.5), -3px -3px 7px rgba(255,255,255,.05);
     --press-scale: .98;

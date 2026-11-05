@@ -53,6 +53,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ShellNotices Notices
 @inject ShellDockState Dock
+@inject ShellActionsState DockActions
 @inject IJSRuntime JS
 @inject IPractitionerClient PractitionerClient
 @inject ActiveFacetRoles FacetRoles
@@ -161,7 +162,7 @@
        fixed-position, so where it sits in the markup does not move anything pinned (#3332). *@
     @if (ShowsFilter)
     {
-        <FlowFilter Categories="FilterCategories" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" OnSearchAll="OpenSearchAllAsync" />
+        <FlowFilter DockOwnsPhone="DockOwnsFilter" Categories="FilterCategories" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" OnSearchAll="OpenSearchAllAsync" />
         @if (_searchAllFor is { } searchAllFor && _actorId is { } searchAllActor)
         {
             <CrossFeedResultsSheet Query="@searchAllFor" Actor="searchAllActor" Tenant="_tenantId" Roles="_searchAllRoles" OnClose="CloseSearchAll" />
@@ -2991,6 +2992,7 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        DockActions.Clear(this);
         _actionsTimerCts.Cancel();
         _actionsTimerCts.Dispose();
         _skeletonDelayCts?.Cancel();
@@ -3577,8 +3579,43 @@
     // never after a search keystroke or an in-place booking refresh (which would yank the drum out
     // from under the open detail sheet). Not gated on firstRender: the feed loads asynchronously, so
     // the render that first carries the rows is not the first one.
+    // D52-K5 (boards DockActions, DockActionsOpen — «Оплати»): the phone dock's «Дії» key carries what this cell's list used to carry as rows on top — «Записати платіж» and «Надіслати посилання» — and the filter.
+    // Registered while the payments cell is open, withdrawn when it is not; the rows themselves leave the phone in the next layer (5c), so for now both exist.
+    private bool HasDockActions => _active?.Role == FeedRole.Payments && _actualFacet != FeedRole.Teacher && _actorId is not null;
+
+    // The cell whose actions the dock carries also gives it its filter: the phone's FAB, fan and card are not drawn there (the 768+ pills are), and the list needs no FAB reserve.
+    private bool DockOwnsFilter => HasDockActions && ShowsFilter;
+
+    private void SyncDockActions()
+    {
+        if (!HasDockActions)
+        {
+            DockActions.Clear(this);
+            return;
+        }
+
+        var actions = new List<DockPageAction>
+        {
+            new(AdminLocalizer["Feed.PaymentsRecordShort"], "plus", Create: true, OnClick: EventCallback.Factory.Create(this, OpenRecord)),
+        };
+        if (_onlineProviderConnected)
+            actions.Add(new DockPageAction(AdminLocalizer["PaymentList.NewCheckoutShort"], "link", Href: "/admin/payments/checkout"));
+
+        DockFilter? filter = null;
+        var choice = string.Empty;
+        if (DockOwnsFilter)
+        {
+            var categories = FilterCategories;
+            filter = new DockFilter(categories, EventCallback.Factory.Create<FilterChange>(this, OnFilterChangeAsync), EventCallback.Factory.Create(this, ResetFilterAsync));
+            choice = string.Join(';', categories.Select(c => $"{c.Id}={string.Join(',', c.Selected)}|{c.Options.Count}"));
+        }
+
+        DockActions.Set(this, $"payments|{_onlineProviderConnected}|{choice}", new DockPageActions(actions, filter));
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        SyncDockActions();
         if (firstRender)
         {
             _ = KeepActionsCurrentAsync();

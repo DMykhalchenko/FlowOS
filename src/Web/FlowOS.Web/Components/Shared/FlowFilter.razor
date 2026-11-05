@@ -7,6 +7,8 @@
 @inject IStringLocalizer<PublicResource> Localizer
 
 <div class="ff" @onkeydown="OnKeyDown">
+    @if (!DockOwnsPhone)
+    {
     <div class="ff-phone">
     @if (_layer == Layer.Fan)
     {
@@ -54,6 +56,7 @@
         }
     </button>
     </div>
+    }
     <div class="ff-row" role="group" aria-label="@Localizer["Filter.Fab"]">
         @if (_popId is not null)
         {
@@ -179,6 +182,9 @@
     /// <summary>«Скинути» — every category back to its default; drawn in the 768+ row while anything is narrowed (the phone has the surface own summary line).</summary>
     [Parameter] public EventCallback OnReset { get; set; }
 
+    /// <summary>The screen has handed its filter to the phone dock's «Дії» column (D52-K5): the FAB, the fan and the card are not drawn, and the 768+ pills are unchanged.</summary>
+    [Parameter] public bool DockOwnsPhone { get; set; }
+
     private Layer _layer = Layer.Rest;
     private string? _popId;
     private readonly Dictionary<string, ElementReference> _pills = [];
@@ -193,11 +199,7 @@
     private FilterCategory? OpenCategory => Categories.FirstOrDefault(c => c.Id == _cardId);
     private string FabName => Narrowed > 0 ? string.Format(Localizer["Filter.FabNarrowed"].Value, Narrowed) : Localizer["Filter.Fab"].Value;
 
-    // What the fan writes after a category's name: its value when narrowed, and for a category that always has one (a single with a default — «Період · Усе») its default too.
-    private static string FanValue(FilterCategory c) =>
-        c.Unavailable is not null ? c.Unavailable
-        : !c.IsNarrowed ? c.DefaultLabel ?? string.Empty
-        : c.Kind == FilterCategoryKind.Multi && c.Selected.Count > 1 ? c.Selected.Count.ToString() : c.ValueText;
+    private static string FanValue(FilterCategory c) => FilterCategories.PlaqueValue(c);
 
     private string CategoryName(FilterCategory c) => FanValue(c) is { Length: > 0 } value ? $"{c.Label} · {value}" : c.Label;
 
@@ -311,26 +313,7 @@
     // A segment is a radio: choosing sets the choice and never toggles it off; the default option is «nothing picked».
     private Task SelectAsync(FilterCategory card, string key) => ApplyAsync(card.Id, card.DefaultKey == key ? [] : [key]);
 
-    private Task PickAsync(FilterCategory card, string key)
-    {
-        IReadOnlyList<string> values;
-        if (card.Kind == FilterCategoryKind.Multi)
-        {
-            // A multi with a default («Статус · Майбутні») starts from that default, so adding «Завершені» keeps «Майбутні»; ending on the default alone, or on nothing, is "not narrowed".
-            IReadOnlyList<string> current = card.Selected.Count == 0
-                ? card.AllOnByDefault ? [.. card.Options.Select(o => o.Key)] : card.DefaultKey is { } defaultKey ? [defaultKey] : card.Selected
-                : card.Selected;
-            var next = current.Contains(key) ? current.Where(k => k != key).ToList() : [.. current, key];
-            // An all-on category ends on every option, or on none, as «not narrowed»: nothing on would be a view with nothing in it.
-            values = next.Count == 0 || (card.DefaultKey is not null && next.Count == 1 && next[0] == card.DefaultKey) || (card.AllOnByDefault && next.Count == card.Options.Count) ? [] : next;
-        }
-        else
-        {
-            values = card.Selected.Contains(key) || card.DefaultKey == key ? [] : [key];
-        }
-
-        return ApplyAsync(card.Id, values);
-    }
+    private Task PickAsync(FilterCategory card, string key) => ApplyAsync(card.Id, FilterCategories.Pick(card, key));
 
     private async Task ApplyAsync(string id, IReadOnlyList<string> values)
     {

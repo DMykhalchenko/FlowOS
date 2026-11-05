@@ -247,6 +247,18 @@
   <data name="Nav.Menu" xml:space="preserve">
     <value>Menu</value>
   </data>
+  <data name="Nav.ActionsFilter" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="Nav.ActionsBack" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Nav.ActionsReset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="Nav.ActionsSearch" xml:space="preserve">
+    <value>Search</value>
+  </data>
   <data name="Nav.Calendar" xml:space="preserve">
     <value>Calendar</value>
   </data>

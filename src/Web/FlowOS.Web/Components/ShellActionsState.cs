@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Components.Shared;
+using Microsoft.AspNetCore.Components;
+
+namespace FlowOS.Web.Components;
+
+/// <summary>One page action of the phone dock's «Дії» column (D52-K5): a flat plaque with its label and a round key with a glyph. The create action is the one with the green «+».</summary>
+public sealed record DockPageAction(string Label, string Icon, bool Create = false, string? Href = null, EventCallback OnClick = default);
+
+/// <summary>A screen's filter, as the dock's facet column shows it (boards DockActionsFilter, DockActionsPeriod, DockActionsSearch): the categories with their current choice, and how the screen hears a change. It owns no data — the screen does.</summary>
+public sealed record DockFilter(IReadOnlyList<FilterCategory> Categories, EventCallback<FilterChange> OnChange, EventCallback OnReset = default);
+
+/// <summary>What a screen hands to the dock's «Дії» key: its page actions and its filter. The key exists only while a screen has registered one; with no <see cref="Filter"/> the column has no «Фільтр» row.</summary>
+public sealed record DockPageActions(IReadOnlyList<DockPageAction> Actions, DockFilter? Filter = null);
+
+// The phone dock's fourth key «Дії» (D52-K5, boards DockActions*). A screen registers what it offers; the dock draws the key only for a screen that did, and only below 768 px (the stylesheet decides the width, so
+// this service knows nothing of it). Scoped per circuit like ShellDockState. The owner token is the registering component: Clear(owner) is a no-op when another screen has registered since, which is what
+// happens on a navigation — the new page's registration arrives BEFORE the old one is disposed.
+public sealed class ShellActionsState
+{
+    private object? _owner;
+    private string _signature = string.Empty;
+
+    public event Action? Changed;
+
+    public DockPageActions? Current { get; private set; }
+
+    /// <summary>Registers (or replaces) the screen's actions. A call with the same owner and signature changes nothing and raises nothing, so a screen may call it on every render.</summary>
+    public void Set(object owner, string signature, DockPageActions actions)
+    {
+        if (ReferenceEquals(_owner, owner) && _signature == signature && Current is not null)
+            return;
+        _owner = owner;
+        _signature = signature;
+        Current = actions;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Withdraws what <paramref name="owner"/> registered; a registration of another screen is left alone.</summary>
+    public void Clear(object owner)
+    {
+        if (!ReferenceEquals(_owner, owner) || Current is null)
+            return;
+        _owner = null;
+        _signature = string.Empty;
+        Current = null;
+        Changed?.Invoke();
+    }
+}

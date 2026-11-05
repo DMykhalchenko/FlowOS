@@ -1,0 +1,217 @@
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Shared;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Tests.Component;
+
+// D52-K5 (boards DockActions, DockActionsOpen, DockActions360): the fourth dock key «Дії» exists only for a screen that registered page actions; tapping it raises the column, which closes on its ✕, the background and Escape.
+public sealed class FlowDockActionsKeyTests : FlowOSTestContext
+{
+    private List<FilterChange> _changes = [];
+    private int _resets;
+
+    private static FilterCategory Period(params string[] selected) => new("period", "Період", "calendar", FilterCategoryKind.Single,
+        [new FilterOption("week", "Тиждень"), new FilterOption("month", "Місяць"), new FilterOption("all", "Усе")], selected, DefaultKey: "week");
+
+    private static FilterCategory Status(params string[] selected) => new("state", "Стан", "check", FilterCategoryKind.Single,
+        [new FilterOption("a", "A"), new FilterOption("b", "B"), new FilterOption("c", "C"), new FilterOption("d", "D")], selected);
+
+    private static FilterCategory Search(params string[] selected) => new("q", "Пошук", "search", FilterCategoryKind.Search, [], selected);
+
+    private ShellActionsState Register(bool filter = true, params DockPageAction[] actions) => RegisterFilter(filter ? [Period()] : null, actions);
+
+    private ShellActionsState RegisterFilter(IReadOnlyList<FilterCategory>? categories, params DockPageAction[] actions)
+    {
+        var state = Services.GetRequiredService<ShellActionsState>();
+        var filter = categories is null ? null : new DockFilter(categories, EventCallback.Factory.Create<FilterChange>(this, c => _changes.Add(c)), EventCallback.Factory.Create(this, () => _resets++));
+        state.Set(this, Guid.NewGuid().ToString(), new DockPageActions(actions, filter));
+        return state;
+    }
+
+    [Fact]
+    public void WithoutRegisteredActions_TheDockHasThreeKeys_AndNoActionsKey()
+    {
+        var cut = Render<FlowDock>();
+
+        Assert.Equal(3, cut.FindAll(".dk-key").Count);
+        Assert.Empty(cut.FindAll(".dk-key--actions"));
+    }
+
+    [Fact]
+    public void WithRegisteredActions_TheFourthKeyStandsLast_AfterMenu()
+    {
+        Register(true, new DockPageAction("Записати платіж", "plus", Create: true));
+
+        var cut = Render<FlowDock>();
+        var keys = cut.FindAll(".dk-key");
+
+        Assert.Equal(4, keys.Count);
+        Assert.Contains("dk-key--menu", keys[2].GetAttribute("class") ?? string.Empty);
+        Assert.Contains("dk-key--actions", keys[3].GetAttribute("class") ?? string.Empty);
+        Assert.Contains("dock--four", cut.Find(".dock").GetAttribute("class") ?? string.Empty);
+    }
+
+    [Fact]
+    public void Tapping_TheKey_RaisesTheColumn_PageActionsFirst_FilterLast_AndTheKeyIsPressed()
+    {
+        Register(true, new DockPageAction("Записати платіж", "plus", Create: true), new DockPageAction("Надіслати посилання", "link", Href: "/admin/payments/checkout"));
+        var cut = Render<FlowDock>();
+
+        cut.Find(".dk-key--actions").Click();
+
+        var plaques = cut.FindAll(".dka-plaque").Select(p => p.TextContent).ToList();
+        Assert.Equal(["Записати платіж", "Надіслати посилання", "Filter"], plaques);
+        Assert.Contains("dka-plaque--create", cut.FindAll(".dka-plaque")[0].GetAttribute("class") ?? string.Empty);
+        Assert.Contains("is-on", cut.Find(".dk-key--actions").GetAttribute("class") ?? string.Empty);
+        Assert.Equal("true", cut.Find(".dk-key--actions").GetAttribute("aria-expanded"));
+    }
+
+    [Fact]
+    public void Escape_AndTheBackground_AndTheKey_CloseTheColumn()
+    {
+        Register(true, new DockPageAction("Записати платіж", "plus", Create: true));
+        var cut = Render<FlowDock>();
+
+        cut.Find(".dk-key--actions").Click();
+        cut.Find("nav").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+        Assert.Empty(cut.FindAll(".dka"));
+
+        cut.Find(".dk-key--actions").Click();
+        cut.Find(".dka-scrim").Click();
+        Assert.Empty(cut.FindAll(".dka"));
+
+        cut.Find(".dk-key--actions").Click();
+        cut.Find(".dk-key--actions").Click();
+        Assert.Empty(cut.FindAll(".dka"));
+    }
+
+    [Fact]
+    public void ATappedAction_RunsItsCallback_AndClosesTheColumn()
+    {
+        var ran = false;
+        Register(false, new DockPageAction("Записати платіж", "plus", Create: true, OnClick: EventCallback.Factory.Create(this, () => ran = true)));
+        var cut = Render<FlowDock>();
+
+        cut.Find(".dk-key--actions").Click();
+        cut.Find(".dka-key").Click();
+
+        Assert.True(ran);
+        Assert.Empty(cut.FindAll(".dka"));
+    }
+
+    [Fact]
+    public void AScreenThatWithdrawsItsActions_TakesTheKeyAway()
+    {
+        var state = Register(true, new DockPageAction("Записати платіж", "plus", Create: true));
+        var cut = Render<FlowDock>();
+        Assert.Single(cut.FindAll(".dk-key--actions"));
+
+        state.Clear(this);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".dk-key--actions")));
+    }
+
+    [Fact]
+    public void AnotherScreensRegistration_IsNotClearedByTheOldScreensDispose()
+    {
+        var state = Services.GetRequiredService<ShellActionsState>();
+        var old = new object();
+        var next = new object();
+        state.Set(old, "a", new DockPageActions([new DockPageAction("A", "plus")]));
+        state.Set(next, "b", new DockPageActions([new DockPageAction("B", "plus")]));
+
+        state.Clear(old);
+
+        Assert.Equal("B", state.Current!.Actions.Single().Label);
+    }
+
+    [Fact]
+    public void Filter_ReplacesTheColumnWithFacets_TheKeyBecomesBack_AndBackReturns()
+    {
+        RegisterFilter([Search(), Period(), Status()], new DockPageAction("Записати платіж", "plus", Create: true));
+        var cut = Render<FlowDock>();
+
+        cut.Find(".dk-key--actions").Click();
+        cut.FindAll(".dka-row").Last().QuerySelector(".dka-key")!.Click();
+
+        Assert.Equal(["Пошук", "Період · Тиждень", "Стан"], cut.FindAll(".dka-plaque").Select(p => p.TextContent).ToList());
+        Assert.Contains("Back", cut.Find(".dk-key--actions").TextContent);
+        Assert.Empty(cut.FindAll(".dka-plaque--rose"));
+
+        cut.Find(".dk-key--actions").Click();
+        Assert.Equal(["Записати платіж", "Filter"], cut.FindAll(".dka-plaque").Select(p => p.TextContent).ToList());
+    }
+
+    [Fact]
+    public void AFacet_Expands_ItsOptionsInARow_AnOptionApplies_AndFoldsBack()
+    {
+        RegisterFilter([Period()], new DockPageAction("Записати платіж", "plus", Create: true));
+        var cut = Render<FlowDock>();
+        cut.Find(".dk-key--actions").Click();
+        cut.FindAll(".dka-row").Last().QuerySelector(".dka-key")!.Click();
+
+        cut.Find("[data-facet=period] .dka-key").Click();
+        Assert.Equal(["Тиждень", "Місяць", "Усе"], cut.FindAll(".dka-opts .dka-plaque").Select(p => p.TextContent).ToList());
+        Assert.Contains("dka-plaque--on", cut.FindAll(".dka-opts .dka-plaque")[0].GetAttribute("class") ?? string.Empty);
+        Assert.Empty(cut.FindAll(".dka-opts--col"));
+
+        cut.FindAll(".dka-opts .dka-plaque")[1].Click();
+
+        Assert.Equal("period", _changes.Single().CategoryId);
+        Assert.Equal(["month"], _changes.Single().Values);
+        Assert.Empty(cut.FindAll(".dka-opts"));
+    }
+
+    [Fact]
+    public void AFacetWithMoreThanThreeOptions_IsAColumnOfPlaques()
+    {
+        RegisterFilter([Status()], new DockPageAction("Записати платіж", "plus", Create: true));
+        var cut = Render<FlowDock>();
+        cut.Find(".dk-key--actions").Click();
+        cut.FindAll(".dka-row").Last().QuerySelector(".dka-key")!.Click();
+
+        cut.Find("[data-facet=state] .dka-key").Click();
+
+        Assert.Single(cut.FindAll(".dka-opts--col"));
+        Assert.Equal(4, cut.FindAll(".dka-opts .dka-plaque").Count);
+    }
+
+    [Fact]
+    public void Search_BecomesAField_AndTypingAppliesLive()
+    {
+        RegisterFilter([Search()], new DockPageAction("Записати платіж", "plus", Create: true));
+        var cut = Render<FlowDock>();
+        cut.Find(".dk-key--actions").Click();
+        cut.FindAll(".dka-row").Last().QuerySelector(".dka-key")!.Click();
+
+        cut.Find("[data-facet=q] .dka-key").Click();
+        cut.Find(".dka-field").Input("Ірина");
+
+        Assert.Equal(["Ірина"], _changes.Single().Values);
+    }
+
+    [Fact]
+    public void Reset_IsDrawnOnlyWhileSomethingIsNarrowed_AndCallsTheScreen()
+    {
+        RegisterFilter([Period("month")], new DockPageAction("Записати платіж", "plus", Create: true));
+        var cut = Render<FlowDock>();
+        cut.Find(".dk-key--actions").Click();
+        cut.FindAll(".dka-row").Last().QuerySelector(".dka-key")!.Click();
+
+        Assert.Single(cut.FindAll(".dka-plaque--rose"));
+        cut.Find(".dka-key--rose").Click();
+
+        Assert.Equal(1, _resets);
+    }
+
+    [Fact]
+    public void WithoutAFilter_TheColumnHasNoFilterRow()
+    {
+        Register(false, new DockPageAction("Записати платіж", "plus", Create: true));
+        var cut = Render<FlowDock>();
+
+        cut.Find(".dk-key--actions").Click();
+
+        Assert.Equal(["Записати платіж"], cut.FindAll(".dka-plaque").Select(p => p.TextContent).ToList());
+    }
+}
