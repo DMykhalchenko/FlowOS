@@ -119,22 +119,10 @@
             {
                 <a class="me-feed-add" href="@AddStudentHref" @onclick="OpenAddStudent" @onclick:preventDefault data-testid="feed-add-student">@Localizer["Feed.ClientsAddStudent"]</a>
             }
-            @* D52-K1 (#9394, boards Actual, DeskActual): «Знайти заняття» is a pill at the right of the title of «Актуальне», not a row under the list; from 1024 px «Створити заняття» stands beside it
-               for a person who has a «Розклад» to create into (the phone keeps the create row of its cell). *@
+            @* D52-K4/K5a (boards DeskKeyStyleActual, DockActions*): the actions of «Актуальне» — «Заняття», «Знайти», «Запросити» — are round keys at the right of the title from 1024 px; below it they stand in the dock's «Дії» column. One list (ActualPageActions) feeds both, so the pills this head had are gone. *@
             @if (_activeId == FeedGroupPolicy.ActualId)
             {
                 <div class="me-feed-head-acts">
-                    <a class="me-feed-find" href="/practitioners"><FlowIcon Name="compass" Size="17" Decorative="true" /><span>@Localizer["Feed.FindClasses"]</span></a>
-                    @* Board DeskActual (#9498): a host also gets «Запросити викладача» among the pills — from 1024 px; it opens «Ведучі» with the invite search already open. *@
-                    @if (_actualFacet == FeedRole.Host)
-                    {
-                        <a class="me-feed-find me-feed-invite" href="@FlowOS.Web.Settings.SettingsDeepLinks.LeadersInviteRoute" data-testid="feed-invite-teacher"><FlowIcon Name="person_add" Size="17" Decorative="true" /><span>@Localizer["Feed.InviteTeacher"]</span></a>
-                    }
-                    @if (CanCreateClassFromActual)
-                    {
-                        <a class="me-feed-add me-feed-create" href="@EventCreateRoute.Href(_tabs.Any(t => t.Id == FeedGroupPolicy.StudioId))"><FlowIcon Name="plus" Size="17" Decorative="true" /><span>@Localizer["FeedAssist.Create.Title"]</span></a>
-                    }
-                    @* D52-K4 (board DeskKeyStyleActual): from 1024 px the three pills above are round keys — «Заняття», «Знайти», «Запросити» — drawn from one list; the pills stay below 1024. *@
                     <FlowHeadActions Actions="ActualPageActions()" Label="@Shared["Panel.Actions"]" />
                 </div>
             }
@@ -3594,9 +3582,6 @@
     // Registered while the payments cell is open, withdrawn when it is not; the rows themselves leave the phone in the next layer (5c), so for now both exist.
     private bool HasDockActions => _active?.Role == FeedRole.Payments && _actualFacet != FeedRole.Teacher && _actorId is not null;
 
-    // The cell whose actions the dock carries also gives it its filter: the phone's FAB, fan and card are not drawn there (the 768+ pills are), and the list needs no FAB reserve.
-    private bool DockOwnsFilter => HasDockActions && ShowsFilter;
-
     // The payments cell's page actions, ONE list: the phone's «Дії» column (plaques) and the head's round keys from 1024 px (one-word labels, the AssistRow's full text as the accessible name) are both drawn from it.
     private IReadOnlyList<DockPageAction> PaymentsPageActions()
     {
@@ -3623,16 +3608,17 @@
         return actions;
     }
 
+    // The screen's page actions for the dock's «Дії» column and the head keys: «Оплати» and «Актуальне» have them (boards DockActions*, DeskFeedHeadActions, DeskKeyStyleActual); every other cell has none yet, so it
+    // registers its filter alone (K5a 2: the fourth key is «Фільтр»).
+    private IReadOnlyList<DockPageAction> DockPageActionList() =>
+        HasDockActions ? PaymentsPageActions() : _activeId == FeedGroupPolicy.ActualId && _actorId is not null ? ActualPageActions() : [];
+
+    // The dock carries the filter of every cell that has one: the phone's FAB, fan and card are not drawn (and below 1024 px neither are the pills), the list needs no FAB reserve.
+    private bool DockOwnsFilter => ShowsFilter;
+
     private void SyncDockActions()
     {
-        if (!HasDockActions)
-        {
-            DockActions.Clear(this);
-            return;
-        }
-
-        var actions = PaymentsPageActions();
-
+        var actions = DockPageActionList();
         DockFilter? filter = null;
         var choice = string.Empty;
         if (DockOwnsFilter)
@@ -3642,7 +3628,13 @@
             choice = string.Join(';', categories.Select(c => $"{c.Id}={string.Join(',', c.Selected)}|{c.Options.Count}"));
         }
 
-        DockActions.Set(this, $"payments|{_onlineProviderConnected}|{choice}", new DockPageActions(actions, filter));
+        if (actions.Count == 0 && filter is null)
+        {
+            DockActions.Clear(this);
+            return;
+        }
+
+        DockActions.Set(this, $"{_activeId}|{actions.Count}|{_onlineProviderConnected}|{choice}", new DockPageActions(actions, filter));
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

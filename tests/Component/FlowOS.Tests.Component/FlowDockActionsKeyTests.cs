@@ -214,4 +214,33 @@ public sealed class FlowDockActionsKeyTests : FlowOSTestContext
 
         Assert.Equal(["Записати платіж"], cut.FindAll(".dka-plaque").Select(p => p.TextContent).ToList());
     }
+
+    // K5a (8): the dot on the key while at least one facet is off its default, none otherwise.
+    [Fact]
+    public void TheKey_CarriesTheFilterOnDot_OnlyWhileAFacetIsNarrowed()
+    {
+        RegisterFilter([Period()], new DockPageAction("Записати платіж", "plus", Create: true));
+        Assert.Empty(Render<FlowDock>().FindAll(".dk-dot"));
+
+        Services.GetRequiredService<ShellActionsState>().Clear(this);
+        RegisterFilter([Period("month")], new DockPageAction("Записати платіж", "plus", Create: true));
+        Assert.Single(Render<FlowDock>().FindAll(".dk-key--actions .dk-dot"));
+    }
+
+    // K5a (2): a screen with a filter and no actions — the fourth key is «Фільтр», a tap opens the facets at once and the key shows ✕ (it closes), not «Назад».
+    [Fact]
+    public void AFilterOnlyScreen_GetsAFilterKey_ThatOpensTheFacetsAtOnce_AndCloses()
+    {
+        RegisterFilter([Search(), Period()]);
+        var cut = Render<FlowDock>();
+
+        Assert.Contains("Filter", cut.Find(".dk-key--actions").TextContent);
+        cut.Find(".dk-key--actions").Click();
+
+        Assert.Equal(["Пошук", "Період · Тиждень"], cut.FindAll(".dka-plaque").Select(p => p.TextContent).ToList());
+        Assert.DoesNotContain("Back", cut.Find(".dk-key--actions").TextContent);
+
+        cut.Find(".dk-key--actions").Click();
+        Assert.Empty(cut.FindAll(".dka"));
+    }
 }

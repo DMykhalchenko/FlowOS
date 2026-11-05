@@ -676,8 +676,7 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     color: var(--sumi-2);
 }
 
-/* D52-K1 (#9394, boards Actual, DeskActual): the actions at the right of the title of «Актуальне». «Знайти заняття» is the outlined pill (34 px on a phone, 40 px from 768); «Створити заняття» is the take pill and
-   stands beside it from 1024 px only — the phone keeps the create row of its cell. */
+/* D52-K4/K5a (boards DeskKeyStyleActual, DockActions*): the actions at the right of the title of «Актуальне» are the round keys of FlowHeadActions — drawn from 1024 px; below it the dock's «Дії» column carries them. The pills this head had are gone. */
 .me-feed-head-acts {
     flex: 0 0 auto;
     display: flex;
@@ -687,101 +686,13 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     padding-left: 16px;
 }
 
-.me-feed-find {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    height: 34px;
-    padding: 0 14px 0 10px;
-    border-radius: 17px;
-    border: 1px solid var(--line-1);
-    background: transparent;
-    color: var(--sumi);
-    font: 700 13px var(--sans);
-    text-decoration: none;
-    white-space: nowrap;
-}
-
-.me-feed-head-acts .me-feed-invite {
-    display: none;
-}
-
-.me-feed-head-acts .me-feed-create {
-    display: none;
-    margin-top: 0;
-    gap: 7px;
-    min-height: 40px;
-    padding: 0 16px 0 12px;
-    font: 700 14px var(--sans);
-}
-
-/* The pill is 34 px high on a phone; its press area is at least 44 px (an invisible padding, boards Actual*, owner 03.11). */
-.me-feed-find::before {
-    content: "";
-    position: absolute;
-    inset: -5px 0;
-}
-
-@media (min-width: 768px) {
-    .me-feed-find {
-        height: 40px;
-        padding: 0 16px 0 12px;
-        border-radius: 20px;
-        font-size: 14px;
-    }
-}
-
-/* D52-K4: from 1024 px the three pills are round keys (FlowHeadActions in the same row); the pills stay below it. */
-@media (min-width: 1024px) {
-    .me-feed-head-acts .me-feed-find,
-    .me-feed-head-acts .me-feed-create,
-    .me-feed-head-acts .me-feed-invite {
-        display: none;
-    }
-}
-
-/* key-row-fit (D52, board TabletActualDetail): when even the second row is too tight for the three labelled pills, the labels hide first — round icon keys stay (the label stays the accessible name) — and «Створити заняття» keeps its label last.
-   The measure is the head's own width, a container query, never the window. */
-@media (min-width: 768px) {
-    @container (max-width: 520px) {
-        .me-feed-head-acts .me-feed-find {
-            width: 40px;
-            padding: 0;
-            justify-content: center;
-        }
-
-        .me-feed-head-acts .me-feed-find > span {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            overflow: hidden;
-            clip-path: inset(50%);
-            white-space: nowrap;
-        }
-    }
-}
-
-@media (hover: hover) {
-    .me-feed-find:hover {
-        background: var(--state-hover);
-    }
-}
-
-.me-feed-find:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-}
-
 /* D52-K5 (layer 5c): the payments cell's two top rows — «Записати отриманий платіж», «Надіслати посилання на оплату» — live in the dock's «Дії» column below 768 px, so the list starts with its facts (board DockActions, Payments);
    the wrapper has no box of its own where they stay. */
 .fd-pay-acts {
     display: contents;
 }
 
-/* D52-K4 (layer 4/6): from 1024 px the same two actions are the round keys in the head of the screen (FlowHeadActions), so the rows leave the list there too. */
-@media (max-width: 767px), (min-width: 1024px) {
-    .fd-pay-acts--dock {
-        display: none;
-    }
+/* The two actions are the dock's «Дії» column below 1024 px (D52-K5, K5a 6) and the round keys of the head from it (D52-K4, FlowHeadActions): the rows never stand on top of the list. */
+.fd-pay-acts--dock {
+    display: none;
 }

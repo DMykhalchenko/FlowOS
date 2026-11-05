@@ -79,8 +79,7 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
 
     private static void OpenSource(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
-        cut.Find(".ff-fab").Click();
-        cut.FindAll(".ff-cat").First(c => c.GetAttribute("aria-label")!.StartsWith("Source")).Click();
+        cut.FindAll(".ff-pill").First(c => c.GetAttribute("aria-label")!.StartsWith("Source")).Click();
     }
 
     [Fact]
@@ -143,9 +142,8 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
         var cut = RenderFeed(FeedGroupPolicy.StudioId, new StubActionItems([]), items: [Row("Клас", CalendarEventSource.Own, 2)]);
         cut.WaitForAssertion(() => Assert.Contains("Клас", cut.Markup));
 
-        cut.Find(".ff-fab").Click();
 
-        Assert.DoesNotContain(cut.FindAll(".ff-cat"), c => c.GetAttribute("aria-label")!.StartsWith("Source"));
+        Assert.DoesNotContain(cut.FindAll(".ff-pill"), c => c.GetAttribute("aria-label")!.StartsWith("Source"));
     }
 
     private ValueTask InboxChangedFor(Guid actor) => LiveBroker.PublishAsync(
