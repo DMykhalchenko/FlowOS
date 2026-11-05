@@ -5852,7 +5852,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Анна Шевчук", cut.Markup));
         Assert.Empty(cut.FindAll(".wcl-act"));
-        Assert.All(cut.FindAll(".wcl-sw"), sw => Assert.True(sw.HasAttribute("disabled")));
+        Assert.All(cut.FindAll(".flow-switch"), sw => Assert.True(sw.HasAttribute("disabled")));
     }
 
     [Fact]
@@ -5882,7 +5882,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var lockedRow = cut.Find($".wcl-row--lock");
         Assert.Contains("Тетяна Гнатюк", lockedRow.TextContent);
         Assert.Contains("Trust has already changed", lockedRow.QuerySelector(".wcl-reason")!.TextContent);
-        Assert.True(lockedRow.QuerySelector(".wcl-sw")!.HasAttribute("disabled"));
+        Assert.True(lockedRow.QuerySelector(".flow-switch")!.HasAttribute("disabled"));
         Assert.Empty(lockedRow.QuerySelectorAll(".wcl-act"));
         Assert.Single(cut.FindAll(".wcl-act--remove"));
         Assert.NotEqual(Guid.Empty, locked);
@@ -5898,7 +5898,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Edit").OnClick.InvokeAsync());
 
-        await cut.InvokeAsync(() => cut.Find("[data-part] .wcl-sw:not([disabled])").Click());
+        await cut.InvokeAsync(() => cut.Find("[data-part] .flow-switch:not([disabled])").Click());
         Assert.Equal(("flip", fixable, (bool?)false), _attendanceClient.AfterSealCalls.Single());
 
         await cut.InvokeAsync(() => cut.Find(".wcl-act--remove").Click());
@@ -5954,7 +5954,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
         Assert.Equal("0 of 1", cut.Find(".wcl-count").TextContent.Trim());
         Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Contains("Present"));
-        await cut.InvokeAsync(() => cut.Find(".wcl-sw").Click());
+        await cut.InvokeAsync(() => cut.Find(".flow-switch").Click());
         Assert.Equal(1, _attendanceClient.RecordStudentPresentCalls);
     }
 
@@ -6024,10 +6024,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = OpenConductSheet(id, tenantId);
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".wcl-sw").Count));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".flow-switch").Count));
 
         _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(), [Row(first, "Марта Дорошенко", present), Row(second, "Ірина Коваль", pending)], []);
-        await cut.InvokeAsync(() => cut.FindAll(".wcl-sw")[0].Click());
+        await cut.InvokeAsync(() => cut.FindAll(".flow-switch")[0].Click());
         cut.WaitForAssertion(() => Assert.Equal("1 of 2", cut.Find(".wcl-count").TextContent.Trim()));
 
         await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Done").OnClick.InvokeAsync());

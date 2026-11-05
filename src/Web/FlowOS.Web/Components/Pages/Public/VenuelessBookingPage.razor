@@ -117,9 +117,7 @@
                                     <span class="vlb-follow-name">@Localizer["VenuelessBooking.FollowLabel"]</span>
                                     <span class="vlb-follow-hint">@Localizer["VenuelessBooking.FollowHint"]</span>
                                 </span>
-                                <button type="button" class="vlb-switch @(_followTeacher ? "is-on" : "")" role="switch"
-                                        aria-checked="@(_followTeacher ? "true" : "false")" aria-label="@Localizer["VenuelessBooking.FollowLabel"]"
-                                        @onclick="@(() => _followTeacher = !_followTeacher)"><span class="vlb-switch-knob" aria-hidden="true"></span></button>
+                                <FlowSwitch Checked="_followTeacher" aria-label="@Localizer["VenuelessBooking.FollowLabel"]" OnToggle="() => _followTeacher = !_followTeacher" />
                             </div>
                             <button type="button" class="vlb-btn" disabled="@_guestSending" @onclick="SubmitGuestPhoneAsync">
                                 @(_guestSending ? Localizer["Booking.Submitting"] : Localizer["Booking.Sheet.Book"])

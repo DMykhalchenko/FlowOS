@@ -230,11 +230,7 @@
                     <span class="mt-switch-value">@value@(visible && canCall ? " · " + Localizer["MyTeachers.Sheet.CanReach"] : "")</span>
                 }
             </span>
-            <button type="button" class="@(visible ? "mt-sw on" : "mt-sw")" role="switch" aria-checked="@(visible ? "true" : "false")"
-                    aria-label="@Localizer[titleKey]" disabled="@(_busy || string.IsNullOrEmpty(value))"
-                    @onclick="() => ToggleAsync(teacher, channel, visible)">
-                <span class="knob" aria-hidden="true"></span>
-            </button>
+            <FlowSwitch Checked="visible" aria-label="@Localizer[titleKey]" Disabled="_busy || string.IsNullOrEmpty(value)" OnToggle="() => ToggleAsync(teacher, channel, visible)" />
         </div>;
 
     private string Visibility(MyTeacherRowDto t) => (t.PhoneVisible, t.EmailVisible) switch

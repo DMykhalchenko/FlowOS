@@ -236,9 +236,7 @@ else if (_state == BookState.SignInRequired)
                             <span class="bk-guest-register-name">@Localizer["Booking.Guest.Account"]</span>
                             <span class="bk-guest-register-hint">@Localizer["Booking.Guest.AccountHint"]</span>
                         </span>
-                        <button type="button" class="bk-switch @(_guestRegister ? "is-on" : "")" role="switch"
-                                aria-checked="@(_guestRegister ? "true" : "false")" aria-label="@Localizer["Booking.Guest.Account"]"
-                                @onclick="@(() => _guestRegister = !_guestRegister)"><span class="bk-switch-knob" aria-hidden="true"></span></button>
+                        <FlowSwitch Checked="_guestRegister" aria-label="@Localizer["Booking.Guest.Account"]" OnToggle="() => _guestRegister = !_guestRegister" />
                     </div>
 
                     <button class="bk-confirm-btn" disabled="@_guestSending" @onclick="SubmitGuestPhoneAsync">

@@ -47,15 +47,7 @@
     }
     <div class="apr-row">
         <span class="k">@Localizer["AppearanceSettings.CalendarText"]</span>
-        <button type="button"
-                class="apr-sw @(_calendarText ? "on" : "")"
-                name="calendar-text"
-                role="switch"
-                aria-checked="@(_calendarText ? "true" : "false")"
-                aria-label="@Localizer["AppearanceSettings.CalendarText"]"
-                @onclick="ToggleCalendarTextAsync">
-            <span class="knob" aria-hidden="true"></span>
-        </button>
+        <FlowSwitch Checked="_calendarText" name="calendar-text" aria-label="@Localizer["AppearanceSettings.CalendarText"]" OnToggle="ToggleCalendarTextAsync" />
     </div>
 </div>
 

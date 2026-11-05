@@ -129,7 +129,6 @@
 .tdb-fold:focus-visible,
 .tdb-sheet-remove:focus-visible,
 .tdb-sheet-done:focus-visible,
-.tdb-switch:focus-visible,
 .tdb-field:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
@@ -283,35 +282,9 @@
     color: var(--sumi-2);
 }
 
-.tdb-switch {
-    position: relative;
-    width: 46px;
-    height: 28px;
-    padding: 0;
-    border: 0;
-    border-radius: 14px;
-    background: var(--line-1);
-    cursor: pointer;
-}
 
-.tdb-switch--on {
-    background: var(--take);
-}
 
-.tdb-switch-knob {
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--paper);
-    transition: transform var(--dur-hover);
-}
 
-.tdb-switch--on .tdb-switch-knob {
-    transform: translateX(18px);
-}
 
 .tdb-sheet-label {
     margin-top: 14px;

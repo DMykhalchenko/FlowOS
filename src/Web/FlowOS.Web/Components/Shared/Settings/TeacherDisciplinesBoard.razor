@@ -182,8 +182,7 @@ else
                     @Localizer["TeachDisc.MainToggle"]
                     <span class="tdb-line-note">@string.Format(CultureInfo.CurrentCulture, Localizer["TeachDisc.MainCount"].Value, MainCountWith(detail), PractitionerDiscipline.MaxMain)</span>
                 </span>
-                <button type="button" role="switch" aria-checked="@(_dMain ? "true" : "false")" class="tdb-switch @(_dMain ? "tdb-switch--on" : "")"
-                        aria-label="@Localizer["TeachDisc.MainToggle"]" @onclick="() => _dMain = !_dMain"><span class="tdb-switch-knob"></span></button>
+                <FlowSwitch Checked="_dMain" aria-label="@Localizer["TeachDisc.MainToggle"]" OnToggle="() => _dMain = !_dMain" />
             </div>
 
             <div class="tdb-sheet-label">@Localizer["TeachDisc.SinceLabel"] <span class="tdb-optional">· @Localizer["TeachDisc.Optional"]</span></div>

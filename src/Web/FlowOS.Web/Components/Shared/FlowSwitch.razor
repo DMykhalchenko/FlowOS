@@ -1,0 +1,28 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The one switch (D52-K7, board KeyStyleControls): a recessed 56x32 track with a raised round thumb, ON = the
+   track filled green and the thumb on the right, so the state is carried by colour and position, never by
+   shadow alone. Replaces the per-page role="switch" markup; callers pass aria-label / name / data-* through. *@
+<button type="button"
+        class="flow-switch@(Class is null ? "" : " " + Class)"
+        role="switch"
+        aria-checked="@(Checked ? "true" : "false")"
+        data-locked="@(Locked ? "true" : null)"
+        disabled="@Disabled"
+        @onclick="OnToggle"
+        @attributes="AdditionalAttributes">
+    <span class="flow-switch__track" aria-hidden="true"><span class="flow-switch__thumb"></span></span>
+</button>
+
+@code {
+    [Parameter] public bool Checked { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public bool Locked { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter] public EventCallback<MouseEventArgs> OnToggle { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+}

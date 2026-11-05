@@ -40,42 +40,6 @@
     color: var(--sumi);
 }
 
-.bks-sw {
-    position: relative;
-    width: 44px;
-    height: 44px;
-    flex: none;
-    border: none;
-    background: transparent;
-    padding: 0;
-    cursor: pointer;
-}
 
-.bks-sw::before {
-    content: '';
-    position: absolute;
-    left: 2px;
-    top: 11px;
-    width: 40px;
-    height: 22px;
-    border-radius: 100px;
-    background: var(--paper-deep);
-    transition: background .2s ease;
-}
 
-.bks-sw .knob {
-    position: absolute;
-    top: 14px;
-    left: 5px;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: var(--sumi-4);
-    transition: left .2s ease, background .2s ease;
-}
 
-.bks-sw.on::before { background: var(--take-lo); }
-.bks-sw.on .knob { left: 23px; background: var(--take); }
-.bks-sw:disabled { cursor: default; }
-.bks-sw:disabled:not(.on)::before { background: transparent; border: var(--disabled-border); box-sizing: border-box; }
-.bks-sw:disabled:not(.on) .knob { background: var(--sumi-3); }

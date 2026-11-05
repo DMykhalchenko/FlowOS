@@ -458,7 +458,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             tenantStatus: tenantStatus, phoneCodes: codes);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
 
-        await cut.Find(".bk-switch").ClickAsync(new());
+        await cut.Find(".flow-switch").ClickAsync(new());
         Assert.Contains(discounted, cut.Find(".bk-guest-form .bk-confirm-btn").TextContent, StringComparison.Ordinal);
 
         await SubmitPhoneAsync(cut, "+380671237555", "Ada Lovelace");

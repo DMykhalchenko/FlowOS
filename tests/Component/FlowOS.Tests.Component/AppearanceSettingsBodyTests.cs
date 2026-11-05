@@ -23,7 +23,7 @@ public sealed class AppearanceSettingsBodyTests : FlowOSTestContext
         Assert.Equal(3, rows.Count);
         cut.FindComponent<FlowThemeSwitch>();
         cut.FindComponent<FlowLanguageSwitcher>();
-        cut.Find("button.apr-sw[role=switch]");
+        cut.Find("button.flow-switch[role=switch]");
     }
 
     // #7228 — «Текст у календарі»: off by default, applied the moment it is pressed, stored on the device.
@@ -32,7 +32,7 @@ public sealed class AppearanceSettingsBodyTests : FlowOSTestContext
     {
         var cut = Render<AppearanceSettingsBody>();
 
-        Assert.Equal("false", cut.Find("button.apr-sw").GetAttribute("aria-checked"));
+        Assert.Equal("false", cut.Find("button.flow-switch").GetAttribute("aria-checked"));
     }
 
     [Fact]
@@ -43,9 +43,9 @@ public sealed class AppearanceSettingsBodyTests : FlowOSTestContext
         prefs.SetupVoid("setText", _ => true).SetVoidResult();
         var cut = Render<AppearanceSettingsBody>();
 
-        cut.Find("button.apr-sw").Click();
+        cut.Find("button.flow-switch").Click();
 
-        Assert.Equal("true", cut.Find("button.apr-sw").GetAttribute("aria-checked"));
+        Assert.Equal("true", cut.Find("button.flow-switch").GetAttribute("aria-checked"));
         var saved = Assert.Single(prefs.Invocations, i => i.Identifier == "setText");
         Assert.Equal(true, saved.Arguments[0]);
     }
@@ -58,6 +58,6 @@ public sealed class AppearanceSettingsBodyTests : FlowOSTestContext
 
         var cut = Render<AppearanceSettingsBody>();
 
-        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find("button.apr-sw").GetAttribute("aria-checked")));
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find("button.flow-switch").GetAttribute("aria-checked")));
     }
 }

@@ -1,0 +1,75 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* D52-K7 (board KeyStyleControls). The button is the 44 px hit area; the 56x32 track is drawn inside it.
+   State is the track fill (--cta-fill) and the thumb position; the recessed/raised shadows are only texture.
+   An OFF track has the page's own colour, so a shadow cannot be its border (WCAG 1.4.11, 3:1): it gets a
+   1.5 px --sumi-3 edge, measured 1.00 without it. ON is checked through aria-checked so the consent script,
+   which flips only that attribute, restyles it too. */
+.flow-switch {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+.flow-switch__track {
+    position: relative;
+    box-sizing: border-box;
+    width: 56px;
+    height: 32px;
+    border-radius: 16px;
+    border: 1.5px solid var(--sumi-3);
+    background: var(--key-face);
+    box-shadow: var(--key-press);
+    transition: background var(--dur-settle) var(--ease-std), border-color var(--dur-settle) var(--ease-std);
+}
+
+.flow-switch__thumb {
+    position: absolute;
+    top: 1.5px;
+    left: 1.5px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--key-face);
+    box-shadow: var(--key-raise);
+    transition: transform var(--dur-settle) var(--ease-std);
+}
+
+.flow-switch[aria-checked="true"] .flow-switch__track {
+    background: var(--cta-fill);
+    border-color: var(--cta-fill);
+}
+
+.flow-switch[aria-checked="true"] .flow-switch__thumb {
+    transform: translateX(24px);
+}
+
+.flow-switch:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+    border-radius: 22px;
+}
+
+.flow-switch:disabled {
+    cursor: default;
+}
+
+.flow-switch:disabled .flow-switch__track {
+    opacity: .7;
+}
+
+.flow-switch[data-locked="true"] .flow-switch__track {
+    border-style: dashed;
+    box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flow-switch__track, .flow-switch__thumb { transition: none; }
+}

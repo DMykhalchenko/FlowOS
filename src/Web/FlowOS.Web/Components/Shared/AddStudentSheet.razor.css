@@ -131,9 +131,7 @@
     min-height: 64px;
     margin-top: var(--space-2);
     padding: 0;
-    border: 0;
     border-bottom: 1px solid var(--line-1);
-    background: transparent;
     text-align: left;
     cursor: pointer;
     font-family: var(--sans);
@@ -157,30 +155,6 @@
     color: var(--sumi-3);
 }
 
-.as-track {
-    flex: none;
-    display: flex;
-    align-items: center;
-    width: 44px;
-    height: 26px;
-    padding: 3px;
-    box-sizing: border-box;
-    border-radius: 13px;
-    background: var(--paper-deep);
-    transition: background var(--dur-settle) var(--ease-std);
-}
-
-.as-knob {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: var(--sumi-4);
-    transition: transform var(--dur-settle) var(--ease-std), background var(--dur-settle) var(--ease-std);
-}
-
-.as-switch[aria-checked="true"] .as-track { background: var(--take); }
-.as-switch[aria-checked="true"] .as-knob { transform: translateX(18px); background: var(--paper); }
-.as-switch:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 .as-pending-head { margin-top: 18px; }
 
