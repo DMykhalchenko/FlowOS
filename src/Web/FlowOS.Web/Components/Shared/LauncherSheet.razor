@@ -224,6 +224,10 @@
                                 <span class="dp-btn dp-btn--ctl"><FlowThemeSwitch /></span>
                                 <span class="dp-btn dp-btn--ctl"><FlowLanguageSwitcher /></span>
                                 <a class="dp-btn" href="@FacetRoutes.Settings" aria-label="@Shared["Nav.Settings"]" title="@Shared["Nav.Settings"]" @onclick="NavigateAsync"><FlowIcon Name="settings" Size="20" Decorative="true" /></a>
+                                @foreach (var link in Surface?.PlatformLinks ?? [])
+                                {
+                                    <a class="dp-btn" href="@link.Href" aria-label="@link.Label" title="@link.Label" @onclick="NavigateAsync"><FlowIcon Name="@link.Icon" Size="20" Decorative="true" /></a>
+                                }
                             </nav>
                             <div class="dp-id">
                                 <p class="dp-eyebrow">@me.Eyebrow</p>
