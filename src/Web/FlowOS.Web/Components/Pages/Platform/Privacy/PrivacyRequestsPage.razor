@@ -28,8 +28,8 @@
 
 <PageTitle>@Localizer["PrivacyQueue.Heading"] — FlowOS</PageTitle>
 
-<section class="pq" aria-labelledby="pq-region-title">
-    <header class="pq-head">
+<section class="pq flow-list-page" aria-labelledby="pq-region-title">
+    <header class="pq-head flow-list-head">
         <PlatformBackLink />
         <h1 id="pq-region-title" class="pq-title">@Localizer["PrivacyQueue.Heading"]</h1>
         @if (_state == ListState.Ready)
@@ -38,219 +38,221 @@
         }
     </header>
 
-    @if (_state == ListState.Denied)
-    {
-        @* Not an error the user can fix — the platform, not the studio, owns these requests. *@
-        <div class="pq-state" role="status">
-            <b>@Localizer["PrivacyQueue.DeniedHeading"]</b>
-            <p>@Localizer["PrivacyQueue.DeniedBody"]</p>
-            <a class="pq-back" href="/me/feed">@Localizer["PrivacyQueue.DeniedBack"]</a>
-        </div>
-    }
-    else if (_state == ListState.Loading)
-    {
-        <div class="pq-rows" aria-busy="true">
-            @for (var i = 0; i < 3; i++)
-            {
-                <div class="pq-sk"><i class="pq-sk-a"></i><i class="pq-sk-b"></i></div>
-            }
-        </div>
-    }
-    else
-    {
-        @if (!string.IsNullOrWhiteSpace(_message))
+    <div class="pq-scroll flow-list-scroll">
+        @if (_state == ListState.Denied)
         {
-            <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
-        }
-
-        @if (_open.Count == 0 && _closed.Count == 0)
-        {
-            @* The GOOD state. No call to action — there is nothing to do, and a button here would
-               manufacture work. *@
+            @* Not an error the user can fix — the platform, not the studio, owns these requests. *@
             <div class="pq-state" role="status">
-                <b>@Localizer["PrivacyQueue.EmptyHeading"]</b>
-                <p>@Localizer["PrivacyQueue.EmptyBody"]</p>
+                <b>@Localizer["PrivacyQueue.DeniedHeading"]</b>
+                <p>@Localizer["PrivacyQueue.DeniedBody"]</p>
+                <a class="pq-back" href="/me/feed">@Localizer["PrivacyQueue.DeniedBack"]</a>
             </div>
         }
-
-        <PlatformSplit Picked="_picked" EmptyHint="@Localizer["PrivacyQueue.PanelEmpty"]">
-            <List>
-        @if (_open.Count > 0)
+        else if (_state == ListState.Loading)
         {
-            <h2 class="pq-group">@Localizer["PrivacyQueue.GroupOpen"]</h2>
-            <ul class="pq-rows" role="list">
-                @foreach (var item in _open)
+            <div class="pq-rows" aria-busy="true">
+                @for (var i = 0; i < 3; i++)
                 {
-                    var row = item;
-                    var overdue = IsOverdue(row);
-                    <li class="pq-row-item">
-                        <button type="button" class="pq-row @(row.Id == PanelRequest?.Id ? "pq-row-on" : null)"
-                                aria-current="@(row.Id == PanelRequest?.Id ? "true" : null)"
-                                @onclick="@(() => Pick(row.Id))">
-                            <span class="pq-main">
-                                <span class="pq-kind">@KindName(row.RequestType)</span>
-                                <span class="pq-pill">
-                                    <span class="pq-dot @(overdue ? "late" : "")" aria-hidden="true"></span>
-                                    @(overdue ? Localizer["PrivacyQueue.StatusOverdue"] : Localizer["PrivacyQueue.StatusOpen"])
+                    <div class="pq-sk"><i class="pq-sk-a"></i><i class="pq-sk-b"></i></div>
+                }
+            </div>
+        }
+        else
+        {
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+            }
+
+            @if (_open.Count == 0 && _closed.Count == 0)
+            {
+                @* The GOOD state. No call to action — there is nothing to do, and a button here would
+                   manufacture work. *@
+                <div class="pq-state" role="status">
+                    <b>@Localizer["PrivacyQueue.EmptyHeading"]</b>
+                    <p>@Localizer["PrivacyQueue.EmptyBody"]</p>
+                </div>
+            }
+
+            <PlatformSplit Picked="_picked" EmptyHint="@Localizer["PrivacyQueue.PanelEmpty"]">
+                <List>
+            @if (_open.Count > 0)
+            {
+                <h2 class="pq-group">@Localizer["PrivacyQueue.GroupOpen"]</h2>
+                <ul class="pq-rows" role="list">
+                    @foreach (var item in _open)
+                    {
+                        var row = item;
+                        var overdue = IsOverdue(row);
+                        <li class="pq-row-item">
+                            <button type="button" class="pq-row @(row.Id == PanelRequest?.Id ? "pq-row-on" : null)"
+                                    aria-current="@(row.Id == PanelRequest?.Id ? "true" : null)"
+                                    @onclick="@(() => Pick(row.Id))">
+                                <span class="pq-main">
+                                    <span class="pq-kind">@KindName(row.RequestType)</span>
+                                    <span class="pq-pill">
+                                        <span class="pq-dot @(overdue ? "late" : "")" aria-hidden="true"></span>
+                                        @(overdue ? Localizer["PrivacyQueue.StatusOverdue"] : Localizer["PrivacyQueue.StatusOpen"])
+                                    </span>
+                                    <span class="pq-sep" aria-hidden="true">·</span>
+                                    <span class="pq-age">@AgeText(row)</span>
+                                    <span class="pq-who @(row.SubjectEmail is null ? "gone" : "")">@SubjectText(row)</span>
                                 </span>
-                                <span class="pq-sep" aria-hidden="true">·</span>
-                                <span class="pq-age">@AgeText(row)</span>
-                                <span class="pq-who @(row.SubjectEmail is null ? "gone" : "")">@SubjectText(row)</span>
-                            </span>
-                        </button>
-                    </li>
-                }
-            </ul>
-        }
-
-        @if (_closed.Count > 0)
-        {
-            <h2 class="pq-group">@Localizer["PrivacyQueue.GroupClosed"]</h2>
-            <ul class="pq-rows" role="list">
-                @foreach (var item in _closed)
-                {
-                    var row = item;
-                    @* Terminal is terminal: no action key at all. The aggregate refuses a second
-                       resolution (privacy.request_already_resolved), so offering one would be an
-                       action that always fails (#2520). *@
-                    <li class="pq-row-item">
-                        <button type="button" class="pq-row @(row.Id == PanelRequest?.Id ? "pq-row-on" : null)"
-                                aria-current="@(row.Id == PanelRequest?.Id ? "true" : null)"
-                                @onclick="@(() => Pick(row.Id))">
-                            <span class="pq-main">
-                                <span class="pq-kind">@KindName(row.RequestType)</span>
-                                <span class="pq-pill">
-                                    <span class="pq-dot @(IsCompleted(row) ? "done" : "rej")" aria-hidden="true"></span>
-                                    @(IsCompleted(row) ? Localizer["PrivacyQueue.StatusCompleted"] : Localizer["PrivacyQueue.StatusRejected"])
-                                </span>
-                                <span class="pq-sep" aria-hidden="true">·</span>
-                                <span class="pq-age">@ResolvedLine(row)</span>
-                                <span class="pq-who @(row.SubjectEmail is null ? "gone" : "")">@SubjectText(row)</span>
-                            </span>
-                        </button>
-                    </li>
-                }
-            </ul>
-        }
-
-        @* #5986 — the machine half of an export request. State and metadata only: never the token, the
-           link, the artefact key or anything inside the archive (spec → «Export packages»). Omitted when
-           the queue itself is empty, so the good state stays quiet. *@
-        @if (_packagesFailed || _packages.Count > 0 || _open.Count + _closed.Count > 0)
-        {
-            <h2 class="pq-group">@Localizer["PrivacyQueue.PackagesHeading"]</h2>
-            @if (_packagesFailed)
-            {
-                @* A failed read makes no claim: never «пакетів немає». *@
-                <p class="flow-inline-message flow-inline-message-error" role="alert">@Localizer["PrivacyQueue.PackagesLoadFailed"]</p>
-            }
-            else if (_packages.Count == 0)
-            {
-                <div class="pq-state" role="status"><p>@Localizer["PrivacyQueue.PackagesEmpty"]</p></div>
-            }
-            else
-            {
-                var attention = _packages.Where(p => p.NeedsAttention).ToList();
-                var others = _packages.Where(p => !p.NeedsAttention).ToList();
-                @if (attention.Count > 0)
-                {
-                    <h3 class="pq-subgroup">@Localizer["PrivacyQueue.PackagesAttention"]</h3>
-                    <ul class="pq-rows" role="list">
-                        @foreach (var pkg in attention) { @PackageRow(pkg) }
-                    </ul>
-                }
-                @if (others.Count > 0)
-                {
-                    <h3 class="pq-subgroup">@Localizer["PrivacyQueue.PackagesOthers"]</h3>
-                    <ul class="pq-rows" role="list">
-                        @foreach (var pkg in others) { @PackageRow(pkg) }
-                    </ul>
-                }
-            }
-        }
-            </List>
-            <Card>
-                @if (PanelRequest is { } row)
-                {
-                    var open = _open.Contains(row);
-                    <PlatformCard Eyebrow="@CardEyebrow(row)" Title="@SubjectText(row)">
-                        <Before>
-                            <button type="button" class="pq-panel-back" @onclick="Unpick">
-                                <FlowIcon Name="chevron-left" Size="16" />@Localizer["PrivacyQueue.PanelBack"]
                             </button>
-                        </Before>
-                        <ChildContent>
-                            @if (!open)
-                            {
-                                @* Shown, not hidden behind a click: it is what makes this an audit trail rather than a checkbox. *@
-                                @if (!string.IsNullOrWhiteSpace(row.ResolutionNote))
-                                {
-                                    <span class="pq-note">@row.ResolutionNote</span>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(row.ArtifactReference))
-                                {
-                                    <span class="pq-note">@row.ArtifactReference</span>
-                                }
-                            }
-                            else if (_resolvingId == row.Id)
-                            {
-                                <div class="pq-form">
-                                    @if (CannotNotifySubject(row))
-                                    {
-                                        @* #3921 — the account is already gone, so completing now cannot tell the subject. Warn, don't
-                                           refuse: blocking Complete() here would leave the request permanently unresolvable. See
-                                           docs/architecture/data-retention.md → the #3921 ruling. *@
-                                        <p class="flow-inline-message flow-inline-message-error" role="alert">
-                                            @Localizer["PrivacyQueue.NoAddressWarning"]
-                                        </p>
-                                    }
-                                    @if (row.RequestType == nameof(PrivacyRequestType.DataExport))
-                                    {
-                                        @* The domain refuses Complete() on a DataExport row without this (privacy.export_artifact_required,
-                                           #4533): this is what stops the record from claiming a file reached someone when none did. *@
-                                        <label class="pq-fld">
-                                            <span class="pq-fld-label">@Localizer["PrivacyQueue.ArtifactLabel"]</span>
-                                            <input class="pq-fld-in" @bind="_artifactReference" @bind:event="oninput"
-                                                   disabled="@_isMutating" maxlength="2048" />
-                                        </label>
-                                    }
-                                    <label class="pq-fld">
-                                        <span class="pq-fld-label">@Localizer["PrivacyQueue.NoteLabel"]</span>
-                                        <input class="pq-fld-in" @bind="_note" @bind:event="oninput"
-                                               disabled="@_isMutating" maxlength="1000" />
-                                    </label>
-                                </div>
-                            }
-                        </ChildContent>
-                        <Actions>
-                            @if (open && _resolvingId != row.Id)
-                            {
-                                <button type="button" class="pq-act" disabled="@_isMutating" @onclick="@(() => BeginResolve(row.Id))">
-                                    @Localizer["PrivacyQueue.Resolve"]
-                                </button>
-                            }
-                            else if (open)
-                            {
-                                <div class="pq-dock">
-                                    <button type="button" class="pq-key pq-key-reject" disabled="@_isMutating"
-                                            @onclick="@(() => ResolveAsync(row.Id, completed: false))">
-                                        @Localizer["PrivacyQueue.Reject"]
-                                    </button>
-                                    <button type="button" class="pq-key" disabled="@_isMutating" @onclick="CancelResolve">
-                                        @Shared["Common.Cancel"]
-                                    </button>
-                                    <button type="button" class="pq-key pq-key-primary" disabled="@_isMutating"
-                                            @onclick="@(() => ResolveAsync(row.Id, completed: true))">
-                                        @Localizer["PrivacyQueue.Complete"]
-                                    </button>
-                                </div>
-                            }
-                        </Actions>
-                    </PlatformCard>
+                        </li>
+                    }
+                </ul>
+            }
+
+            @if (_closed.Count > 0)
+            {
+                <h2 class="pq-group">@Localizer["PrivacyQueue.GroupClosed"]</h2>
+                <ul class="pq-rows" role="list">
+                    @foreach (var item in _closed)
+                    {
+                        var row = item;
+                        @* Terminal is terminal: no action key at all. The aggregate refuses a second
+                           resolution (privacy.request_already_resolved), so offering one would be an
+                           action that always fails (#2520). *@
+                        <li class="pq-row-item">
+                            <button type="button" class="pq-row @(row.Id == PanelRequest?.Id ? "pq-row-on" : null)"
+                                    aria-current="@(row.Id == PanelRequest?.Id ? "true" : null)"
+                                    @onclick="@(() => Pick(row.Id))">
+                                <span class="pq-main">
+                                    <span class="pq-kind">@KindName(row.RequestType)</span>
+                                    <span class="pq-pill">
+                                        <span class="pq-dot @(IsCompleted(row) ? "done" : "rej")" aria-hidden="true"></span>
+                                        @(IsCompleted(row) ? Localizer["PrivacyQueue.StatusCompleted"] : Localizer["PrivacyQueue.StatusRejected"])
+                                    </span>
+                                    <span class="pq-sep" aria-hidden="true">·</span>
+                                    <span class="pq-age">@ResolvedLine(row)</span>
+                                    <span class="pq-who @(row.SubjectEmail is null ? "gone" : "")">@SubjectText(row)</span>
+                                </span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            }
+
+            @* #5986 — the machine half of an export request. State and metadata only: never the token, the
+               link, the artefact key or anything inside the archive (spec → «Export packages»). Omitted when
+               the queue itself is empty, so the good state stays quiet. *@
+            @if (_packagesFailed || _packages.Count > 0 || _open.Count + _closed.Count > 0)
+            {
+                <h2 class="pq-group">@Localizer["PrivacyQueue.PackagesHeading"]</h2>
+                @if (_packagesFailed)
+                {
+                    @* A failed read makes no claim: never «пакетів немає». *@
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@Localizer["PrivacyQueue.PackagesLoadFailed"]</p>
                 }
-            </Card>
-        </PlatformSplit>
-    }
+                else if (_packages.Count == 0)
+                {
+                    <div class="pq-state" role="status"><p>@Localizer["PrivacyQueue.PackagesEmpty"]</p></div>
+                }
+                else
+                {
+                    var attention = _packages.Where(p => p.NeedsAttention).ToList();
+                    var others = _packages.Where(p => !p.NeedsAttention).ToList();
+                    @if (attention.Count > 0)
+                    {
+                        <h3 class="pq-subgroup">@Localizer["PrivacyQueue.PackagesAttention"]</h3>
+                        <ul class="pq-rows" role="list">
+                            @foreach (var pkg in attention) { @PackageRow(pkg) }
+                        </ul>
+                    }
+                    @if (others.Count > 0)
+                    {
+                        <h3 class="pq-subgroup">@Localizer["PrivacyQueue.PackagesOthers"]</h3>
+                        <ul class="pq-rows" role="list">
+                            @foreach (var pkg in others) { @PackageRow(pkg) }
+                        </ul>
+                    }
+                }
+            }
+                </List>
+                <Card>
+                    @if (PanelRequest is { } row)
+                    {
+                        var open = _open.Contains(row);
+                        <PlatformCard Eyebrow="@CardEyebrow(row)" Title="@SubjectText(row)">
+                            <Before>
+                                <button type="button" class="pq-panel-back" @onclick="Unpick">
+                                    <FlowIcon Name="chevron-left" Size="16" />@Localizer["PrivacyQueue.PanelBack"]
+                                </button>
+                            </Before>
+                            <ChildContent>
+                                @if (!open)
+                                {
+                                    @* Shown, not hidden behind a click: it is what makes this an audit trail rather than a checkbox. *@
+                                    @if (!string.IsNullOrWhiteSpace(row.ResolutionNote))
+                                    {
+                                        <span class="pq-note">@row.ResolutionNote</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(row.ArtifactReference))
+                                    {
+                                        <span class="pq-note">@row.ArtifactReference</span>
+                                    }
+                                }
+                                else if (_resolvingId == row.Id)
+                                {
+                                    <div class="pq-form">
+                                        @if (CannotNotifySubject(row))
+                                        {
+                                            @* #3921 — the account is already gone, so completing now cannot tell the subject. Warn, don't
+                                               refuse: blocking Complete() here would leave the request permanently unresolvable. See
+                                               docs/architecture/data-retention.md → the #3921 ruling. *@
+                                            <p class="flow-inline-message flow-inline-message-error" role="alert">
+                                                @Localizer["PrivacyQueue.NoAddressWarning"]
+                                            </p>
+                                        }
+                                        @if (row.RequestType == nameof(PrivacyRequestType.DataExport))
+                                        {
+                                            @* The domain refuses Complete() on a DataExport row without this (privacy.export_artifact_required,
+                                               #4533): this is what stops the record from claiming a file reached someone when none did. *@
+                                            <label class="pq-fld">
+                                                <span class="pq-fld-label">@Localizer["PrivacyQueue.ArtifactLabel"]</span>
+                                                <input class="pq-fld-in" @bind="_artifactReference" @bind:event="oninput"
+                                                       disabled="@_isMutating" maxlength="2048" />
+                                            </label>
+                                        }
+                                        <label class="pq-fld">
+                                            <span class="pq-fld-label">@Localizer["PrivacyQueue.NoteLabel"]</span>
+                                            <input class="pq-fld-in" @bind="_note" @bind:event="oninput"
+                                                   disabled="@_isMutating" maxlength="1000" />
+                                        </label>
+                                    </div>
+                                }
+                            </ChildContent>
+                            <Actions>
+                                @if (open && _resolvingId != row.Id)
+                                {
+                                    <button type="button" class="pq-act" disabled="@_isMutating" @onclick="@(() => BeginResolve(row.Id))">
+                                        @Localizer["PrivacyQueue.Resolve"]
+                                    </button>
+                                }
+                                else if (open)
+                                {
+                                    <div class="pq-dock">
+                                        <button type="button" class="pq-key pq-key-reject" disabled="@_isMutating"
+                                                @onclick="@(() => ResolveAsync(row.Id, completed: false))">
+                                            @Localizer["PrivacyQueue.Reject"]
+                                        </button>
+                                        <button type="button" class="pq-key" disabled="@_isMutating" @onclick="CancelResolve">
+                                            @Shared["Common.Cancel"]
+                                        </button>
+                                        <button type="button" class="pq-key pq-key-primary" disabled="@_isMutating"
+                                                @onclick="@(() => ResolveAsync(row.Id, completed: true))">
+                                            @Localizer["PrivacyQueue.Complete"]
+                                        </button>
+                                    </div>
+                                }
+                            </Actions>
+                        </PlatformCard>
+                    }
+                </Card>
+            </PlatformSplit>
+        }
+    </div>
 </section>
 
 @code {
