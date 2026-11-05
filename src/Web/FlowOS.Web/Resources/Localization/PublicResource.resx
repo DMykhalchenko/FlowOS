@@ -3817,6 +3817,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Directory.Relax.Discipline" xml:space="preserve">
     <value>discipline</value>
   </data>
+  <data name="Directory.Relax.Direction" xml:space="preserve">
+    <value>direction</value>
+  </data>
   <data name="Directory.EmptyFiltered.Relax" xml:space="preserve">
     <value>Try removing:</value>
   </data>
