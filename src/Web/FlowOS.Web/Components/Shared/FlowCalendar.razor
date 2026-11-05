@@ -8,6 +8,7 @@
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject ShellActionsState DockActions
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject ILogger<FlowCalendar<TItem>> Logger
@@ -111,7 +112,7 @@
         @if (ShowFilterRow)
         {
             <div class="fcal-filter-row">
-                <FlowFilter Categories="FilterCategories" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" />
+                <FlowFilter DockOwnsPhone="true" Categories="FilterCategories" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" />
                 @if (FollowingOn || _loaded.Any(i => i.CalendarRole is not null))
                 {
                     @* The key of the dots (board: «● викладаю · ■ мій простір · ○ відвідую»); drawn only when the rows carry a role. *@
@@ -1542,6 +1543,7 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        DockActions.Clear(this);
         if (_swipeModule is not null)
         {
             await JsInteropTeardown.DisposeQuietlyAsync(async () =>
@@ -1749,8 +1751,25 @@
         await OnDayPanelOpened.InvokeAsync();
     }
 
+    // K5a (2, boards DockActions*): a screen with a filter and no page actions gives the dock «Фільтр» as its fourth key (below 1024 px; the FAB and, below 1024, the pills are not drawn). The calendar has no page actions.
+    private void SyncDockFilter()
+    {
+        // Registered for as long as the calendar is a calendar (not a range picker): a reload after a filter change must not withdraw the key, or the open column would close under the person's finger.
+        if (RangeMode)
+        {
+            DockActions.Clear(this);
+            return;
+        }
+
+        var categories = FilterCategories;
+        var choice = string.Join(';', categories.Select(c => $"{c.Id}={string.Join(',', c.Selected)}|{c.Options.Count}"));
+        DockActions.Set(this, $"calendar|{choice}", new DockPageActions([],
+            new DockFilter(categories, EventCallback.Factory.Create<FilterChange>(this, OnFilterChangeAsync), EventCallback.Factory.Create(this, ResetFilterAsync))));
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        SyncDockFilter();
         if (firstRender)
         {
             _swipeModule = await JS.InvokeAsync<IJSObjectReference>(

@@ -94,14 +94,13 @@ public sealed class FlowMasterDetailTabletWidthCssGuardTests
         Assert.Contains(".fmd-detail:has(.as-close, .cs-close, .fss-close, .ldf-close) > .fmd-close", css);
     }
 
-    // #9556 — the head of «Актуальне» wraps its pills under the title instead of lying over it, and the labels hide only inside a container query on a tablet.
+    // #9556 — the head of «Актуальне» wraps its actions under the title instead of lying over them (the pills are round keys now, D52-K4; the container-query for their labels went with them).
     [Fact]
-    public void TheFeedHead_WrapsItsPills_AndHidesTheirLabelsOnlyByTheHeadsOwnWidth()
+    public void TheFeedHead_WrapsItsActions_ByTheHeadsOwnWidth()
     {
         var css = Read("Pages", "Student", "FeedPage.razor.css");
 
         Assert.Matches(@"\.me-feed-head\s*\{[^}]*flex-wrap:\s*wrap;[^}]*container-type:\s*inline-size;", css);
-        Assert.Matches(@"@media \(min-width: 768px\)\s*\{\s*@container \(max-width: 520px\)", css);
     }
 
     private static string Read() => Read("Shared", "FlowMasterDetail.razor.css");

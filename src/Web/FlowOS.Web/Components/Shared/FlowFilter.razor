@@ -6,7 +6,7 @@
    (boards Wide, DeskSpace, TabletSplit; D13-A5). Both are rendered and the stylesheet shows one. *@
 @inject IStringLocalizer<PublicResource> Localizer
 
-<div class="ff" @onkeydown="OnKeyDown">
+<div class="@(DockOwnsPhone ? "ff ff--dock" : "ff")" @onkeydown="OnKeyDown">
     @if (!DockOwnsPhone)
     {
     <div class="ff-phone">
@@ -182,7 +182,7 @@
     /// <summary>«Скинути» — every category back to its default; drawn in the 768+ row while anything is narrowed (the phone has the surface own summary line).</summary>
     [Parameter] public EventCallback OnReset { get; set; }
 
-    /// <summary>The screen has handed its filter to the phone dock's «Дії» column (D52-K5): the FAB, the fan and the card are not drawn, and the 768+ pills are unchanged.</summary>
+    /// <summary>The screen has handed its filter to the dock's «Дії» / «Фільтр» key (D52-K5, K5a): the FAB, the fan and the card are not drawn, and below 1024 px the pills are not drawn either (768–1023 has the phone layout, K5a 6); from 1024 px the pills are unchanged.</summary>
     [Parameter] public bool DockOwnsPhone { get; set; }
 
     private Layer _layer = Layer.Rest;

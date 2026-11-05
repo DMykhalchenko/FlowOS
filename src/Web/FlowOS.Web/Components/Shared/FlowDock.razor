@@ -110,8 +110,8 @@
                     <button type="button" class="dk-key dk-key--actions @(ActionsOpen ? "is-on" : "")" aria-haspopup="menu" aria-expanded="@(ActionsOpen ? "true" : "false")"
                             aria-controls="dock-actions" disabled="@(IsLocked || MenuOpen)" @onclick="ToggleActions">
                         <div class="dk-inner">
-                            <span class="dk-circle">@(ActionsOpen ? Glyph(InFilter ? BackGlyph : CloseGlyph) : Glyph(SlidersGlyph))</span>
-                            <span>@(InFilter ? Localizer["Nav.ActionsBack"] : Localizer["Panel.Actions"])</span>
+                            <span class="dk-circle">@(ActionsOpen ? Glyph(InFilter && !FilterOnly ? BackGlyph : CloseGlyph) : Glyph(FilterOnly ? FilterGlyph : SlidersGlyph))@if (FilterOn){<span class="dk-dot" aria-hidden="true"></span>}</span>
+                            <span>@(InFilter && !FilterOnly ? Localizer["Nav.ActionsBack"] : FilterOnly ? Localizer["Nav.ActionsFilter"] : Localizer["Panel.Actions"])</span>
                         </div>
                     </button>
                 </div>
@@ -432,6 +432,12 @@
     // A facet with more options than this is a column of plaques going up instead of a row to the left (D52-K5: «≤ 3 коротких; більше — столбиком плашек вверх»).
     private const int FacetRowMax = 3;
 
+    // K5a (2): a screen with a filter and no actions has «Фільтр» as its fourth key; a tap opens the facets at once and the key shows ✕, not «‹ Назад».
+    private bool FilterOnly => Actions.Current is { Actions.Count: 0, Filter: not null };
+
+    // K5a (8): the dot on the key while at least one facet is off its default.
+    private bool FilterOn => Actions.Current?.Filter?.Categories.Any(c => c.IsNarrowed) == true;
+
     private bool HasActionsKey => Actions.Current is not null && !Dock.ContextActive;
     private bool ActionsOpen => _actionsOpen && HasActionsKey && !IsLocked && !MenuOpen;
     private bool InFilter => _inFilter && Actions.Current?.Filter is not null;
@@ -444,7 +450,7 @@
             return;
         }
         _actionsOpen = !_actionsOpen;
-        _inFilter = false;
+        _inFilter = _actionsOpen && FilterOnly;
         _facet = null;
         _focusCol = _actionsOpen;
     }

@@ -433,3 +433,10 @@ body:has(.hrs) .ff-phone {
     flex: 1 1 0;
     justify-content: center;
 }
+
+/* K5a (6): 768–1023 px has the phone layout, so where the dock carries the filter its pills are not drawn there either. */
+@media (max-width: 1023px) {
+    .ff--dock .ff-row {
+        display: none;
+    }
+}
