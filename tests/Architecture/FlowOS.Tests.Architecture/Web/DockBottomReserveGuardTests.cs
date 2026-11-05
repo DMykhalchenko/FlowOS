@@ -48,6 +48,19 @@ public sealed class DockBottomReserveGuardTests
             + "source so a scroll body can reserve exactly what the shell paints over it (#3315).");
     }
 
+    // D52-K4/K5: the boards (KeyStyleActual, KeyStyleCalendar, DockActions360) draw the label's bottom edge 22px above the screen bottom. `.dock-wrap` keeps that gap as its padding floor and --dock-h mirrors it, so
+    // the two floors are one number — if they drift, every reserve sized against the token is wrong by the difference.
+    [Fact]
+    public void DockWrapFloor_EqualsTheFloorInDockHeightToken_AndIsTheBoardsTwentyTwo()
+    {
+        var wrap = Regex.Match(DockCss, @"\.dock-wrap\s*\{[^}]*?padding-bottom\s*:\s*max\([^;]*?,\s*(?<floor>\d+)px\)", RegexOptions.Singleline);
+        var token = Regex.Match(ThemeCss, @"--dock-h\s*:\s*calc\(\s*\d+px\s*\+\s*max\([^;]*?,\s*(?<floor>\d+)px\)");
+
+        Assert.True(wrap.Success && token.Success, "the floor of .dock-wrap's padding-bottom and of --dock-h could not be read.");
+        Assert.Equal(wrap.Groups["floor"].Value, token.Groups["floor"].Value);
+        Assert.Equal("22", token.Groups["floor"].Value);
+    }
+
     [Fact]
     public void DockFade_TakesItsHeightFromTheToken_NotAPixelLiteral()
     {
