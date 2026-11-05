@@ -34,9 +34,17 @@
 
 Поки власник не затвердив, ці контроли лишаються як зараз.
 
+## Генератор тіней
+
+[neumorphism.io](https://neumorphism.io/) — генератор CSS. Задаєш колір фону, розмір, радіус, відстань, інтенсивність і розмиття, а також форму: flat, concave, convex або pressed. На виході — пара тіней: фон, затемнений і висвітлений на «інтенсивність». За моєю пам'яттю, розмиття за замовчуванням удвічі більше за відстань — перевір у самому генераторі. Як ним користуватися в нас:
+
+- **Перевірка токенів, а не заміна.** Наші `--key-raise` і `--key-press` задані через `rgba` поверх фону. Генератор дає ті самі тіні суцільними кольорами від конкретного фону: папір світлої теми і темний оливковий. Їх можна звірити очима, але значення K6 лишаються каноном.
+- **Форми concave / convex** (градієнт усередині круга) у нас **не використовуються**. Клавіша має колір фону, а головна — суцільно зелена (K1). Якщо колись захочеться «опуклішу» головну клавішу, це окреме рішення власника.
+
 ## Джерела
 
 - Justinmind — Neumorphism in UI design: https://www.justinmind.com/ui-design/neumorphism
 - Setproduct — How neumorphism UI design works and where it quietly fails: https://www.setproduct.com/blog/neumorphism-design-guide
 - UX Collective — Neumorphism: can we make it more accessible?: https://uxdesign.cc/neumorphism-can-we-make-it-more-accessible-15be5fe2ef28
 - Built In — Neumorphism shows accessibility is still a UI afterthought: https://builtin.com/articles/neumorphism-accessibility
+- neumorphism.io — генератор тіней: https://neumorphism.io/
