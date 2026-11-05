@@ -221,7 +221,7 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 | `/platform/metrics` | — | [`PlatformMetrics`](canvas/PlatformMetrics.html) | — | — | [spec](../pages/platform/metrics/spec.md) | — |
 | `/platform/notifications` | — | [`PlatformDelivery`](canvas/PlatformDelivery.html) | — | — | [spec](../pages/platform/notifications/spec.md) | — |
 | `/platform/outbox` | — | [`PlatformDelivery`](canvas/PlatformDelivery.html) | — | — | [spec](../pages/platform/outbox/spec.md) | — |
-| `/platform/practitioners` | — | [`PlatformTeachers`](canvas/PlatformTeachers.html) | — | — | [spec](../pages/platform/practitioners/spec.md) | — |
+| `/platform/practitioners` | — | [`PlatformTeachers`](canvas/PlatformTeachers.html), [`PlatformTeachersOwn`](canvas/PlatformTeachersOwn.html) (панель викладача з власними дисциплінами, «Зняти»), [`PlatformTeachersTakeDown`](canvas/PlatformTeachersTakeDown.html) (зняття з причиною, D49-D7a) | — | — | [spec](../pages/platform/practitioners/spec.md) | — |
 | `/platform/privacy-requests` | — | [`PlatformPrivacy`](canvas/PlatformPrivacy.html) | — | — | [spec](../pages/platform/privacy-requests/spec.md) | — |
 | `/platform/roles` | — | [`PlatformRoles`](canvas/PlatformRoles.html) | — | — | [spec](../pages/platform/roles/spec.md) | — |
 | `/platform/studios` | — | [`PlatformSpaces`](canvas/PlatformSpaces.html) | — | — | [spec](../pages/platform/studios/spec.md) | — |
