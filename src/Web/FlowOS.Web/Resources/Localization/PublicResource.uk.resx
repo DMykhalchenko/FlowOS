@@ -3820,6 +3820,9 @@
   <data name="Directory.Relax.Discipline" xml:space="preserve">
     <value>дисципліну</value>
   </data>
+  <data name="Directory.Relax.Direction" xml:space="preserve">
+    <value>напрям</value>
+  </data>
   <data name="Directory.EmptyFiltered.Relax" xml:space="preserve">
     <value>Спробуйте прибрати:</value>
   </data>
