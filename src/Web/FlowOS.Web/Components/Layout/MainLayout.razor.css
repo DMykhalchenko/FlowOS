@@ -196,7 +196,7 @@
         margin-inline: 24px;
     }
 
-    /* The pages inside `.flow-content` get their 24 px from its padding; they only lose the width. */
+    /* The pages inside `.flow-content` get their 24 px from its padding; they only lose the width. D52-L5 (#9605): the width is the cap AND the `width: min(900px, …)` the shells carry, so the body runs from the rail to the right edge. */
     .flow-shell--rail ::deep .ven-shell,
     .flow-shell--rail ::deep .sc-shell,
     .flow-shell--rail ::deep .ins-shell,
@@ -207,7 +207,13 @@
     .flow-shell--rail ::deep .wn-shell,
     .flow-shell--rail ::deep .mn-shell:not(.mn-shell--convo) {
         max-width: none;
+        width: auto;
         margin-inline: 0;
+    }
+
+    /* A list page keeps no sides on the content area (app.css, the list page, #9462): it brings its own, so the page that lost its width above takes the 24 px back as margin. */
+    .flow-shell--rail ::deep .flow-list-page:is(.ven-shell, .cl-shell, .fsp-shell, .fh-shell, .mn-shell:not(.mn-shell--convo)) {
+        margin-inline: 24px;
     }
 
     /* #8475 — with the rail on, an open detail is a side panel 16 px from the top, right and bottom of the WINDOW (DeskActual, DeskBooked, DeskStudents, DeskCalMonthDetail), not a block in the page flow:
