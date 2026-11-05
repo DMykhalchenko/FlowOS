@@ -10,10 +10,12 @@ namespace FlowOS.Tests.Component;
 // empty disc — and the detail line's glyph reads at 12 px (the `room` outline read as a plain rectangle).
 public sealed class LeasedHallRowAvatarTests : FlowOSTestContext
 {
+    private static readonly DateTimeOffset Now = new(2026, 11, 5, 12, 0, 0, TimeSpan.Zero);
+
     [Fact]
     public void LeasedHallRow_WithoutAnyPhoto_DrawsTheSpacesInitialNotAnEmptyDisc()
     {
-        var cut = Render<FlowCard>(p => p.Add(x => x.Item, new LeasedHallFeedItem(Lease("Proposed"), DateTimeOffset.UtcNow, StudioClock)));
+        var cut = Render<FlowCard>(p => p.Add(x => x.Item, new LeasedHallFeedItem(Lease("Proposed"), Now, StudioClock)));
 
         Assert.Equal("S", cut.Find(".lr-disc").TextContent);
         Assert.Empty(cut.FindAll(".fc-avatar"));
@@ -22,7 +24,7 @@ public sealed class LeasedHallRowAvatarTests : FlowOSTestContext
     [Fact]
     public void LeasedHallRow_IsTheSharedListRow_StudioNameOverHallWindowRate_StatusOnTheRight()
     {
-        var item = new LeasedHallFeedItem(Lease("Proposed"), DateTimeOffset.UtcNow, StudioClock);
+        var item = new LeasedHallFeedItem(Lease("Proposed"), Now, StudioClock);
         var cut = Render<FlowCard>(p => p.Add(x => x.Item, item));
 
         Assert.Equal("Sakura Yoga Studio", cut.Find(".lr-name").TextContent);
@@ -33,21 +35,21 @@ public sealed class LeasedHallRowAvatarTests : FlowOSTestContext
     [Fact]
     public void LeaseRows_CarryACalendarGlyphNotTheRoomRectangle()
     {
-        Assert.Equal("calendar", ((IEventFeedItem)new LeasedHallFeedItem(Lease("Active"), DateTimeOffset.UtcNow, StudioClock)).MetaIcon);
-        Assert.Equal("calendar", ((IEventFeedItem)new HostLeaseFeedItem(Lease("Active"), DateTimeOffset.UtcNow, StudioClock)).MetaIcon);
+        Assert.Equal("calendar", ((IEventFeedItem)new LeasedHallFeedItem(Lease("Active"), Now, StudioClock)).MetaIcon);
+        Assert.Equal("calendar", ((IEventFeedItem)new HostLeaseFeedItem(Lease("Active"), Now, StudioClock)).MetaIcon);
     }
 
     [Fact]
     public void HostLeaseRow_DrawsTheGranteesInitialOnItsDisc()
     {
-        var cut = Render<FlowCard>(p => p.Add(x => x.Item, new HostLeaseFeedItem(Lease("Proposed"), DateTimeOffset.UtcNow, StudioClock)));
+        var cut = Render<FlowCard>(p => p.Add(x => x.Item, new HostLeaseFeedItem(Lease("Proposed"), Now, StudioClock)));
 
         Assert.Equal("Д", cut.Find(".lr-disc").TextContent);
     }
 
     private static HostLeaseDto Lease(string status)
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = Now;
         return new HostLeaseDto(
             Guid.NewGuid(), Guid.NewGuid(), StudioName: "Sakura Yoga Studio", GranteeActorId: Guid.NewGuid(),
             GranteeDisplayName: "Демо Викладач", HallId: null, HallName: null,
