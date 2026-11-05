@@ -76,7 +76,7 @@
 | `/practitioner/students/invite` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
 | `/invite/{token}` | — | вхід, токен або системна сторінка — на неї ведуть листи, редиректи чи двері; меню не потрібне |
 | `/practitioner/trust` | — | переадресація (хост, відкрито за адресою) → `/me/feed?group=trust` |
-| `/practitioner/profile` | — | у коді лише плитка старого меню (`LauncherSheet`, `FacetRoutes.Profile`) та назад-посилання з редактора; при `MenuBoard` лист «Я» веде на публічний `/p/{slug}`, на цей маршрут — ні; не підтверджено кліком, без issue |
+| `/practitioner/profile` | клік, 05.11 (#9580) | Меню → плашка «Я» (фото, імʼя, роль; стрілка «›») → `/practitioner/profile`. Клік зроблено вручну справжньою мишею CDP на демо-сиді, при `MenuBoard`: викладач (`s6.teacher`) і власник простору з профілем (`s7.host`), 390 і 1440 px — усі чотири потрапили на `/practitioner/profile`; учень без профілю (`s2.student`) плашки-посилання не має. Дошки: `MeOwner*`, `DeskMenuOwnerPhoto*` (PR #9581) |
 | `/practitioner/profile/edit` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
 | `/practitioner/settings` | — | переадресація (хост, відкрито за адресою) → `/settings`; клік: «Акаунт» → «Налаштування» |
 | `/practitioner/settings/disciplines` | — | переадресація (хост, відкрито за адресою) → `/settings?active=teach-disciplines` |
