@@ -358,6 +358,82 @@
     white-space: nowrap;
 }
 
+/* A chosen facet / the current option: the opaque tint, take ink, no outline (board DockActionsFilter). Options are buttons — reset the UA button look. */
+button.dka-plaque {
+    font-family: var(--sans);
+    cursor: pointer;
+}
+
+.dka-plaque--on {
+    background: var(--plaque-tint);
+    border-color: transparent;
+    color: var(--take-ink);
+}
+
+.dka-plaque--off {
+    color: var(--sumi-3);
+}
+
+.dka-plaque--rose,
+.dka-key--rose {
+    color: var(--key-rose);
+}
+
+.dka-key.dka-key--sunk {
+    box-shadow: var(--glyph-sunk);
+    color: var(--take-ink);
+}
+
+.dka-key:disabled {
+    cursor: default;
+    color: var(--sumi-3);
+}
+
+.dka-opts {
+    display: flex;
+    gap: 6px;
+}
+
+/* More than three options: a column of plaques standing up from the facet's row, right edges on the plaque line (the key is 52 px + 12 px gap). */
+.dka-row--tall {
+    position: relative;
+}
+
+.dka-opts--col {
+    position: absolute;
+    right: 64px;
+    bottom: 0;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+/* «Пошук» while typing: the plaque becomes a flat field with a contour (board DockActionsSearch: 230 × 40, radius 20). */
+.dka-field {
+    width: 230px;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 20px;
+    border: 1px solid var(--line-soft);
+    background: var(--key-face);
+    box-sizing: border-box;
+    font-family: var(--sans);
+    font-size: 15px;
+    color: var(--sumi);
+    caret-color: var(--take-ink);
+    -webkit-appearance: none;
+    appearance: none;
+    outline: 2px solid transparent;
+}
+
+.dka-field::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.dka-field:focus-visible {
+    border-color: var(--take-ink);
+}
+
 .dka-plaque--create {
     color: var(--take-ink);
 }
