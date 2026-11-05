@@ -224,6 +224,14 @@
             await FocusAsync(pill);
     }
 
+    /// <summary>Raises the phone fan from outside — the dock's «Дії» column has a «Фільтр» key that opens it (D52-K5).</summary>
+    public void OpenFan()
+    {
+        _layer = Layer.Fan;
+        _cardId = null;
+        StateHasChanged();
+    }
+
     private Task ToggleAsync()
     {
         _layer = _layer == Layer.Rest ? Layer.Fan : Layer.Rest;

@@ -29,15 +29,16 @@ public sealed class NavDockThreeKeysGuardTests
         { "/practitioner/profile", "/me/profile" };
 
     [Fact]
-    public void FlowDock_HasExactlyThreeKeys()
+    public void FlowDock_HasExactlyThreeKeys_AndTheConditionalActionsKey()
     {
         var markup = File.ReadAllText(FlowDock);
         var keyCount = DockKey.Matches(markup).Count;
 
+        // Three fixed keys, plus «Дії» (D52-K5): the fourth is drawn only for a screen that registered page actions (ShellActionsState) and only below 768 px — it is never a destination of its own.
         Assert.True(
-            keyCount == 3,
-            $"The nav-dock must render exactly three keys (Актуальне · Календар · Меню); "
-            + $"FlowDock.razor declares {keyCount}. Role surfaces are projections inside "
+            keyCount == 4 && markup.Contains("dk-key dk-key--actions", StringComparison.Ordinal) && markup.Contains("HasActionsKey", StringComparison.Ordinal),
+            $"The nav-dock must render exactly three keys (Актуальне · Календар · Меню) and, for a screen with page actions, «Дії»; "
+            + $"FlowDock.razor declares {keyCount} dk-key elements. Role surfaces are projections inside "
             + $"Feed/Calendar, never extra dock items (page-canon §shell).");
     }
 
