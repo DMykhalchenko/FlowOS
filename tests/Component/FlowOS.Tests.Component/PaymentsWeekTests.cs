@@ -58,12 +58,13 @@ public sealed class PaymentsWeekTests : FlowOSTestContext
         var cut = Render<PaymentsWeekSummary>(p => p.Add(c => c.Summary, summary));
 
         Assert.Equal(AdminMoneyDisplay.FormatCompact(845_000), cut.Find("[data-testid=payments-week-sum]").TextContent.Trim());
+        Assert.DoesNotContain("}", cut.Markup);
         Assert.Equal(7, cut.FindAll("[data-testid=payments-week-bar]").Count);
         Assert.Single(cut.FindAll(".pws-day--today"));
         Assert.Equal("img", cut.Find(".pws-bars").GetAttribute("role"));
         Assert.Contains(AdminMoneyDisplay.FormatCompact(845_000), cut.Find(".pws-bars").GetAttribute("aria-label"));
-        Assert.Equal("height:38px", cut.FindAll("[data-testid=payments-week-bar]")[0].GetAttribute("style"));
-        Assert.Equal("height:3px", cut.FindAll("[data-testid=payments-week-bar]")[1].GetAttribute("style"));
+        Assert.Contains("pws-h10", cut.FindAll("[data-testid=payments-week-bar]")[0].ClassList);
+        Assert.Contains("pws-h0", cut.FindAll("[data-testid=payments-week-bar]")[1].ClassList);
     }
 
     [Theory]
