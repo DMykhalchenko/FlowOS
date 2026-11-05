@@ -156,3 +156,11 @@
     flex-basis: 100%;
     margin: 0 0 4px;
 }
+
+/* D52-L5 / page-canon §2 (owner 2026-11-05, #9605): a form without a summary card is the column from the rail, 760 px, not a 600 px block in the middle of the page. */
+@media (min-width: 1024px) {
+    .ch-editor-shell {
+        max-width: 760px;
+        margin: 0;
+    }
+}
