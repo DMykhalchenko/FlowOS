@@ -62,6 +62,24 @@ public sealed class GetOnlineWeekQuotaHandlerTests
         Assert.True(answer.WeekFromUtc <= Monday && Monday < answer.WeekToUtc);
     }
 
+    // D23-R1 / #7445 — the tariff screen draws «0 з 1» / «1 з 1»: the count of the checked week, not of any other week and not of another owner.
+    [Fact]
+    public async Task Used_IsTheOwnersOnlineClassesOfTheCheckedWeek()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var quota = new FakeProEntitlementQuery(freeOnlineClassesPerWeek: 3);
+        await HoldOnline(repo, quota, Monday, Studio);
+        await HoldOnline(repo, quota, Monday.AddDays(1), Studio);
+        await HoldOnline(repo, quota, Monday.AddDays(7), Studio);
+        await HoldOnline(repo, quota, Monday, TenantId.New());
+
+        var thisWeek = await Handler(repo, quota).HandleAsync(new GetOnlineWeekQuotaQuery(Studio, null, [Monday.AddDays(2)]), CancellationToken.None);
+        var emptyWeek = await Handler(repo, quota).HandleAsync(new GetOnlineWeekQuotaQuery(Studio, null, [Monday.AddDays(14)]), CancellationToken.None);
+
+        Assert.Equal(2, thisWeek.Used);
+        Assert.Equal(0, emptyWeek.Used);
+    }
+
     [Fact]
     public async Task TheNextWeek_IsFree_WhenOnlyThisOneIsTaken()
     {
