@@ -44,7 +44,7 @@ internal sealed class MenuFactsReader : IMenuFactsReader
     public async Task<MenuFacts> ReadAsync(PlatformActorId actorId, TenantId? spaceTenant, bool teaches, CancellationToken cancellationToken)
     {
         var now = _studioTime.UtcNow;
-        var timings = new StepTimings();
+        using var timings = new StepTimings(source: FlowOS.Web.Observability.MenuTelemetry.Source, name: "menu.facts");
 
         MenuSpaceToday? spaceToday = null;
         var letsHalls = false;

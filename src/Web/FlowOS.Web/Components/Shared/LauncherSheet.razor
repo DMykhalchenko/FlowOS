@@ -627,7 +627,7 @@ else
             ? new TenantId(tenantGuid)
             : null;
 
-        var timings = new StepTimings();
+        using var timings = new StepTimings(source: FlowOS.Web.Observability.MenuTelemetry.Source, name: "launcher.load");
         var roles = await FacetRoles.DefaultViewRolesAsync(user);
         timings.Lap("roles");
         var defaultFacet = await FacetRoles.DefaultFacetAsync(user);
