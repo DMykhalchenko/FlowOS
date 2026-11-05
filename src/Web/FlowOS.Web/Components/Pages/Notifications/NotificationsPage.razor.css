@@ -1,8 +1,22 @@
 /* SPDX-License-Identifier: Apache-2.0 */
+/* The page root is the list page (#9462, app.css): the content area keeps 12 px on top and no sides on it, so the column carries the room it had — the content area's gutter (16, 24 from 768 px) and its own padding. */
 .mn-shell {
-    max-width: 640px;
+    --mn-gutter: 16px;
+    --mn-top: 32px;
+    --mn-side: 20px;
+    box-sizing: border-box;
+    width: min(640px, calc(100% - 2 * var(--mn-gutter)));
     margin: 0 auto;
-    padding: 32px 20px max(32px, env(safe-area-inset-bottom));
+    padding: calc(var(--mn-top) + var(--mn-gutter) - 12px) var(--mn-side) 0;
+    gap: 16px;
+}
+
+@media (min-width: 768px) {
+    .mn-shell { --mn-gutter: 24px; }
+}
+
+/* The scroller is a column of its own with the same 16 px between the days. */
+.mn-scroll {
     display: flex;
     flex-direction: column;
     gap: 16px;
@@ -204,5 +218,5 @@
 }
 
 @media (max-width: 480px) {
-    .mn-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
+    .mn-shell { --mn-top: 20px; --mn-side: 16px; }
 }

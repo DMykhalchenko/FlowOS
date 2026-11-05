@@ -9,10 +9,23 @@
    a variable-height record-row surface widens on desktop rather than staying mobile-width, matching the
    family's other Tenant-Desktop pages (SchedulePage, FindSpacePage). max-width alone still shrinks
    correctly on narrow viewports — no media query needed. */
+/* The page root is the list page (#9462, app.css): the content area keeps 12 px on top and no sides on it, so the column carries the room it had — the content area's gutter (16, 24 from 768 px) and its own padding. */
 .cl-shell {
-    max-width: 900px;
+    --cl-gutter: 16px;
+    --cl-top: 32px;
+    --cl-side: 20px;
+    box-sizing: border-box;
+    width: min(900px, calc(100% - 2 * var(--cl-gutter)));
     margin: 0 auto;
-    padding: 32px 20px max(32px, env(safe-area-inset-bottom));
+    padding: calc(var(--cl-top) + var(--cl-gutter) - 12px) var(--cl-side) 0;
+    gap: 16px;
+}
+
+@media (min-width: 768px) {
+    .cl-shell { --cl-gutter: 24px; }
+}
+
+.cl-scroll {
     display: flex;
     flex-direction: column;
     gap: 16px;
@@ -100,5 +113,5 @@
 }
 
 @media (max-width: 480px) {
-    .cl-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
+    .cl-shell { --cl-top: 20px; --cl-side: 16px; }
 }
