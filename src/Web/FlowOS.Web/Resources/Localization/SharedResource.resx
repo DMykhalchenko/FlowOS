@@ -4377,4 +4377,7 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.D.Demand" xml:space="preserve">
     <value>Demand</value>
   </data>
+  <data name="Feed.RowAction.Received" xml:space="preserve">
+    <value>Received</value>
+  </data>
 </root>

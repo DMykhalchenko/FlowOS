@@ -74,7 +74,7 @@ public sealed class FeedDayMarkerTests
         FeedRole[] timeless =
         [
             FeedRole.NewStudents, FeedRole.Practitioners, FeedRole.Products,
-            FeedRole.Favorites, FeedRole.StudentInterest, FeedRole.Trust,
+            FeedRole.Favorites, FeedRole.StudentInterest, FeedRole.Trust, FeedRole.RentLedger,
         ];
 
         foreach (var role in Enum.GetValues<FeedRole>())

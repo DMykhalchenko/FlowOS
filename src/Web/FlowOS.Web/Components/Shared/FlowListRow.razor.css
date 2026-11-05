@@ -226,3 +226,28 @@ button.lr-open:focus-visible,
     border-color: var(--ouchre-ink);
     color: var(--ouchre-ink);
 }
+
+/* #7354, board RentLedger: a rent charge that asks leads with its moment («пн 14:00», 15/600), then «name · sum» in the regular weight; the history leads with the weekday and ends in a green word, a struck sum or a terracotta detail. */
+.lr-lead {
+    flex-shrink: 0;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.lr-name-soft {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.lr-word {
+    flex-shrink: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--take-ink);
+}
+
+.lr-detail--alert {
+    color: var(--ouchre-ink);
+}

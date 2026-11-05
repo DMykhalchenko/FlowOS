@@ -7461,4 +7461,13 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="PractitionerPublic.OwnMark" xml:space="preserve">
     <value>own</value>
   </data>
+  <data name="Feed.ViewPaymentsStudents" xml:space="preserve">
+    <value>From students</value>
+  </data>
+  <data name="Feed.ViewPaymentsRent" xml:space="preserve">
+    <value>Rent</value>
+  </data>
+  <data name="Feed.PaymentsViews" xml:space="preserve">
+    <value>View</value>
+  </data>
 </root>

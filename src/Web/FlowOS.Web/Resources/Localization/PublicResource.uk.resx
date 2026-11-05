@@ -7464,4 +7464,13 @@
   <data name="PractitionerPublic.OwnMark" xml:space="preserve">
     <value>своя</value>
   </data>
+  <data name="Feed.ViewPaymentsStudents" xml:space="preserve">
+    <value>Від учнів</value>
+  </data>
+  <data name="Feed.ViewPaymentsRent" xml:space="preserve">
+    <value>Оренда</value>
+  </data>
+  <data name="Feed.PaymentsViews" xml:space="preserve">
+    <value>Вигляд</value>
+  </data>
 </root>

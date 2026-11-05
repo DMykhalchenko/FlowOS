@@ -1,0 +1,20 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* RentLedgerSummary — the head of «Оплати → Оренда» (boards RentLedger, DeskRentLedger; D18-H4, #7354): «Чекає» in the display serif at the left, «<місяць>, отримано» at the right. *@
+@using FlowOS.Web.Leasing
+@using FlowOS.Web.Payments
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+
+<div class="rls" data-testid="rent-ledger-head">
+    <div class="rls-due">
+        <span class="rls-caption">@AdminLocalizer["Rent.Ledger.Due"]</span>
+        <span class="rls-due-sum" data-testid="rent-ledger-due">@AdminMoneyDisplay.FormatCompact(Head.DueKopecks)</span>
+    </div>
+    <div class="rls-month">
+        <span class="rls-caption">@AdminLocalizer["Rent.Ledger.MonthReceived", Head.MonthWord]</span>
+        <span class="rls-month-sum" data-testid="rent-ledger-received">@AdminMoneyDisplay.FormatCompact(Head.SettledInMonthKopecks)</span>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RentLedgerSummaryItem Head { get; set; } = default!;
+}

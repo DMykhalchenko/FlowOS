@@ -7894,4 +7894,25 @@
   <data name="Payments.Week.ByDay" xml:space="preserve">
     <value>Payments by day</value>
   </data>
+  <data name="Rent.Ledger.Due" xml:space="preserve">
+    <value>Due</value>
+  </data>
+  <data name="Rent.Ledger.MonthReceived" xml:space="preserve">
+    <value>{0}, received</value>
+  </data>
+  <data name="Rent.Row.Free" xml:space="preserve">
+    <value>free</value>
+  </data>
+  <data name="Rent.Row.CancelledInTime" xml:space="preserve">
+    <value>cancelled in time</value>
+  </data>
+  <data name="Rent.Row.LateCancel" xml:space="preserve">
+    <value>late cancellation</value>
+  </data>
+  <data name="Rent.Week.Last" xml:space="preserve">
+    <value>Last week</value>
+  </data>
+  <data name="Rent.Ledger.Empty" xml:space="preserve">
+    <value>No rent charges yet.</value>
+  </data>
 </root>

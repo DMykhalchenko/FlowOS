@@ -84,6 +84,9 @@ public static class FeedGroupPolicy
     public const string ViewOpen = "open";
     public const string ViewDrafts = "drafts";
     public const string ViewAll = "all";
+    // «Оплати» (#7354, D18-H4): «Від учнів · Оренда».
+    public const string ViewStudents = "students";
+    public const string ViewRent = "rent";
     public const string ViewActive = "active";
     public const string ViewWalking = "walking";
     public const string ViewNew = "new";
@@ -337,8 +340,16 @@ public static class FeedGroupPolicy
         // (DefaultActiveFeedStore's tenantId guard, unchanged), Teacher reads the payee-scoped
         // ITeacherPaymentClient with NO tenant guard — a hoteling teacher's rows span every studio
         // they've taught at, not the one (if any) this page's ambient tenantId names.
+        // #7354 (D15-S1, D18-H4) — «Від учнів · Оренда» is the HOST's switch inside the cell: rent is the studio's money as a landlord. A Teacher's own cell has one view.
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
-            groups.Add(new FeedGroupDescriptor(PaymentsId, "Feed.GroupPayments", AllowsCreate: false, FeedRole.Payments));
+            groups.Add(new FeedGroupDescriptor(PaymentsId, "Feed.GroupPayments", AllowsCreate: false, FeedRole.Payments,
+                SubViews: roles.Contains(FlowOSRoles.Host)
+                    ?
+                    [
+                        new(PaymentsId, "Feed.ViewPaymentsStudents", AllowsCreate: false, FeedRole.Payments, ViewId: ViewStudents),
+                        new(PaymentsId, "Feed.ViewPaymentsRent", AllowsCreate: false, FeedRole.RentLedger, ViewId: ViewRent),
+                    ]
+                    : null));
 
         // «Досягнення» is hidden until the gamification model of #6274 (#6945): no descriptor is emitted.
 

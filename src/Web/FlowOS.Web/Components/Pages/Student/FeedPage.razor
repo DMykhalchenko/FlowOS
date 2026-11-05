@@ -39,6 +39,7 @@
 @inject ILogger<FeedPage> Logger
 @inject IPractitionerScheduleClient ScheduleClient
 @inject IHostPaymentClient PaymentClient
+@inject FlowOS.Web.Leasing.IRentChargeClient RentCharges
 @inject IPaymentProviderConnectionsClient PaymentConnections
 @inject INotificationsAdminClient NotificationsClient
 @inject IWaitlistClient WaitlistClient
@@ -149,6 +150,13 @@
         <FlowSegmented Class="me-halls-switch flow-list-head" Items="HallsModeLabels" ActiveIndex="@(_hallsMode ? 1 : 0)" ActiveIndexChanged="OnHallsModeChanged"
                        AriaLabel="@Shared["Halls.Mode.Label"]" />
     }
+    @* #7354 (D18-H4, board RentLedger) — «Від учнів · Оренда», the host's two views of «Оплати»: the same switch as «Заняття · Зали», the sub-view axis itself with one state and one face. *@
+    @if (_active?.Role is FeedRole.Payments or FeedRole.RentLedger && _cell is { HasSubViews: true } paymentsCell)
+    {
+        <FlowSegmented Class="me-payments-switch flow-list-head" Items="[.. paymentsCell.SubViews!.Select(v => Localizer[v.LabelKey].Value)]"
+                       ActiveIndex="@(Math.Max(0, paymentsCell.SubViews!.ToList().FindIndex(v => v.ViewId == _active!.ViewId)))"
+                       ActiveIndexChanged="@(index => SelectViewAsync(paymentsCell.SubViews![index].ViewId!))" AriaLabel="@Localizer["Feed.PaymentsViews"]" />
+    }
     @* #8115 (FlowFilter S1, spec-first #8114) — the unified filter on ONE surface: the studio's «Розклад», phone. It is
        fixed-position, so where it sits in the markup does not move anything pinned (#3332). *@
     @if (ShowsFilter)
@@ -243,7 +251,7 @@
         {
             <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadActiveAsync" RetryText="@Localizer["Feed.Retry"]" />
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.Enrollments or FeedRole.Trust or FeedRole.TrustHistory))
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.RentLedger or FeedRole.Achievements or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.Enrollments or FeedRole.Trust or FeedRole.TrustHistory))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -553,6 +561,51 @@
                     }
                 </div>
             }
+            else if (_active?.Role == FeedRole.RentLedger)
+            {
+                @* «Оплати → Оренда» (#7354, D18-H4..H6, boards RentLedger, DeskRentLedger): the head says what is still to collect and what the month brought; «Потребує дії» holds the charges the host has yet to mark «Отримано»; below, the month's history by week. *@
+                var ledgerHead = _items.OfType<RentLedgerSummaryItem>().FirstOrDefault();
+                var dueRows = _items.OfType<RentLedgerRowItem>().Where(r => r.Asking).ToList();
+                var historyRows = _items.OfType<RentLedgerRowItem>().Where(r => !r.Asking).ToList();
+                @if (ledgerHead is null)
+                {
+                    <FlowEmptyState Icon="payment" Message="@AdminLocalizer["Rent.Ledger.Empty"]" />
+                }
+                else
+                {
+                    <RentLedgerSummary Head="ledgerHead" />
+                    @if (_rowActionNotice is { } ledgerNotice)
+                    {
+                        <p class="flow-inline-message" role="status" data-testid="row-action-notice">@ledgerNotice</p>
+                    }
+                    <div class="fd" role="list" aria-label="@Localizer["Feed.ViewPaymentsRent"]" @ref="_drum">
+                        @if (dueRows.Count > 0)
+                        {
+                            @NeedsActionHeader(dueRows.Count)
+                            @foreach (var due in dueRows)
+                            {
+                                <div class="fd-item" role="listitem" aria-current="@OpenMark(due)">
+                                    <FlowCard Item="@due" OnOpen="@(() => OpenRentCharge(due.AsChargeRow()))" OnAction="@PaymentsRowAction(due)" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
+                                </div>
+                            }
+                        }
+                        @for (var i = 0; i < historyRows.Count; i++)
+                        {
+                            var row = historyRows[i];
+                            @if (i == 0 || RentWeekStart(historyRows[i - 1].About) != RentWeekStart(row.About))
+                            {
+                                <div class="fd-day fd-day--sum" role="separator" data-testid="rent-week">
+                                    <span class="fd-day-word">@RentWeekWord(row.About)</span>
+                                    <span class="fd-day-sum">@AdminMoneyDisplay.FormatCompact(RentWeekReceived(historyRows, row.About))</span>
+                                </div>
+                            }
+                            <div class="fd-item" role="listitem" aria-current="@OpenMark(row)">
+                                <FlowCard Item="@row" OnOpen="@(() => OpenRentCharge(row.AsChargeRow()))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
+                            </div>
+                        }
+                    </div>
+                }
+            }
             else if (_active?.Role == FeedRole.Payments)
             {
                 @* «Оплати» (#2326, folded onto the standard row law by #2434): pending payments awaiting
@@ -596,7 +649,7 @@
                                        Href="/admin/payments/checkout" />
                         }
                     }
-                    @{ var rows = Visible.Where(i => i is PaymentFeedItem or DebtFeedItem or RentChargeFeedItem or CreditFeedItem).ToList(); }
+                    @{ var rows = Visible.Where(i => i is PaymentFeedItem or DebtFeedItem or CreditFeedItem || (i is RentChargeFeedItem && _cell is not { HasSubViews: true })).ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
                     {
                         @* #6239 — a period narrower than «Усе» can empty this cell too (its rows carry
@@ -2517,7 +2570,10 @@
     private bool ShowsFilterLine => ShowsFilter && (Searching || DisciplineNarrowed || SourceNarrowed || PeriodNarrowed || ViewNarrowed || ClientsNarrowed) && _feedState == FeedState.Loaded && Visible.Count > 0;
 
     // A sub-view other than the cell's first is a narrowing (the first, «Відкриті», is the default and is never written, D13-F5).
-    private bool ViewNarrowed => _cell is { HasSubViews: true } cell && _active is { } active && active != cell.SubViews![0];
+    // #7354 — in «Оплати» the sub-view axis has its own face, the switch «Від учнів · Оренда» above the list, so the filter carries no second «Вид» for it and the other view is not a narrowing.
+    private bool ViewIsSwitch => _cell?.Id == FeedGroupPolicy.PaymentsId;
+
+    private bool ViewNarrowed => !ViewIsSwitch && _cell is { HasSubViews: true } cell && _active is { } active && active != cell.SubViews![0];
 
     // Disciplines the loaded window actually carries, plus any chosen one the window no longer carries (so a choice never
     // vanishes from its own card). A category with fewer than two values is not drawn (spec → Categories).
@@ -2561,7 +2617,7 @@
                     ActivePeriod == FeedPeriod.All ? [] : [ActivePeriod == FeedPeriod.Today ? "today" : "week"],
                     DefaultKey: "all", Help: Localizer["Filter.PeriodHelp"].Value,
                     Unavailable: Searching ? Localizer["Filter.PeriodReadsAll"].Value : null));
-            if (SubViewTabs is { Count: > 1 } tabs)
+            if (!ViewIsSwitch && SubViewTabs is { Count: > 1 } tabs)
                 categories.Add(new("view", Localizer["Filter.Category.View"].Value, "feed", FilterCategoryKind.Single,
                     [.. tabs.Select(t => new FilterOption(t.Id, t.Label))],
                     ViewNarrowed && _active?.ViewId is { } activeView ? [activeView] : [],
@@ -3287,6 +3343,9 @@
                     // «Історія актів» is newest first, the Achievements law.
                     : _active.Role == FeedRole.Trust
                         ? [.. items]
+                    // «Оплати → Оренда» (#7354): the source's order is the meaning — the head's figures, what is still due, then the month's history newest first.
+                    : _active.Role == FeedRole.RentLedger
+                        ? [.. items]
                     : _active.Role == FeedRole.TrustHistory
                         ? [.. items.OrderByDescending(i => i.FeedTime)]
                     // Waitlist (#2517): queued above «зараз» — someone is still waiting, and that is the
@@ -3363,6 +3422,8 @@
                 // Обране (#2820) leads with PEOPLE, and a person has no «зараз» — no row is marked, exactly
                 // as for Discover. The studio slots below simply follow in time order without a boundary.
                 FeedRole.Favorites => null,
+                // The ledger of rent has no «зараз» either: what is due stands under «Потребує дії», the history is the month's.
+                FeedRole.RentLedger => null,
                 // The boundary row: the first SETTLED payment — the top of the history half.
                 FeedRole.Payments => _items.FirstOrDefault(i => !IsPending(i))?.Id,
                 // Everything is in the past, so the newest row IS the one nearest «зараз» — take it
@@ -3731,6 +3792,28 @@
             case (FeedRowAction.Refund, PaymentFeedItem payment):
                 await OpenPayment(payment);
                 return;
+            // #7354 (D18-H5) — «Отримано»: the landlord attests the money arrived. The domain owns who may and what is refused; the row leaves «Потребує дії» on the next read.
+            case (FeedRowAction.Received, RentLedgerRowItem rent) when _tenantId is { } landlord:
+                _rowActionBusy = true;
+                try
+                {
+                    await RentCharges.SettleAsync(landlord, FlowOS.Modules.Leasing.Domain.RentCharges.RentChargeId.From(rent.Charge.Id), CancellationToken.None);
+                    await LoadActiveAsync();
+                }
+                catch (InvalidOperationException ex)
+                {
+                    _rowActionNotice = DomainErrorLocalizer.Localize(ex.Message);
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogError(ex, "Marking rent charge {ChargeId} received failed", rent.Charge.Id);
+                    _rowActionNotice = Shared["Common.UnexpectedError"];
+                }
+                finally
+                {
+                    _rowActionBusy = false;
+                }
+                return;
             case (FeedRowAction.Remind, DebtFeedItem debt) when _tenantId is { } tenant && _actorId is { } actor:
                 _rowActionBusy = true;
                 try
@@ -3804,7 +3887,31 @@
     {
         _items.RemoveAll(i => i.Id == item.Charge.Id);
         ClearSelection();
+        // The ledger's figures and weeks were read with the charge; a resolved one changes them, so that view reads again.
+        if (_active?.Role == FeedRole.RentLedger)
+            _ = InvokeAsync(LoadActiveAsync);
     }
+
+    // #7354 — the history of the ledger is grouped by week (Monday to Sunday, the studio's clock): «Цей тиждень», «Минулий тиждень», then the week's dates; the sum is what was received in it.
+    private DateTime RentWeekStart(DateTimeOffset at)
+    {
+        var local = StudioTime.ToDisplay(at).Date;
+        return local.AddDays(-(((int)local.DayOfWeek + 6) % 7));
+    }
+
+    private string RentWeekWord(DateTimeOffset at)
+    {
+        var weeksAgo = (RentWeekStart(Clock.GetUtcNow()) - RentWeekStart(at)).Days / 7;
+        if (weeksAgo <= 0)
+            return AdminLocalizer["Payments.Week.Title"];
+        if (weeksAgo == 1)
+            return AdminLocalizer["Rent.Week.Last"];
+        var start = RentWeekStart(at);
+        return $"{start.ToString("d MMM", System.Globalization.CultureInfo.CurrentCulture)} – {start.AddDays(6).ToString("d MMM", System.Globalization.CultureInfo.CurrentCulture)}";
+    }
+
+    private long RentWeekReceived(IReadOnlyList<RentLedgerRowItem> rows, DateTimeOffset inWeekOf)
+        => rows.Where(r => r.Charge.Status == "Settled" && RentWeekStart(r.About) == RentWeekStart(inWeekOf)).Sum(r => r.Charge.AmountKopecks);
 
     // #4904 — a credit row opens CreditDetail. The row stands for an over-settled order, the inverse of a
     // debt.

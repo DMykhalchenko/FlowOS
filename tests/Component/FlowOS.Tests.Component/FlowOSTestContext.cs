@@ -1545,6 +1545,8 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyList<FlowOS.Web.Leasing.RentChargeDto>> GetForLandlordAsync(TenantId landlordTenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.RentChargeDto>>([]);
 
+        public Task<FlowOS.Web.Leasing.RentLedgerDto> GetLedgerAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
+            => Task.FromResult(new FlowOS.Web.Leasing.RentLedgerDto([], [], 0, 0, 2026, 11));
 
         public Task<IReadOnlyList<FlowOS.Web.Leasing.RentChargeDto>> GetForPractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.RentChargeDto>>([]);

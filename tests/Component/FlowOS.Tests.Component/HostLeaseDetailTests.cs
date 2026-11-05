@@ -598,6 +598,8 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
 
     private sealed class FakeRentChargeClient(RentUseSummary? use = null, bool fail = false, Task<RentUseSummary>? pending = null) : IRentChargeClient
     {
+        public Task<RentLedgerDto> GetLedgerAsync(TenantId landlordTenantId, CancellationToken cancellationToken) => Task.FromResult(new RentLedgerDto([], [], 0, 0, 2026, 11));
+
         public int Calls { get; private set; }
 
         public TenantId? LastTenant { get; private set; }
