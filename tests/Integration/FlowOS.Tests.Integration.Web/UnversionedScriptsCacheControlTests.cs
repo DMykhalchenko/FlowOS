@@ -1,0 +1,34 @@
+using Microsoft.AspNetCore.Mvc.Testing;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Web;
+
+public sealed class UnversionedScriptsCacheControlTests(ShopGatingWebFactory factory) : IClassFixture<ShopGatingWebFactory>
+{
+    // /_framework/blazor.web.js is the other script covered by the middleware; the test host answers it with a redirect (it maps no framework assets),
+    // so it is checked on a real stand, not here.
+    [Theory]
+    [InlineData("/service-worker.js?v=0a1b2c3d")]
+    [InlineData("/service-worker.js")]
+    public async Task ThePlainPathScripts_RevalidateOnEveryUse(string path)
+    {
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await client.GetAsync(path);
+
+        Assert.True(response.IsSuccessStatusCode, $"{path} answered {(int)response.StatusCode}: the control that the script is served at all.");
+        Assert.True(response.Headers.CacheControl?.NoCache == true, $"{path} must carry Cache-Control: no-cache (got '{response.Headers.CacheControl}').");
+    }
+
+    // The control: a versioned asset is NOT touched — its URL is its version, so it keeps whatever lifetime the edge gives it.
+    [Fact]
+    public async Task AVersionedAsset_KeepsTheOriginsDefault()
+    {
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await client.GetAsync("/css/app.css?v=0a1b2c3d");
+
+        Assert.True(response.IsSuccessStatusCode);
+        Assert.Null(response.Headers.CacheControl);
+    }
+}
