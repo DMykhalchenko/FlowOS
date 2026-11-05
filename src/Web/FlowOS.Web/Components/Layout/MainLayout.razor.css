@@ -70,7 +70,7 @@
 .flow-header-actions {
     display: flex;
     align-items: center;
-    gap: 0;
+    gap: 14px;
     margin-left: auto;
     flex-shrink: 0;
 }
@@ -87,27 +87,35 @@
     position: relative;
     display: inline-grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     padding: 0;
-    background: none;
+    /* D52-K2 (boards KeyStyleActual / KeyStyleMenu, owner 05.11): the header's round keys are raised glyphs — the key's own surface, the double shadow, no outline; the page that is open is pressed in. */
+    background: var(--key-face);
     border: none;
-    color: var(--sumi-2);
+    color: var(--sumi);
     cursor: pointer;
-    border-radius: 9px;
+    border-radius: 50%;
+    box-shadow: var(--glyph-raise);
+    -webkit-tap-highlight-color: transparent;
     text-decoration: none;
-    transition: color .15s, background .15s;
+    transition: color .15s, box-shadow .15s;
 }
 
 @media (hover: hover) {
     .flow-hact:hover {
-        color: var(--sumi);
+        color: var(--sumi-2);
     }
+}
+
+.flow-hact:active {
+    box-shadow: var(--glyph-sunk);
 }
 
 .flow-hact--on {
     color: var(--take-ink);
-    background: var(--take-lo);
+    background: var(--key-face);
+    box-shadow: var(--glyph-sunk);
 }
 
 .flow-hact-lb {
@@ -122,8 +130,8 @@
 
 .flow-notification-badge {
     position: absolute;
-    top: 2px;
-    right: 2px;
+    top: -3px;
+    right: -3px;
     min-width: 16px;
     height: 16px;
     padding: 0 4px;
