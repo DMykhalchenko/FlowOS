@@ -1,5 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* FlowDock — floating bottom pill. Default = 3 fixed nav keys (Актуальне · Меню · Календар, #6944 —
+@* FlowDock — floating bottom pill. Default = 3 fixed nav keys (Актуальне · Календар · Меню, D52-K5; was Актуальне · Меню · Календар, #6944 —
    reverses #6368's Календар · Меню · Профіль; the profile moved to the header account menu).
    «Меню» is not a destination: it raises the launcher sheet (docs/ui/pages/workspace/spec.md) over the
    current page and is lit, reading «Закрити» with ✕, only while the sheet is up. «Актуальне» is a dock
@@ -56,7 +56,7 @@
         }
         else
         {
-            @* Актуальне · Меню · Календар (#6944). Only one key is lit at a time: while the sheet is up,
+            @* Актуальне · Календар · Меню (D52-K5; «Меню» was in the middle, #6944). Only one key is lit at a time: while the sheet is up,
                «Меню» is lit and the page key under the sheet is not. *@
             <div class="dk-wrap">
                 <a href="@FacetRoutes.Feed" @onclick="ActualTappedAsync"
@@ -65,6 +65,16 @@
                     <div class="dk-inner">
                         <span class="dk-circle"><FlowIcon Name="feed" Size="22" /></span>
                         <span>@Localizer["Nav.Actual"]</span>
+                    </div>
+                </a>
+            </div>
+            <div class="dk-wrap">
+                <a href="/calendar"
+                   class="dk-key @(!MenuOpen && IsActive("/calendar") ? "is-on" : "")"
+                   aria-current="@(IsActive("/calendar") ? "page" : null)">
+                    <div class="dk-inner">
+                        <span class="dk-circle"><FlowIcon Name="calendar" Size="22" /></span>
+                        <span>@Localizer["Nav.Calendar"]</span>
                     </div>
                 </a>
             </div>
@@ -90,16 +100,6 @@
                         }
                     </div>
                 </button>
-            </div>
-            <div class="dk-wrap">
-                <a href="/calendar"
-                   class="dk-key @(!MenuOpen && IsActive("/calendar") ? "is-on" : "")"
-                   aria-current="@(IsActive("/calendar") ? "page" : null)">
-                    <div class="dk-inner">
-                        <span class="dk-circle"><FlowIcon Name="calendar" Size="22" /></span>
-                        <span>@Localizer["Nav.Calendar"]</span>
-                    </div>
-                </a>
             </div>
         }
     </div>

@@ -3,8 +3,8 @@ using System.Text.RegularExpressions;
 namespace FlowOS.Tests.Architecture.Web;
 
 /// <summary>
-/// Guards the shell law that the nav-dock is <b>exactly three keys</b> — Актуальне · Меню · Календар
-/// (page-canon §shell, TRC-SHELL-OS-001). Role-specific surfaces (teacher Розклад,
+/// Guards the shell law that the nav-dock is <b>exactly three keys</b> — Актуальне · Календар · Меню
+/// (D52-K5; page-canon §shell, TRC-SHELL-OS-001). Role-specific surfaces (teacher Розклад,
 /// host Студія) are projections inside Feed/Calendar, never extra dock items. A fourth key —
 /// or a renamed destination — fails here. (The contextual dock that swaps the keys for
 /// Закрити/Guide/Save while an editor is open is a separate component and not in scope.)
@@ -36,7 +36,7 @@ public sealed class NavDockThreeKeysGuardTests
 
         Assert.True(
             keyCount == 3,
-            $"The nav-dock must render exactly three keys (Актуальне · Меню · Календар); "
+            $"The nav-dock must render exactly three keys (Актуальне · Календар · Меню); "
             + $"FlowDock.razor declares {keyCount}. Role surfaces are projections inside "
             + $"Feed/Calendar, never extra dock items (page-canon §shell).");
     }
@@ -61,6 +61,21 @@ public sealed class NavDockThreeKeysGuardTests
             missing.Count == 0,
             $"The nav-dock keys must point to the canonical destinations; missing: "
             + $"{string.Join(", ", missing)} (Актуальне=FacetRoutes.Feed, Меню=LauncherSheet, Календар=/calendar).");
+    }
+
+    [Fact]
+    public void FlowDock_KeysRunActualCalendarMenu()
+    {
+        var markup = File.ReadAllText(FlowDock);
+        var nav = markup[markup.IndexOf("dk-wrap", StringComparison.Ordinal)..];
+        var actual = nav.IndexOf("href=\"@FacetRoutes.Feed\"", StringComparison.Ordinal);
+        var calendar = nav.IndexOf("href=\"/calendar\"", StringComparison.Ordinal);
+        var menu = nav.IndexOf("dk-key--menu", StringComparison.Ordinal);
+
+        Assert.True(
+            actual >= 0 && actual < calendar && calendar < menu,
+            "The nav-dock keys run left to right Актуальне · Календар · Меню (D52-K5, KeyStyleActual / KeyStyleCalendar); "
+            + "«Меню» is no longer the middle key.");
     }
 
     [Fact]
