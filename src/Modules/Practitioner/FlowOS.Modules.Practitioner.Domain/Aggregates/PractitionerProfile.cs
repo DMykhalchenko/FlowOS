@@ -318,6 +318,13 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
                 : d)
             .ToList();
 
+        // A caller that names system disciplines (the picker) never lists the teacher's own ones: they stay (D49-D7).
+        var kept = _disciplines.Where(d => d.IsOwn && !next.Any(n => SameName(n.Name, d.Name))).ToList();
+        next.AddRange(kept);
+
+        if (next.Count > DisciplineSelectionLimit.Max)
+            throw new InvalidOperationException("practitioner.too_many_disciplines");
+
         if (next.Count(d => d.IsMain) > PractitionerDiscipline.MaxMain)
             throw new InvalidOperationException("practitioner.too_many_main_disciplines");
 
@@ -326,6 +333,49 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
         foreach (var d in _disciplines)
             AddDomainEvent(new DisciplineAdded(ActorId, Id, d.WithoutCredential(), DateTimeOffset.UtcNow));
     }
+
+    // The teacher's own discipline (D49-D7): at most 5, at most 30 characters, no link or contact in the name, a direction.
+    // Whether the name repeats a system discipline and whether the direction exists are the catalogue's to say, so the handler checks them.
+    public void AddOwnDiscipline(string name, string directionKey)
+    {
+        EnsureNotDeleted();
+
+        var text = name?.Trim();
+        if (string.IsNullOrEmpty(text) || text.Length > PractitionerDiscipline.MaxOwnNameLength || LooksLikeLinkOrContact(text))
+            throw new InvalidOperationException("practitioner.own_discipline_name_invalid");
+
+        if (_disciplines.Count(d => d.IsOwn) >= PractitionerDiscipline.MaxOwn)
+            throw new InvalidOperationException("practitioner.too_many_own_disciplines");
+
+        AddDiscipline(new PractitionerDiscipline(text, directionKey, DisciplineElement.Earth, isOwn: true));
+    }
+
+    // Post-moderation (D49-D7a): a platform administrator takes an own discipline down with a reason. Not the last-discipline rule's
+    // business — it is the moderator's act, not the teacher's edit.
+    public void TakeDownOwnDiscipline(string disciplineName, string reason, DateTimeOffset now)
+    {
+        EnsureNotDeleted();
+
+        var index = _disciplines.FindIndex(d => SameName(d.Name, disciplineName));
+        if (index < 0)
+            throw new InvalidOperationException("practitioner.discipline_not_found");
+
+        if (!_disciplines[index].IsOwn)
+            throw new InvalidOperationException("practitioner.discipline_not_own");
+
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new InvalidOperationException("practitioner.takedown_reason_required");
+
+        var taken = _disciplines[index];
+        _disciplines.RemoveAt(index);
+        AddDomainEvent(new OwnDisciplineTakenDown(ActorId, Id, taken.Name, reason.Trim(), now));
+    }
+
+    private static bool LooksLikeLinkOrContact(string text) =>
+        text.Contains("://", StringComparison.Ordinal)
+        || text.Contains("www.", StringComparison.OrdinalIgnoreCase)
+        || text.Contains('@')
+        || text.Count(char.IsDigit) >= 6;
 
     // ★ / «з 2012» / «сертифікат або освіта» of one chosen discipline (D49-D11). Replaces all three at once: a
     // cleared field is a null, never «unchanged».

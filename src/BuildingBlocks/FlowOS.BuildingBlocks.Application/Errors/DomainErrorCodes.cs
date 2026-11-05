@@ -514,6 +514,14 @@ public static class DomainErrorCodes
         public const string DisciplineSinceYearTooEarly = "practitioner.discipline_since_year_too_early";
         public const string DisciplineCredentialTooLong = "practitioner.discipline_credential_too_long";
 
+        // #9311 — the teacher's own discipline (D49-D7) and its take-down (D49-D7a).
+        public const string OwnDisciplineNameInvalid = "practitioner.own_discipline_name_invalid";
+        public const string TooManyOwnDisciplines = "practitioner.too_many_own_disciplines";
+        public const string OwnDisciplineIsSystem = "practitioner.own_discipline_is_system";
+        public const string OwnDisciplineDirectionUnknown = "practitioner.own_discipline_direction_unknown";
+        public const string DisciplineNotOwn = "practitioner.discipline_not_own";
+        public const string TakedownReasonRequired = "practitioner.takedown_reason_required";
+
         // #6311 — the teacher's own cancellation window for a venue-less booking.
         public const string InvalidCancellationWindow = "practitioner.invalid_cancellation_window";
     }

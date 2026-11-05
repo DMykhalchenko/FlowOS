@@ -395,6 +395,12 @@ public static class DomainErrorFields
         [DomainErrorCodes.Practitioner.DisciplineSinceYearInFuture] = Names.DisciplineSinceYear,
         [DomainErrorCodes.Practitioner.DisciplineSinceYearTooEarly] = Names.DisciplineSinceYear,
         [DomainErrorCodes.Practitioner.DisciplineCredentialTooLong] = Names.DisciplineCredential,
+        [DomainErrorCodes.Practitioner.OwnDisciplineNameInvalid] = Names.Disciplines,
+        [DomainErrorCodes.Practitioner.TooManyOwnDisciplines] = Names.Disciplines,
+        [DomainErrorCodes.Practitioner.OwnDisciplineIsSystem] = Names.Disciplines,
+        [DomainErrorCodes.Practitioner.OwnDisciplineDirectionUnknown] = Names.Disciplines,
+        [DomainErrorCodes.Practitioner.DisciplineNotOwn] = Names.Disciplines,
+        [DomainErrorCodes.Practitioner.TakedownReasonRequired] = Names.Disciplines,
         [DomainErrorCodes.Practitioner.InvalidCancellationWindow] = Names.CancellationWindow,
 
         // Student

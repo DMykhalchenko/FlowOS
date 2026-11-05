@@ -16,6 +16,8 @@ public static class DomainErrorLocalizer
     // The limits PractitionerDiscipline enforces (MaxMain, MaxCredentialLength); the shared kernel cannot reference Practitioner.
     private const int PractitionerMainLimit = 3;
     private const int PractitionerCredentialLimit = 300;
+    private const int PractitionerOwnLimit = 5;
+    private const int PractitionerOwnNameLimit = 30;
 
     private static readonly IReadOnlyDictionary<string, string> UkUA = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
@@ -245,6 +247,12 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Practitioner.DisciplineSinceYearInFuture] = "Рік початку не може бути в майбутньому.",
         [DomainErrorCodes.Practitioner.DisciplineSinceYearTooEarly] = "Вкажіть реальний рік початку.",
         [DomainErrorCodes.Practitioner.DisciplineCredentialTooLong] = $"Освіта або сертифікат — щонайбільше {PractitionerCredentialLimit} символів.",
+        [DomainErrorCodes.Practitioner.OwnDisciplineNameInvalid] = $"Назва — до {PractitionerOwnNameLimit} символів, без посилань і контактів.",
+        [DomainErrorCodes.Practitioner.TooManyOwnDisciplines] = $"Своїх дисциплін — щонайбільше {PractitionerOwnLimit}.",
+        [DomainErrorCodes.Practitioner.OwnDisciplineIsSystem] = "Така дисципліна вже є в списку — оберіть її там.",
+        [DomainErrorCodes.Practitioner.OwnDisciplineDirectionUnknown] = "Оберіть напрям зі списку.",
+        [DomainErrorCodes.Practitioner.DisciplineNotOwn] = "Зняти можна лише власну дисципліну викладача.",
+        [DomainErrorCodes.Practitioner.TakedownReasonRequired] = "Вкажіть причину.",
         [DomainErrorCodes.Practitioner.PracticeSinceTooEarly] = "Вкажіть коректний рік початку практики.",
         [DomainErrorCodes.Practitioner.PracticeSinceInvalid] = "Вкажіть рік числом, наприклад 2015.",
         [DomainErrorCodes.Practitioner.InvalidCancellationWindow] = "Строк для скасування не може бути від’ємним.",
@@ -660,6 +668,12 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Practitioner.DisciplineSinceYearInFuture] = "The start year can't be in the future.",
         [DomainErrorCodes.Practitioner.DisciplineSinceYearTooEarly] = "Enter a real start year.",
         [DomainErrorCodes.Practitioner.DisciplineCredentialTooLong] = $"Education or certificate: at most {PractitionerCredentialLimit} characters.",
+        [DomainErrorCodes.Practitioner.OwnDisciplineNameInvalid] = $"The name is up to {PractitionerOwnNameLimit} characters, with no links or contacts.",
+        [DomainErrorCodes.Practitioner.TooManyOwnDisciplines] = $"You can add at most {PractitionerOwnLimit} of your own.",
+        [DomainErrorCodes.Practitioner.OwnDisciplineIsSystem] = "That discipline is already in the list — pick it there.",
+        [DomainErrorCodes.Practitioner.OwnDisciplineDirectionUnknown] = "Pick a direction from the list.",
+        [DomainErrorCodes.Practitioner.DisciplineNotOwn] = "Only a teacher's own discipline can be taken down.",
+        [DomainErrorCodes.Practitioner.TakedownReasonRequired] = "Give a reason.",
         [DomainErrorCodes.Practitioner.PracticeSinceTooEarly] = "Enter a valid year you started practising.",
         [DomainErrorCodes.Practitioner.PracticeSinceInvalid] = "Enter the year as a number, e.g. 2015.",
         [DomainErrorCodes.Practitioner.InvalidCancellationWindow] = "The cancellation window cannot be negative.",

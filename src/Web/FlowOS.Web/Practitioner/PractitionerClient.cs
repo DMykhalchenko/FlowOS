@@ -60,6 +60,11 @@ public interface IPractitionerDisciplineDetailClient
 {
     Task<PractitionerProfileDto> SetDisciplineDetailAsync(
         PlatformActorId actorId, string disciplineName, bool isMain, int? sinceYear, string? credential, CancellationToken cancellationToken);
+
+    Task<PractitionerProfileDto> AddOwnDisciplineAsync(PlatformActorId actorId, string name, string directionKey, CancellationToken cancellationToken);
+
+    // Platform administrators only — the caller enforces it (D49-D7a).
+    Task<PractitionerProfileDto> TakeDownOwnDisciplineAsync(PractitionerProfileId profileId, string disciplineName, string reason, CancellationToken cancellationToken);
 }
 
 public sealed class PractitionerClient : IPractitionerClient, IPractitionerDisciplineDetailClient
@@ -106,6 +111,20 @@ public sealed class PractitionerClient : IPractitionerClient, IPractitionerDisci
         var handler = scope.ServiceProvider.GetRequiredService<SetPractitionerDisciplineDetailHandler>();
         return await handler.HandleAsync(
             new SetPractitionerDisciplineDetailCommand(actorId, disciplineName, isMain, sinceYear, credential), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<PractitionerProfileDto> AddOwnDisciplineAsync(PlatformActorId actorId, string name, string directionKey, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<AddOwnDisciplineHandler>();
+        return await handler.HandleAsync(new AddOwnDisciplineCommand(actorId, name, directionKey), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<PractitionerProfileDto> TakeDownOwnDisciplineAsync(PractitionerProfileId profileId, string disciplineName, string reason, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<TakeDownOwnDisciplineHandler>();
+        return await handler.HandleAsync(new TakeDownOwnDisciplineCommand(profileId, disciplineName, reason), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<PractitionerProfileDto> AddDisciplineAsync(PractitionerProfileId profileId, string name, string category, CancellationToken cancellationToken)

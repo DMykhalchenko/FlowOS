@@ -9,6 +9,8 @@ public readonly record struct PractitionerDiscipline
 {
     public const int MaxCredentialLength = 300;
     public const int MaxMain = 3;
+    public const int MaxOwn = 5;
+    public const int MaxOwnNameLength = 30;
 
     public string Name { get; }
     public string Category { get; }
@@ -17,9 +19,13 @@ public readonly record struct PractitionerDiscipline
     public int? SinceYear { get; }
     public string? Credential { get; }
 
+    // The teacher's own («своя») discipline (D49-D7): not in the system catalogue, so Category holds its direction key and
+    // Element is a neutral default. It is shown on /p only and never offered in a filter.
+    public bool IsOwn { get; }
+
     public PractitionerDiscipline(
         string name, string category, DisciplineElement element,
-        bool isMain = false, int? sinceYear = null, string? credential = null)
+        bool isMain = false, int? sinceYear = null, string? credential = null, bool isOwn = false)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new InvalidOperationException("practitioner.discipline_name_required");
@@ -40,13 +46,14 @@ public readonly record struct PractitionerDiscipline
         IsMain = isMain;
         SinceYear = sinceYear;
         Credential = text;
+        IsOwn = isOwn;
     }
 
     public bool HasDetail => IsMain || SinceYear is not null || Credential is not null;
 
     // The credential is free personal text: it is shown on /p and never travels in an event (like the meeting link).
-    public PractitionerDiscipline WithoutCredential() => new(Name, Category, Element, IsMain, SinceYear);
+    public PractitionerDiscipline WithoutCredential() => new(Name, Category, Element, IsMain, SinceYear, isOwn: IsOwn);
 
     public PractitionerDiscipline WithDetail(bool isMain, int? sinceYear, string? credential) =>
-        new(Name, Category, Element, isMain, sinceYear, credential);
+        new(Name, Category, Element, isMain, sinceYear, credential, IsOwn);
 }
