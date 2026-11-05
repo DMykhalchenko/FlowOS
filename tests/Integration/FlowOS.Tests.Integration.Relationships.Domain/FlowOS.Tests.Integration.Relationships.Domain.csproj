@@ -26,6 +26,7 @@
     <ProjectReference Include="..\..\..\src\Modules\Relationships\FlowOS.Modules.Relationships.Application\FlowOS.Modules.Relationships.Application.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Relationships\FlowOS.Modules.Relationships.Infrastructure\FlowOS.Modules.Relationships.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\CRM\FlowOS.Modules.CRM.Domain\FlowOS.Modules.CRM.Domain.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\CRM\FlowOS.Modules.CRM.Application\FlowOS.Modules.CRM.Application.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\CRM\FlowOS.Modules.CRM.Infrastructure\FlowOS.Modules.CRM.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

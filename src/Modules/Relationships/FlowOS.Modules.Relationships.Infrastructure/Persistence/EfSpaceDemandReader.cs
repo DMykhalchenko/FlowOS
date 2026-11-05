@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Privacy;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
@@ -7,17 +9,20 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FlowOS.Modules.Relationships.Infrastructure.Persistence;
 
-// DEC-270 (#7464). Raw SQL, because the join crosses two schemas (relationships.* and crm.clients) that two DbContexts own — there is no
-// module reference to make, and the count must be taken by the database (Q3). The CRM columns read are linked_actor_id, tenant_id, status
-// and is_erased of crm.clients, as CrmDbContext maps them.
+// DEC-270 (#7464). Raw SQL over Relationships' OWN tables only, because RequestedWindow is a converted value and the count must be taken by the
+// database. Who the space's students are comes from CRM through ISpaceActiveLinkedStudents (a kernel contract) — never from CRM's table.
 public sealed class EfSpaceDemandReader : ISpaceDemandReader
 {
-    // crm.clients.status is stored as the ClientStatus ordinal and Active = 0 (CRM's enum is append-only); this module cannot reference the enum.
-    private const int ClientStatusActive = 0;
-
     private readonly RelationshipsDbContext _db;
+    private readonly ISpaceActiveLinkedStudents _students;
+    private readonly IDisciplineTaxonomyReader _taxonomy;
 
-    public EfSpaceDemandReader(RelationshipsDbContext db) => _db = db;
+    public EfSpaceDemandReader(RelationshipsDbContext db, ISpaceActiveLinkedStudents students, IDisciplineTaxonomyReader taxonomy)
+    {
+        _db = db;
+        _students = students;
+        _taxonomy = taxonomy;
+    }
 
     public async Task<IReadOnlyList<SessionRequestDemandRow>> GetSessionRequestGroupsAsync(
         TenantId space, string timeZoneId, CancellationToken cancellationToken)
@@ -49,18 +54,22 @@ public sealed class EfSpaceDemandReader : ISpaceDemandReader
     public async Task<IReadOnlyList<DisciplineInterestRow>> GetDisciplineInterestGroupsAsync(
         TenantId space, CancellationToken cancellationToken)
     {
-        var spaceId = space.Value;
+        var students = (await _students.ListAsync(space, cancellationToken).ConfigureAwait(false)).Select(s => s.Value).ToArray();
+        if (students.Length == 0)
+            return [];
+
+        // D49-D12 / INV-PRIV-003: a confidential discipline is not counted at all, however many students declared it (until #7672).
+        var confidential = _taxonomy.GetAll().Where(e => e.Confidential).Select(e => e.Name.ToLowerInvariant()).ToArray();
+
         var rows = await _db.Database
             .SqlQuery<DisciplineGroup>(
                 $"""
                 SELECT d.discipline AS "Discipline", COUNT(DISTINCT p.actor_id)::int AS "People"
                 FROM relationships.student_profiles AS p
-                JOIN crm.clients AS c
-                  ON c.linked_actor_id = p.actor_id
-                 AND c.tenant_id = {spaceId}
-                 AND c.status = {ClientStatusActive}
-                 AND c.is_erased = FALSE
                 CROSS JOIN LATERAL jsonb_array_elements_text(p.discipline_preferences) AS d(discipline)
+                WHERE p.actor_id = ANY({students})
+                  AND NOT (lower(d.discipline) = ANY({confidential}))
+                  AND d.discipline NOT LIKE 'audience.%'
                 GROUP BY d.discipline
                 HAVING COUNT(DISTINCT p.actor_id) >= {AggregateDisclosure.MinimumGroupSize}
                 ORDER BY "People" DESC, "Discipline"

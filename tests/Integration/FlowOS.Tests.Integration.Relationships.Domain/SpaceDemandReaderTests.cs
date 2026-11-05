@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Application.Queries;
@@ -84,13 +86,34 @@ public sealed class SpaceDemandReaderTests(SharedPostgresContainer postgres) : I
     private async Task<IReadOnlyList<SessionRequestDemandRow>> RequestGroupsAsync()
     {
         await using var db = new RelationshipsDbContext(RelationshipsOptions());
-        return await new EfSpaceDemandReader(db).GetSessionRequestGroupsAsync(Space, Kyiv, CancellationToken.None);
+        await using var crm = new CrmDbContext(CrmOptions());
+        return await Reader(db, crm).GetSessionRequestGroupsAsync(Space, Kyiv, CancellationToken.None);
     }
 
     private async Task<IReadOnlyList<DisciplineInterestRow>> InterestAsync()
     {
         await using var db = new RelationshipsDbContext(RelationshipsOptions());
-        return await new EfSpaceDemandReader(db).GetDisciplineInterestGroupsAsync(Space, CancellationToken.None);
+        await using var crm = new CrmDbContext(CrmOptions());
+        return await Reader(db, crm).GetDisciplineInterestGroupsAsync(Space, CancellationToken.None);
+    }
+
+    // The REAL CRM answer to «who are the space's students» — the contract, not a copy of CRM's status ordinal.
+    private static EfSpaceDemandReader Reader(RelationshipsDbContext db, CrmDbContext crm) =>
+        new(db, new SpaceActiveLinkedStudents(new ClientRepository(crm)), new TaxonomyStub());
+
+    private sealed class TaxonomyStub : IDisciplineTaxonomyReader
+    {
+        public bool TryGetElement(string disciplineName, out string element)
+        {
+            element = "Water";
+            return true;
+        }
+
+        public IReadOnlyList<DisciplineTaxonomyEntry> GetAll() =>
+        [
+            new("yoga", "Wood"),
+            new("Art Therapy", "Water", Confidential: true),
+        ];
     }
 
     [Fact]
@@ -155,6 +178,24 @@ public sealed class SpaceDemandReaderTests(SharedPostgresContainer postgres) : I
         await AddStudentAsync(["yoga"], c => c.Inactivate());
 
         Assert.Empty(await InterestAsync());
+    }
+
+    [Fact]
+    public async Task DisciplineInterest_ConfidentialDisciplineIsNeverCounted_WhateverTheGroupSize()
+    {
+        for (var i = 0; i < 5; i++)
+            await AddStudentAsync(["art therapy"]);
+
+        Assert.Empty(await InterestAsync());
+    }
+
+    [Fact]
+    public async Task DisciplineInterest_AConfidentialDisciplineDoesNotHideAnOrdinaryOneOfTheSameStudent()
+    {
+        for (var i = 0; i < 3; i++)
+            await AddStudentAsync(["Art Therapy", "yoga"]);
+
+        Assert.Equal("yoga", Assert.Single(await InterestAsync()).Discipline);
     }
 
     [Fact]
