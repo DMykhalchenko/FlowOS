@@ -95,9 +95,9 @@
                     <FlowFeedGroupBar Tabs="SpaceTabs" ActiveId="@_activeId" OnActivate="ActivateAsync" />
                 </div>
                 @* D52-K4 (board DeskFeedHeadActions): from 1024 px the payments cell's actions are round keys at the right of this row — the same list the phone's «Дії» column gets. *@
-                @if (HasDockActions)
+                @if (DockPageActionList() is { Count: > 0 } spaceActions)
                 {
-                    <FlowHeadActions Actions="PaymentsPageActions()" Label="@Shared["Panel.Actions"]" />
+                    <FlowHeadActions Actions="spaceActions" Label="@Shared["Panel.Actions"]" />
                 }
                 @if (_active?.AllowsCreate == true)
                 {
@@ -120,10 +120,10 @@
                 <a class="me-feed-add" href="@AddStudentHref" @onclick="OpenAddStudent" @onclick:preventDefault data-testid="feed-add-student">@Localizer["Feed.ClientsAddStudent"]</a>
             }
             @* D52-K4/K5a (boards DeskKeyStyleActual, DockActions*): the actions of «Актуальне» — «Заняття», «Знайти», «Запросити» — are round keys at the right of the title from 1024 px; below it they stand in the dock's «Дії» column. One list (ActualPageActions) feeds both, so the pills this head had are gone. *@
-            @if (_activeId == FeedGroupPolicy.ActualId)
+            @if (DockPageActionList() is { Count: > 0 } headActions)
             {
                 <div class="me-feed-head-acts">
-                    <FlowHeadActions Actions="ActualPageActions()" Label="@Shared["Panel.Actions"]" />
+                    <FlowHeadActions Actions="headActions" Label="@Shared["Panel.Actions"]" />
                 </div>
             }
         </header>
@@ -632,7 +632,7 @@
                     {
                         @* D52-K5 (boards DockActions, Payments): below 768 px these two rows stand in the dock's «Дії» column instead of on top of the list (the dock registers them: SyncDockActions);
                            from 768 px there is no column, so they stay where they were. The wrapper adds no box. *@
-                        <div class="@(HasDockActions ? "fd-pay-acts fd-pay-acts--dock" : "fd-pay-acts")">
+                        <div class="@(HasDockActions ? "fd-top-acts fd-top-acts--dock" : "fd-top-acts")">
                         <AssistRow Icon="receipt"
                                    Title="@AdminLocalizer["Feed.PaymentsRecord"]"
                                    Menu="true"
@@ -1021,9 +1021,12 @@
                    Tap a row → MembershipDetail: «Призупинити» (danger, Active-only, reason-code first) and
                    «Редагувати» are dock keys there, never row buttons. *@
                 <div class="fd-ct">
-                    <AssistRow Icon="plus"
-                               Title="@Localizer["Feed.MembershipsNew"]"
-                               Href="/admin/memberships/new" />
+                    @* D52-K4/K5a: «Новий абонемент» is a round key in the head from 1024 px and a row of the dock's «Дії» column below it — never a row on top of the list. *@
+                    <div class="fd-top-acts fd-top-acts--dock">
+                        <AssistRow Icon="plus"
+                                   Title="@Localizer["Feed.MembershipsNew"]"
+                                   Href="/admin/memberships/new" />
+                    </div>
                     @{ var rows = Visible.OfType<MembershipFeedItem>().Cast<IEventFeedItem>().ToList(); }
                     @if (rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
                     {
@@ -1227,9 +1230,11 @@
                    (Proposed) and «Завершити» (Active, reason first) are dock keys there. «Прийняти» is
                    NOT — only the grantee answers (DEC-032/DEC-098), on /practitioner/host-leases. *@
                 <div class="fd-ct">
-                    <AssistRow Icon="collaboration-lease"
-                               Title="@Localizer["Feed.HostLeasesPropose"]"
-                               Href="/practitioner/host-leases/new" />
+                    <div class="fd-top-acts fd-top-acts--dock">
+                        <AssistRow Icon="collaboration-lease"
+                                   Title="@Localizer["Feed.HostLeasesPropose"]"
+                                   Href="/practitioner/host-leases/new" />
+                    </div>
                     @{ var rows = Visible.OfType<HostLeaseFeedItem>().Cast<IEventFeedItem>().ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
                     {
@@ -1429,9 +1434,11 @@
                    state a dead end. *@
                 @* #6844 — find-space stays reachable once a request is in flight; the empty state's card comes
                    from the assist provider, which this populated branch never reaches. *@
-                <AssistRow Icon="collaboration-join"
-                           Title="@Localizer["FeedAssist.Practitioner.JoinTitle"]"
-                           Href="@RoleBasedFeedAssistProvider.Routes.FindSpace" />
+                <div class="fd-top-acts fd-top-acts--dock">
+                    <AssistRow Icon="collaboration-join"
+                               Title="@Localizer["FeedAssist.Practitioner.JoinTitle"]"
+                               Href="@RoleBasedFeedAssistProvider.Routes.FindSpace" />
+                </div>
                 <div class="fd-ct">
                     @if (Visible.Count == 0)
                     {
@@ -3610,8 +3617,15 @@
 
     // The screen's page actions for the dock's «Дії» column and the head keys: «Оплати» and «Актуальне» have them (boards DockActions*, DeskFeedHeadActions, DeskKeyStyleActual); every other cell has none yet, so it
     // registers its filter alone (K5a 2: the fourth key is «Фільтр»).
-    private IReadOnlyList<DockPageAction> DockPageActionList() =>
-        HasDockActions ? PaymentsPageActions() : _activeId == FeedGroupPolicy.ActualId && _actorId is not null ? ActualPageActions() : [];
+    private IReadOnlyList<DockPageAction> DockPageActionList() => _active?.Role switch
+    {
+        _ when HasDockActions => PaymentsPageActions(),
+        _ when _activeId == FeedGroupPolicy.ActualId && _actorId is not null => ActualPageActions(),
+        FeedRole.Memberships => [new DockPageAction(Localizer["Feed.MembershipsNewShort"], "plus", Create: true, Href: "/admin/memberships/new", HeadLabel: Localizer["Feed.MembershipsNewHead"], AriaLabel: Localizer["Feed.MembershipsNew"])],
+        FeedRole.HostLeases => [new DockPageAction(Localizer["Feed.HostLeasesProposeShort"], "plus", Create: true, Href: "/practitioner/host-leases/new", HeadLabel: Localizer["Feed.HostLeasesProposeHead"], AriaLabel: Localizer["Feed.HostLeasesPropose"])],
+        FeedRole.CollaborationRequests => [new DockPageAction(Localizer["FeedAssist.Practitioner.JoinShort"], "collaboration-join", Href: RoleBasedFeedAssistProvider.Routes.FindSpace, HeadLabel: Localizer["FeedAssist.Practitioner.JoinHead"], AriaLabel: Localizer["FeedAssist.Practitioner.JoinTitle"])],
+        _ => [],
+    };
 
     // The dock carries the filter of every cell that has one: the phone's FAB, fan and card are not drawn (and below 1024 px neither are the pills), the list needs no FAB reserve.
     private bool DockOwnsFilter => ShowsFilter;

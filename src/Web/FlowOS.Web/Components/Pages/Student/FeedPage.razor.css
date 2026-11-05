@@ -686,13 +686,13 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     padding-left: 16px;
 }
 
-/* D52-K5 (layer 5c): the payments cell's two top rows — «Записати отриманий платіж», «Надіслати посилання на оплату» — live in the dock's «Дії» column below 768 px, so the list starts with its facts (board DockActions, Payments);
+/* D52-K5 (layer 5c, widened by 4/6): the top rows of the cells that hand their actions to the dock («Оплати», «Абонементи», «Оренда», «Запити») — the payments cell's two top rows — «Записати отриманий платіж», «Надіслати посилання на оплату» — live in the dock's «Дії» column below 768 px, so the list starts with its facts (board DockActions, Payments);
    the wrapper has no box of its own where they stay. */
-.fd-pay-acts {
+.fd-top-acts {
     display: contents;
 }
 
 /* The two actions are the dock's «Дії» column below 1024 px (D52-K5, K5a 6) and the round keys of the head from it (D52-K4, FlowHeadActions): the rows never stand on top of the list. */
-.fd-pay-acts--dock {
+.fd-top-acts--dock {
     display: none;
 }
