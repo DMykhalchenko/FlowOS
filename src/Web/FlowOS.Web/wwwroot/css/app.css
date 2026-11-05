@@ -2250,6 +2250,29 @@ a {
     }
 }
 
+/* D52-L5 / page-canon §2 (owner 2026-11-04, #9605): a create or edit form on a wide screen is never a narrow centred column. From 1024 px the form takes the list column — 760 px from the rail, left-aligned — and its foot sits under that column. A form with a live summary card is a wizard (`.wiz`, the three-zone grid above) and keeps its own geometry; a form without one — «Новий абонемент», «Новий вид абонемента», «Нова сторінка», the schedule import — has the column and the foot and nothing at its right (the Summary slot stays empty, owner ruling). */
+@media (min-width: 1024px) {
+    .flow-create-view:not(.wiz) .flow-create-head {
+        max-width: 800px;
+        margin: 0;
+    }
+
+    .flow-create-view:not(.wiz) .flow-create-form {
+        max-width: 760px;
+        margin: 0;
+    }
+
+    .flow-create-view:not(.wiz) .flow-form {
+        max-width: 760px;
+    }
+
+    .flow-create-view:not(.wiz) > .fpa {
+        justify-self: start;
+        margin-left: 20px;
+        max-width: 760px;
+    }
+}
+
 /* ── Hide browser-native number-input spinners globally ── */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
