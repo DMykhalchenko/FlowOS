@@ -1,5 +1,7 @@
 # FlowMasterDetail — spec
 
+> **Desktop panel look — D52-K2 (owner 05.11, boards `DeskKeyStyleActual`, `DeskKeyStyleMenu`; layer 4 of #9601).** From 768 px the detail panel is a **raised plate** in the key's own surface (`--key-face`, `--glyph-raise-sm`, radius 28, no glass, no outline) and its ✕ (`.fmd-close`) is a 36 px raised round key. This replaces the glass panel of D13-L5d for this component; the narrow sheet keeps `--sheet-grad`.
+
 > **Owner 2026-10-22 (D46-N6): the feed column is not squeezed on the desktop.** With the rail on, from 1024 px, `.me-shell` is not a 720 px column centred in the window: it starts behind the rail with a 24 px gutter and runs to the right edge or to the side panel (measured 1440 px: `x = 132`, `width = 1284`; 1920 px: `1764` — the calendar's own box). Below that, and with the rail flag off, the 720 px column stays. The rule lives in one block of `MainLayout.razor.css`.
 
 | field | value |
