@@ -732,10 +732,12 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     }
 }
 
+/* D52-K4: from 1024 px the three pills are round keys (FlowHeadActions in the same row); the pills stay below it. */
 @media (min-width: 1024px) {
+    .me-feed-head-acts .me-feed-find,
     .me-feed-head-acts .me-feed-create,
     .me-feed-head-acts .me-feed-invite {
-        display: inline-flex;
+        display: none;
     }
 }
 
@@ -777,7 +779,8 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     display: contents;
 }
 
-@media (max-width: 767px) {
+/* D52-K4 (layer 4/6): from 1024 px the same two actions are the round keys in the head of the screen (FlowHeadActions), so the rows leave the list there too. */
+@media (max-width: 767px), (min-width: 1024px) {
     .fd-pay-acts--dock {
         display: none;
     }

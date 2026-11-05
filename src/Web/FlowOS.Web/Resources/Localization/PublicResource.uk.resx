@@ -2361,6 +2361,15 @@
   <data name="Feed.FindClasses" xml:space="preserve">
     <value>Знайти заняття</value>
   </data>
+  <data name="Feed.HeadCreate" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Feed.HeadFind" xml:space="preserve">
+    <value>Знайти</value>
+  </data>
+  <data name="Feed.HeadInvite" xml:space="preserve">
+    <value>Запросити</value>
+  </data>
   <data name="Feed.Favorites.People" xml:space="preserve">
     <value>Викладачі</value>
   </data>

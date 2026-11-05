@@ -931,6 +931,9 @@
   <data name="PaymentList.NewCheckoutShort" xml:space="preserve">
     <value>Send a link</value>
   </data>
+  <data name="PaymentList.NewCheckoutHead" xml:space="preserve">
+    <value>Link</value>
+  </data>
   <data name="Checkout.PageTitle" xml:space="preserve">
     <value>New Payment Checkout</value>
   </data>
@@ -2613,6 +2616,9 @@
   </data>
   <data name="Feed.PaymentsRecordShort" xml:space="preserve">
     <value>Record a payment</value>
+  </data>
+  <data name="Feed.PaymentsRecordHead" xml:space="preserve">
+    <value>Payment</value>
   </data>
   <data name="Payments.AcceptDialogLabel" xml:space="preserve">
     <value>Confirm payment</value>
