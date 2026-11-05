@@ -635,6 +635,9 @@
                        rather than rely on the guard alone. *@
                     @if (_actualFacet != FeedRole.Teacher)
                     {
+                        @* D52-K5 (boards DockActions, Payments): below 768 px these two rows stand in the dock's «Дії» column instead of on top of the list (the dock registers them: SyncDockActions);
+                           from 768 px there is no column, so they stay where they were. The wrapper adds no box. *@
+                        <div class="@(HasDockActions ? "fd-pay-acts fd-pay-acts--dock" : "fd-pay-acts")">
                         <AssistRow Icon="receipt"
                                    Title="@AdminLocalizer["Feed.PaymentsRecord"]"
                                    Menu="true"
@@ -649,6 +652,7 @@
                                        Title="@AdminLocalizer["PaymentList.NewCheckout"]"
                                        Href="/admin/payments/checkout" />
                         }
+                        </div>
                     }
                     @{ var rows = Visible.Where(i => i is PaymentFeedItem or DebtFeedItem or CreditFeedItem || (i is RentChargeFeedItem && _cell is not { HasSubViews: true })).ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
