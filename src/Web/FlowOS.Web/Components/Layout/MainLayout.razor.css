@@ -219,3 +219,18 @@
         z-index: 1;
     }
 }
+
+/* #9556 (boards TabletActualDetail, TabletCalWeekSheet, owner 05.11): with the rail the panel is 384 px, 12 px from the edges, up to 1365 px — a 520 px panel left «Актуальне» ~500 px of list and the calendar ~560, so their heads broke. From 1366 the 520 px panel above stands.
+   The list keeps the same formula as above (panel + its edge − the 24 px gutter + a 24 px gap = 396). */
+@media (min-width: 1024px) and (max-width: 1365.98px) {
+    .flow-shell--rail ::deep .fmd.fmd-detail-open {
+        padding-right: 396px;
+    }
+
+    .flow-shell--rail ::deep .fmd.fmd-detail-open.fmd-detail-open > .fmd-detail {
+        top: 12px;
+        right: 12px;
+        bottom: 12px;
+        width: 384px;
+    }
+}

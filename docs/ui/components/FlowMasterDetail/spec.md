@@ -30,6 +30,11 @@ The **layout law as a primitive** — narrow vs wide, decided by **CSS breakpoin
 - **The wide detail pane scrolls its own content** (`overflow-y:auto`, `min-height:0`) independently of the master — the shell clamps to viewport height when a detail is open, so a detail taller than the viewport (e.g. the client card with its private note + edit block) must scroll inside its own pane, not be clipped (#3300). The narrow sheet already owns its scroll; this is the wide counterpart.
 - Breakpoint is CSS/container-query only.
 
+## The panel's ✕ and its width on a tablet (#9556, owner 2026-11-05, boards `TabletSplit`, `TabletActualDetail`, `DeskActual`)
+
+- **A dismissible panel carries its own ✕ in the head, from 768 px** (`Sheet` + `OnDismiss`): a tablet has no Esc, and a panel with no visible way out cannot be closed there (D52-K1). A phone closes the sheet by swipe, scrim or Esc and draws none. A detail that draws its own ✕ (`.as-close`, `.cs-close`, `.fss-close`, `.ldf-close`) hides this one.
+- **The panel is 384 px with 12 px around it from 768 to 1365 px**, with and without the desktop rail; from 1366 px it is 520 px, 16 px from the edges (DeskActual). At 1180 px a 520 px panel left «Актуальне» ~500 px of list and the calendar ~560.
+
 ## Composition
 
 - **Composed by:** admin list→detail pages (CRM, bookings), the calendar drill-in (wide), any list+detail surface.

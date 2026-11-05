@@ -4,12 +4,12 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #7320 (board TabletSplit, D52-L6) — from 768 to 1023 the detail panel is 384 px with 12 px around it, and from 1024
-// the desktop rule (min(520px, the rest)) stands: the tablet block must not leak above 1024 or the desktop one below 768.
+// #7320 (board TabletSplit, D52-L6), #9556 (TabletActualDetail) — from 768 to 1365 the detail panel is 384 px with 12 px around it, and from 1366
+// the desktop rule (min(520px, the rest)) stands: the tablet block must not leak above 1366 or the desktop one below 768.
 public sealed class FlowMasterDetailTabletWidthCssGuardTests
 {
     private static readonly Regex Tablet = new(
-        @"@media\s*\(min-width:\s*768px\)\s*and\s*\(max-width:\s*1023\.98px\)\s*\{\s*\.fmd-detail\s*\{\s*flex:\s*0 0 384px;\s*margin:\s*12px 12px 12px 0;\s*\}");
+        @"@media\s*\(min-width:\s*768px\)\s*and\s*\(max-width:\s*1365\.98px\)\s*\{\s*\.fmd-detail\s*\{\s*flex:\s*0 0 384px;\s*margin:\s*12px 12px 12px 0;\s*\}");
 
     [Fact]
     public void TabletBand_HoldsThePanelAt384px_AndTheDesktopRuleIsOutsideIt()
@@ -18,7 +18,7 @@ public sealed class FlowMasterDetailTabletWidthCssGuardTests
         Assert.Matches(Tablet, css);
         // The control: the desktop rule is the one that keeps min(520px …) and it sits in the plain ≥768 block, not in the tablet one.
         Assert.Matches(new Regex(@"@media\s*\(min-width:\s*768px\)\s*\{[^@]*flex:\s*0 0 min\(520px,\s*calc\(100% - 356px\)\)"), css);
-        Assert.DoesNotMatch(new Regex(@"max-width:\s*1023\.98px\)\s*\{[^@]*520px"), css);
+        Assert.DoesNotMatch(new Regex(@"max-width:\s*1365\.98px\)\s*\{[^@]*520px"), css);
     }
 
     // The feed lays its own grid while a detail is open (`min(520px …)` for the panel), so the tablet band names the 384 px panel there too (a 396 px column: the panel and its 12 px margin).
@@ -29,6 +29,24 @@ public sealed class FlowMasterDetailTabletWidthCssGuardTests
         Assert.Matches(new Regex(@"@media\s*\(min-width:\s*768px\)\s*and\s*\(max-width:\s*1023\.98px\)\s*\{\s*\.me-shell:has\(\.fmd-detail-open\)\s*\{\s*max-width:\s*none;\s*margin-inline:\s*0;\s*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*396px;"), css);
         // The control: the desktop grid keeps min(520px …) in the plain ≥768 block.
         Assert.Matches(new Regex(@"@media\s*\(min-width:\s*768px\)\s*\{\s*\.me-shell:has\(\.fmd-detail-open\)\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*min\(520px"), css);
+    }
+
+    // #9556 — with the rail (1024–1365) the feed keeps the same 396 px column for the 384 px panel; from 1366 the plain ≥768 grid (520 px) stands.
+    [Fact]
+    public void Feed_HoldsItsPanelAt384px_WithTheRail_UpTo1365_WhileADetailIsOpen()
+    {
+        var css = Read("Pages", "Student", "FeedPage.razor.css");
+        Assert.Matches(new Regex(@"@media\s*\(min-width:\s*1024px\)\s*and\s*\(max-width:\s*1365\.98px\)\s*\{\s*\.me-shell:has\(\.fmd-detail-open\)\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*396px;"), css);
+    }
+
+    // #9556 — with the rail (1024–1365) the pinned panel is 384 px, 12 px from the edges; the 520 px panel stays from 1366.
+    [Fact]
+    public void WithTheRail_ThePinnedPanelIs384px_UpTo1365_And520px_Above()
+    {
+        var css = Read("Layout", "MainLayout.razor.css");
+        Assert.Matches(new Regex(@"@media\s*\(min-width:\s*1024px\)\s*and\s*\(max-width:\s*1365\.98px\)\s*\{\s*\.flow-shell--rail ::deep \.fmd\.fmd-detail-open\s*\{\s*padding-right:\s*396px;\s*\}\s*\.flow-shell--rail ::deep \.fmd\.fmd-detail-open\.fmd-detail-open > \.fmd-detail\s*\{\s*top:\s*12px;\s*right:\s*12px;\s*bottom:\s*12px;\s*width:\s*384px;"), css);
+        // The control: the plain rail rule still pins 520 px.
+        Assert.Matches(new Regex(@"position:\s*fixed;\s*top:\s*16px;\s*right:\s*16px;\s*bottom:\s*16px;\s*width:\s*520px;"), css);
     }
 
     // The bar replaces the dock from 768 px up, not beside it (#9340): while a `.fpa` is in the page the contextual dock and its fade are not drawn,
@@ -52,6 +70,27 @@ public sealed class FlowMasterDetailTabletWidthCssGuardTests
         while (dir is not null && !File.Exists(Path.Combine(dir, "FlowOS.sln")))
             dir = Directory.GetParent(dir)?.FullName;
         return dir!;
+    }
+
+    // #9556 — the panel's ✕ is a tablet-and-up key (a phone closes by swipe), and it gives way to a detail that draws its own.
+    [Fact]
+    public void ThePanelsX_IsHiddenOnAPhone_ShownFrom768_AndGivesWayToADetailsOwn()
+    {
+        var css = Read();
+
+        Assert.Matches(@"\.fmd-close\s*\{\s*display:\s*none;", css);
+        Assert.Matches(@"@media \(min-width: 768px\)\s*\{\s*\.fmd-close\s*\{\s*display:\s*flex;", css);
+        Assert.Contains(".fmd-detail:has(.as-close, .cs-close, .fss-close, .ldf-close) > .fmd-close", css);
+    }
+
+    // #9556 — the head of «Актуальне» wraps its pills under the title instead of lying over it, and the labels hide only inside a container query on a tablet.
+    [Fact]
+    public void TheFeedHead_WrapsItsPills_AndHidesTheirLabelsOnlyByTheHeadsOwnWidth()
+    {
+        var css = Read("Pages", "Student", "FeedPage.razor.css");
+
+        Assert.Matches(@"\.me-feed-head\s*\{[^}]*flex-wrap:\s*wrap;[^}]*container-type:\s*inline-size;", css);
+        Assert.Matches(@"@media \(min-width: 768px\)\s*\{\s*@container \(max-width: 520px\)", css);
     }
 
     private static string Read() => Read("Shared", "FlowMasterDetail.razor.css");

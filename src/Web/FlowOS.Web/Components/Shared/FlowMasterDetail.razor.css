@@ -230,9 +230,46 @@
     }
 }
 
-/* Board TabletSplit (D52-L6, #7320): from 768 to 1023 the panel is 384 px, 12 px from the edge, and the list takes the rest
-   (≥ 330 px at 768). From 1024 the rule above stands (min(520px, the rest)). */
-@media (min-width: 768px) and (max-width: 1023.98px) {
+/* #9556 — the ✕ of the panel's head: from 768 px only (a phone closes the sheet by swipe, scrim or Esc); the same circle as the sheets' own (.as-close). It leaves the title room (the body's head pads 48 px on the right) and gives way to a detail that draws its own ✕. */
+.fmd-close {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    .fmd-close {
+        display: flex;
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 2;
+        width: 44px;
+        height: 44px;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: var(--sumi-2);
+        cursor: pointer;
+    }
+
+    .fmd-close:focus-visible {
+        outline: var(--focus-ring);
+        outline-offset: var(--focus-ring-offset);
+    }
+
+    .fmd-detail:has(.as-close, .cs-close, .fss-close, .ldf-close) > .fmd-close {
+        display: none;
+    }
+
+    .fmd-detail:has(> .fmd-close) > .fmd-detail-body {
+        padding-right: 40px;
+    }
+}
+
+/* Boards TabletSplit (D52-L6, #7320), TabletActualDetail, TabletCalWeekSheet (#9556, owner 05.11): from 768 to 1365 the panel is 384 px, 12 px from the edge, and the list takes the rest (≥ 330 px at 768) — at 1180 the list keeps ~640 px, so the head
+   of «Актуальне» and the calendar's header still fit. From 1366 the rule above stands (min(520px, the rest)). */
+@media (min-width: 768px) and (max-width: 1365.98px) {
     .fmd-detail {
         flex: 0 0 384px;
         margin: 12px 12px 12px 0;
