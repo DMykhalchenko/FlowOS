@@ -1,0 +1,62 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* D52-K4 (boards DeskFeedHeadActions, DeskKeyStyleActual): page actions as round raised keys in the head, from 1024 px only. Cell 64 px wide, circle 48 px (--key-size-action), 5 px to the 11/700 label. */
+.fha {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .fha {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        flex: 0 0 auto;
+    }
+}
+
+.fha-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    width: 64px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: var(--sans);
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    color: var(--sumi);
+}
+
+.fha-key {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--key-size-action);
+    height: var(--key-size-action);
+    border-radius: 50%;
+    background: var(--key-face);
+    box-shadow: var(--glyph-raise);
+}
+
+.fha-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--sumi-3);
+    white-space: nowrap;
+}
+
+.fha-cell--create .fha-key,
+.fha-cell--create .fha-label {
+    color: var(--take-ink);
+}
+
+.fha-cell:active .fha-key {
+    box-shadow: var(--glyph-sunk);
+}
+
+.fha-cell:focus-visible .fha-key {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

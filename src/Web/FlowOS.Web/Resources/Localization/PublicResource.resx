@@ -2358,6 +2358,15 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.FindClasses" xml:space="preserve">
     <value>Find classes</value>
   </data>
+  <data name="Feed.HeadCreate" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="Feed.HeadFind" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="Feed.HeadInvite" xml:space="preserve">
+    <value>Invite</value>
+  </data>
   <data name="Feed.Favorites.People" xml:space="preserve">
     <value>Teachers</value>
   </data>

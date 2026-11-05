@@ -732,10 +732,12 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     }
 }
 
+/* D52-K4: from 1024 px the three pills are round keys (FlowHeadActions in the same row); the pills stay below it. */
 @media (min-width: 1024px) {
+    .me-feed-head-acts .me-feed-find,
     .me-feed-head-acts .me-feed-create,
     .me-feed-head-acts .me-feed-invite {
-        display: inline-flex;
+        display: none;
     }
 }
 
@@ -769,4 +771,17 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
 .me-feed-find:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
+}
+
+/* D52-K5 (layer 5c): the payments cell's two top rows — «Записати отриманий платіж», «Надіслати посилання на оплату» — live in the dock's «Дії» column below 768 px, so the list starts with its facts (board DockActions, Payments);
+   the wrapper has no box of its own where they stay. */
+.fd-pay-acts {
+    display: contents;
+}
+
+/* D52-K4 (layer 4/6): from 1024 px the same two actions are the round keys in the head of the screen (FlowHeadActions), so the rows leave the list there too. */
+@media (max-width: 767px), (min-width: 1024px) {
+    .fd-pay-acts--dock {
+        display: none;
+    }
 }

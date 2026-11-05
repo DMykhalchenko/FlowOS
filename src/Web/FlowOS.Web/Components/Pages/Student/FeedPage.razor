@@ -94,6 +94,11 @@
                     }
                     <FlowFeedGroupBar Tabs="SpaceTabs" ActiveId="@_activeId" OnActivate="ActivateAsync" />
                 </div>
+                @* D52-K4 (board DeskFeedHeadActions): from 1024 px the payments cell's actions are round keys at the right of this row — the same list the phone's «Дії» column gets. *@
+                @if (HasDockActions)
+                {
+                    <FlowHeadActions Actions="PaymentsPageActions()" Label="@Shared["Panel.Actions"]" />
+                }
                 @if (_active?.AllowsCreate == true)
                 {
                     <a class="me-feed-add me-space-add" href="@EventCreateRoute.Href(_tenantId is not null)">@Localizer["FeedAssist.Create.Title"]</a>
@@ -129,6 +134,8 @@
                     {
                         <a class="me-feed-add me-feed-create" href="@EventCreateRoute.Href(_tabs.Any(t => t.Id == FeedGroupPolicy.StudioId))"><FlowIcon Name="plus" Size="17" Decorative="true" /><span>@Localizer["FeedAssist.Create.Title"]</span></a>
                     }
+                    @* D52-K4 (board DeskKeyStyleActual): from 1024 px the three pills above are round keys — «Заняття», «Знайти», «Запросити» — drawn from one list; the pills stay below 1024. *@
+                    <FlowHeadActions Actions="ActualPageActions()" Label="@Shared["Panel.Actions"]" />
                 </div>
             }
         </header>
@@ -635,6 +642,9 @@
                        rather than rely on the guard alone. *@
                     @if (_actualFacet != FeedRole.Teacher)
                     {
+                        @* D52-K5 (boards DockActions, Payments): below 768 px these two rows stand in the dock's «Дії» column instead of on top of the list (the dock registers them: SyncDockActions);
+                           from 768 px there is no column, so they stay where they were. The wrapper adds no box. *@
+                        <div class="@(HasDockActions ? "fd-pay-acts fd-pay-acts--dock" : "fd-pay-acts")">
                         <AssistRow Icon="receipt"
                                    Title="@AdminLocalizer["Feed.PaymentsRecord"]"
                                    Menu="true"
@@ -649,6 +659,7 @@
                                        Title="@AdminLocalizer["PaymentList.NewCheckout"]"
                                        Href="/admin/payments/checkout" />
                         }
+                        </div>
                     }
                     @{ var rows = Visible.Where(i => i is PaymentFeedItem or DebtFeedItem or CreditFeedItem || (i is RentChargeFeedItem && _cell is not { HasSubViews: true })).ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
@@ -3586,6 +3597,32 @@
     // The cell whose actions the dock carries also gives it its filter: the phone's FAB, fan and card are not drawn there (the 768+ pills are), and the list needs no FAB reserve.
     private bool DockOwnsFilter => HasDockActions && ShowsFilter;
 
+    // The payments cell's page actions, ONE list: the phone's «Дії» column (plaques) and the head's round keys from 1024 px (one-word labels, the AssistRow's full text as the accessible name) are both drawn from it.
+    private IReadOnlyList<DockPageAction> PaymentsPageActions()
+    {
+        var actions = new List<DockPageAction>
+        {
+            new(AdminLocalizer["Feed.PaymentsRecordShort"], "plus", Create: true, OnClick: EventCallback.Factory.Create(this, OpenRecord),
+                HeadLabel: AdminLocalizer["Feed.PaymentsRecordHead"], AriaLabel: AdminLocalizer["Feed.PaymentsRecord"]),
+        };
+        if (_onlineProviderConnected)
+            actions.Add(new DockPageAction(AdminLocalizer["PaymentList.NewCheckoutShort"], "link", Href: "/admin/payments/checkout",
+                HeadLabel: AdminLocalizer["PaymentList.NewCheckoutHead"], AriaLabel: AdminLocalizer["PaymentList.NewCheckout"]));
+        return actions;
+    }
+
+    // «Актуальне»'s page actions (board DeskKeyStyleActual): the create key first, then «Знайти», and «Запросити» for a host — the same conditions as the pills of its head.
+    private IReadOnlyList<DockPageAction> ActualPageActions()
+    {
+        var actions = new List<DockPageAction>();
+        if (CanCreateClassFromActual)
+            actions.Add(new DockPageAction(Localizer["FeedAssist.Create.Title"], "plus", Create: true, Href: EventCreateRoute.Href(_tabs.Any(t => t.Id == FeedGroupPolicy.StudioId)), HeadLabel: Localizer["Feed.HeadCreate"]));
+        actions.Add(new DockPageAction(Localizer["Feed.FindClasses"], "compass", Href: "/practitioners", HeadLabel: Localizer["Feed.HeadFind"]));
+        if (_actualFacet == FeedRole.Host)
+            actions.Add(new DockPageAction(Localizer["Feed.InviteTeacher"], "person_add", Href: FlowOS.Web.Settings.SettingsDeepLinks.LeadersInviteRoute, HeadLabel: Localizer["Feed.HeadInvite"]));
+        return actions;
+    }
+
     private void SyncDockActions()
     {
         if (!HasDockActions)
@@ -3594,12 +3631,7 @@
             return;
         }
 
-        var actions = new List<DockPageAction>
-        {
-            new(AdminLocalizer["Feed.PaymentsRecordShort"], "plus", Create: true, OnClick: EventCallback.Factory.Create(this, OpenRecord)),
-        };
-        if (_onlineProviderConnected)
-            actions.Add(new DockPageAction(AdminLocalizer["PaymentList.NewCheckoutShort"], "link", Href: "/admin/payments/checkout"));
+        var actions = PaymentsPageActions();
 
         DockFilter? filter = null;
         var choice = string.Empty;
