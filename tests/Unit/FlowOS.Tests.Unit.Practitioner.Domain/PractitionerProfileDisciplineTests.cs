@@ -49,4 +49,116 @@ public sealed class PractitionerProfileDisciplineTests
         var ex = Assert.Throws<InvalidOperationException>(() => profile.RemoveDiscipline("Hatha"));
         Assert.Equal("practitioner.cannot_remove_last_discipline_while_active", ex.Message);
     }
+
+    private static PractitionerDiscipline Named(string name) => new(name, "Earth", DisciplineElement.Earth);
+
+    private static readonly DateTimeOffset Now = new(2026, 11, 5, 9, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void SetDisciplineDetail_StoresMainYearAndCredential()
+    {
+        var profile = MakeProfile();
+        profile.AddDiscipline(Hatha);
+
+        profile.SetDisciplineDetail("hatha", true, 2012, "  RYT 500  ", Now);
+
+        var d = Assert.Single(profile.Disciplines);
+        Assert.True(d.IsMain);
+        Assert.Equal(2012, d.SinceYear);
+        Assert.Equal("RYT 500", d.Credential);
+    }
+
+    [Fact]
+    public void SetDisciplineDetail_ForAnUnchosenDiscipline_Throws()
+    {
+        var profile = MakeProfile();
+        profile.AddDiscipline(Hatha);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.SetDisciplineDetail("Vinyasa", true, null, null, Now));
+        Assert.Equal("practitioner.discipline_not_found", ex.Message);
+    }
+
+    [Fact]
+    public void AFourthMainDiscipline_IsRefused_ButUnstarringOneFreesASlot()
+    {
+        var profile = MakeProfile();
+        foreach (var n in new[] { "A", "B", "C", "D" })
+            profile.AddDiscipline(Named(n));
+        foreach (var n in new[] { "A", "B", "C" })
+            profile.SetDisciplineDetail(n, true, null, null, Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.SetDisciplineDetail("D", true, null, null, Now));
+        Assert.Equal("practitioner.too_many_main_disciplines", ex.Message);
+
+        profile.SetDisciplineDetail("A", false, null, null, Now);
+        profile.SetDisciplineDetail("D", true, null, null, Now);
+        Assert.Equal(3, profile.Disciplines.Count(d => d.IsMain));
+    }
+
+    [Fact]
+    public void TheStartYear_CannotBeInTheFuture_NorBeforeTheEarliestYear()
+    {
+        var profile = MakeProfile();
+        profile.AddDiscipline(Hatha);
+
+        Assert.Equal("practitioner.discipline_since_year_in_future",
+            Assert.Throws<InvalidOperationException>(() => profile.SetDisciplineDetail("Hatha", false, 2027, null, Now)).Message);
+        Assert.Equal("practitioner.discipline_since_year_too_early",
+            Assert.Throws<InvalidOperationException>(() => profile.SetDisciplineDetail("Hatha", false, 1200, null, Now)).Message);
+        profile.SetDisciplineDetail("Hatha", false, 2026, null, Now);
+    }
+
+    [Fact]
+    public void ACredentialOver300Characters_IsRefused_AndABlankOneIsCleared()
+    {
+        var profile = MakeProfile();
+        profile.AddDiscipline(Hatha);
+
+        Assert.Equal("practitioner.discipline_credential_too_long",
+            Assert.Throws<InvalidOperationException>(() => profile.SetDisciplineDetail("Hatha", false, null, new string('x', 301), Now)).Message);
+        profile.SetDisciplineDetail("Hatha", false, null, "   ", Now);
+        Assert.Null(profile.Disciplines.Single().Credential);
+    }
+
+    [Fact]
+    public void SetDisciplines_KeepsTheDetailOfADisciplineThatStays_AndDropsItWithTheDiscipline()
+    {
+        var profile = MakeProfile();
+        profile.AddDiscipline(Hatha);
+        profile.AddDiscipline(Named("Vinyasa"));
+        profile.SetDisciplineDetail("Hatha", true, 2012, "RYT 500", Now);
+
+        profile.SetDisciplines([Named("Hatha"), Named("Yin")]);
+
+        var hatha = profile.Disciplines.Single(d => d.Name == "Hatha");
+        Assert.True(hatha.IsMain);
+        Assert.Equal(2012, hatha.SinceYear);
+        Assert.Equal("RYT 500", hatha.Credential);
+        Assert.False(profile.Disciplines.Single(d => d.Name == "Yin").HasDetail);
+    }
+
+    [Fact]
+    public void TheEvents_NeverCarryTheCredentialText()
+    {
+        var profile = MakeProfile();
+        profile.AddDiscipline(Hatha);
+        profile.SetDisciplineDetail("Hatha", true, 2012, "RYT 500", Now);
+        profile.SetDisciplines([Named("Hatha")]);
+
+        var added = profile.DomainEvents.OfType<FlowOS.Modules.Practitioner.Domain.Events.DisciplineAdded>().Last();
+        Assert.Null(added.Discipline.Credential);
+        Assert.True(added.Discipline.IsMain);
+        var detail = profile.DomainEvents.OfType<FlowOS.Modules.Practitioner.Domain.Events.PractitionerDisciplineDetailSet>().Single();
+        Assert.True(detail.HasCredential);
+    }
+
+    [Fact]
+    public void AddDiscipline_RefusesTheSameNameInAnotherCase()
+    {
+        var profile = MakeProfile();
+        profile.AddDiscipline(Hatha);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.AddDiscipline(Named("HATHA")));
+        Assert.Equal("practitioner.discipline_already_added", ex.Message);
+    }
 }
