@@ -200,16 +200,10 @@
             <NeedsActionBlock Rows="NeedsActionRows" OnOpen="OpenActionAsync" />
         }
 
-        @* Bug #9021 (board ActualHostUnpaidSheet) — the sheet of an unpaid booking: «Нагадати» and «Прийняти оплату». *@
-        @if (_unpaidBooking is { } unpaid && _actorId is { } unpaidActor)
+        @* The sheets of a row of «Потребує дії» — an unpaid booking (board ActualHostUnpaidSheet), a teacher's invitation (StudentInviteReceive), a studio's hosting request (HostingRequest) — are the host's (#7350). *@
+        @if (_openAction is not null && _actorId is { } sheetActor)
         {
-            <UnpaidBookingSheet Row="unpaid" Actor="unpaidActor" OnClose="CloseUnpaidBooking" OnAcceptPayment="AcceptUnpaidPayment" OnDismissed="UnpaidBookingDismissed" />
-        }
-
-        @* DEC-394 — «Запрошення на заняття»: the student's answer to a teacher's invitation (board StudentInviteReceive). *@
-        @if (_classInvitation is { } invited && _actorId is { } invitedActor)
-        {
-            <ClassInvitationSheet Actor="invitedActor" BookingId="invited.Item.SubjectId" OnClose="CloseClassInvitation" OnAnswered="ClassInvitationAnswered" />
+            <ActionItemSheetHost Row="_openAction" Actor="sheetActor" OnClose="CloseOpenAction" OnResolved="ActionResolved" OnAcceptPayment="AcceptUnpaidPayment" />
         }
 
         @* #9482 (boards Reflect, DeskReflect) — «Як пройшло»: the sheet that replaced /me/close/{id}, opened by the row's «Відповісти» or by the link /me/feed?close=<id>. *@
@@ -218,11 +212,6 @@
             <TrustReflectionSheet Actor="reflectActor.Value" OccurrenceId="reflectedOccurrence" OnClose="CloseReflectionSheet" OnDone="ReflectionAnswered" />
         }
 
-        @* #7431 S6d — «Підтвердити заняття»: the studio's answer to a teacher's request (board HostingRequest). The studio is the item's own tenant, the answer is the account's to give. *@
-        @if (_hostingRequest is { } asked && asked.Item.TenantId is { } askedStudio)
-        {
-            <HostingRequestSheet Actor="_actorId.Value" StudioTenantId="askedStudio" RequestId="asked.RequestId!.Value" OnClose="CloseHostingRequest" OnAnswered="HostingRequestAnswered" />
-        }
 
 
     }
@@ -1501,11 +1490,10 @@
     }
         </Master>
         <Detail>
-            @if (_selectedClassPlace is { SlotId: { } placeSlot } placing && _actorId is not null)
+            @if (_selectedClassPlace is not null && _actorId is { } placeActor)
             {
-                @* #8950 — «Додайте адресу заняття» (boards ActionClassPlace / DeskActionClassPlace): the practitioner's own class has no studio and no place; the detail asks for it. *@
-                <ClassPlaceDetail Actor="_actorId.Value" SlotId="placeSlot" Title="@placing.Title" StartUtc="placing.Item.ClassStartsAtUtc" EndUtc="placing.Item.DeadlineUtc"
-                                  OnClose="ClearSelection" OnSaved="ClassPlaceSaved" />
+                @* #8950 — «Додайте адресу заняття» (boards ActionClassPlace / DeskActionClassPlace): the host's detail (#7350). *@
+                <ActionItemSheetHost Row="_selectedClassPlace" Pane="FlowOS.Web.Notifications.ActionItems.ActionItemSheetPane.Detail" Actor="placeActor" OnClose="ClearSelection" OnResolved="ClassPlaceSaved" />
             }
             else if (_selectedSlot is { } slot)
             {
@@ -3157,62 +3145,49 @@
         await InvokeAsync(StateHasChanged);
     }
 
-    // D14-G3: the details are in the class's own sheet (a panel from 768 — the FlowMasterDetail already does that). A row whose subject has
-    // no class to open (a payment, a hall request) opens nothing yet — #7311 slice 2.
+    // D14-G3: the details are in a sheet over the page (a panel from 768). WHICH sheet a row is, is the host's (ActionItemSheets.KindOf, #7350) — the same answer on «Актуальне» and
+    // «Події». A row whose subject has no class to open (a payment, a hall request) opens nothing yet — #7311 slice 2.
     private Task OpenActionAsync(FlowOS.Web.Notifications.ActionItems.ActionItemRow row)
     {
-        // «Додайте адресу заняття» (INV-SCH-020, #8950; board ActionClassPlace) opens its own sheet, not the class: the one thing asked is the address.
-        if (row is { SlotId: not null, Item.Type: FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.ClassPlace })
-            _selectedClassPlace = row;
-        else if (row is { SlotId: not null, Item: { Type: FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.PaymentAwaiting, TenantId: not null } })
-            _unpaidBooking = row;
-        // «Відповісти» on a teacher's invitation (DEC-394, board StudentInviteReceive) opens the student's answer, not the class: the one thing asked is «Прийняти / Відхилити».
-        else if (row.Item.Type == FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.ClassInvitation)
-            _classInvitation = row;
-        else if (row.SlotId is { } slotId)
-            OpenClassFromDetail(slotId);
-        else if (row is { RequestId: not null, Item.TenantId: not null })
-            _hostingRequest = row;
+        switch (FlowOS.Web.Notifications.ActionItems.ActionItemSheets.KindOf(row))
+        {
+            case FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.ClassPlace:
+                _selectedClassPlace = row;
+                break;
+            case FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.UnpaidBooking
+                or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.ClassInvitation
+                or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.HostingRequest:
+                _openAction = row;
+                break;
+            case FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.Class when row.SlotId is { } slotId:
+                OpenClassFromDetail(slotId);
+                break;
+        }
 
         return Task.CompletedTask;
     }
 
+    // The sheet over the page (an unpaid booking, an invitation, a hosting request): closed by the sheet's own close (the item stays) or once its question was answered.
+    private FlowOS.Web.Notifications.ActionItems.ActionItemRow? _openAction;
+
     // The detail of «Додайте адресу заняття»: closed by «Закрити» (the item stays) or once the place was saved — then the row is taken off the list, the item
-    // closing through the outbox a moment AFTER the save, as for a hosting request.
+    // closing through the outbox a moment AFTER the save.
     private FlowOS.Web.Notifications.ActionItems.ActionItemRow? _selectedClassPlace;
 
-    private void ClassPlaceSaved()
+    private void ClassPlaceSaved(FlowOS.Web.Notifications.ActionItems.ActionItemRow saved)
     {
-        var saved = _selectedClassPlace?.SlotId;
         ClearSelection();
-        _actionRows = [.. _actionRows.Where(r => !(r.SlotId == saved && r.Item.Type == FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.ClassPlace))];
+        _actionRows = [.. _actionRows.Where(r => !(r.SlotId == saved.SlotId && r.Item.Type == FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.ClassPlace))];
     }
 
-    // The studio's sheet for a hosting request (S6d): opened from its row, closed by «Назад» or once the studio answered — then the list is read again, the row being gone.
-    private FlowOS.Web.Notifications.ActionItems.ActionItemRow? _hostingRequest;
-
-    // The student's answer to a teacher's invitation: closed by the swipe, the scrim or «Esc» (the item stays) or once answered — then the row is taken off the list, the item
-    // closing through the outbox a moment AFTER the answer, as for a hosting request.
-    private FlowOS.Web.Notifications.ActionItems.ActionItemRow? _classInvitation;
-
-    private void CloseClassInvitation() => _classInvitation = null;
-
-    private void ClassInvitationAnswered()
-    {
-        var answered = _classInvitation?.Item.Id;
-        _classInvitation = null;
-        _actionRows = [.. _actionRows.Where(r => r.Item.Id != answered)];
-    }
-
-    private void CloseHostingRequest() => _hostingRequest = null;
+    private void CloseOpenAction() => _openAction = null;
 
     // The item closes through the outbox a moment AFTER the answer, so a re-read now would bring the row back; it is taken off the list here, and the live signal (InboxLiveRefresh) reads
-    // the list again once the item is closed.
-    private void HostingRequestAnswered()
+    // the list again once the item is closed. A hosting request is told apart by its request, not its item.
+    private void ActionResolved(FlowOS.Web.Notifications.ActionItems.ActionItemRow answered)
     {
-        var answered = _hostingRequest?.RequestId;
-        _hostingRequest = null;
-        _actionRows = [.. _actionRows.Where(r => r.RequestId != answered)];
+        _openAction = null;
+        _actionRows = [.. _actionRows.Where(r => answered.RequestId is { } request ? r.RequestId != request : r.Item.Id != answered.Item.Id)];
     }
 
     private async Task LoadActiveAsync()
@@ -4087,23 +4062,12 @@
     private Guid? _selectedIntentBooking;
 
     // The host's row «Нагадати» (board ActualHostUnpaid): the sheet of the unpaid booking — «Нагадати» and «Прийняти оплату» (D52-R16). «Прийняти оплату» hands over to the class sheet at its pay step.
-    private FlowOS.Web.Notifications.ActionItems.ActionItemRow? _unpaidBooking;
-
-    private void CloseUnpaidBooking() => _unpaidBooking = null;
-
-    private void UnpaidBookingDismissed()
+    private void AcceptUnpaidPayment(FlowOS.Web.Notifications.ActionItems.ActionItemRow row)
     {
-        var dismissed = _unpaidBooking?.Item.Id;
-        _unpaidBooking = null;
-        _actionRows = [.. _actionRows.Where(r => r.Item.Id != dismissed)];
-    }
-
-    private void AcceptUnpaidPayment()
-    {
-        if (_unpaidBooking is not { SlotId: { } slotId } row)
+        if (row.SlotId is not { } slotId)
             return;
 
-        _unpaidBooking = null;
+        _openAction = null;
         OpenClassFromDetail(slotId, EventDetailIntent.AcceptPayment);
         _selectedIntentBooking = row.Item.SubjectId;
     }

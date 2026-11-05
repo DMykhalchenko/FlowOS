@@ -1,0 +1,91 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Notifications.ActionItems;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #7350 (D14-G3) — which sheet a row of «Потребує дії» opens is ONE answer, used by «Актуальне» and «Події» alike.
+public sealed class ActionItemSheetHostTests : FlowOSTestContext
+{
+    private static readonly DateTimeOffset Now = new(2026, 11, 5, 12, 0, 0, TimeSpan.Zero);
+
+    private static ActionItemRow Row(
+        ActionItemType type, ActionItemSubjectKind subject = ActionItemSubjectKind.Slot, Guid? slotId = null, Guid? requestId = null, Guid? tenantId = null) =>
+        new(new ActionItemDto(Guid.NewGuid(), type, subject, Guid.NewGuid(), null, Now.AddHours(-1), Now.AddHours(3), ActionItemStatus.Open, null, false, tenantId),
+            "Mat Pilates", slotId, null, requestId);
+
+    [Theory]
+    [InlineData(ActionItemType.ClassPlace, ActionItemSheetKind.ClassPlace)]
+    [InlineData(ActionItemType.MarkAttendance, ActionItemSheetKind.Class)]
+    [InlineData(ActionItemType.TakeSeat, ActionItemSheetKind.Class)]
+    public void ARowWithAClass_OpensItsSheetOrTheClass(ActionItemType type, ActionItemSheetKind expected)
+    {
+        Assert.Equal(expected, ActionItemSheets.KindOf(Row(type, slotId: Guid.NewGuid())));
+    }
+
+    [Fact]
+    public void AnUnpaidBooking_NeedsItsStudio_ToOpenTheUnpaidSheet()
+    {
+        var withStudio = Row(ActionItemType.PaymentAwaiting, ActionItemSubjectKind.Booking, Guid.NewGuid(), tenantId: Guid.NewGuid());
+        var personal = Row(ActionItemType.PaymentAwaiting, ActionItemSubjectKind.Booking, Guid.NewGuid());
+
+        Assert.Equal(ActionItemSheetKind.UnpaidBooking, ActionItemSheets.KindOf(withStudio));
+        Assert.Equal(ActionItemSheetKind.Class, ActionItemSheets.KindOf(personal));
+    }
+
+    [Fact]
+    public void AnInvitation_OpensTheAnswer_EvenWithoutAClass()
+    {
+        Assert.Equal(ActionItemSheetKind.ClassInvitation, ActionItemSheets.KindOf(Row(ActionItemType.ClassInvitation, ActionItemSubjectKind.Booking)));
+    }
+
+    [Fact]
+    public void AHostingRequest_NeedsItsStudio()
+    {
+        var withStudio = Row(ActionItemType.SlotHostingRequest, ActionItemSubjectKind.SlotHostingRequest, requestId: Guid.NewGuid(), tenantId: Guid.NewGuid());
+        var withoutStudio = Row(ActionItemType.SlotHostingRequest, ActionItemSubjectKind.SlotHostingRequest, requestId: Guid.NewGuid());
+
+        Assert.Equal(ActionItemSheetKind.HostingRequest, ActionItemSheets.KindOf(withStudio));
+        Assert.Equal(ActionItemSheetKind.None, ActionItemSheets.KindOf(withoutStudio));
+    }
+
+    [Fact]
+    public void ARowThatLeadsNowhere_OpensNothing()
+    {
+        Assert.Equal(ActionItemSheetKind.None, ActionItemSheets.KindOf(Row(ActionItemType.HallRentalRequest, ActionItemSubjectKind.HallRentalRequest)));
+    }
+
+    [Fact]
+    public void OnlyTheClassPlace_IsADetailPane()
+    {
+        Assert.True(ActionItemSheets.IsDetail(ActionItemSheetKind.ClassPlace));
+        Assert.False(ActionItemSheets.IsDetail(ActionItemSheetKind.UnpaidBooking));
+        Assert.False(ActionItemSheets.IsDetail(ActionItemSheetKind.ClassInvitation));
+        Assert.False(ActionItemSheets.IsDetail(ActionItemSheetKind.HostingRequest));
+    }
+
+    [Fact]
+    public void NoRow_RendersNothing()
+    {
+        var cut = Render<ActionItemSheetHost>(p => p.Add(x => x.Actor, new PlatformActorId(Guid.NewGuid())));
+
+        Assert.Equal(string.Empty, cut.Markup.Trim());
+    }
+
+    // The pane gate: the invitation is a sheet OVER the page, so the detail instance — the one inside the master-detail — draws nothing for it.
+    [Fact]
+    public void ASheetKind_IsNotDrawnInTheDetailPane()
+    {
+        var cut = Render<ActionItemSheetHost>(p =>
+        {
+            p.Add(x => x.Actor, new PlatformActorId(Guid.NewGuid()));
+            p.Add(x => x.Pane, ActionItemSheetPane.Detail);
+            p.Add(x => x.Row, Row(ActionItemType.ClassInvitation, ActionItemSubjectKind.Booking));
+        });
+
+        Assert.Equal(string.Empty, cut.Markup.Trim());
+    }
+}
