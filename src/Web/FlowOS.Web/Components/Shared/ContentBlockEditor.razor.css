@@ -62,3 +62,8 @@
         align-items: stretch;
     }
 }
+
+/* The «−» that removes a block or a frame: a ghost key with no outline, its glyph rose (D52-K1: a destructive action is rose; owner 05.11, #9605). */
+::deep .cbe-remove {
+    color: var(--rose-ink);
+}

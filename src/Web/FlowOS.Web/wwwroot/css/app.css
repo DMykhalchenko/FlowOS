@@ -1431,16 +1431,16 @@ a {
     }
 }
 
-/* destructive */
+/* destructive — rose (D52-K1; owner 05.11, #9605: there is no copper in the product, a destructive action is rose) */
 .flow-button-destructive {
     background: transparent;
-    color: var(--ouchre-ink, #b87333);
-    border-color: var(--ouchre, #b87333);
+    color: var(--rose-ink, #903d29);
+    border-color: var(--rose, #a8472f);
 }
 
 @media (hover: hover) {
     .flow-button-destructive:hover:not(:disabled) {
-        background: var(--ouchre-lo, rgba(184,115,51,.13));
+        background: var(--rose-lo, rgba(168,71,47,.13));
     }
 }
 

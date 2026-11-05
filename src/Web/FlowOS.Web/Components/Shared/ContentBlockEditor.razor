@@ -16,7 +16,7 @@
                             Disabled="@(Disabled || idx == Blocks.Count - 1)"
                             Click="@(() => MoveDown(captured))" />
                 <span class="cbe-type-badge">@TypeLabel(captured.BlockType)</span>
-                <FlowButton Icon="remove" Style="FlowButtonStyle.Destructive" Size="FlowButtonSize.Small"
+                <FlowButton Icon="remove" Class="cbe-remove" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
                             Disabled="@Disabled"
                             Click="@(() => Remove(captured))" />
             </div>
@@ -122,7 +122,7 @@
                             <input class="flow-input" placeholder="@Localizer["ContentBlockEditor.Caption"]" aria-label="@Localizer["ContentBlockEditor.Caption"]" disabled="@Disabled"
                                    value="@capturedGi.Caption"
                                    @onchange="@(e => capturedGi.Caption = e.Value?.ToString())" />
-                            <FlowButton Icon="remove" Style="FlowButtonStyle.Destructive" Size="FlowButtonSize.Small"
+                            <FlowButton Icon="remove" Class="cbe-remove" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
                                         Disabled="@Disabled"
                                         Click="@(() => captured.GalleryItems.RemoveAt(capturedGIdx))" />
                         </div>
