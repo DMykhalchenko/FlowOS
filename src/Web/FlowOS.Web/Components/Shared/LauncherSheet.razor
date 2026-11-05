@@ -46,7 +46,7 @@
     @* From 1024 px (board DeskMenu) the screen is a ~400 px panel tied to the rail's «Меню», growing up from it, with the page behind it under a blur — this scrim; it closes by a click beside, Escape and «Меню» again.
        Below 1024 the scrim is not drawn (the phone's Menu is a screen, not a sheet over one). *@
     <div class="@("ls-scrim ls-scrim--menu" + LeavingClass("ls-scrim"))" aria-hidden="true" @onclick="CloseAsync"></div>
-    <section id="@SheetId" class="@("ls-sheet ls-sheet--menu" + LeavingClass("ls-sheet"))" role="dialog" aria-modal="true" aria-label="@Shared["Nav.Menu"]" tabindex="-1" @ref="_sheet" @onkeydown="OnKeyDown">
+    <section id="@SheetId" class="@("ls-sheet ls-sheet--menu" + (PersonRequested ? " ls-sheet--me" : string.Empty) + LeavingClass("ls-sheet"))" role="dialog" aria-modal="true" aria-label="@Shared["Nav.Menu"]" tabindex="-1" @ref="_sheet" @onkeydown="OnKeyDown">
         @* D52-N12 (#8861): ONE markup for both frames. From 1024 px a panel — places on the left, the person on the right (boards DeskMenuPlacesSpace, DeskMenuPlacesTeachAll, DeskMenuPlacesStudentAll). Below 1024 px a bottom sheet
            (boards MenuPlacesSpace, MenuPlacesTeach, MenuPlacesStudent): the places, or — when the header avatar asked for it (`?menu=me`) — the person alone (boards MeOwner, MeOwnerPhoto, MeStudent). A sheet closes by swipe,
            scrim, Escape; it has no «Назад». *@

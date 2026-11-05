@@ -1239,6 +1239,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
         Assert.Contains("dp--me", cut.Find(".dp").ClassList);
+        Assert.Contains("ls-sheet--me", cut.Find("section.ls-sheet").ClassList);   // #9566 — the sheet itself says so, for the tablet band's panel
     }
 
     [Fact]
@@ -1251,5 +1252,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
         Assert.DoesNotContain("dp--me", cut.Find(".dp").ClassList);
+        Assert.DoesNotContain("ls-sheet--me", cut.Find("section.ls-sheet").ClassList);
     }
 }
