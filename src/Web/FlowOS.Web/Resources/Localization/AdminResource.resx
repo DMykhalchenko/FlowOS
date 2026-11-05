@@ -7921,4 +7921,28 @@
   <data name="Rent.Ledger.Empty" xml:space="preserve">
     <value>No rent charges yet.</value>
   </data>
+  <data name="ProposeHostLease.SummaryEyebrow" xml:space="preserve">
+    <value>Rental proposal</value>
+  </data>
+  <data name="ProposeHostLease.SummaryHall" xml:space="preserve">
+    <value>Room</value>
+  </data>
+  <data name="ProposeHostLease.SummaryPeriod" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="ProposeHostLease.SummaryCan" xml:space="preserve">
+    <value>Can</value>
+  </data>
+  <data name="ProposeHostLease.SummaryCanValue" xml:space="preserve">
+    <value>create their own classes</value>
+  </data>
+  <data name="ProposeHostLease.SummaryNote" xml:space="preserve">
+    <value>{0} will get the proposal in «Events» and accept or decline it. You agree the rate and the settlements in the rental after it is accepted.</value>
+  </data>
+  <data name="ProposeHostLease.SummaryNoteNobody" xml:space="preserve">
+    <value>The practitioner will get the proposal in «Events» and accept or decline it. You agree the rate and the settlements in the rental after it is accepted.</value>
+  </data>
+  <data name="ProposeHostLease.SummaryNobody" xml:space="preserve">
+    <value>Choose a practitioner</value>
+  </data>
 </root>

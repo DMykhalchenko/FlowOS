@@ -32,3 +32,39 @@
 }
 
 .phl-window-value--empty { color: var(--sumi-3, #897e6c); }
+
+/* The summary card (board DeskRentRequest): the proposal as the practitioner will receive it. From 1024 px only — FlowCreatePanel draws the aside from there. */
+.phl-sum-eyebrow {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.phl-sum-title {
+    margin: 12px 0 18px;
+    font: 500 30px/1.15 var(--display);
+    color: var(--sumi);
+}
+
+.phl-sum-rows { margin: 0; }
+
+.phl-sum-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.phl-sum-row dt { margin: 0; font-size: 16px; color: var(--sumi-2); }
+.phl-sum-row dd { margin: 0; font-size: 16px; font-weight: 700; color: var(--sumi); text-align: right; }
+
+.phl-sum-note {
+    margin: 16px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}

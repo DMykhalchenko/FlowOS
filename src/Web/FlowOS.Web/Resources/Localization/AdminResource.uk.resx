@@ -7921,4 +7921,28 @@
   <data name="Rent.Ledger.Empty" xml:space="preserve">
     <value>Оренди поки немає.</value>
   </data>
+  <data name="ProposeHostLease.SummaryEyebrow" xml:space="preserve">
+    <value>Пропозиція оренди</value>
+  </data>
+  <data name="ProposeHostLease.SummaryHall" xml:space="preserve">
+    <value>Приміщення</value>
+  </data>
+  <data name="ProposeHostLease.SummaryPeriod" xml:space="preserve">
+    <value>Період</value>
+  </data>
+  <data name="ProposeHostLease.SummaryCan" xml:space="preserve">
+    <value>Що зможе</value>
+  </data>
+  <data name="ProposeHostLease.SummaryCanValue" xml:space="preserve">
+    <value>створювати власні заняття</value>
+  </data>
+  <data name="ProposeHostLease.SummaryNote" xml:space="preserve">
+    <value>{0} отримає пропозицію в «Подіях» і прийме або відхилить її. Ставку й розрахунки ви узгодите в оренді після прийняття.</value>
+  </data>
+  <data name="ProposeHostLease.SummaryNoteNobody" xml:space="preserve">
+    <value>Практик отримає пропозицію в «Подіях» і прийме або відхилить її. Ставку й розрахунки ви узгодите в оренді після прийняття.</value>
+  </data>
+  <data name="ProposeHostLease.SummaryNobody" xml:space="preserve">
+    <value>Оберіть практика</value>
+  </data>
 </root>

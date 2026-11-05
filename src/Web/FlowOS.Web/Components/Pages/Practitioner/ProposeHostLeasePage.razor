@@ -36,6 +36,19 @@
                  SaveLabel="@Localizer["ProposeHostLease.Submit"]"
                  CanSave="@CanSave">
 
+    <Summary>
+        @* Board DeskRentRequest: the card of the proposal as the practitioner will receive it. It reads the form, it asks for nothing. *@
+        <p class="phl-sum-eyebrow">@Localizer["ProposeHostLease.SummaryEyebrow"]</p>
+        <h2 class="phl-sum-title">@(GranteeName ?? Localizer["ProposeHostLease.SummaryNobody"].Value)</h2>
+        <dl class="phl-sum-rows">
+            <div class="phl-sum-row"><dt>@Localizer["ProposeHostLease.SummaryHall"]</dt><dd>@(HallName ?? Localizer["ProposeHostLease.WholeVenue"].Value)</dd></div>
+            <div class="phl-sum-row"><dt>@Localizer["ProposeHostLease.SummaryPeriod"]</dt><dd>@(PeriodSummary ?? "—")</dd></div>
+            <div class="phl-sum-row"><dt>@Localizer["ProposeHostLease.SummaryCan"]</dt><dd>@Localizer["ProposeHostLease.SummaryCanValue"]</dd></div>
+        </dl>
+        <p class="phl-sum-note">@(GranteeName is null ? Localizer["ProposeHostLease.SummaryNoteNobody"].Value : string.Format(CultureInfo.CurrentCulture, Localizer["ProposeHostLease.SummaryNote"].Value, GranteeName))</p>
+    </Summary>
+
+    <ChildContent>
     @if (_forbidden)
     {
         <section class="flow-panel flow-state-panel" role="alert">
@@ -124,6 +137,7 @@
             </EditForm>
         </section>
     }
+    </ChildContent>
 </FlowCreatePanel>
 
 @code {
@@ -163,6 +177,10 @@
         _model.FromDate = range.From;
         _model.ToDate = range.To;
     }
+
+    private string? GranteeName => _candidates.FirstOrDefault(c => c.ActorId.ToString() == _model.GranteeActorId)?.DisplayName;
+
+    private string? HallName => _halls.FirstOrDefault(h => h.Id.ToString() == _model.HallId)?.Name;
 
     private bool CanSave => !_loading && !_busy && !_forbidden && _candidates.Count > 0;
 
