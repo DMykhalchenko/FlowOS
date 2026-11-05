@@ -251,6 +251,8 @@ public sealed class PaymentsFeedSourceTests
 
     private sealed class FakeRentChargeClient(IReadOnlyList<RentChargeDto> charges) : IRentChargeClient
     {
+        public Task<RentLedgerDto> GetLedgerAsync(TenantId landlordTenantId, CancellationToken cancellationToken) => Task.FromResult(new RentLedgerDto([], [], 0, 0, 2026, 11));
+
 
         public Task<RentUseSummary> GetUseForLeaseAsync(
             TenantId landlordTenantId, FlowOS.Modules.Leasing.Domain.HostLeases.HostLeaseId leaseId, CancellationToken ct)

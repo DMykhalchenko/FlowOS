@@ -88,6 +88,19 @@ internal sealed class PaymentsFeedSource
             .ToList();
     }
 
+    // #7354 (D18-H4) — «Оплати → Оренда»: the head's two figures first, then every charge still Due (newest first), then the month's history. The month and the figures are
+    // the client's, read in the studio's zone; a failed read degrades the view to empty like every source of the cell (the caller's SafeLoadAsync).
+    public async Task<IReadOnlyList<IEventFeedItem>> GetRentLedgerAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var ledger = await _rentCharges.GetLedgerAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        return
+        [
+            new RentLedgerSummaryItem(ledger.DueTotalKopecks, ledger.SettledInMonthKopecks, ledger.Year, ledger.MonthNumber),
+            .. ledger.Due.OrderByDescending(c => c.RecordedAt).Select(c => (IEventFeedItem)new RentLedgerRowItem(c)),
+            .. ledger.Month.OrderByDescending(c => c.SettledAt ?? c.WaivedAt ?? c.CancelledAt ?? c.RecordedAt).Select(c => (IEventFeedItem)new RentLedgerRowItem(c)),
+        ];
+    }
+
     // HostPaymentView (the Web-layer client's own view) deliberately doesn't carry ClientId — the only
     // PaymentDto field PaymentFeedItem never reads is ClientId, so a placeholder Guid.Empty here is
     // inert, not a lossy conversion. FailureCode still has no HostPaymentView equivalent;

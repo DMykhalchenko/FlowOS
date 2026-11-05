@@ -144,6 +144,73 @@ public sealed class RentChargeClientTests
         Assert.Null(Assert.Single(rows).PayerFaceRef);
     }
 
+    // #7354 (D18-H4) — the ledger composes TWO reads of the landlord's own charges: every Due one (whenever it arose) and the month's rows, the month taken on the studio's clock. The names
+    // are resolved once for both lists; the month's list carries no Due row (it stands in the first list); the figures are the query's own, not a sum of the page.
+    [Fact]
+    public async Task GetLedgerAsync_ReadsDueAndTheMonth_ResolvesNames_AndCarriesTheQuerysFigures()
+    {
+        var payer = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.Zero);
+        RentChargeRowDto Row(RentChargeStatus status, long kopecks, DateTimeOffset about, DateTimeOffset? late = null) =>
+            new(RentChargeId.New(), RentPayer.Practitioner(new PlatformActorId(payer)), "occ", kopecks, status, about, about, late, null, null);
+        var due = Row(RentChargeStatus.Due, 50_000, now.AddDays(-40));
+        var settled = Row(RentChargeStatus.Settled, 60_000, now.AddDays(-2), late: now.AddDays(-3));
+        var monthDue = Row(RentChargeStatus.Due, 10_000, now.AddDays(-1));
+        var repo = new LedgerRepository(
+            due: new RentChargeListPage([due], 1, DueTotalKopecks: 60_000, SettledInMonthKopecks: 0),
+            month: new RentChargeListPage([settled, monthDue], 2, DueTotalKopecks: 60_000, SettledInMonthKopecks: 60_000));
+        var profiles = new FakeProfileRepository();
+        profiles.Add(payer, "Ірина К.");
+        var services = new ServiceCollection();
+        services.AddSingleton<IRentChargeRepository>(repo);
+        services.AddSingleton<IPractitionerProfileRepository>(profiles);
+        services.AddScoped<GetPractitionerDisplayNameHandler>();
+        services.AddScoped<ListRentChargesForLandlordHandler>();
+        services.AddSingleton<TimeProvider>(new FixedNow(now));
+        services.AddSingleton(new FlowOS.Web.Scheduling.StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), new FixedNow(now)));
+        var client = new RentChargeClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
+
+        var ledger = await client.GetLedgerAsync(Landlord, CancellationToken.None);
+
+        Assert.Equal(60_000, ledger.DueTotalKopecks);
+        Assert.Equal(60_000, ledger.SettledInMonthKopecks);
+        Assert.Equal((2026, 11), (ledger.Year, ledger.MonthNumber));
+        Assert.Equal([50_000L], ledger.Due.Select(c => c.AmountKopecks));
+        Assert.Equal("Ірина К.", Assert.Single(ledger.Due).PayerDisplayName);
+        var history = Assert.Single(ledger.Month);
+        Assert.Equal("Settled", history.Status);
+        Assert.True(history.IsLateCancelled);
+        Assert.Equal(settled.AboutAt, history.SettledAt);
+        // November starts at 00:00 on the studio clock (Kyiv, UTC+2 in winter), which is 22:00 on 31 October in UTC.
+        Assert.Equal(new DateTimeOffset(2026, 10, 31, 22, 0, 0, TimeSpan.Zero), repo.MonthFromUtc);
+    }
+
+    private sealed class FixedNow(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class LedgerRepository(RentChargeListPage due, RentChargeListPage month) : IRentChargeRepository
+    {
+        public DateTimeOffset? MonthFromUtc { get; private set; }
+
+        public Task<RentChargeListPage> QueryForLandlordAsync(
+            TenantId landlordTenantId, RentChargeStatus? status, DateTimeOffset? monthFromUtc, DateTimeOffset? monthToUtc, int skip, int take,
+            CancellationToken cancellationToken)
+        {
+            MonthFromUtc = monthFromUtc ?? MonthFromUtc;
+            return Task.FromResult(status == RentChargeStatus.Due ? due : month);
+        }
+
+        public Task<RentCharge?> FindAsync(TenantId landlordTenantId, RentChargeId id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<RentCharge?> FindByOccurrenceAsync(TenantId landlordTenantId, string occurrenceRef, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<RentCharge>> ListForLandlordAsync(TenantId landlordTenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<RentCharge>> ListForPayerAsync(RentPayer payer, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<RentCharge>> ListForLeaseAsync(TenantId landlordTenantId, HostLeaseId leaseId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task AddAsync(RentCharge charge, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
     private sealed class FakeRentChargeRepository(IReadOnlyList<RentCharge> charges) : IRentChargeRepository
     {
 

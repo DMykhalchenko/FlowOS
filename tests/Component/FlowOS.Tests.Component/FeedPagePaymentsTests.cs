@@ -20,6 +20,7 @@ using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Web.Leasing;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
@@ -67,9 +68,11 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(
         IActiveFeedStore store, FakePaymentClient paymentClient,
-        IPaymentProviderConnectionsClient? connections = null)
+        IPaymentProviderConnectionsClient? connections = null, string? navigateTo = null, IRentChargeClient? rentClient = null)
     {
         Services.AddScoped<IActiveFeedStore>(_ => store);
+        if (rentClient is not null)
+            Services.AddScoped<IRentChargeClient>(_ => rentClient);
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
         Services.AddScoped<IHostPaymentClient>(_ => paymentClient);
@@ -83,6 +86,9 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
             new Claim(FlowClaimTypes.TenantIdSnakeCase, TenantGuid.ToString()),
         ], "test"));
+
+        if (navigateTo is not null)
+            Services.GetRequiredService<NavigationManager>().NavigateTo(navigateTo);
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
@@ -1174,6 +1180,120 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     // #3478 — the cell's two kinds (payments + debts) both arrive as IEventFeedItem, so the fake store
     // must carry the interface rather than the payment type: typing it to PaymentFeedItem would make a debt
     // row unrepresentable in a test of the very list that has to show one.
+    // #7354 (D18-H4..H6, board RentLedger) — «Оплати → Оренда»: the host's second view of the cell. The head says what is due and what the month brought, «Потребує дії» holds the
+    // charges still due with the pill «Отримано», and the history ends in a word, a struck sum or a terracotta detail.
+    private static readonly DateTimeOffset RentDay = new(2026, 11, 4, 12, 0, 0, TimeSpan.Zero);
+
+    private static RentChargeDto RentCharge(string status, long kopecks, string payer, DateTimeOffset about, bool late = false) =>
+        new(Guid.NewGuid(), TenantGuid, string.Empty, "Practitioner", Guid.NewGuid(), payer, "occ", kopecks, status, about,
+            status == "Settled" ? about : null, status == "Waived" ? about : null, status == "Cancelled" ? about : null, null, null, late ? about : null);
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderRentView(IReadOnlyList<IEventFeedItem> rentItems, FakeRentLedgerClient rentClient)
+    {
+        Services.AddSingleton<TimeProvider>(new FixedClock(RentDay));
+        return RenderFeed(new PaymentsAndRentFeedStore([], rentItems), new FakePaymentClient(),
+            navigateTo: $"/me/feed?group={FeedGroupPolicy.PaymentsId}&view={FeedGroupPolicy.ViewRent}", rentClient: rentClient);
+    }
+
+    private static IReadOnlyList<IEventFeedItem> RentLedgerItems() =>
+    [
+        new RentLedgerSummaryItem(102_500, 430_000, 2026, 11),
+        new RentLedgerRowItem(RentCharge("Due", 50_000, "Ірина К.", RentDay.AddDays(-1))),
+        new RentLedgerRowItem(RentCharge("Settled", 60_000, "Олег Т.", RentDay.AddDays(-3))),
+        new RentLedgerRowItem(RentCharge("Waived", 40_000, "Ніна С.", RentDay.AddDays(-4))),
+        new RentLedgerRowItem(RentCharge("Cancelled", 25_000, "Остап Г.", RentDay.AddDays(-5))),
+        new RentLedgerRowItem(RentCharge("Settled", 35_000, "Марта В.", RentDay.AddDays(-6), late: true)),
+    ];
+
+    [Fact]
+    public void RentView_ShowsTheHead_TheDueChargeWithItsPill_AndTheHistoryWords()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var cut = RenderRentView(RentLedgerItems(), new FakeRentLedgerClient());
+
+        Assert.Equal(AdminMoneyDisplay.FormatCompact(102_500), cut.Find("[data-testid=rent-ledger-due]").TextContent.Trim());
+        Assert.Equal(AdminMoneyDisplay.FormatCompact(430_000), cut.Find("[data-testid=rent-ledger-received]").TextContent.Trim());
+        Assert.Contains("Листопад", cut.Find("[data-testid=rent-ledger-head]").TextContent);
+        Assert.Equal("1", cut.Find("[data-testid=needs-action-group] .fd-group-count").TextContent.Trim());
+        Assert.Equal("Отримано", cut.Find(".lr-pill").TextContent.Trim());
+        Assert.Contains("Ірина К.", cut.Find(".lr--lead").TextContent);
+        Assert.Equal("безкоштовно", cut.Find(".lr-word").TextContent.Trim());
+        Assert.Contains("скасовано вчасно", cut.Markup);
+        Assert.Single(cut.FindAll(".lr-amount--struck"));
+        Assert.Equal("пізнє скасування", cut.Find(".lr-detail--alert").TextContent.Trim());
+    }
+
+    [Fact]
+    public void RentView_PillMarksTheChargeReceived_ThroughTheClient()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var rentClient = new FakeRentLedgerClient();
+        var items = RentLedgerItems();
+        var cut = RenderRentView(items, rentClient);
+
+        cut.Find(".lr-pill").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal([items.OfType<RentLedgerRowItem>().First(r => r.Asking).Charge.Id], rentClient.Settled));
+    }
+
+    [Fact]
+    public void PaymentsCell_OfAHost_CarriesTheSwitchFromStudentsAndRent()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var cut = RenderFeed(new PaymentsAndRentFeedStore([Item("Vinyasa drop-in", 15000, "Completed", ListRowDay)], RentLedgerItems()), new FakePaymentClient(),
+            navigateTo: $"/me/feed?group={FeedGroupPolicy.PaymentsId}");
+
+        var switchBar = cut.Find(".me-payments-switch");
+        Assert.Contains("Від учнів", switchBar.TextContent);
+        Assert.Contains("Оренда", switchBar.TextContent);
+        Assert.Empty(cut.FindAll("[data-testid=rent-ledger-head]"));
+    }
+
+    private sealed class PaymentsAndRentFeedStore(IReadOnlyList<IEventFeedItem> studentItems, IReadOnlyList<IEventFeedItem> rentItems) : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. studentItems]);
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+        {
+            var students = new FeedGroup(FeedGroupPolicy.PaymentsId, "Feed.ViewPaymentsStudents", false, FeedRole.Payments,
+                (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. studentItems]), FeedGroupPolicy.ViewStudents);
+            var rent = new FeedGroup(FeedGroupPolicy.PaymentsId, "Feed.ViewPaymentsRent", false, FeedRole.RentLedger,
+                (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. rentItems]), FeedGroupPolicy.ViewRent);
+            return Task.FromResult<IReadOnlyList<FeedGroup>>([students with { LabelKey = "Feed.GroupPayments", ViewId = null, SubViews = [students, rent] }]);
+        }
+    }
+
+    private sealed class FakeRentLedgerClient : IRentChargeClient
+    {
+        public List<Guid> Settled { get; } = [];
+
+        public Task<IReadOnlyList<RentChargeDto>> GetForLandlordAsync(TenantId landlordTenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<RentChargeDto>>([]);
+
+        public Task<RentLedgerDto> GetLedgerAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
+            => Task.FromResult(new RentLedgerDto([], [], 0, 0, 2026, 11));
+
+        public Task<IReadOnlyList<RentChargeDto>> GetForPractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<RentChargeDto>>([]);
+
+        public Task<RentUseSummary> GetUseForLeaseAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Domain.HostLeases.HostLeaseId leaseId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<RentChargeDto> SettleAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Domain.RentCharges.RentChargeId id, CancellationToken cancellationToken)
+        {
+            Settled.Add(id.Value);
+            return Task.FromResult(RentCharge("Settled", 50_000, "Ірина К.", RentDay));
+        }
+
+        public Task<RentChargeDto> WaiveAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Domain.RentCharges.RentChargeId id, string reasonCode, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
     private sealed class PaymentsOnlyFeedStore(IReadOnlyList<IEventFeedItem> items) : IActiveFeedStore
     {
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)

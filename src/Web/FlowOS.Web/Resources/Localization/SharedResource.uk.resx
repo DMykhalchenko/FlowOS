@@ -4347,4 +4347,7 @@ Email: {Email}
   <data name="Menu.D.Demand" xml:space="preserve">
     <value>Попит</value>
   </data>
+  <data name="Feed.RowAction.Received" xml:space="preserve">
+    <value>Отримано</value>
+  </data>
 </root>

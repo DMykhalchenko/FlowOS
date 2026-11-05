@@ -8,6 +8,7 @@ using FlowOS.Modules.Leasing.Domain.RentCharges;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Web.Profile;
+using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Leasing;
@@ -34,6 +35,10 @@ public interface IRentChargeClient
 
     // Only the landlord may settle (DEC-096) — the caller supplies the tenant it believes owns the row,
     // and SettleRentChargeHandler's own tenant-scoped lookup is the real enforcement.
+    // #7354 (D18-H4..H6) — «Оплати → Оренда»: the month asked in the studio's zone, with the two figures the screen leads with. Due is every charge still to collect
+    // (any month), Month the rows that happened in the month (ListRentChargesForLandlordQuery's own filter), so «Потребує дії» and the history do not depend on each other.
+    Task<RentLedgerDto> GetLedgerAsync(TenantId landlordTenantId, CancellationToken cancellationToken);
+
     Task<RentChargeDto> SettleAsync(TenantId landlordTenantId, RentChargeId id, CancellationToken cancellationToken);
 
     Task<RentChargeDto> WaiveAsync(TenantId landlordTenantId, RentChargeId id, string reasonCode, CancellationToken cancellationToken);
@@ -88,6 +93,39 @@ public sealed class RentChargeClient : IRentChargeClient
                 r, resolved.GetValueOrDefault(r.Payer.Id), landlordName: string.Empty,
                 faces.GetValueOrDefault(r.Payer.Id)))
             .ToList();
+    }
+
+    public async Task<RentLedgerDto> GetLedgerAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var studioTime = services.GetRequiredService<StudioTime>();
+        var now = studioTime.ToDisplay(services.GetRequiredService<TimeProvider>().GetUtcNow());
+        var handler = services.GetRequiredService<ListRentChargesForLandlordHandler>();
+
+        var due = await handler.HandleAsync(
+            new ListRentChargesForLandlordQuery(landlordTenantId, RentChargeStatus.Due, Take: ListRentChargesForLandlordQuery.MaxPageSize), cancellationToken).ConfigureAwait(false);
+        var month = await handler.HandleAsync(
+            new ListRentChargesForLandlordQuery(landlordTenantId, Year: now.Year, Month: now.Month, StudioTimeZoneId: studioTime.Id, Take: ListRentChargesForLandlordQuery.MaxPageSize), cancellationToken).ConfigureAwait(false);
+
+        var all = due.Rows.Concat(month.Rows).ToList();
+        var names = services.GetRequiredService<GetPractitionerDisplayNameHandler>();
+        var resolved = new Dictionary<Guid, string>();
+        foreach (var actorId in all.Where(r => r.Payer.Kind == RentPayerKind.Practitioner).Select(r => r.Payer.Id).Distinct())
+            resolved[actorId] = await names.HandleAsync(new GetPractitionerDisplayNameQuery(new PlatformActorId(actorId)), cancellationToken).ConfigureAwait(false) ?? string.Empty;
+
+        RentChargeDto Of(RentChargeRowDto r) => new(
+            r.Id.Value, landlordTenantId.Value, string.Empty, r.Payer.Kind.ToString(), r.Payer.Id, resolved.GetValueOrDefault(r.Payer.Id) ?? string.Empty,
+            r.OccurrenceRef, r.AmountKopecks, r.Status.ToString(), r.RecordedAt,
+            r.Status == RentChargeStatus.Settled ? r.AboutAt : null,
+            r.Status == RentChargeStatus.Waived ? r.AboutAt : null,
+            r.Status == RentChargeStatus.Cancelled ? r.AboutAt : null,
+            r.TerminalReasonCode, null, r.LateCancelledAt);
+
+        return new RentLedgerDto(
+            [.. due.Rows.Select(Of)],
+            [.. month.Rows.Where(r => r.Status != RentChargeStatus.Due).Select(Of)],
+            due.DueTotalKopecks, month.SettledInMonthKopecks, now.Year, now.Month);
     }
 
     public async Task<IReadOnlyList<RentChargeDto>> GetForPractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken)
@@ -184,5 +222,19 @@ public sealed record RentChargeDto(
     // #5698 — the payer's face, resolved only for a Practitioner payer (PayerId is their platform actor
     // directly for that kind; a Studio payer is a tenant and has none). Populated only by
     // GetForLandlordAsync, the read PaymentsFeedSource actually renders.
-    string? PayerFaceRef = null);
+    string? PayerFaceRef = null,
+    // #7354 (D18-LC) — when a Due charge stayed Due after a cancellation too late to be free; the history says «пізнє скасування» for it. Only the ledger read sets it.
+    DateTimeOffset? LateCancelledAt = null)
+{
+    public bool IsLateCancelled => LateCancelledAt is not null;
+}
+
+// #7354 — what «Оплати → Оренда» draws: the two lists and the two figures («Чекає», «<місяць>, отримано»); Year/Month name the month in the studio's zone.
+public sealed record RentLedgerDto(
+    IReadOnlyList<RentChargeDto> Due,
+    IReadOnlyList<RentChargeDto> Month,
+    long DueTotalKopecks,
+    long SettledInMonthKopecks,
+    int Year,
+    int MonthNumber);
 

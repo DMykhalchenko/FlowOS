@@ -7,4 +7,6 @@ public enum FeedRowAction
 {
     Remind = 1,
     Refund = 2,
+    // #7354 (D18-H5) — the host marks a rent charge «Отримано»: the landlord attests that the money arrived.
+    Received = 3,
 }

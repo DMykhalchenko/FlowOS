@@ -7894,4 +7894,25 @@
   <data name="Payments.Week.ByDay" xml:space="preserve">
     <value>Оплати по днях</value>
   </data>
+  <data name="Rent.Ledger.Due" xml:space="preserve">
+    <value>Чекає</value>
+  </data>
+  <data name="Rent.Ledger.MonthReceived" xml:space="preserve">
+    <value>{0}, отримано</value>
+  </data>
+  <data name="Rent.Row.Free" xml:space="preserve">
+    <value>безкоштовно</value>
+  </data>
+  <data name="Rent.Row.CancelledInTime" xml:space="preserve">
+    <value>скасовано вчасно</value>
+  </data>
+  <data name="Rent.Row.LateCancel" xml:space="preserve">
+    <value>пізнє скасування</value>
+  </data>
+  <data name="Rent.Week.Last" xml:space="preserve">
+    <value>Минулий тиждень</value>
+  </data>
+  <data name="Rent.Ledger.Empty" xml:space="preserve">
+    <value>Оренди поки немає.</value>
+  </data>
 </root>

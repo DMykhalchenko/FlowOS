@@ -300,6 +300,10 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 // HOST: tenant-scoped (IHostPaymentClient) — the studio's own money, unchanged.
                 // No tenant context → the descriptor from Resolve() simply gets no bound group, same
                 // silent-drop the Host case above already has when its own guard fails.
+                // #7354 (D18-H4) — «Оплати → Оренда»: the landlord's own ledger, tenant-scoped like the host's payments; the window is the month, read in the studio's zone, not the period scope.
+                case FeedRole.RentLedger when actualFacet == FeedRole.Host && tenantId.HasValue:
+                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("rent-ledger", () => _payments.GetRentLedgerAsync(tenantId.Value, CancellationToken.None))));
+                    break;
                 case FeedRole.Payments when actualFacet == FeedRole.Host && tenantId.HasValue:
                     // #2479 — the window is REAL here now: «Оплати» is a span of the tenant's payments
                     // (pending above «зараз», settled history below), narrowed by date rather than paged
