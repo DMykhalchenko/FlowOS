@@ -7476,4 +7476,124 @@
   <data name="Feed.PaymentsViews" xml:space="preserve">
     <value>Вигляд</value>
   </data>
+  <data name="Home.DirEyebrow" xml:space="preserve">
+    <value>Напрями</value>
+  </data>
+  <data name="Home.DirTitle" xml:space="preserve">
+    <value>Будь-яке вміння — від людини до людини</value>
+  </data>
+  <data name="Home.DirLede" xml:space="preserve">
+    <value>Йога й танець, домедична допомога, групи підтримки, реабілітація, мови, музика — у тих самих просторах, онлайн чи на вулиці. Напрям — це фільтр пошуку; що саме веде викладач, видно в його занятті.</value>
+  </data>
+  <data name="Home.DirFind" xml:space="preserve">
+    <value>Знайти →</value>
+  </data>
+  <data name="Home.Dir1Name" xml:space="preserve">
+    <value>Рух і тіло</value>
+  </data>
+  <data name="Home.Dir1Lines" xml:space="preserve">
+    <value>йога · пілатес · танець · бойові · мобільність</value>
+  </data>
+  <data name="Home.Dir2Name" xml:space="preserve">
+    <value>Психологічна підтримка</value>
+  </data>
+  <data name="Home.Dir2Lines" xml:space="preserve">
+    <value>групи підтримки · арт-терапія · робота зі стресом</value>
+  </data>
+  <data name="Home.Dir2Note" xml:space="preserve">
+    <value>веде фахівець; учасників бачить лише ведучий · незабаром</value>
+  </data>
+  <data name="Home.Dir3Name" xml:space="preserve">
+    <value>Перша допомога й безпека</value>
+  </data>
+  <data name="Home.Dir3Lines" xml:space="preserve">
+    <value>домедична · тактична медицина · цивільний захист</value>
+  </data>
+  <data name="Home.Dir4Name" xml:space="preserve">
+    <value>Реабілітація</value>
+  </data>
+  <data name="Home.Dir4Lines" xml:space="preserve">
+    <value>після поранень · адаптивний спорт · ерготерапія</value>
+  </data>
+  <data name="Home.Dir5Name" xml:space="preserve">
+    <value>Музика</value>
+  </data>
+  <data name="Home.Dir5Lines" xml:space="preserve">
+    <value>інструменти · вокал · теорія · звукові практики</value>
+  </data>
+  <data name="Home.Dir6Name" xml:space="preserve">
+    <value>Мистецтво й ремесла</value>
+  </data>
+  <data name="Home.Dir6Lines" xml:space="preserve">
+    <value>малювання · кераміка · каліграфія · фото</value>
+  </data>
+  <data name="Home.Dir7Name" xml:space="preserve">
+    <value>Мови</value>
+  </data>
+  <data name="Home.Dir7Lines" xml:space="preserve">
+    <value>англійська · польська · жестова · українська для іноземців</value>
+  </data>
+  <data name="Home.Dir8Name" xml:space="preserve">
+    <value>Розум і дихання</value>
+  </data>
+  <data name="Home.Dir8Lines" xml:space="preserve">
+    <value>медитація · дихальні практики · майндфулнес</value>
+  </data>
+  <data name="Home.Dir9Name" xml:space="preserve">
+    <value>Навички</value>
+  </data>
+  <data name="Home.Dir9Lines" xml:space="preserve">
+    <value>шахи · кулінарія · програмування · фінанси</value>
+  </data>
+  <data name="Home.DirAudLabel" xml:space="preserve">
+    <value>Для кого</value>
+  </data>
+  <data name="Home.DirAud1" xml:space="preserve">
+    <value>Початківці</value>
+  </data>
+  <data name="Home.DirAud2" xml:space="preserve">
+    <value>Діти</value>
+  </data>
+  <data name="Home.DirAud3" xml:space="preserve">
+    <value>Підлітки</value>
+  </data>
+  <data name="Home.DirAud4" xml:space="preserve">
+    <value>Вагітні</value>
+  </data>
+  <data name="Home.DirAud5" xml:space="preserve">
+    <value>60+</value>
+  </data>
+  <data name="Home.DirAud6" xml:space="preserve">
+    <value>Ветерани</value>
+  </data>
+  <data name="Home.DirAud7" xml:space="preserve">
+    <value>Родини військових</value>
+  </data>
+  <data name="Home.DirAud8" xml:space="preserve">
+    <value>ВПО</value>
+  </data>
+  <data name="Home.DirAud9" xml:space="preserve">
+    <value>Після поранень</value>
+  </data>
+  <data name="Home.DirAudSoon" xml:space="preserve">
+    <value>пунктир — незабаром</value>
+  </data>
+  <data name="Home.DirCustomTitle" xml:space="preserve">
+    <value>Не знайшли свого вміння?</value>
+  </data>
+  <data name="Home.DirCustomText" xml:space="preserve">
+    <value>Викладач додає власну дисципліну — вона одразу на його сторінці, а після перевірки зʼявляється в пошуку для всіх.</value>
+  </data>
+  <data name="Home.DirCustomCta" xml:space="preserve">
+    <value>Почати як викладач</value>
+  </data>
+  <data name="Home.DirCustomPhone" xml:space="preserve">
+    <value>Не знайшли свого?</value>
+  </data>
+  <data name="Home.DirCustomPhoneLink" xml:space="preserve">
+    <value>Викладач додає власну дисципліну →</value>
+  </data>
+  <data name="PublicHeader.NavDirections" xml:space="preserve">
+    <value>Напрями</value>
+  </data>
 </root>
