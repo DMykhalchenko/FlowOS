@@ -7446,4 +7446,16 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="TeachDisc.Empty" xml:space="preserve">
     <value>Nothing found.</value>
   </data>
+  <data name="PractitionerPublic.Teaches" xml:space="preserve">
+    <value>Teaching</value>
+  </data>
+  <data name="PractitionerPublic.TeachesMain" xml:space="preserve">
+    <value>main</value>
+  </data>
+  <data name="PractitionerPublic.Credentials" xml:space="preserve">
+    <value>Education and certificates</value>
+  </data>
+  <data name="PractitionerPublic.OwnMark" xml:space="preserve">
+    <value>own</value>
+  </data>
 </root>
