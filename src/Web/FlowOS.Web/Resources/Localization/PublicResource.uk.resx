@@ -5958,6 +5958,9 @@
   <data name="Settings.List.WhatsNew" xml:space="preserve">
     <value>Що нового</value>
   </data>
+  <data name="Settings.List.Feedback" xml:space="preserve">
+    <value>Відгук про FlowOS</value>
+  </data>
   <data name="Settings.List.PaymentMethods" xml:space="preserve">
     <value>Способи оплати</value>
   </data>
