@@ -128,6 +128,18 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
             v => v.Aggregate(0, (h, l) => HashCode.Combine(h, l.GetHashCode())),
             v => (IReadOnlyCollection<SocialLink>)v.ToList()));
 
+        // «Для кого» (#9311): catalogue keys, a plain jsonb array of strings.
+        var audiencesProp = b.Property(x => x.Audiences)
+         .HasConversion(
+             keys => JsonSerializer.Serialize(keys.ToArray(), JsonOptions),
+             json => DeserializeAudiences(json))
+         .HasColumnName("audiences")
+         .HasColumnType("jsonb");
+        audiencesProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyCollection<string>>(
+            (a, b) => a != null && b != null && a.SequenceEqual(b),
+            v => v.Aggregate(0, (h, k) => HashCode.Combine(h, k.GetHashCode())),
+            v => (IReadOnlyCollection<string>)v.ToList()));
+
         b.Ignore(x => x.DomainEvents);
 
         b.HasIndex(nameof(PractitionerProfile.ActorId))
@@ -169,6 +181,14 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
 
         result.Sort((a, b) => a.Network.CompareTo(b.Network));
         return result;
+    }
+
+    private static IReadOnlyCollection<string> DeserializeAudiences(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json) || json == "null" || json == "{}")
+            return [];
+
+        return JsonSerializer.Deserialize<string[]>(json, JsonOptions)!.Where(k => !string.IsNullOrWhiteSpace(k)).ToList();
     }
 
     private static IReadOnlyCollection<MediaRef> DeserializeGallery(string json)

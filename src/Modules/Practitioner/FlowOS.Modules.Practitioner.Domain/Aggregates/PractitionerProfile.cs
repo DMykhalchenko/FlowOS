@@ -16,6 +16,7 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     private readonly List<PractitionerDiscipline> _disciplines = [];
     private readonly List<MediaRef> _gallery = [];
     private readonly List<SocialLink> _socialLinks = [];
+    private readonly List<string> _audiences = [];
 
     private const int MaxGalleryItems = 12;
 
@@ -84,6 +85,9 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     // public page and the editor iterate one order neither of them has to define. At most one link per
     // network is structural — SetSocialLink replaces — not an invariant something re-checks.
     public IReadOnlyCollection<SocialLink> SocialLinks => _socialLinks.AsReadOnly();
+
+    // «Для кого» (D49-D6): catalogue keys of the audiences this teacher works with; separate from the disciplines.
+    public IReadOnlyCollection<string> Audiences => _audiences.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     public void ClearDomainEvents() => _domainEvents.Clear();
@@ -332,6 +336,29 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
         _disciplines.AddRange(next);
         foreach (var d in _disciplines)
             AddDomainEvent(new DisciplineAdded(ActorId, Id, d.WithoutCredential(), DateTimeOffset.UtcNow));
+    }
+
+    // Replaces the whole set (the editor saves it as one). The four sensitive audiences are refused until the privacy review of
+    // DEC-354 is recorded (PractitionerAudiences.Sensitive → Neutral); anything else unknown is refused too.
+    public void SetAudiences(IReadOnlyCollection<string> audienceKeys, DateTimeOffset now)
+    {
+        EnsureNotDeleted();
+
+        var keys = audienceKeys.Select(k => k?.Trim() ?? string.Empty).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        foreach (var key in keys)
+        {
+            if (PractitionerAudiences.Sensitive.Contains(key, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException("practitioner.audience_not_yet_available");
+
+            if (!PractitionerAudiences.Neutral.Contains(key, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException("practitioner.audience_unknown");
+        }
+
+        // Stored in the catalogue's own order, so the editor and /p read one order.
+        var ordered = PractitionerAudiences.Neutral.Where(n => keys.Contains(n, StringComparer.OrdinalIgnoreCase)).ToList();
+        _audiences.Clear();
+        _audiences.AddRange(ordered);
+        AddDomainEvent(new PractitionerAudiencesSet(ActorId, Id, ordered, now));
     }
 
     // The teacher's own discipline (D49-D7): at most 5, at most 30 characters, no link or contact in the name, a direction.

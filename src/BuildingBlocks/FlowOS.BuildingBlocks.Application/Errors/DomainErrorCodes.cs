@@ -522,6 +522,10 @@ public static class DomainErrorCodes
         public const string DisciplineNotOwn = "practitioner.discipline_not_own";
         public const string TakedownReasonRequired = "practitioner.takedown_reason_required";
 
+        // #9311 — «Для кого» (D49-D6); the sensitive four wait for the privacy review (DEC-354).
+        public const string AudienceNotYetAvailable = "practitioner.audience_not_yet_available";
+        public const string AudienceUnknown = "practitioner.audience_unknown";
+
         // #6311 — the teacher's own cancellation window for a venue-less booking.
         public const string InvalidCancellationWindow = "practitioner.invalid_cancellation_window";
     }

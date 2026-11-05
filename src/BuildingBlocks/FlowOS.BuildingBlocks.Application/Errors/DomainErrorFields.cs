@@ -401,6 +401,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.Practitioner.OwnDisciplineDirectionUnknown] = Names.Disciplines,
         [DomainErrorCodes.Practitioner.DisciplineNotOwn] = Names.Disciplines,
         [DomainErrorCodes.Practitioner.TakedownReasonRequired] = Names.Disciplines,
+        [DomainErrorCodes.Practitioner.AudienceNotYetAvailable] = Names.Disciplines,
+        [DomainErrorCodes.Practitioner.AudienceUnknown] = Names.Disciplines,
         [DomainErrorCodes.Practitioner.InvalidCancellationWindow] = Names.CancellationWindow,
 
         // Student
