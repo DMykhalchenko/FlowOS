@@ -621,6 +621,26 @@
     outline-offset: var(--focus-ring-offset);
 }
 
+/* 768–1023 px — still the bottom sheet of the boards (MenuPlaces*, MeOwner*; spec: «Below 1024 px the same markup is a bottom sheet»). The generic window rule of `.ls-sheet` above starts at 768 px and
+   makes the sheet a centred `width: fit-content` box; the menu's own content is flex with no intrinsic width, so on a tablet in portrait it collapsed to a 44 px strip (#9559). The panel of the boards
+   begins at 1024 px, so until then the menu keeps the phone's geometry: flush to the edges, the grab handle back. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    .ls-sheet--menu {
+        left: 0;
+        right: 0;
+        bottom: 0;
+        margin-inline: 0;
+        width: auto;
+        max-width: none;
+        border-width: 1px 0 0;
+        border-radius: var(--r-xl) var(--r-xl) 0 0;
+    }
+
+    .ls-sheet--menu .ls-grab {
+        display: block;
+    }
+}
+
 @media (min-width: 1024px) {
     .ls-sheet--menu {
         width: 840px;
