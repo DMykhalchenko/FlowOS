@@ -19,6 +19,8 @@
 | **Board** | `canvas/DockFour.html`, `canvas/NavPhoneHost.html`, `canvas/NavRules.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done |
 
+> **Key look — D52-K2 (owner 05.11, boards `KeyStyleActual`, `KeyStyleCalendar` + `Dark`; layer 1 of #9601).** The NAV dock (Актуальне · Меню · Календар) has **no plate**: three separate raised round keys (circle 50 px, the key's own surface `--key-face`, double shadow `--glyph-raise`, no outline, label 12/600 under it, 90 px cells, 10 px gap, no separators), standing on a soft gradient (`.dock-fade`, which ends in `--key-face`). The **current key is pressed in** — `--glyph-sunk` (inset), icon and label `--take-ink`, label 700; press shows the same inset on the circle and nothing on the cell. The contextual dock of D52-K1 (ActionRow) is unchanged. Tokens are `--key-face`, `--glyph-raise`, `--glyph-sunk` (the decision text says `--key-raise` / `--key-press`; those names are taken by the old dock plane, so the existing `--glyph-*` family of D52-K1 carries the shadows). The pill/slits text below describes the older look and applies to the contextual dock only.
+
 The floating bottom pill — the shell's single nav/action surface. A `FlowPlate` sibling in the ratified [FlowButton](../FlowButton/spec.md) key language (flat cells, boundary = panel boundary, panel-through press). Reads its mode from the injected `ShellDockState`, not parameters.
 
 ## API
