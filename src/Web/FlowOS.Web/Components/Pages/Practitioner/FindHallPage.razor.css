@@ -90,7 +90,7 @@
     cursor: pointer;
 }
 
-.fh-seg-opt.is-on { color: var(--sumi); border-bottom-color: var(--ouchre-ink); }
+.fh-seg-opt.is-on { color: var(--sumi); border-bottom-color: var(--take); }
 
 .fh-menu { display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
 
