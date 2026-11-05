@@ -7596,4 +7596,10 @@
   <data name="PublicHeader.NavDirections" xml:space="preserve">
     <value>Напрями</value>
   </data>
+  <data name="Home.FooterOffer" xml:space="preserve">
+    <value>Публічна оферта</value>
+  </data>
+  <data name="Home.FooterRefunds" xml:space="preserve">
+    <value>Політика повернення коштів</value>
+  </data>
 </root>
