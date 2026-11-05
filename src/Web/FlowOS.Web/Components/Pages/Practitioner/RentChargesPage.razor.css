@@ -25,7 +25,7 @@
     .cl-shell { --cl-gutter: 24px; }
 }
 
-.cl-scroll {
+.rc-scroll {
     display: flex;
     flex-direction: column;
     gap: 16px;
