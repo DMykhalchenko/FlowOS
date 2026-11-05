@@ -53,6 +53,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ShellNotices Notices
 @inject ShellDockState Dock
+@inject ShellActionsState DockActions
 @inject IJSRuntime JS
 @inject IPractitionerClient PractitionerClient
 @inject ActiveFacetRoles FacetRoles
@@ -161,7 +162,7 @@
        fixed-position, so where it sits in the markup does not move anything pinned (#3332). *@
     @if (ShowsFilter)
     {
-        <FlowFilter Categories="FilterCategories" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" OnSearchAll="OpenSearchAllAsync" />
+        <FlowFilter @ref="_filter" Categories="FilterCategories" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" OnSearchAll="OpenSearchAllAsync" />
         @if (_searchAllFor is { } searchAllFor && _actorId is { } searchAllActor)
         {
             <CrossFeedResultsSheet Query="@searchAllFor" Actor="searchAllActor" Tenant="_tenantId" Roles="_searchAllRoles" OnClose="CloseSearchAll" />
@@ -2991,6 +2992,7 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        DockActions.Clear(this);
         _actionsTimerCts.Cancel();
         _actionsTimerCts.Dispose();
         _skeletonDelayCts?.Cancel();
@@ -3577,8 +3579,31 @@
     // never after a search keystroke or an in-place booking refresh (which would yank the drum out
     // from under the open detail sheet). Not gated on firstRender: the feed loads asynchronously, so
     // the render that first carries the rows is not the first one.
+    // D52-K5 (boards DockActions, DockActionsOpen — «Оплати»): the phone dock's «Дії» key carries what this cell's list used to carry as rows on top — «Записати платіж» and «Надіслати посилання» — and the filter.
+    // Registered while the payments cell is open, withdrawn when it is not; the rows themselves leave the phone in the next layer (5c), so for now both exist.
+    private FlowFilter? _filter;
+
+    private void SyncDockActions()
+    {
+        if (_active?.Role != FeedRole.Payments || _actualFacet == FeedRole.Teacher || _actorId is null)
+        {
+            DockActions.Clear(this);
+            return;
+        }
+
+        var actions = new List<DockPageAction>
+        {
+            new(AdminLocalizer["Feed.PaymentsRecordShort"], "plus", Create: true, OnClick: EventCallback.Factory.Create(this, OpenRecord)),
+        };
+        if (_onlineProviderConnected)
+            actions.Add(new DockPageAction(AdminLocalizer["PaymentList.NewCheckoutShort"], "link", Href: "/admin/payments/checkout"));
+        var filter = ShowsFilter ? EventCallback.Factory.Create(this, () => _filter?.OpenFan()) : default;
+        DockActions.Set(this, $"payments|{_onlineProviderConnected}|{ShowsFilter}", new DockPageActions(actions, filter));
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        SyncDockActions();
         if (firstRender)
         {
             _ = KeepActionsCurrentAsync();

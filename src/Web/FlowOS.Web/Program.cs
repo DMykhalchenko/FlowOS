@@ -1259,6 +1259,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.LicenceContra
 builder.Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellSpaceNameState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
+builder.Services.AddScoped<FlowOS.Web.Components.ShellActionsState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellNotices>();
 builder.Services.AddScoped<FlowOS.Web.Components.SheetHostState>();
 // The single answer to "which roles are in effect right now" (#2762) — a facet-scoped surface asks this,

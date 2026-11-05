@@ -20,6 +20,7 @@
 @inject IJSRuntime JS
 @inject IStringLocalizer<SharedResource> Localizer
 @inject ShellDockState Dock
+@inject ShellActionsState Actions
 @inject SheetHostState Sheets
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @implements IDisposable
@@ -29,7 +30,7 @@
 @if (!Sheets.DockHidden)
 {
 <div class="dock-fade @(MenuOpen ? "is-hidden" : "")" aria-hidden="true"></div>
-<nav class="dock-wrap flow-bottom-bar @(IsLocked ? "is-locked" : "") @(Dock.ContextActive ? "has-context" : "") @(Dock.ContextActive && Dock.Current!.HiddenOnDesktop ? "dock-wrap--panel-acts" : "")" aria-label="@Localizer["Nav.Primary"]" aria-disabled="@(IsLocked ? "true" : null)">
+<nav class="dock-wrap flow-bottom-bar @(IsLocked ? "is-locked" : "") @(Dock.ContextActive ? "has-context" : "") @(ActionsOpen ? "is-actions-open" : "") @(Dock.ContextActive && Dock.Current!.HiddenOnDesktop ? "dock-wrap--panel-acts" : "")" aria-label="@Localizer["Nav.Primary"]" aria-disabled="@(IsLocked ? "true" : null)" @onkeydown="OnDockKeyDown">
     @if (IsLocked)
     {
         @* #6289 — the hint is an accessible name, not a title=: a title on an aria-hidden node reached
@@ -41,7 +42,7 @@
             </svg>
         </span>
     }
-    <div class="dock @(Dock.ContextActive && Dock.Current!.Keys is not null ? "dock--keys" : null)">
+    <div class="dock @(Dock.ContextActive && Dock.Current!.Keys is not null ? "dock--keys" : null) @(HasActionsKey ? "dock--four" : null)">
         @if (Dock.ContextActive && Dock.Current!.Keys is { } keys)
         {
             @* Morphed contextual keys (#2004) — the dock carries arbitrary actions (e.g. the event
@@ -101,8 +102,45 @@
                     </div>
                 </button>
             </div>
+            @* D52-K5 (boards DockActions*): the fourth key «Дії» — only on a screen that handed the dock page actions, and only below 768 px (the stylesheet hides it from there). It is pressed in and shows ✕ while its column is up. *@
+            @if (HasActionsKey)
+            {
+                <div class="dk-wrap dk-wrap--actions">
+                    <button type="button" class="dk-key dk-key--actions @(ActionsOpen ? "is-on" : "")" aria-haspopup="menu" aria-expanded="@(ActionsOpen ? "true" : "false")"
+                            aria-controls="dock-actions" disabled="@(IsLocked || MenuOpen)" @onclick="ToggleActions">
+                        <div class="dk-inner">
+                            <span class="dk-circle">@(ActionsOpen ? Glyph(CloseGlyph) : Glyph(SlidersGlyph))</span>
+                            <span>@Localizer["Panel.Actions"]</span>
+                        </div>
+                    </button>
+                </div>
+            }
         }
     </div>
+    @if (ActionsOpen && Actions.Current is { } page)
+    {
+        <div class="dka" id="dock-actions">
+            <div class="dka-scrim" @onclick="CloseActions" aria-hidden="true"></div>
+            <div class="dka-tint" aria-hidden="true"></div>
+            <div class="dka-col" role="menu" aria-label="@Localizer["Panel.Actions"]">
+                @foreach (var action in page.Actions)
+                {
+                    var run = action;
+                    <div class="dka-row">
+                        <span class="@(run.Create ? "dka-plaque dka-plaque--create" : "dka-plaque")">@run.Label</span>
+                        <button type="button" role="menuitem" class="@(run.Create ? "dka-key dka-key--create" : "dka-key")" aria-label="@run.Label" @onclick="@(() => RunActionAsync(run))">@Glyph(GlyphFor(run.Icon))</button>
+                    </div>
+                }
+                @if (page.OnFilter.HasDelegate)
+                {
+                    <div class="dka-row">
+                        <span class="dka-plaque">@Localizer["Nav.ActionsFilter"]</span>
+                        <button type="button" role="menuitem" class="dka-key" aria-label="@Localizer["Nav.ActionsFilter"]" @onclick="OpenFilterAsync">@Glyph(FilterGlyph)</button>
+                    </div>
+                }
+            </div>
+        </div>
+    }
 </nav>
 }
 @if (MenuOpen || _menuLeaving)
@@ -147,6 +185,7 @@
         _menuOpen = TeacherWelcome.SlugFrom(Nav) is not null || AsksForMenu;
         _personRequested = _menuOpen && FlowRail.MenuPersonRequested(Nav);
         Dock.Changed += OnDockChanged;
+        Actions.Changed += OnDockChanged;
         // The active key is derived from the current URL; without this the dock never re-renders on
         // SPA navigation and the highlight goes stale (e.g. stays on «Стрічка» after moving to the calendar).
         Nav.LocationChanged += OnLocationChanged;
@@ -185,6 +224,7 @@
         }
 
         _menuOpen = AsksForMenu;
+        _actionsOpen = false;
         _personRequested = _menuOpen && FlowRail.MenuPersonRequested(Nav);
         StateHasChanged();
     });
@@ -277,6 +317,7 @@
     public void Dispose()
     {
         Dock.Changed -= OnDockChanged;
+        Actions.Changed -= OnDockChanged;
         Nav.LocationChanged -= OnLocationChanged;
         Sheets.Changed -= OnDockChanged;
     }
@@ -287,6 +328,49 @@
         "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.6 9.2a2.4 2.4 0 014.6 1c0 1.6-2.2 2-2.2 3.3M12 17.2h.01\"/></svg>");
     private static readonly MarkupString CheckIcon = new(
         "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M5 12l5 5L20 6\"/></svg>");
+
+    // D52-K5 — the «Дії» key and its column. The key exists in the nav-mode dock for a screen that registered page actions (ShellActionsState); the stylesheet shows it below 768 px only.
+    private bool _actionsOpen;
+    private bool HasActionsKey => Actions.Current is not null && !Dock.ContextActive;
+    private bool ActionsOpen => _actionsOpen && HasActionsKey && !IsLocked && !MenuOpen;
+
+    private void ToggleActions() => _actionsOpen = !_actionsOpen;
+
+    private void CloseActions() => _actionsOpen = false;
+
+    private void OnDockKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && _actionsOpen)
+            _actionsOpen = false;
+    }
+
+    private async Task RunActionAsync(DockPageAction action)
+    {
+        _actionsOpen = false;
+        if (action.Href is { } href)
+            Nav.NavigateTo(href);
+        else
+            await action.OnClick.InvokeAsync();
+    }
+
+    private async Task OpenFilterAsync()
+    {
+        _actionsOpen = false;
+        if (Actions.Current is { } page)
+            await page.OnFilter.InvokeAsync();
+    }
+
+    // The glyphs of the boards (DockActions*): the «Дії» sliders, ✕, the create «+», the link, and the filter's three lines (not the funnel of FlowIcon «filter»).
+    private const string SlidersGlyph = "<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>";
+    private const string CloseGlyph = "<path d=\"M6 6l12 12M18 6L6 18\"/>";
+    private const string PlusGlyph = "<path d=\"M12 5v14M5 12h14\"/>";
+    private const string LinkGlyph = "<path d=\"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1\"/><path d=\"M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1\"/>";
+    private const string FilterGlyph = "<path d=\"M4 6h16M7 12h10M10 18h4\"/>";
+
+    private static string GlyphFor(string name) => name switch { "plus" => PlusGlyph, "link" => LinkGlyph, _ => PlusGlyph };
+
+    private static MarkupString Glyph(string paths) => new(
+        $"<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">{paths}</svg>");
 
     private IReadOnlyList<DockKey> TripleKeys(DockContext c)
     {

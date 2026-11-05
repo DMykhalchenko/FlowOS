@@ -247,6 +247,9 @@
   <data name="Nav.Menu" xml:space="preserve">
     <value>Меню</value>
   </data>
+  <data name="Nav.ActionsFilter" xml:space="preserve">
+    <value>Фільтр</value>
+  </data>
   <data name="Nav.Calendar" xml:space="preserve">
     <value>Календар</value>
   </data>

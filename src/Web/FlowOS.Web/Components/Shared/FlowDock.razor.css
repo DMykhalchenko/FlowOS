@@ -226,7 +226,8 @@
 /* «Меню» (#6368) is the dock key that is a <button>, not a link: reset the UA button chrome so it renders
    exactly like its link siblings. Without it the lit key kept the UA `outset` border, which in the dark
    theme draws lit top/left edges and dark bottom/right ones — a half-drawn outline (#6876). */
-.dk-key--menu {
+.dk-key--menu,
+.dk-key--actions {
     border: none;
     padding: 0;
     font-family: inherit;
@@ -235,7 +236,8 @@
 
 /* Disabled under a hard gate or while a sheet is up (#6916): dimmed like the contextual keys' own
    disabled state (.dk-act:disabled), so a key that does nothing does not read as live. */
-.dk-key--menu:disabled {
+.dk-key--menu:disabled,
+.dk-key--actions:disabled {
     cursor: default;
     color: var(--sumi-3);
 }
@@ -294,5 +296,125 @@
         box-sizing: border-box;
         max-width: none;
         margin: 0 12px;
+    }
+}
+
+/* D52-K5 (boards DockActions, DockActionsOpen, DockActions360): the fourth key «Дії» below 768 px. Four cells of 80 px with a 6 px gap are 338 px — they fit a 360 px phone; the three-key state keeps its 90 / 10. From 768 px the
+   key and its column are not drawn (the filter is a row of pills there, D52-K5) and the dock is the three-key dock again. */
+.dka {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+}
+
+.dka-scrim {
+    position: absolute;
+    inset: 0;
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+    -webkit-mask-image: linear-gradient(0deg, black 38%, transparent 62%);
+    mask-image: linear-gradient(0deg, black 38%, transparent 62%);
+}
+
+.dka-tint {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(0deg,
+        var(--key-face) 0%,
+        var(--key-face) 22%,
+        color-mix(in srgb, var(--key-face) 82%, transparent) 38%,
+        transparent 62%);
+}
+
+/* The column stands on the «Дії» key's vertical axis: the key's centre is 40 px in from the right edge of the four-key row (338 px wide, centred), and a 52 px key is centred on it — one x, not a right margin. Its foot is 40 px above the dock's circles. */
+.dka-col {
+    position: absolute;
+    right: calc((100% - 338px) / 2 + 14px);
+    bottom: calc(var(--dock-h) + 40px);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    z-index: 1;
+}
+
+.dka-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.dka-plaque {
+    padding: 7px 12px;
+    border-radius: 14px;
+    background: var(--key-face);
+    border: 1px solid var(--line-soft);
+    box-sizing: border-box;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--sumi);
+    white-space: nowrap;
+}
+
+.dka-plaque--create {
+    color: var(--take-ink);
+}
+
+.dka-key {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--key-face);
+    box-shadow: var(--glyph-raise);
+    color: var(--sumi);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.dka-key--create {
+    color: var(--take-ink);
+}
+
+.dka-key:active {
+    box-shadow: var(--glyph-sunk);
+}
+
+.dka-key:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.dock-wrap.is-actions-open {
+    z-index: 50;
+}
+
+.dock-wrap.is-actions-open .dock {
+    position: relative;
+    z-index: 2;
+}
+
+@media (max-width: 767px) {
+    .dock--four {
+        gap: 6px;
+        max-width: none;
+    }
+
+    .dock--four .dk-key {
+        min-width: 80px;
+    }
+}
+
+@media (min-width: 768px) {
+    .dk-wrap--actions,
+    .dka {
+        display: none;
     }
 }
