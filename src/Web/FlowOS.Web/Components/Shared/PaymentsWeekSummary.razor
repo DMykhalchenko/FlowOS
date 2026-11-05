@@ -1,0 +1,42 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* PaymentsWeekSummary — the head of the space tab «Оплати» (boards Payments, DeskPayments; D15-S2, #7354): the week's sum in the display serif and one bar per day, today in the saturated «take». A graphic, no sentence under it:
+   the bars carry a spoken label of their own for a screen reader. *@
+@using System.Globalization
+@using FlowOS.Web.Payments
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+
+<div class="pws" data-testid="payments-week">
+    <div class="pws-total">
+        <span class="pws-caption">@AdminLocalizer["Payments.Week.Title"]</span>
+        <span class="pws-sum" data-testid="payments-week-sum">@AdminMoneyDisplay.FormatCompact(Summary.TotalKopecks)</span>
+    </div>
+    <div class="pws-bars" role="img" aria-label="@BarsLabel">
+        @for (var i = 0; i < 7; i++)
+        {
+            <span class="pws-day@(i == Summary.TodayIndex ? " pws-day--today" : null)">
+                <span class="pws-bar@(Summary.DayKopecks[i] > 0 ? " pws-bar--money" : null)" style="@BarStyle(Summary.DayKopecks[i])" data-testid="payments-week-bar"></span>
+                <span class="pws-name">@DayName(i)</span>
+            </span>
+        }
+    </div>
+</div>
+
+@code {
+    private const int TallestBarPx = 38;
+    private const int EmptyBarPx = 3;
+
+    [Parameter, EditorRequired] public PaymentsWeek.Summary Summary { get; set; } = default!;
+
+    private string BarsLabel => $"{AdminLocalizer["Payments.Week.ByDay"]}: " + string.Join(", ", Enumerable.Range(0, 7).Select(i => $"{DayName(i)} {AdminMoneyDisplay.FormatCompact(Summary.DayKopecks[i])}"));
+
+    // Monday first: DayOfWeek counts from Sunday, so the week's seventh day is index 0 of the culture's names.
+    private static string DayName(int mondayFirst) =>
+        CultureInfo.CurrentUICulture.DateTimeFormat.GetAbbreviatedDayName((DayOfWeek)((mondayFirst + 1) % 7)).TrimEnd('.');
+
+    private string BarStyle(long kopecks)
+    {
+        var tallest = Summary.DayKopecks.Max();
+        var height = kopecks <= 0 || tallest <= 0 ? EmptyBarPx : Math.Max(EmptyBarPx + 1, (int)Math.Round((double)kopecks / tallest * TallestBarPx));
+        return $"height:{height}px";
+    }
+}

@@ -277,6 +277,17 @@
     font: 700 13px/1.2 var(--sans);
 }
 
+/* #7354, board Payments: the day's sum stands at the right of the header, the date keeps its place beside the word. */
+.fd-day--sum .fd-day-date {
+    margin-inline: 8px auto;
+}
+
+.fd-day-sum {
+    font: 400 12px/1.2 var(--sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--sumi-2);
+}
+
 .fd-day-date {
     font: 400 12px/1.2 var(--sans);
     color: var(--sumi-2);

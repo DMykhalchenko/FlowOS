@@ -641,6 +641,9 @@
                         var asking = askingAll.Where(r => r is not DebtFeedItem d || !olderDebts.Contains(d)).ToList();
                         var history = rows.Where(r => !askingAll.Contains(r)).ToList();
                         var ordered = asking.Concat(history).ToList();
+                        @* #7354 (D15-S2/S4, boards Payments, DeskPayments): the head of the tab is the week's sum with a bar per day, a graphic with no sentence under it; each day header carries that day's sum. *@
+                        <PaymentsWeekSummary Summary="@PaymentsWeek.Of(_items.OfType<PaymentFeedItem>().Select(p => p.Payment), Clock.GetUtcNow(), StudioTime.ToDisplay)" />
+                        var historyPayments = history.Select(r => (r as PaymentFeedItem)?.Payment).ToList();
                         @if (_rowActionNotice is { } rowNotice)
                         {
                             <p class="flow-inline-message" role="status" data-testid="row-action-notice">@rowNotice</p>
@@ -672,8 +675,9 @@
                                 @if (i >= asking.Count && DayLabel(history, i - asking.Count) is { } day)
                                 {
                                     var (dayWord, dayDate) = DayParts(history, i - asking.Count);
-                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                    <div class="fd-day fd-day--sum" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
                                         <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                        <span class="fd-day-sum" data-testid="payments-day-sum">@AdminMoneyDisplay.FormatCompact(PaymentsWeek.DaySum(historyPayments, i - asking.Count, StudioTime.ToDisplay))</span>
                                     </div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Id == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">

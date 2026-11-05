@@ -5,6 +5,7 @@
    It draws the facts the projection returned (IEventFeedItem.ListRow); it decides nothing about money. *@
 @using FlowOS.Web.Presentation
 @inject IStringLocalizer<SharedResource> Shared
+@inject IServiceProvider Services
 
 <div class="@_class">
     @if (_clickable)
@@ -34,6 +35,7 @@
     private string _initial = "?";
     private string _class = "lr";
     private string? _openLabel;
+    private string _time = string.Empty;
     private bool _clickable => OnOpen.HasDelegate;
 
     private RenderFragment Body => __builder =>
@@ -50,6 +52,28 @@
                 @if (!string.IsNullOrEmpty(_facts.Age))
                 {
                     <span class="lr-age">@_facts.Age</span>
+                }
+            </span>
+        }
+        else if (_facts.At is not null)
+        {
+            @* #7354, board Payments: a history row of «Оплати» — the time, the payer with the class beside it, then the method mark and the amount (struck through when the money went back). *@
+            <span class="lr-time">@_time</span>
+            <span class="lr-line lr-line--hist">
+                <span class="lr-name">@_facts.Name</span>
+                @if (!string.IsNullOrEmpty(_facts.Detail))
+                {
+                    <span class="lr-detail lr-detail--inline">@_facts.Detail</span>
+                }
+            </span>
+            <span class="lr-tail">
+                @if (_facts.Mark is not null)
+                {
+                    <span class="lr-mark" role="img" aria-label="@_facts.MarkLabel">@_facts.Mark</span>
+                }
+                @if (_facts.Amount is not null)
+                {
+                    <span class="@(_facts.Struck ? "lr-amount lr-amount--struck" : "lr-amount")">@_facts.Amount</span>
                 }
             </span>
         }
@@ -75,7 +99,10 @@
         _facts = Item.ListRow ?? throw new InvalidOperationException("feed.list_row_without_facts");
         _action = OnAction.HasDelegate ? _facts.Action : null;
         _initial = NameInitials.OfFirst(_facts.Name);
-        _class = _action is null ? "lr" : "lr lr--action";
+        _class = _action is not null ? "lr lr--action" : _facts.At is not null ? "lr lr--timed" : "lr";
+        _time = _facts.At is { } at
+            ? (Services.GetService<FlowOS.Web.Scheduling.StudioTime>()?.ToDisplay(at) ?? at).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture)
+            : string.Empty;
         // The board's move row draws the name and the amount only; the state and the class it hides are still part of what a screen reader says for the row.
         _openLabel = _action is null ? null : string.Join(", ", new[] { _facts.Name, _facts.Amount, _facts.Age, _facts.Detail }.Where(p => !string.IsNullOrEmpty(p)));
     }
