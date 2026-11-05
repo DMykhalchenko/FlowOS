@@ -127,13 +127,12 @@
     .ven-card-btn--del:hover { color: var(--ouchre-ink); }
 }
 
-/* DeskVenues — three cards a row, a 120 px photo on top and the name, seats and the two keys under it. The block is 1180 px at most, as the board draws it. */
+/* DeskVenues — three cards a row, a 120 px photo on top and the name, seats and the two keys under it. The grid fills the column and the number of columns follows its width (owner, #9605: three at 1440 as the board draws it, four at 1920). */
 @media (min-width: 1024px) {
     .ven-list {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
         gap: 16px;
-        max-width: 1180px;
         margin-top: 22px;
     }
 
@@ -152,9 +151,7 @@
     .ven-card-body { padding: 10px 0 10px 14px; min-height: 62px; box-sizing: content-box; }
     .ven-card-acts { padding-right: 6px; }
 
-    /* The row sits under the list, so it keeps the list's width. */
-    .ven-rules { max-width: 1180px; }
-}
+    }
 
 /* ── Empty / skeleton — VenuesEmpty: the line and the one key in the middle of what is left under the title ── */
 
