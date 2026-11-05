@@ -70,7 +70,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
     [Theory]
     [InlineData(false, "/pricing")]
     [InlineData(true, "/admin/settings/billing/plans")]
-    public void ActivatePro_IsTheDockKey_AndLinksToAPageTheSubjectCanOpen(bool studio, string expectedHref)
+    public async Task ActivatePro_IsTheDockKey_AndLinksToAPageTheSubjectCanOpen(bool studio, string expectedHref)
     {
         _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
 
@@ -83,7 +83,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         Assert.Equal(FlowOS.Web.Components.DockKeyKind.Primary, key.Kind);
         Assert.Empty(cut.FindAll("a.sub-assist"));
 
-        cut.InvokeAsync(() => key.OnClick.InvokeAsync()).GetAwaiter().GetResult();
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
         Assert.EndsWith(expectedHref, Services.GetRequiredService<NavigationManager>().Uri);
     }
 
