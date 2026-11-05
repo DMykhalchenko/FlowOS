@@ -42,6 +42,7 @@ A cached value must never cross a tenant or a person (the tenancy invariant), mu
 | #9555 | `FirstRunNudgeLedger`: the first-run nudges are requested once per person and facet | ~20 notification SQL commands and a thrown `DuplicateRequest` per `/calendar` load → 10 on the first load after a restart, 0 after |
 | #9558 | the calendar and the feed read the three followed legs only when a booking could use them | `follow_edges` 20 → 6, `follow_blocks` 12 → 3, non-notification SQL ~92 → 54 per full `/calendar` load |
 | #9561 | `no-cache` on `service-worker.js` and `/_framework/blazor.web.js` | edge: a `HIT` with `age` 3878–5667 s → `REVALIDATED` with no `age` (staging, 2026-11-05, before and after the deploy). Browser-facing `Cache-Control` unchanged at `max-age=14400` — see finding 3 |
+| #9571 | one log line per menu open: every awaited step of the load timed, the slowest named | the slowest step was a guess → named: `facts`, 21–37 of 27–49 ms (above) |
 
 ## Baseline on staging
 
@@ -61,6 +62,23 @@ Host `staging.mykhalchenko.org`, the owner's signed-in account (a Host with a de
 - Earlier, 1920 px, desktop Chrome: 76–130 ms drawn, 149–407 ms settled (first tap slowest).
 
 So the menu is not slow on a fast link at any of the three widths: about a tenth of a second warm, a third of a second on the first open, and a page is usable (`load`) in about 0.4–0.7 s. The slow-feeling part is the full page load: the HTML (first byte 130–440 ms) is followed by the circuit starting (about 130 ms for the connection handshake at 1920 px) and the page's own script, and every page's data reads run twice (finding 4).
+
+**The menu load, step by step (what the server spent).** From layer 6 (#9571): one log line per committed open (`Launcher sheet load took … slowest …: …` and `Menu facts read took …`), read on staging with `ssh flowos podman logs flowos_web_1` after seven consecutive taps on «Меню» in one live circuit, 2026-11-05 (the owner's account, a Host with a demo studio, 977 px wide). Whole milliseconds, range over the seven opens:
+
+| step of `LauncherSheet.LoadAsync` | ms |
+|---|---|
+| roles · facet · holds · space-name | 0 (the authorization answers and the space's name are memoised per circuit) |
+| groups | 3–7 |
+| profile | 1–2 |
+| counts | 2–4 |
+| **facts** (`MenuFactsReader`) | **21–37, the slowest step in all seven (median 32 of a median 41)** |
+| **the whole server-side load** | **27–49 (median 41)** |
+
+Inside `facts`, seven reads run one after another, none dominating: `teacher-classes` 5–8, `space-today` 4–9, `space-leases` 2–6, `enrollments` 2–6, `teacher-rent` 2–5, `space-halls` 1–5, `teacher-leases` 3–4 — each a single indexed read of 1–9 ms, 21–37 in all.
+
+**What that says.** The slowest step is named: `facts`, about three quarters of a server-side load that takes about 40 ms. It is made of seven small sequential reads, so the one knob is to run them together (each reader opens its own DI scope, ADR-0014, so they can) — that would bring `facts` down from about 30 ms to about the slowest single read, about 9 ms: a saving of roughly 20 ms. Against the ~125 ms the tap takes to settle at 390 px on the same stand (above), the server load is about a third; the other ~85 ms is the round trip, the render of the sheet and its script, which this log does not see. That is a modest gain for a change in the menu's read path, so **it is not made here — it is the owner's call whether 20 ms warrants it.** The two sets of numbers were read in the same session but not on the same taps.
+
+**The load is also a trace** (layer 7, #9572): a root span and one child per step, named by its lap, so the Npgsql spans of the reads nest under the step that ran them in the Aspire dashboard (staging, gated by Cloudflare Access and a browser token) and in Tempo (production). Whether the nesting shows in a real backend was not seen — only a unit test with a stand-in source proves it.
 
 **Corrections to what was reported earlier in this work.**
 - The first server-render timings quoted for «halls» and «students» (`/halls`, `/students`, 19 kB each) were of the not-found page: neither is a route. The real ones are `/practitioner/students` and the «Зали» key's `/me/feed?group=host-leases`, measured above.
