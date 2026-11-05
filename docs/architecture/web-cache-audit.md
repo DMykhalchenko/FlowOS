@@ -30,6 +30,7 @@ A cached value must never cross a tenant or a person (the tenancy invariant), mu
 3. **Measured on the stand, no defect reproduced.** The issue's observation (the `?v=` id unchanged across a deploy while `app.css` changed) could not be reproduced: on staging the id went `50663f42` (2026-11-03) → `087f5d9c` → `056602c2` (2026-11-05, across two deploys), the controlling worker's `v` equalled the page's, no worker was waiting, `updateViaCache` was `imports`, and the HTML is `no-cache,no-store` / `DYNAMIC`. What was measured and is a real gap:
    - the origin sets no `Cache-Control` on the two scripts linked by a plain path, and the edge gave them `max-age=14400` — `/_framework/blazor.web.js` was a `HIT` with an `age` of ~1 hour, `/service-worker.js?v=…` a `HIT`, `/service-worker.js` a `MISS` — so a runtime or worker that changed in a deploy can be served as the old one for up to four hours. **Fixed here:** `UnversionedScripts` marks both `no-cache` (revalidate against the origin's ETag; a 304 when unchanged). The versioned `?v=` assets are deliberately untouched: their URL is their version.
    - `GET /css/app.css?v=<anything>` is answered 200 and cached per query value at the edge (a `MISS` for `deadbeef`): a caller can make the edge store one entry per made-up version. Content is identical, so this is waste, not a leak.
+   **After the fix was deployed (#9561, measured on staging 2026-11-05):** the edge now revalidates both scripts against the origin's ETag (`cf-cache-status: REVALIDATED`, no `age`; before, a `HIT` with `age` 3878–5667 s). **But the `Cache-Control` the browser receives is still `max-age=14400`**: Cloudflare's *Browser Cache TTL* setting rewrites the header of a cacheable response on its way out, whatever the origin said — so a browser can still keep `blazor.web.js` for four hours after a runtime change. `/service-worker.js` is not affected in practice (a browser fetches the worker script itself past its HTTP cache: `updateViaCache` is `imports`, measured). **The remaining step is a Cloudflare setting, not code: set Browser Cache TTL to «Respect Existing Headers», or add a Cache Rule for `/_framework/*` and `/service-worker.js`.** It is the owner's call; nothing in this repository can change it. The asset id also moved on the next deploy (`994e620d` → `c8806e3d`) with the worker, its cache name and the page agreeing.
    Not measured: whether the incident's id really stayed the same (a stale HTML response is the one explanation left, and the HTML is not cached at either layer today).
 4. **Where a cache is missing, named:** a page load runs every page's data reads twice — once for the HTML and once when the circuit starts — and nothing carries state between them (`PersistentComponentState` is used only on the error page). Persisting the calendar's and the feed's items is not cheap (about 25 polymorphic `IEventFeedItem` records, some holding services), and turning prerender off would delay first paint (about 0.5 s with it, about 1.3 s without, on staging), so this is left as measured: 70 SQL commands in the HTML pass and the same 70 in the circuit for one `/calendar` load on the dev seed.
 
@@ -40,9 +41,31 @@ A cached value must never cross a tenant or a person (the tenancy invariant), mu
 | #9553 | output cache after authorization, keyed by tenant | another tenant / anonymous served the entry → not served (test) |
 | #9555 | `FirstRunNudgeLedger`: the first-run nudges are requested once per person and facet | ~20 notification SQL commands and a thrown `DuplicateRequest` per `/calendar` load → 10 on the first load after a restart, 0 after |
 | #9558 | the calendar and the feed read the three followed legs only when a booking could use them | `follow_edges` 20 → 6, `follow_blocks` 12 → 3, non-notification SQL ~92 → 54 per full `/calendar` load |
-| this change | `no-cache` on `service-worker.js` and `/_framework/blazor.web.js` | edge `max-age=14400` → revalidate on every use (measured on staging after the deploy; see the PR) |
+| #9561 | `no-cache` on `service-worker.js` and `/_framework/blazor.web.js` | edge: a `HIT` with `age` 3878–5667 s → `REVALIDATED` with no `age` (staging, 2026-11-05, before and after the deploy). Browser-facing `Cache-Control` unchanged at `max-age=14400` — see finding 3 |
 
-The menu itself (tap → rows) measured 150 ms warm and about 400 ms cold on staging at 1920 px with 7 ms of network round trip; it is not slow server-side on a fast link. 390 px and a slow link were not measured.
+## Baseline on staging
+
+Host `staging.mykhalchenko.org`, the owner's signed-in account (a Host with a demo studio), read in the in-app browser with a real viewport at 390 × 844 (DPR 2) and 1440 × 900, 2026-11-05, after layers 1–3 and #9561 were deployed. Every page figure is the browser's own Navigation Timing for one **full page load** (a new HTML request and a new circuit), milliseconds from the start of the navigation: `ttfb` is the first byte of the HTML, `dcl` is DOMContentLoaded, `load` is the load event. Two consecutive loads per route, run 1 then run 2 (the second reuses the HTTP cache; neither has a warm circuit). Paint timings were not readable in the pane (FCP/LCP came back 0) and are not claimed.
+
+| route | 390 px: ttfb · dcl · load (run 1 / run 2) | 1440 px: ttfb · dcl · load (run 1 / run 2) |
+|---|---|---|
+| `/me/feed` | 197·275·501 / 229·258·546 | — / 283·312·520 |
+| `/calendar` | 391·426·682 / 274·313·508 | 300·332·567 / 353·381·615 |
+| `/practitioner/students` | 444·588·696 / 200·233·457 | 187·261·455 / 257·283·454 |
+| `/settings` | 193·228·417 / 131·161·421 | 259·283·477 / 134·164·356 |
+| halls — `/me/feed?group=host-leases` | 162·197·443 / 161·200·398 | 135·159·378 / 143·168·398 |
+
+**The menu** (tap on «Меню» → the dialog drawn → the rows settled, a mutation observer, the last change quiet for 400 ms):
+- 390 px, the bottom sheet (390 px wide): cold 105 ms drawn, 332 ms settled; three warm taps 78–82 ms drawn, 123–138 ms settled.
+- 1440 px, the panel (840 px wide): 72–80 ms drawn, 104–114 ms settled over three taps.
+- Earlier, 1920 px, desktop Chrome: 76–130 ms drawn, 149–407 ms settled (first tap slowest).
+
+So the menu is not slow on a fast link at any of the three widths: about a tenth of a second warm, a third of a second on the first open, and a page is usable (`load`) in about 0.4–0.7 s. The slow-feeling part is the full page load: the HTML (first byte 130–440 ms) is followed by the circuit starting (about 130 ms for the connection handshake at 1920 px) and the page's own script, and every page's data reads run twice (finding 4).
+
+**Corrections to what was reported earlier in this work.**
+- The first server-render timings quoted for «halls» and «students» (`/halls`, `/students`, 19 kB each) were of the not-found page: neither is a route. The real ones are `/practitioner/students` and the «Зали» key's `/me/feed?group=host-leases`, measured above.
+- Staging latency before and after each fix is **not** claimed: the three code layers are counted exactly in SQL commands on the dev server (see the table above), and one signed-in account on a fast link is too noisy to resolve a saving of 20–40 commands of about 1 ms each.
+- Not measured: a slow or mobile network (the round trip here was about 7 ms), a cold server, any other account or studio.
 
 ## How to keep it true
 
