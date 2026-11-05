@@ -51,6 +51,10 @@ public sealed class ActivateTeacherHandler
         profile.SetSlug(slug);
         profile.SetLocation(new Location(command.City));
 
+        // Search and the public page read only Active profiles (#9517); a Suspended one stays suspended.
+        if (profile.Status == PractitionerStatus.Draft)
+            profile.Activate();
+
         if (existing is null)
             await _repository.AddAsync(profile, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

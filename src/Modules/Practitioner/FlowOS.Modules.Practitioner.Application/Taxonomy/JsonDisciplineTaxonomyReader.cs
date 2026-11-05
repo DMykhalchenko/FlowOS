@@ -42,11 +42,16 @@ public sealed class JsonDisciplineTaxonomyReader : IDisciplineTaxonomyReader
                 throw new InvalidOperationException(
                     $"Discipline '{raw.Name}' has unknown element '{raw.Element}'. Expected one of: Wood, Fire, Earth, Metal, Water.");
 
-            entries.Add(new DisciplineTaxonomyEntry(raw.Name.Trim(), raw.Element!, raw.NameUk?.Trim()));
+            entries.Add(new DisciplineTaxonomyEntry(raw.Name.Trim(), raw.Element!, raw.NameUk?.Trim(), IsConfidential(raw)));
         }
 
         return new JsonDisciplineTaxonomyReader(entries);
     }
+
+    // D49-D12: the direction «Психологічна підтримка» and the family «Після поранень» (the «Для кого» audiences are not disciplines and never reach this list).
+    private static bool IsConfidential(RawEntry raw) =>
+        string.Equals(raw.Direction, "psychological-support", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(raw.Family, "post-injury", StringComparison.OrdinalIgnoreCase);
 
     public bool TryGetElement(string disciplineName, out string element) =>
         _byName.TryGetValue(disciplineName, out element!);
@@ -54,5 +59,5 @@ public sealed class JsonDisciplineTaxonomyReader : IDisciplineTaxonomyReader
     public IReadOnlyList<DisciplineTaxonomyEntry> GetAll() => _entries;
 
     private sealed record TaxonomyDocument(string? Version, IReadOnlyList<RawEntry>? Disciplines);
-    private sealed record RawEntry(string? Name, string? Element, string? NameUk);
+    private sealed record RawEntry(string? Name, string? Element, string? NameUk, string? Direction, string? Family);
 }

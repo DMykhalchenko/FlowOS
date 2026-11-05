@@ -16,7 +16,6 @@ public sealed class DisciplineGateErrorBindingGuardTests
     {
         { "Shared/Settings/AdminDisciplinesSettingsBody.razor", "Error=\"@(_hardGateActive ? _error : null)\"" },
         { "Shared/Settings/TeacherDisciplinesSettingsBody.razor", "Error=\"@(GateActive ? _error : null)\"" },
-        { "Shared/Settings/StudentDisciplinesSettingsBody.razor", "Error=\"@(GateActive ? _error : null)\"" },
     };
 
     [Theory]

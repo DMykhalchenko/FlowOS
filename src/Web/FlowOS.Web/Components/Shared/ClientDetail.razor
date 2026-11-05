@@ -115,7 +115,6 @@
     // #4797 — forwarded to CrmClientDetail's own FlowPlate «Оплата» action. The caller already knows
     // which client this card is (it opened this card), so the callback carries no payload — RecordPaymentSheet
     // is opened with that already-known client as its PresetClient, never asking the picker's question again.
-    // D52-E3 (board DeskStudentsNoMore): the card has no «Ще», so «Оплата», «Записати на шлях», «Чек» have no key on it; the hosts still wire them until the owner says where they live.
     [Parameter] public EventCallback OnPaymentClick { get; set; }
     // #4805 — forwarded to CrmClientDetail's «Записати» action, same reasoning as OnPaymentClick above.
     [Parameter] public EventCallback OnBookClick { get; set; }
@@ -160,6 +159,17 @@
         _card is { IsErased: false, Phone: { } phone } && !string.IsNullOrWhiteSpace(phone) && (_card.IsLinked ? _facts?.PhoneDisclosed == true : true)
             ? phone.Trim()
             : null;
+
+    private sealed record MoreAction(EventCallback Callback, string LabelKey, string Icon, string TestId);
+
+    // What «Ще» holds: the keys the card used to carry on its plate, each only where the host wired it (never a dead one, #2067); «Абонемент» is always there — it is a navigation, not a host callback.
+    private List<MoreAction> MoreActions => new MoreAction[]
+    {
+        new(OnPaymentClick, "ClientCard.ActionPayment", "cash", "client-more-payment"),
+        new(EventCallback.Factory.Create(this, OpenMembership), "ClientCard.ActionMembership", "card", "client-more-membership"),
+        new(OnEnrolClick, "ClientCard.ActionEnrol", "route", "client-more-enrol"),
+        new(OnCheckoutClick, "ClientCard.ActionCheckout", "receipt", "client-more-checkout"),
+    }.Where(a => a.Callback.HasDelegate).ToList();
 
     // Mirrors Client.UpdateProfile's own guard (INV-CRM-003, DEC-133/#5894): email OR phone, not both
     // required — a phone-only client (Client.CreateLinked's fallback-name case) must stay saveable.
@@ -269,7 +279,7 @@
         {
             keys.Add(DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)));
 
-            // THE CARD'S KEYS ARE THE FOOT (D52-K1, board StudentCard): «Написати | Запросити · Подзвонити · Записати», «Записати» the main one; there is no «Ще» on a card of a client (D52-E3, board DeskStudentsNoMore). A key is drawn only where
+            // THE CARD'S KEYS ARE THE FOOT (D52-K1, board StudentCard): «Написати | Запросити · Подзвонити · Записати», «Записати» the main one; «Ще» holds the rest — Оплата, Абонемент, Навчання, Чек (owner 04.11, board DeskStudents). A key is drawn only where
             // the host wired it or the domain accepts it — never a dead one (#2067): no number to call → no «Подзвонити»; a client with no account has nobody to message (D24-K3), so «Запросити» stands there.
             if (_card is { IsErased: false })
             {
@@ -280,6 +290,9 @@
 
                 if (CallNumber is { } number)
                     keys.Add(new DockKey(Admin["ClientCard.ActionCall"].Value, "phone", EventCallback.Factory.Create(this, () => Nav.NavigateTo($"tel:{number}", forceLoad: true))));
+
+                keys.Add(new DockKey(Admin["ClientCard.More"].Value, "more", EventCallback.Empty, Enabled: !_busy,
+                    Menu: MoreActions.Select(a => new DockMenuItem(Admin[a.LabelKey].Value, a.Icon, a.Callback, a.TestId)).ToList()));
 
                 if (OnBookClick.HasDelegate)
                     keys.Add(new DockKey(Admin["ClientCard.ActionBook"].Value, "schedule", OnBookClick, DockKeyKind.Primary, Enabled: !_busy));
@@ -437,6 +450,7 @@
 
     // The membership hand-off the inspector had: a membership is a FORM, and a form is its own surface
     // (component-canon §4a) — so this navigates rather than growing a second form inside the sheet.
+    private void OpenMembership() => Nav.NavigateTo($"/admin/memberships/new?clientId={ClientId}");
 
     private async Task<PlatformActorId?> ViewerAsync()
     {

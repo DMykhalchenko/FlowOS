@@ -67,7 +67,6 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
     [Fact]
     public void NoGate_LocksNothing_AndOpensTheRequestedCategory()
     {
-        Services.AddSingleton<FlowOS.Web.Student.StudentOnboardingState>();
         Services.AddSingleton(StudentWhoHasChosen());
         ViewAs(AppFacet.Student);
         Navigation.NavigateTo("/settings?active=notifications");
@@ -106,7 +105,6 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
     [Fact]
     public void ProfileWithoutTheGateParameter_IsTheOrdinaryBody()
     {
-        Services.AddSingleton<FlowOS.Web.Student.StudentOnboardingState>();
         Services.AddSingleton(StudentWhoHasChosen());
         ViewAs(AppFacet.Student);
         Navigation.NavigateTo("/settings?active=profile");

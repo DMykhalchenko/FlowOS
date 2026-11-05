@@ -36,7 +36,7 @@
     <a class="flow-skip" href="@SkipHref">@PublicLocalizer["PublicHeader.SkipToContent"]</a>
     @if (Rail)
     {
-        <FlowRail Unread="@_unreadCount" UnreadMessages="@_conversationUnread" />
+        <FlowRail Unread="@_unreadCount" UnreadMessages="@_conversationUnread" AvatarInitial="@_avatarInitial" AvatarSrc="@_avatarSrc" />
     }
     <div class="flow-main">
         <header class="flow-header">
@@ -236,9 +236,7 @@
             var student = practitioner is null ? await StudentProfiles.GetOwnProfileAsync(new PlatformActorId(actorId), CancellationToken.None) : null;
             _publicProfileHref = AccountSurface.PublicProfileHrefOf(practitioner);
             var who = practitioner?.DisplayName ?? student?.DisplayName;
-            _avatarInitial = who?.Trim().FirstOrDefault(char.IsLetter) is { } letter && letter != '\0'
-                ? char.ToUpperInvariant(letter).ToString()
-                : "?";
+            _avatarInitial = AccountSurface.InitialOf(who, user.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value);
             var face = await PersonAvatar.GetAsync(new PlatformActorId(actorId), CancellationToken.None);
             _avatarSrc = face is null ? null : $"/media/{face}";
             _displayName = who?.Trim() ?? string.Empty;

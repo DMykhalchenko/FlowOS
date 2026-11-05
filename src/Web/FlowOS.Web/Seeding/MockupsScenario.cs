@@ -558,8 +558,13 @@ internal sealed class MockupsScenario : ISeedScenario
         if (charges.Count != slots.Count)
             throw new InvalidOperationException("Mockups seed: the rent charges of the hosted lease were not raised");
 
+        // The charge settled is the first class's own, found by its occurrence: charges are raised by outbox handlers whose order is not the classes' order,
+        // and settling by position could settle the charge of the class cancelled next — which the cancellation handler then leaves alone (#9422).
+        var firstClassCharge = await services.GetRequiredService<IRentChargeRepository>()
+            .FindByOccurrenceAsync(tenantId, FlowOS.Web.Leasing.OccurrenceRef.ForSlot(slots[0]), cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("Mockups seed: the first hosted class has no rent charge");
         await services.GetRequiredService<SettleRentChargeHandler>()
-            .HandleAsync(new SettleRentChargeCommand(tenantId, charges[0].Id), cancellationToken).ConfigureAwait(false);
+            .HandleAsync(new SettleRentChargeCommand(tenantId, firstClassCharge.Id), cancellationToken).ConfigureAwait(false);
         await services.GetRequiredService<CancelSlotHandler>()
             .HandleAsync(new CancelSlotCommand(tenantId, new ScheduleSlotId(slots[2]), "renter.cancelled_late"), cancellationToken)
             .ConfigureAwait(false);

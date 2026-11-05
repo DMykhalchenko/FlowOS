@@ -1,0 +1,198 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #7688 layer 4/4 — «Напрями», measured against LandingPhoneDirections (390, the base below) and LandingDirections (1440, the
+   min-width block). Phone: nine rows of 52px with a hairline, the glyph 22px, the name 15/700, the line 12px on one row with an
+   ellipsis, «›» on the right; «Для кого» as a row of chips 32px tall that does not wrap; the closing as one line. Desktop: three
+   columns, 12px apart, a card per direction (padding 16 18, radius 16) with the glyph 30px, the name 18/700, the line 14/1.4 and
+   «Знайти →»; the chips 38px tall and wrapping; the closing card with the key. Tokens only. */
+.ld { padding: 12px 20px 0; }
+.ld-inner { max-width: 1440px; margin: 0 auto; }
+
+.ld-eyebrow {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--take-ink);
+}
+
+.ld-title {
+    margin: 8px 0 0;
+    font-family: var(--display);
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: normal;
+    color: var(--sumi);
+}
+
+.ld-lede { display: none; }
+
+.ld-grid {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    border-top: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+}
+
+.ld-item { border-bottom: 1px solid color-mix(in srgb, var(--sumi) 12%, transparent); }
+
+.ld-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.ld-glyph { display: inline-flex; flex-shrink: 0; width: 22px; height: 22px; color: var(--take-ink); }
+.ld-glyph svg { width: 22px; height: 22px; stroke-width: 1.2; }
+
+.ld-text { flex: 1 1 0; min-width: 0; }
+
+.ld-name { display: block; font-size: 15px; font-weight: 700; color: var(--sumi); }
+
+.ld-lines {
+    display: block;
+    font-size: 12px;
+    color: var(--sumi-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ld-note { display: none; }
+
+.ld-go { font-size: 16px; color: var(--sumi-3); }
+.ld-go-desk { display: none; }
+
+.ld-aud {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.ld-aud-label {
+    margin: 0 6px 0 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.ld-aud-legend { display: none; }
+
+.ld-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 16px;
+    border: 1px solid color-mix(in srgb, var(--sumi) 12%, transparent);
+    background: color-mix(in srgb, var(--paper-1) 85%, transparent);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.ld-chip--soon {
+    border: 1px dashed color-mix(in srgb, var(--sumi) 30%, transparent);
+    background: transparent;
+    color: var(--sumi-3);
+}
+
+.ld-chip--wide-only { display: none; }
+
+.ld-custom-phone { margin: 12px 0 0; font-size: 13px; line-height: 1.4; color: var(--sumi-2); }
+.ld-custom-link { font-weight: 700; color: var(--take-ink); text-decoration: none; }
+.ld-custom { display: none; }
+
+@media (min-width: 1024px) {
+    .ld { padding: 40px 64px 0; }
+    .ld-title { margin-top: 10px; max-width: 1150px; font-size: 52px; line-height: 1.02; }
+
+    .ld-lede {
+        display: block;
+        margin: 10px 0 0;
+        max-width: 960px;
+        font-size: 18px;
+        line-height: 1.5;
+        color: var(--sumi-2);
+    }
+
+    .ld-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 22px;
+        border-top: 0;
+    }
+
+    .ld-item {
+        border: 1px solid color-mix(in srgb, var(--sumi) 12%, transparent);
+        border-radius: 16px;
+        background: color-mix(in srgb, var(--paper-1) 75%, transparent);
+    }
+
+    .ld-link { align-items: flex-start; gap: 14px; min-height: 0; padding: 16px 18px; }
+    .ld-glyph { width: 30px; height: 30px; margin-top: 2px; }
+    .ld-glyph svg { width: 30px; height: 30px; stroke-width: 0.88; }
+
+    .ld-name { font-size: 18px; }
+
+    .ld-lines {
+        margin-top: 3px;
+        font-size: 14px;
+        line-height: 1.4;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+    }
+
+    .ld-note { display: block; margin-top: 4px; font-size: 12px; color: var(--sumi-3); }
+
+    .ld-go { font-size: 14px; font-weight: 700; color: var(--take-ink); white-space: nowrap; }
+    .ld-go-desk { display: inline; }
+    .ld-go-phone { display: none; }
+
+    .ld-aud { flex-wrap: wrap; gap: 8px; margin-top: 20px; overflow: visible; white-space: normal; }
+    .ld-aud-label { margin-right: 6px; font-size: 13px; letter-spacing: 0.1em; }
+    .ld-aud-legend { display: inline; margin-left: 4px; font-size: 12px; color: var(--sumi-3); }
+
+    .ld-chip,
+    .ld-chip--wide-only { display: inline-flex; height: 38px; padding: 0 14px; border-radius: 19px; font-size: 14px; }
+
+    .ld-custom-phone { display: none; }
+
+    .ld-custom {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        margin-top: 20px;
+        padding: 16px 22px;
+        border-radius: 18px;
+        border: 1px solid color-mix(in srgb, var(--sumi) 12%, transparent);
+        background: var(--paper-2);
+    }
+
+    .ld-custom-glyph { display: inline-flex; color: var(--take-ink); }
+    .ld-custom-glyph svg { width: 28px; height: 28px; stroke-width: 0.943; }
+    .ld-custom-text { flex: 1 1 0; }
+
+    .ld-custom-title {
+        display: block;
+        font-family: var(--display);
+        font-size: 24px;
+        font-weight: 600;
+        color: var(--sumi);
+    }
+
+    .ld-custom-body { display: block; font-size: 15px; color: var(--sumi-2); }
+    .ld-custom-cta { height: 48px; white-space: nowrap; }
+}

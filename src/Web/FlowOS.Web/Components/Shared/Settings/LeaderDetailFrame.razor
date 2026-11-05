@@ -1,0 +1,58 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The frame of a card in «Ведучі» (boards DeskLeaders, DeskLeadersInvite, DeskLeadersInvited, DeskLeadersRequest; #9444 layer 6b): the card is the DETAIL of the page's one FlowMasterDetail — a panel beside the list from 768 px,
+   a sheet over it below. The card's keys are the panel's foot (FlowPanelActions) or the sheet's dock — one mechanism for every detail (#9483), re-handed to the dock only when what they say changes. From 768 px the card
+   closes by its ✕ (D52-K1); on a phone by swipe, scrim or Esc. *@
+
+@implements IDisposable
+@inject ShellDockState Dock
+@inject IStringLocalizer<SharedResource> Shared
+
+<div class="ldf @CssClass">
+    <button type="button" class="ldf-close" aria-label="@Shared["Common.Close"]" name="leader-card-close" @onclick="OnClose"><FlowIcon Name="close" Size="20" Decorative="true" /></button>
+    <div class="ldf-body">@ChildContent</div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    /// <summary>The card's keys (the foot of the panel); empty when the card has none.</summary>
+    [Parameter] public IReadOnlyList<DockKey> Keys { get; set; } = [];
+
+    [Parameter] public string? CssClass { get; set; }
+
+    private int _dockToken;
+    private string? _dockSignature;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        var signature = string.Join('|', Keys.Select(k => $"{k.Label}:{k.Enabled}"));
+        if (signature == _dockSignature)
+            return;
+
+        _dockSignature = signature;
+        if (Keys.Count == 0)
+        {
+            ExitDock();
+            return;
+        }
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: Keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+    }
+
+    private void ExitDock()
+    {
+        if (_dockToken == 0)
+            return;
+
+        Dock.Exit(_dockToken);
+        _dockToken = 0;
+    }
+
+    public void Dispose() => ExitDock();
+}

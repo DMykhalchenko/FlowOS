@@ -19,33 +19,35 @@
 
 <PageTitle>@Localizer["PlatformNotifications.Heading"] — FlowOS</PageTitle>
 
-<section class="nf" aria-labelledby="nf-region-title">
-    <header class="nf-head">
+<section class="nf flow-list-page" aria-labelledby="nf-region-title">
+    <header class="nf-head flow-list-head">
         <PlatformBackLink />
         <h1 id="nf-region-title" class="nf-title">@Localizer["PlatformNotifications.Heading"]</h1>
         <p class="nf-sub">@Localizer["PlatformNotifications.Sub"]</p>
     </header>
 
-    @if (_state == PageState.Denied)
-    {
-        <div class="nf-state" role="status">
-            <b>@Localizer["PlatformNotifications.DeniedHeading"]</b>
-            <p>@Localizer["PlatformNotifications.DeniedBody"]</p>
-            <a class="nf-back" href="/me/feed">@Localizer["PlatformNotifications.DeniedBack"]</a>
-        </div>
-    }
-    else if (_state == PageState.Loading)
-    {
-        @for (var i = 0; i < 3; i++)
+    <div class="nf-scroll flow-list-scroll">
+        @if (_state == PageState.Denied)
         {
-            <div class="nf-sk" aria-busy="true"><i></i></div>
+            <div class="nf-state" role="status">
+                <b>@Localizer["PlatformNotifications.DeniedHeading"]</b>
+                <p>@Localizer["PlatformNotifications.DeniedBody"]</p>
+                <a class="nf-back" href="/me/feed">@Localizer["PlatformNotifications.DeniedBack"]</a>
+            </div>
         }
-    }
-    else
-    {
-        @FailuresSection()
-        @SmsSection()
-    }
+        else if (_state == PageState.Loading)
+        {
+            @for (var i = 0; i < 3; i++)
+            {
+                <div class="nf-sk" aria-busy="true"><i></i></div>
+            }
+        }
+        else
+        {
+            @FailuresSection()
+            @SmsSection()
+        }
+    </div>
 </section>
 
 @code {

@@ -508,6 +508,24 @@ public static class DomainErrorCodes
         public const string PracticeSinceTooEarly = "practitioner.practice_since_too_early";
         public const string PracticeSinceInvalid = "practitioner.practice_since_invalid";
 
+        // #9311 — what the teacher writes about one discipline (★, «з 2012», «сертифікат або освіта»).
+        public const string TooManyMainDisciplines = "practitioner.too_many_main_disciplines";
+        public const string DisciplineSinceYearInFuture = "practitioner.discipline_since_year_in_future";
+        public const string DisciplineSinceYearTooEarly = "practitioner.discipline_since_year_too_early";
+        public const string DisciplineCredentialTooLong = "practitioner.discipline_credential_too_long";
+
+        // #9311 — the teacher's own discipline (D49-D7) and its take-down (D49-D7a).
+        public const string OwnDisciplineNameInvalid = "practitioner.own_discipline_name_invalid";
+        public const string TooManyOwnDisciplines = "practitioner.too_many_own_disciplines";
+        public const string OwnDisciplineIsSystem = "practitioner.own_discipline_is_system";
+        public const string OwnDisciplineDirectionUnknown = "practitioner.own_discipline_direction_unknown";
+        public const string DisciplineNotOwn = "practitioner.discipline_not_own";
+        public const string TakedownReasonRequired = "practitioner.takedown_reason_required";
+
+        // #9311 — «Для кого» (D49-D6); the sensitive four wait for the privacy review (DEC-354).
+        public const string AudienceNotYetAvailable = "practitioner.audience_not_yet_available";
+        public const string AudienceUnknown = "practitioner.audience_unknown";
+
         // #6311 — the teacher's own cancellation window for a venue-less booking.
         public const string InvalidCancellationWindow = "practitioner.invalid_cancellation_window";
     }

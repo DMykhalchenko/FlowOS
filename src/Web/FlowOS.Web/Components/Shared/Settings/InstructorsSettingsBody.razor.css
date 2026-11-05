@@ -6,6 +6,15 @@
 .instructors-settings-body {
     display: flex;
     flex-direction: column;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+.ld-title {
+    margin: 0 0 var(--space-3);
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
 }
 
 .ld-group {
@@ -138,4 +147,17 @@
     padding: 14px 0 0;
     font: 400 13px/1.5 var(--sans);
     color: var(--sumi-3);
+}
+
+.ld-row--created {
+    box-shadow: inset 3px 0 0 var(--take);
+    background: color-mix(in srgb, var(--take) 16%, var(--plate));
+}
+
+/* D52-L5 (#9605): from 1024 px the list runs from the rail to the detail panel, as DeskLeadersInvited draws it — no cap and no centring. */
+@media (min-width: 1024px) {
+    .instructors-settings-body {
+        max-width: none;
+        margin: 0;
+    }
 }

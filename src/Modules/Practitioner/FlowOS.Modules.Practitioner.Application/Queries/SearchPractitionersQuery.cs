@@ -62,6 +62,7 @@ public sealed class SearchPractitionersHandler
                 PublicDisplayName.Sanitize(p.DisplayName),
                 p.Slug.Value,
                 p.Disciplines
+                    .Where(d => !d.IsOwn)
                     .Select(d => new DisciplineSearchItemDto(d.Name, d.Element.ToString()))
                     .ToList(),
                 p.ActorId.Value,

@@ -17,9 +17,9 @@
     bottom: 0;
     height: var(--dock-fade-h);
     background: linear-gradient(to bottom,
-        rgba(var(--bg-bottom-rgb), 0) 0,
-        rgba(var(--bg-bottom-rgb), .55) 40px,
-        var(--bg-bottom) var(--dock-fade-ramp));
+        rgba(var(--key-face-rgb), 0) 0,
+        rgba(var(--key-face-rgb), .55) 40px,
+        var(--key-face) var(--dock-fade-ramp));
     pointer-events: none;
     z-index: 29;
 }
@@ -36,7 +36,7 @@
     bottom: 0;
     display: flex;
     justify-content: center;
-    padding-bottom: max(calc(env(safe-area-inset-bottom) - 5px), 8px);
+    padding-bottom: max(calc(env(safe-area-inset-bottom) - 5px), 16px);
     z-index: 30;
 }
 
@@ -49,10 +49,20 @@
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-shadow);
     border-radius: 20px;
-    padding: 4px;
+    padding: 0;
+    gap: 10px;
     /* The pill never outgrows the screen (owner, 2026-10-21). This is a net, not the limit: the limit of three keys is the code's (DockContext.MaxKeys, ShellDockState),
        so keys are never cut here silently — a dock that reaches this width was refused before it was drawn. */
     max-width: calc(100vw - 32px);
+}
+
+.dock:not(.dock--keys) {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
 }
 
 /* Key wrapper — non-moving; owns the separator pseudo-element */
@@ -61,18 +71,9 @@
     display: flex;
 }
 
-/* Vertical hairline separator between keys — stays on the wrapper, never translates */
+/* No separator between keys (D52-K2: the keys are separate round glyphs, there is no plate to divide) */
 .dk-wrap + .dk-wrap::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 1px;
-    height: 54%;
-    background: linear-gradient(to bottom, transparent, var(--line-1) 22%, var(--line-1) 78%, transparent);
-    pointer-events: none;
-    z-index: 1;
+    content: none;
 }
 
 /* Nav link — carries the key background on active/pressed states */
@@ -82,11 +83,12 @@
     justify-content: center;
     /* min-width, not width (#3332) — see .dk-inner span: a key grows sideways so the pill's HEIGHT
        stays --dock-h whatever the label says. Matches the canon mockup's `.navdock .k`. */
-    min-width: 80px;
+    min-width: 90px;
     border-radius: 14px;
     text-decoration: none;
     color: var(--sumi-3);
     background: transparent;
+    -webkit-tap-highlight-color: transparent;
     transition: background .15s ease, color .15s ease;
 }
 
@@ -96,9 +98,47 @@
     }
 }
 
-.dk-key.is-on {
-    background: var(--key-on);
+/* D52-K2 (boards KeyStyleActual / KeyStyleCalendar): the key is a round raised glyph — the dock has no plate. The circle is the key's own surface (--key-face), the double shadow gives the volume, the CURRENT key is pressed in
+   (inset) with a green icon and a 700 green label. The cell stays the invisible touch target; the response (press, hover) is the circle's alone. */
+.dk-circle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: var(--key-face);
+    box-shadow: var(--glyph-raise);
     color: var(--sumi);
+    transition: box-shadow var(--dur-hover), color var(--dur-hover);
+}
+
+.dk-key.is-on {
+    background: transparent;
+    color: var(--take-ink);
+}
+
+.dk-key.is-on .dk-circle {
+    box-shadow: var(--glyph-sunk);
+    color: var(--take-ink);
+}
+
+.dk-key.is-on .dk-circle ::deep svg {
+    stroke: currentColor;
+    color: inherit;
+}
+
+.dk-key.is-on .dk-inner span:not(.dk-circle) {
+    font-weight: 700;
+}
+
+.dk-key:active:not(:disabled) {
+    background-color: transparent;
+    translate: none;
+}
+
+.dk-key:active:not(:disabled) .dk-circle {
+    box-shadow: var(--glyph-sunk);
 }
 
 /* Inner — icon + label that sinks on press (translateY only here, not on the separator) */
@@ -106,23 +146,13 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
-    padding: 5px 4px;
+    gap: 6px;
+    padding: 0;
     transition: transform .08s ease;
 }
 
-.dk-key.is-on .dk-inner {
-    transform: translateY(1px);
-}
-
-.dk-key:active .dk-inner {
+.dk-act:active .dk-inner {
     transform: translateY(1.5px);
-}
-
-/* Icon colour — green on active key */
-.dk-key.is-on ::deep svg {
-    stroke: var(--take);
-    color: var(--take-ink);
 }
 
 /* Label — ONE LINE, always (#3332). The dock's height is a published token (--dock-h, and the
@@ -135,7 +165,7 @@
    divergence. Height constant, width elastic. */
 .dk-inner span {
     font-family: var(--sans);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: .01em;
     user-select: none;
@@ -165,7 +195,6 @@
 @media (hover: hover) {
     .dk-act:hover { color: var(--sumi-2); }
 }
-.dk-act:active .dk-inner { transform: translateY(1.5px); }
 .dk-act.is-on { color: var(--take-ink); }
 .dk-act.is-dis,
 .dk-act:disabled { pointer-events: none; color: var(--sumi-3); }
@@ -213,8 +242,12 @@
 /* One focus ring for all three nav keys, the auth-dock's (app.css .auth-dock .adk): the two links used
    to take the UA default and the button would have taken a different one. */
 .dk-key:focus-visible {
+    outline-style: none;
+}
+
+.dk-key:focus-visible .dk-circle {
     outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-inset);
+    outline-offset: 4px;
 }
 
 /* The fade hides while the launcher sheet is up (#6368): the sheet reserves only the pill (--dock-h),

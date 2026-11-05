@@ -7,12 +7,24 @@
    path that document was requested at. A navigation INSIDE the Blazor circuit does not re-render
    App.razor, and a loaded GTM cannot be unloaded: its History Change trigger fires on every
    pushState. So the boundary between a marketing route and the rest is crossed with a full document
-   load, which re-runs App.razor for the destination and gives it the right tag layer (or none). *@
+   load, which re-runs App.razor for the destination and gives it the right tag layer (or none).
+
+   #9582 — moving between two marketing pages is a document load too. Blazor calls pushState while
+   document.title is still the page being left, and the container's History Change trigger reads the
+   title right there: the page_view of the destination was recorded under the previous page's title
+   (measured on prod: /pricing → /practitioners fired gtm.historyChange-v2 with «Тарифи — FlowOS»).
+   A new document sends its page_view with its own title. Same path (a #anchor, a ?filter) stays in
+   the circuit: it is not a new page. *@
 @code {
     private bool _marketing;
     private bool _crossing;
+    private string _path = "";
 
-    protected override void OnInitialized() => _marketing = IsMarketing(Nav.Uri);
+    protected override void OnInitialized()
+    {
+        _marketing = IsMarketing(Nav.Uri);
+        _path = PathOf(Nav.Uri);
+    }
 
     protected override void OnAfterRender(bool firstRender)
     {
@@ -22,12 +34,24 @@
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
-        if (_crossing || IsMarketing(e.Location) == _marketing)
+        if (_crossing)
             return;
+
+        var marketing = IsMarketing(e.Location);
+        var path = PathOf(e.Location);
+        var newPage = !string.Equals(path, _path, StringComparison.OrdinalIgnoreCase);
+        if (marketing == _marketing && !(marketing && newPage))
+        {
+            _path = path;
+            return;
+        }
 
         _crossing = true;
         Nav.NavigateTo(e.Location, forceLoad: true);
     }
+
+    private static string PathOf(string uri) =>
+        Uri.TryCreate(uri, UriKind.Absolute, out var parsed) ? parsed.AbsolutePath.TrimEnd('/') : "";
 
     private static bool IsMarketing(string uri) =>
         Uri.TryCreate(uri, UriKind.Absolute, out var parsed)

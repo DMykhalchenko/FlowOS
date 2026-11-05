@@ -3,9 +3,62 @@
    it replaced. */
 
 .settings-surface {
+    /* The list-page mechanism (app.css, #9462) gives the surface the content area's height and its flex column; the master-detail below takes what is left and each pane is bounded, so the title or «‹ Назад»
+       stays and the category's body (or the list's rows) is the one scroller. 4 px on top: the content area keeps 12, this page kept 16. */
+    padding-top: 4px;
+}
+
+/* The content area keeps no sides on a list page; the wide surface keeps the 24 px it had and 12 on top (the 4 above plus the 8 the page had besides). */
+@media (min-width: 768px) {
+    .settings-surface {
+        padding: 12px var(--space-6) 0;
+    }
+}
+
+.settings-surface ::deep .fmd {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.settings-surface ::deep .fmd-master {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+/* The list is a column too: its head stays and its rows scroll. This outranks FlowMasterDetail's own `.fmd.fmd-detail-open > .fmd-master { display: block }` on a wide screen. */
+.settings-surface ::deep .fmd.fmd-detail-open > .fmd-master {
     display: flex;
     flex-direction: column;
-    height: 100%;
+}
+
+.settings-surface ::deep .fmd-detail {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    padding-bottom: 0;
+}
+
+/* FlowMasterDetail wraps what the page puts in <Detail> in `.fmd-detail-body`: it carries the height down to `.stg-detail`. */
+.settings-surface ::deep .fmd-detail-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+/* Narrow, the master-detail is a column and the detail takes what the surface has left. */
+@media (max-width: 767.98px) {
+    .settings-surface ::deep .fmd-detail {
+        flex: 1 1 auto;
+    }
+}
+
+.stg-detail {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
     min-height: 0;
 }
 
@@ -13,15 +66,14 @@
    PLUS the fade's roll-off ramp (#3315). The side inset is explicit — a body flush against the viewport edge on
    mobile was #2707. Scrollbar styling is the ONE global rule in app.css (component-canon §4). */
 .stg-body {
-    flex: 1;
-    min-height: 0;
     min-width: 0;
-    overflow: auto;
-    padding: 8px var(--space-4) calc(var(--dock-fade-h) + var(--space-4));
+    padding: 0 var(--space-4) calc(var(--dock-fade-h) + var(--space-4));
 }
 
 /* «‹ Назад» to the list — narrow only: on wide the list is always beside the body (board Security). */
 .stg-back {
+    margin-top: 8px;
+    padding-inline: var(--space-4);
     display: flex;
     align-items: center;
     gap: 4px;
@@ -50,7 +102,8 @@
     }
 
     .settings-surface.is-list ::deep .fmd.fmd-detail-open > .fmd-master {
-        display: block;
+        display: flex;
+        flex-direction: column;
     }
 
     .settings-surface:not(.is-list) ::deep .fmd.fmd-detail-open > .fmd-master {

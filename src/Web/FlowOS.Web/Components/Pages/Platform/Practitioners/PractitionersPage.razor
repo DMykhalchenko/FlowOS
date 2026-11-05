@@ -3,6 +3,7 @@
 @attribute [Authorize]
 @using System.Globalization
 @using System.Security.Claims
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Modules.Platform.Domain.Hiding
 @using FlowOS.Modules.Practitioner.Application.PlatformAdmin
 @using FlowOS.Modules.Practitioner.Domain.Aggregates
@@ -23,8 +24,8 @@
 
 <PageTitle>@Localizer["PractDir.Heading"] — FlowOS</PageTitle>
 
-<section class="pd" aria-labelledby="pd-title">
-    <header class="pd-head">
+<section class="pd flow-list-page" aria-labelledby="pd-title">
+    <header class="pd-head flow-list-head">
         <PlatformBackLink />
         <h1 id="pd-title" class="pd-title">@Localizer["PractDir.Heading"]</h1>
         @if (_state == PageState.Ready && _page is not null)
@@ -33,79 +34,93 @@
         }
     </header>
 
-    @if (_state == PageState.Denied)
+    @if (_state == PageState.Ready)
     {
-        <div class="pd-state" role="status">
-            <b>@Localizer["PractDir.DeniedHeading"]</b>
-            <p>@Localizer["PractDir.DeniedBody"]</p>
-            <a class="pd-key" href="/me/feed">@Localizer["PractDir.DeniedBack"]</a>
+        <div class="pd-keep flow-list-head">
+            @* Submitted, never per keystroke: every search with a term is audited. *@
+            <form class="pd-fld" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+                <input class="pd-fld-in" type="search" @bind="_term" @bind:event="oninput"
+                       maxlength="64" autocomplete="off" disabled="@_isBusy"
+                       aria-label="@Localizer["PractDir.SearchLabel"]" placeholder="@Localizer["PractDir.SearchPlaceholder"]" />
+                <button type="submit" class="pd-key" disabled="@_isBusy">@Localizer["PractDir.SearchKey"]</button>
+            </form>
+            <p class="pd-hint">@Localizer["PractDir.SearchHint"]</p>
         </div>
     }
-    else if (_state == PageState.Loading)
-    {
-        <div class="pd-rows" aria-busy="true">
-            @for (var i = 0; i < 3; i++)
-            {
-                <div class="pd-sk"><i class="pd-sk-a"></i><i class="pd-sk-b"></i></div>
-            }
-        </div>
-    }
-    else
-    {
-        @* Submitted, never per keystroke: every search with a term is audited. *@
-        <form class="pd-fld" @onsubmit="SearchAsync" @onsubmit:preventDefault>
-            <input class="pd-fld-in" type="search" @bind="_term" @bind:event="oninput"
-                   maxlength="64" autocomplete="off" disabled="@_isBusy"
-                   aria-label="@Localizer["PractDir.SearchLabel"]" placeholder="@Localizer["PractDir.SearchPlaceholder"]" />
-            <button type="submit" class="pd-key" disabled="@_isBusy">@Localizer["PractDir.SearchKey"]</button>
-        </form>
-        <p class="pd-hint">@Localizer["PractDir.SearchHint"]</p>
 
-        @if (!string.IsNullOrWhiteSpace(_message))
+    <div class="pd-scroll flow-list-scroll">
+        @if (_state == PageState.Denied)
         {
-            @* Also the fail-closed state: an unaudited search shows no rows at all. *@
-            <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
-            <button type="button" class="pd-key" disabled="@_isBusy" @onclick="RetryAsync">@Localizer["PractDir.Retry"]</button>
+            <div class="pd-state" role="status">
+                <b>@Localizer["PractDir.DeniedHeading"]</b>
+                <p>@Localizer["PractDir.DeniedBody"]</p>
+                <a class="pd-key" href="/me/feed">@Localizer["PractDir.DeniedBack"]</a>
+            </div>
         }
-
-        @* Not an else-branch: a failed «show more» must keep the rows already loaded on screen. *@
-        @if (_page is not null)
+        else if (_state == PageState.Loading)
         {
-            @if (_page.Items.Count == 0)
-            {
-                <div class="pd-state" role="status">
-                    @if (_searched is null)
-                    {
-                        <b>@Localizer["PractDir.EmptyHeading"]</b>
-                    }
-                    else
-                    {
-                        <b>@Localizer["PractDir.NoMatchHeading"]</b>
-                        <p>@Localizer["PractDir.NoMatchBody"]</p>
-                    }
-                </div>
-            }
-            else
-            {
-                @Group(PractitionerStatus.Suspended, Localizer["PractDir.GroupSuspended"], "hold")
-                @Group(PractitionerStatus.Active, Localizer["PractDir.GroupActive"], "ok")
-                @Group(PractitionerStatus.Draft, Localizer["PractDir.GroupDraft"], "off")
-                @Group(PractitionerStatus.Deleted, Localizer["PractDir.GroupDeleted"], "off")
-
-                <p class="pd-cap">@string.Format(CultureInfo.CurrentCulture, Localizer["PractDir.Shown"].Value, _page.Items.Count, _page.TotalMatches)</p>
-                @if (_page.Items.Count < _page.TotalMatches)
+            <div class="pd-rows" aria-busy="true">
+                @for (var i = 0; i < 3; i++)
                 {
-                    <button type="button" class="pd-key pd-more" disabled="@_isBusy" @onclick="MoreAsync">@Localizer["PractDir.More"]</button>
+                    <div class="pd-sk"><i class="pd-sk-a"></i><i class="pd-sk-b"></i></div>
+                }
+            </div>
+        }
+        else
+        {
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                @* Also the fail-closed state: an unaudited search shows no rows at all. *@
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+                <button type="button" class="pd-key" disabled="@_isBusy" @onclick="RetryAsync">@Localizer["PractDir.Retry"]</button>
+            }
+
+            @* Not an else-branch: a failed «show more» must keep the rows already loaded on screen. *@
+            @if (_page is not null)
+            {
+                @if (_page.Items.Count == 0)
+                {
+                    <div class="pd-state" role="status">
+                        @if (_searched is null)
+                        {
+                            <b>@Localizer["PractDir.EmptyHeading"]</b>
+                        }
+                        else
+                        {
+                            <b>@Localizer["PractDir.NoMatchHeading"]</b>
+                            <p>@Localizer["PractDir.NoMatchBody"]</p>
+                        }
+                    </div>
+                }
+                else
+                {
+                    @Group(PractitionerStatus.Suspended, Localizer["PractDir.GroupSuspended"], "hold")
+                    @Group(PractitionerStatus.Active, Localizer["PractDir.GroupActive"], "ok")
+                    @Group(PractitionerStatus.Draft, Localizer["PractDir.GroupDraft"], "off")
+                    @Group(PractitionerStatus.Deleted, Localizer["PractDir.GroupDeleted"], "off")
+
+                    <p class="pd-cap">@string.Format(CultureInfo.CurrentCulture, Localizer["PractDir.Shown"].Value, _page.Items.Count, _page.TotalMatches)</p>
+                    @if (_page.Items.Count < _page.TotalMatches)
+                    {
+                        <button type="button" class="pd-key pd-more" disabled="@_isBusy" @onclick="MoreAsync">@Localizer["PractDir.More"]</button>
+                    }
                 }
             }
-        }
 
-        @if (!string.IsNullOrWhiteSpace(_done))
-        {
-            <p class="pd-fact pd-done" role="status">@_done</p>
+            @if (!string.IsNullOrWhiteSpace(_done))
+            {
+                <p class="pd-fact pd-done" role="status">@_done</p>
+            }
         }
-    }
+    </div>
 </section>
+
+@if (_takeTarget is { } takeFor && _takeName is { } takeName)
+{
+    <OwnDisciplineTakedownSheet Practitioner="takeFor" Discipline="takeName" Busy="_isChanging" Error="@_changeError"
+                                OnConfirm="ConfirmTakeDownAsync" OnCancel="CancelTakeDown" />
+}
 
 @if (_target is { } target)
 {
@@ -134,6 +149,8 @@
     private bool _isChanging;
     private string? _changeError;
     private string? _done;
+    private PractitionerListItem? _takeTarget;
+    private OperatorOwnDiscipline? _takeName;
 
     protected override async Task OnInitializedAsync()
     {
@@ -224,6 +241,52 @@
         _done = null;
         _targetHides = !_hidden.Contains(practitioner.ActorId);
         _target = practitioner;
+    }
+
+    private void OpenTakeDown(PractitionerListItem practitioner, OperatorOwnDiscipline discipline)
+    {
+        _changeError = null;
+        _done = null;
+        _takeTarget = practitioner;
+        _takeName = discipline;
+    }
+
+    private void CancelTakeDown()
+    {
+        _takeTarget = null;
+        _takeName = null;
+        _changeError = null;
+    }
+
+    private async Task ConfirmTakeDownAsync(string reason)
+    {
+        if (_takeTarget is not { } target || _takeName is not { } discipline || _page is null)
+            return;
+
+        _changeError = null;
+        _isChanging = true;
+        try
+        {
+            var result = await PractitionersAdmin.TakeDownOwnDisciplineAsync(target.Id, discipline.Name, reason, _operator, CancellationToken.None);
+            if (result.Ok)
+            {
+                // The row on screen follows what is true: the discipline is gone from it.
+                var updated = target with { OwnDisciplines = (target.OwnDisciplines ?? []).Where(d => d.Name != discipline.Name).ToList() };
+                _page = new PractitionerPage(_page.Items.Select(i => i.Id == target.Id ? updated : i).ToList(), _page.TotalMatches, _page.CountsByStatus);
+                _done = string.Format(CultureInfo.CurrentCulture, Localizer["PractDir.Own.Done"].Value, discipline.Name, target.DisplayName);
+                _takeTarget = null;
+                _takeName = null;
+            }
+            else
+            {
+                _changeError = result.Error is { } key && DomainErrorLocalizer.TryLocalize(key, out var words) ? words : Localizer["PractDir.Own.Failed"].Value;
+                Logger.LogWarning("An own-discipline take-down failed: {Error}", result.Error);
+            }
+        }
+        finally
+        {
+            _isChanging = false;
+        }
     }
 
     private void CancelChange()
@@ -347,6 +410,17 @@
                         <button type="button" class="pd-key pd-act" disabled="@_isBusy" @onclick="() => OpenChange(practitioner)">
                             @Localizer[_hidden.Contains(practitioner.ActorId) ? "PractDir.RestoreKey" : "PractDir.HideKey"]
                         </button>
+                        @if (practitioner.OwnDisciplines is { Count: > 0 } own)
+                        {
+                            @* D49-D7a — the teacher's own disciplines, each with its take-down key; a sibling of the row link, never inside it. *@
+                            <p class="pd-fact pd-own-head">@Localizer["PractDir.Own.Heading"]</p>
+                            @foreach (var discipline in own)
+                            {
+                                <button type="button" class="pd-key pd-own-key" disabled="@_isBusy" @onclick="() => OpenTakeDown(practitioner, discipline)">
+                                    @string.Format(CultureInfo.CurrentCulture, Localizer["PractDir.Own.Key"].Value, discipline.Name)
+                                </button>
+                            }
+                        }
                     </li>
                 }
             </ul>

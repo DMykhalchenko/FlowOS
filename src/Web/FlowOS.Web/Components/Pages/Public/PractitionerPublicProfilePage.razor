@@ -19,6 +19,7 @@
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @inject IPractitionerClient Practitioner
 @inject IDisciplineTaxonomyReader TaxonomyReader
+@inject FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader Catalogue
 @inject IPersonAvatarClient PersonAvatar
 @inject IFollowClient FollowClient
 @inject IPublicPlatformContentClient PublicContent
@@ -97,6 +98,7 @@ else
         {
             case AboutTab:
                 <div class="pub-desk-stack">
+                    @TeachingSection
                     @if (!string.IsNullOrWhiteSpace(Profile.Bio))
                     {
                         <p class="pub-bio">@Profile.Bio</p>
@@ -191,6 +193,8 @@ else
                     OnFavorite="FavoriteAsync"
                     Notice="@_followError"
                     BrandPrefix="@Localizer["PractitionerPublic.OnFlowOS"]" />
+
+        @TeachingSection
 
         @* «Про себе» (#2773) — what a prospective student came to read. Absent (no empty box) when unset. *@
         @if (!string.IsNullOrWhiteSpace(Profile.Bio))
@@ -696,7 +700,74 @@ else
         Book is { } slotId ? _sessions.FirstOrDefault(s => s.SlotId == slotId) : null;
 
     // «Про мене» holds the practitioner's own words and where they teach; the pages they publish stand beside them.
-    private bool HasAboutTab => Profile is not null && (!string.IsNullOrWhiteSpace(Profile.Bio) || _studios.Count > 0 || _pages.Count > 0);
+    private bool HasAboutTab => Profile is not null && (HasTeaching || !string.IsNullOrWhiteSpace(Profile.Bio) || _studios.Count > 0 || _pages.Count > 0);
+
+    // «Веду» (D49-D4, boards TeachDiscPublic / PublicProfile): ★ first with the year, the rest, an own one marked «своя», «Для кого»,
+    // «Освіта й сертифікати» as rows. It appears for a profile where the teacher wrote any of it; one that did not keeps the meta line alone.
+    private bool HasTeaching => Profile is not null
+        && (Profile.Disciplines.Any(d => d.IsMain || d.IsOwn || d.SinceYear is not null || !string.IsNullOrWhiteSpace(d.Credential))
+            || (Profile.Audiences ?? []).Count > 0);
+
+    private string Show(string uk, string en) =>
+        string.Equals(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, "uk", StringComparison.OrdinalIgnoreCase) ? uk : en;
+
+    private RenderFragment TeachingSection => @<text>
+        @if (HasTeaching)
+        {
+            var taxonomy = TaxonomyReader.GetAll();
+            var mains = Profile!.Disciplines.Where(d => d.IsMain).ToList();
+            var others = Profile.Disciplines.Where(d => !d.IsMain).ToList();
+            var credentials = Profile.Disciplines.Where(d => !string.IsNullOrWhiteSpace(d.Credential)).ToList();
+            var audiences = (Profile.Audiences ?? [])
+                .Select(k => Catalogue.TryGet(FlowOS.BuildingBlocks.Domain.Catalogue.CatalogueKind.Audience, k, out var a) ? Show(a.NameUk, a.NameEn) : null)
+                .OfType<string>().ToList();
+            <section class="pub-teach" aria-label="@Localizer["PractitionerPublic.Teaches"]">
+                <div class="pub-teach-head"><h2 class="pub-teach-name">@Localizer["PractitionerPublic.Teaches"]</h2>@if (mains.Count > 0)
+                    {<span class="pub-teach-note">@Localizer["PractitionerPublic.TeachesMain"]</span>}</div>
+                @if (mains.Count > 0)
+                {
+                    <div class="pub-teach-chips">
+                        @foreach (var d in mains)
+                        {
+                            <span class="pub-teach-chip"><span class="pub-teach-dot @DotClass(d)" aria-hidden="true"></span>@DisciplineDisplayName.Resolve(d.Name, taxonomy)<span class="pub-teach-star" aria-label="@Localizer["TeachDisc.Main"]">★</span>@if (d.SinceYear is { } since)
+                                {<span class="pub-teach-since">· @string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["TeachDisc.Since"].Value, since)</span>}</span>
+                        }
+                    </div>
+                }
+                @if (others.Count > 0)
+                {
+                    <div class="pub-teach-chips pub-teach-chips--rest">
+                        @foreach (var d in others)
+                        {
+                            <span class="pub-teach-chip"><span class="pub-teach-dot @DotClass(d)" aria-hidden="true"></span>@DisciplineDisplayName.Resolve(d.Name, taxonomy)@if (d.IsOwn)
+                                {<span class="pub-teach-own">@Localizer["PractitionerPublic.OwnMark"]</span>}@if (d.SinceYear is { } since)
+                                {<span class="pub-teach-since">· @string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["TeachDisc.Since"].Value, since)</span>}</span>
+                        }
+                    </div>
+                }
+                @if (audiences.Count > 0)
+                {
+                    <div class="pub-teach-head"><h3 class="pub-teach-name">@Localizer["TeachDisc.Audience"]</h3></div>
+                    <div class="pub-teach-chips">
+                        @foreach (var name in audiences)
+                        {
+                            <span class="pub-teach-chip pub-teach-chip--plain">@name</span>
+                        }
+                    </div>
+                }
+                @if (credentials.Count > 0)
+                {
+                    <div class="pub-teach-head"><h3 class="pub-teach-name">@Localizer["PractitionerPublic.Credentials"]</h3></div>
+                    @foreach (var d in credentials)
+                    {
+                        <div class="pub-teach-row"><span class="pub-teach-dot @DotClass(d)" aria-hidden="true"></span><span class="pub-teach-row-name">@DisciplineDisplayName.Resolve(d.Name, taxonomy)</span><span class="pub-teach-row-text">@d.Credential</span></div>
+                    }
+                }
+            </section>
+        }
+    </text>;
+
+    private static string DotClass(DisciplineDto d) => d.IsOwn ? "pub-teach-dot--own" : $"flow-el-{d.Element.ToLowerInvariant()}";
 
     private IReadOnlyList<string> DeskTabIds
     {

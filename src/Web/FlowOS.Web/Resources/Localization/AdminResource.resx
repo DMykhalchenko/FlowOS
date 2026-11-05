@@ -314,7 +314,7 @@
     <value>Checkout</value>
   </data>
   <data name="ClientCard.ActionEnrol" xml:space="preserve">
-    <value>Enrol</value>
+    <value>Enrol on a route</value>
   </data>
   <data name="EnrolSheet.Title" xml:space="preserve">
     <value>Enrol on a path</value>
@@ -7585,8 +7585,8 @@
   <data name="Collaborations.StatePause" xml:space="preserve">
     <value>paused</value>
   </data>
-  <data name="Collaborations.SheetAddress" xml:space="preserve">
-    <value>Address</value>
+  <data name="Collaborations.SheetDisciplines" xml:space="preserve">
+    <value>Disciplines</value>
   </data>
   <data name="Collaborations.SheetSpacePage" xml:space="preserve">
     <value>Space page</value>
@@ -7761,5 +7761,158 @@
   </data>
   <data name="Settings.Leaders.RequestDecline" xml:space="preserve">
     <value>Decline</value>
+  </data>
+  <data name="PractDir.Own.Heading" xml:space="preserve">
+    <value>Own disciplines</value>
+  </data>
+  <data name="PractDir.Own.Key" xml:space="preserve">
+    <value>Take down «{0}»</value>
+  </data>
+  <data name="PractDir.Own.Title" xml:space="preserve">
+    <value>Take down an own discipline</value>
+  </data>
+  <data name="PractDir.Own.WhatHappens" xml:space="preserve">
+    <value>What will happen</value>
+  </data>
+  <data name="PractDir.Own.WhatHappensText" xml:space="preserve">
+    <value>It leaves /p and the teacher's page; the teacher is told with the reason.</value>
+  </data>
+  <data name="PractDir.Own.WhatNot" xml:space="preserve">
+    <value>What will not</value>
+  </data>
+  <data name="PractDir.Own.WhatNotText" xml:space="preserve">
+    <value>The other disciplines, ★, years and certificates stay; the teacher cannot restore this one, only add another.</value>
+  </data>
+  <data name="PractDir.Own.Confirm" xml:space="preserve">
+    <value>Take it down</value>
+  </data>
+  <data name="PractDir.Own.Done" xml:space="preserve">
+    <value>«{0}» is taken down from the page of {1}.</value>
+  </data>
+  <data name="PractDir.Own.Failed" xml:space="preserve">
+    <value>The take-down did not go through. Nothing was changed; try again.</value>
+  </data>
+  <data name="Audit.Action.platform.practitioners.own_discipline_takedown" xml:space="preserve">
+    <value>Teacher's own discipline taken down</value>
+  </data>
+  <data name="Demand.PageTitle" xml:space="preserve">
+    <value>Demand</value>
+  </data>
+  <data name="Demand.Title" xml:space="preserve">
+    <value>Demand</value>
+  </data>
+  <data name="Demand.Subtitle" xml:space="preserve">
+    <value>Students' requests and interests · groups of 3 or more, no names</value>
+  </data>
+  <data name="Demand.SectionRequests" xml:space="preserve">
+    <value>Requests for classes</value>
+  </data>
+  <data name="Demand.SectionRequestsRange" xml:space="preserve">
+    <value>last 30 days</value>
+  </data>
+  <data name="Demand.SectionInterest" xml:space="preserve">
+    <value>Interest in disciplines</value>
+  </data>
+  <data name="Demand.SectionInterestScope" xml:space="preserve">
+    <value>among your students</value>
+  </data>
+  <data name="Demand.InterestSub" xml:space="preserve">
+    <value>students listed it in their profile</value>
+  </data>
+  <data name="Demand.Create" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Demand.People.Few" xml:space="preserve">
+    <value>{0} people</value>
+  </data>
+  <data name="Demand.People.Many" xml:space="preserve">
+    <value>{0} people</value>
+  </data>
+  <data name="Demand.EmptyTitle" xml:space="preserve">
+    <value>No group of 3 yet.</value>
+  </data>
+  <data name="Demand.EmptyBody" xml:space="preserve">
+    <value>A request or an interest shows up here once three people share it. We never show names.</value>
+  </data>
+  <data name="Demand.Forbidden" xml:space="preserve">
+    <value>Demand is visible to the space owner and administrators.</value>
+  </data>
+  <data name="Demand.LoadFailed" xml:space="preserve">
+    <value>Could not load demand. Try again.</value>
+  </data>
+  <data name="Demand.PanelRequestKicker" xml:space="preserve">
+    <value>Request for a class · last 30 days</value>
+  </data>
+  <data name="Demand.PanelInterestKicker" xml:space="preserve">
+    <value>Interest in a discipline</value>
+  </data>
+  <data name="Demand.PanelRequestLead" xml:space="preserve">
+    <value>{0} ask for a class at this time</value>
+  </data>
+  <data name="Demand.PanelInterestLead" xml:space="preserve">
+    <value>{0} are interested in this discipline</value>
+  </data>
+  <data name="Demand.FactWhen" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="Demand.FactWhenNote" xml:space="preserve">
+    <value>in your space's time</value>
+  </data>
+  <data name="Demand.FactFormat" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Demand.FactDiscipline" xml:space="preserve">
+    <value>Discipline</value>
+  </data>
+  <data name="Demand.FactHowMany" xml:space="preserve">
+    <value>How many</value>
+  </data>
+  <data name="Demand.FactNoNames" xml:space="preserve">
+    <value>no names</value>
+  </data>
+  <data name="Demand.PanelNote" xml:space="preserve">
+    <value>A group is visible from 3 people.</value>
+  </data>
+  <data name="Demand.PanelNoteRequest" xml:space="preserve">
+    <value>You do not see who is asking. The wizard fills in the day, time and format and you can change any of it.</value>
+  </data>
+  <data name="Demand.PanelNoteInterest" xml:space="preserve">
+    <value>You do not see who is interested. The wizard fills in the discipline and you can change it.</value>
+  </data>
+  <data name="Payments.Mark.Card" xml:space="preserve">
+    <value>card</value>
+  </data>
+  <data name="Payments.Mark.OnSite" xml:space="preserve">
+    <value>on the spot</value>
+  </data>
+  <data name="Payments.Mark.Returned" xml:space="preserve">
+    <value>returned</value>
+  </data>
+  <data name="Payments.Week.Title" xml:space="preserve">
+    <value>This week</value>
+  </data>
+  <data name="Payments.Week.ByDay" xml:space="preserve">
+    <value>Payments by day</value>
+  </data>
+  <data name="Rent.Ledger.Due" xml:space="preserve">
+    <value>Due</value>
+  </data>
+  <data name="Rent.Ledger.MonthReceived" xml:space="preserve">
+    <value>{0}, received</value>
+  </data>
+  <data name="Rent.Row.Free" xml:space="preserve">
+    <value>free</value>
+  </data>
+  <data name="Rent.Row.CancelledInTime" xml:space="preserve">
+    <value>cancelled in time</value>
+  </data>
+  <data name="Rent.Row.LateCancel" xml:space="preserve">
+    <value>late cancellation</value>
+  </data>
+  <data name="Rent.Week.Last" xml:space="preserve">
+    <value>Last week</value>
+  </data>
+  <data name="Rent.Ledger.Empty" xml:space="preserve">
+    <value>No rent charges yet.</value>
   </data>
 </root>

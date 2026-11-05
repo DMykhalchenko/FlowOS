@@ -553,6 +553,9 @@
   <data name="MyNotifications.Yesterday" xml:space="preserve">
     <value>Yesterday</value>
   </data>
+  <data name="MyNotifications.Action.Done" xml:space="preserve">
+    <value>done</value>
+  </data>
   <data name="PaymentsSettings.State" xml:space="preserve">
     <value>State</value>
   </data>
@@ -1531,7 +1534,7 @@ Submitted: {SubmittedAt}</value>
     <value>No payment method added.</value>
   </data>
   <data name="Subscription.State.Free" xml:space="preserve">
-    <value>Free plan</value>
+    <value>Without Pro</value>
   </data>
   <data name="Subscription.State.Trialing" xml:space="preserve">
     <value>Pro trial</value>
@@ -1549,13 +1552,28 @@ Submitted: {SubmittedAt}</value>
     <value>Subscription cancelled</value>
   </data>
   <data name="Subscription.Free.Meta" xml:space="preserve">
-    <value>FlowOS core features. Pro unlocks online payments and online classes.</value>
+    <value>free</value>
   </data>
-  <data name="Subscription.Free.UnlockPro" xml:space="preserve">
-    <value>Unlock Pro</value>
+  <data name="Tariff.Week" xml:space="preserve">
+    <value>This week, Mon–Sun</value>
   </data>
-  <data name="Subscription.Free.UnlockProSub" xml:space="preserve">
-    <value>Compare plans and features</value>
+  <data name="Tariff.Halls" xml:space="preserve">
+    <value>Halls for rent</value>
+  </data>
+  <data name="Tariff.Online" xml:space="preserve">
+    <value>Online classes</value>
+  </data>
+  <data name="Tariff.UsedOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Tariff.WithPro" xml:space="preserve">
+    <value>With Pro</value>
+  </data>
+  <data name="Tariff.Unlimited" xml:space="preserve">
+    <value>without a limit</value>
+  </data>
+  <data name="Tariff.Activate" xml:space="preserve">
+    <value>Activate Pro</value>
   </data>
   <data name="Billing.Tariffs.Link" xml:space="preserve">
     <value>Plans and pricing</value>
@@ -3474,6 +3492,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.BecomeTeacherHint" xml:space="preserve">
     <value>lead classes — your own or in spaces</value>
   </data>
+  <data name="Menu.OwnProfile" xml:space="preserve">
+    <value>My profile</value>
+  </data>
   <data name="Menu.CreateSpaceHint" xml:space="preserve">
     <value>a studio, a hall or a room</value>
   </data>
@@ -4328,5 +4349,35 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Wizard.Preview.Caption" xml:space="preserve">
     <value>This is how the class will look in the schedule and on the public page.</value>
+  </data>
+  <data name="Wizard.Preview.Organiser" xml:space="preserve">
+    <value>Organiser</value>
+  </data>
+  <data name="Wizard.Preview.OrganiserRequest" xml:space="preserve">
+    <value>{0} · awaiting confirmation</value>
+  </data>
+  <data name="Wizard.Preview.OrganiserSelf" xml:space="preserve">
+    <value>{0} · in person</value>
+  </data>
+  <data name="Wizard.Preview.PriceStudioRules" xml:space="preserve">
+    <value>by the studio's rules</value>
+  </data>
+  <data name="Wizard.Preview.PriceFirst" xml:space="preserve">
+    <value>{0} · first {1}</value>
+  </data>
+  <data name="Wizard.Preview.PriceFirstFree" xml:space="preserve">
+    <value>{0} · first one free</value>
+  </data>
+  <data name="Notifications.Type.OwnDisciplineTakenDown" xml:space="preserve">
+    <value>One of your own disciplines was taken down</value>
+  </data>
+  <data name="Notifications.Type.OwnDisciplineTakenDown.Templated" xml:space="preserve">
+    <value>«{Discipline}» was taken down from your page: {Reason}</value>
+  </data>
+  <data name="Menu.D.Demand" xml:space="preserve">
+    <value>Demand</value>
+  </data>
+  <data name="Feed.RowAction.Received" xml:space="preserve">
+    <value>Received</value>
   </data>
 </root>

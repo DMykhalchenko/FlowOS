@@ -7,6 +7,7 @@
 @using Microsoft.Extensions.Options
 @inject IStringLocalizer<PublicResource> Localizer
 @inject NavigationManager Navigation
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IOptions<PlatformBillingOptions> BillingOptions
 @inject IOptions<PublicSocialLinksOptions> SocialLinks
 
@@ -168,8 +169,8 @@
                     <div class="lp-footer-panel" id="lp-footer-legal">
                     <a class="lp-link" href="/privacy">@Localizer["Legal.Privacy.Title"]</a>
                     <a class="lp-link" href="/terms">@Localizer["Legal.Terms.Title"]</a>
-                    <a class="lp-link" href="/offer">@Localizer["Legal.Offer.Title"]</a>
-                    <a class="lp-link" href="/refund-policy">@Localizer["Legal.RefundPolicy.Title"]</a>
+                    <a class="lp-link" href="/offer">@Localizer["Home.FooterOffer"]</a>
+                    <a class="lp-link" href="/refund-policy">@Localizer["Home.FooterRefunds"]</a>
                     <button type="button" class="lp-link" data-cc-open>@Localizer["Consent.ManagerTitle"]</button>
                     </div>
                 </nav>
@@ -227,10 +228,10 @@
 
     // The sections of the landing the boards list (six; five today), in the boards' order. Every item points at the landing by an absolute `/#…`, so it works from any public
     // page (a bare `#…` resolves against <base href="/"> and leaves the page, #5468). An item whose section is not on the page is not listed
-    // — «Напрями» joins when its section is built (#7687), never as a dead anchor (owner 2026-10-26).
+    // — «Напрями» joins when its section is on the page (#7688 4/4, behind Release.Landing.Directions), never as a dead anchor (owner 2026-10-26).
     private sealed record NavItem(string Key, string Href);
 
-    private static readonly NavItem[] NavItems =
+    private static readonly NavItem[] BaseNavItems =
     [
         new("PublicHeader.NavTeachers", "/#lp-role-teacher"),
         new("PublicHeader.NavSpaces", "/#lp-role-space"),
@@ -238,6 +239,14 @@
         new("PublicHeader.NavFeatures", "/#lp-tools"),
         new("PublicHeader.NavPricing", "/pricing"),
     ];
+
+    private static readonly NavItem DirectionsNavItem = new("PublicHeader.NavDirections", "/#lp-directions");
+
+    // The boards put «Напрями» after «Учням», before «Можливості».
+    private NavItem[] NavItems =>
+        ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LandingDirections)
+            ? [.. BaseNavItems[..3], DirectionsNavItem, .. BaseNavItems[3..]]
+            : BaseNavItems;
 
     // Computed per render, never cached: the layout instance is REUSED across a client-side navigation (see SkipHref).
     private bool IsHome => string.IsNullOrEmpty(Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Trim('/'));

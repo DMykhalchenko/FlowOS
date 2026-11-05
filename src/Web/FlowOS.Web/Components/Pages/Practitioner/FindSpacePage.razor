@@ -30,14 +30,21 @@
 
 @* Boards FindSpace, FindSpaceSheet, FindSpaceSentSheet, FindSpaceEmpty, DeskFindSpace (owner 03.11, #9444): «Рекомендація» (the student's pinned first) and «Простори» as flat rows with a count; the pill «Запропонувати»
    sends at once and the toast «Запит надіслано · Скасувати» holds the command back (D52-R11); a row opens the space's sheet, whose actions are round keys. *@
-<div class="fsp-shell">
-    <h1 class="fsp-title">@Localizer["FindSpace.Title"]</h1>
+@{ RenderFragment list = @<div class="fsp-shell">
+    @* #9462 (page-canon §2) — the title, the notice and the line of the teacher's disciplines stay under the app header; the rows below them are the one scroller. *@
+    <h1 class="fsp-title flow-list-head">@Localizer["FindSpace.Title"]</h1>
 
     @if (_dismissedNotice is not null)
     {
-        <p class="flow-inline-message flow-inline-message-success" role="status">@_dismissedNotice</p>
+        <p class="flow-inline-message flow-inline-message-success flow-list-head" role="status">@_dismissedNotice</p>
     }
 
+    @if (!_loading && _error is null && !_noDisciplinesConfigured)
+    {
+        <p class="fsp-filter flow-list-head">@string.Format(Localizer["FindSpace.YourDisciplines"].Value, _ownDisciplines) · <a class="fsp-change" href="/practitioner/settings/disciplines">@Localizer["FindSpace.Change"]</a></p>
+    }
+
+    <div class="fsp-scroll flow-list-scroll">
     @if (_loading)
     {
         <div aria-busy="true"><FlowSkeleton Lines="3" /></div>
@@ -55,11 +62,6 @@
     }
     else
     {
-        @if (!_noDisciplinesConfigured)
-        {
-            <p class="fsp-filter">@string.Format(Localizer["FindSpace.YourDisciplines"].Value, _ownDisciplines) · <a class="fsp-change" href="/practitioner/settings/disciplines">@Localizer["FindSpace.Change"]</a></p>
-        }
-
         @if (_results.Count == 0)
         {
             <div class="fsp-empty">
@@ -75,17 +77,30 @@
         @RenderGroup("FindSpace.SectionRecommendation", _results.Where(IsRecommended))
         @RenderGroup("FindSpace.SectionSpaces", _results.Where(r => !IsRecommended(r)))
     }
-</div>
+    </div>
+</div>; }
 
+<div class="fsp-page flow-list-page">
 @if (_openTenantId is { } openId && _results.FirstOrDefault(r => r.TenantId == openId) is { } open)
 {
-    <FindSpaceSheet Name="@open.TenantName" Slug="@open.TenantSlug" Disciplines="@DisciplinesOf(open)"
-                    Sent="@(_ownRequests.TryGetValue(open.TenantId, out var sheetSent) ? sheetSent : null)"
-                    RecommendationLine="@(IsRecommended(open) ? RecommendationLine() : null)"
-                    Busy="_actionBusy" Message="@_actionError" OnClose="CloseSheet"
-                    OnPropose="@(() => ProposeAsync(open.TenantId, closeSheet: true))" OnWithdraw="@(() => WithdrawAsync(open.TenantId))"
-                    OnDismiss="DismissRecommendationAsync" />
+    @* #9444 layer 4b — the space is the DETAIL of the list: a panel beside it from 768 px (board DeskFindSpace), a sheet over it below; its keys are the panel's foot. *@
+    <FlowMasterDetail Sheet="true" DetailOpen="true" OnDismiss="CloseSheet">
+        <Master>@list</Master>
+        <Detail>
+            <FindSpaceSheet Name="@open.TenantName" Slug="@open.TenantSlug" Disciplines="@DisciplinesOf(open)"
+                            Sent="@(_ownRequests.TryGetValue(open.TenantId, out var sheetSent) ? sheetSent : null)"
+                            RecommendationLine="@(IsRecommended(open) ? RecommendationLine() : null)"
+                            Busy="_actionBusy" Message="@_actionError" OnClose="CloseSheet"
+                            OnPropose="@(() => ProposeAsync(open.TenantId, closeSheet: true))" OnWithdraw="@(() => WithdrawAsync(open.TenantId))"
+                            OnDismiss="DismissRecommendationAsync" />
+        </Detail>
+    </FlowMasterDetail>
 }
+else
+{
+    @list
+}
+</div>
 
 @code {
     [CascadingParameter]

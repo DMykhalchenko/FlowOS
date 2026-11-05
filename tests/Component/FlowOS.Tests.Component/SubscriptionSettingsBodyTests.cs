@@ -40,8 +40,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
-            Assert.Contains("Free plan", visible);
-            Assert.Contains("Unlock Pro", visible);
+            Assert.Contains("Without Pro", visible);
             // Free is a successful read of "no subscription" — never the error state.
             Assert.DoesNotContain("Couldn't load", visible);
             // No card section for a subject with no subscription.
@@ -67,17 +66,103 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // D23-R1 / #7445 — the way back in is the dock key «Активувати Pro», and it goes to a page the subject can open.
     [Theory]
     [InlineData(false, "/pricing")]
     [InlineData(true, "/admin/settings/billing/plans")]
-    public void UnlockPro_LinksToAPageTheSubjectCanOpen(bool studio, string expectedHref)
+    public async Task ActivatePro_IsTheDockKey_AndLinksToAPageTheSubjectCanOpen(bool studio, string expectedHref)
     {
         _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
 
         var cut = RenderBody(studio ? new TenantId(Guid.NewGuid()) : null);
 
-        cut.WaitForAssertion(() => Assert.Equal(expectedHref, cut.Find("a.sub-assist").GetAttribute("href")));
+        var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
+        var key = Assert.Single(dock.Current!.Keys!);
+        Assert.Equal("Activate Pro", key.Label);
+        Assert.Equal(FlowOS.Web.Components.DockKeyKind.Primary, key.Kind);
+        Assert.Empty(cut.FindAll("a.sub-assist"));
+
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+        Assert.EndsWith(expectedHref, Services.GetRequiredService<NavigationManager>().Uri);
     }
+
+    [Fact]
+    public void FreeSpace_ShowsTheWeeklyLimitsAsBars_AnExhaustedOneInRed()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
+        Rentals.Quota = new(1, 1);
+        Online.Answer = new FlowOS.Web.Scheduling.OnlineWeekQuota(1, true, default, 0);
+
+        var cut = RenderBody(new TenantId(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() =>
+        {
+            var halls = cut.Find("[data-limit=halls]");
+            Assert.Contains("1 of 1", halls.TextContent);
+            Assert.Contains("sub-limit--over", halls.ClassList);
+            Assert.Equal("1", halls.QuerySelector("progress")!.GetAttribute("value"));
+
+            var online = cut.Find("[data-limit=online]");
+            Assert.Contains("0 of 1", online.TextContent);
+            Assert.DoesNotContain("sub-limit--over", online.ClassList);
+            Assert.Equal("0", online.QuerySelector("progress")!.GetAttribute("value"));
+
+            Assert.Contains("without a limit", cut.Find("[data-unlimited=halls]").TextContent);
+            Assert.Contains("without a limit", cut.Find("[data-unlimited=online]").TextContent);
+        });
+    }
+
+    [Fact]
+    public void FreeTeacher_ShowsOnlyTheOnlineClasses_ForTheirOwnActor()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
+        Online.Answer = new FlowOS.Web.Scheduling.OnlineWeekQuota(3, true, default, 2);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("2 of 3", cut.Find("[data-limit=online]").TextContent);
+            Assert.Empty(cut.FindAll("[data-limit=halls]"));
+        });
+        var call = Assert.Single(Online.Calls);
+        Assert.Null(call.Tenant);
+        Assert.NotNull(call.Actor);
+        Assert.Empty(Rentals.QuotaAskedBy);
+    }
+
+    [Fact]
+    public void Pro_ShowsNoLimits_AndNoDockKey()
+    {
+        _client.View = new SubscriptionBillingView(
+            SubscriptionViewState.Active, null,
+            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false, true);
+
+        var cut = RenderBody(new TenantId(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() => Assert.Contains("Visa", cut.Markup));
+        Assert.Empty(cut.FindAll("[data-limit]"));
+        Assert.Empty(Online.Calls);
+        Assert.Null(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current);
+    }
+
+    [Fact]
+    public void LimitsReadFailure_HidesTheSection_ItIsNotTheErrorState()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
+        Rentals.QuotaFailsWith = new InvalidOperationException("boom");
+
+        var cut = RenderBody(new TenantId(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() => Assert.Contains("Without Pro", cut.Markup));
+        Assert.Empty(cut.FindAll("[data-limit]"));
+        Assert.DoesNotContain("Couldn't load", cut.Markup);
+    }
+
+    private PremisesWizardHostTests.FakeRentalTermsClient Rentals => (PremisesWizardHostTests.FakeRentalTermsClient)Services.GetRequiredService<FlowOS.Web.Leasing.IRentalTermsClient>();
+
+    private FakeOnlineWeekQuotaClient Online => (FakeOnlineWeekQuotaClient)Services.GetRequiredService<FlowOS.Web.Scheduling.IOnlineWeekQuotaClient>();
 
     [Fact]
     public void ClientFailure_Renders_Error_Not_FreePlan()
@@ -91,8 +176,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         {
             var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
             Assert.Contains("Couldn't load", visible);
-            Assert.DoesNotContain("Free plan", visible);
-            Assert.DoesNotContain("Unlock Pro", visible);
+            Assert.DoesNotContain("Without Pro", visible);
         });
     }
 

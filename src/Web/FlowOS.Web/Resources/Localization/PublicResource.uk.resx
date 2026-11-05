@@ -3820,6 +3820,9 @@
   <data name="Directory.Relax.Discipline" xml:space="preserve">
     <value>дисципліну</value>
   </data>
+  <data name="Directory.Relax.Direction" xml:space="preserve">
+    <value>напрям</value>
+  </data>
   <data name="Directory.EmptyFiltered.Relax" xml:space="preserve">
     <value>Спробуйте прибрати:</value>
   </data>
@@ -5958,6 +5961,9 @@
   <data name="Settings.List.WhatsNew" xml:space="preserve">
     <value>Що нового</value>
   </data>
+  <data name="Settings.List.Feedback" xml:space="preserve">
+    <value>Відгук про FlowOS</value>
+  </data>
   <data name="Settings.List.PaymentMethods" xml:space="preserve">
     <value>Способи оплати</value>
   </data>
@@ -7358,5 +7364,242 @@
   </data>
   <data name="Detail.Booked.SeatsLeft.Many" xml:space="preserve">
     <value>ще {0} місць</value>
+  </data>
+  <data name="ProfileSocial.NoticeDraft" xml:space="preserve">
+    <value>Профіль ще не опубліковано. Студії не знаходять вас у пошуку, а публічної сторінки немає.</value>
+  </data>
+  <data name="ProfileSocial.NoticeSuspended" xml:space="preserve">
+    <value>Профіль призупинено. Студії не знаходять вас у пошуку, а публічної сторінки немає.</value>
+  </data>
+  <data name="ProfileSocial.Publish" xml:space="preserve">
+    <value>Опублікувати</value>
+  </data>
+  <data name="TeachDisc.Intro" xml:space="preserve">
+    <value>Будь-яка практична навичка. ★ — до трьох головних. Торкніться вибраної — рік і сертифікат.</value>
+  </data>
+  <data name="TeachDisc.Search" xml:space="preserve">
+    <value>Знайти: скрипка, йога, англійська…</value>
+  </data>
+  <data name="TeachDisc.Mine" xml:space="preserve">
+    <value>Мої</value>
+  </data>
+  <data name="TeachDisc.Directions" xml:space="preserve">
+    <value>Напрями</value>
+  </data>
+  <data name="TeachDisc.Chosen" xml:space="preserve">
+    <value>{0} обрано</value>
+  </data>
+  <data name="TeachDisc.More" xml:space="preserve">
+    <value>Ще {0}</value>
+  </data>
+  <data name="TeachDisc.Main" xml:space="preserve">
+    <value>головна</value>
+  </data>
+  <data name="TeachDisc.Since" xml:space="preserve">
+    <value>з {0}</value>
+  </data>
+  <data name="TeachDisc.Audience" xml:space="preserve">
+    <value>Для кого</value>
+  </data>
+  <data name="TeachDisc.AudienceNote" xml:space="preserve">
+    <value>аудиторія, не дисципліна</value>
+  </data>
+  <data name="TeachDisc.Soon" xml:space="preserve">
+    <value>незабаром</value>
+  </data>
+  <data name="TeachDisc.Own" xml:space="preserve">
+    <value>Своя</value>
+  </data>
+  <data name="TeachDisc.OwnNote" xml:space="preserve">
+    <value>лише на вашій сторінці</value>
+  </data>
+  <data name="TeachDisc.AddOwn" xml:space="preserve">
+    <value>Додати свою</value>
+  </data>
+  <data name="TeachDisc.OwnName" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="TeachDisc.OwnDirection" xml:space="preserve">
+    <value>Напрям</value>
+  </data>
+  <data name="TeachDisc.Add" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="TeachDisc.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="TeachDisc.Remove" xml:space="preserve">
+    <value>Прибрати</value>
+  </data>
+  <data name="TeachDisc.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="TeachDisc.MainToggle" xml:space="preserve">
+    <value>Головна ★</value>
+  </data>
+  <data name="TeachDisc.MainCount" xml:space="preserve">
+    <value>{0} з {1} · ідуть першими на /p і в каталозі</value>
+  </data>
+  <data name="TeachDisc.SinceLabel" xml:space="preserve">
+    <value>Викладаю з</value>
+  </data>
+  <data name="TeachDisc.Optional" xml:space="preserve">
+    <value>необовʼязково</value>
+  </data>
+  <data name="TeachDisc.OtherYear" xml:space="preserve">
+    <value>Інший рік</value>
+  </data>
+  <data name="TeachDisc.Credential" xml:space="preserve">
+    <value>Сертифікат або освіта</value>
+  </data>
+  <data name="TeachDisc.Empty" xml:space="preserve">
+    <value>Нічого не знайдено.</value>
+  </data>
+  <data name="PractitionerPublic.Teaches" xml:space="preserve">
+    <value>Веду</value>
+  </data>
+  <data name="PractitionerPublic.TeachesMain" xml:space="preserve">
+    <value>головні</value>
+  </data>
+  <data name="PractitionerPublic.Credentials" xml:space="preserve">
+    <value>Освіта й сертифікати</value>
+  </data>
+  <data name="PractitionerPublic.OwnMark" xml:space="preserve">
+    <value>своя</value>
+  </data>
+  <data name="Feed.ViewPaymentsStudents" xml:space="preserve">
+    <value>Від учнів</value>
+  </data>
+  <data name="Feed.ViewPaymentsRent" xml:space="preserve">
+    <value>Оренда</value>
+  </data>
+  <data name="Feed.PaymentsViews" xml:space="preserve">
+    <value>Вигляд</value>
+  </data>
+  <data name="Home.DirEyebrow" xml:space="preserve">
+    <value>Напрями</value>
+  </data>
+  <data name="Home.DirTitle" xml:space="preserve">
+    <value>Будь-яке вміння — від людини до людини</value>
+  </data>
+  <data name="Home.DirLede" xml:space="preserve">
+    <value>Йога й танець, домедична допомога, групи підтримки, реабілітація, мови, музика — у тих самих просторах, онлайн чи на вулиці. Напрям — це фільтр пошуку; що саме веде викладач, видно в його занятті.</value>
+  </data>
+  <data name="Home.DirFind" xml:space="preserve">
+    <value>Знайти →</value>
+  </data>
+  <data name="Home.Dir1Name" xml:space="preserve">
+    <value>Рух і тіло</value>
+  </data>
+  <data name="Home.Dir1Lines" xml:space="preserve">
+    <value>йога · пілатес · танець · бойові · мобільність</value>
+  </data>
+  <data name="Home.Dir2Name" xml:space="preserve">
+    <value>Психологічна підтримка</value>
+  </data>
+  <data name="Home.Dir2Lines" xml:space="preserve">
+    <value>групи підтримки · арт-терапія · робота зі стресом</value>
+  </data>
+  <data name="Home.Dir2Note" xml:space="preserve">
+    <value>веде фахівець; учасників бачить лише ведучий · незабаром</value>
+  </data>
+  <data name="Home.Dir3Name" xml:space="preserve">
+    <value>Перша допомога й безпека</value>
+  </data>
+  <data name="Home.Dir3Lines" xml:space="preserve">
+    <value>домедична · тактична медицина · цивільний захист</value>
+  </data>
+  <data name="Home.Dir4Name" xml:space="preserve">
+    <value>Реабілітація</value>
+  </data>
+  <data name="Home.Dir4Lines" xml:space="preserve">
+    <value>після поранень · адаптивний спорт · ерготерапія</value>
+  </data>
+  <data name="Home.Dir5Name" xml:space="preserve">
+    <value>Музика</value>
+  </data>
+  <data name="Home.Dir5Lines" xml:space="preserve">
+    <value>інструменти · вокал · теорія · звукові практики</value>
+  </data>
+  <data name="Home.Dir6Name" xml:space="preserve">
+    <value>Мистецтво й ремесла</value>
+  </data>
+  <data name="Home.Dir6Lines" xml:space="preserve">
+    <value>малювання · кераміка · каліграфія · фото</value>
+  </data>
+  <data name="Home.Dir7Name" xml:space="preserve">
+    <value>Мови</value>
+  </data>
+  <data name="Home.Dir7Lines" xml:space="preserve">
+    <value>англійська · польська · жестова · українська для іноземців</value>
+  </data>
+  <data name="Home.Dir8Name" xml:space="preserve">
+    <value>Розум і дихання</value>
+  </data>
+  <data name="Home.Dir8Lines" xml:space="preserve">
+    <value>медитація · дихальні практики · майндфулнес</value>
+  </data>
+  <data name="Home.Dir9Name" xml:space="preserve">
+    <value>Навички</value>
+  </data>
+  <data name="Home.Dir9Lines" xml:space="preserve">
+    <value>шахи · кулінарія · програмування · фінанси</value>
+  </data>
+  <data name="Home.DirAudLabel" xml:space="preserve">
+    <value>Для кого</value>
+  </data>
+  <data name="Home.DirAud1" xml:space="preserve">
+    <value>Початківці</value>
+  </data>
+  <data name="Home.DirAud2" xml:space="preserve">
+    <value>Діти</value>
+  </data>
+  <data name="Home.DirAud3" xml:space="preserve">
+    <value>Підлітки</value>
+  </data>
+  <data name="Home.DirAud4" xml:space="preserve">
+    <value>Вагітні</value>
+  </data>
+  <data name="Home.DirAud5" xml:space="preserve">
+    <value>60+</value>
+  </data>
+  <data name="Home.DirAud6" xml:space="preserve">
+    <value>Ветерани</value>
+  </data>
+  <data name="Home.DirAud7" xml:space="preserve">
+    <value>Родини військових</value>
+  </data>
+  <data name="Home.DirAud8" xml:space="preserve">
+    <value>ВПО</value>
+  </data>
+  <data name="Home.DirAud9" xml:space="preserve">
+    <value>Після поранень</value>
+  </data>
+  <data name="Home.DirAudSoon" xml:space="preserve">
+    <value>пунктир — незабаром</value>
+  </data>
+  <data name="Home.DirCustomTitle" xml:space="preserve">
+    <value>Не знайшли свого вміння?</value>
+  </data>
+  <data name="Home.DirCustomText" xml:space="preserve">
+    <value>Викладач додає власну дисципліну — вона одразу на його сторінці, а після перевірки зʼявляється в пошуку для всіх.</value>
+  </data>
+  <data name="Home.DirCustomCta" xml:space="preserve">
+    <value>Почати як викладач</value>
+  </data>
+  <data name="Home.DirCustomPhone" xml:space="preserve">
+    <value>Не знайшли свого?</value>
+  </data>
+  <data name="Home.DirCustomPhoneLink" xml:space="preserve">
+    <value>Викладач додає власну дисципліну →</value>
+  </data>
+  <data name="PublicHeader.NavDirections" xml:space="preserve">
+    <value>Напрями</value>
+  </data>
+  <data name="Home.FooterOffer" xml:space="preserve">
+    <value>Публічна оферта</value>
+  </data>
+  <data name="Home.FooterRefunds" xml:space="preserve">
+    <value>Політика повернення коштів</value>
   </data>
 </root>

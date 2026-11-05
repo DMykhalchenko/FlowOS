@@ -79,7 +79,8 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
     private const string AmenityCatalogue = """
         { "version": "v1",
-          "disciplines": [ { "name": "Vinyasa", "element": "Wood" } ],
+          "directions": [ { "key": "movement-body", "nameUk": "Рух і тіло", "nameEn": "Movement & Body", "families": [] } ],
+          "disciplines": [ { "name": "Vinyasa", "element": "Wood", "direction": "movement-body" } ],
           "groups": [
             { "key": "safety", "kind": "Amenity", "nameUk": "Світло й безпека", "nameEn": "Light and safety" },
             { "key": "comfort", "kind": "Amenity", "nameUk": "Зручності", "nameEn": "Comfort" } ],
@@ -191,6 +192,34 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         {
             Assert.Equal(["power.generator", "comfort.shower"], _studios.LastAmenityKeys);
             Assert.All(cut.FindAll(".pd-cond-pill"), p => Assert.Equal("true", p.GetAttribute("aria-pressed")));
+        });
+    }
+
+    [Fact]
+    public void ADirection_NarrowsTheTeachers_AndTheSpaces_ByItsDisciplines()
+    {
+        Navigation.NavigateTo("/practitioners?dir=movement-body");
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(["Vinyasa"], _discover.LastDisciplines);
+            Assert.Equal(["Vinyasa"], _studios.LastDisciplineNames);
+        });
+    }
+
+    [Fact]
+    public void AnUnknownDirection_IsDropped_AndNarrowsNothing()
+    {
+        Navigation.NavigateTo("/practitioners?dir=nonsense");
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Null(_discover.LastDisciplines);
+            Assert.Null(_studios.LastDisciplineNames);
         });
     }
 
@@ -1697,14 +1726,16 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         public int LastTake { get; private set; }
         public string? LastAddressLocality { get; private set; }
         public IReadOnlyList<string>? LastAmenityKeys { get; private set; }
+        public IReadOnlyList<string>? LastDisciplineNames { get; private set; }
         public List<string?> AddressLocalityCallHistory { get; } = [];
 
         public Task<(IReadOnlyList<StudioDirectoryListItemDto> Items, bool HasMore)> GetListableStudiosAsync(
             int take, CancellationToken cancellationToken, string? addressLocality = null,
-            IReadOnlyList<string>? amenityKeys = null)
+            IReadOnlyList<string>? amenityKeys = null, IReadOnlyList<string>? disciplineNames = null)
         {
             LastTake = take;
             LastAmenityKeys = amenityKeys;
+            LastDisciplineNames = disciplineNames;
             LastAddressLocality = addressLocality;
             AddressLocalityCallHistory.Add(addressLocality);
 

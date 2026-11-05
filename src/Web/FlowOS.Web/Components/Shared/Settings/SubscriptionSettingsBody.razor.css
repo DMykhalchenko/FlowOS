@@ -370,3 +370,22 @@
 @media (prefers-reduced-motion: reduce) {
     .sub-sk { animation: none; }
 }
+
+/* D23-R1 / #7445 (board Tariff) — the weekly limits as bars; an exhausted one is red (--fire), never colour alone: the «N з N» count sits beside it. */
+.sub-limit { padding: 8px 0; }
+.sub-limit-line { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.sub-limit-n { color: var(--sumi-3); font-variant-numeric: tabular-nums; }
+/* A native <progress>, so the fill is a value and never an inline style (CSP). The fill is painted by the two progress-value pseudo-elements below, so the bar sets no `color`: a bar is a graphic, not text, and a non-text ink token as a text colour fails the contrast guard (#3571). A limit of 0 is drawn full: max is floored at 1 and the value is 0, so the over-state class paints it. */
+.sub-limit-bar { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 4px; margin-top: 8px; border: 0; border-radius: 2px; background: var(--line-1); overflow: hidden; }
+.sub-limit-bar::-webkit-progress-bar { background: var(--line-1); border-radius: 2px; }
+.sub-limit-bar::-webkit-progress-value { background: var(--take); border-radius: 2px; }
+.sub-limit-bar::-moz-progress-bar { background: var(--take); border-radius: 2px; }
+.sub-limit--over .sub-limit-bar { background: var(--fire); }
+.sub-limit--over .sub-limit-bar::-webkit-progress-bar { background: var(--fire); }
+.sub-limit--over .sub-limit-bar::-webkit-progress-value { background: var(--fire); }
+.sub-limit--over .sub-limit-bar::-moz-progress-bar { background: var(--fire); }
+.sub-limit--over .sub-limit-n { color: var(--fire-ink); font-weight: 700; }
+.sub-week { margin-top: 20px; }
+.sub-withpro { margin-top: 16px; }
+.sub-unlimited { padding: 6px 0; }
+.sub-unlimited-n { color: var(--take-ink); font-weight: 700; }

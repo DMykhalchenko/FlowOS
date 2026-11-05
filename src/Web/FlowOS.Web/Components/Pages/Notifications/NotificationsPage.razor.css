@@ -1,8 +1,26 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-.mn-shell {
-    max-width: 640px;
+/* The page root is the list page (#9462, app.css): the content area keeps 12 px on top and no sides on it, so the column carries the room it had — the content area's gutter (16, 24 from 768 px) and its own padding. */
+.mn-col {
+    --mn-gutter: 16px;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    --mn-top: 32px;
+    --mn-side: 20px;
+    box-sizing: border-box;
+    width: min(640px, calc(100% - 2 * var(--mn-gutter)));
     margin: 0 auto;
-    padding: 32px 20px max(32px, env(safe-area-inset-bottom));
+    padding: calc(var(--mn-top) + var(--mn-gutter) - 12px) var(--mn-side) 0;
+    gap: 16px;
+}
+
+@media (min-width: 768px) {
+    .mn-col { --mn-gutter: 24px; }
+}
+
+/* The scroller is a column of its own with the same 16 px between the days. */
+.mn-scroll {
     display: flex;
     flex-direction: column;
     gap: 16px;
@@ -41,14 +59,24 @@
 }
 .mn-mark-all:disabled { cursor: default; color: var(--sumi-3); }
 
+/* The day: the name on the left, the date on the right, a 45 % rule under the full width (boards Inbox, DeskEvents). */
 .mn-day-heading {
-    margin: 8px 0 0;
+    margin: 18px 0 0;
+    padding-bottom: 7px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
     font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--sumi);
+}
+
+.mn-day-date {
     font-size: 12px;
-    font-weight: 600;
-    color: var(--sumi-3, #897e6c);
-    text-transform: uppercase;
-    letter-spacing: .04em;
+    font-weight: 400;
+    color: var(--sumi-2);
 }
 
 .mn-empty {
@@ -65,33 +93,21 @@
     overflow-anchor: auto;
 }
 
-/* #2864 — a row now: the open action fills the width, the per-item mark-read control sits at the end. */
-.mn-card {
+/* The row of an event (boards Inbox, InboxDark): 56 px, a 36 px type mark, ONE line, the pill or the time at the end. */
+.mn-card,
+.mn-row {
+    position: relative;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.mn-row-open {
     display: flex;
     align-items: center;
-    gap: 8px;
-    position: relative;
-}
-
-.mn-card + .mn-card::before,
-.mn-list ::deep .fsr + .fsr .mn-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: var(--line, rgba(42,38,32,.10));
-}
-
-/* The whole card body is a real button (drill-in) reset to a plain tappable row — no fill, no border. */
-.mn-card-open {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 14px 2px;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 6px 0;
+    box-sizing: border-box;
     background: none;
     border: none;
     text-align: left;
@@ -100,71 +116,130 @@
     cursor: pointer;
 }
 
+.mn-row--static .mn-row-open,
+.mn-row--closed .mn-row-open {
+    cursor: default;
+}
+
 @media (hover: hover) {
-    .mn-card-open:hover .mn-template {
-        color: var(--take-ink, #4b6132);
-    }
+    button.mn-row-open:hover { background: var(--state-hover); }
 }
 
-.mn-card-open:focus-visible {
+button.mn-row-open:active { background: var(--state-press); }
+
+.mn-row-open:focus-visible {
     outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-inset);
-    border-radius: 8px;
+    outline-offset: -2px;
 }
 
-.mn-card-header {
+/* The type mark: tone = urgent (terracotta) / offer (green) / neutral. The unread dot rides on its corner, never bold type. */
+.mn-mark {
+    position: relative;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    box-sizing: border-box;
+}
+
+.mn-mark--urgent { color: var(--ouchre-ink); }
+.mn-mark--offer { color: var(--take-ink); }
+.mn-mark--neutral { color: var(--sumi-3); }
+
+.mn-glyph {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.mn-new {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--take);
+    border: 2px solid var(--paper);
+    box-sizing: border-box;
+}
+
+.mn-what {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
     gap: 8px;
+    font-size: 15px;
+}
+
+.mn-what--stack {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+}
+
+.mn-when {
+    flex-shrink: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--sumi);
+}
+
+.mn-name {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--sumi);
+}
+
+.mn-name--strong {
+    flex-shrink: 0;
+    max-width: 60%;
+    font-weight: 600;
+}
+
+.mn-time {
+    flex-shrink: 0;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--sumi-2);
+}
+
+/* The tinted pill: there only while the action can still be taken (D14-G1). */
+.mn-pill {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 18px;
+    border: 1px solid var(--take);
+    background: var(--take-lo);
+    box-sizing: border-box;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--take-ink);
+    white-space: nowrap;
 }
 
 .mn-template {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     font-family: var(--sans);
     font-size: 15px;
-    font-weight: 600;
-    color: var(--sumi, #2a2620);
-    transition: color .12s ease;
+    font-weight: 400;
+    color: var(--sumi);
 }
 
-/* Read cards recede — the subject stays legible, the weight drops. */
-.mn-card--read .mn-template {
-    color: var(--sumi-3, #897e6c);
-    font-weight: 500;
-}
-
-/* Explicit per-item mark-read control (the unread dot as its own button). */
-.mn-card-mark {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    background: none;
-    border: none;
-    cursor: pointer;
-    border-radius: 999px;
-}
-
-@media (hover: hover) {
-    .mn-card-mark:hover {
-        background: var(--paper-2, #f0ede8);
-    }
-}
-
-.mn-card-mark:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-}
-
-.mn-unread-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--take, #5e7a3f);
-    flex-shrink: 0;
-}
+/* A read row recedes by colour, never by weight (D14: unread is a dot, not bold). */
+.mn-card--read .mn-template { color: var(--sumi-2); }
 
 .mn-card-meta {
     display: flex;
@@ -204,5 +279,5 @@
 }
 
 @media (max-width: 480px) {
-    .mn-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
+    .mn-col { --mn-top: 20px; --mn-side: 16px; }
 }

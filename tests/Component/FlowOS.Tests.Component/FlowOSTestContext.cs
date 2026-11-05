@@ -443,7 +443,6 @@ public abstract class FlowOSTestContext : BunitContext
         // registers its own after this and wins.
         Services.AddScoped<FlowOS.Web.Admin.AdminDisciplineGateState>();
         Services.AddScoped<FlowOS.Web.Practitioner.PractitionerGateState>();
-        Services.AddScoped<FlowOS.Web.Student.StudentOnboardingState>();
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Student.IStudentClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Student.IAccountContactClient>());
         // DEC-391: no student profile by default — «Безпека» then draws no «Показувати викладачам» switch; a test that needs one registers its own.
@@ -478,6 +477,9 @@ public abstract class FlowOSTestContext : BunitContext
         // #8142 — the sums behind a class row's money lines; a test that wants lines registers its own.
         Services.AddScoped<FlowOS.Web.Notifications.ActionItems.IClassMoneyClient, NullClassMoneyClient>();
         Services.TryAddSingleton<TimeProvider>(TimeProvider.System);
+        // «Для кого» on /p (#9311) names the audiences through the catalogue; the real document, as in production.
+        Services.TryAddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(_ =>
+            FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson([File.ReadAllText(CatalogueDocument())]));
         // #6257 — the feed marks notifications read through this, and the bell listens on the signal.
         Services.AddScoped<NotificationReadSignal>();
         Services.AddScoped<IFeedReadState, NullFeedReadState>();
@@ -726,6 +728,8 @@ public abstract class FlowOSTestContext : BunitContext
 
     private sealed class NullActionItemsClient : FlowOS.Web.Notifications.ActionItems.IActionItemsClient
     {
+        public Task<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>> GetClosedAsync(Guid actorId, int take, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>>([]);
         public Task<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>>([]);
         public Task<bool> DismissAsync(Guid actorId, Guid itemId, CancellationToken cancellationToken) => Task.FromResult(false);
@@ -1541,6 +1545,8 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyList<FlowOS.Web.Leasing.RentChargeDto>> GetForLandlordAsync(TenantId landlordTenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.RentChargeDto>>([]);
 
+        public Task<FlowOS.Web.Leasing.RentLedgerDto> GetLedgerAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
+            => Task.FromResult(new FlowOS.Web.Leasing.RentLedgerDto([], [], 0, 0, 2026, 11));
 
         public Task<IReadOnlyList<FlowOS.Web.Leasing.RentChargeDto>> GetForPractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.RentChargeDto>>([]);
@@ -1636,5 +1642,13 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<FlowOS.Web.Conversations.ConversationsResult<bool>> MarkReadAsync(
             Guid actorId, Guid? actingForSpaceId, Guid conversationId, DateTimeOffset readUpTo, CancellationToken cancellationToken) =>
             Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<bool>.NotFound());
+    }
+
+    private static string CatalogueDocument()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "config", "disciplines", "taxonomy.json")))
+            dir = dir.Parent;
+        return Path.Combine(dir!.FullName, "config", "disciplines", "taxonomy.json");
     }
 }

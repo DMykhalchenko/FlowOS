@@ -46,7 +46,7 @@
     @* From 1024 px (board DeskMenu) the screen is a ~400 px panel tied to the rail's «Меню», growing up from it, with the page behind it under a blur — this scrim; it closes by a click beside, Escape and «Меню» again.
        Below 1024 the scrim is not drawn (the phone's Menu is a screen, not a sheet over one). *@
     <div class="@("ls-scrim ls-scrim--menu" + LeavingClass("ls-scrim"))" aria-hidden="true" @onclick="CloseAsync"></div>
-    <section id="@SheetId" class="@("ls-sheet ls-sheet--menu" + LeavingClass("ls-sheet"))" role="dialog" aria-modal="true" aria-label="@Shared["Nav.Menu"]" tabindex="-1" @ref="_sheet" @onkeydown="OnKeyDown">
+    <section id="@SheetId" class="@("ls-sheet ls-sheet--menu" + (PersonRequested ? " ls-sheet--me" : string.Empty) + LeavingClass("ls-sheet"))" role="dialog" aria-modal="true" aria-label="@Shared["Nav.Menu"]" tabindex="-1" @ref="_sheet" @onkeydown="OnKeyDown">
         @* D52-N12 (#8861): ONE markup for both frames. From 1024 px a panel — places on the left, the person on the right (boards DeskMenuPlacesSpace, DeskMenuPlacesTeachAll, DeskMenuPlacesStudentAll). Below 1024 px a bottom sheet
            (boards MenuPlacesSpace, MenuPlacesTeach, MenuPlacesStudent): the places, or — when the header avatar asked for it (`?menu=me`) — the person alone (boards MeOwner, MeOwnerPhoto, MeStudent). A sheet closes by swipe,
            scrim, Escape; it has no «Назад». *@
@@ -157,7 +157,7 @@
                             var live = today is not null && MenuFactsRules.IsLive(today, StudioNow);
                             var payments = sp.PaymentsWaiting;
                             <section class="dp-grp" aria-labelledby="dp-h-spaces">
-                                <div class="dp-head"><h2 id="dp-h-spaces" class="dp-h dp-place-h">@sp.Name</h2><span class="dp-space-role">@Shared[facts.LetsHalls ? "Menu.D.OwnerLetsHalls" : "Menu.Owner"]</span></div>
+                                <div class="dp-head"><h2 id="dp-h-spaces" class="dp-h dp-place-h dp-place-h--eyebrow">@sp.Name<span class="dp-space-role"> · @Shared[facts.LetsHalls ? "Menu.D.OwnerLetsHalls" : "Menu.Owner"]</span></h2></div>
                                 <div class="dp-tiles">
                                     <a class="dp-tile dp-tile--wide" href="@($"{Group(FeedGroupPolicy.StudioId)}&view={FeedGroupPolicy.ViewAll}")" @onclick="NavigateAsync">
                                         <span class="dp-t-eyebrow">@Shared["Menu.D.ScheduleToday"]</span>
@@ -224,10 +224,26 @@
                                 <span class="dp-btn dp-btn--ctl"><FlowThemeSwitch /></span>
                                 <span class="dp-btn dp-btn--ctl"><FlowLanguageSwitcher /></span>
                                 <a class="dp-btn" href="@FacetRoutes.Settings" aria-label="@Shared["Nav.Settings"]" title="@Shared["Nav.Settings"]" @onclick="NavigateAsync"><FlowIcon Name="settings" Size="20" Decorative="true" /></a>
+                                @foreach (var link in Surface?.PlatformLinks ?? [])
+                                {
+                                    <a class="dp-btn" href="@link.Href" aria-label="@link.Label" title="@link.Label" @onclick="NavigateAsync"><FlowIcon Name="@link.Icon" Size="20" Decorative="true" /></a>
+                                }
                             </nav>
                             <div class="dp-id">
-                                <p class="dp-eyebrow">@me.Eyebrow</p>
-                                <p class="dp-name">@me.Name</p>
+                                @if (me.OwnProfileHref is { } ownProfile)
+                                {
+                                    @* Board MeOwner* (#9580, owner 2026-11-05): the plate itself is the way into the own profile; the «›» is the affordance. A person with no teacher profile gets no link — no dead door. *@
+                                    <a class="dp-who" href="@ownProfile" aria-label="@(Shared["Menu.OwnProfile"].Value + ": " + me.Name)" @onclick="NavigateAsync">
+                                        <span class="dp-eyebrow">@me.Eyebrow</span>
+                                        <span class="dp-name">@me.Name</span>
+                                        <span class="dp-go" aria-hidden="true"><FlowIcon Name="chevron-right" Size="20" Decorative="true" /></span>
+                                    </a>
+                                }
+                                else
+                                {
+                                    <p class="dp-eyebrow">@me.Eyebrow</p>
+                                    <p class="dp-name">@me.Name</p>
+                                }
                                 @if (me.PublicHref is { } publicHref)
                                 {
                                     <a class="dp-link" href="@publicHref" @onclick="NavigateAsync">@PublicLinkText(publicHref)<FlowIcon Name="share" Size="14" Decorative="true" /></a>
@@ -347,7 +363,7 @@ else
     private sealed record MenuSpace(string Name, string? LogoRef, MenuAll All, int PaymentsWaiting = 0);
 
     // The right part of the panel: the person as the practitioner page draws them (photo or an initial, role · city, name, the public link — or the e-mail for one with no public page).
-    private sealed record MenuPerson(string Name, string Initial, string? PhotoSrc, string Eyebrow, string? PublicHref, string? Email);
+    private sealed record MenuPerson(string Name, string Initial, string? PhotoSrc, string Eyebrow, string? PublicHref, string? Email, string? OwnProfileHref = null);
 
     private sealed record MenuModel(MenuSpace? Space, MenuAll Learning, bool HoldsFavorites, MenuAll? Teaching, bool Teaches = false, MenuPerson? Person = null, MenuFacts? FactsRead = null, bool CanFindHall = false)
     {
@@ -627,15 +643,20 @@ else
             ? new TenantId(tenantGuid)
             : null;
 
+        using var timings = new StepTimings(source: FlowOS.Web.Observability.MenuTelemetry.Source, name: "launcher.load");
         var roles = await FacetRoles.DefaultViewRolesAsync(user);
+        timings.Lap("roles");
         var defaultFacet = await FacetRoles.DefaultFacetAsync(user);
+        timings.Lap("facet");
         var groups = await FeedStore.GetGroupsAsync(actorId, tenantId, roles);
+        timings.Lap("groups");
 
         // #8033 — «Знайти зал» follows the practitioner PROFILE, not the active Teacher role (owner, #7361 2026-10-18): the same thing the server
         // checks (hall_search.practitioner_required). Asked only while the flag is on, so a dark feature costs no profile read.
         var findHallOn = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall);
         var menuBoard = MenuBoard;
         var profile = findHallOn || menuBoard ? await Practitioner.GetOwnProfileAsync(actorId, CancellationToken.None) : null;
+        timings.Lap("profile");
         var canFindHall = findHallOn && profile is not null;
 
         // #6944 — «Актуальне» is a dock key, not a tile (FeedGroupPolicy.GridOmits drops it from the rows too).
@@ -657,6 +678,7 @@ else
         // the reader's unread notifications whose card opens it. A cell nothing notifies about is absent
         // from the map, so passing every tile id is cheap and correct even for «Актуальне» or Дисципліни.
         var counts = await FeedStore.GetRingCountsAsync(actorId, tenantId, [.. tiles.Select(t => t.IconId)]);
+        timings.Lap("counts");
         for (var i = 0; i < tiles.Count; i++)
         {
             var count = counts.GetValueOrDefault(tiles[i].IconId);
@@ -666,8 +688,10 @@ else
 
         // The space card is the person's own space (#8521): it reaches them whichever hat they wear, so it asks membership (HoldsAsync), not the active facet.
         var ownsSpace = menuBoard && tenantId is not null && await FacetRoles.HoldsAsync(user, AppFacet.Host);
+        timings.Lap("holds");
         var facts = menuBoard ? await FactsReader.ReadAsync(actorId, ownsSpace ? tenantId : null, profile?.Slug is not null, CancellationToken.None) : MenuFacts.Empty;
-        var menu = menuBoard ? await BuildMenuAsync(groups, counts, actorId, tenantId, roles, ownsSpace, profile?.Slug, canFindHall, facts.RentalRequests) : MenuModel.Empty;
+        timings.Lap("facts");
+        var menu = menuBoard ? await BuildMenuAsync(groups, counts, actorId, tenantId, roles, ownsSpace, profile?.Slug, canFindHall, facts.RentalRequests, timings) : MenuModel.Empty;
         if (menuBoard)
             menu = menu with { FactsRead = facts, CanFindHall = canFindHall };
         if (menuBoard && Surface is { } surface)
@@ -675,13 +699,16 @@ else
             // Role word and city as the practitioner page eyebrow has them: «Викладач · Київ». The city is the profile's own (Location), absent for a student.
             var teaches = profile?.Slug is not null || roles.Contains(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
             var eyebrow = Shared[teaches ? "Facet.Teacher" : "Facet.Student"].Value + (string.IsNullOrWhiteSpace(profile?.Location) ? string.Empty : " · " + profile!.Location);
-            menu = menu with { Person = new(surface.DisplayName, surface.AvatarInitial, surface.AvatarSrc, eyebrow, surface.PublicProfileHref, user.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value) };
+            menu = menu with { Person = new(surface.DisplayName, surface.AvatarInitial, surface.AvatarSrc, eyebrow, surface.PublicProfileHref, user.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value, profile?.Slug is not null ? FacetRoutes.Profile(AppFacet.Teacher) : null) };
         }
 
         // A newer LoadAsync (started while this run was still awaiting the store) has
         // already committed its own result — this run's verdict is stale, so it must not overwrite it.
         if (generation != _loadGeneration)
             return;
+
+        // #9384 — one line per committed open: where the time went, step by step (the slowest named), so a slow menu is read off the log, not guessed.
+        Logger.LogInformation("Launcher sheet load took {TotalMs:0} ms, slowest {Slowest}: {Steps}", timings.TotalMs, timings.Slowest, timings.Format());
 
         var byId = tiles.ToDictionary(t => t.IconId);
         List<IReadOnlyList<Tile>> rows = [.. FeedGroupPolicy.GridRowsFor([.. tiles.Select(t => t.IconId)], roles)
@@ -720,7 +747,7 @@ else
     }
 
     // The second level of each place from what the person HAS (coverage table, `docs/ui/redesign/menu-places-coverage.md`): a row only for a page the person holds, a count only on an action (D52-N7).
-    private async Task<MenuModel> BuildMenuAsync(IReadOnlyList<FeedGroup> groups, IReadOnlyDictionary<string, int?> counts, PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles, bool ownsSpace, string? practitionerSlug, bool canFindHall, int rentalRequests)
+    private async Task<MenuModel> BuildMenuAsync(IReadOnlyList<FeedGroup> groups, IReadOnlyDictionary<string, int?> counts, PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles, bool ownsSpace, string? practitionerSlug, bool canFindHall, int rentalRequests, StepTimings timings)
     {
         static string Group(string id) => $"/me/feed?group={id}";
         static string Setting(string id) => $"{FacetRoutes.Settings}?active={id}";
@@ -746,9 +773,12 @@ else
             if (!groups.Any(g => g.Id == FeedGroupPolicy.StudioId))
             {
                 host = await FeedStore.GetGroupsAsync(actorId, tenant, [FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Student, FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host]);
+                timings.Lap("space-groups");
                 hostCounts = await FeedStore.GetRingCountsAsync(actorId, tenant, [.. host.Select(g => g.Id)]);
+                timings.Lap("space-counts");
             }
             var mark = await SpaceName.GetAsync(tenant, async t => (await StudioSettings.GetAsync(t, CancellationToken.None)) is { } settings ? new SpaceMark(settings.Name, settings.LogoRef) : null);
+            timings.Lap("space-name");
             var studioHeld = host.Any(g => g.Id == FeedGroupPolicy.StudioId);
             var spaceAll = new MenuAll(
                 [
@@ -757,6 +787,7 @@ else
                         studioHeld ? new(Shared["Menu.Schedule"].Value, $"{Group(FeedGroupPolicy.StudioId)}&view={FeedGroupPolicy.ViewAll}") : null,
                         Held(host, hostCounts, FeedGroupPolicy.WaitlistId),
                         Held(host, hostCounts, FeedGroupPolicy.HostLeasesId) is { } leases ? leases with { Label = Shared["Menu.D.RentRequests"].Value, Count = rentalRequests } : null,
+                        new(Shared["Menu.D.Demand"].Value, "/admin/demand"),
                         new(Shared["Menu.D.ScheduleImport"].Value, "/admin/schedule/import"))),
                     new(Shared["Menu.D.GroupPeople"].Value, Of(
                         Held(host, hostCounts, FeedGroupPolicy.ClientsId) is { } clients ? clients with { Label = Shared["Rail.Students"].Value } : null,

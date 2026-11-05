@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Practitioner.Application.Queries;
 
@@ -24,7 +25,9 @@ public sealed record PractitionerProfileDto(
     IReadOnlyList<SocialLinkDto>? SocialLinks = null,
     // #6311 — the teacher's own cancellation window for a venue-less booking. Trailing-and-defaulted like
     // the fields above, so positional test fakes need no change.
-    int CancellationWindowHours = PractitionerProfile.DefaultCancellationWindowHours)
+    int CancellationWindowHours = PractitionerProfile.DefaultCancellationWindowHours,
+    // «Для кого» (D49-D6, #9311): catalogue keys.
+    IReadOnlyList<string>? Audiences = null)
 {
     public static PractitionerProfileDto From(PractitionerProfile profile) => new(
         profile.Id.Value,
@@ -32,9 +35,7 @@ public sealed record PractitionerProfileDto(
         profile.DisplayName,
         profile.Slug.Value,
         profile.Status.ToString(),
-        profile.Disciplines
-            .Select(d => new DisciplineDto(d.Name, d.Category, d.Element.ToString()))
-            .ToList(),
+        profile.Disciplines.Select(DisciplineDto.From).ToList(),
         profile.Gallery.Select(g => g.Key).ToList(),
         profile.Location?.City,
         profile.Bio?.Text,
@@ -42,10 +43,19 @@ public sealed record PractitionerProfileDto(
         profile.PracticeSince?.Year,
         profile.DefaultGalleryItem?.Key,
         profile.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList(),
-        profile.CancellationWindowHours);
+        profile.CancellationWindowHours,
+        profile.Audiences.ToList());
 }
 
-public sealed record DisciplineDto(string Name, string Category, string Element);
+// IsMain / SinceYear / Credential are what the teacher wrote about the discipline (D49-D11) and are public on /p;
+// trailing-and-defaulted so positional fakes need no change.
+public sealed record DisciplineDto(
+    string Name, string Category, string Element,
+    bool IsMain = false, int? SinceYear = null, string? Credential = null, bool IsOwn = false)
+{
+    public static DisciplineDto From(PractitionerDiscipline d) =>
+        new(d.Name, d.Category, d.Element.ToString(), d.IsMain, d.SinceYear, d.Credential, d.IsOwn);
+}
 
 // #5514 — `Network` is the SocialNetwork member NAME, not its ordinal, for the same reason the column is:
 // the canon order this list arrives in may gain a member without renumbering what is already stored.

@@ -22,8 +22,8 @@
 
 <PageTitle>@Localizer["Roles.Heading"] — FlowOS</PageTitle>
 
-<section class="rl" aria-labelledby="rl-title">
-    <header class="rl-head">
+<section class="rl flow-list-page" aria-labelledby="rl-title">
+    <header class="rl-head flow-list-head">
         <PlatformBackLink />
         <h1 id="rl-title" class="rl-title">@Localizer["Roles.Heading"]</h1>
         @if (_view is not null)
@@ -32,142 +32,144 @@
         }
     </header>
 
-    @if (_state == PageState.Denied)
-    {
-        <div class="rl-state" role="status">
-            <b>@Localizer["Roles.DeniedHeading"]</b>
-            <p>@Localizer["Roles.DeniedBody"]</p>
-            <a class="rl-key" href="/me/feed">@Localizer["Roles.DeniedBack"]</a>
-        </div>
-    }
-    else if (_state == PageState.Loading)
-    {
-        <div class="rl-rows" aria-busy="true">
-            @for (var i = 0; i < 3; i++)
-            {
-                <div class="rl-sk"><i></i><i></i></div>
-            }
-        </div>
-    }
-    else if (_view is null)
-    {
-        @* A failed read — or a refused audit write — is NOT «ролей немає». *@
-        <p class="flow-inline-message flow-inline-message-error rl-msg" role="alert">@(_loadError == PlatformRolesAdminClient.ErrorAuditFailed ? Localizer["Roles.AuditFailed"] : Localizer["Roles.ReadError"])</p>
-        <button type="button" class="rl-key" disabled="@_busy" @onclick="LoadAsync">@Localizer["Roles.Retry"]</button>
-    }
-    else
-    {
-        @if (_done is not null)
+    <div class="rl-scroll flow-list-scroll">
+        @if (_state == PageState.Denied)
         {
-            <p class="flow-inline-message rl-msg" role="status">@_done</p>
+            <div class="rl-state" role="status">
+                <b>@Localizer["Roles.DeniedHeading"]</b>
+                <p>@Localizer["Roles.DeniedBody"]</p>
+                <a class="rl-key" href="/me/feed">@Localizer["Roles.DeniedBack"]</a>
+            </div>
         }
-
-        <h2 class="rl-group">@Localizer["Roles.GroupHolders"]</h2>
-        <ul class="rl-rows" role="list">
-            @foreach (var holder in _view.Holders)
-            {
-                <li class="rl-hd">
-                    <div class="rl-hd-head">
-                        <span class="rl-hd-who">@holder.Display</span>
-                        @if (holder.IsSelf)
-                        {
-                            <span class="rl-hd-me">@Localizer["Roles.You"]</span>
-                        }
-                        <span class="rl-hd-role">@RoleText(holder.Role)</span>
-                    </div>
-                    @if (PlatformRoleHierarchy.MayManage(_view.ActorRole, holder.Role))
-                    {
-                        var lastOwner = IsLastOwner(holder);
-                        <div class="rl-hd-line">
-                            <button type="button" class="rl-key" disabled="@(lastOwner || _busy)" @onclick="() => OpenRevoke(holder)">@Localizer["Roles.RevokeKey"]</button>
-                        </div>
-                        @if (lastOwner)
-                        {
-                            <p class="rl-why">@Localizer["Roles.LastOwner"]</p>
-                        }
-                    }
-                    else
-                    {
-                        <p class="rl-why">@Localizer["Roles.OwnerOnly"]</p>
-                    }
-                </li>
-            }
-        </ul>
-
-        <h2 class="rl-group">@Localizer["Roles.GroupGrant"]</h2>
-        @* Submitted, never per keystroke: every lookup is audited. *@
-        <form class="rl-fld" @onsubmit="SearchAsync" @onsubmit:preventDefault>
-            <input class="rl-fld-in" type="search" @bind="_term" @bind:event="oninput" maxlength="64"
-                   disabled="@_busy" aria-label="@Localizer["Roles.SearchLabel"]" placeholder="@Localizer["Roles.SearchLabel"]" />
-            <button type="submit" class="rl-key" disabled="@_busy">@Localizer["Roles.SearchKey"]</button>
-        </form>
-        <p class="rl-hint">@Localizer["Roles.SearchNote"]</p>
-
-        @if (_searchError is not null)
+        else if (_state == PageState.Loading)
         {
-            <p class="flow-inline-message flow-inline-message-error rl-msg" role="alert">@(_searchError == PlatformRolesAdminClient.ErrorAuditFailed ? Localizer["Roles.AuditFailed"] : Localizer["Roles.ReadError"])</p>
-        }
-        else if (_found is not null)
-        {
-            @if (_found.Accounts.Count == 0)
-            {
-                <p class="rl-hint" role="status">@Localizer["Roles.NoAccounts"]</p>
-            }
-            else
-            {
-                <ul class="rl-rows" role="list">
-                    @foreach (var account in _found.Accounts)
-                    {
-                        var held = HeldRole(account.AccountId);
-                        <li class="rl-ac">
-                            <span class="rl-ac-facts">@Facts(account)</span>
-                            @if (held is not null)
-                            {
-                                <span class="rl-ac-facts">@string.Format(Localizer["Roles.AlreadyHolds"], RoleText(held))</span>
-                            }
-                            else
-                            {
-                                <div class="rl-ac-act">
-                                    <OptionPicker TValue="string"
-                                                  Name="@($"rl-grant-{account.AccountId}")"
-                                                  Label="@Localizer["Roles.GroupGrant"]"
-                                                  Options="@GrantOptions"
-                                                  Required="true"
-                                                  Disabled="@_busy"
-                                                  Value="@RoleFor(account.AccountId)"
-                                                  ValueChanged="@(v => _picked[account.AccountId] = v ?? string.Empty)" />
-                                    <button type="button" class="rl-key" disabled="@_busy" @onclick="() => OpenGrant(account)">@Localizer["Roles.GrantKey"]</button>
-                                </div>
-                            }
-                        </li>
-                    }
-                </ul>
-                @if (_found.Truncated)
+            <div class="rl-rows" aria-busy="true">
+                @for (var i = 0; i < 3; i++)
                 {
-                    <p class="rl-hint">@Localizer["Roles.Truncated"]</p>
+                    <div class="rl-sk"><i></i><i></i></div>
+                }
+            </div>
+        }
+        else if (_view is null)
+        {
+            @* A failed read — or a refused audit write — is NOT «ролей немає». *@
+            <p class="flow-inline-message flow-inline-message-error rl-msg" role="alert">@(_loadError == PlatformRolesAdminClient.ErrorAuditFailed ? Localizer["Roles.AuditFailed"] : Localizer["Roles.ReadError"])</p>
+            <button type="button" class="rl-key" disabled="@_busy" @onclick="LoadAsync">@Localizer["Roles.Retry"]</button>
+        }
+        else
+        {
+            @if (_done is not null)
+            {
+                <p class="flow-inline-message rl-msg" role="status">@_done</p>
+            }
+
+            <h2 class="rl-group">@Localizer["Roles.GroupHolders"]</h2>
+            <ul class="rl-rows" role="list">
+                @foreach (var holder in _view.Holders)
+                {
+                    <li class="rl-hd">
+                        <div class="rl-hd-head">
+                            <span class="rl-hd-who">@holder.Display</span>
+                            @if (holder.IsSelf)
+                            {
+                                <span class="rl-hd-me">@Localizer["Roles.You"]</span>
+                            }
+                            <span class="rl-hd-role">@RoleText(holder.Role)</span>
+                        </div>
+                        @if (PlatformRoleHierarchy.MayManage(_view.ActorRole, holder.Role))
+                        {
+                            var lastOwner = IsLastOwner(holder);
+                            <div class="rl-hd-line">
+                                <button type="button" class="rl-key" disabled="@(lastOwner || _busy)" @onclick="() => OpenRevoke(holder)">@Localizer["Roles.RevokeKey"]</button>
+                            </div>
+                            @if (lastOwner)
+                            {
+                                <p class="rl-why">@Localizer["Roles.LastOwner"]</p>
+                            }
+                        }
+                        else
+                        {
+                            <p class="rl-why">@Localizer["Roles.OwnerOnly"]</p>
+                        }
+                    </li>
+                }
+            </ul>
+
+            <h2 class="rl-group">@Localizer["Roles.GroupGrant"]</h2>
+            @* Submitted, never per keystroke: every lookup is audited. *@
+            <form class="rl-fld" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+                <input class="rl-fld-in" type="search" @bind="_term" @bind:event="oninput" maxlength="64"
+                       disabled="@_busy" aria-label="@Localizer["Roles.SearchLabel"]" placeholder="@Localizer["Roles.SearchLabel"]" />
+                <button type="submit" class="rl-key" disabled="@_busy">@Localizer["Roles.SearchKey"]</button>
+            </form>
+            <p class="rl-hint">@Localizer["Roles.SearchNote"]</p>
+
+            @if (_searchError is not null)
+            {
+                <p class="flow-inline-message flow-inline-message-error rl-msg" role="alert">@(_searchError == PlatformRolesAdminClient.ErrorAuditFailed ? Localizer["Roles.AuditFailed"] : Localizer["Roles.ReadError"])</p>
+            }
+            else if (_found is not null)
+            {
+                @if (_found.Accounts.Count == 0)
+                {
+                    <p class="rl-hint" role="status">@Localizer["Roles.NoAccounts"]</p>
+                }
+                else
+                {
+                    <ul class="rl-rows" role="list">
+                        @foreach (var account in _found.Accounts)
+                        {
+                            var held = HeldRole(account.AccountId);
+                            <li class="rl-ac">
+                                <span class="rl-ac-facts">@Facts(account)</span>
+                                @if (held is not null)
+                                {
+                                    <span class="rl-ac-facts">@string.Format(Localizer["Roles.AlreadyHolds"], RoleText(held))</span>
+                                }
+                                else
+                                {
+                                    <div class="rl-ac-act">
+                                        <OptionPicker TValue="string"
+                                                      Name="@($"rl-grant-{account.AccountId}")"
+                                                      Label="@Localizer["Roles.GroupGrant"]"
+                                                      Options="@GrantOptions"
+                                                      Required="true"
+                                                      Disabled="@_busy"
+                                                      Value="@RoleFor(account.AccountId)"
+                                                      ValueChanged="@(v => _picked[account.AccountId] = v ?? string.Empty)" />
+                                        <button type="button" class="rl-key" disabled="@_busy" @onclick="() => OpenGrant(account)">@Localizer["Roles.GrantKey"]</button>
+                                    </div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                    @if (_found.Truncated)
+                    {
+                        <p class="rl-hint">@Localizer["Roles.Truncated"]</p>
+                    }
                 }
             }
         }
-    }
 
-    @if (_sheet is { } sheet)
-    {
-        <FlowSheet LabelledBy="rl-sheet-title" OnClose="CloseSheetAsync">
-        <div class="rl-sheet">
-            <h2 id="rl-sheet-title">@string.Format(Localizer[sheet.Grant ? "Roles.SheetGrantTitle" : "Roles.SheetRevokeTitle"], RoleText(sheet.Role))</h2>
-            <p><b>@sheet.Who</b>. @(sheet.Grant ? Localizer["Roles.Effect." + sheet.Role] + " " + Localizer["Roles.GrantTakesEffect"] : Localizer["Roles.SheetRevokeBody"])</p>
-            <label class="rl-sheet-label" for="rl-reason">@Localizer["Roles.ReasonLabel"]</label>
-            <textarea id="rl-reason" class="rl-sheet-reason" maxlength="500" @bind="_reason" @bind:event="oninput" disabled="@_busy"></textarea>
-            @if (_sheetError is not null)
-            {
-                <p class="flow-inline-message flow-inline-message-error rl-msg" role="alert">@ErrorText(_sheetError)</p>
-            }
-            <div class="rl-sheet-keys">
-                <button type="button" class="rl-key rl-key-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="ConfirmAsync">@Localizer["Roles.Confirm"]</button>
+        @if (_sheet is { } sheet)
+        {
+            <FlowSheet LabelledBy="rl-sheet-title" OnClose="CloseSheetAsync">
+            <div class="rl-sheet">
+                <h2 id="rl-sheet-title">@string.Format(Localizer[sheet.Grant ? "Roles.SheetGrantTitle" : "Roles.SheetRevokeTitle"], RoleText(sheet.Role))</h2>
+                <p><b>@sheet.Who</b>. @(sheet.Grant ? Localizer["Roles.Effect." + sheet.Role] + " " + Localizer["Roles.GrantTakesEffect"] : Localizer["Roles.SheetRevokeBody"])</p>
+                <label class="rl-sheet-label" for="rl-reason">@Localizer["Roles.ReasonLabel"]</label>
+                <textarea id="rl-reason" class="rl-sheet-reason" maxlength="500" @bind="_reason" @bind:event="oninput" disabled="@_busy"></textarea>
+                @if (_sheetError is not null)
+                {
+                    <p class="flow-inline-message flow-inline-message-error rl-msg" role="alert">@ErrorText(_sheetError)</p>
+                }
+                <div class="rl-sheet-keys">
+                    <button type="button" class="rl-key rl-key-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="ConfirmAsync">@Localizer["Roles.Confirm"]</button>
+                </div>
             </div>
-        </div>
-        </FlowSheet>
-    }
+            </FlowSheet>
+        }
+    </div>
 </section>
 
 @code {

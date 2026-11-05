@@ -25,8 +25,8 @@
 
 <PageTitle>@Localizer["Audit.Heading"] — FlowOS</PageTitle>
 
-<section class="au" aria-labelledby="au-title">
-    <header class="au-head">
+<section class="au flow-list-page" aria-labelledby="au-title">
+    <header class="au-head flow-list-head">
         <PlatformBackLink />
         <h1 id="au-title" class="au-title">@Localizer["Audit.Heading"]</h1>
         @if (SubLine() is { } sub)
@@ -35,118 +35,126 @@
         }
     </header>
 
-    @if (_state == PageState.Denied)
+    @if (_state != PageState.Denied)
     {
-        @* Not an error the user can fix — the platform, not the studio, owns this surface. *@
-        <div class="au-state" role="status">
-            <b>@Localizer["Audit.DeniedHeading"]</b>
-            <p>@Localizer["Audit.DeniedBody"]</p>
-            <a class="au-key" href="/me/feed">@Localizer["Audit.DeniedBack"]</a>
+        <div class="au-keep flow-list-head">
+            <form class="au-filters" @onsubmit="ApplyAsync" @onsubmit:preventDefault>
+                <div class="au-fld">
+                    <OptionPicker TValue="string"
+                                  Name="au-action"
+                                  Label="@Localizer["Audit.FilterAction"]"
+                                  Placeholder="@Localizer["Audit.FilterActionAll"]"
+                                  Options="@ActionOptions"
+                                  @bind-Value="_action"
+                                  Disabled="@_busy" />
+                </div>
+                <div class="au-fld">
+                    <OptionPicker TValue="string"
+                                  Name="au-kind"
+                                  Label="@Localizer["Audit.FilterKind"]"
+                                  Placeholder="@Localizer["Audit.FilterKindAll"]"
+                                  Options="@KindOptions"
+                                  @bind-Value="_kind"
+                                  Disabled="@_busy" />
+                </div>
+                <div class="au-fld">
+                    <FlowDateTimeField Name="au-from"
+                                       DateOnlyMode="true"
+                                       Label="@Localizer["Audit.FilterFrom"]"
+                                       Disabled="@_busy"
+                                       @bind-Value="FromValue" />
+                </div>
+                <div class="au-fld">
+                    <FlowDateTimeField Name="au-to"
+                                       DateOnlyMode="true"
+                                       Label="@Localizer["Audit.FilterTo"]"
+                                       Disabled="@_busy"
+                                       @bind-Value="ToValue" />
+                </div>
+                <div class="au-go">
+                    <button type="submit" class="au-key" disabled="@_busy">@Localizer["Audit.Apply"]</button>
+                </div>
+            </form>
         </div>
     }
-    else
-    {
-        @* Applied by ONE key, never per change: every load is an audited read, so a re-query on each selection
-           or keystroke would write a row per fiddle. *@
-        <form class="au-filters" @onsubmit="ApplyAsync" @onsubmit:preventDefault>
-            <div class="au-fld">
-                <OptionPicker TValue="string"
-                              Name="au-action"
-                              Label="@Localizer["Audit.FilterAction"]"
-                              Placeholder="@Localizer["Audit.FilterActionAll"]"
-                              Options="@ActionOptions"
-                              @bind-Value="_action"
-                              Disabled="@_busy" />
-            </div>
-            <div class="au-fld">
-                <OptionPicker TValue="string"
-                              Name="au-kind"
-                              Label="@Localizer["Audit.FilterKind"]"
-                              Placeholder="@Localizer["Audit.FilterKindAll"]"
-                              Options="@KindOptions"
-                              @bind-Value="_kind"
-                              Disabled="@_busy" />
-            </div>
-            <div class="au-fld">
-                <FlowDateTimeField Name="au-from"
-                                   DateOnlyMode="true"
-                                   Label="@Localizer["Audit.FilterFrom"]"
-                                   Disabled="@_busy"
-                                   @bind-Value="FromValue" />
-            </div>
-            <div class="au-fld">
-                <FlowDateTimeField Name="au-to"
-                                   DateOnlyMode="true"
-                                   Label="@Localizer["Audit.FilterTo"]"
-                                   Disabled="@_busy"
-                                   @bind-Value="ToValue" />
-            </div>
-            <div class="au-go">
-                <button type="submit" class="au-key" disabled="@_busy">@Localizer["Audit.Apply"]</button>
-            </div>
-        </form>
 
-        @if (!string.IsNullOrWhiteSpace(_filterError))
+    <div class="au-scroll flow-list-scroll">
+        @if (_state == PageState.Denied)
         {
-            <p class="flow-inline-message flow-inline-message-error au-msg" role="alert">@_filterError</p>
-        }
-
-        @if (_applied is { IsFiltered: true } applied)
-        {
-            <p class="au-applied">
-                <span>@Localizer["Audit.AppliedLabel"]</span>
-                @AppliedText(applied)
-                <a class="au-key" href="@Nav.GetUriWithQueryParameters(ClearedFilter)">@Localizer["Audit.Reset"]</a>
-            </p>
-        }
-
-        <p class="au-note">@Localizer["Audit.StandingNote"]</p>
-
-        @if (_loadError is not null)
-        {
-            @* A failed read — or a refused audit write — is NOT «записів немає». *@
-            <p class="flow-inline-message flow-inline-message-error au-msg" role="alert">@(_loadError == OperatorAuditAdminClient.ErrorAuditFailed ? Localizer["Audit.AuditFailed"] : Localizer["Audit.ErrorBody"])</p>
-            <button type="button" class="au-key" disabled="@_busy" @onclick="RetryAsync">@Localizer["Audit.Retry"]</button>
-        }
-        else if (_page is null)
-        {
-            @* Skeleton only while something is in flight: an invalid filter on a first load has nothing to wait for. *@
-            @if (_state == PageState.Loading || _busy)
-            {
-                <div class="au-rows" aria-busy="true">
-                    @for (var i = 0; i < 3; i++)
-                    {
-                        <div class="au-sk"><i></i><i></i></div>
-                    }
-                </div>
-            }
-        }
-        else if (_page.Items.Count == 0)
-        {
+            @* Not an error the user can fix — the platform, not the studio, owns this surface. *@
             <div class="au-state" role="status">
-                @if (_applied is { IsFiltered: true })
-                {
-                    <b>@Localizer["Audit.EmptyFilteredHeading"]</b>
-                    <p>@Localizer["Audit.EmptyFilteredBody"]</p>
-                }
-                else
-                {
-                    <b>@Localizer["Audit.EmptyHeading"]</b>
-                }
+                <b>@Localizer["Audit.DeniedHeading"]</b>
+                <p>@Localizer["Audit.DeniedBody"]</p>
+                <a class="au-key" href="/me/feed">@Localizer["Audit.DeniedBack"]</a>
             </div>
-            @Pager()
         }
         else
         {
-            <ul class="au-rows" role="list">
-                @foreach (var entry in _page.Items)
+            @* Applied by ONE key, never per change: every load is an audited read, so a re-query on each selection
+               or keystroke would write a row per fiddle. *@
+
+            @if (!string.IsNullOrWhiteSpace(_filterError))
+            {
+                <p class="flow-inline-message flow-inline-message-error au-msg" role="alert">@_filterError</p>
+            }
+
+            @if (_applied is { IsFiltered: true } applied)
+            {
+                <p class="au-applied">
+                    <span>@Localizer["Audit.AppliedLabel"]</span>
+                    @AppliedText(applied)
+                    <a class="au-key" href="@Nav.GetUriWithQueryParameters(ClearedFilter)">@Localizer["Audit.Reset"]</a>
+                </p>
+            }
+
+            <p class="au-note">@Localizer["Audit.StandingNote"]</p>
+
+            @if (_loadError is not null)
+            {
+                @* A failed read — or a refused audit write — is NOT «записів немає». *@
+                <p class="flow-inline-message flow-inline-message-error au-msg" role="alert">@(_loadError == OperatorAuditAdminClient.ErrorAuditFailed ? Localizer["Audit.AuditFailed"] : Localizer["Audit.ErrorBody"])</p>
+                <button type="button" class="au-key" disabled="@_busy" @onclick="RetryAsync">@Localizer["Audit.Retry"]</button>
+            }
+            else if (_page is null)
+            {
+                @* Skeleton only while something is in flight: an invalid filter on a first load has nothing to wait for. *@
+                @if (_state == PageState.Loading || _busy)
                 {
-                    <li class="au-en">@EntryRow(entry)</li>
+                    <div class="au-rows" aria-busy="true">
+                        @for (var i = 0; i < 3; i++)
+                        {
+                            <div class="au-sk"><i></i><i></i></div>
+                        }
+                    </div>
                 }
-            </ul>
-            @Pager()
+            }
+            else if (_page.Items.Count == 0)
+            {
+                <div class="au-state" role="status">
+                    @if (_applied is { IsFiltered: true })
+                    {
+                        <b>@Localizer["Audit.EmptyFilteredHeading"]</b>
+                        <p>@Localizer["Audit.EmptyFilteredBody"]</p>
+                    }
+                    else
+                    {
+                        <b>@Localizer["Audit.EmptyHeading"]</b>
+                    }
+                </div>
+                @Pager()
+            }
+            else
+            {
+                <ul class="au-rows" role="list">
+                    @foreach (var entry in _page.Items)
+                    {
+                        <li class="au-en">@EntryRow(entry)</li>
+                    }
+                </ul>
+                @Pager()
+            }
         }
-    }
+    </div>
 </section>
 
 @code {

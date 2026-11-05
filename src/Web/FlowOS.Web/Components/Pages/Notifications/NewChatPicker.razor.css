@@ -15,7 +15,7 @@
     margin: 10px 14px 6px;
     padding: 0 14px;
     border-radius: 20px;
-    background: var(--key-press);
+    background: var(--plane-press);
     color: var(--sumi-3);
 }
 .nc-field { flex: 1; min-width: 0; border: 0; -webkit-appearance: none; appearance: none; background: transparent; font: 400 14px var(--sans); color: var(--sumi); }

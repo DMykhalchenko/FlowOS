@@ -43,4 +43,7 @@ public sealed record ProfileHeroDto(
     // #6696 — whether /p/{Slug} resolves for this person: a PractitionerProfile exists AND is Active
     // (GetPublicProfileBySlugQuery refuses anything else, so a slug alone is not a public page). The own-profile
     // page reads this to offer «Переглянути публічно» only when the destination would show the profile.
-    bool IsPublic = false);
+    bool IsPublic = false,
+    // #9518 — the PractitionerStatus name of the profile (null when there is none). Draft and Suspended each get their own
+    // notice on the own-profile page, because both leave the person out of search and without a public page.
+    string? ProfileStatus = null);

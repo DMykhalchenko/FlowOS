@@ -8,22 +8,30 @@
    «Сторінка простору ›» is a text link under the rows, not a key (owner 04.11).
    The sheet decides nothing: the page runs the transition and the aggregate refuses what the viewer may not do. *@
 
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Web.Localization
 @using FlowOS.Modules.Practitioner.Domain.Collaborations
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResource> Admin
+@inject IDisciplineTaxonomyReader TaxonomyReader
+@inject ShellDockState Dock
+@inject IStringLocalizer<SharedResource> Shared
+@implements IDisposable
 
-<FlowSheet Label="@Name" OnClose="OnClose" CssClass="act-sheet" HidesDock="true">
-    <div class="cs-sheet">
-        <div class="cs-body">
+<div class="cs-sheet">
+    @* From 768 px the sheet is a panel beside the list and closes by its ✕ (D52-K1); on a phone it closes by swipe, scrim or Esc. *@
+    <button type="button" class="cs-close" aria-label="@Shared["Common.Close"]" name="collaboration-close" @onclick="OnClose"><FlowIcon Name="close" Size="20" Decorative="true" /></button>
+    <div class="cs-body">
         <div class="cs-title">@Name</div>
         <p class="cs-sub">@Subtitle()</p>
 
-        @if (!string.IsNullOrWhiteSpace(Collaboration.TenantAddress))
+        @if (Collaboration.TenantDisciplines is { Count: > 0 } disciplines)
         {
+            @* «Напрями» (board CollaborationSheet): what the space welcomes — its «Практики», not an address the domain does not show before the collaboration (owner 04.11). *@
             <div class="cs-row">
-                <span class="cs-row-title">@Admin["Collaborations.SheetAddress"]</span>
-                <span class="cs-row-val">@Collaboration.TenantAddress</span>
+                <span class="cs-row-title">@Admin["Collaborations.SheetDisciplines"]</span>
+                <span class="cs-row-val">@string.Join(" · ", disciplines.Select(d => DisciplineDisplayName.Resolve(d, _taxonomy)))</span>
             </div>
         }
 
@@ -43,16 +51,39 @@
             <p class="cs-message" role="alert">@Message</p>
         }
 
-        </div>
-
-        <div class="cs-foot">
-            <ActionRow Keys="Keys()" Variant="foot" ButtonClass="cs-key" Label="@Name" />
-        </div>
     </div>
-</FlowSheet>
+</div>
 
 @code {
     [Parameter, EditorRequired] public CollaborationDto Collaboration { get; set; } = default!;
+
+    private IReadOnlyList<DisciplineTaxonomyEntry> _taxonomy = [];
+
+    private int _dockToken;
+    private string? _dockSignature;
+
+    protected override void OnInitialized() => _taxonomy = TaxonomyReader.GetAll();
+
+    // The keys are the foot of the panel (FlowPanelActions) or the sheet's dock — one mechanism for every detail (#9483); re-handed to the dock only when what they say changes.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        var signature = $"{Collaboration.Status}|{Collaboration.PausedBy}|{Busy}";
+        if (_dockToken != 0 && signature == _dockSignature)
+            return;
+
+        _dockSignature = signature;
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: Keys());
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+    }
+
+    public void Dispose()
+    {
+        if (_dockToken != 0)
+            Dock.Exit(_dockToken);
+    }
 
     [Parameter] public bool Busy { get; set; }
 

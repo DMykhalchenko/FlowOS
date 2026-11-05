@@ -16,6 +16,7 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     private readonly List<PractitionerDiscipline> _disciplines = [];
     private readonly List<MediaRef> _gallery = [];
     private readonly List<SocialLink> _socialLinks = [];
+    private readonly List<string> _audiences = [];
 
     private const int MaxGalleryItems = 12;
 
@@ -84,6 +85,9 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     // public page and the editor iterate one order neither of them has to define. At most one link per
     // network is structural — SetSocialLink replaces — not an invariant something re-checks.
     public IReadOnlyCollection<SocialLink> SocialLinks => _socialLinks.AsReadOnly();
+
+    // «Для кого» (D49-D6): catalogue keys of the audiences this teacher works with; separate from the disciplines.
+    public IReadOnlyCollection<string> Audiences => _audiences.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     public void ClearDomainEvents() => _domainEvents.Clear();
@@ -284,14 +288,17 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     {
         EnsureNotDeleted();
 
-        if (_disciplines.Contains(discipline))
+        if (_disciplines.Any(d => SameName(d.Name, discipline.Name)))
             throw new InvalidOperationException("practitioner.discipline_already_added");
 
         if (_disciplines.Count >= DisciplineSelectionLimit.Max)
             throw new InvalidOperationException("practitioner.too_many_disciplines");
 
+        if (discipline.IsMain && _disciplines.Count(d => d.IsMain) >= PractitionerDiscipline.MaxMain)
+            throw new InvalidOperationException("practitioner.too_many_main_disciplines");
+
         _disciplines.Add(discipline);
-        AddDomainEvent(new DisciplineAdded(ActorId, Id, discipline, DateTimeOffset.UtcNow));
+        AddDomainEvent(new DisciplineAdded(ActorId, Id, discipline.WithoutCredential(), DateTimeOffset.UtcNow));
     }
 
     // #5318 — a profile that already exceeds the cap (grandfathered before it existed) still reads
@@ -307,11 +314,119 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
         if (disciplines.Count > DisciplineSelectionLimit.Max)
             throw new InvalidOperationException("practitioner.too_many_disciplines");
 
+        // A caller that only names disciplines (the picker's toggle) must not wipe what the teacher wrote about
+        // the ones that stay: an incoming entry with no detail of its own keeps the stored one (D49-D11).
+        var next = disciplines
+            .Select(d => d.HasDetail ? d : _disciplines.FirstOrDefault(e => SameName(e.Name, d.Name)) is { HasDetail: true } kept
+                ? d.WithDetail(kept.IsMain, kept.SinceYear, kept.Credential)
+                : d)
+            .ToList();
+
+        // A caller that names system disciplines (the picker) never lists the teacher's own ones: they stay (D49-D7).
+        var kept = _disciplines.Where(d => d.IsOwn && !next.Any(n => SameName(n.Name, d.Name))).ToList();
+        next.AddRange(kept);
+
+        if (next.Count > DisciplineSelectionLimit.Max)
+            throw new InvalidOperationException("practitioner.too_many_disciplines");
+
+        if (next.Count(d => d.IsMain) > PractitionerDiscipline.MaxMain)
+            throw new InvalidOperationException("practitioner.too_many_main_disciplines");
+
         _disciplines.Clear();
-        _disciplines.AddRange(disciplines);
+        _disciplines.AddRange(next);
         foreach (var d in _disciplines)
-            AddDomainEvent(new DisciplineAdded(ActorId, Id, d, DateTimeOffset.UtcNow));
+            AddDomainEvent(new DisciplineAdded(ActorId, Id, d.WithoutCredential(), DateTimeOffset.UtcNow));
     }
+
+    // Replaces the whole set (the editor saves it as one). The four sensitive audiences are refused until the privacy review of
+    // DEC-354 is recorded (PractitionerAudiences.Sensitive → Neutral); anything else unknown is refused too.
+    public void SetAudiences(IReadOnlyCollection<string> audienceKeys, DateTimeOffset now)
+    {
+        EnsureNotDeleted();
+
+        var keys = audienceKeys.Select(k => k?.Trim() ?? string.Empty).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        foreach (var key in keys)
+        {
+            if (PractitionerAudiences.Sensitive.Contains(key, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException("practitioner.audience_not_yet_available");
+
+            if (!PractitionerAudiences.Neutral.Contains(key, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException("practitioner.audience_unknown");
+        }
+
+        // Stored in the catalogue's own order, so the editor and /p read one order.
+        var ordered = PractitionerAudiences.Neutral.Where(n => keys.Contains(n, StringComparer.OrdinalIgnoreCase)).ToList();
+        _audiences.Clear();
+        _audiences.AddRange(ordered);
+        AddDomainEvent(new PractitionerAudiencesSet(ActorId, Id, ordered, now));
+    }
+
+    // The teacher's own discipline (D49-D7): at most 5, at most 30 characters, no link or contact in the name, a direction.
+    // Whether the name repeats a system discipline and whether the direction exists are the catalogue's to say, so the handler checks them.
+    public void AddOwnDiscipline(string name, string directionKey)
+    {
+        EnsureNotDeleted();
+
+        var text = name?.Trim();
+        if (string.IsNullOrEmpty(text) || text.Length > PractitionerDiscipline.MaxOwnNameLength || LooksLikeLinkOrContact(text))
+            throw new InvalidOperationException("practitioner.own_discipline_name_invalid");
+
+        if (_disciplines.Count(d => d.IsOwn) >= PractitionerDiscipline.MaxOwn)
+            throw new InvalidOperationException("practitioner.too_many_own_disciplines");
+
+        AddDiscipline(new PractitionerDiscipline(text, directionKey, DisciplineElement.Earth, isOwn: true));
+    }
+
+    // Post-moderation (D49-D7a): a platform administrator takes an own discipline down with a reason. Not the last-discipline rule's
+    // business — it is the moderator's act, not the teacher's edit.
+    public void TakeDownOwnDiscipline(string disciplineName, string reason, PlatformActorId operatorId, DateTimeOffset now)
+    {
+        EnsureNotDeleted();
+
+        var index = _disciplines.FindIndex(d => SameName(d.Name, disciplineName));
+        if (index < 0)
+            throw new InvalidOperationException("practitioner.discipline_not_found");
+
+        if (!_disciplines[index].IsOwn)
+            throw new InvalidOperationException("practitioner.discipline_not_own");
+
+        if (reason is null || reason.Trim().Length < PractitionerDiscipline.MinTakedownReasonLength)
+            throw new InvalidOperationException("practitioner.takedown_reason_required");
+
+        var taken = _disciplines[index];
+        _disciplines.RemoveAt(index);
+        AddDomainEvent(new OwnDisciplineTakenDown(ActorId, Id, taken.Name, reason.Trim(), now, operatorId));
+    }
+
+    private static bool LooksLikeLinkOrContact(string text) =>
+        text.Contains("://", StringComparison.Ordinal)
+        || text.Contains("www.", StringComparison.OrdinalIgnoreCase)
+        || text.Contains('@')
+        || text.Count(char.IsDigit) >= 6;
+
+    // ★ / «з 2012» / «сертифікат або освіта» of one chosen discipline (D49-D11). Replaces all three at once: a
+    // cleared field is a null, never «unchanged».
+    public void SetDisciplineDetail(string disciplineName, bool isMain, int? sinceYear, string? credential, DateTimeOffset now)
+    {
+        EnsureNotDeleted();
+
+        var index = _disciplines.FindIndex(d => SameName(d.Name, disciplineName));
+        if (index < 0)
+            throw new InvalidOperationException("practitioner.discipline_not_found");
+
+        if (sinceYear > now.Year)
+            throw new InvalidOperationException("practitioner.discipline_since_year_in_future");
+
+        if (isMain && !_disciplines[index].IsMain && _disciplines.Count(d => d.IsMain) >= PractitionerDiscipline.MaxMain)
+            throw new InvalidOperationException("practitioner.too_many_main_disciplines");
+
+        var updated = _disciplines[index].WithDetail(isMain, sinceYear, credential);
+        _disciplines[index] = updated;
+        AddDomainEvent(new PractitionerDisciplineDetailSet(
+            ActorId, Id, updated.Name, updated.IsMain, updated.SinceYear, updated.Credential is not null, now));
+    }
+
+    private static bool SameName(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     public void RemoveDiscipline(string disciplineName)
     {
@@ -327,7 +442,7 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
             throw new InvalidOperationException("practitioner.cannot_remove_last_discipline_while_active");
 
         _disciplines.Remove(discipline);
-        AddDomainEvent(new DisciplineRemoved(ActorId, Id, discipline, DateTimeOffset.UtcNow));
+        AddDomainEvent(new DisciplineRemoved(ActorId, Id, discipline.WithoutCredential(), DateTimeOffset.UtcNow));
     }
 
     public void AddGalleryItem(MediaRef item)

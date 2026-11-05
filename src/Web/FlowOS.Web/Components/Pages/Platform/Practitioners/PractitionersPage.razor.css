@@ -5,6 +5,14 @@
 
 .pd { display: block; padding-bottom: 24px; }
 
+/* The list page (#9462): the head and the key row stay, the rows are the scroller. The content area keeps 12 px on top and no sides on a list page; this page kept 16 (24 from 768 px) — the rest is its own padding, so the title and the rows stay where the board puts them. */
+.pd.flow-list-page { display: flex; flex-direction: column; padding: 4px 16px 0; }
+.pd-scroll { overscroll-behavior: contain; }
+
+@media (min-width: 768px) {
+    .pd.flow-list-page { padding: 12px 24px 0; }
+}
+
 .pd-head { padding: 2px 20px 12px; }
 .pd-title { font-family: var(--display); font-weight: 600; font-size: 17px; color: var(--sumi); margin: 0; }
 .pd-sub { font-size: 11px; color: var(--sumi-2); font-family: var(--num); margin-top: 4px; }
@@ -71,3 +79,6 @@
 .pd-fact { font-size: 12px; line-height: 1.5; color: var(--sumi-2); margin: 0; padding: 0 20px; }
 .pd-act { margin: 8px 20px 12px; }
 .pd-done { margin-top: 12px; }
+
+.pd-own-head { margin-top: 4px; }
+.pd-own-key { margin: 4px 20px 8px; color: var(--rose-ink); }

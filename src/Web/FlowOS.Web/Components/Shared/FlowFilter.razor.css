@@ -15,12 +15,11 @@
     height: var(--fab-size);
     padding: 0;
     border-radius: 50%;
-    border: 1.5px solid var(--glass-border);
-    /* #8760 — the FAB is cream glass on the board (FeedFan), not the dock's warm tone. */
-    background: color-mix(in srgb, var(--paper) 60%, transparent);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    box-shadow: var(--glass-shadow);
+    border: 0;
+    /* D52-K2 (boards KeyStyleActual / KeyStyleCalendar, owner 05.11): the FAB stays where it is (D52-R13) and takes the raised round key's look — the key's own surface and the double shadow. */
+    background: var(--key-face);
+    box-shadow: var(--glyph-raise);
+    -webkit-tap-highlight-color: transparent;
     color: var(--sumi);
     display: inline-flex;
     align-items: center;
@@ -29,8 +28,12 @@
 }
 
 .ff-fab.ff-lit {
-    border-color: var(--take);
+    box-shadow: var(--glyph-sunk);
     color: var(--take-ink);
+}
+
+.ff-fab:active {
+    box-shadow: var(--glyph-sunk);
 }
 
 .ff-cat.ff-lit {
@@ -38,7 +41,6 @@
 }
 
 @media (hover: hover) {
-    .ff-fab:hover,
     .ff-cat:hover {
         background: color-mix(in srgb, var(--dock) 70%, var(--state-hover));
     }

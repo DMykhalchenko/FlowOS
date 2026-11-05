@@ -2,9 +2,24 @@
 namespace FlowOS.Web.Components.Shared;
 
 // #8757 — what the shared list row of the ListRow board draws: a name, an optional detail line, an amount, and the pill's move.
+// At/Mark/Struck (#7354, board Payments): a history row of «Оплати» leads with the time, ends with the method mark («К», «М», «↩») and the amount, struck through when the money went back.
+// AtFormat (#7354, board RentLedger): how At is written in the lead column — «ddd HH:mm» on a row that asks, «ddd» on a history row; null is «HH:mm». Word replaces the amount with
+// a green word («безкоштовно»); DetailAlert draws the detail line in the terracotta («пізнє скасування»).
 // A projection that returns this from <see cref="IEventFeedItem.ListRow"/> is drawn by FlowListRow instead of the old card.
 // Action is the move the row ASKS for; whether the viewer may take it is the host's call (it passes the callback or does not).
-public sealed record ListRowFacts(string Name, string? Detail, string? Amount, FeedRowAction? Action = null, string? Age = null)
+public sealed record ListRowFacts(
+    string Name,
+    string? Detail,
+    string? Amount,
+    FeedRowAction? Action = null,
+    string? Age = null,
+    DateTimeOffset? At = null,
+    string? Mark = null,
+    string? MarkLabel = null,
+    bool Struck = false,
+    string? AtFormat = null,
+    string? Word = null,
+    bool DetailAlert = false)
 {
     private const string Separator = " · ";
 

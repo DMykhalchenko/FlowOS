@@ -1,0 +1,48 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Notifications.ActionItems
+@* The sheets a row of «Потребує дії» opens (D14-G3, #7350), for every page that lists such rows — «Актуальне» and «Події». The page owns the open row and what to do next;
+   this host owns which sheet the row is, so the two pages cannot disagree about it. `Pane` says which half of the page it stands in: the sheets over the page, or the
+   detail of its master-detail (a panel from 768). *@
+@if (Row is { } row)
+{
+    switch (ActionItemSheets.KindOf(row))
+    {
+        case ActionItemSheetKind.ClassPlace when Pane == ActionItemSheetPane.Detail && row.SlotId is { } placeSlot:
+            @* #8950 — «Додайте адресу заняття» (boards ActionClassPlace / DeskActionClassPlace): the practitioner's own class has no studio and no place; the detail asks for it. *@
+            <ClassPlaceDetail Actor="Actor" SlotId="placeSlot" Title="@row.Title" StartUtc="row.Item.ClassStartsAtUtc" EndUtc="row.Item.DeadlineUtc"
+                              OnClose="OnClose" OnSaved="@(() => OnResolved.InvokeAsync(row))" />
+            break;
+        case ActionItemSheetKind.UnpaidBooking when Pane == ActionItemSheetPane.Sheet:
+            @* Bug #9021 (board ActualHostUnpaidSheet) — the sheet of an unpaid booking: «Нагадати» and «Прийняти оплату». *@
+            <UnpaidBookingSheet Row="row" Actor="Actor" OnClose="OnClose" OnAcceptPayment="@(() => OnAcceptPayment.InvokeAsync(row))" OnDismissed="@(() => OnResolved.InvokeAsync(row))" />
+            break;
+        case ActionItemSheetKind.ClassInvitation when Pane == ActionItemSheetPane.Sheet:
+            @* DEC-394 — «Запрошення на заняття»: the student's answer to a teacher's invitation (board StudentInviteReceive). *@
+            <ClassInvitationSheet Actor="Actor" BookingId="row.Item.SubjectId" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />
+            break;
+        case ActionItemSheetKind.HostingRequest when Pane == ActionItemSheetPane.Sheet && row.Item.TenantId is { } studio:
+            @* #7431 S6d — «Підтвердити заняття»: the studio's answer to a teacher's request (board HostingRequest). The studio is the item's own tenant, the answer is the account's to give. *@
+            <HostingRequestSheet Actor="Actor" StudioTenantId="studio" RequestId="row.RequestId!.Value" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />
+            break;
+    }
+}
+
+@code {
+    /// The row that is open; null while none is.
+    [Parameter] public ActionItemRow? Row { get; set; }
+
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter] public ActionItemSheetPane Pane { get; set; } = ActionItemSheetPane.Sheet;
+
+    /// The person closed the sheet; the item stays open.
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// The sheet's one question was answered (an address saved, an invitation answered, a request confirmed, an unpaid booking dismissed). The item closes through the outbox a
+    /// moment AFTER, so the page takes the row off its list now rather than reading again.
+    [Parameter] public EventCallback<ActionItemRow> OnResolved { get; set; }
+
+    /// «Прийняти оплату» on an unpaid booking: the page hands over to the class at its pay step.
+    [Parameter] public EventCallback<ActionItemRow> OnAcceptPayment { get; set; }
+}

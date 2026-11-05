@@ -146,7 +146,8 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             Halls: halls,
             DefaultGalleryRef: profile?.DefaultGalleryRef,
             HasPractitionerProfile: profile is not null,
-            IsPublic: profile is not null && profile.Status == nameof(PractitionerStatus.Active));
+            IsPublic: profile is not null && profile.Status == nameof(PractitionerStatus.Active),
+            ProfileStatus: profile?.Status);
     }
 
     public async Task<ProfileHeroDto?> GetStudentHeroAsync(PlatformActorId actorId, CancellationToken ct)

@@ -31,6 +31,8 @@ public sealed class FindSpacePageTests : FlowOSTestContext
     public FindSpacePageTests()
     {
         Services.AddSingleton<IDisciplineTaxonomyReader>(new NullTaxonomyReader());
+        foreach (var module in new[] { "sheet-swipe", "sheet-focus" })
+            JSInterop.SetupModule($"./js/{module}.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
     }
 
     [Fact]
@@ -212,10 +214,10 @@ public sealed class FindSpacePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var labels = cut.FindAll(".fss-key").Select(k => k.GetAttribute("aria-label")).ToList();
+            var labels = cut.FindAll(".fpa-key").Select(k => k.GetAttribute("aria-label")).ToList();
             Assert.Equal(["Page", "Propose a collaboration"], labels);
         });
-        Assert.Equal(["Propose"], cut.Find(".fss-key.ar-key--main").QuerySelectorAll(".ar-label").Select(l => l.TextContent.Trim()));
+        Assert.Equal(["Propose"], cut.Find(".fpa-key.ar-key--main").QuerySelectorAll(".ar-label").Select(l => l.TextContent.Trim()));
     }
 
     // #5609 — a request already sent survives a reload: seeded from GetOwnCollaborationsAsync (Invited + InitiatedBy=Practitioner); the sheet then offers «Відкликати» (board FindSpaceSentSheet).
@@ -241,7 +243,7 @@ public sealed class FindSpacePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var labels = cut.FindAll(".fss-key").Select(k => k.GetAttribute("aria-label")).ToList();
+            var labels = cut.FindAll(".fpa-key").Select(k => k.GetAttribute("aria-label")).ToList();
             Assert.Equal(["Page", "Withdraw"], labels);
         });
     }
@@ -267,7 +269,7 @@ public sealed class FindSpacePageTests : FlowOSTestContext
 
         var cut = RenderPage(actorId);
         cut.WaitForAssertion(() => cut.Find("[data-testid=find-space-row]").Click());
-        cut.WaitForAssertion(() => cut.Find(".fss-key[aria-label=Withdraw]").Click());
+        cut.WaitForAssertion(() => cut.Find(".fpa-key[aria-label=Withdraw]").Click());
 
         cut.WaitForAssertion(() => Assert.True(client.Withdrawn));
         Assert.Equal(collaborationId, client.CapturedWithdrawId);
@@ -347,7 +349,7 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         Assert.Contains("Тиша", groups[0].TextContent);
         Assert.Equal("Анна recommends this studio", groups[0].QuerySelector(".fsp-caption")!.TextContent.Trim());
         Assert.Contains("Інша студія", groups[1].TextContent);
-        Assert.Contains("Dismiss", cut.FindAll(".fss-key").Select(k => k.GetAttribute("aria-label")));
+        Assert.Contains("Dismiss", cut.FindAll(".fpa-key").Select(k => k.GetAttribute("aria-label")));
     }
 
     [Fact]
@@ -371,9 +373,9 @@ public sealed class FindSpacePageTests : FlowOSTestContext
     {
         var cut = RenderRecommended(new RecordingRecommendationClient(ARecommendedStudio(Guid.NewGuid())), []);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fss-key[aria-label=Dismiss]")));
-        Assert.Single(cut.FindAll(".fss-key[aria-label='Propose a collaboration']"));
-        Assert.DoesNotContain("ar-key--danger", cut.Find(".fss-key[aria-label=Dismiss]").ClassName);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fpa-key[aria-label=Dismiss]")));
+        Assert.Single(cut.FindAll(".fpa-key[aria-label='Propose a collaboration']"));
+        Assert.DoesNotContain("ar-key--danger", cut.Find(".fpa-key[aria-label=Dismiss]").ClassName);
     }
 
     [Fact]
@@ -381,7 +383,7 @@ public sealed class FindSpacePageTests : FlowOSTestContext
     {
         var recommendations = new RecordingRecommendationClient(ARecommendedStudio(Guid.NewGuid()));
         var cut = RenderRecommended(recommendations, [new SpaceSearchResultDto(Guid.NewGuid(), "Інша студія", "inshа", ["Yoga"])]);
-        cut.WaitForAssertion(() => cut.Find(".fss-key[aria-label=Dismiss]").Click());
+        cut.WaitForAssertion(() => cut.Find(".fpa-key[aria-label=Dismiss]").Click());
 
         cut.WaitForAssertion(() => Assert.Single(recommendations.Dismissed));
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-row")));
@@ -395,7 +397,7 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         var recommended = Guid.NewGuid();
         var recommendations = new RecordingRecommendationClient(ARecommendedStudio(recommended));
         var cut = RenderRecommended(recommendations, [new SpaceSearchResultDto(recommended, "Тиша", "tysha", ["Yoga"])]);
-        cut.WaitForAssertion(() => cut.Find(".fss-key[aria-label=Dismiss]").Click());
+        cut.WaitForAssertion(() => cut.Find(".fpa-key[aria-label=Dismiss]").Click());
 
         cut.WaitForAssertion(() => Assert.Single(recommendations.Dismissed));
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-row")));

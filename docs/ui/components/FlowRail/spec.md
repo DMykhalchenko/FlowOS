@@ -1,5 +1,7 @@
 # FlowRail — spec
 
+> **Key look — D52-K2 (owner 05.11, boards `DeskKeyStyleActual`, `DeskKeyStyleMenu`, `DeskKeyStyleShort` + `Dark`; layer 2 of #9601).** The rail has **no plate**: separate raised round keys (circle 46 px, `--key-face`, `--glyph-raise`, label 11/600, 12 px apart; the bell and the envelope are 40 px circles with the badge on the circle). The current key is pressed in (`--glyph-sunk`), icon and label `--take-ink`, label 700. Below 860 px of window height the same rail is tighter (header keys 36 px, 6 px between keys); below about 680 px the key group scrolls inside the rail while the wordmark and the header keys stay. The avatar (a raised 40 px round key, the way into the person's sheet) stands first under the wordmark, as drawn on DeskKeyStyleActual (this supersedes «no avatar in the rail» of D52-N12 for the key; the person stays also the right part of the «Меню» panel).
+
 > **P0 «Оболочка» (owner 2026-10-21, answers 2026-10-22; D46-N5 / DEC-349; boards `NavRules`, `NavDesk`, `NavDeskItems`).** The desktop navigation: from 1024 px the left rail replaces the header and the resting bottom dock. Behind the release flag `Release.Shell.DesktopRail` (staging on, production off — the owner flips it at promotion).
 
 | field | value |

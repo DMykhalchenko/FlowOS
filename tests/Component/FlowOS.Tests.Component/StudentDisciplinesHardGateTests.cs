@@ -14,30 +14,23 @@ using FlowOS.Modules.Relationships.Domain.ValueObjects;
 
 namespace FlowOS.Tests.Component;
 
-// #2945 — the student disciplines gate never raised ShellGateState, so HardGateActive stayed false on the
-// very first screen a new account sees, and the dock's «Закрити» key rendered ENABLED. Pressing it went to
-// /me/feed, which StudentMeLayout bounced straight back here: the door was offered and it silently returned
-// the person to where they stood. Canon is explicit (DisciplineGate spec, §gate/§4a: hard-gate → Close
-// disabled), and PractitionerGateLayout has always raised it; only this path was missed.
-//
-// This asserts the STATE the dock reads, not the markup that reads it: a text guard would have passed
-// throughout the defect, since the page's markup was never wrong.
-//
-// #6951 — the gate is detected by the unified /settings page now (it used to be the standalone
-// /me/settings/disciplines gate page): «Учень → Дисципліни» raises it for a blank student.
+// #6959 (owner, 04.11) — a student has no first-run disciplines gate. This used to assert the opposite (#2945: the gate must raise
+// ShellGateState so the dock's «Закрити» is disabled); the gate is gone for a student, so the assertion that matters now is that a
+// blank student is NOT held: the shell stays unlocked and no category is withheld. Teacher and space keep their gate (a required
+// field of activating the role) — those are covered by their own tests.
 public sealed class StudentDisciplinesHardGateTests : FlowOSTestContext
 {
     [Fact]
-    public void StudentWithNoDisciplines_RaisesHardGate_SoCloseIsDisabled()
+    public void StudentWithNoDisciplines_IsNotHeld_TheShellStaysUnlocked()
     {
         var gate = RenderGateFor([]);
 
-        Assert.True(gate.HardGateActive);
-        Assert.Equal("disciplines", gate.HardGateCategory);
+        Assert.False(gate.HardGateActive);
+        Assert.Null(gate.HardGateCategory);
     }
 
     [Fact]
-    public void StudentWhoAlreadyChose_LeavesTheGateDown_SoCloseStaysReachable()
+    public void StudentWhoAlreadyChose_IsNotHeldEither()
     {
         var gate = RenderGateFor(["Hatha"]);
 
@@ -45,15 +38,13 @@ public sealed class StudentDisciplinesHardGateTests : FlowOSTestContext
     }
 
     [Fact]
-    public void LeavingThePage_ReleasesTheGate_SoTheShellIsNeverStrandedLocked()
+    public void StudentWithNoDisciplines_StillSeesTheOptionalDisciplinesRow()
     {
-        var gate = ShellGateFor([]);
+        ShellGateFor([]);
         var rendered = RenderPage();
-        rendered.WaitForAssertion(() => Assert.True(gate.HardGateActive));
 
-        rendered.Instance.Dispose();
-
-        Assert.False(gate.HardGateActive);
+        rendered.WaitForAssertion(() => Assert.NotEmpty(rendered.FindAll(".sgl")));
+        Assert.Empty(rendered.FindAll(".settings-save-row"));
     }
 
     private ShellGateState RenderGateFor(IReadOnlyList<string> disciplines)
@@ -69,12 +60,6 @@ public sealed class StudentDisciplinesHardGateTests : FlowOSTestContext
     {
         Services.AddSingleton<IStudentClient>(new StubStudentClient(disciplines));
         Services.AddSingleton<IDisciplineTaxonomyReader>(new StubTaxonomyReader());
-
-        // StudentOnboardingState is internal to FlowOS.Web and the page injects it, so it is registered by
-        // type rather than by name — widening its visibility for a test would be the wrong trade.
-        var onboardingState = typeof(IStudentClient).Assembly
-            .GetType("FlowOS.Web.Student.StudentOnboardingState")!;
-        Services.AddScoped(onboardingState);
 
         // The shared test context allows every policy, which would make this student look like a Teacher/Host —
         // and a Teacher/Host is exempt from the student gate (#2687). Only a person who holds neither is the

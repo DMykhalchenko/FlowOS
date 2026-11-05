@@ -1,7 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The sheet of a teacher's REQUEST in «Ведучі» (boards LeaderRequestSheet, DeskLeadersRequest; owner 03.11, #9444): the person's name, «Викладач FlowOS · запит <дата>», their disciplines and city, a link to their public page, and the keys of the foot —
    «Відхилити» and the main key «Прийняти» (no label, DEC-397 owner ruling 03.11). «Написати» is NOT here: it comes only after the request is accepted, from the card of the teacher in «Викладачі» (DEC-397). Only the space answers a request (DEC-129); the aggregate
-   refuses the other side. Keys are the sheet's foot and the sheet covers the app's dock (app.css .act-sheet, owner 04.11). *@
+   refuses the other side. The card is the detail of the page's FlowMasterDetail (#9444 layer 6b); its keys are the panel's foot. *@
 
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Web.Practitioner
@@ -11,7 +11,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<LeaderRequestSheet> Logger
 
-<FlowSheet Label="@Request.DisplayName" OnClose="OnClose" CssClass="act-sheet" HidesDock="true">
+<LeaderDetailFrame OnClose="OnClose" Keys="Keys()">
     <div class="lrs-sheet">
         <div class="lrs-body">
             <div class="lrs-title">@Request.DisplayName</div>
@@ -44,11 +44,8 @@
             }
         </div>
 
-        <div class="lrs-foot">
-            <ActionRow Keys="Keys()" Variant="foot" ButtonClass="lrs-key" Label="@Request.DisplayName" />
-        </div>
     </div>
-</FlowSheet>
+</LeaderDetailFrame>
 
 @code {
     [Parameter, EditorRequired] public TeacherInviteRow Request { get; set; } = default!;

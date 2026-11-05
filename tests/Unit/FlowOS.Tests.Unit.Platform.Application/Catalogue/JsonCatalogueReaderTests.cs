@@ -274,4 +274,48 @@ public sealed class JsonCatalogueReaderTests
 
         Assert.NotEmpty(reader.GetAll(CatalogueKind.Discipline));
     }
+
+    [Fact]
+    public void ShippedDisciplines_CarryDirectionFamilyNamesAndSynonyms()
+    {
+        var reader = ShippedReader();
+
+        Assert.True(reader.TryGet(CatalogueKind.Discipline, "Vinyasa", out var vinyasa));
+        Assert.Equal("movement-body", vinyasa.Group);
+        Assert.Equal("yoga", vinyasa.Family);
+        Assert.Equal("Vinyasa", vinyasa.NameEn);
+        Assert.Contains("Power yoga", vinyasa.Synonyms!);
+        Assert.Equal(9, reader.GetGroups(CatalogueKind.Discipline).Count);
+        Assert.Equal(7, reader.GetGroups(CatalogueKind.Discipline).First(g => g.Key == "movement-body").Families!.Count);
+        Assert.All(reader.GetAll(CatalogueKind.Discipline), d => Assert.NotNull(d.Group));
+    }
+
+    [Fact]
+    public void ShippedAudiences_AreNineAndNotDisciplines()
+    {
+        var reader = ShippedReader();
+
+        Assert.Equal(9, reader.GetAll(CatalogueKind.Audience).Count);
+        Assert.False(reader.TryGet(CatalogueKind.Discipline, "audience.beginners", out _));
+        Assert.True(reader.TryGet(CatalogueKind.Audience, "audience.veterans", out _));
+    }
+
+    [Theory]
+    [InlineData("power yoga", "Vinyasa")]
+    [InlineData("віньяса", "Vinyasa")]
+    public void Search_FindsADisciplineByNameOrSynonym(string text, string expected)
+    {
+        var found = CatalogueSearch.Match(ShippedReader().GetAll(CatalogueKind.Discipline), text);
+
+        Assert.Contains(found, e => e.Key == expected);
+    }
+
+    [Fact]
+    public void ADisciplineWithAnUnknownDirection_FailsFast()
+    {
+        const string json = """{"version":"v4","directions":[{"key":"a","nameUk":"А","nameEn":"A","families":[]}],"disciplines":[{"name":"X","element":"Wood","direction":"zzz"}]}""";
+
+        var ex = Assert.Throws<InvalidOperationException>(() => JsonCatalogueReader.FromJson(json));
+        Assert.Contains("unknown direction", ex.Message);
+    }
 }

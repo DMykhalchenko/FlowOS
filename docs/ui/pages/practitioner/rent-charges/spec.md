@@ -49,3 +49,7 @@ Follows `CollaborationsPage`'s hand-rolled shape exactly (`.cl-*` classes, reuse
 ## Open
 
 - **A landlord tenant with no resolvable name** (deleted/suspended studio) falls back to a generic label (`RentCharges.LandlordFallback`) rather than a raw GUID — the same rule `CollaborationsPage`'s `Collaborations.StudioLabelUnknown` already states for the symmetric case.
+
+## The head stays, the rows scroll (#9462, page-canon §2)
+
+A list page on the shared mechanism: the title stays under the app header and the charges are the one scroller (`flow-list-scroll`). The column keeps the position it had (title at 32 / 90 on a phone, 110 from 768).

@@ -42,17 +42,19 @@ public sealed class FirstRunNudgeService
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<FirstRunNudgeService> _logger;
+    private readonly FirstRunNudgeLedger _ledger;
 
-    public FirstRunNudgeService(IServiceScopeFactory scopeFactory, ILogger<FirstRunNudgeService> logger)
+    public FirstRunNudgeService(IServiceScopeFactory scopeFactory, ILogger<FirstRunNudgeService> logger, FirstRunNudgeLedger? ledger = null)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
+        _ledger = ledger ?? FirstRunNudgeLedger.Shared;
     }
 
     public async Task EnsureAsync(Guid actorId, AppFacet facet, CancellationToken ct = default)
     {
         var keys = FirstRunNudges.ForFacet(facet);
-        if (keys.Count == 0 || actorId == Guid.Empty)
+        if (keys.Count == 0 || actorId == Guid.Empty || _ledger.IsSettled(actorId, facet))
             return;
 
         var recipient = RecipientRef.ForActor(actorId).ToString();
@@ -64,6 +66,7 @@ public sealed class FirstRunNudgeService
         {
             await using var scope = _scopeFactory.CreateAsyncScope();
             var requestNotification = scope.ServiceProvider.GetRequiredService<RequestNotificationHandler>();
+            var settled = true;
 
             foreach (var key in keys)
             {
@@ -81,11 +84,16 @@ public sealed class FirstRunNudgeService
                 // Any other DOMAIN rejection is permanent for this nudge — log and carry on to the next.
                 catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
                 {
+                    settled = false;
                     _logger.LogWarning(
                         "Domain refused first-run nudge {Key} for actor {ActorId} (facet {Facet}): {Code}. Skipped.",
                         key, actorId, facet, ex.Message);
                 }
             }
+
+            // Only when every nudge is created or already there: a refused one keeps being retried, as before.
+            if (settled)
+                _ledger.Settle(actorId, facet);
         }
         catch (Exception ex)
         {

@@ -31,7 +31,10 @@ public sealed record DockKey(
     string? Role = null,
     // D52-K1 (#9494) — the word a key DRAWS under its circle when the full Label does not fit a key (76 px, one verb: «Запропонувати» for the aria-label «Запропонувати співпрацю»).
     // null = the Label itself. The accessible name is always the full Label.
-    string? VisibleLabel = null)
+    string? VisibleLabel = null,
+    // #9483 (boards StudentCardMore, DeskStudentCardMore) — a key that holds rows opens them in a menu over itself instead of acting: the key is pressed (aria-expanded) while it is open,
+    // a press of a row closes the menu and runs the row. A key with a Menu has no action of its own; OnClick is not called for it.
+    IReadOnlyList<DockMenuItem>? Menu = null)
 {
     // #2491 — the detail-sheet family's exit key (component-canon §6b): every member is entered via a
     // drill-in (FlowMasterDetail from a feed row), so leaving it is BACK navigation, not a dismissal to

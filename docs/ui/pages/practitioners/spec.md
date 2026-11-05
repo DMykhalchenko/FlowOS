@@ -385,6 +385,8 @@ colour) is unaffected — it was never a `DisciplineMultiSelect` candidate.
 
 ### Filter state lives in the URL
 
+`?dir=<direction key>` (#7687, D51-L4) is the landing's «Знайти →»: a key of the discipline catalogue's nine directions. It narrows both lists — the teachers who teach one of its disciplines (together with `disciplines=`), and the spaces that welcome one of them — under every feed, «Усі» included. An unknown key is dropped; the direction's name is the first entry of the collapsed «Фільтри» summary, and «Очистити» removes it.
+
 `?disciplines=Vinyasa,Flow&locality=Kyiv` (plus `q`, and `feed=studios` for the Studios feed — *Two feeds, one ring*). A filtered directory is a shareable and indexable thing; a
 filter held only in component state produces one URL for every view of the page, which is the
 difference between a directory and a toy. Parsed on `OnParametersSetAsync`, written with
