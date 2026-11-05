@@ -2,8 +2,6 @@
 using Bunit;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Leasing;
-using FlowOS.Web.Scheduling;
-using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -12,8 +10,6 @@ namespace FlowOS.Tests.Component;
 // empty disc — and the detail line's glyph reads at 12 px (the `room` outline read as a plain rectangle).
 public sealed class LeasedHallRowAvatarTests : FlowOSTestContext
 {
-    private static readonly StudioTime StudioClock = new(new ConfigurationBuilder().Build());
-
     [Fact]
     public void LeasedHallRow_WithoutAnyPhoto_DrawsTheSpacesInitialNotAnEmptyDisc()
     {
