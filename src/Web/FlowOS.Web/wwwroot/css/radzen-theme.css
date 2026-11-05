@@ -743,7 +743,7 @@
        (pill + its floor); --dock-fade-h adds the roll-off ramp above it. A resting-content body
        (a form, a settings list, a detail sheet) reserves --dock-fade-h; a FEED does not — its rows are
        meant to dissolve under the dock, which is what the ramp is for. */
-    --dock-h:      calc(78px + max(env(safe-area-inset-bottom) - 5px, 16px));
+    --dock-h:      calc(78px + max(env(safe-area-inset-bottom) - 5px, 22px));
     --dock-fade-ramp: 72px;
     --dock-fade-h: calc(var(--dock-h) + var(--dock-fade-ramp));
     /* The public sticky banner's footprint (LandingLayout .lp-nav): 64px min-height of .lp-nav-inner + the 1px border.
