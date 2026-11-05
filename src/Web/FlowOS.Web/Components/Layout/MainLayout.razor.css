@@ -28,10 +28,10 @@
 /* MainLayout scoped styles — shell-level component overrides.
    Global layout grid and nav-dock CSS live in wwwroot/css/app.css. */
 
-/* Override global: 54px, no box border, relative for ::after line */
+/* Override global: no box border, relative for ::after line. D52-K6 (owner 05.11, board KeyGlare): the row is 12 px above + the 44 px key + 12 px below = 68 px, the wordmark and the three keys on one centre line. */
 .flow-header {
-    min-height: 54px;
-    padding: 0 16px;
+    min-height: calc(var(--key-size-head) + 24px);
+    padding: 12px 16px;
     gap: 0;
     border-bottom: none;
     position: relative;
@@ -52,8 +52,8 @@
 /* iPhone safe-area top padding */
 @supports (padding-top: env(safe-area-inset-top)) {
     .flow-header {
-        padding-top: env(safe-area-inset-top);
-        min-height: calc(54px + env(safe-area-inset-top));
+        padding-top: calc(12px + env(safe-area-inset-top));
+        min-height: calc(var(--key-size-head) + 24px + env(safe-area-inset-top));
     }
 }
 
@@ -87,8 +87,8 @@
     position: relative;
     display: inline-grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: var(--key-size-head);
+    height: var(--key-size-head);
     padding: 0;
     /* D52-K2 (boards KeyStyleActual / KeyStyleMenu, owner 05.11): the header's round keys are raised glyphs — the key's own surface, the double shadow, no outline; the page that is open is pressed in. */
     background: var(--key-face);
@@ -106,6 +106,11 @@
     .flow-hact:hover {
         color: var(--sumi-2);
     }
+}
+
+.flow-hact:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 4px;
 }
 
 .flow-hact:active {

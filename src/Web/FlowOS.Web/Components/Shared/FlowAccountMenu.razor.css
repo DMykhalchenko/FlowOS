@@ -12,8 +12,8 @@
     /* #6187 — fixed 44×44, matching the bell (`.flow-hact`, MainLayout.razor.css) and the search toggle
        (`.flow-hact`, FlowHeaderSearch.razor.css), so the three top-bar controls share one footprint. D46-N2:
        the avatar circle is 30px inside that 44px hit area. */
-    width: 40px;
-    height: 40px;
+    width: var(--key-size-head);
+    height: var(--key-size-head);
     padding: 0;
     border-radius: 50%;
     text-decoration: none;
@@ -23,8 +23,8 @@
 .fam-trigger-crest {
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: var(--key-size-head);
+    height: var(--key-size-head);
     overflow: hidden;
     border-radius: 50%;
     /* D52-K2 (owner 05.11): the avatar is a raised round key like the bell and the envelope; «Акаунт» open = pressed in. */
