@@ -1359,20 +1359,9 @@ builder.Services.AddScoped<
     FlowOS.Web.Observability.CircuitLifecycleHandler>();
 builder.Services.AddOutputCache(options =>
 {
-    options.AddPolicy("tenant-products", p => p.Expire(TimeSpan.FromSeconds(60)).VaryByValue(ctx =>
-    {
-        var tenantId = ctx.User.FindFirst("tenant_id")?.Value
-            ?? ctx.User.FindFirst("tenantId")?.Value
-            ?? "anon";
-        return new KeyValuePair<string, string>("tenant", tenantId);
-    }));
-    options.AddPolicy("tenant-schedule", p => p.Expire(TimeSpan.FromSeconds(30)).VaryByValue(ctx =>
-    {
-        var tenantId = ctx.User.FindFirst("tenant_id")?.Value
-            ?? ctx.User.FindFirst("tenantId")?.Value
-            ?? "anon";
-        return new KeyValuePair<string, string>("tenant", tenantId);
-    }));
+    // Authenticated tenant reads: see TenantReadCachePolicy — valid only because UseOutputCache() runs after authorization below.
+    options.AddPolicy("tenant-products", new FlowOS.Web.Caching.TenantReadCachePolicy(TimeSpan.FromSeconds(60)));
+    options.AddPolicy("tenant-schedule", new FlowOS.Web.Caching.TenantReadCachePolicy(TimeSpan.FromSeconds(30)));
     // #3726 — /sitemap.xml is anonymous and identical for every caller, so it varies by nothing a user
     // carries. It does vary by HOST: `Seo:BaseUrl` is configured in staging and production, but falls
     // back to the request's own scheme and host when it is not, and a cache that ignored that would serve
@@ -1748,12 +1737,14 @@ app.UseMiddleware<DomainProblemDetailsMiddleware>();
 app.UseMiddleware<FlowOS.Web.Account.OperatorLockedSignInMiddleware>();
 app.UseCors();
 app.UseRateLimiter();
-app.UseOutputCache();
 app.UseAuthentication();
 // Runs after authentication so context.User is populated; redirects suspended/deactivated tenants
 // to /account/tenant-unavailable instead of returning a raw 403 to the browser.
 app.UseMiddleware<TenantSuspensionMiddleware>();
 app.UseAuthorization();
+// After authentication AND authorization: an authenticated read is keyed by the tenant claim (TenantReadCachePolicy), and a cache ahead of either
+// would serve one tenant's answer to another caller or to an anonymous one.
+app.UseOutputCache();
 // After authentication so the user-setting culture provider can read the signed-in user's claim;
 // provider chain then falls through to cookie → Accept-Language → default (epic #942, #1014).
 app.UseFlowOsRequestLocalization();
