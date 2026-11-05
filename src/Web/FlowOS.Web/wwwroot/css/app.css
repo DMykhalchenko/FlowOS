@@ -2250,6 +2250,8 @@ a {
     }
 }
 
+.flow-create-summary { display: none; }
+
 /* D52-L5 / page-canon §2 (owner 2026-11-04, #9605): a create or edit form on a wide screen is never a narrow centred column. From 1024 px the form takes the list column — 760 px from the rail, left-aligned — and its foot sits under that column. A form with a live summary card is a wizard (`.wiz`, the three-zone grid above) and keeps its own geometry; a form without one — «Новий абонемент», «Новий вид абонемента», «Нова сторінка», the schedule import — has the column and the foot and nothing at its right (the Summary slot stays empty, owner ruling). */
 @media (min-width: 1024px) {
     .flow-create-view:not(.wiz) .flow-create-head {
@@ -2264,6 +2266,31 @@ a {
 
     .flow-create-view:not(.wiz) .flow-form {
         max-width: 760px;
+    }
+
+    /* The live summary card (FlowCreatePanel's `Summary`, boards DeskRentRequest / DeskEditOverview): the form column on the left, the card on the right, the card from the head down to the foot. */
+    .flow-create-view--summary:not(.wiz) {
+        grid-template-columns: minmax(0, 800px) minmax(280px, 520px);
+        column-gap: 32px;
+        padding-right: 24px;
+        box-sizing: border-box;
+    }
+
+    .flow-create-view--summary:not(.wiz) > :is(.flow-create-head, .flow-create-body, .fpa) {
+        grid-column: 1;
+    }
+
+    .flow-create-view--summary:not(.wiz) > .flow-create-summary {
+        display: block;
+        grid-column: 2;
+        grid-row: 1 / 4;
+        align-self: start;
+        margin-top: 14px;
+        padding: 24px 28px;
+        box-sizing: border-box;
+        background: var(--plate);
+        border: 1px solid var(--line);
+        border-radius: 28px;
     }
 
     .flow-create-view:not(.wiz) > .fpa {
