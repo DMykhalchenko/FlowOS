@@ -192,7 +192,7 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=phone]")));
         Assert.Single(cut.FindAll("input[name=fullname]"));
-        Assert.Equal("false", cut.Find(".vlb-switch").GetAttribute("aria-checked"));
+        Assert.Equal("false", cut.Find(".flow-switch").GetAttribute("aria-checked"));
         Assert.Contains("Марія Бондар", cut.Find(".vlb-consent").TextContent);
         Assert.Single(cut.FindAll(".vlb-btn"));
     }
@@ -202,13 +202,13 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
     {
         _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
         var cut = RenderPage(signedIn: false);
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-switch")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".flow-switch")));
 
-        cut.Find(".vlb-switch").Click();
-        Assert.Equal("true", cut.Find(".vlb-switch").GetAttribute("aria-checked"));
+        cut.Find(".flow-switch").Click();
+        Assert.Equal("true", cut.Find(".flow-switch").GetAttribute("aria-checked"));
 
-        cut.Find(".vlb-switch").Click();
-        Assert.Equal("false", cut.Find(".vlb-switch").GetAttribute("aria-checked"));
+        cut.Find(".flow-switch").Click();
+        Assert.Equal("false", cut.Find(".flow-switch").GetAttribute("aria-checked"));
     }
 
     // A phone that is not a phone is refused on the sheet, before any code or standing question.
@@ -240,7 +240,7 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-guest-error")));
         Assert.Equal("+380671237099", cut.Find("input[name=phone]").GetAttribute("value"));
         Assert.Equal("Ada", cut.Find("input[name=fullname]").GetAttribute("value"));
-        Assert.Equal("true", cut.Find(".vlb-switch").GetAttribute("aria-checked"));
+        Assert.Equal("true", cut.Find(".flow-switch").GetAttribute("aria-checked"));
     }
 
     // Back from the door with the seat made: a signed-in visitor on `?booked=` sees the confirmation.

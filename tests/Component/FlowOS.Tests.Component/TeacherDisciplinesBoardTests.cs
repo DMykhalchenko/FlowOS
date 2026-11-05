@@ -119,12 +119,12 @@ public sealed class TeacherDisciplinesBoardTests : FlowOSTestContext
         var cut = RenderBoard();
 
         cut.Find(".tdb-block .tdb-chip").Click();
-        cut.Find(".tdb-switch").Click();
+        cut.Find(".flow-switch").Click();
         var year = cut.FindAll(".tdb-years .tdb-chip").First(c => c.TextContent.Trim() == (Now.Year - 10).ToString());
         year.Click();
         cut.Find(".tdb-sheet-head + .tdb-sheet-sub ~ input.tdb-field").Input("NMAU");
 
-        Assert.Equal("false", cut.Find(".tdb-switch").GetAttribute("aria-checked"));
+        Assert.Equal("false", cut.Find(".flow-switch").GetAttribute("aria-checked"));
         cut.Find(".tdb-sheet-done").Click();
 
         _detail.Received(1).SetDisciplineDetailAsync(Actor, "Vinyasa", false, Now.Year - 10, "NMAU", Arg.Any<CancellationToken>());

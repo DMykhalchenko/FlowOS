@@ -46,16 +46,7 @@
 .mt-switch-value { font-size: 12px; color: var(--sumi-3); }
 .mt-always { font-size: 14px; font-weight: 600; color: var(--sumi-2); }
 
-.mt-sw { position: relative; width: 44px; height: 44px; flex: none; border: none; background: transparent; padding: 0; cursor: pointer; }
-.mt-sw::before { content: ''; position: absolute; left: 0; top: 9px; width: 44px; height: 26px; box-sizing: border-box; border-radius: 13px; border: 1.5px solid var(--sumi-3); background: transparent; transition: background var(--dur-settle) var(--ease-std), border-color var(--dur-settle) var(--ease-std); }
-.mt-sw .knob { position: absolute; top: 12px; left: 3px; width: 17px; height: 17px; border-radius: 50%; background: var(--sumi-3); transition: left var(--dur-settle) var(--ease-std), background var(--dur-settle) var(--ease-std); }
-.mt-sw.on::before { border-color: var(--take); background: var(--take-lo); }
-.mt-sw.on .knob { left: 20px; background: var(--take); }
-.mt-sw:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 /* Disabled never uses opacity (D41): a dashed rim, and the reason sits beside it in words. */
-.mt-sw:disabled { cursor: default; }
-.mt-sw:disabled::before { background: transparent; border: var(--disabled-border); box-sizing: border-box; }
-.mt-sw:disabled .knob { background: var(--sumi-4); }
 
 .mt-remove-link, .mt-text-key { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .mt-remove-link { margin-top: 14px; color: var(--rose-ink); }

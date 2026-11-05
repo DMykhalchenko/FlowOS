@@ -302,15 +302,7 @@
                                Title="@provider.Name"
                                Detail="@(provider.Enabled ? Localizer["StudioSettings.Enabled"] : Localizer["StudioSettings.Disabled"])">
                         <Trailing>
-                            <button type="button"
-                                    class="ssb-sw @(provider.Enabled ? "on" : "")"
-                                    role="switch"
-                                    aria-checked="@(provider.Enabled ? "true" : "false")"
-                                    aria-label="@provider.Name"
-                                    disabled="@_isProviderSaving"
-                                    @onclick="@(() => provider.ToggleAsync())">
-                                <span class="knob" aria-hidden="true"></span>
-                            </button>
+                            <FlowSwitch Checked="provider.Enabled" aria-label="@provider.Name" Disabled="_isProviderSaving" OnToggle="() => provider.ToggleAsync()" />
                         </Trailing>
                     </AssistRow>
                 }

@@ -25,46 +25,6 @@
     color: var(--sumi);
 }
 
-/* #7228 — the switch row (component-canon §2 Switch): track = tone (--paper-deep off / --take-lo on), knob = tone
-   (--sumi-4 → --take); the same 44px hit area and shape as BookingSettingsBody's .bks-sw. */
-.apr-sw {
-    position: relative;
-    width: 44px;
-    height: 44px;
-    flex: none;
-    margin-inline-end: 6px;
-    border: none;
-    background: transparent;
-    padding: 0;
-    cursor: pointer;
-}
-
-.apr-sw::before {
-    content: '';
-    position: absolute;
-    left: 2px;
-    top: 11px;
-    width: 40px;
-    height: 22px;
-    border-radius: 100px;
-    background: var(--paper-deep);
-    transition: background .2s ease;
-}
-
-.apr-sw .knob {
-    position: absolute;
-    top: 14px;
-    left: 5px;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: var(--sumi-4);
-    transition: left .2s ease, background .2s ease;
-}
-
-.apr-sw.on::before { background: var(--take-lo); }
-.apr-sw.on .knob { left: 23px; background: var(--take); }
-
 /* The boards Profile / NavProfile (#8764): a 12px label over a row of 44px segments, 14/600; the chosen one carries a 2px take line and take ink,
    the others a 1px .13 line. The language segments are a form (they post /culture/set), so the group is a flex row either way. */
 .apr-seg-label {

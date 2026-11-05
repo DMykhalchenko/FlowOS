@@ -37,9 +37,7 @@
                 <span class="cc-row-name">@L["Consent.Essential"]</span>
                 <span class="cc-row-desc">@L["Consent.EssentialDesc"]</span>
             </div>
-            <button type="button" class="cc-switch on cc-switch-locked" role="switch"
-                    aria-checked="true" aria-disabled="true" disabled
-                    aria-label="@L["Consent.Essential"]"></button>
+            <FlowSwitch Checked="true" Disabled="true" Locked="true" aria-disabled="true" aria-label="@L["Consent.Essential"]" />
         </div>
 
         <div class="cc-row">
@@ -47,8 +45,7 @@
                 <span class="cc-row-name">@L["Consent.Analytics"]</span>
                 <span class="cc-row-desc">@L["Consent.AnalyticsDesc"]</span>
             </div>
-            <button type="button" class="cc-switch" role="switch" aria-checked="false"
-                    data-cc-toggle="analytics" aria-label="@L["Consent.Analytics"]"></button>
+            <FlowSwitch data-cc-toggle="analytics" aria-label="@L["Consent.Analytics"]" />
         </div>
 
         <div class="cc-row">
@@ -56,8 +53,7 @@
                 <span class="cc-row-name">@L["Consent.Marketing"]</span>
                 <span class="cc-row-desc">@L["Consent.MarketingDesc"]</span>
             </div>
-            <button type="button" class="cc-switch" role="switch" aria-checked="false"
-                    data-cc-toggle="marketing" aria-label="@L["Consent.Marketing"]"></button>
+            <FlowSwitch data-cc-toggle="marketing" aria-label="@L["Consent.Marketing"]" />
         </div>
 
         <button type="button" class="cc-key cc-key-primary cc-save" data-cc-save>@L["Consent.Save"]</button>

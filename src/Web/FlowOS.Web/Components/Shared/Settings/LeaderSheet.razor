@@ -45,11 +45,7 @@
         {
             <div class="ls-row">
                 <span class="ls-row-title">@Admin["Settings.Leaders.ShowOnPage"]</span>
-                <button type="button" class="ls-sw @(_show ? "on" : "")" name="leader-show" role="switch"
-                        aria-checked="@(_show ? "true" : "false")" aria-label="@Admin["Settings.Leaders.ShowOnPage"]"
-                        disabled="@_busy" @onclick="ToggleShowAsync">
-                    <span class="knob" aria-hidden="true"></span>
-                </button>
+                <FlowSwitch Checked="_show" name="leader-show" aria-label="@Admin["Settings.Leaders.ShowOnPage"]" Disabled="_busy" OnToggle="ToggleShowAsync" />
             </div>
 
             @if (string.IsNullOrWhiteSpace(_phone))

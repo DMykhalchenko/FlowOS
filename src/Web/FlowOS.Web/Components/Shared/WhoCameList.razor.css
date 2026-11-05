@@ -18,15 +18,7 @@
 .wcl-avatar { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--line-1); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--sumi); }
 .wcl-name { flex: 1 1 0; min-width: 0; font-size: 16px; color: var(--sumi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wcl-paid { flex: none; font-size: 14px; font-weight: 700; color: var(--take-ink); }
-.wcl-sw { position: relative; width: 44px; height: 44px; flex: none; border: none; background: transparent; padding: 0; cursor: pointer; }
-.wcl-sw::before { content: ''; position: absolute; left: 2px; top: 11px; width: 40px; height: 22px; border-radius: 100px; background: var(--paper-deep); transition: background var(--dur-settle) var(--ease-std); }
-.wcl-sw .knob { position: absolute; top: 14px; left: 5px; width: 16px; height: 16px; border-radius: 50%; background: var(--sumi-4); transition: left var(--dur-settle) var(--ease-std), background var(--dur-settle) var(--ease-std); }
-.wcl-sw.on::before { background: var(--take-lo); }
-.wcl-sw.on .knob { left: 23px; background: var(--take); }
-.wcl-sw:disabled { cursor: default; }
-.wcl-sw:disabled::before { background: var(--line-1); }
-.wcl-sw:disabled .knob { background: var(--sumi-4); }
-.wcl-sw:focus-visible, .wcl-accept:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.wcl-accept:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .wcl-owed { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 10px 46px; }
 .wcl-owed-text { font-size: 14px; font-weight: 600; color: var(--sumi-2); }
 .wcl-accept { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--sumi); border-radius: 100px; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: var(--sumi); cursor: pointer; }
@@ -34,7 +26,6 @@
 
 /* DEC-390 (boards AttendSealed, DeskAttendSealed): the list of a class that is over. A row the record allows is fixed; a locked one keeps a dashed switch and says why. */
 .wcl-tag { flex: none; padding: 2px 8px; border-radius: 100px; background: var(--take-lo); color: var(--take-ink); font-size: 11px; font-weight: 700; }
-.wcl-sw--lock::before { background: transparent; border: 1px dashed var(--sumi-4); }
 .wcl-reason { margin: 0; padding: 0 0 10px 46px; font-size: 13px; line-height: 1.35; color: var(--sumi-2); }
 .wcl-act { flex: none; min-height: 44px; padding: 0 4px; border: none; background: transparent; font: inherit; font-size: 14px; font-weight: 700; color: var(--sumi); text-decoration: underline; cursor: pointer; }
 .wcl-act:disabled { color: var(--sumi-3); cursor: default; }

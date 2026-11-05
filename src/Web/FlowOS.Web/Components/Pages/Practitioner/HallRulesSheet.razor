@@ -66,11 +66,7 @@
 
         <div class="hrs-sw-row">
             <span class="hrs-sw-title">@Localizer["Venues.Rules.OwnSchedule"]</span>
-            <button type="button" class="hrs-sw @(_ownScheduleWins ? "on" : "")" name="rules-own-schedule" role="switch"
-                    aria-checked="@(_ownScheduleWins ? "true" : "false")" aria-label="@Localizer["Venues.Rules.OwnSchedule"]"
-                    @onclick="() => _ownScheduleWins = !_ownScheduleWins">
-                <span class="knob" aria-hidden="true"></span>
-            </button>
+            <FlowSwitch Checked="_ownScheduleWins" name="rules-own-schedule" aria-label="@Localizer["Venues.Rules.OwnSchedule"]" OnToggle="() => _ownScheduleWins = !_ownScheduleWins" />
         </div>
 
         @if (_notice is not null && _sub == Sub.None)
@@ -144,11 +140,7 @@
             </button>
             <div class="hrs-sw-row">
                 <span class="hrs-sw-title">@Localizer["Venues.Rules.Weekend"]</span>
-                <button type="button" class="hrs-sw @(_weekendAllDay ? "on" : "")" name="rules-weekend" role="switch"
-                        aria-checked="@(_weekendAllDay ? "true" : "false")" aria-label="@Localizer["Venues.Rules.Weekend"]"
-                        @onclick="() => _weekendAllDay = !_weekendAllDay">
-                    <span class="knob" aria-hidden="true"></span>
-                </button>
+                <FlowSwitch Checked="_weekendAllDay" name="rules-weekend" aria-label="@Localizer["Venues.Rules.Weekend"]" OnToggle="() => _weekendAllDay = !_weekendAllDay" />
             </div>
             <p class="hrs-hint">
                 @if (HallRulesFormat.Example(_eveningFrom, _hourPrice, _eveningPrice) is { } example)

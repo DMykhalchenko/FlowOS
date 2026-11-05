@@ -38,11 +38,11 @@
                     }
                     else
                     {
-                        <button type="button" class="wcl-sw @(present ? "on" : "") @(lockKey is not null ? "wcl-sw--lock" : "") @(editable ? "wcl-sw--fix" : "")" role="switch" aria-checked="@(present ? "true" : "false")"
-                                aria-label="@string.Format(Localizer["Detail.WhoCame.SwitchAria"].Value, name)"
-                                disabled="@(Busy || (Locked && !editable) || row.ActorId is null || (row.Fulfilment == PartFulfilment.NotFulfilled && !editable))" @onclick="@(() => OnToggle.InvokeAsync(row))">
-                            <span class="knob" aria-hidden="true"></span>
-                        </button>
+                        <FlowSwitch Class="@($"{(lockKey is not null ? "wcl-sw--lock" : "")} {(editable ? "wcl-sw--fix" : "")}".Trim())"
+                                    Checked="present" Locked="@(lockKey is not null)"
+                                    aria-label="@string.Format(Localizer["Detail.WhoCame.SwitchAria"].Value, name)"
+                                    Disabled="@(Busy || (Locked && !editable) || row.ActorId is null || (row.Fulfilment == PartFulfilment.NotFulfilled && !editable))"
+                                    OnToggle="@(() => OnToggle.InvokeAsync(row))" />
                         @if (editable)
                         {
                             <button type="button" class="wcl-act wcl-act--flip" disabled="@Busy" @onclick="@(() => OnToggle.InvokeAsync(row))">@(present ? Localizer["Detail.Correct.MarkAbsent"] : Localizer["Detail.Correct.MarkPresent"])</button>

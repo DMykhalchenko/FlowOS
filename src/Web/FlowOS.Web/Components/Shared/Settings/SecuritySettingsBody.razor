@@ -641,11 +641,7 @@
             {
                 <div class="sec-share" data-channel="@channel">
                     <span class="sec-share-title">@Localizer["SecuritySettings.ShowToTeachers"]</span>
-                    <button type="button" class="@(shared ? "sec-sw on" : "sec-sw")" role="switch" aria-checked="@(shared ? "true" : "false")"
-                            aria-label="@Localizer["SecuritySettings.ShowToTeachers"]" disabled="@_shareBusy"
-                            @onclick="() => ToggleShareAsync(channel, shared)">
-                        <span class="knob" aria-hidden="true"></span>
-                    </button>
+                    <FlowSwitch Checked="shared" aria-label="@Localizer["SecuritySettings.ShowToTeachers"]" Disabled="_shareBusy" OnToggle="() => ToggleShareAsync(channel, shared)" />
                 </div>
                 @if (!string.IsNullOrEmpty(_shareError))
                 {
