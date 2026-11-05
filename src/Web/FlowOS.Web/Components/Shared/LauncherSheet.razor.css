@@ -639,6 +639,37 @@
     .ls-sheet--menu .ls-grab {
         display: block;
     }
+
+    /* The PERSON alone (`?menu=me`, the header avatar) is a panel, not a sheet — boards TabletMenuMe and TabletMenuMeNoName (docs PR #9563, owner 2026-11-05): 384 px wide, 12 px from the right edge and
+       68 px from the top (the header's 56 px and 12), the card inside at the phone's proportions (342 x 420 without a photo, 560 with one). It is a floating plate, so no grab handle and the window's
+       exit, not the sheet's. A bottom sheet is only below 768 px (and the places of «Меню» stay one here until the owner draws otherwise). */
+    .ls-sheet--me {
+        top: 68px;
+        left: auto;
+        right: 12px;
+        bottom: auto;
+        width: 384px;
+        max-width: calc(100% - 24px);
+        max-height: calc(100% - 80px);
+        padding: 18px 20px;
+        border-width: 1px;
+        border-radius: 28px;
+        animation: ls-window-in var(--dur-panel) var(--ease-out) backwards;
+    }
+
+    .ls-sheet--me .ls-grab {
+        display: none;
+    }
+
+    .ls-sheet--me .dp-me {
+        padding: 0;
+    }
+
+    .ls-sheet.ls-sheet--me.ls-sheet--leaving {
+        opacity: 0;
+        transform: translateY(12px);
+        transition: opacity var(--dur-panel) var(--ease-in), transform var(--dur-panel) var(--ease-in);
+    }
 }
 
 @media (min-width: 1024px) {

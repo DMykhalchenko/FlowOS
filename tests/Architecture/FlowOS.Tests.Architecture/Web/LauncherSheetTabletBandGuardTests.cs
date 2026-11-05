@@ -38,6 +38,19 @@ public sealed class LauncherSheetTabletBandGuardTests
             Assert.True(rule.Contains(declaration, StringComparison.Ordinal), $"the tablet band must set `{declaration}` on .ls-sheet--menu — the generic window rule set its counterpart.");
     }
 
+    // #9566 (owner 2026-11-05, boards TabletMenuMe / TabletMenuMeNoName): the PERSON alone is a panel from 768 px, not the bottom sheet — 384 wide, 12 px from the right, 68 px from the top.
+    [Fact]
+    public void ThePersonAlone_IsA384PanelUnderTheAvatar_InTheTabletBand()
+    {
+        var band = Regex.Match(Css, @"@media\s*\(min-width:\s*768px\)\s*and\s*\(max-width:\s*1023\.98px\)\s*\{(?<body>.*?)\n\}", RegexOptions.Singleline);
+        Assert.True(band.Success, "the tablet band is missing.");
+
+        var rule = Regex.Match(band.Groups["body"].Value, @"\.ls-sheet--me\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
+        Assert.False(string.IsNullOrWhiteSpace(rule), "the tablet band has no .ls-sheet--me rule: the person's sheet would be a full-width bottom sheet again (#9566).");
+        foreach (var declaration in new[] { "width: 384px", "right: 12px", "top: 68px", "left: auto", "bottom: auto", "border-radius: 28px" })
+            Assert.True(rule.Contains(declaration, StringComparison.Ordinal), $"the panel must set `{declaration}` — board TabletMenuMe.");
+    }
+
     private static string FindRepoRoot()
     {
         var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
