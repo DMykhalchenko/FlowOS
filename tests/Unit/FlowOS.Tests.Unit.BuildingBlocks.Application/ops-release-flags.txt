@@ -22,3 +22,4 @@ Release.Attendance.SealedRosterCorrection
 Release.Feed.SoonBanner
 Release.Account.TelegramSignIn
 Release.Practitioner.DisciplinesBoard
+Release.Landing.Directions

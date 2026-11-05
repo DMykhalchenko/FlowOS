@@ -7473,4 +7473,124 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Feed.PaymentsViews" xml:space="preserve">
     <value>View</value>
   </data>
+  <data name="Home.DirEyebrow" xml:space="preserve">
+    <value>Directions</value>
+  </data>
+  <data name="Home.DirTitle" xml:space="preserve">
+    <value>Any skill — from person to person</value>
+  </data>
+  <data name="Home.DirLede" xml:space="preserve">
+    <value>Yoga and dance, first aid, support groups, rehabilitation, languages, music — in the same spaces, online or outdoors. A direction is a search filter; what exactly a teacher runs is visible in their class.</value>
+  </data>
+  <data name="Home.DirFind" xml:space="preserve">
+    <value>Find →</value>
+  </data>
+  <data name="Home.Dir1Name" xml:space="preserve">
+    <value>Movement &amp; Body</value>
+  </data>
+  <data name="Home.Dir1Lines" xml:space="preserve">
+    <value>yoga · pilates · dance · martial arts · mobility</value>
+  </data>
+  <data name="Home.Dir2Name" xml:space="preserve">
+    <value>Psychological Support</value>
+  </data>
+  <data name="Home.Dir2Lines" xml:space="preserve">
+    <value>support groups · art therapy · stress work</value>
+  </data>
+  <data name="Home.Dir2Note" xml:space="preserve">
+    <value>led by a specialist; only the host sees participants · soon</value>
+  </data>
+  <data name="Home.Dir3Name" xml:space="preserve">
+    <value>First Aid &amp; Safety</value>
+  </data>
+  <data name="Home.Dir3Lines" xml:space="preserve">
+    <value>pre-hospital care · tactical medicine · civil defence</value>
+  </data>
+  <data name="Home.Dir4Name" xml:space="preserve">
+    <value>Rehabilitation</value>
+  </data>
+  <data name="Home.Dir4Lines" xml:space="preserve">
+    <value>after injury · adaptive sport · occupational therapy</value>
+  </data>
+  <data name="Home.Dir5Name" xml:space="preserve">
+    <value>Music</value>
+  </data>
+  <data name="Home.Dir5Lines" xml:space="preserve">
+    <value>instruments · voice · theory · sound practices</value>
+  </data>
+  <data name="Home.Dir6Name" xml:space="preserve">
+    <value>Arts &amp; Crafts</value>
+  </data>
+  <data name="Home.Dir6Lines" xml:space="preserve">
+    <value>drawing · ceramics · calligraphy · photography</value>
+  </data>
+  <data name="Home.Dir7Name" xml:space="preserve">
+    <value>Languages</value>
+  </data>
+  <data name="Home.Dir7Lines" xml:space="preserve">
+    <value>English · Polish · sign language · Ukrainian for foreigners</value>
+  </data>
+  <data name="Home.Dir8Name" xml:space="preserve">
+    <value>Mind &amp; Breath</value>
+  </data>
+  <data name="Home.Dir8Lines" xml:space="preserve">
+    <value>meditation · breathing practices · mindfulness</value>
+  </data>
+  <data name="Home.Dir9Name" xml:space="preserve">
+    <value>Skills</value>
+  </data>
+  <data name="Home.Dir9Lines" xml:space="preserve">
+    <value>chess · cooking · programming · finance</value>
+  </data>
+  <data name="Home.DirAudLabel" xml:space="preserve">
+    <value>For whom</value>
+  </data>
+  <data name="Home.DirAud1" xml:space="preserve">
+    <value>Beginners</value>
+  </data>
+  <data name="Home.DirAud2" xml:space="preserve">
+    <value>Children</value>
+  </data>
+  <data name="Home.DirAud3" xml:space="preserve">
+    <value>Teens</value>
+  </data>
+  <data name="Home.DirAud4" xml:space="preserve">
+    <value>Pregnant</value>
+  </data>
+  <data name="Home.DirAud5" xml:space="preserve">
+    <value>60+</value>
+  </data>
+  <data name="Home.DirAud6" xml:space="preserve">
+    <value>Veterans</value>
+  </data>
+  <data name="Home.DirAud7" xml:space="preserve">
+    <value>Military families</value>
+  </data>
+  <data name="Home.DirAud8" xml:space="preserve">
+    <value>Displaced people</value>
+  </data>
+  <data name="Home.DirAud9" xml:space="preserve">
+    <value>After injury</value>
+  </data>
+  <data name="Home.DirAudSoon" xml:space="preserve">
+    <value>dashed — soon</value>
+  </data>
+  <data name="Home.DirCustomTitle" xml:space="preserve">
+    <value>Can't find your skill?</value>
+  </data>
+  <data name="Home.DirCustomText" xml:space="preserve">
+    <value>A teacher adds their own discipline — it is on their page at once, and after review appears in search for everyone.</value>
+  </data>
+  <data name="Home.DirCustomCta" xml:space="preserve">
+    <value>Start as a teacher</value>
+  </data>
+  <data name="Home.DirCustomPhone" xml:space="preserve">
+    <value>Can't find yours?</value>
+  </data>
+  <data name="Home.DirCustomPhoneLink" xml:space="preserve">
+    <value>A teacher adds their own discipline →</value>
+  </data>
+  <data name="PublicHeader.NavDirections" xml:space="preserve">
+    <value>Directions</value>
+  </data>
 </root>
