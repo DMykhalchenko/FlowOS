@@ -72,11 +72,14 @@ public sealed class DemandPageTests : FlowOSTestContext
 
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Equal("/admin/schedule/new?days=wed&from=19:00&format=group", cut.Find("[data-testid=demand-panel-create]").GetAttribute("href")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dgp-key")));
+        cut.Find(".dgp-key").Click();
+        Assert.EndsWith("/admin/schedule/new?days=wed&from=19:00&format=group", Services.GetRequiredService<NavigationManager>().Uri);
 
         cut.FindAll("[data-testid=demand-row]")[1].Click();
+        cut.Find(".dgp-key").Click();
 
-        Assert.Equal("/admin/schedule/new?days=sat&from=10:00&format=individual", cut.Find("[data-testid=demand-panel-create]").GetAttribute("href"));
+        Assert.EndsWith("/admin/schedule/new?days=sat&from=10:00&format=individual", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     [Fact]
@@ -88,7 +91,7 @@ public sealed class DemandPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=demand-empty]")));
         Assert.Empty(cut.FindAll("[data-testid=demand-create]"));
-        Assert.Empty(cut.FindAll("[data-testid=demand-panel-create]"));
+        Assert.Empty(cut.FindAll(".dgp-key"));
     }
 
     [Fact]

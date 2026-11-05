@@ -5,17 +5,29 @@
 @using FlowOS.Modules.Relationships.Application.Queries
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Relationships
+@using FlowOS.Web.Feed
 @using FlowOS.Web.Scheduling
 @inject ISpaceDemandClient DemandClient
 @inject StudioTime StudioTime
 @inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
+@inject ShellSpaceNameState SpaceName
 
 <PageTitle>@Localizer["Demand.PageTitle"] — FlowOS</PageTitle>
 
 @* Boards Demand, DemandEmpty, DeskDemand, DeskDemandEmpty (owner 05.11, #7469; docs PR #9589): the two groups of GetSpaceDemandQuery as flat rows, a group only from 3 people and never a name.
    A phone row carries «Створити»; from 768 px the row chooses the group and its panel carries the main key in its foot. *@
 @{ RenderFragment list = @<div class="dem-shell">
-    <h1 class="dem-title flow-list-head">@Localizer["Demand.Title"]</h1>
+    @if (_spaceName is not null)
+    {
+        <a class="dem-space flow-list-head" href="@(FacetRoutes.Feed)?menu=1">@_spaceName</a>
+    }
+    @* Desktop (board DeskDemand): «Огляд ›» before the title — «Попит» is entered from the overview. *@
+    <div class="dem-head flow-list-head">
+        <a class="dem-crumb" href="/me/feed?group=@FeedGroupPolicy.StudioId">@Shared["Rail.Overview"]</a><span class="dem-crumb-sep" aria-hidden="true">›</span>
+        <h1 class="dem-title">@Localizer["Demand.Title"]</h1>
+    </div>
     <p class="dem-sub flow-list-head">@Localizer["Demand.Subtitle"]</p>
 
     <div class="dem-scroll flow-list-scroll">
@@ -43,7 +55,7 @@
 </div>; }
 
 <div class="dem-page flow-list-page">
-    <FlowMasterDetail Sheet="false" DetailOpen="false">
+    <FlowMasterDetail DetailOpen="true">
         <Master>@list</Master>
         <Detail>
             @if (Selected is { } selected)
@@ -62,6 +74,7 @@
     private bool _loading = true;
     private string? _error;
     private string? _selectedId;
+    private string? _spaceName;
 
     private DemandGroup? Selected => _groups.FirstOrDefault(g => g.Id == _selectedId);
 
@@ -75,6 +88,16 @@
             _error = Localizer["Demand.Forbidden"];
             _loading = false;
             return;
+        }
+
+        // The plate above the title is a courtesy: a space whose name cannot be read still shows its demand.
+        try
+        {
+            _spaceName = (await SpaceName.GetAsync(new TenantId(space), async id => (await StudioSettings.GetAsync(id, CancellationToken.None)) is { } settings ? new SpaceMark(settings.Name, settings.LogoRef) : null))?.Name;
+        }
+        catch (Exception)
+        {
+            _spaceName = null;
         }
 
         try
@@ -119,10 +142,7 @@
                         <button type="button" class="dem-main" name="demand-choose" data-testid="demand-row" @onclick="() => Choose(id)">
                             <span class="dem-body">
                                 <span class="dem-name">@group.Title</span>
-                                @if (group.Sub is { } sub)
-                                {
-                                    <span class="dem-caption">@sub</span>
-                                }
+                                <span class="dem-caption">@(group.Sub ?? Localizer["Demand.InterestSub"].Value)</span>
                             </span>
                             <span class="dem-count">@PeopleText(group.People)</span>
                         </button>

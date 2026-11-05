@@ -3,6 +3,7 @@
 @using FlowOS.Web.Relationships
 @inject IStringLocalizer<AdminResource> Admin
 @inject IStringLocalizer<SharedResource> Shared
+@inject NavigationManager Navigation
 
 <aside class="dgp-panel" aria-label="@Group.Title">
     <button type="button" class="dgp-close" aria-label="@Shared["Common.Close"]" name="demand-close" @onclick="OnClose"><FlowIcon Name="close" Size="20" Decorative="true" /></button>
@@ -29,8 +30,9 @@
             <div class="dgp-note-body">@Admin[IsRequest ? "Demand.PanelNoteRequest" : "Demand.PanelNoteInterest"]</div>
         </div>
     </div>
+    @* D52-K1 (board DeskDemand, owner 05.11): the main key is round and carries its label, in the foot of the panel under a line. The panel is drawn only beside the list (from 768 px). *@
     <div class="dgp-foot">
-        <a class="dgp-create" href="@Group.CreateHref" name="demand-panel-create" data-testid="demand-panel-create">@Admin["Demand.Create"]</a>
+        <ActionRow Keys="Keys" Variant="foot" ButtonClass="dgp-key" Label="@Admin["Demand.Create"]" />
     </div>
 </aside>
 
@@ -38,6 +40,9 @@
     [Parameter, EditorRequired] public DemandGroup Group { get; set; } = default!;
 
     [Parameter] public EventCallback OnClose { get; set; }
+
+    private IReadOnlyList<DockKey> Keys =>
+        [new DockKey(Admin["Demand.Create"].Value, "plus", EventCallback.Factory.Create(this, () => Navigation.NavigateTo(Group.CreateHref)), DockKeyKind.Primary)];
 
     private bool IsRequest => Group.Kind == DemandGroupKind.Request;
 

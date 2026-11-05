@@ -22,8 +22,28 @@
     padding: calc(var(--dem-gutter) + var(--space-4) - 12px) var(--space-4) 0;
 }
 
+.dem-space {
+    display: block;
+    margin: 0 0 4px;
+    font: 700 11px/1.2 var(--sans);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+    text-decoration: none;
+}
+
+.dem-head { display: flex; align-items: baseline; gap: 14px; margin: 0 0 var(--space-2); }
+
+.dem-crumb,
+.dem-crumb-sep { display: none; font: 600 15px/1.2 var(--sans); color: var(--sumi-3); text-decoration: none; }
+
+@media (min-width: 768px) {
+    .dem-crumb,
+    .dem-crumb-sep { display: inline; }
+}
+
 .dem-title {
-    margin: 0 0 var(--space-2);
+    margin: 0;
     font: 600 26px/1.1 var(--display);
     color: var(--sumi);
 }
@@ -132,4 +152,37 @@
     .dem-main { cursor: pointer; padding: 0 12px; margin: 0 -12px; border-radius: 12px; }
 
     .dem-row[aria-current="true"] .dem-main { background: var(--line-row); }
+}
+
+/* The panel is the detail of the list from 768 px and is not drawn on a phone (boards Demand / DeskDemand): the primitive's narrow swap is turned off here, so the list is the whole phone screen. */
+.dem-page ::deep .fmd {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.dem-page ::deep .fmd-master,
+.dem-page ::deep .fmd.fmd-detail-open > .fmd-master {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.dem-page ::deep .fmd-detail {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
+}
+
+.dem-page ::deep .fmd-detail-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+@media (max-width: 767.98px) {
+    .dem-page ::deep .fmd.fmd-detail-open > .fmd-detail { display: none; }
 }

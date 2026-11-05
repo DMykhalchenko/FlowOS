@@ -53,19 +53,14 @@
 
 .dgp-note-body { margin-top: 2px; font: 400 12px/1.4 var(--sans); color: var(--sumi-3); }
 
-.dgp-foot { flex: none; padding: 0 20px 20px; }
-
-.dgp-create {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 48px;
-    border-radius: 14px;
-    background: var(--take-lo);
-    font: 700 14px/1 var(--sans);
-    color: var(--take-ink);
-    text-decoration: none;
+.dgp-foot {
+    flex: none;
+    padding: 14px 24px 18px;
+    box-sizing: border-box;
+    border-top: 1px solid var(--line-row);
 }
 
-.dgp-create:focus-visible,
 .dgp-close:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+/* Board DeskDemand: the one main key stands in the middle of the foot. */
+.dgp-foot ::deep .ar { justify-content: center; }
