@@ -46,7 +46,7 @@ public sealed record PublicPractitionerProfileDto(
         profile.ActorId.Value,
         PublicDisplayName.Sanitize(profile.DisplayName),
         profile.Slug.Value,
-        profile.Disciplines.Select(d => new DisciplineDto(d.Name, d.Category, d.Element.ToString())).ToList(),
+        profile.Disciplines.Select(DisciplineDto.From).ToList(),
         profile.Gallery.Select(g => g.Key).ToList(),
         profile.Bio?.Text,
         profile.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList(),
