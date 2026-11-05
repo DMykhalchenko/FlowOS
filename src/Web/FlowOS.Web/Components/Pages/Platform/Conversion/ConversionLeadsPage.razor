@@ -29,8 +29,8 @@
 
 <PageTitle>@Localizer["ConversionLeadQueue.Heading"] — FlowOS</PageTitle>
 
-<section class="cl @(_picked ? "cl-has-pick" : null)" aria-labelledby="cl-region-title">
-    <header class="cl-head">
+<section class="cl flow-list-page @(_picked ? "cl-has-pick" : null)" aria-labelledby="cl-region-title">
+    <header class="cl-head flow-list-head">
         <PlatformBackLink />
         <div class="cl-head-row">
             <div class="cl-head-text">
@@ -49,145 +49,163 @@
         </div>
     </header>
 
-    @if (_state == ListState.Denied)
-    {
-        <div class="cl-state" role="status">
-            <b>@Localizer["ConversionLeadQueue.DeniedHeading"]</b>
-            <p>@Localizer["ConversionLeadQueue.DeniedBody"]</p>
-            <a class="cl-back" href="/me/feed">@Localizer["ConversionLeadQueue.DeniedBack"]</a>
-        </div>
-    }
-    else
-    {
-        <PlatformSplit Picked="_picked" EmptyHint="@Localizer["ConversionLeadQueue.PanelEmpty"]">
-            <List>
-                <div class="cl-chips" role="group" aria-label="@Localizer["ConversionLeadQueue.ChipsLabel"]">
-                    @foreach (var chip in Chips)
-                    {
-                        var c = chip;
-                        <button type="button" class="cl-chip @(c == _chip ? "cl-chip-on" : null)" aria-pressed="@(c == _chip)"
-                                @onclick="@(() => OnChipChanged(c))">
-                            @ChipText(c)@(" ")@if (ChipCount(c) is { } count)
-                            {
-                                <span class="cl-chip-n">@count@(count >= GetConversionLeadsByStatusQueryHandler.Limit ? "+" : null)</span>
-                            }
-                        </button>
-                    }
-                </div>
-
-                @if (!string.IsNullOrWhiteSpace(_message))
-                {
-                    <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
-                }
-
-                @if (_state == ListState.Loading)
-                {
-                    <div class="cl-rows" aria-busy="true">
-                        @for (var i = 0; i < 3; i++)
+    <div class="cl-leads-scroll flow-list-scroll">
+        @if (_state == ListState.Denied)
+        {
+            <div class="cl-state" role="status">
+                <b>@Localizer["ConversionLeadQueue.DeniedHeading"]</b>
+                <p>@Localizer["ConversionLeadQueue.DeniedBody"]</p>
+                <a class="cl-back" href="/me/feed">@Localizer["ConversionLeadQueue.DeniedBack"]</a>
+            </div>
+        }
+        else
+        {
+            <PlatformSplit Picked="_picked" EmptyHint="@Localizer["ConversionLeadQueue.PanelEmpty"]">
+                <List>
+                    <div class="cl-chips" role="group" aria-label="@Localizer["ConversionLeadQueue.ChipsLabel"]">
+                        @foreach (var chip in Chips)
                         {
-                            <div class="cl-sk"><i class="cl-sk-a"></i><i class="cl-sk-b"></i></div>
-                        }
-                    </div>
-                }
-                else if (_leads.Count == 0)
-                {
-                    @* «Нові» empty is the GOOD state, no call to action. The other chips are a neutral fact
-                       (spec → Required states) — different heading, no body. *@
-                    <div class="cl-state" role="status">
-                        @if (_chip == LeadChip.New)
-                        {
-                            <b>@Localizer["ConversionLeadQueue.EmptyHeading"]</b>
-                            <p>@Localizer["ConversionLeadQueue.EmptyBody"]</p>
-                        }
-                        else
-                        {
-                            <b>@Localizer["ConversionLeadQueue.EmptyHistoryHeading"]</b>
-                        }
-                    </div>
-                }
-                else
-                {
-                    <div class="cl-cols" aria-hidden="true">
-                        <span>@Localizer["ConversionLeadQueue.ColWho"]</span>
-                        <span>@Localizer["ConversionLeadQueue.ColContact"]</span>
-                        <span>@Localizer["ConversionLeadQueue.ColWhen"]</span>
-                        <span>@Localizer["ConversionLeadQueue.ColState"]</span>
-                    </div>
-                    <ul class="cl-rows" role="list">
-                        @foreach (var item in VisibleLeads)
-                        {
-                            var row = item;
-                            <li class="cl-row-item">
-                                <button type="button" class="cl-row @(row.Id == PanelLead?.Id ? "cl-row-on" : null)"
-                                        aria-current="@(row.Id == PanelLead?.Id ? "true" : null)"
-                                        @onclick="@(() => Pick(row.Id))">
-                                    <span class="cl-cell cl-cell-who">
-                                        <span class="cl-name">@row.Name</span>
-                                        <span class="cl-sub-line">@WhereLine(row)</span>
-                                    </span>
-                                    <span class="cl-cell cl-cell-contact">
-                                        @if (HasContact(row))
-                                        {
-                                            <span class="cl-name">@ContactKindText(row)</span>
-                                            <span class="cl-sub-line cl-contact-val">@ContactValue(row)</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="cl-sub-line">—</span>
-                                        }
-                                    </span>
-                                    <span class="cl-cell cl-cell-when">@WhenText(row)</span>
-                                    <span class="cl-cell cl-cell-state">
-                                        <span class="cl-state-chip cl-st-@StateClass(row.Status)"><i aria-hidden="true"></i>@StateText(row.Status)</span>
-                                    </span>
-                                </button>
-                            </li>
-                        }
-                    </ul>
-                }
-
-                @if (_cities.Count > 0)
-                {
-                    <div class="cl-cities">
-                        <b class="cl-cities-title">@Localizer["ConversionLeadQueue.CitiesTitle"]</b>
-                        <p class="cl-cities-list">
-                            @foreach (var city in _cities)
-                            {
-                                <span class="cl-city"><b>@city.City</b> @city.Applications</span>
-                            }
-                        </p>
-                    </div>
-                }
-
-                <p class="cl-foot">@Localizer["ConversionLeadQueue.Footnote"]</p>
-                        </List>
-            <Card>
-                @if (PanelLead is { } lead)
-                {
-                    var open = IsOpen(lead.Status);
-                    <PlatformCard Eyebrow="@string.Format(CultureInfo.CurrentCulture, Localizer["ConversionLeadQueue.PanelEyebrow"], SubmittedLine(lead))" Title="@lead.Name">
-                        <Before>
-                            <button type="button" class="cl-panel-back" @onclick="Unpick">
-                                <FlowIcon Name="chevron-left" Size="16" />@Localizer["ConversionLeadQueue.PanelBack"]
-                            </button>
-                        </Before>
-                        <ChildContent>
-                    <ol class="cl-steps">
-                        <li class="cl-step cl-step-done cl-step-static">
-                            <span class="cl-step-mark" aria-hidden="true"><FlowIcon Name="check" Size="14" /></span>
-                            <span class="cl-step-text">
-                                <span class="cl-step-name">@Localizer["ConversionLeadQueue.StepRequest"]</span>
-                                <span class="cl-step-sub">@WhereLine(lead)</span>
-                            </span>
-                        </li>
-                        @foreach (var step in Steps(lead))
-                        {
-                            var st = step;
-                            <li class="cl-step @(st.Done ? "cl-step-done" : null) @(st.Act is null ? "cl-step-static" : null)">
-                                @if (st.Act is not null)
+                            var c = chip;
+                            <button type="button" class="cl-chip @(c == _chip ? "cl-chip-on" : null)" aria-pressed="@(c == _chip)"
+                                    @onclick="@(() => OnChipChanged(c))">
+                                @ChipText(c)@(" ")@if (ChipCount(c) is { } count)
                                 {
-                                    <button type="button" class="cl-step-btn" disabled="@_busy" @onclick="@(() => RunAsync(lead.Id, st.Act!))">
-                                        <span class="cl-step-mark" aria-hidden="true"></span>
+                                    <span class="cl-chip-n">@count@(count >= GetConversionLeadsByStatusQueryHandler.Limit ? "+" : null)</span>
+                                }
+                            </button>
+                        }
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(_message))
+                    {
+                        <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+                    }
+
+                    @if (_state == ListState.Loading)
+                    {
+                        <div class="cl-rows" aria-busy="true">
+                            @for (var i = 0; i < 3; i++)
+                            {
+                                <div class="cl-sk"><i class="cl-sk-a"></i><i class="cl-sk-b"></i></div>
+                            }
+                        </div>
+                    }
+                    else if (_leads.Count == 0)
+                    {
+                        @* «Нові» empty is the GOOD state, no call to action. The other chips are a neutral fact
+                           (spec → Required states) — different heading, no body. *@
+                        <div class="cl-state" role="status">
+                            @if (_chip == LeadChip.New)
+                            {
+                                <b>@Localizer["ConversionLeadQueue.EmptyHeading"]</b>
+                                <p>@Localizer["ConversionLeadQueue.EmptyBody"]</p>
+                            }
+                            else
+                            {
+                                <b>@Localizer["ConversionLeadQueue.EmptyHistoryHeading"]</b>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="cl-cols" aria-hidden="true">
+                            <span>@Localizer["ConversionLeadQueue.ColWho"]</span>
+                            <span>@Localizer["ConversionLeadQueue.ColContact"]</span>
+                            <span>@Localizer["ConversionLeadQueue.ColWhen"]</span>
+                            <span>@Localizer["ConversionLeadQueue.ColState"]</span>
+                        </div>
+                        <ul class="cl-rows" role="list">
+                            @foreach (var item in VisibleLeads)
+                            {
+                                var row = item;
+                                <li class="cl-row-item">
+                                    <button type="button" class="cl-row @(row.Id == PanelLead?.Id ? "cl-row-on" : null)"
+                                            aria-current="@(row.Id == PanelLead?.Id ? "true" : null)"
+                                            @onclick="@(() => Pick(row.Id))">
+                                        <span class="cl-cell cl-cell-who">
+                                            <span class="cl-name">@row.Name</span>
+                                            <span class="cl-sub-line">@WhereLine(row)</span>
+                                        </span>
+                                        <span class="cl-cell cl-cell-contact">
+                                            @if (HasContact(row))
+                                            {
+                                                <span class="cl-name">@ContactKindText(row)</span>
+                                                <span class="cl-sub-line cl-contact-val">@ContactValue(row)</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="cl-sub-line">—</span>
+                                            }
+                                        </span>
+                                        <span class="cl-cell cl-cell-when">@WhenText(row)</span>
+                                        <span class="cl-cell cl-cell-state">
+                                            <span class="cl-state-chip cl-st-@StateClass(row.Status)"><i aria-hidden="true"></i>@StateText(row.Status)</span>
+                                        </span>
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    }
+
+                    @if (_cities.Count > 0)
+                    {
+                        <div class="cl-cities">
+                            <b class="cl-cities-title">@Localizer["ConversionLeadQueue.CitiesTitle"]</b>
+                            <p class="cl-cities-list">
+                                @foreach (var city in _cities)
+                                {
+                                    <span class="cl-city"><b>@city.City</b> @city.Applications</span>
+                                }
+                            </p>
+                        </div>
+                    }
+
+                    <p class="cl-foot">@Localizer["ConversionLeadQueue.Footnote"]</p>
+                            </List>
+                <Card>
+                    @if (PanelLead is { } lead)
+                    {
+                        var open = IsOpen(lead.Status);
+                        <PlatformCard Eyebrow="@string.Format(CultureInfo.CurrentCulture, Localizer["ConversionLeadQueue.PanelEyebrow"], SubmittedLine(lead))" Title="@lead.Name">
+                            <Before>
+                                <button type="button" class="cl-panel-back" @onclick="Unpick">
+                                    <FlowIcon Name="chevron-left" Size="16" />@Localizer["ConversionLeadQueue.PanelBack"]
+                                </button>
+                            </Before>
+                            <ChildContent>
+                        <ol class="cl-steps">
+                            <li class="cl-step cl-step-done cl-step-static">
+                                <span class="cl-step-mark" aria-hidden="true"><FlowIcon Name="check" Size="14" /></span>
+                                <span class="cl-step-text">
+                                    <span class="cl-step-name">@Localizer["ConversionLeadQueue.StepRequest"]</span>
+                                    <span class="cl-step-sub">@WhereLine(lead)</span>
+                                </span>
+                            </li>
+                            @foreach (var step in Steps(lead))
+                            {
+                                var st = step;
+                                <li class="cl-step @(st.Done ? "cl-step-done" : null) @(st.Act is null ? "cl-step-static" : null)">
+                                    @if (st.Act is not null)
+                                    {
+                                        <button type="button" class="cl-step-btn" disabled="@_busy" @onclick="@(() => RunAsync(lead.Id, st.Act!))">
+                                            <span class="cl-step-mark" aria-hidden="true"></span>
+                                            <span class="cl-step-text">
+                                                <span class="cl-step-name">@st.Name</span>
+                                                @if (st.Sub is not null)
+                                                {
+                                                    <span class="cl-step-sub">@st.Sub</span>
+                                                }
+                                            </span>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="cl-step-mark" aria-hidden="true">
+                                            @if (st.Done)
+                                            {
+                                                <FlowIcon Name="check" Size="14" />
+                                            }
+                                        </span>
                                         <span class="cl-step-text">
                                             <span class="cl-step-name">@st.Name</span>
                                             @if (st.Sub is not null)
@@ -195,48 +213,32 @@
                                                 <span class="cl-step-sub">@st.Sub</span>
                                             }
                                         </span>
-                                    </button>
-                                }
-                                else
-                                {
-                                    <span class="cl-step-mark" aria-hidden="true">
-                                        @if (st.Done)
-                                        {
-                                            <FlowIcon Name="check" Size="14" />
-                                        }
-                                    </span>
-                                    <span class="cl-step-text">
-                                        <span class="cl-step-name">@st.Name</span>
-                                        @if (st.Sub is not null)
-                                        {
-                                            <span class="cl-step-sub">@st.Sub</span>
-                                        }
-                                    </span>
-                                }
-                            </li>
+                                    }
+                                </li>
+                            }
+                        </ol>
+
+                        <p class="cl-panel-note">@Localizer["ConversionLeadQueue.PanelNote"]</p>
+
+                        @if (!open)
+                        {
+                            <p class="cl-panel-hint">@Localizer["ConversionLeadQueue.ContactNotKept"]</p>
                         }
-                    </ol>
-
-                    <p class="cl-panel-note">@Localizer["ConversionLeadQueue.PanelNote"]</p>
-
-                    @if (!open)
-                    {
-                        <p class="cl-panel-hint">@Localizer["ConversionLeadQueue.ContactNotKept"]</p>
+                            </ChildContent>
+                            <Actions>
+                            <button type="button" class="cl-key cl-key-primary" disabled="@(!CanReveal(lead) || _busy)" @onclick="@(() => RevealAsync(lead.Id))">
+                                @Localizer["ConversionLeadQueue.RevealContact"]
+                            </button>
+                            <button type="button" class="cl-key" disabled="@(!open || _busy)" @onclick="@(() => RunAsync(lead.Id, DismissAction))">
+                                @Localizer["ConversionLeadQueue.NotNow"]
+                            </button>
+                        </Actions>
+                        </PlatformCard>
                     }
-                        </ChildContent>
-                        <Actions>
-                        <button type="button" class="cl-key cl-key-primary" disabled="@(!CanReveal(lead) || _busy)" @onclick="@(() => RevealAsync(lead.Id))">
-                            @Localizer["ConversionLeadQueue.RevealContact"]
-                        </button>
-                        <button type="button" class="cl-key" disabled="@(!open || _busy)" @onclick="@(() => RunAsync(lead.Id, DismissAction))">
-                            @Localizer["ConversionLeadQueue.NotNow"]
-                        </button>
-                    </Actions>
-                    </PlatformCard>
-                }
-            </Card>
-        </PlatformSplit>
-    }
+                </Card>
+            </PlatformSplit>
+        }
+    </div>
 </section>
 
 @code {
