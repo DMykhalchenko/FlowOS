@@ -1,0 +1,80 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards Payments / DeskPayments (D15-S2, #7354): the caption (12px) over the sum (Cormorant 34/600) at the left, seven bars at the right, one flat line under the head at the ink's 45%. */
+.pws {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    margin: 0 16px;
+    padding: 16px 0 12px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    color: var(--sumi);
+}
+
+.pws-total {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.pws-caption {
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.pws-sum {
+    font: 600 34px/1 var(--display);
+    font-variant-numeric: tabular-nums;
+}
+
+.pws-bars {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 52px;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+    align-items: end;
+}
+
+.pws-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+}
+
+.pws-bar {
+    width: 100%;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--sumi) 20%, transparent);
+}
+
+.pws-bar--money {
+    background: color-mix(in srgb, var(--take) 45%, transparent);
+}
+
+.pws-day--today .pws-bar--money {
+    background: var(--take);
+}
+
+.pws-name {
+    font-size: 10px;
+    color: var(--sumi-2);
+}
+
+.pws-day--today .pws-name {
+    color: var(--take-ink);
+}
+
+/* Ten heights, the tallest 38px as on the board; an empty day is a 3px stub. */
+.pws-h0 { height: 3px; }
+.pws-h1 { height: 4px; }
+.pws-h2 { height: 8px; }
+.pws-h3 { height: 11px; }
+.pws-h4 { height: 15px; }
+.pws-h5 { height: 19px; }
+.pws-h6 { height: 23px; }
+.pws-h7 { height: 27px; }
+.pws-h8 { height: 30px; }
+.pws-h9 { height: 34px; }
+.pws-h10 { height: 38px; }
