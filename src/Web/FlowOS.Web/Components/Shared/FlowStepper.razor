@@ -1,0 +1,33 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The one stepper (D52-K7, board KeyStyleControls): «− N +» on two round raised keys of 40, the number flat
+   between them. A key at the end of its range is unavailable, not hidden: a dashed edge and no shadow
+   (D52-K1). Replaces the per-page counters; the caller owns the value and the range. *@
+<div class="flow-stepper" role="group" @attributes="AdditionalAttributes">
+    <button type="button" class="flow-stepper__key" aria-label="@DecreaseLabel" disabled="@(!CanDecrease)" @onclick="OnDecrease">
+        <FlowIcon Name="remove" Size="18" Decorative="true" />
+    </button>
+    <span class="flow-stepper__value" name="@ValueName" aria-live="polite">@Value</span>
+    <button type="button" class="flow-stepper__key" aria-label="@IncreaseLabel" disabled="@(!CanIncrease)" @onclick="OnIncrease">
+        <FlowIcon Name="plus" Size="18" Decorative="true" />
+    </button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Value { get; set; } = string.Empty;
+
+    [Parameter] public bool CanDecrease { get; set; } = true;
+
+    [Parameter] public bool CanIncrease { get; set; } = true;
+
+    [Parameter, EditorRequired] public string DecreaseLabel { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string IncreaseLabel { get; set; } = string.Empty;
+
+    [Parameter] public string? ValueName { get; set; }
+
+    [Parameter] public EventCallback OnDecrease { get; set; }
+
+    [Parameter] public EventCallback OnIncrease { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+}

@@ -182,43 +182,6 @@
     color: var(--sumi-3);
 }
 
-.cs-stepper-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.cs-stepper-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--line-1);
-    border-radius: 999px;
-    background: none;
-    color: var(--sumi);
-    font: 600 18px/1 var(--sans);
-    cursor: pointer;
-}
-
-.cs-stepper-btn:disabled {
-    cursor: default;
-    color: var(--sumi-3);
-}
-
-.cs-stepper-btn:not(:disabled):focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-}
-
-.cs-stepper-value {
-    min-width: 32px;
-    text-align: center;
-    font: 600 16px/1 var(--num, var(--sans));
-    color: var(--sumi);
-}
-
 /* #5741 — Ціна's RESTING label only, scoped to the row that pairs it with Місткість. A first attempt
    wrapped <FlowLineField> in a page-local ".cs-price" div to hang this override on — that SILENTLY
    broke FlowFieldRow's own two-up split: `.flow-field-two ::deep .lf:last-child` (FlowFieldRow.razor.css)
