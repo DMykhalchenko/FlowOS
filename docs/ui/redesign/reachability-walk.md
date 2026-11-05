@@ -96,7 +96,7 @@
 | `/practitioner/students` | викладач | /me/feed button «Меню» › «Усе про викладання» › «Мої учні» (/practitioner/students) |
 | `/practitioner/students/{personid}` | — | вхід у коді з `TeacherStudentsPage`, `AddStudentSheet`; клік не зроблено: у демо-сиді списки «Учні» порожні (замір 05.11, `collab.host`, `s5.host`) |
 | `/admin/crm/new` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
-| `/admin/crm/{ClientId}` | — | вхід у коді з `ClientDetail`, `AddStudentSheet`, `PaymentDetail`; клік не зроблено: список «Учні» порожній у демо-сиді |
+| `/admin/crm/{ClientId}` | — | переадресація на `/me/feed?group=clients&client={id}`; клік: «Меню» → «Усе про простір» → «Учні» → рядок учня → «Відкрити» (картка відкривається на місці, адреса не змінюється); виміряно 05.11 на локальному стенді з одним доданим учнем (`collab.host`) |
 | `/admin/memberships` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
 | `/admin/memberships/new` | власник простору | /me/feed?group=memberships link › «New membership» (/admin/memberships/new) |
 | `/admin/memberships/{MembershipId}/edit` | — | вхід у коді з `ClientDetail`, `MembershipPlansSettingsBody`; клік не зроблено: у демо-сиді немає абонементів |
