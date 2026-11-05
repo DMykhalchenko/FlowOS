@@ -40,33 +40,33 @@ public sealed class FeedPageActualHeaderTests : FlowOSTestContext
     }
 
     [Fact]
-    public void AHostOnActual_GetsTheInvitePill_ThatOpensLeadersWithTheSearchOpen()
+    public void AHostOnActual_GetsTheInviteKey_ThatOpensLeadersWithTheSearchOpen()
     {
         var cut = RenderFeed(FeedGroupPolicy.ActualId, host: true);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".me-feed-find")));
-        var pill = Assert.Single(cut.FindAll("[data-testid=feed-invite-teacher]"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fha-cell")));
+        var pill = Assert.Single(cut.FindAll("a.fha-cell[href*='invite=1']"));
         Assert.Equal(FlowOS.Web.Settings.SettingsDeepLinks.LeadersInviteRoute, pill.GetAttribute("href"));
         Assert.Contains("invite=1", pill.GetAttribute("href"));
-        Assert.Equal(2, cut.FindAll(".me-feed-head-acts .me-feed-find").Count);
+        Assert.Equal(2, cut.FindAll(".me-feed-head-acts .fha-cell").Count);
     }
 
     [Fact]
-    public void ANonHostOnActual_DoesNotGetTheInvitePill()
+    public void ANonHostOnActual_DoesNotGetTheInviteKey()
     {
         var cut = RenderFeed(FeedGroupPolicy.ActualId, host: false);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".me-feed-find")));
-        Assert.Empty(cut.FindAll("[data-testid=feed-invite-teacher]"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fha-cell")));
+        Assert.Empty(cut.FindAll("a.fha-cell[href*='invite=1']"));
     }
 
     [Fact]
-    public void AnotherCell_DoesNotGetTheInvitePill_EvenForAHost()
+    public void AnotherCell_DoesNotGetTheInviteKey_EvenForAHost()
     {
         var cut = RenderFeed(FeedGroupPolicy.StudioId, host: true);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ff-pill[data-category='view'], .fd-empty-msg, .fd-item")));
-        Assert.Empty(cut.FindAll("[data-testid=feed-invite-teacher]"));
+        Assert.Empty(cut.FindAll("a.fha-cell[href*='invite=1']"));
     }
 
     // #6959 (owner, 04.11) — a student with no chosen disciplines is not held anywhere: the feed shows what is available, with no
@@ -76,7 +76,7 @@ public sealed class FeedPageActualHeaderTests : FlowOSTestContext
     {
         var cut = RenderFeed(FeedGroupPolicy.ActualId, host: false, blankStudent: true);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".me-feed-find")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fha-cell")));
         Assert.EndsWith("/me/feed?group=" + FeedGroupPolicy.ActualId, Services.GetRequiredService<NavigationManager>().Uri);
         Assert.Empty(cut.FindAll("a[href*='active=disciplines']"));
     }

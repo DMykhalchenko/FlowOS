@@ -590,7 +590,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(state.Current));
         Assert.True(state.Current!.Actions[0].Create);
         Assert.NotNull(state.Current.Filter);
-        Assert.NotEmpty(cut.FindAll(".fd-pay-acts--dock"));
+        Assert.NotEmpty(cut.FindAll(".fd-top-acts--dock"));
     }
 
     // Mirrors FeedGroupPolicy: the payments cell belongs to the HOST ring, and the student ring has a
