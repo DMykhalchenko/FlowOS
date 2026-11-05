@@ -564,6 +564,35 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd .fd-item")));
     }
 
+    // D52-K5 (layer 5c, boards DockActions / Payments): below 768 px the cell's two top rows stand in the dock's «Дії» column. The cell registers them (and its filter) and marks the rows so the stylesheet can hide them
+    // there; leaving the cell withdraws the registration.
+    [Fact]
+    public void PaymentsCell_RegistersItsActionsAndFilterWithTheDock_AndMarksTheTopRows()
+    {
+        var store = new HostOnlyPaymentsFeedStore([Item("Vinyasa drop-in", 15000)]);
+        Services.AddScoped<IActiveFeedStore>(_ => store);
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.AddScoped<IHostPaymentClient>(_ => new FakePaymentClient());
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/feed?group=payments");
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(FlowClaimTypes.TenantIdSnakeCase, TenantGuid.ToString()),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+        ], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        var state = Services.GetRequiredService<ShellActionsState>();
+        cut.WaitForAssertion(() => Assert.NotNull(state.Current));
+        Assert.True(state.Current!.Actions[0].Create);
+        Assert.NotNull(state.Current.Filter);
+        Assert.NotEmpty(cut.FindAll(".fd-pay-acts--dock"));
+    }
+
     // Mirrors FeedGroupPolicy: the payments cell belongs to the HOST ring, and the student ring has a
     // single «Актуальне» that carries nothing here.
     private sealed class HostOnlyPaymentsFeedStore(IReadOnlyList<PaymentFeedItem> items) : IActiveFeedStore
