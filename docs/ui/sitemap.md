@@ -225,8 +225,12 @@ genuinely distinct `/platform/*` carve-out (see below).
 | `/admin/schedule/new` | `Admin/Schedule/CreateSlotPage.razor` | `drill-in` | gate / auth |
 | `/admin/schedule/{SlotId:guid}/edit` | `Admin/Schedule/CreateSlotPage.razor` | `drill-in` | gate / auth |
 | `/admin/schedule/import` | `Scheduling/ImportSchedulePage.razor` | `drill-in` | gate / auth — a §4a **form** (batch create), not a list: see `pages/admin/schedule/import/spec.md`. Entry point is an assist row in the «Чернетки»/«Усі» sub-views of the «Розклад» feed cell (#6269; the «Заняття» cell until then). |
+| `/admin/bookings` | `Admin/Bookings/BookingListPage.razor` | redirect | → `/me/feed` — **the «Бронювання» cell was removed on purpose (#8329); an old link must not answer 404 (#9575)** |
+| `/admin/bookings/waitlist` | `Admin/Bookings/WaitlistPage.razor` | redirect | → `/me/feed` — **same (#8329, #9575)** |
 | `/admin/bookings/new` | `Admin/Bookings/CreateBookingPage.razor` | `drill-in` | gate / auth |
+| `/admin/analytics` | `Admin/Analytics/AnalyticsPage.razor` | redirect | → `/me/feed?group=studio` («Огляд») — **retired address, an old link must not answer 404 (#9575)** |
 | `/admin/attendance` | `Admin/Attendance/AttendancePage.razor` | redirect | → `/calendar` — **retired, and NOT folded into a cell (#2527)**: it wrote the superseded `AttendanceRecord` model; attendance is marked on the class roster (ADR-0012's successor model). See `pages/admin/attendance/spec.md`. |
+| `/admin/notifications` | `Admin/Notifications/NotificationsPage.razor` | redirect | → `/settings?active=space-notification-defaults` («Налаштування → Сповіщення учням») — **#9575** |
 | `/admin/crm` | `Admin/Crm/ClientListPage.razor` | redirect | → `/me/feed?group=clients` — **folded into the «Клієнти» cell (#2540 shipped the cell, #2613 finished the fold — epic #2473)** |
 | `/admin/crm/new` | `Admin/Crm/CreateClientPage.razor` | `redirect` | redirects to `/me/feed?group=clients&add=true` (the shared «Додати учня» sheet, #9445) |
 | `/admin/crm/{ClientId:guid}` | `Admin/Crm/ClientDetailPage.razor` | `redirect` | gate / auth — **resolved (#2424)**: was a near-total duplicate of `/admin/crm`'s `?id=` inspector (FlowOS#1864's flagged alt-nav pair, confirmed still live in the 2026-07-11 audit, #2421). Had zero inbound links anywhere in the app. Now a thin redirect to `/admin/crm?id={ClientId}`, preserving any bookmark/deep-link |
@@ -247,6 +251,7 @@ genuinely distinct `/platform/*` carve-out (see below).
 | `/admin/content` | `Admin/Content/ContentHubPage.razor` | redirect | → `/settings?active=space-pages` — **the studio page catalogue is «Простір → Сторінки студії» (`ContentPagesSettingsBody`), #6954 (epic #6941); reverses #2510/#2473's fold-to-feed**. Public render routes `/pages/{TenantSlug}/{Slug}` unchanged |
 | `/admin/content/new` | `Admin/Content/CreateContentPage.razor` | `drill-in` | gate / auth |
 | `/admin/content/{Id:guid}` | `Admin/Content/EditContentPage.razor` | `drill-in` | gate / auth |
+| `/admin/learning-paths` | `Admin/LearningPaths/LearningPathsPage.razor` | redirect | → `/settings?active=space-learning-paths` («Простір → Плани навчання») — **#9575** |
 | `/admin/learning-paths/new` | `Admin/LearningPaths/CreateLearningPathPage.razor` | `drill-in` | gate / auth — reachable from Простір → Плани навчання студії (`?active=space-learning-paths`, #7034) create trigger and from `LearningPathDetail`'s «Редагувати» dock key; no legacy list route to redirect (spec-first, #5241, epic #4900) |
 | `/admin/learning-paths/{Id:guid}` | `Admin/LearningPaths/CreateLearningPathPage.razor` | `drill-in` | gate / auth |
 | `/admin/settings` | `Settings/LegacySettingsRoutes.razor` | `redirect` | `MainLayout` / **staff** — redirect into the unified `/settings` «Простір» section (#6951); H-rows of `pages/settings/spec.md`. A first-load deep link here still opens on the Host facet. |

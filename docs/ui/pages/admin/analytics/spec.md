@@ -4,8 +4,8 @@
 
 | field | value |
 |---|---|
-| **Route** | `/admin/analytics` (new) |
-| **Page file** | not yet built — see Task #4690, which implements this spec |
+| **Route** | `/admin/analytics` — a redirect to «Огляд» (`/me/feed?group=studio`), #9575; the overview itself is the studio cell, not a separate page |
+| **Page file** | `Admin/Analytics/AnalyticsPage.razor` (redirect-only shell, #9575) |
 | **Layout** | `MainLayout` (studio-admin area — same shell as every other `/admin/*` surface: top-bar + floating nav-dock, no admin-specific chrome) |
 | **Auth** | staff (`StudioStaff` policy, matching every other `/admin/*` route) |
 | **Archetype** | **Dashboard — page-canon §6 exception, reason stated below** |

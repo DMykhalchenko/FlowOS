@@ -1,0 +1,12 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/admin/notifications"
+@using FlowOS.Web.Settings
+@inject NavigationManager Nav
+
+@* /admin/notifications is no longer a screen: its cell was removed on purpose (#8329), and an old link in a bookmark or an e-mail
+   must not answer 404 (#9575, found by the #9390 walk). It redirects to the nearest live place. *@
+
+@code {
+    protected override void OnInitialized() =>
+        Nav.NavigateTo($"/settings?active={SettingsTree.SpaceNotificationDefaults}", replace: true);
+}
