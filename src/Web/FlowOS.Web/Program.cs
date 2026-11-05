@@ -462,6 +462,7 @@ builder.Services.AddSingleton<FlowOS.Web.Relationships.TeacherInvitationRateLimi
 builder.Services.AddScoped<FlowOS.Web.Account.InvitationLandingResolver>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ITeacherStudentInvitationClient, FlowOS.Web.Relationships.TeacherStudentInvitationClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ISessionInterestClient, FlowOS.Web.Relationships.SessionInterestClient>();
+builder.Services.AddScoped<FlowOS.Web.Relationships.ISpaceDemandClient, FlowOS.Web.Relationships.SpaceDemandClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.IFollowedPractitionersClient, FlowOS.Web.Relationships.FollowedPractitionersClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ICollaborationRecommendationClient, FlowOS.Web.Relationships.CollaborationRecommendationClient>();
 // #6234 — an unanswered request whose window has passed stops counting against the spam cap.

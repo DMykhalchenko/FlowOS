@@ -4371,4 +4371,7 @@ Submitted: {SubmittedAt}</value>
   <data name="Notifications.Type.OwnDisciplineTakenDown.Templated" xml:space="preserve">
     <value>«{Discipline}» was taken down from your page: {Reason}</value>
   </data>
+  <data name="Menu.D.Demand" xml:space="preserve">
+    <value>Demand</value>
+  </data>
 </root>

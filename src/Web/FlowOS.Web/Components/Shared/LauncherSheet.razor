@@ -787,6 +787,7 @@ else
                         studioHeld ? new(Shared["Menu.Schedule"].Value, $"{Group(FeedGroupPolicy.StudioId)}&view={FeedGroupPolicy.ViewAll}") : null,
                         Held(host, hostCounts, FeedGroupPolicy.WaitlistId),
                         Held(host, hostCounts, FeedGroupPolicy.HostLeasesId) is { } leases ? leases with { Label = Shared["Menu.D.RentRequests"].Value, Count = rentalRequests } : null,
+                        new(Shared["Menu.D.Demand"].Value, "/admin/demand"),
                         new(Shared["Menu.D.ScheduleImport"].Value, "/admin/schedule/import"))),
                     new(Shared["Menu.D.GroupPeople"].Value, Of(
                         Held(host, hostCounts, FeedGroupPolicy.ClientsId) is { } clients ? clients with { Label = Shared["Rail.Students"].Value } : null,

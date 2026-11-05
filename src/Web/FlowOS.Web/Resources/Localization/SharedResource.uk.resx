@@ -4344,4 +4344,7 @@ Email: {Email}
   <data name="Notifications.Type.OwnDisciplineTakenDown.Templated" xml:space="preserve">
     <value>«{Discipline}» знято з вашої сторінки: {Reason}</value>
   </data>
+  <data name="Menu.D.Demand" xml:space="preserve">
+    <value>Попит</value>
+  </data>
 </root>

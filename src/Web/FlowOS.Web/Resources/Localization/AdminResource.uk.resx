@@ -7795,4 +7795,88 @@
   <data name="Audit.Action.platform.practitioners.own_discipline_takedown" xml:space="preserve">
     <value>Знято власну дисципліну викладача</value>
   </data>
+  <data name="Demand.PageTitle" xml:space="preserve">
+    <value>Попит</value>
+  </data>
+  <data name="Demand.Title" xml:space="preserve">
+    <value>Попит</value>
+  </data>
+  <data name="Demand.Subtitle" xml:space="preserve">
+    <value>Запити й інтереси учнів · від 3 людей, без імен</value>
+  </data>
+  <data name="Demand.SectionRequests" xml:space="preserve">
+    <value>Запити на заняття</value>
+  </data>
+  <data name="Demand.SectionRequestsRange" xml:space="preserve">
+    <value>за 30 днів</value>
+  </data>
+  <data name="Demand.SectionInterest" xml:space="preserve">
+    <value>Інтерес до дисциплін</value>
+  </data>
+  <data name="Demand.SectionInterestScope" xml:space="preserve">
+    <value>серед ваших учнів</value>
+  </data>
+  <data name="Demand.InterestSub" xml:space="preserve">
+    <value>учні вказали в профілі</value>
+  </data>
+  <data name="Demand.Create" xml:space="preserve">
+    <value>Створити</value>
+  </data>
+  <data name="Demand.People.Few" xml:space="preserve">
+    <value>{0} людини</value>
+  </data>
+  <data name="Demand.People.Many" xml:space="preserve">
+    <value>{0} людей</value>
+  </data>
+  <data name="Demand.EmptyTitle" xml:space="preserve">
+    <value>Груп від 3 людей ще немає.</value>
+  </data>
+  <data name="Demand.EmptyBody" xml:space="preserve">
+    <value>Запит чи інтерес з’явиться тут, коли їх буде троє. Імен ми не показуємо.</value>
+  </data>
+  <data name="Demand.Forbidden" xml:space="preserve">
+    <value>Попит бачать власник і адміністратори простору.</value>
+  </data>
+  <data name="Demand.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити попит. Спробуйте ще раз.</value>
+  </data>
+  <data name="Demand.PanelRequestKicker" xml:space="preserve">
+    <value>Запит на заняття · за 30 днів</value>
+  </data>
+  <data name="Demand.PanelInterestKicker" xml:space="preserve">
+    <value>Інтерес до дисципліни</value>
+  </data>
+  <data name="Demand.PanelRequestLead" xml:space="preserve">
+    <value>{0} просять заняття в цей час</value>
+  </data>
+  <data name="Demand.PanelInterestLead" xml:space="preserve">
+    <value>{0} цікавляться цією дисципліною</value>
+  </data>
+  <data name="Demand.FactWhen" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="Demand.FactWhenNote" xml:space="preserve">
+    <value>за часом вашого простору</value>
+  </data>
+  <data name="Demand.FactFormat" xml:space="preserve">
+    <value>Формат</value>
+  </data>
+  <data name="Demand.FactDiscipline" xml:space="preserve">
+    <value>Дисципліна</value>
+  </data>
+  <data name="Demand.FactHowMany" xml:space="preserve">
+    <value>Скільки</value>
+  </data>
+  <data name="Demand.FactNoNames" xml:space="preserve">
+    <value>без імен</value>
+  </data>
+  <data name="Demand.PanelNote" xml:space="preserve">
+    <value>Група видна від 3 людей.</value>
+  </data>
+  <data name="Demand.PanelNoteRequest" xml:space="preserve">
+    <value>Хто саме просить, ви не бачите. Майстер підставить день, час і формат, а ви зможете змінити будь-що.</value>
+  </data>
+  <data name="Demand.PanelNoteInterest" xml:space="preserve">
+    <value>Хто саме цікавиться, ви не бачите. Майстер підставить дисципліну, а ви зможете змінити будь-що.</value>
+  </data>
 </root>
