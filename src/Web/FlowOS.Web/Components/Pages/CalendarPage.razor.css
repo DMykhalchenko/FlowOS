@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 .cal-shell {
+    container: cal / inline-size;
     max-width: 960px;
     margin: 0 auto;
     /* No top padding (#2962): the sticky .fcal-header must start at the scroll-container top so it pins
@@ -66,5 +67,39 @@
         border-radius: 28px;
         box-shadow: var(--shadow-md);
         margin: var(--space-2) 0 var(--space-2) var(--space-2);
+    }
+}
+
+/* #9556 (board TabletCalWeekSheet, owner 2026-11-05): the calendar keeps its seven columns. Beside a panel it needs ~640 px of its own; where the shell is too narrow for that (the panel's 384 px + 12 px + its 24 px gap leave less),
+   the detail does not squeeze the calendar — it opens as a SIDE SHEET over the full-width calendar, with a scrim, its ✕ in the head, and a tap on the scrim closes it. The decision is the shell's own width (a container query), not the window's:
+   1060 px of shell = 640 + the 396 px a 384 px panel takes, i.e. a window of ~1216 px with the rail; every window narrower than 1024 is below it too. From ~1216 the panel stands beside the calendar (master-detail), and from 1366 it is the 520 px one.
+   The owner wrote ≥ 720 px; at 1366 px the calendar beside the 520 px panel has 650 px, which he drew as «beside» — 640 keeps both of his pictures true. Below 768 the phone's own sheet stays. */
+@media (min-width: 768px) {
+    @container cal (max-width: 1059.98px) {
+        .cal-shell ::deep .fmd.fmd-detail-open.fmd-detail-open {
+            position: relative;
+            padding-right: 0;
+        }
+
+        .cal-shell ::deep .fmd.fmd-detail-open.fmd-detail-open > .fmd-detail {
+            position: fixed;
+            top: 12px;
+            right: 12px;
+            bottom: 12px;
+            width: 384px;
+            flex: none;
+            margin: 0;
+            z-index: 2;
+        }
+
+        .cal-shell ::deep .fmd.fmd-detail-open > .fmd-scrim {
+            display: block;
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            background: var(--scrim);
+            -webkit-backdrop-filter: var(--scrim-blur);
+            backdrop-filter: var(--scrim-blur);
+        }
     }
 }

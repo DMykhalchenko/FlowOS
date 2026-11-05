@@ -49,6 +49,17 @@ public sealed class FlowMasterDetailTabletWidthCssGuardTests
         Assert.Matches(new Regex(@"position:\s*fixed;\s*top:\s*16px;\s*right:\s*16px;\s*bottom:\s*16px;\s*width:\s*520px;"), css);
     }
 
+    // #9556 — the calendar turns the panel into a side sheet by its own container's width, never the window's, and only from 768 px (a phone keeps its sheet).
+    [Fact]
+    public void TheCalendar_OpensASideSheet_ByItsContainersWidth()
+    {
+        var css = Read("Pages", "CalendarPage.razor.css");
+
+        Assert.Matches(new Regex(@"\.cal-shell\s*\{\s*container:\s*cal\s*/\s*inline-size;"), css);
+        Assert.Matches(new Regex(@"@media \(min-width: 768px\)\s*\{\s*@container cal \(max-width: 1059\.98px\)\s*\{"), css);
+        Assert.Contains(".fmd-scrim", css);
+    }
+
     // The bar replaces the dock from 768 px up, not beside it (#9340): while a `.fpa` is in the page the contextual dock and its fade are not drawn,
     // and the bar itself is drawn from the same width — below it the panel is a sheet and the dock carries the keys.
     [Fact]

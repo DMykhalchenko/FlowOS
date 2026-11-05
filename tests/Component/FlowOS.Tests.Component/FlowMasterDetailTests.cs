@@ -243,4 +243,27 @@ public sealed class FlowMasterDetailTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll("button.fmd-close"));
     }
+
+    // #9556 — a tap on the scrim of a side sheet reports the dismissal; only a surface that asks for it (Scrim) gets one.
+    [Fact]
+    public void TheScrim_IsDrawnOnlyOnRequest_AndAClickOnItDismissesThePanel()
+    {
+        var dismissed = 0;
+        RenderFragment master = b => b.AddMarkupContent(0, "<span>m</span>");
+        RenderFragment detail = b => b.AddMarkupContent(0, "<span>d</span>");
+
+        var without = Render<FlowMasterDetail>(ps => ps
+            .Add(p => p.Master, master).Add(p => p.Detail, detail)
+            .Add(p => p.Sheet, true).Add(p => p.DetailOpen, true)
+            .Add(p => p.OnDismiss, EventCallback.Factory.Create(this, () => dismissed++)));
+        Assert.Empty(without.FindAll("div.fmd-scrim"));
+
+        var with = Render<FlowMasterDetail>(ps => ps
+            .Add(p => p.Master, master).Add(p => p.Detail, detail)
+            .Add(p => p.Sheet, true).Add(p => p.Scrim, true).Add(p => p.DetailOpen, true)
+            .Add(p => p.OnDismiss, EventCallback.Factory.Create(this, () => dismissed++)));
+        with.Find("div.fmd-scrim").Click();
+
+        Assert.Equal(1, dismissed);
+    }
 }
