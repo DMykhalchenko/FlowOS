@@ -36,3 +36,4 @@ Platform/Billing/SubscriptionDetailPage.razor	exempt	measured layer 7: one subsc
 Platform/Studios/StudioDetailPage.razor	exempt	measured layer 7: one studio: a card of facts with short lists, scrolls as a whole
 Platform/Metrics/MetricsPage.razor	exempt	measured layer 7: a dashboard of metric sections, not a list of rows
 Platform/Home/PlatformHomePage.razor	exempt	measured layer 7: the operator hub: a short menu of links, not a list that grows
+Admin/Demand/DemandPage.razor	migrated	«Попит» (#7469): the title and the line under it stay, the two groups are the scroller; the list is the master of a panel from 768 px

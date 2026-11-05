@@ -229,6 +229,7 @@ genuinely distinct `/platform/*` carve-out (see below).
 | `/admin/bookings/waitlist` | `Admin/Bookings/WaitlistPage.razor` | redirect | → `/me/feed` — **same (#8329, #9575)** |
 | `/admin/bookings/new` | `Admin/Bookings/CreateBookingPage.razor` | `drill-in` | gate / auth |
 | `/admin/analytics` | `Admin/Analytics/AnalyticsPage.razor` | redirect | → `/me/feed?group=studio` («Огляд») — **retired address, an old link must not answer 404 (#9575)** |
+| `/admin/demand` | `Admin/Demand/DemandPage.razor` | `page` | owner or administrator of the space (`GetSpaceDemandQuery`, `ISpaceAuthority`) — «Попит»: the two groups of demand, from 3 people, no names; «Створити» opens the event wizard (#7469); entered from «Усе про простір → Розклад» |
 | `/admin/attendance` | `Admin/Attendance/AttendancePage.razor` | redirect | → `/calendar` — **retired, and NOT folded into a cell (#2527)**: it wrote the superseded `AttendanceRecord` model; attendance is marked on the class roster (ADR-0012's successor model). See `pages/admin/attendance/spec.md`. |
 | `/admin/notifications` | `Admin/Notifications/NotificationsPage.razor` | redirect | → `/settings?active=space-notification-defaults` («Налаштування → Сповіщення учням») — **#9575** |
 | `/admin/crm` | `Admin/Crm/ClientListPage.razor` | redirect | → `/me/feed?group=clients` — **folded into the «Клієнти» cell (#2540 shipped the cell, #2613 finished the fold — epic #2473)** |

@@ -88,7 +88,6 @@ public sealed class OrphanedHandlerGuardTests
     private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
     {
         // #7464 (DEC-270): the demand of a space is read here; its caller is the surface #7469 («Попит», the two groups and «Створити»), which this task blocks.
-        ["GetSpaceDemandHandler"] = "#7469 — the demand surface is the caller",
         // ── #2559, the original nineteen ──────────────────────────────────────────────────────────────
         // PromoteFromWaitlistHandler came OFF this list when it was wired: BookingCancelled now says which
         // seat freed up, and WaitlistPromotionOnCancellationHandler answers it. RevokeTelegramBindingHandler
