@@ -16,8 +16,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <base href="/" />
     <link rel="icon" href="favicon.ico" sizes="any" />
-    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=@FlowOS.Web.AssetVersion.Current" />
-    <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=@FlowOS.Web.AssetVersion.Current" />
+    @* The tab icon follows the resolved theme (owner 2026-11-04, board LogoDark): sage mark on a near-black tile in dark, the green mark on cream in light. theme.js swaps it on a live toggle. *@
+    <link rel="icon" type="image/png" sizes="32x32" data-flowos-favicon="32" href="@(Theme == FlowOS.Web.ThemeCookie.Dark ? "favicon-dark-32.png" : "favicon-32.png")?v=@FlowOS.Web.AssetVersion.Current" />
+    <link rel="icon" type="image/png" sizes="16x16" data-flowos-favicon="16" href="@(Theme == FlowOS.Web.ThemeCookie.Dark ? "favicon-dark-16.png" : "favicon-16.png")?v=@FlowOS.Web.AssetVersion.Current" />
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=@FlowOS.Web.AssetVersion.Current" />
     <link rel="manifest" href="manifest.webmanifest?v=@FlowOS.Web.AssetVersion.Current" />
     @* --paper token (design-tokens.md): light #e8ddc8, dark #181712 — same resolved theme as data-theme

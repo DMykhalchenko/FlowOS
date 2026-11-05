@@ -40,7 +40,7 @@
                  OnSave="SaveAsync"
                  OnStepRequested="GoToAsync">
     <Preview>
-        <EventWizardPreview Model="_model" Halls="Halls" Rentals="Rentals" Instructors="Instructors" OrganiserName="OwnName" />
+        <EventWizardPreview Model="_model" Halls="Halls" Rentals="Rentals" Instructors="Instructors" OrganiserName="@OwnName" />
     </Preview>
     <ChildContent>
     @if (_step == 1)

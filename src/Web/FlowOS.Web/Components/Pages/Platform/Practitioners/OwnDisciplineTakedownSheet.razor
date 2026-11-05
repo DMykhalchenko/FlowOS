@@ -1,0 +1,54 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The sheet for taking down a teacher's OWN discipline (D49-D7a, #9546; boards PlatformTeachersOwn / PlatformTeachersTakeDown, spec: practitioners → Own-discipline
+   take-down): the discipline · what will happen · what will not · the reason (required, ≥10 characters, to the Audit). Built as the catalogue hide's sheet
+   (the page has no side panel yet — #8400); a primary disabled until the reason is long enough, never pre-focused, never the Enter default. *@
+@using FlowOS.Modules.Practitioner.Application.PlatformAdmin
+@using FlowOS.Modules.Practitioner.Domain.ValueObjects
+@inject IStringLocalizer<AdminResource> Localizer
+
+<FlowSheet CssClass="ots" LabelledBy="ots-title" OnClose="CancelAsync">
+    <h2 id="ots-title" class="ots-title">@Localizer["PractDir.Own.Title"]</h2>
+
+    <div class="ots-row">
+        <span class="ots-name">@Practitioner.DisplayName · «@Discipline.Name»</span>
+        <span class="ots-meta">/p/@Practitioner.Slug</span>
+    </div>
+    <dl class="ots-facts">
+        <dt>@Localizer["PractDir.Own.WhatHappens"]</dt><dd>@Localizer["PractDir.Own.WhatHappensText"]</dd>
+        <dt>@Localizer["PractDir.Own.WhatNot"]</dt><dd>@Localizer["PractDir.Own.WhatNotText"]</dd>
+    </dl>
+
+    <label class="ots-fld">
+        <span class="ots-fld-label">@Localizer["PractDir.Hide.Reason"]</span>
+        <input class="ots-fld-in" type="text" maxlength="512" autocomplete="off" disabled="@Busy"
+               value="@_reason" @oninput="@(e => _reason = e.Value?.ToString() ?? string.Empty)"
+               aria-describedby="ots-reason-hint" />
+    </label>
+    <p id="ots-reason-hint" class="ots-hint">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["PractDir.Hide.ReasonMin"].Value, PractitionerDiscipline.MinTakedownReasonLength)</p>
+
+    @if (!string.IsNullOrWhiteSpace(Error))
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@Error</p>
+    }
+
+    <div class="ots-keys">
+        <button type="button" class="ots-key ots-primary" disabled="@(!CanConfirm)" @onclick="ConfirmAsync">@Localizer["PractDir.Own.Confirm"]</button>
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public PractitionerListItem Practitioner { get; set; } = default!;
+    [Parameter, EditorRequired] public OperatorOwnDiscipline Discipline { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback<string> OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private string _reason = string.Empty;
+
+    private bool CanConfirm => !Busy && _reason.Trim().Length >= PractitionerDiscipline.MinTakedownReasonLength;
+
+    private Task ConfirmAsync() => CanConfirm ? OnConfirm.InvokeAsync(_reason.Trim()) : Task.CompletedTask;
+
+    private Task CancelAsync() => Busy ? Task.CompletedTask : OnCancel.InvokeAsync();
+}

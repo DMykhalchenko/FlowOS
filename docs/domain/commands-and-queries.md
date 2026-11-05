@@ -782,6 +782,7 @@ session at this time», and no slot needs to exist. Every command and query is s
 ### Queries
 - GetPractitionerOpenInterestRequestsQuery — the practitioner's Open requests, soonest window first. Each `SessionInterestRequestDto` carries the `Format` the student chose (#6768).
 - GetStudentInterestRequestsQuery — the student's own requests of every status, newest first. Same DTO, same `Format`.
+- GetSpaceDemandQuery — demand for a space as aggregates from `AggregateDisclosure.MinimumGroupSize` (3) people, without names (DEC-270, INV-PRIV-003, #7464): open requests naming the space (`StudioHintId`) by weekday + hour in the space's zone and format, and interest in disciplines among the space's students (`ISpaceActiveLinkedStudents`, implemented by CRM: clients with a linked account, DEC-032, status `Active`, not erased; any discipline they declared **except confidential ones** — psychological-support and post-injury, D49-D12, `DisciplineTaxonomyEntry.Confidential` — which are never counted until the privacy review #7672). Counted in SQL over Relationships' own tables (`GROUP BY … HAVING`), read-only — no new event or aggregate. Read by the space's owner and administrators through `ISpaceAuthority` (`relationships.space_demand_forbidden` otherwise); a teacher reads only their own requests through `GetPractitionerOpenInterestRequestsQuery`.
 
 ### RequestSessionInterestCommand
 

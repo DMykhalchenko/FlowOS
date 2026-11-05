@@ -353,6 +353,10 @@
    viewport less the header's strip, the places or — `?menu=me` — the person alone. One scroll, no list scrolling inside it. */
 .ls-sheet--menu {
     z-index: 32;
+    /* D52-K2 (boards KeyStyleMenu / DeskKeyStyleMenu): the panel is the raised key's own surface, not the sheet gradient. */
+    background: var(--key-face);
+    border-top: 0;
+    box-shadow: none;
     max-height: calc(100% - 56px);
     padding: 8px 20px 24px;
     box-sizing: border-box;
@@ -516,8 +520,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--line-1);
-    background: var(--paper-1);
+    /* D52-K2: the «Я» card's round keys are raised glyphs (the key's own surface, the double shadow, no outline). */
+    border: 0;
+    background: var(--key-face);
+    box-shadow: var(--glyph-raise);
+    -webkit-tap-highlight-color: transparent;
     color: var(--sumi);
     text-decoration: none;
     padding: 0;
@@ -559,6 +566,35 @@
     right: 76px;
     bottom: 18px;
     z-index: 2;
+}
+
+.dp-who {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 6px;
+    align-items: end;
+    color: inherit;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.dp-who:active {
+    opacity: 0.7;
+}
+
+.dp-who .dp-eyebrow {
+    grid-column: 1 / -1;
+}
+
+.dp-who .dp-name {
+    display: block;
+}
+
+.dp-go {
+    display: flex;
+    align-items: center;
+    margin-bottom: 4px;
+    opacity: 0.55;
 }
 
 .dp-eyebrow {
@@ -616,9 +652,61 @@
 
 .dp-btn:focus-visible,
 .dp-start:focus-visible,
+.dp-who:focus-visible,
 .dp-link:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
+}
+
+/* 768–1023 px — still the bottom sheet of the boards (MenuPlaces*, MeOwner*; spec: «Below 1024 px the same markup is a bottom sheet»). The generic window rule of `.ls-sheet` above starts at 768 px and
+   makes the sheet a centred `width: fit-content` box; the menu's own content is flex with no intrinsic width, so on a tablet in portrait it collapsed to a 44 px strip (#9559). The panel of the boards
+   begins at 1024 px, so until then the menu keeps the phone's geometry: flush to the edges, the grab handle back. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    .ls-sheet--menu {
+        left: 0;
+        right: 0;
+        bottom: 0;
+        margin-inline: 0;
+        width: auto;
+        max-width: none;
+        border-width: 1px 0 0;
+        border-radius: var(--r-xl) var(--r-xl) 0 0;
+    }
+
+    .ls-sheet--menu .ls-grab {
+        display: block;
+    }
+
+    /* The PERSON alone (`?menu=me`, the header avatar) is a panel, not a sheet — boards TabletMenuMe and TabletMenuMeNoName (docs PR #9563, owner 2026-11-05): 384 px wide, 12 px from the right edge and
+       68 px from the top (the header's 56 px and 12), the card inside at the phone's proportions (342 x 420 without a photo, 560 with one). It is a floating plate, so no grab handle and the window's
+       exit, not the sheet's. A bottom sheet is only below 768 px (and the places of «Меню» stay one here until the owner draws otherwise). */
+    .ls-sheet--me {
+        top: 68px;
+        left: auto;
+        right: 12px;
+        bottom: auto;
+        width: 384px;
+        max-width: calc(100% - 24px);
+        max-height: calc(100% - 80px);
+        padding: 18px 20px;
+        border-width: 1px;
+        border-radius: 28px;
+        animation: ls-window-in var(--dur-panel) var(--ease-out) backwards;
+    }
+
+    .ls-sheet--me .ls-grab {
+        display: none;
+    }
+
+    .ls-sheet--me .dp-me {
+        padding: 0;
+    }
+
+    .ls-sheet.ls-sheet--me.ls-sheet--leaving {
+        opacity: 0;
+        transform: translateY(12px);
+        transition: opacity var(--dur-panel) var(--ease-in), transform var(--dur-panel) var(--ease-in);
+    }
 }
 
 @media (min-width: 1024px) {
@@ -628,11 +716,11 @@
         display: flex;
         flex-direction: column;
         overflow: hidden;
-        background: var(--header-glass);
-        -webkit-backdrop-filter: var(--header-glass-blur);
-        backdrop-filter: var(--header-glass-blur);
-        border: 1px solid var(--glass-border);
-        box-shadow: var(--glass-shadow);
+        background: var(--key-face);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        border: 0;
+        box-shadow: var(--glyph-raise);
         animation: ls-window-in var(--dur-panel) var(--ease-out) backwards;
     }
 
@@ -735,19 +823,21 @@
     position: relative;
     display: grid;
     place-items: center;
-    width: 48px;
-    height: 48px;
+    width: 52px;
+    height: 52px;
     box-sizing: border-box;
     border-radius: 50%;
-    background: var(--paper-1);
-    border: 1px solid var(--glass-border);
+    /* D52-K2: a place key is a raised round glyph; the CHOSEN place is pressed in with a green label. */
+    background: var(--key-face);
+    border: 0;
+    box-shadow: var(--glyph-raise);
     color: var(--sumi);
     font-size: 13px;
     font-weight: 700;
 }
 
 .dp-pl-mark--space {
-    border-radius: 14px;
+    border-radius: 50%;
     overflow: visible;
 }
 
@@ -759,11 +849,16 @@
 }
 
 .dp-pl-mark--create {
-    background: transparent;
+    background: var(--key-face);
 }
 
 .dp-pl.is-on .dp-pl-mark {
-    box-shadow: 0 0 0 2px var(--paper-1), 0 0 0 4px var(--take);
+    box-shadow: var(--glyph-sunk);
+    color: var(--take-ink);
+}
+
+.dp-pl:active .dp-pl-mark {
+    box-shadow: var(--glyph-sunk);
 }
 
 .dp-pl-dot {
@@ -775,7 +870,7 @@
     box-sizing: border-box;
     border-radius: 50%;
     background: var(--rose-ink);
-    border: 2px solid var(--paper-1);
+    border: 2px solid var(--key-face);
 }
 
 .dp-pl-lb {
@@ -788,7 +883,7 @@
 }
 
 .dp-pl.is-on .dp-pl-lb {
-    color: var(--sumi);
+    color: var(--take-ink);
     font-weight: 700;
 }
 
@@ -815,9 +910,11 @@
     min-height: 92px;
     padding: 14px 16px;
     box-sizing: border-box;
-    border-radius: 18px;
-    background: var(--paper-1);
-    border: 1px solid var(--glass-border);
+    border-radius: 22px;
+    /* D52-K2: a tile is a raised plate — the key's own surface and the double shadow, no outline. */
+    background: var(--key-face);
+    border: 0;
+    box-shadow: var(--glyph-raise);
     color: var(--sumi);
     text-decoration: none;
 }
@@ -888,8 +985,10 @@
     padding: 0 14px 0 10px;
     box-sizing: border-box;
     border-radius: 20px;
-    border: 1px solid var(--glass-border);
-    background: transparent;
+    /* D52-K2: the pills of the panel («Усе про простір», «Налаштування») are raised with the smaller shadow. */
+    border: 0;
+    background: var(--key-face);
+    box-shadow: var(--glyph-raise-sm);
     color: var(--sumi);
     font: inherit;
     font-size: 13.5px;
@@ -1015,6 +1114,26 @@
     letter-spacing: 0;
     text-transform: none;
     color: var(--sumi);
+}
+
+.dp-place-h--eyebrow {
+    display: block;
+    min-height: 0;
+    margin: 14px 2px 10px;
+    padding: 0;
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    line-height: 1.3;
+    color: var(--sumi-2);
+}
+
+.dp-place-h--eyebrow .dp-space-role {
+    margin: 0;
+    font: inherit;
+    color: inherit;
 }
 
 .dp-more-plans {

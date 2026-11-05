@@ -122,6 +122,11 @@
         overflow-y: visible;
     }
 
+    /* Nor does a detail's own body (a sheet's scroller when it stands alone): the pane's body is the ONE scroller (#9483). */
+    .fmd--foot.fmd-detail-open > .fmd-detail:has(> .fpa:not([class*="fpa--"])) > .fmd-detail-body ::deep :is(.as-body, .cs-body, .fss-body) {
+        overflow: visible;
+    }
+
     .fmd--foot.fmd-detail-open > .fmd-detail ::deep > .fpa:not([class*="fpa--"]) {
         display: block;
         flex: none;
@@ -178,10 +183,12 @@
            edit block) came to rest under the dock-fade tone (#3333). */
         padding-bottom: var(--dock-fade-h);
         /* D13-L5d (owner 2026-10-22): the side panel has no fill of its own — the page shows through the glass; radius 28, no shadow, 12 px blur, 16 px from the screen edge. The narrow sheet above stays on --sheet-grad. */
-        background: var(--panel-glass);
-        -webkit-backdrop-filter: var(--panel-glass-blur);
-        backdrop-filter: var(--panel-glass-blur);
-        border: 1px solid var(--panel-glass-border);
+        /* D52-K2 (boards DeskKeyStyleActual / DeskKeyStyleMenu, owner 05.11): the detail panel is a raised plate — the key's own surface and the smaller shadow — not glass. */
+        background: var(--key-face);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        border: 0;
+        box-shadow: var(--glyph-raise-sm);
         border-radius: 28px;
         margin: 16px 16px 16px 0;
         /* The pane owns its own scroll (#3300): the shell clamps to viewport height + overflow:hidden
@@ -218,11 +225,64 @@
         max-height: none;
         overflow-y: visible;
     }
+
+    /* A detail's own body (the add-student, collaboration and find-space sheets' — a scroller when the sheet stands alone) does not scroll inside the pane: the pane's body is the ONE scroller (#9483). */
+    .fmd-detail:has(> .fpa) > .fmd-detail-body ::deep :is(.as-body, .cs-body, .fss-body) {
+        overflow: visible;
+    }
 }
 
-/* Board TabletSplit (D52-L6, #7320): from 768 to 1023 the panel is 384 px, 12 px from the edge, and the list takes the rest
-   (≥ 330 px at 768). From 1024 the rule above stands (min(520px, the rest)). */
-@media (min-width: 768px) and (max-width: 1023.98px) {
+/* #9556 — the scrim of a side sheet: drawn only where a page turns the panel into an overlay (CalendarPage.razor.css); everywhere else the panel stands beside its list and there is nothing to tap. */
+.fmd-scrim {
+    display: none;
+}
+
+/* #9556 — the ✕ of the panel's head: from 768 px only (a phone closes the sheet by swipe, scrim or Esc); the same circle as the sheets' own (.as-close). It leaves the title room (the body's head pads 48 px on the right) and gives way to a detail that draws its own ✕. */
+.fmd-close {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    .fmd-close {
+        display: flex;
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 2;
+        width: 36px;
+        height: 36px;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        border-radius: 50%;
+        /* D52-K2: the ✕ of the detail panel is a raised round key (36 px on the board). */
+        background: var(--key-face);
+        box-shadow: var(--glyph-raise);
+        color: var(--sumi);
+        cursor: pointer;
+    }
+
+    .fmd-close:active {
+        box-shadow: var(--glyph-sunk);
+    }
+
+    .fmd-close:focus-visible {
+        outline: var(--focus-ring);
+        outline-offset: var(--focus-ring-offset);
+    }
+
+    .fmd-detail:has(.as-close, .cs-close, .fss-close, .ldf-close) > .fmd-close {
+        display: none;
+    }
+
+    .fmd-detail:has(> .fmd-close) > .fmd-detail-body {
+        padding-right: 40px;
+    }
+}
+
+/* Boards TabletSplit (D52-L6, #7320), TabletActualDetail, TabletCalWeekSheet (#9556, owner 05.11): from 768 to 1365 the panel is 384 px, 12 px from the edge, and the list takes the rest (≥ 330 px at 768) — at 1180 the list keeps ~640 px, so the head
+   of «Актуальне» and the calendar's header still fit. From 1366 the rule above stands (min(520px, the rest)). */
+@media (min-width: 768px) and (max-width: 1365.98px) {
     .fmd-detail {
         flex: 0 0 384px;
         margin: 12px 12px 12px 0;

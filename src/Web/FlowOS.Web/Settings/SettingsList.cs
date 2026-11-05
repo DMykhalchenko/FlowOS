@@ -17,6 +17,7 @@ public sealed record SettingsListRow(
 public static class SettingsList
 {
     public const string WhatsNew = "whats-new";
+    public const string Feedback = "feedback";
 
     private static readonly SettingsListRow[] AccountRows =
     [
@@ -31,6 +32,7 @@ public static class SettingsList
         new(SettingsTree.Security, SettingsSection.Account, "Disciplines.SectionSecurity", [SettingsTree.Security]),
         new(SettingsTree.Privacy, SettingsSection.Account, "SecuritySettings.SectionPrivacy", [SettingsTree.Privacy]),
         new(WhatsNew, SettingsSection.Account, "Settings.List.WhatsNew", [], Route: "/me/whats-new"),
+        new(Feedback, SettingsSection.Account, "Settings.List.Feedback", [], Route: Feed.LauncherAccountTiles.FeedbackHref),
     ];
 
     private static readonly SettingsListRow[] RoleRows =

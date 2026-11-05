@@ -52,4 +52,49 @@ public sealed class EventWizardPreviewTests : FlowOSTestContext
 
         Assert.Equal("Маріїнський парк", cut.FindAll(".ewp-row dd")[1].TextContent);
     }
+
+    [Fact]
+    public void ARequest_NamesTheStudioAsOrganiser_AndIsPricedByItsRules()
+    {
+        var model = NewModel();
+        model.SetRequestedStudio(Guid.NewGuid(), "Йога-лофт Тиша");
+        model.Price = 350;
+
+        var cut = RenderCard(model, "Олена Коваль");
+        var labels = cut.FindAll(".ewp-row dt").Select(e => e.TextContent).ToArray();
+        var values = cut.FindAll(".ewp-row dd").Select(e => e.TextContent).ToArray();
+
+        Assert.Equal(["Organiser", "When", "Where", "Price"], labels);
+        Assert.Equal("Йога-лофт Тиша · awaiting confirmation", values[0]);
+        Assert.Equal("by the studio's rules", values[3]);
+        Assert.Equal("ЙТ", cut.Find(".ewp-chip").TextContent);
+    }
+
+    [Fact]
+    public void APersonalClass_NamesTheTeacher_AndShowsTheFirstClassPrice()
+    {
+        var model = NewModel();
+        model.SetOrganiser(EventOrganiser.Self);
+        model.Price = 350;
+        model.Trial = EventTrial.Custom;
+        model.CustomTrialPercent = 30;
+
+        var cut = RenderCard(model, "Олена Коваль");
+        var values = cut.FindAll(".ewp-row dd").Select(e => e.TextContent).ToArray();
+
+        Assert.Equal("Олена Коваль · in person", values[0]);
+        Assert.Contains("350", values[3]);
+        Assert.Contains("first", values[3]);
+        Assert.Contains("245", values[3]);
+        Assert.Equal("ОК", cut.Find(".ewp-chip").TextContent);
+    }
+
+    [Fact]
+    public void ASpacesClass_KeepsWho_AndNoOrganiserRow()
+    {
+        var cut = RenderCard(NewModel(), "Простір Дихання");
+
+        Assert.DoesNotContain(cut.FindAll(".ewp-row dt"), e => e.TextContent == "Organiser");
+        Assert.Contains(cut.FindAll(".ewp-row dt"), e => e.TextContent == "Who");
+    }
 }

@@ -6,6 +6,13 @@ var FLOWOS_THEME_COLOR = { light: '#e8ddc8', dark: '#181712' };
 function flowosSyncThemeColorMeta(theme) {
     var meta = document.querySelector('meta[name=theme-color]');
     if (meta) meta.setAttribute('content', FLOWOS_THEME_COLOR[theme] || FLOWOS_THEME_COLOR.light);
+    // The tab icon follows the theme too (board LogoDark): swap the PNG favicons, keep the cache-busting query.
+    document.querySelectorAll('link[data-flowos-favicon]').forEach(function (link) {
+        var size = link.getAttribute('data-flowos-favicon');
+        var query = (link.getAttribute('href') || '').split('?')[1];
+        var file = (theme === 'dark' ? 'favicon-dark-' : 'favicon-') + size + '.png';
+        link.setAttribute('href', query ? file + '?' + query : file);
+    });
 }
 
 // Mirrors the RESOLVED theme into a cookie (ThemeCookie.cs) so the SERVER can render the correct

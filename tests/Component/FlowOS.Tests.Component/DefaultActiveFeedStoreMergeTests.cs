@@ -107,6 +107,33 @@ public sealed class DefaultActiveFeedStoreMergeTests
         Assert.Equal("Власта", merged.InstructorName);
     }
 
+    // #9384 — the followed legs are read only when a booking could give them a twin to keep. The gate and the merge must agree: whatever the gate skips, the merge would have dropped.
+    [Fact]
+    public void TheFollowedLegs_AreSkipped_ExactlyWhenTheMergeWouldKeepNoneOfThem()
+    {
+        var followed = Item(Guid.NewGuid(), "Хатха", Now.AddDays(1), instructor: "Власта", capacity: 12, bookingId: null) with { Source = CalendarEventSource.FollowedTeacher };
+        var ownedNotBooked = Item(Guid.NewGuid(), "Йога", Now.AddDays(2), instructor: null, capacity: 0, bookingId: null);
+
+        Assert.False(DefaultActiveFeedStore.TrackedLegIsNeeded([]));
+        Assert.False(DefaultActiveFeedStore.TrackedLegIsNeeded([ownedNotBooked]));
+        Assert.Equal(
+            DefaultActiveFeedStore.MergeOwnWithBookedTwins([ownedNotBooked], []).Select(i => i.Id),
+            DefaultActiveFeedStore.MergeOwnWithBookedTwins([ownedNotBooked], [followed]).Select(i => i.Id));
+    }
+
+    // The positive half: with a booking the gate opens, and the twin the merge keeps is exactly what would be lost by skipping.
+    [Fact]
+    public void TheFollowedLegs_AreRead_WhenAClassIsBooked_BecauseItsTwinIsKept()
+    {
+        var slot = Guid.NewGuid();
+        var followed = Item(slot, "Хатха", Now.AddDays(1), instructor: "Власта", capacity: 12, bookingId: null) with { Source = CalendarEventSource.FollowedTeacher };
+        var booked = Item(slot, "Хатха", Now.AddDays(1), instructor: null, capacity: 0, bookingId: Guid.NewGuid());
+
+        Assert.True(DefaultActiveFeedStore.TrackedLegIsNeeded([booked]));
+        Assert.Equal("Власта", Assert.Single(DefaultActiveFeedStore.MergeOwnWithBookedTwins([booked], [followed])).InstructorName);
+        Assert.Null(Assert.Single(DefaultActiveFeedStore.MergeOwnWithBookedTwins([booked], [])).InstructorName);
+    }
+
     // The wiring: the loader has no switch that brings the followed classes back (#8308) — a flag with a default would be the way the calendar silently showed them again.
     [Fact]
     public void TheActualLoader_HasNoSwitchForFollowedClasses()

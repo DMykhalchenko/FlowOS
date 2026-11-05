@@ -36,9 +36,13 @@ public interface IPublicStudioDirectoryClient
     // these system amenities. Unlike the listability rule it is applied BEFORE the window is cut (the read is
     // unpaged when keys are given): a match past the first `take` candidates must not read as «none». HasMore is
     // then exact — more matching places remain beyond `take`.
+    //
+    // #7687 / D51-L4 — `disciplineNames` (the disciplines of one direction) narrows them the same way, to the places
+    // that welcome ANY of them (PlaceCharacteristics.DisciplinesWelcomed), and for the same reason is applied before
+    // the window is cut.
     Task<(IReadOnlyList<StudioDirectoryListItemDto> Items, bool HasMore)> GetListableStudiosAsync(
         int take, CancellationToken cancellationToken, string? addressLocality = null,
-        IReadOnlyList<string>? amenityKeys = null);
+        IReadOnlyList<string>? amenityKeys = null, IReadOnlyList<string>? disciplineNames = null);
 
     // #3888 — the set of localities a visitor may ever filter by: derived from LISTABLE tenants only
     // (the same predicate GetListableStudiosAsync applies), never from the raw Active set. Offering a
@@ -97,7 +101,7 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
 
     public async Task<(IReadOnlyList<StudioDirectoryListItemDto> Items, bool HasMore)> GetListableStudiosAsync(
         int take, CancellationToken cancellationToken, string? addressLocality = null,
-        IReadOnlyList<string>? amenityKeys = null)
+        IReadOnlyList<string>? amenityKeys = null, IReadOnlyList<string>? disciplineNames = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -107,7 +111,7 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
         // «none» (and offer «Очистити») while a match exists. With amenity keys the read is unpaged, the
         // filters run, and only then is the visitor's window cut — the same unpaged read the locality
         // options and the sitemap already make.
-        var filteredByAmenity = amenityKeys is { Count: > 0 };
+        var filteredByAmenity = amenityKeys is { Count: > 0 } || disciplineNames is { Count: > 0 };
 
         var (candidates, candidateTotal) = await sp.GetRequiredService<ITenantRepository>()
             .ListActiveAsync(0, filteredByAmenity ? int.MaxValue : take, cancellationToken, addressLocality)
@@ -122,9 +126,20 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
 
         if (filteredByAmenity)
         {
-            var withAll = (await sp.GetRequiredService<FlowOS.Modules.Platform.Application.Places.IPlaceCharacteristicsRepository>()
-                .SearchTenantsByAmenitiesAsync(amenityKeys!, cancellationToken).ConfigureAwait(false)).ToHashSet();
-            listable = listable.Where(t => withAll.Contains(t.Id)).ToList();
+            var places = sp.GetRequiredService<FlowOS.Modules.Platform.Application.Places.IPlaceCharacteristicsRepository>();
+            if (amenityKeys is { Count: > 0 })
+            {
+                var withAll = (await places.SearchTenantsByAmenitiesAsync(amenityKeys, cancellationToken).ConfigureAwait(false)).ToHashSet();
+                listable = listable.Where(t => withAll.Contains(t.Id)).ToList();
+            }
+
+            if (disciplineNames is { Count: > 0 })
+            {
+                var welcoming = (await places.SearchByDisciplinesAsync(disciplineNames, cancellationToken).ConfigureAwait(false))
+                    .Select(p => p.TenantId).ToHashSet();
+                listable = listable.Where(t => welcoming.Contains(t.Id)).ToList();
+            }
+
             hasMore = listable.Count > take;
             listable = listable.Take(take).ToList();
         }

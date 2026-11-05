@@ -75,6 +75,9 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<ExpireSessionInterestRequestsHandler>();
         services.AddScoped<ScrubLapsedTeacherStudentInvitationsHandler>();
         services.AddScoped<GetPractitionerOpenInterestRequestsHandler>();
+        // #7464 / DEC-270 — demand for a space, aggregates from 3 people without names.
+        services.AddScoped<ISpaceDemandReader, EfSpaceDemandReader>();
+        services.AddScoped<GetSpaceDemandHandler>();
         services.AddScoped<GetStudentInterestRequestsHandler>();
         // #6652 — teacher's personal student invitation.
         services.AddScoped<InviteStudentAsTeacherHandler>();

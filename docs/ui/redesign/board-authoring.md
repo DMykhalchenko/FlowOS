@@ -78,7 +78,7 @@ Run with `NODE_PATH=$(npm root -g) node shot.js Board.html Board.png 390 844`.
 - **Dock:** exactly three keys, Актуальне · Меню · Календар (R30, DEC-189; `NavDockThreeKeysGuardTests`). A screen dock has at most three keys too **(D52)**.
 - **No «Назад» in a sheet dock.** A sheet closes by swipe, scrim, Esc or system back **(D52-E2; settles canon-changes R22)**. A ratified board that still shows one is a board defect: fix the board in a docs PR, do not copy it into code.
 - **Desktop actions live inside the panel**, not in a floating dock **(D52)**.
-- **Glass desktop panel** (D52-L2):
+- **Glass desktop panel** (D52-L2; for the detail panel of a master-detail screen and the «Меню» panel D52-K2 replaced the glass with a raised plate in `--key-face`):
   - background `--panel-glass`: light `rgba(255,255,255,.22)`, dark `rgba(255,255,255,.035)`;
   - border `--panel-glass-border`: `rgba(42,38,32,.08)` / `rgba(255,255,255,.07)`;
   - `--panel-glass-blur: blur(12px)`, radius 28.

@@ -34,7 +34,7 @@
     {
         @* Selecting a class opens EventDetail in the detail slot — wide = master-detail pane, narrow =
            a bottom-sheet that pushes the calendar up (#2245), the same item-open pattern as /me/feed. *@
-        <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null)" OnDismiss="ClearSelection">
+        <FlowMasterDetail Sheet="true" Scrim="true" DetailOpen="@(_selectedSlot is not null)" OnDismiss="ClearSelection">
             <Master>
                 @* #2564 — the hall-management nav-link that used to render here is retired: the calendar
                    places a class in time, it does not describe a place. Space authoring lives in Settings

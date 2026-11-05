@@ -5,6 +5,14 @@
 
 .ox { display: block; padding: 0 20px 24px; }
 
+/* The list page (#9462): the head and the key row stay, the rows are the scroller. The content area keeps 12 px on top and no sides on a list page; this page kept 16 (24 from 768 px) — the rest is its own padding, so the title and the rows stay where the board puts them. */
+.ox.flow-list-page { display: flex; flex-direction: column; padding: 4px 36px 0; }
+.ox-scroll { overscroll-behavior: contain; }
+
+@media (min-width: 768px) {
+    .ox.flow-list-page { padding: 12px 44px 0; }
+}
+
 .ox-head { padding: 2px 0 4px; }
 .ox-title { font-family: var(--display); font-weight: 600; font-size: 20px; color: var(--sumi); margin: 0 0 2px; }
 .ox-sub { font-size: 13px; color: var(--sumi-2); margin: 0 0 20px; font-family: var(--num); }

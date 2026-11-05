@@ -78,6 +78,50 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
     }
 
 
+    // D49-D4 (#9311, board TeachDiscPublic) — «Веду»: the starred first with the year, the rest, an own one marked «своя»,
+    // «Для кого», «Освіта й сертифікати» as rows. A teacher who wrote none of it keeps the meta line alone.
+    [Fact]
+    public void Teaching_ShowsTheStarredFirstWithTheYear_TheOwnMark_TheAudiences_AndTheCredentialRows()
+    {
+        _client.Profile = new PublicPractitionerProfileDto(Guid.NewGuid(), Guid.NewGuid(), "Teacher Daria", "slug",
+        [
+            new DisciplineDto("Hatha", "Earth", "Earth"),
+            new DisciplineDto("Vinyasa", "Wood", "Wood", IsMain: true, SinceYear: 2012, Credential: "RYT-200 <b>x</b>"),
+            new DisciplineDto("Acroyoga for pairs", "movement-body", "Earth", IsOwn: true),
+        ], [], null, Audiences: ["audience.beginners", "audience.children"]);
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        // The phone page and the desktop «Про мене» tab both carry the section; the first is the phone's.
+        cut.WaitForAssertion(() =>
+        {
+            var section = cut.FindAll(".pub-teach")[0];
+            var chips = section.QuerySelectorAll(".pub-teach-chips")[0];
+            Assert.Contains("★", chips.TextContent);
+            Assert.Contains("2012", chips.TextContent);
+            Assert.Contains("Acroyoga for pairs", section.TextContent);
+            Assert.Single(section.QuerySelectorAll(".pub-teach-own"));
+            Assert.Equal(2, section.QuerySelectorAll(".pub-teach-chip--plain").Length);
+            var row = Assert.Single(section.QuerySelectorAll(".pub-teach-row"));
+            Assert.Contains("RYT-200", row.TextContent);
+            Assert.Empty(section.QuerySelectorAll("b"));
+        });
+    }
+
+    [Fact]
+    public void Teaching_IsAbsent_ForAProfileWithNoneOfIt()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".pub-hero-screen"));
+            Assert.Empty(cut.FindAll(".pub-teach"));
+        });
+    }
+
     // #2189: the Follow toggle is auth-gated — a viewer the page has NO authentication state for never sees it
     // (a guest, who does have one, sees it since #7319 3a-2: the next tests). The hero
     // itself renders (the positive half), or an empty result would pass for a page that failed to render.

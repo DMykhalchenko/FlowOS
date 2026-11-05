@@ -31,7 +31,9 @@ public sealed record PublicPractitionerProfileDto(
     int FollowerCount = 0,
     // #8387 (D13-P1) — the photo the practitioner chose as the main one; the hero of /p opens on it.
     // Null falls back to the first gallery photo, then to no photo at all.
-    string? DefaultGalleryRef = null)
+    string? DefaultGalleryRef = null,
+    // «Для кого» (D49-D6, #9311): catalogue keys of the audiences, as the teacher set them (only the neutral ones can be stored).
+    IReadOnlyList<string>? Audiences = null)
 {
     // Whole years of practice as of `currentYear` (a same-year start is 0, which the head renders as a
     // fresh start rather than «0 років»); null when the practitioner never said.
@@ -46,11 +48,12 @@ public sealed record PublicPractitionerProfileDto(
         profile.ActorId.Value,
         PublicDisplayName.Sanitize(profile.DisplayName),
         profile.Slug.Value,
-        profile.Disciplines.Select(d => new DisciplineDto(d.Name, d.Category, d.Element.ToString())).ToList(),
+        profile.Disciplines.Select(DisciplineDto.From).ToList(),
         profile.Gallery.Select(g => g.Key).ToList(),
         profile.Bio?.Text,
         profile.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList(),
         profile.Location?.City,
         profile.PracticeSince?.Year,
-        DefaultGalleryRef: profile.DefaultGalleryItem?.Key);
+        DefaultGalleryRef: profile.DefaultGalleryItem?.Key,
+        Audiences: profile.Audiences.ToList());
 }

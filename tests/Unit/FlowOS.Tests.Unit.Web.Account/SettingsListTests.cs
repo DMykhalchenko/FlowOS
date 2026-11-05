@@ -45,7 +45,7 @@ public sealed class SettingsListTests
         var rows = SettingsList.VisibleFor(context);
 
         Assert.All(rows, r => Assert.Equal(SettingsSection.Account, r.Section));
-        Assert.Equal(["profile", SettingsTree.Security, SettingsTree.Privacy, SettingsList.WhatsNew], rows.Select(r => r.Id));
+        Assert.Equal(["profile", SettingsTree.Security, SettingsTree.Privacy, SettingsList.WhatsNew, SettingsList.Feedback], rows.Select(r => r.Id));
     }
 
     [Theory]
@@ -104,6 +104,21 @@ public sealed class SettingsListTests
         var row = SettingsList.VisibleFor(Context(AppFacet.Student)).Single(r => r.Id == SettingsList.WhatsNew);
 
         Assert.Equal("/me/whats-new", row.Route);
+        Assert.Empty(row.CategoryIds);
+    }
+
+    [Theory]
+    [InlineData(AppFacet.Student, false)]
+    [InlineData(AppFacet.Teacher, false)]
+    [InlineData(AppFacet.Host, true)]
+    public void Feedback_IsTheLastAccountRow_AndALinkToTheFeedbackPage_ForEveryRole(AppFacet facet, bool hasSpace)
+    {
+        var context = new SettingsTreeContext(facet, true, hasSpace, HoldsTeacher: true, HoldsHost: hasSpace);
+
+        var row = SettingsList.VisibleFor(context).Last();
+
+        Assert.Equal(SettingsList.Feedback, row.Id);
+        Assert.Equal("/me/feedback", row.Route);
         Assert.Empty(row.CategoryIds);
     }
 

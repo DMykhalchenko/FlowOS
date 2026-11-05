@@ -311,6 +311,12 @@
     [SupplyParameterFromQuery(Name = "disciplines")]
     public string? DisciplinesQuery { get; set; }
 
+    // #7687 / D51-L4 — a direction key of the discipline catalogue (the landing's «Знайти →»). It narrows BOTH lists:
+    // the teachers who teach one of its disciplines and the spaces that welcome one. An unknown key is dropped on
+    // parse, like an unlisted city: a filter nobody can see would narrow the lists with no lever to pull.
+    [SupplyParameterFromQuery(Name = "dir")]
+    public string? DirectionQuery { get; set; }
+
     [SupplyParameterFromQuery(Name = "locality")]
     public string? LocalityQuery { get; set; }
 
@@ -377,6 +383,9 @@
     private IReadOnlyDictionary<Guid, string> _avatars = new Dictionary<Guid, string>();
     private IReadOnlyList<DisciplineTaxonomyEntry> _taxonomy = [];
     private string[] _disciplines = [];
+    private string? _direction;
+    private string[] _directionDisciplines = [];
+    private string _directionName = "";
     // Mirrors _disciplines for DisciplineMultiSelect's Selected parameter (ISet<string>, not string[]);
     // recomputed alongside _disciplines in OnParametersSetAsync.
     private ISet<string> _selectedDisciplines = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -427,7 +436,7 @@
 
     private bool HasStudiosFilter => _locality is not null || _amenityKeys.Length > 0;
 
-    private bool HasFilter => _disciplines.Length > 0 || _locality is not null || _name is not null;
+    private bool HasFilter => _disciplines.Length > 0 || _direction is not null || _locality is not null || _name is not null;
 
     // Everything that can narrow the cards on screen: the feed's own filters plus the chips.
     private bool HasAnyFilter => HasChips || _locality is not null
@@ -453,6 +462,8 @@
             yield return _locality;
         if (IsStudiosFeed && _amenityKeys.Length > 0)
             yield return string.Format(Conditions["Filter.Count"].Value, _amenityKeys.Length);
+        if (_direction is not null)
+            yield return _directionName;
         if (IsTeachersFeed && _disciplines.Length == 1)
             yield return DisciplineDisplayName.Resolve(_disciplines[0], _taxonomy);
         else if (IsTeachersFeed && _disciplines.Length > 1)
@@ -477,6 +488,8 @@
             yield return "Directory.Relax.Name";
         if (_locality is not null)
             yield return "Directory.Relax.City";
+        if (_direction is not null)
+            yield return "Directory.Relax.Direction";
         if (IsTeachersFeed && _disciplines.Length > 0)
             yield return "Directory.Relax.Discipline";
         if (_online)
@@ -518,6 +531,7 @@
         _taxonomy = Taxonomy.GetAll();
         _disciplines = ParseDisciplines(DisciplinesQuery);
         _selectedDisciplines = new HashSet<string>(_disciplines, StringComparer.OrdinalIgnoreCase);
+        ResolveDirection();
         _locality = string.IsNullOrWhiteSpace(LocalityQuery) ? null : LocalityQuery.Trim();
         _name = string.IsNullOrWhiteSpace(NameQuery) ? null : NameQuery.Trim();
         _online = OnlineQuery == "1";
@@ -539,7 +553,7 @@
         // while a cell that shows it is open, and returning to one whose key is unchanged does not reload it. The name
         // search and the disciplines narrow the teachers alone; the amenities narrow the spaces alone, and only under
         // their own cell — «Усі» ignores them, so a stale link cannot narrow a list its bar cannot clear.
-        var key = string.Join(',', _disciplines) + '|' + _locality + '|' + _name;
+        var key = string.Join(',', _disciplines) + '|' + _locality + '|' + _name + '|' + _direction;
         if (WantsTeachers && key != _loadedKey)
         {
             _pageSize = PageStep;
@@ -550,7 +564,7 @@
         // `_studiosInitialLoadDone` (not a key-equality check) forces the very first call to load regardless of
         // `_locality`'s value: a direct load of a `?locality=Kyiv` link must show the FILTERED list immediately,
         // never an unfiltered flash first.
-        var studiosKey = _locality + '|' + string.Join(',', StudioAmenities);
+        var studiosKey = _locality + '|' + string.Join(',', StudioAmenities) + '|' + _direction;
         if (WantsStudios && (!_studiosInitialLoadDone || studiosKey != _studiosLoadedKey))
         {
             _studiosInitialLoadDone = true;
@@ -588,7 +602,7 @@
     }
 
     private int? TabCount(string feedId) =>
-        HasChips || !string.IsNullOrEmpty(_name) || _disciplines.Length > 0 || _amenityKeys.Length > 0
+        HasChips || !string.IsNullOrEmpty(_name) || _disciplines.Length > 0 || _direction is not null || _amenityKeys.Length > 0
             ? null
             : feedId switch
             {
@@ -596,6 +610,28 @@
                 FeedStudios => _studioTotal,
                 _ => null,
             };
+
+    // The picker's disciplines and the direction's own, together: a teacher who teaches any of them is a match.
+    private string[] EffectiveDisciplines =>
+        _directionDisciplines.Length == 0
+            ? _disciplines
+            : [.. _disciplines.Union(_directionDisciplines, StringComparer.OrdinalIgnoreCase)];
+
+    private void ResolveDirection()
+    {
+        var raw = DirectionQuery?.Trim();
+        var group = string.IsNullOrEmpty(raw)
+            ? null
+            : Catalogue.GetGroups(FlowOS.BuildingBlocks.Domain.Catalogue.CatalogueKind.Discipline)
+                .FirstOrDefault(g => string.Equals(g.Key, raw, StringComparison.OrdinalIgnoreCase));
+        _direction = group?.Key;
+        _directionName = group is null ? "" : (UkCulture ? group.NameUk : group.NameEn);
+        _directionDisciplines = group is null
+            ? []
+            : [.. Catalogue.GetAll(FlowOS.BuildingBlocks.Domain.Catalogue.CatalogueKind.Discipline)
+                .Where(e => string.Equals(e.Group, group.Key, StringComparison.OrdinalIgnoreCase))
+                .Select(e => e.Key)];
+    }
 
     private string[] StudioAmenities => IsStudiosFeed ? _amenityKeys : [];
 
@@ -697,7 +733,7 @@
             // (there isn't one — spec.md → Paging).
             var page = await Discover.SearchPractitionersAsync(
                 null,
-                _disciplines.Length > 0 ? _disciplines : null,
+                EffectiveDisciplines is { Length: > 0 } effective ? effective : null,
                 _locality,
                 _name,
                 _pageSize + 1,
@@ -760,7 +796,8 @@
 
         try
         {
-            var (items, hasMore) = await Studios.GetListableStudiosAsync(_studiosPageSize, CancellationToken.None, _locality, StudioAmenities);
+            var (items, hasMore) = await Studios.GetListableStudiosAsync(_studiosPageSize, CancellationToken.None, _locality, StudioAmenities,
+                _directionDisciplines.Length > 0 ? _directionDisciplines : null);
             _studios = items;
             _studiosHasMore = hasMore;
         }
@@ -815,9 +852,9 @@
     {
         // Under «Простори» the name search and disciplines belong to the other list and stay; elsewhere everything goes.
         if (IsStudiosFeed)
-            Navigate(_disciplines, null, _name, [], online: false, today: false, rental: false);
+            Navigate(_disciplines, null, _name, [], online: false, today: false, rental: false, keepDirection: false);
         else
-            Navigate([], null, null, [], online: false, today: false, rental: false);
+            Navigate([], null, null, [], online: false, today: false, rental: false, keepDirection: false);
     }
 
     private void OnNameChanged(ChangeEventArgs args)
@@ -840,12 +877,13 @@
     // `amenities` null = keep what is selected now: every older caller changes one other filter and must not
     // silently drop the amenity choice. The chips keep theirs the same way (null = unchanged).
     private void Navigate(string[] disciplines, string? locality, string? name, string[]? amenities = null,
-        bool? online = null, bool? today = null, bool? rental = null)
+        bool? online = null, bool? today = null, bool? rental = null, bool keepDirection = true)
     {
         var keep = amenities ?? _amenityKeys;
         var query = new Dictionary<string, object?>
         {
             ["feed"] = FeedId == FeedAll ? null : FeedId,
+            ["dir"] = keepDirection ? _direction : null,
             ["disciplines"] = disciplines.Length > 0 ? string.Join(',', disciplines) : null,
             ["locality"] = locality,
             ["q"] = name,

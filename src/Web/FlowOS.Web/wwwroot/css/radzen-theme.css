@@ -533,8 +533,18 @@
     --state-hover: rgba(42,38,32,.06);
     --state-press: rgba(42,38,32,.11);
     /* Action keys as soft raised glyphs (D52-K1, owner 03.11, board ActionBarKeys; named --glyph-* because --key-press is already the dark-theme dock plane below): a circle of the bar's own colour, no outline, a double shadow; pressed = the same shadows inset. */
-    --glyph-raise: 5px 5px 11px rgba(140,120,90,.38), -5px -5px 11px rgba(255,255,255,.85);
-    --glyph-press: inset 4px 4px 9px rgba(140,120,90,.38), inset -4px -4px 9px rgba(255,255,255,.85);
+    /* D52-K6 (owner 05.11 22:02, board KeyGlare — the softest of the three): the raised key and the pressed-in key. --glyph-* stay as aliases of the one pair so a key written before K6 follows it. */
+    --key-raise: 3px 4px 9px rgba(140,120,90,.34), -2px -2px 6px rgba(255,255,255,.4);
+    --key-press: inset 3px 3px 7px rgba(140,120,90,.36), inset -2px -2px 5px rgba(255,255,255,.35);
+    --key-raise-on-media: 0 3px 10px rgba(0,0,0,.35);
+    --glyph-raise: var(--key-raise);
+    --glyph-press: var(--key-press);
+    /* D52-K2 (owner 05.11; boards KeyStyle*): the face of a raised navigation / action key is its own surface colour (--key-face), also the colour the dock's fade ends in; a CURRENT key is pressed in with the smaller inset below. Named --glyph-* / --key-face because --key-raise / --key-press of the decision text collide with the dock plane --key-press. */
+    --key-face: #e9e0cf;
+    --key-face-rgb: 233,224,207;
+    --glyph-sunk: var(--key-press);
+    /* The smaller raise of a plate or a pill (boards KeyStyleMenu, DeskKeyStyleActual: the desktop detail panel, «Усе про простір»). */
+    --glyph-raise-sm: 3px 3px 7px rgba(140,120,90,.34), -3px -3px 7px rgba(255,255,255,.8);
     --press-scale: .98;
     --disabled-border: 1px dashed var(--line-1);
     --disabled-ink: var(--sumi-3);
@@ -683,7 +693,7 @@
     --font-family-mono:               'JetBrains Mono', 'Fira Code', monospace;
 
     /* Dock / plate / key-press interaction tokens (TRC-UI-CONTROLS-001) */
-    --key-press:  rgba(42,38,32,.07);
+    --plane-press: rgba(42,38,32,.07);
     --line-soft:  rgba(42,38,32,.12);
     --dock:       rgba(220,205,178,.55);
     --plate:      rgba(220,205,178,.55);
@@ -733,7 +743,7 @@
        (pill + its floor); --dock-fade-h adds the roll-off ramp above it. A resting-content body
        (a form, a settings list, a detail sheet) reserves --dock-fade-h; a FEED does not — its rows are
        meant to dissolve under the dock, which is what the ramp is for. */
-    --dock-h:      calc(73px + max(env(safe-area-inset-bottom) - 10px, 8px));
+    --dock-h:      calc(72px + max(env(safe-area-inset-bottom) - 5px, 16px));
     --dock-fade-ramp: 72px;
     --dock-fade-h: calc(var(--dock-h) + var(--dock-fade-ramp));
     /* The public sticky banner's footprint (LandingLayout .lp-nav): 64px min-height of .lp-nav-inner + the 1px border.
@@ -741,7 +751,13 @@
     --lp-nav-h: 65px;
     /* The filter's round button (FlowFilter .ff-fab) floats over the right edge of a phone page: a surface that centres text
        over its own area keeps clear of it by this width plus the gap, instead of a number fitted to one screen (D13-S2). */
-    --fab-size: 56px;
+    --fab-size: 58px;
+    /* D52-K4 sizes of the round keys (cell >= 44 stays): dock 56, rail 52, app header 44, feed-head action 48, action panel 58. */
+    --key-size-dock: 56px;
+    --key-size-rail: 52px;
+    --key-size-head: 44px;
+    --key-size-action: 48px;
+    --key-size-panel: 58px;
 
     /* auth-dock (.adk keys, min-height 44px + 5px padding top/bottom) is a second, unrelated bottom
        bar. --bottom-bar-h is the shared clearance any transient bottom-anchored overlay (the consent
@@ -937,8 +953,15 @@ body:has(.flow-bottom-bar) {
     --fire-press: rgba(227,154,124,.20);
     --state-hover: rgba(236,228,212,.07);
     --state-press: rgba(236,228,212,.13);
-    --glyph-raise: 5px 5px 11px rgba(0,0,0,.55), -5px -5px 11px rgba(255,255,255,.05);
-    --glyph-press: inset 4px 4px 9px rgba(0,0,0,.55), inset -4px -4px 9px rgba(255,255,255,.05);
+    --key-raise: 5px 5px 11px rgba(0,0,0,.55), -5px -5px 11px rgba(255,255,255,.05);
+    --key-press: inset 3px 3px 7px rgba(0,0,0,.55), inset -3px -3px 7px rgba(255,255,255,.05);
+    --key-raise-on-media: 0 3px 10px rgba(0,0,0,.35);
+    --glyph-raise: var(--key-raise);
+    --glyph-press: var(--key-press);
+    --key-face: #21211c;
+    --key-face-rgb: 33,33,28;
+    --glyph-sunk: var(--key-press);
+    --glyph-raise-sm: 3px 3px 7px rgba(0,0,0,.5), -3px -3px 7px rgba(255,255,255,.05);
     --press-scale: .98;
     --disabled-border: 1px dashed var(--line-1);
     --disabled-ink: var(--sumi-3);
@@ -1029,7 +1052,7 @@ body:has(.flow-bottom-bar) {
     --cta-ink:  var(--ink-on-take);
 
     /* Dock / plate / key-press interaction tokens (TRC-UI-CONTROLS-001) */
-    --key-press:  rgba(0,0,0,.22);
+    --plane-press: rgba(0,0,0,.22);
     --line-soft:  rgba(235,226,207,.12);
     --dock:       rgba(44,40,32,.55);
     --plate:      rgba(44,40,32,.55);

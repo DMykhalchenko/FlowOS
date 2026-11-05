@@ -15,4 +15,5 @@ public sealed record CatalogueEntry(
     string? Presentation = null,
     CatalogueDetailKind Detail = CatalogueDetailKind.None,
     IReadOnlyList<string>? DetailOptions = null,
-    int? Pinned = null);
+    int? Pinned = null,
+    string? Family = null);

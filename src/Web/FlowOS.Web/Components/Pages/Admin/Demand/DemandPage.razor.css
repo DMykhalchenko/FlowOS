@@ -1,0 +1,188 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Попит» (boards Demand, DemandEmpty, DeskDemand, DeskDemandEmpty; #7469): flat rows with a hairline, as «Знайти простір». A phone row carries «Створити»; from 768 px the row chooses the group and the panel carries the key. */
+.dem-page {
+    --dem-gutter: var(--space-4);
+}
+
+@media (min-width: 768px) {
+    .dem-page {
+        --dem-gutter: var(--space-6);
+    }
+}
+
+.dem-shell {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    box-sizing: border-box;
+    height: 100%;
+    width: min(900px, calc(100% - 2 * var(--dem-gutter)));
+    margin: 0 auto;
+    padding: calc(var(--dem-gutter) + var(--space-4) - 12px) var(--space-4) 0;
+}
+
+.dem-space {
+    display: block;
+    margin: 0 0 4px;
+    font: 700 11px/1.2 var(--sans);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+    text-decoration: none;
+}
+
+.dem-head { display: flex; align-items: baseline; gap: 14px; margin: 0 0 var(--space-2); }
+
+.dem-crumb,
+.dem-crumb-sep { display: none; font: 600 15px/1.2 var(--sans); color: var(--sumi-3); text-decoration: none; }
+
+@media (min-width: 768px) {
+    .dem-crumb,
+    .dem-crumb-sep { display: inline; }
+}
+
+.dem-title {
+    margin: 0;
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
+}
+
+.dem-sub {
+    margin: 0 0 var(--space-2);
+    font: 400 15px/1.4 var(--sans);
+    color: var(--sumi-2);
+}
+
+.dem-group { display: flex; flex-direction: column; }
+
+.dem-eyebrow {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 18px 0 2px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    font: 700 13px/1.2 var(--sans);
+    color: var(--sumi);
+}
+
+.dem-scope { font: 400 12px/1.2 var(--sans); color: var(--sumi-3); }
+
+.dem-list { margin: 0; padding: 0; list-style: none; }
+
+.dem-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    border-bottom: 1px solid var(--line-row);
+    color: var(--sumi);
+}
+
+.dem-main {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: default;
+}
+
+.dem-body { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+
+.dem-name { font: 400 16px/1.25 var(--sans); color: var(--sumi); }
+
+.dem-caption { font: 400 13px/1.3 var(--sans); color: var(--sumi-3); }
+
+.dem-count {
+    min-width: 64px;
+    text-align: right;
+    font: 700 15px/1 var(--sans);
+    font-variant-numeric: tabular-nums;
+}
+
+.dem-pill {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid var(--take);
+    border-radius: 17px;
+    background: var(--take-lo);
+    font: 700 13px/1 var(--sans);
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+.dem-main:focus-visible,
+.dem-pill:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.dem-error {
+    margin: 12px 0 0;
+    font: 400 14px/1.4 var(--sans);
+    color: var(--rose-ink);
+}
+
+.dem-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 50vh;
+    text-align: center;
+}
+
+.dem-empty-title { margin: 0; font: 600 17px/1.3 var(--sans); color: var(--sumi); }
+
+.dem-empty-body { margin: 6px 0 0; max-width: 300px; font: 400 14px/1.4 var(--sans); color: var(--sumi-3); }
+
+@media (min-width: 768px) {
+    /* The row chooses the group and the panel holds the key (board DeskDemand): the pill is the phone's. */
+    .dem-pill { display: none; }
+
+    .dem-main { cursor: pointer; padding: 0 12px; margin: 0 -12px; border-radius: 12px; }
+
+    .dem-row[aria-current="true"] .dem-main { background: var(--line-row); }
+}
+
+/* The panel is the detail of the list from 768 px and is not drawn on a phone (boards Demand / DeskDemand): the primitive's narrow swap is turned off here, so the list is the whole phone screen. */
+.dem-page ::deep .fmd {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.dem-page ::deep .fmd-master,
+.dem-page ::deep .fmd.fmd-detail-open > .fmd-master {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.dem-page ::deep .fmd-detail {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
+}
+
+.dem-page ::deep .fmd-detail-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+@media (max-width: 767.98px) {
+    .dem-page ::deep .fmd.fmd-detail-open > .fmd-detail { display: none; }
+}

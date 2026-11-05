@@ -300,6 +300,10 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 // HOST: tenant-scoped (IHostPaymentClient) — the studio's own money, unchanged.
                 // No tenant context → the descriptor from Resolve() simply gets no bound group, same
                 // silent-drop the Host case above already has when its own guard fails.
+                // #7354 (D18-H4) — «Оплати → Оренда»: the landlord's own ledger, tenant-scoped like the host's payments; the window is the month, read in the studio's zone, not the period scope.
+                case FeedRole.RentLedger when actualFacet == FeedRole.Host && tenantId.HasValue:
+                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("rent-ledger", () => _payments.GetRentLedgerAsync(tenantId.Value, CancellationToken.None))));
+                    break;
                 case FeedRole.Payments when actualFacet == FeedRole.Host && tenantId.HasValue:
                     // #2479 — the window is REAL here now: «Оплати» is a span of the tenant's payments
                     // (pending above «зараз», settled history below), narrowed by date rather than paged
@@ -560,21 +564,28 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         // open slots of followed teachers/studios never leak into Актуальне's own-attended past half.
         // Each tracked lens is guarded: a failing follow query (e.g. a missing edges table) must not
         // take Актуальне down with it — your own commitments still render.
-        var trackedFrom = from < DateTimeOffset.UtcNow && !FeedWindowPolicy.IsFeedWindow(from) ? DateTimeOffset.UtcNow : from;
         var nearestOnly = FeedWindowPolicy.IsFeedWindow(from);
-        var trackedTeachers = await SafeLoadAsync("actual:followed-teachers", () => _student.GetAsync(actorId, trackedFrom, to)).ConfigureAwait(false);
-        var trackedStudios = await SafeLoadAsync("actual:followed-studios", () => FollowedStudiosAsync(actorId, tenantId, trackedFrom, to)).ConfigureAwait(false);
-        // Generalized actor-follow leg (#2188, FollowEdge) — additive to the student→teacher/studio legs
-        // above; MergeActual dedups by slot so a followee reachable via both edges never double-renders.
-        var trackedFollowed = await SafeLoadAsync("actual:followed-actors", () => FollowedActorsIntentAsync(actorId, tenantId, trackedFrom, to)).ConfigureAwait(false);
-        // #6962 — the leg a tracked row came from is the only place its source is known; stamped here so the
-        // calendar colour-codes it and the student can hide it. A booked twin becomes Own in MergeActual.
-        IReadOnlyList<IEventFeedItem> tracked =
-        [
-            .. WithSource(trackedTeachers, CalendarEventSource.FollowedTeacher),
-            .. WithSource(trackedStudios, CalendarEventSource.FollowedStudio),
-            .. WithSource(trackedFollowed, CalendarEventSource.FollowedTeacher),
-        ];
+        // The tracked legs are read only for the twins of what the student booked (MergeOwnWithBookedTwins keeps nothing else), so a window with no booking in it has no use for
+        // them: that is the usual empty month and the usual feed of a student who has booked nothing, and the three follow reads below were ~25 commands per pass for it (#9384).
+        IReadOnlyList<IEventFeedItem> tracked = [];
+        if (TrackedLegIsNeeded(commitments))
+        {
+            var trackedFrom = from < DateTimeOffset.UtcNow && !FeedWindowPolicy.IsFeedWindow(from) ? DateTimeOffset.UtcNow : from;
+            var trackedTeachers = await SafeLoadAsync("actual:followed-teachers", () => _student.GetAsync(actorId, trackedFrom, to)).ConfigureAwait(false);
+            var trackedStudios = await SafeLoadAsync("actual:followed-studios", () => FollowedStudiosAsync(actorId, tenantId, trackedFrom, to)).ConfigureAwait(false);
+            // Generalized actor-follow leg (#2188, FollowEdge) — additive to the student→teacher/studio legs
+            // above; MergeActual dedups by slot so a followee reachable via both edges never double-renders.
+            var trackedFollowed = await SafeLoadAsync("actual:followed-actors", () => FollowedActorsIntentAsync(actorId, tenantId, trackedFrom, to)).ConfigureAwait(false);
+            // #6962 — the leg a tracked row came from is the only place its source is known; stamped here so the
+            // calendar colour-codes it and the student can hide it. A booked twin becomes Own in MergeActual.
+            tracked =
+            [
+                .. WithSource(trackedTeachers, CalendarEventSource.FollowedTeacher),
+                .. WithSource(trackedStudios, CalendarEventSource.FollowedStudio),
+                .. WithSource(trackedFollowed, CalendarEventSource.FollowedTeacher),
+            ];
+        }
+
         var merged = SafeMerge("actual:merge", () => MergeOwnWithBookedTwins(commitments, tracked), commitments);
 
         // The door to the trust form (#2601). Guarded like every other leg: if the reflection read fails,
@@ -699,6 +710,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         var bookedSlots = commitments.Where(c => c.BookingId.HasValue).Select(c => c.Id).ToHashSet();
         return MergeActual(commitments, KeepBookedOnly(tracked, bookedSlots));
     }
+
+    // The one place that says when the followed legs can change the answer: only a booked commitment has a twin to keep (KeepBookedOnly), so with none the merge is the commitments alone.
+    internal static bool TrackedLegIsNeeded(IReadOnlyList<IEventFeedItem> commitments) => commitments.Any(c => c.BookingId.HasValue);
 
     // #8249 — of the tracked (followed) open classes, only those the student has booked survive in the feed.
     internal static IReadOnlyList<IEventFeedItem> KeepBookedOnly(IReadOnlyList<IEventFeedItem> tracked, IReadOnlySet<Guid> bookedSlots) =>

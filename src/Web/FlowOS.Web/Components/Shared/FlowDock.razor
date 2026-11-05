@@ -63,7 +63,7 @@
                    class="dk-key @(!MenuOpen && IsActualActive() ? "is-on" : "")"
                    aria-current="@(IsActualActive() ? "page" : null)">
                     <div class="dk-inner">
-                        <FlowIcon Name="feed" Size="22" />
+                        <span class="dk-circle"><FlowIcon Name="feed" Size="22" /></span>
                         <span>@Localizer["Nav.Actual"]</span>
                     </div>
                 </a>
@@ -80,12 +80,12 @@
                     <div class="dk-inner">
                         @if (MenuOpen && !MenuBoard)
                         {
-                            <FlowIcon Name="close" Size="22" />
+                            <span class="dk-circle"><FlowIcon Name="close" Size="22" /></span>
                             <span>@Localizer["Common.Close"]</span>
                         }
                         else
                         {
-                            <FlowIcon Name="dashboard" Size="22" />
+                            <span class="dk-circle"><FlowIcon Name="dashboard" Size="22" /></span>
                             <span>@Localizer["Nav.Menu"]</span>
                         }
                     </div>
@@ -96,7 +96,7 @@
                    class="dk-key @(!MenuOpen && IsActive("/calendar") ? "is-on" : "")"
                    aria-current="@(IsActive("/calendar") ? "page" : null)">
                     <div class="dk-inner">
-                        <FlowIcon Name="calendar" Size="22" />
+                        <span class="dk-circle"><FlowIcon Name="calendar" Size="22" /></span>
                         <span>@Localizer["Nav.Calendar"]</span>
                     </div>
                 </a>

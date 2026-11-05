@@ -21,7 +21,8 @@ public sealed record GetOnlineWeekQuotaQuery(
 
 public sealed record OnlineWeekSeries(RecurrenceFrequency Frequency, int? OccurrenceCount, DateTimeOffset? UntilUtc);
 
-public sealed record OnlineWeekQuotaDto(int? Limit, bool IsFree, DateTimeOffset WeekFromUtc, DateTimeOffset WeekToUtc, DateOnly WeekStart);
+// `Used` is the owner's online classes already held in the checked week (D23-R1: the tariff screen draws it as «0 з 1»); 0 when the owner has no limit, because nothing is counted then.
+public sealed record OnlineWeekQuotaDto(int? Limit, bool IsFree, DateTimeOffset WeekFromUtc, DateTimeOffset WeekToUtc, DateOnly WeekStart, int Used = 0);
 
 public sealed class GetOnlineWeekQuotaHandler
 {
@@ -58,6 +59,6 @@ public sealed class GetOnlineWeekQuotaHandler
         var week = taken ?? reading.Weeks[0];
         // The Monday of the week in the SAME zone the week was cut in, so a caller never converts it with a zone of its own.
         var weekStart = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(week.From, zone).DateTime);
-        return new OnlineWeekQuotaDto(reading.Limit, taken is null, week.From, week.To, weekStart);
+        return new OnlineWeekQuotaDto(reading.Limit, taken is null, week.From, week.To, weekStart, week.Existing);
     }
 }

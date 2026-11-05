@@ -446,3 +446,103 @@
     font-weight: 700;
     color: var(--take-ink);
 }
+
+/* ── «Веду» (D49-D4; boards TeachDiscPublic, PublicProfile): the teacher's own words about what they teach ───────────── */
+
+.pub-teach {
+    padding: 20px 20px 4px;
+}
+
+.pub-teach-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 16px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.pub-teach-head:first-child {
+    margin-top: 0;
+}
+
+.pub-teach-name {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.pub-teach-note {
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.pub-teach-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.pub-teach-chips--rest {
+    margin-top: 8px;
+}
+
+.pub-teach-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 0 13px;
+    border-radius: 17px;
+    background: color-mix(in srgb, var(--sumi) 6%, transparent);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--sumi);
+    box-sizing: border-box;
+}
+
+.pub-teach-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.pub-teach-dot--own {
+    background: var(--sumi-3);
+}
+
+.pub-teach-star {
+    font-size: 12px;
+}
+
+.pub-teach-since {
+    font-weight: 500;
+    color: var(--sumi-2);
+}
+
+.pub-teach-own {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--sumi-2);
+}
+
+.pub-teach-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    border-bottom: 1px solid var(--line);
+}
+
+.pub-teach-row-name {
+    flex: 1 1 0;
+    font-size: 14.5px;
+}
+
+.pub-teach-row-text {
+    font-size: 13.5px;
+    color: var(--sumi-2);
+    text-align: right;
+}

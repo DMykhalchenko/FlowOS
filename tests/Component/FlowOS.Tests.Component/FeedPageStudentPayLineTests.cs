@@ -129,6 +129,8 @@ public sealed class FeedPageStudentPayLineTests : FlowOSTestContext
 
     private sealed class NoActionItems : IActionItemsClient
     {
+        public Task<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>> GetClosedAsync(Guid actorId, int take, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>>([]);
         public Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ActionItemRow>>([]);
         public Task<bool> DismissAsync(Guid actorId, Guid itemId, CancellationToken cancellationToken) => Task.FromResult(false);
     }

@@ -13,8 +13,11 @@ public sealed class IcalSlotRendererTests
     private static readonly DateTimeOffset Now = new(2026, 10, 13, 9, 30, 0, TimeSpan.Zero);
     private static readonly TenantId Tenant = TenantId.New();
 
+    // A fixed id: the UID carries it, and a random one can contain «350» and trip the no-price assertion (#9419).
+    private static readonly Guid SlotId = new("a1b2c3d4-0000-4000-8000-000000000001");
+
     private static PublicSlotDetail Slot(string format = "InPerson", string? instructor = "Марія Бондар") =>
-        new(Guid.NewGuid(), "Вечірня віньяса", Start, Start.AddMinutes(75), 12, 11, "Простір Дихання", Tenant,
+        new(SlotId, "Вечірня віньяса", Start, Start.AddMinutes(75), 12, 11, "Простір Дихання", Tenant,
             SlotOwner.Studio(Tenant), 35000, InstructorName: instructor, Format: format);
 
     [Fact]

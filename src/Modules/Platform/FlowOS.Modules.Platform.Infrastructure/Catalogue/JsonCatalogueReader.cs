@@ -64,6 +64,28 @@ public sealed partial class JsonCatalogueReader : ICatalogueReader
             if (string.IsNullOrWhiteSpace(doc.Version))
                 throw new InvalidOperationException("Catalogue config is missing version.");
 
+            foreach (var raw in doc.Directions ?? [])
+            {
+                var key = Required(raw.Key, "direction key");
+                if (!seenGroups.Add((CatalogueKind.Discipline, key)))
+                    throw new InvalidOperationException($"Catalogue group '{key}' is duplicated in kind {CatalogueKind.Discipline}.");
+                var families = (raw.Families ?? []).Select(f => new CatalogueFamily(
+                    Required(f.Key, $"family key of direction '{key}'"),
+                    Required(f.NameUk, $"nameUk of family '{f.Key}'"),
+                    Required(f.NameEn, $"nameEn of family '{f.Key}'"))).ToList();
+                if (families.Select(f => f.Key).Distinct(StringComparer.OrdinalIgnoreCase).Count() != families.Count)
+                    throw new InvalidOperationException($"Direction '{key}' has a duplicated family.");
+                groups.Add(new CatalogueGroup(key, CatalogueKind.Discipline,
+                    Required(raw.NameUk, $"nameUk of direction '{key}'"), Required(raw.NameEn, $"nameEn of direction '{key}'"), families));
+            }
+
+            foreach (var raw in doc.Audiences ?? [])
+            {
+                var key = Required(raw.Key, "audience key");
+                Add(all, seen, new CatalogueEntry(
+                    key, CatalogueKind.Audience, Required(raw.NameUk, $"nameUk of audience '{key}'"), Required(raw.NameEn, $"nameEn of audience '{key}'")));
+            }
+
             foreach (var raw in doc.Disciplines ?? [])
             {
                 var key = Required(raw.Name, "discipline name");
@@ -71,8 +93,16 @@ public sealed partial class JsonCatalogueReader : ICatalogueReader
                 if (!ValidElements.Contains(element))
                     throw new InvalidOperationException(
                         $"Discipline '{key}' has unknown element '{element}'. Expected one of: Wood, Fire, Earth, Metal, Water.");
+                var direction = raw.Direction?.Trim();
+                if (!string.IsNullOrEmpty(direction) && !seenGroups.Contains((CatalogueKind.Discipline, direction)))
+                    throw new InvalidOperationException($"Discipline '{key}' names unknown direction '{direction}'.");
+                var family = string.IsNullOrWhiteSpace(raw.Family) ? null : raw.Family.Trim();
+                if (family is not null && !groups.Any(g => g.Kind == CatalogueKind.Discipline && g.Key == direction
+                        && g.Families!.Any(f => f.Key == family)))
+                    throw new InvalidOperationException($"Discipline '{key}' names unknown family '{family}' of direction '{direction}'.");
                 Add(all, seen, new CatalogueEntry(
-                    key, CatalogueKind.Discipline, raw.NameUk?.Trim() ?? key, key, Presentation: element));
+                    key, CatalogueKind.Discipline, raw.NameUk?.Trim() ?? key, raw.NameEn?.Trim() ?? key,
+                    string.IsNullOrEmpty(direction) ? null : direction, raw.Synonyms ?? [], element, Family: family));
                 disciplineCount++;
             }
 
@@ -163,8 +193,12 @@ public sealed partial class JsonCatalogueReader : ICatalogueReader
             ? throw new InvalidOperationException($"Catalogue config has a blank {what}.")
             : value.Trim();
 
-    private sealed record Document(string? Version, IReadOnlyList<RawDiscipline>? Disciplines, IReadOnlyList<RawGroup>? Groups, IReadOnlyList<RawEntry>? Entries);
-    private sealed record RawDiscipline(string? Name, string? Element, string? NameUk);
+    private sealed record Document(string? Version, IReadOnlyList<RawDiscipline>? Disciplines, IReadOnlyList<RawGroup>? Groups, IReadOnlyList<RawEntry>? Entries,
+        IReadOnlyList<RawDirection>? Directions = null, IReadOnlyList<RawAudience>? Audiences = null);
+    private sealed record RawDiscipline(string? Name, string? Element, string? NameUk, string? NameEn = null, string? Direction = null, string? Family = null, IReadOnlyList<string>? Synonyms = null);
+    private sealed record RawDirection(string? Key, string? NameUk, string? NameEn, IReadOnlyList<RawFamily>? Families);
+    private sealed record RawFamily(string? Key, string? NameUk, string? NameEn);
+    private sealed record RawAudience(string? Key, string? NameUk, string? NameEn);
     private sealed record RawGroup(string? Key, string? Kind, string? NameUk, string? NameEn);
     private sealed record RawEntry(string? Key, string? Kind, string? NameUk, string? NameEn, string? Group, IReadOnlyList<string>? Synonyms, string? Presentation, string? Detail, IReadOnlyList<string>? DetailOptions, int? Pinned = null);
 }

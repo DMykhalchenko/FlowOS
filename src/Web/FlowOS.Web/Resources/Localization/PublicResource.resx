@@ -3817,6 +3817,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Directory.Relax.Discipline" xml:space="preserve">
     <value>discipline</value>
   </data>
+  <data name="Directory.Relax.Direction" xml:space="preserve">
+    <value>direction</value>
+  </data>
   <data name="Directory.EmptyFiltered.Relax" xml:space="preserve">
     <value>Try removing:</value>
   </data>
@@ -5955,6 +5958,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Settings.List.WhatsNew" xml:space="preserve">
     <value>What's new</value>
   </data>
+  <data name="Settings.List.Feedback" xml:space="preserve">
+    <value>Feedback about FlowOS</value>
+  </data>
   <data name="Settings.List.PaymentMethods" xml:space="preserve">
     <value>Payment methods</value>
   </data>
@@ -7355,5 +7361,242 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Detail.Booked.SeatsLeft.Many" xml:space="preserve">
     <value>{0} seats left</value>
+  </data>
+  <data name="ProfileSocial.NoticeDraft" xml:space="preserve">
+    <value>Your profile is not published yet. Studios cannot find you in search and there is no public page.</value>
+  </data>
+  <data name="ProfileSocial.NoticeSuspended" xml:space="preserve">
+    <value>Your profile is suspended. Studios cannot find you in search and there is no public page.</value>
+  </data>
+  <data name="ProfileSocial.Publish" xml:space="preserve">
+    <value>Publish</value>
+  </data>
+  <data name="TeachDisc.Intro" xml:space="preserve">
+    <value>Any practical skill. ★ — up to three main ones. Tap a chosen one — year and certificate.</value>
+  </data>
+  <data name="TeachDisc.Search" xml:space="preserve">
+    <value>Find: violin, yoga, English…</value>
+  </data>
+  <data name="TeachDisc.Mine" xml:space="preserve">
+    <value>Mine</value>
+  </data>
+  <data name="TeachDisc.Directions" xml:space="preserve">
+    <value>Directions</value>
+  </data>
+  <data name="TeachDisc.Chosen" xml:space="preserve">
+    <value>{0} chosen</value>
+  </data>
+  <data name="TeachDisc.More" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
+  <data name="TeachDisc.Main" xml:space="preserve">
+    <value>main</value>
+  </data>
+  <data name="TeachDisc.Since" xml:space="preserve">
+    <value>since {0}</value>
+  </data>
+  <data name="TeachDisc.Audience" xml:space="preserve">
+    <value>For whom</value>
+  </data>
+  <data name="TeachDisc.AudienceNote" xml:space="preserve">
+    <value>an audience, not a discipline</value>
+  </data>
+  <data name="TeachDisc.Soon" xml:space="preserve">
+    <value>soon</value>
+  </data>
+  <data name="TeachDisc.Own" xml:space="preserve">
+    <value>Own</value>
+  </data>
+  <data name="TeachDisc.OwnNote" xml:space="preserve">
+    <value>only on your page</value>
+  </data>
+  <data name="TeachDisc.AddOwn" xml:space="preserve">
+    <value>Add your own</value>
+  </data>
+  <data name="TeachDisc.OwnName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="TeachDisc.OwnDirection" xml:space="preserve">
+    <value>Direction</value>
+  </data>
+  <data name="TeachDisc.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="TeachDisc.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="TeachDisc.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="TeachDisc.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="TeachDisc.MainToggle" xml:space="preserve">
+    <value>Main ★</value>
+  </data>
+  <data name="TeachDisc.MainCount" xml:space="preserve">
+    <value>{0} of {1} · come first on /p and in the catalogue</value>
+  </data>
+  <data name="TeachDisc.SinceLabel" xml:space="preserve">
+    <value>Teaching since</value>
+  </data>
+  <data name="TeachDisc.Optional" xml:space="preserve">
+    <value>optional</value>
+  </data>
+  <data name="TeachDisc.OtherYear" xml:space="preserve">
+    <value>Other year</value>
+  </data>
+  <data name="TeachDisc.Credential" xml:space="preserve">
+    <value>Certificate or education</value>
+  </data>
+  <data name="TeachDisc.Empty" xml:space="preserve">
+    <value>Nothing found.</value>
+  </data>
+  <data name="PractitionerPublic.Teaches" xml:space="preserve">
+    <value>Teaching</value>
+  </data>
+  <data name="PractitionerPublic.TeachesMain" xml:space="preserve">
+    <value>main</value>
+  </data>
+  <data name="PractitionerPublic.Credentials" xml:space="preserve">
+    <value>Education and certificates</value>
+  </data>
+  <data name="PractitionerPublic.OwnMark" xml:space="preserve">
+    <value>own</value>
+  </data>
+  <data name="Feed.ViewPaymentsStudents" xml:space="preserve">
+    <value>From students</value>
+  </data>
+  <data name="Feed.ViewPaymentsRent" xml:space="preserve">
+    <value>Rent</value>
+  </data>
+  <data name="Feed.PaymentsViews" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="Home.DirEyebrow" xml:space="preserve">
+    <value>Directions</value>
+  </data>
+  <data name="Home.DirTitle" xml:space="preserve">
+    <value>Any skill — from person to person</value>
+  </data>
+  <data name="Home.DirLede" xml:space="preserve">
+    <value>Yoga and dance, first aid, support groups, rehabilitation, languages, music — in the same spaces, online or outdoors. A direction is a search filter; what exactly a teacher runs is visible in their class.</value>
+  </data>
+  <data name="Home.DirFind" xml:space="preserve">
+    <value>Find →</value>
+  </data>
+  <data name="Home.Dir1Name" xml:space="preserve">
+    <value>Movement &amp; Body</value>
+  </data>
+  <data name="Home.Dir1Lines" xml:space="preserve">
+    <value>yoga · pilates · dance · martial arts · mobility</value>
+  </data>
+  <data name="Home.Dir2Name" xml:space="preserve">
+    <value>Psychological Support</value>
+  </data>
+  <data name="Home.Dir2Lines" xml:space="preserve">
+    <value>support groups · art therapy · stress work</value>
+  </data>
+  <data name="Home.Dir2Note" xml:space="preserve">
+    <value>led by a specialist; only the host sees who attends · soon</value>
+  </data>
+  <data name="Home.Dir3Name" xml:space="preserve">
+    <value>First Aid &amp; Safety</value>
+  </data>
+  <data name="Home.Dir3Lines" xml:space="preserve">
+    <value>pre-hospital care · tactical medicine · civil protection</value>
+  </data>
+  <data name="Home.Dir4Name" xml:space="preserve">
+    <value>Rehabilitation</value>
+  </data>
+  <data name="Home.Dir4Lines" xml:space="preserve">
+    <value>after injury · adaptive sport · occupational therapy</value>
+  </data>
+  <data name="Home.Dir5Name" xml:space="preserve">
+    <value>Music</value>
+  </data>
+  <data name="Home.Dir5Lines" xml:space="preserve">
+    <value>instruments · voice · theory · sound practices</value>
+  </data>
+  <data name="Home.Dir6Name" xml:space="preserve">
+    <value>Arts &amp; Crafts</value>
+  </data>
+  <data name="Home.Dir6Lines" xml:space="preserve">
+    <value>drawing · ceramics · calligraphy · photography</value>
+  </data>
+  <data name="Home.Dir7Name" xml:space="preserve">
+    <value>Languages</value>
+  </data>
+  <data name="Home.Dir7Lines" xml:space="preserve">
+    <value>English · Polish · sign language · Ukrainian for foreigners</value>
+  </data>
+  <data name="Home.Dir8Name" xml:space="preserve">
+    <value>Mind &amp; Breath</value>
+  </data>
+  <data name="Home.Dir8Lines" xml:space="preserve">
+    <value>meditation · breathing practices · mindfulness</value>
+  </data>
+  <data name="Home.Dir9Name" xml:space="preserve">
+    <value>Skills</value>
+  </data>
+  <data name="Home.Dir9Lines" xml:space="preserve">
+    <value>chess · cooking · programming · finance</value>
+  </data>
+  <data name="Home.DirAudLabel" xml:space="preserve">
+    <value>For whom</value>
+  </data>
+  <data name="Home.DirAud1" xml:space="preserve">
+    <value>Beginners</value>
+  </data>
+  <data name="Home.DirAud2" xml:space="preserve">
+    <value>Children</value>
+  </data>
+  <data name="Home.DirAud3" xml:space="preserve">
+    <value>Teens</value>
+  </data>
+  <data name="Home.DirAud4" xml:space="preserve">
+    <value>Pregnancy</value>
+  </data>
+  <data name="Home.DirAud5" xml:space="preserve">
+    <value>60+</value>
+  </data>
+  <data name="Home.DirAud6" xml:space="preserve">
+    <value>Veterans</value>
+  </data>
+  <data name="Home.DirAud7" xml:space="preserve">
+    <value>Military families</value>
+  </data>
+  <data name="Home.DirAud8" xml:space="preserve">
+    <value>Displaced people</value>
+  </data>
+  <data name="Home.DirAud9" xml:space="preserve">
+    <value>After injury</value>
+  </data>
+  <data name="Home.DirAudSoon" xml:space="preserve">
+    <value>Dashed ones are coming soon</value>
+  </data>
+  <data name="Home.DirCustomTitle" xml:space="preserve">
+    <value>Can't find your skill?</value>
+  </data>
+  <data name="Home.DirCustomText" xml:space="preserve">
+    <value>A teacher adds their own discipline — it is on their page at once, and after review appears in search for everyone.</value>
+  </data>
+  <data name="Home.DirCustomCta" xml:space="preserve">
+    <value>Start as a teacher</value>
+  </data>
+  <data name="Home.DirCustomPhone" xml:space="preserve">
+    <value>Can't find yours?</value>
+  </data>
+  <data name="Home.DirCustomPhoneLink" xml:space="preserve">
+    <value>A teacher adds their own discipline →</value>
+  </data>
+  <data name="PublicHeader.NavDirections" xml:space="preserve">
+    <value>Directions</value>
+  </data>
+  <data name="Home.FooterOffer" xml:space="preserve">
+    <value>Public offer</value>
+  </data>
+  <data name="Home.FooterRefunds" xml:space="preserve">
+    <value>Refunds</value>
   </data>
 </root>

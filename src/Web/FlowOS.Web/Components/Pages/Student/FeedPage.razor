@@ -39,6 +39,7 @@
 @inject ILogger<FeedPage> Logger
 @inject IPractitionerScheduleClient ScheduleClient
 @inject IHostPaymentClient PaymentClient
+@inject FlowOS.Web.Leasing.IRentChargeClient RentCharges
 @inject IPaymentProviderConnectionsClient PaymentConnections
 @inject INotificationsAdminClient NotificationsClient
 @inject IWaitlistClient WaitlistClient
@@ -65,7 +66,7 @@
 
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
 
-<div class="@(_active?.Role == FeedRole.Clients ? "me-shell me-feed me-feed--clients" : "me-shell me-feed")">
+<div class="@(_active?.Role == FeedRole.Clients ? "me-shell me-feed me-feed--clients" : "me-shell me-feed") flow-list-page flow-list-page--flush">
     @* #5619 — every sign-in door lands on this page, so it is the one place "first screen after
        sign-in" (owner ruling, component-canon §15) actually IS. PasskeyPrompt renders nothing when
        its own server-side gate fails — no [hidden] reveal step, unlike InstallPrompt. *@
@@ -77,12 +78,14 @@
        squeezed to the master's width the moment a detail opens, which was the bug. *@
     @* Owner 2026-10-22 (P0 «Оболочка», boards Main / NavPhoneHost / NavDesk / Actual): «Актуальне» is its own place of the dock, not a cell of a ring — no strip, no dots, the screen is its title in the
        display serif. The only strip left is the space's three text tabs «Оплати · Розклад · Абонементи» (the cells of ONE space); every other cell is its own screen under its own title. *@
+    @* #9462 — ONE column holds the head and the scroller, so that with a detail open on a wide screen the shell's grid has a single item beside the panel and the column keeps its height. *@
+    <div class="me-feed-col">
     @if (_actorId is not null && _tabs.Count > 0)
     {
         @if (SpaceHeadShown)
         {
             @* The head of the space (boards Payments, DeskSpace): the plate of the space, the three tabs under it and, from 1024 px, «Створити заняття» at the right of the «Розклад» cell. *@
-            <header class="me-space-head">
+            <header class="me-space-head flow-list-head">
                 <div class="me-space-head-main">
                     @if (_tenantId is { } spaceTenant)
                     {
@@ -98,7 +101,7 @@
         }
         else
         {
-            <header class="me-feed-head">
+            <header class="me-feed-head flow-list-head">
             <div class="me-feed-head-main">
                 @if (_active?.Role == FeedRole.Clients && _tenantId is { } plateTenant)
                 {
@@ -132,7 +135,7 @@
            below it the same axis stays the filter's «Вид». The strip is the sub-view axis itself, not a second control: one state, two faces. *@
         @if (_active?.Role == FeedRole.Clients && _cell is { HasSubViews: true } segmentsCell)
         {
-            <FlowFeedGroupBar Class="me-clients-segments" ShowZeroCounts="true" Tabs="ClientSegmentTabs(segmentsCell)" ActiveId="@_active.ViewId"
+            <FlowFeedGroupBar Class="me-clients-segments flow-list-head" ShowZeroCounts="true" Tabs="ClientSegmentTabs(segmentsCell)" ActiveId="@_active.ViewId"
                               OnActivate="SelectViewAsync" AriaLabel="@Localizer["Feed.ClientsSegments"]" />
             @* The phone's face of the same axis (board Students, #8286 layer 8): three numerals, drawn below 1024 px. *@
             <ClientsStats Tabs="[.. ClientSegmentTabs(segmentsCell).Where(tab => tab.Id != FeedGroupPolicy.ViewAll)]" ActiveId="@_active.ViewId" ResetId="@FeedGroupPolicy.ViewAll"
@@ -144,8 +147,15 @@
        least one hall; «Зали» replaces the cell body, the three sub-views «Відкриті · Чернетки · Усі» stay untouched under «Заняття». *@
     @if (HallsAvailable)
     {
-        <FlowSegmented Class="me-halls-switch" Items="HallsModeLabels" ActiveIndex="@(_hallsMode ? 1 : 0)" ActiveIndexChanged="OnHallsModeChanged"
+        <FlowSegmented Class="me-halls-switch flow-list-head" Items="HallsModeLabels" ActiveIndex="@(_hallsMode ? 1 : 0)" ActiveIndexChanged="OnHallsModeChanged"
                        AriaLabel="@Shared["Halls.Mode.Label"]" />
+    }
+    @* #7354 (D18-H4, board RentLedger) — «Від учнів · Оренда», the host's two views of «Оплати»: the same switch as «Заняття · Зали», the sub-view axis itself with one state and one face. *@
+    @if (_active?.Role is FeedRole.Payments or FeedRole.RentLedger && _cell is { HasSubViews: true } paymentsCell)
+    {
+        <FlowSegmented Class="me-payments-switch flow-list-head" Items="[.. paymentsCell.SubViews!.Select(v => Localizer[v.LabelKey].Value)]"
+                       ActiveIndex="@(Math.Max(0, paymentsCell.SubViews!.ToList().FindIndex(v => v.ViewId == _active!.ViewId)))"
+                       ActiveIndexChanged="@(index => SelectViewAsync(paymentsCell.SubViews![index].ViewId!))" AriaLabel="@Localizer["Feed.PaymentsViews"]" />
     }
     @* #8115 (FlowFilter S1, spec-first #8114) — the unified filter on ONE surface: the studio's «Розклад», phone. It is
        fixed-position, so where it sits in the markup does not move anything pinned (#3332). *@
@@ -161,6 +171,8 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
+    @* #9462 — the head above (title, pills, tabs, the segments, the halls switch, the filter) stays where it is; the cell's body is the page's one scroller (page-canon §2). *@
+    <div class="flow-list-scroll me-feed-scroll scroll-chrome-none">
     @if (HallsShown && _tenantId is { } hallsTenant)
     {
         <SpaceHallsView Tenant="hallsTenant" />
@@ -196,16 +208,10 @@
             <NeedsActionBlock Rows="NeedsActionRows" OnOpen="OpenActionAsync" />
         }
 
-        @* Bug #9021 (board ActualHostUnpaidSheet) — the sheet of an unpaid booking: «Нагадати» and «Прийняти оплату». *@
-        @if (_unpaidBooking is { } unpaid && _actorId is { } unpaidActor)
+        @* The sheets of a row of «Потребує дії» — an unpaid booking (board ActualHostUnpaidSheet), a teacher's invitation (StudentInviteReceive), a studio's hosting request (HostingRequest) — are the host's (#7350). *@
+        @if (_openAction is not null && _actorId is { } sheetActor)
         {
-            <UnpaidBookingSheet Row="unpaid" Actor="unpaidActor" OnClose="CloseUnpaidBooking" OnAcceptPayment="AcceptUnpaidPayment" OnDismissed="UnpaidBookingDismissed" />
-        }
-
-        @* DEC-394 — «Запрошення на заняття»: the student's answer to a teacher's invitation (board StudentInviteReceive). *@
-        @if (_classInvitation is { } invited && _actorId is { } invitedActor)
-        {
-            <ClassInvitationSheet Actor="invitedActor" BookingId="invited.Item.SubjectId" OnClose="CloseClassInvitation" OnAnswered="ClassInvitationAnswered" />
+            <ActionItemSheetHost Row="_openAction" Actor="sheetActor" OnClose="CloseOpenAction" OnResolved="ActionResolved" OnAcceptPayment="AcceptUnpaidPayment" />
         }
 
         @* #9482 (boards Reflect, DeskReflect) — «Як пройшло»: the sheet that replaced /me/close/{id}, opened by the row's «Відповісти» or by the link /me/feed?close=<id>. *@
@@ -214,11 +220,6 @@
             <TrustReflectionSheet Actor="reflectActor.Value" OccurrenceId="reflectedOccurrence" OnClose="CloseReflectionSheet" OnDone="ReflectionAnswered" />
         }
 
-        @* #7431 S6d — «Підтвердити заняття»: the studio's answer to a teacher's request (board HostingRequest). The studio is the item's own tenant, the answer is the account's to give. *@
-        @if (_hostingRequest is { } asked && asked.Item.TenantId is { } askedStudio)
-        {
-            <HostingRequestSheet Actor="_actorId.Value" StudioTenantId="askedStudio" RequestId="asked.RequestId!.Value" OnClose="CloseHostingRequest" OnAnswered="HostingRequestAnswered" />
-        }
 
 
     }
@@ -250,7 +251,7 @@
         {
             <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadActiveAsync" RetryText="@Localizer["Feed.Retry"]" />
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.Enrollments or FeedRole.Trust or FeedRole.TrustHistory))
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.RentLedger or FeedRole.Achievements or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.Enrollments or FeedRole.Trust or FeedRole.TrustHistory))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -560,6 +561,51 @@
                     }
                 </div>
             }
+            else if (_active?.Role == FeedRole.RentLedger)
+            {
+                @* «Оплати → Оренда» (#7354, D18-H4..H6, boards RentLedger, DeskRentLedger): the head says what is still to collect and what the month brought; «Потребує дії» holds the charges the host has yet to mark «Отримано»; below, the month's history by week. *@
+                var ledgerHead = _items.OfType<RentLedgerSummaryItem>().FirstOrDefault();
+                var dueRows = _items.OfType<RentLedgerRowItem>().Where(r => r.Asking).ToList();
+                var historyRows = _items.OfType<RentLedgerRowItem>().Where(r => !r.Asking).ToList();
+                @if (ledgerHead is null)
+                {
+                    <FlowEmptyState Icon="payment" Message="@AdminLocalizer["Rent.Ledger.Empty"]" />
+                }
+                else
+                {
+                    <RentLedgerSummary Head="ledgerHead" />
+                    @if (_rowActionNotice is { } ledgerNotice)
+                    {
+                        <p class="flow-inline-message" role="status" data-testid="row-action-notice">@ledgerNotice</p>
+                    }
+                    <div class="fd" role="list" aria-label="@Localizer["Feed.ViewPaymentsRent"]" @ref="_drum">
+                        @if (dueRows.Count > 0)
+                        {
+                            @NeedsActionHeader(dueRows.Count)
+                            @foreach (var due in dueRows)
+                            {
+                                <div class="fd-item" role="listitem" aria-current="@OpenMark(due)">
+                                    <FlowCard Item="@due" OnOpen="@(() => OpenRentCharge(due.AsChargeRow()))" OnAction="@PaymentsRowAction(due)" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
+                                </div>
+                            }
+                        }
+                        @for (var i = 0; i < historyRows.Count; i++)
+                        {
+                            var row = historyRows[i];
+                            @if (i == 0 || RentWeekStart(historyRows[i - 1].About) != RentWeekStart(row.About))
+                            {
+                                <div class="fd-day fd-day--sum" role="separator" data-testid="rent-week">
+                                    <span class="fd-day-word">@RentWeekWord(row.About)</span>
+                                    <span class="fd-day-sum">@AdminMoneyDisplay.FormatCompact(RentWeekReceived(historyRows, row.About))</span>
+                                </div>
+                            }
+                            <div class="fd-item" role="listitem" aria-current="@OpenMark(row)">
+                                <FlowCard Item="@row" OnOpen="@(() => OpenRentCharge(row.AsChargeRow()))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
+                            </div>
+                        }
+                    </div>
+                }
+            }
             else if (_active?.Role == FeedRole.Payments)
             {
                 @* «Оплати» (#2326, folded onto the standard row law by #2434): pending payments awaiting
@@ -603,7 +649,7 @@
                                        Href="/admin/payments/checkout" />
                         }
                     }
-                    @{ var rows = Visible.Where(i => i is PaymentFeedItem or DebtFeedItem or RentChargeFeedItem or CreditFeedItem).ToList(); }
+                    @{ var rows = Visible.Where(i => i is PaymentFeedItem or DebtFeedItem or CreditFeedItem || (i is RentChargeFeedItem && _cell is not { HasSubViews: true })).ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
                     {
                         @* #6239 — a period narrower than «Усе» can empty this cell too (its rows carry
@@ -637,6 +683,9 @@
                         var asking = askingAll.Where(r => r is not DebtFeedItem d || !olderDebts.Contains(d)).ToList();
                         var history = rows.Where(r => !askingAll.Contains(r)).ToList();
                         var ordered = asking.Concat(history).ToList();
+                        @* #7354 (D15-S2/S4, boards Payments, DeskPayments): the head of the tab is the week's sum with a bar per day, a graphic with no sentence under it; each day header carries that day's sum. *@
+                        <PaymentsWeekSummary Summary="@PaymentsWeek.Of(_items.OfType<PaymentFeedItem>().Select(p => p.Payment), Clock.GetUtcNow(), StudioTime.ToDisplay)" />
+                        var historyPayments = history.Select(r => (r as PaymentFeedItem)?.Payment).ToList();
                         @if (_rowActionNotice is { } rowNotice)
                         {
                             <p class="flow-inline-message" role="status" data-testid="row-action-notice">@rowNotice</p>
@@ -668,8 +717,9 @@
                                 @if (i >= asking.Count && DayLabel(history, i - asking.Count) is { } day)
                                 {
                                     var (dayWord, dayDate) = DayParts(history, i - asking.Count);
-                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
+                                    <div class="fd-day fd-day--sum" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
                                         <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
+                                        <span class="fd-day-sum" data-testid="payments-day-sum">@AdminMoneyDisplay.FormatCompact(PaymentsWeek.DaySum(historyPayments, i - asking.Count, StudioTime.ToDisplay))</span>
                                     </div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Id == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
@@ -1493,11 +1543,10 @@
     }
         </Master>
         <Detail>
-            @if (_selectedClassPlace is { SlotId: { } placeSlot } placing && _actorId is not null)
+            @if (_selectedClassPlace is not null && _actorId is { } placeActor)
             {
-                @* #8950 — «Додайте адресу заняття» (boards ActionClassPlace / DeskActionClassPlace): the practitioner's own class has no studio and no place; the detail asks for it. *@
-                <ClassPlaceDetail Actor="_actorId.Value" SlotId="placeSlot" Title="@placing.Title" StartUtc="placing.Item.ClassStartsAtUtc" EndUtc="placing.Item.DeadlineUtc"
-                                  OnClose="ClearSelection" OnSaved="ClassPlaceSaved" />
+                @* #8950 — «Додайте адресу заняття» (boards ActionClassPlace / DeskActionClassPlace): the host's detail (#7350). *@
+                <ActionItemSheetHost Row="_selectedClassPlace" Pane="FlowOS.Web.Notifications.ActionItems.ActionItemSheetPane.Detail" Actor="placeActor" OnClose="ClearSelection" OnResolved="ClassPlaceSaved" />
             }
             else if (_selectedSlot is { } slot)
             {
@@ -1693,6 +1742,8 @@
         </Detail>
     </FlowMasterDetail>
     }
+    </div>
+    </div>
 </div>
 
 @code {
@@ -2519,7 +2570,10 @@
     private bool ShowsFilterLine => ShowsFilter && (Searching || DisciplineNarrowed || SourceNarrowed || PeriodNarrowed || ViewNarrowed || ClientsNarrowed) && _feedState == FeedState.Loaded && Visible.Count > 0;
 
     // A sub-view other than the cell's first is a narrowing (the first, «Відкриті», is the default and is never written, D13-F5).
-    private bool ViewNarrowed => _cell is { HasSubViews: true } cell && _active is { } active && active != cell.SubViews![0];
+    // #7354 — in «Оплати» the sub-view axis has its own face, the switch «Від учнів · Оренда» above the list, so the filter carries no second «Вид» for it and the other view is not a narrowing.
+    private bool ViewIsSwitch => _cell?.Id == FeedGroupPolicy.PaymentsId;
+
+    private bool ViewNarrowed => !ViewIsSwitch && _cell is { HasSubViews: true } cell && _active is { } active && active != cell.SubViews![0];
 
     // Disciplines the loaded window actually carries, plus any chosen one the window no longer carries (so a choice never
     // vanishes from its own card). A category with fewer than two values is not drawn (spec → Categories).
@@ -2563,7 +2617,7 @@
                     ActivePeriod == FeedPeriod.All ? [] : [ActivePeriod == FeedPeriod.Today ? "today" : "week"],
                     DefaultKey: "all", Help: Localizer["Filter.PeriodHelp"].Value,
                     Unavailable: Searching ? Localizer["Filter.PeriodReadsAll"].Value : null));
-            if (SubViewTabs is { Count: > 1 } tabs)
+            if (!ViewIsSwitch && SubViewTabs is { Count: > 1 } tabs)
                 categories.Add(new("view", Localizer["Filter.Category.View"].Value, "feed", FilterCategoryKind.Single,
                     [.. tabs.Select(t => new FilterOption(t.Id, t.Label))],
                     ViewNarrowed && _active?.ViewId is { } activeView ? [activeView] : [],
@@ -3147,62 +3201,49 @@
         await InvokeAsync(StateHasChanged);
     }
 
-    // D14-G3: the details are in the class's own sheet (a panel from 768 — the FlowMasterDetail already does that). A row whose subject has
-    // no class to open (a payment, a hall request) opens nothing yet — #7311 slice 2.
+    // D14-G3: the details are in a sheet over the page (a panel from 768). WHICH sheet a row is, is the host's (ActionItemSheets.KindOf, #7350) — the same answer on «Актуальне» and
+    // «Події». A row whose subject has no class to open (a payment, a hall request) opens nothing yet — #7311 slice 2.
     private Task OpenActionAsync(FlowOS.Web.Notifications.ActionItems.ActionItemRow row)
     {
-        // «Додайте адресу заняття» (INV-SCH-020, #8950; board ActionClassPlace) opens its own sheet, not the class: the one thing asked is the address.
-        if (row is { SlotId: not null, Item.Type: FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.ClassPlace })
-            _selectedClassPlace = row;
-        else if (row is { SlotId: not null, Item: { Type: FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.PaymentAwaiting, TenantId: not null } })
-            _unpaidBooking = row;
-        // «Відповісти» on a teacher's invitation (DEC-394, board StudentInviteReceive) opens the student's answer, not the class: the one thing asked is «Прийняти / Відхилити».
-        else if (row.Item.Type == FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.ClassInvitation)
-            _classInvitation = row;
-        else if (row.SlotId is { } slotId)
-            OpenClassFromDetail(slotId);
-        else if (row is { RequestId: not null, Item.TenantId: not null })
-            _hostingRequest = row;
+        switch (FlowOS.Web.Notifications.ActionItems.ActionItemSheets.KindOf(row))
+        {
+            case FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.ClassPlace:
+                _selectedClassPlace = row;
+                break;
+            case FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.UnpaidBooking
+                or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.ClassInvitation
+                or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.HostingRequest:
+                _openAction = row;
+                break;
+            case FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.Class when row.SlotId is { } slotId:
+                OpenClassFromDetail(slotId);
+                break;
+        }
 
         return Task.CompletedTask;
     }
 
+    // The sheet over the page (an unpaid booking, an invitation, a hosting request): closed by the sheet's own close (the item stays) or once its question was answered.
+    private FlowOS.Web.Notifications.ActionItems.ActionItemRow? _openAction;
+
     // The detail of «Додайте адресу заняття»: closed by «Закрити» (the item stays) or once the place was saved — then the row is taken off the list, the item
-    // closing through the outbox a moment AFTER the save, as for a hosting request.
+    // closing through the outbox a moment AFTER the save.
     private FlowOS.Web.Notifications.ActionItems.ActionItemRow? _selectedClassPlace;
 
-    private void ClassPlaceSaved()
+    private void ClassPlaceSaved(FlowOS.Web.Notifications.ActionItems.ActionItemRow saved)
     {
-        var saved = _selectedClassPlace?.SlotId;
         ClearSelection();
-        _actionRows = [.. _actionRows.Where(r => !(r.SlotId == saved && r.Item.Type == FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.ClassPlace))];
+        _actionRows = [.. _actionRows.Where(r => !(r.SlotId == saved.SlotId && r.Item.Type == FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.ClassPlace))];
     }
 
-    // The studio's sheet for a hosting request (S6d): opened from its row, closed by «Назад» or once the studio answered — then the list is read again, the row being gone.
-    private FlowOS.Web.Notifications.ActionItems.ActionItemRow? _hostingRequest;
-
-    // The student's answer to a teacher's invitation: closed by the swipe, the scrim or «Esc» (the item stays) or once answered — then the row is taken off the list, the item
-    // closing through the outbox a moment AFTER the answer, as for a hosting request.
-    private FlowOS.Web.Notifications.ActionItems.ActionItemRow? _classInvitation;
-
-    private void CloseClassInvitation() => _classInvitation = null;
-
-    private void ClassInvitationAnswered()
-    {
-        var answered = _classInvitation?.Item.Id;
-        _classInvitation = null;
-        _actionRows = [.. _actionRows.Where(r => r.Item.Id != answered)];
-    }
-
-    private void CloseHostingRequest() => _hostingRequest = null;
+    private void CloseOpenAction() => _openAction = null;
 
     // The item closes through the outbox a moment AFTER the answer, so a re-read now would bring the row back; it is taken off the list here, and the live signal (InboxLiveRefresh) reads
-    // the list again once the item is closed.
-    private void HostingRequestAnswered()
+    // the list again once the item is closed. A hosting request is told apart by its request, not its item.
+    private void ActionResolved(FlowOS.Web.Notifications.ActionItems.ActionItemRow answered)
     {
-        var answered = _hostingRequest?.RequestId;
-        _hostingRequest = null;
-        _actionRows = [.. _actionRows.Where(r => r.RequestId != answered)];
+        _openAction = null;
+        _actionRows = [.. _actionRows.Where(r => answered.RequestId is { } request ? r.RequestId != request : r.Item.Id != answered.Item.Id)];
     }
 
     private async Task LoadActiveAsync()
@@ -3302,6 +3343,9 @@
                     // «Історія актів» is newest first, the Achievements law.
                     : _active.Role == FeedRole.Trust
                         ? [.. items]
+                    // «Оплати → Оренда» (#7354): the source's order is the meaning — the head's figures, what is still due, then the month's history newest first.
+                    : _active.Role == FeedRole.RentLedger
+                        ? [.. items]
                     : _active.Role == FeedRole.TrustHistory
                         ? [.. items.OrderByDescending(i => i.FeedTime)]
                     // Waitlist (#2517): queued above «зараз» — someone is still waiting, and that is the
@@ -3378,6 +3422,8 @@
                 // Обране (#2820) leads with PEOPLE, and a person has no «зараз» — no row is marked, exactly
                 // as for Discover. The studio slots below simply follow in time order without a boundary.
                 FeedRole.Favorites => null,
+                // The ledger of rent has no «зараз» either: what is due stands under «Потребує дії», the history is the month's.
+                FeedRole.RentLedger => null,
                 // The boundary row: the first SETTLED payment — the top of the history half.
                 FeedRole.Payments => _items.FirstOrDefault(i => !IsPending(i))?.Id,
                 // Everything is in the past, so the newest row IS the one nearest «зараз» — take it
@@ -3746,6 +3792,28 @@
             case (FeedRowAction.Refund, PaymentFeedItem payment):
                 await OpenPayment(payment);
                 return;
+            // #7354 (D18-H5) — «Отримано»: the landlord attests the money arrived. The domain owns who may and what is refused; the row leaves «Потребує дії» on the next read.
+            case (FeedRowAction.Received, RentLedgerRowItem rent) when _tenantId is { } landlord:
+                _rowActionBusy = true;
+                try
+                {
+                    await RentCharges.SettleAsync(landlord, FlowOS.Modules.Leasing.Domain.RentCharges.RentChargeId.From(rent.Charge.Id), CancellationToken.None);
+                    await LoadActiveAsync();
+                }
+                catch (InvalidOperationException ex)
+                {
+                    _rowActionNotice = DomainErrorLocalizer.Localize(ex.Message);
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogError(ex, "Marking rent charge {ChargeId} received failed", rent.Charge.Id);
+                    _rowActionNotice = Shared["Common.UnexpectedError"];
+                }
+                finally
+                {
+                    _rowActionBusy = false;
+                }
+                return;
             case (FeedRowAction.Remind, DebtFeedItem debt) when _tenantId is { } tenant && _actorId is { } actor:
                 _rowActionBusy = true;
                 try
@@ -3819,7 +3887,31 @@
     {
         _items.RemoveAll(i => i.Id == item.Charge.Id);
         ClearSelection();
+        // The ledger's figures and weeks were read with the charge; a resolved one changes them, so that view reads again.
+        if (_active?.Role == FeedRole.RentLedger)
+            _ = InvokeAsync(LoadActiveAsync);
     }
+
+    // #7354 — the history of the ledger is grouped by week (Monday to Sunday, the studio's clock): «Цей тиждень», «Минулий тиждень», then the week's dates; the sum is what was received in it.
+    private DateTime RentWeekStart(DateTimeOffset at)
+    {
+        var local = StudioTime.ToDisplay(at).Date;
+        return local.AddDays(-(((int)local.DayOfWeek + 6) % 7));
+    }
+
+    private string RentWeekWord(DateTimeOffset at)
+    {
+        var weeksAgo = (RentWeekStart(Clock.GetUtcNow()) - RentWeekStart(at)).Days / 7;
+        if (weeksAgo <= 0)
+            return AdminLocalizer["Payments.Week.Title"];
+        if (weeksAgo == 1)
+            return AdminLocalizer["Rent.Week.Last"];
+        var start = RentWeekStart(at);
+        return $"{start.ToString("d MMM", System.Globalization.CultureInfo.CurrentCulture)} – {start.AddDays(6).ToString("d MMM", System.Globalization.CultureInfo.CurrentCulture)}";
+    }
+
+    private long RentWeekReceived(IReadOnlyList<RentLedgerRowItem> rows, DateTimeOffset inWeekOf)
+        => rows.Where(r => r.Charge.Status == "Settled" && RentWeekStart(r.About) == RentWeekStart(inWeekOf)).Sum(r => r.Charge.AmountKopecks);
 
     // #4904 — a credit row opens CreditDetail. The row stands for an over-settled order, the inverse of a
     // debt.
@@ -4077,23 +4169,12 @@
     private Guid? _selectedIntentBooking;
 
     // The host's row «Нагадати» (board ActualHostUnpaid): the sheet of the unpaid booking — «Нагадати» and «Прийняти оплату» (D52-R16). «Прийняти оплату» hands over to the class sheet at its pay step.
-    private FlowOS.Web.Notifications.ActionItems.ActionItemRow? _unpaidBooking;
-
-    private void CloseUnpaidBooking() => _unpaidBooking = null;
-
-    private void UnpaidBookingDismissed()
+    private void AcceptUnpaidPayment(FlowOS.Web.Notifications.ActionItems.ActionItemRow row)
     {
-        var dismissed = _unpaidBooking?.Item.Id;
-        _unpaidBooking = null;
-        _actionRows = [.. _actionRows.Where(r => r.Item.Id != dismissed)];
-    }
-
-    private void AcceptUnpaidPayment()
-    {
-        if (_unpaidBooking is not { SlotId: { } slotId } row)
+        if (row.SlotId is not { } slotId)
             return;
 
-        _unpaidBooking = null;
+        _openAction = null;
         OpenClassFromDetail(slotId, EventDetailIntent.AcceptPayment);
         _selectedIntentBooking = row.Item.SubjectId;
     }

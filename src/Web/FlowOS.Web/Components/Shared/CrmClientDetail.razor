@@ -1,10 +1,10 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* The student card by the board (StudentCard · StudentCardNoContact · DeskStudents; #8286 layer 7a, D25-S1).
-   The head: «Учень · ходить з <місяць>», the avatar and the name, the primary action («Написати», or «Запросити в FlowOS» for a person with no account).
+   The head: «Учень · ходить з <місяць>», the avatar and the name.
    Then the rows of what is known — «Абонемент», «Відвідування» — the block «Звідки в списку» (D27-S6) and the note that the owner and the administrators
-   see. On a wide screen the foot carries «Ще · Записати на заняття» (no dock there); on a phone the dock keeps «Назад · Записати».
+   see. The keys are not here: the host hands them to the dock, which is the foot of the sheet on a phone and of the panel on a wide screen (#9483).
    «Наступне», «Оплати», «Навчання» are the card's other rows (layer 7b, IClientCardFactsClient) — each only when the person has it.
-   NOT here yet, by the rule «no reader → the part stays out»: «Подзвонити» and «телефон розкрито» (the contact-disclosure model, DEC-153) — and the Контакт section stays as it was, so that no way to reach a person is dropped in silence.
+   The Контакт section stays as it was, so that no way to reach a person is dropped in silence.
    Trust is NEVER shown (invariant: довіра never exposed on client card). *@
 @using FlowOS.Web.CRM
 @using System.Globalization
@@ -39,27 +39,6 @@
             }
         </div>
     </div>
-
-    @* StudentCardNoAccount: a client with no FlowOS account has nobody to message (D24-K3), so «Запросити в FlowOS» stands where «Написати» would.
-       The host wires OnInviteClick only where the invitation is possible (#2168). Every key renders only when wired — never a dead button (#2067). *@
-    @if (OnInviteClick.HasDelegate || OnMessageClick.HasDelegate || CallNumber is not null)
-    {
-        <div class="cc-actions" role="toolbar" aria-label="@Localizer["ClientCard.PlateAria"]">
-            @if (OnInviteClick.HasDelegate)
-            {
-                <button type="button" class="cc-pill cc-pill--primary" @onclick="@(async () => await OnInviteClick.InvokeAsync())">@Localizer["ClientCard.ActionInvite"]</button>
-            }
-            else if (OnMessageClick.HasDelegate)
-            {
-                <button type="button" class="cc-pill cc-pill--primary" @onclick="@(async () => await OnMessageClick.InvokeAsync())">@Localizer["ClientCard.ActionMessage"]</button>
-            }
-            @* «Подзвонити» (D25-S2/K4): the one reach key beside «Написати»; no number to call → no key, never a disabled one. No e-mail, no mailto: anywhere on the card. *@
-            @if (CallNumber is { } number)
-            {
-                <a class="cc-pill" href="tel:@number" data-action="call">@Localizer["ClientCard.ActionCall"]</a>
-            }
-        </div>
-    }
 
     <div class="cc-rows">
         @* #3802 — one row per usable membership, in the module's consumption order: the FIRST is the one a booking draws from. «Разові» is an answer the
@@ -192,49 +171,12 @@
         }
     </div>
     }
-
-    @* The foot of the panel on a wide screen (CSS shows it from 1024px; below it the dock carries «Назад · Записати»): «Ще · Записати на заняття».
-       «Ще» discloses what used to be the plate's other keys INLINE above the bar — never a sheet over this panel (component-canon §6b). *@
-    @if (OnBookClick.HasDelegate || MoreActions.Count > 0)
-    {
-        @if (_moreOpen && MoreActions.Count > 0)
-        {
-            <div class="cc-more" id="cc-more" role="group" aria-label="@Localizer["ClientCard.More"]">
-                @foreach (var action in MoreActions)
-                {
-                    <button type="button" class="cc-more-key" @onclick="@(async () => await action.Callback.InvokeAsync())">
-                        <FlowIcon Name="@action.Icon" Size="18" />
-                        <span>@Localizer[action.LabelKey]</span>
-                    </button>
-                }
-            </div>
-        }
-        <div class="cc-foot" role="toolbar" aria-label="@Localizer["ClientCard.PlateAria"]">
-            @if (MoreActions.Count > 0)
-            {
-                <button type="button" class="cc-foot-key" aria-expanded="@(_moreOpen ? "true" : "false")" aria-controls="cc-more" @onclick="@(() => _moreOpen = !_moreOpen)">@Localizer["ClientCard.More"]</button>
-            }
-            @if (OnBookClick.HasDelegate)
-            {
-                <button type="button" class="cc-foot-key cc-foot-key--primary" @onclick="@(async () => await OnBookClick.InvokeAsync())">@Localizer["ClientCard.ActionBookClass"]</button>
-            }
-        </div>
-    }
 }
 
 @code {
     [Parameter, EditorRequired] public ClientCardModel? Card { get; set; }
-    [Parameter] public EventCallback OnMessageClick { get; set; }
-    // #8251 — «Змінити» by the name and «Запросити в FlowOS» in place of «Написати»; the host wires each only where the domain accepts it.
+    // #8251 — «Змінити» by the name; the host wires it only where the domain accepts it. The keys of the card (Написати · Запросити · Подзвонити · Ще · Записати) are the host's: its foot (#9483).
     [Parameter] public EventCallback OnEditClick { get; set; }
-    [Parameter] public EventCallback OnInviteClick { get; set; }
-    [Parameter] public EventCallback OnMembershipClick { get; set; }
-    [Parameter] public EventCallback OnBookClick { get; set; }
-    [Parameter] public EventCallback OnPaymentClick { get; set; }
-    // #5245 — «Записати на шлях»: the caller already knows which client this card is, so EnrolSheet opens with that client already locked.
-    [Parameter] public EventCallback OnEnrolClick { get; set; }
-    // #6433 — «Чек»: an online checkout for this client. The host wires it only when the studio has a Connected online rail.
-    [Parameter] public EventCallback OnCheckoutClick { get; set; }
     [Parameter] public Func<string?, Task<string?>>? SaveNote { get; set; }
     // #8286 — the attendance of this person (the same read as the «Учні» table), or null when they never came or the read failed: the row is then absent, never a zero.
     [Parameter] public ClientVisitSummary? Visits { get; set; }
@@ -246,30 +188,12 @@
     [Parameter] public string? Origin { get; set; }
     [Parameter] public DateTimeOffset? RelationshipStartedAt { get; set; }
 
-    // «Подзвонити»: a person with an account is called only when the phone is disclosed (DEC-153); a person without one has only the number the space typed itself.
-    private string? CallNumber =>
-        Card is { IsErased: false, Phone: { } phone } && !string.IsNullOrWhiteSpace(phone) && (Card.IsLinked ? Facts?.PhoneDisclosed == true : true)
-            ? phone.Trim()
-            : null;
-
     private string _initial = "?";
     private bool _editingNote;
     private bool _savingNote;
-    private bool _moreOpen;
     private string _noteText = string.Empty;
     private string? _noteMessage;
     private Guid? _shownClientId;
-
-    private sealed record MoreAction(EventCallback Callback, string Icon, string LabelKey);
-
-    // What «Ще» holds: the plate's other keys, each only when the host wired it.
-    private List<MoreAction> MoreActions => new MoreAction[]
-    {
-        new(OnEnrolClick, "content", "ClientCard.ActionEnrol"),
-        new(OnPaymentClick, "check", "ClientCard.ActionRecordPayment"),
-        new(OnMembershipClick, "membership", "ClientCard.ActionMembership"),
-        new(OnCheckoutClick, "receipt", "ClientCard.ActionCheckout"),
-    }.Where(a => a.Callback.HasDelegate).ToList();
 
     // «Учень · ходить з березня»: the first attended class names the month (a person who never came has no «з»); another year carries its year.
     // The contact status follows after a «·» when the card knows it (a person with an account): «телефон розкрито» / «контакт не розкрито» (D25-S1).
@@ -348,7 +272,6 @@
         if (_shownClientId != Card.Id)
         {
             _shownClientId = Card.Id;
-            _moreOpen = false;
         }
         _initial = NameInitials.Of($"{Card.FirstName} {Card.LastName}".Trim());
         _editingNote = false;

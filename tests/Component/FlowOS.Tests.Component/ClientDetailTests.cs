@@ -92,13 +92,13 @@ public sealed class ClientDetailTests : FlowOSTestContext
         Assert.False(saveKey.Enabled);
     }
 
-    // #8251 — the card has no «Ще» and its dock is the board's (StudentCard): «Назад · Записати». Everything that used to be a key has a place
-    // on the card: «Змінити» by the name, the activate/deactivate row at the bottom of the edit step, «Запросити в FlowOS» where «Написати» stands.
+    // D52-K1 (#9483 layer 6) — the card's keys are the foot, drawn from the dock: «Назад» (not a key of the row), then «Запросити» where «Написати» would stand for a
+    // client with no account, «Подзвонити» when there is a number, «Ще» before «Записати» (owner 04.11), the main one last.
     [Fact]
-    public void TheDock_IsBackAndBook_AndNothingElse()
+    public void TheDock_IsInviteCallBookWithBookAsTheMainKey()
     {
         var clientId = Guid.NewGuid();
-        _crmClient.Card = MakeCard(clientId, email: "a@example.com", phone: null);
+        _crmClient.Card = MakeCard(clientId, email: "a@example.com", phone: "+380501234567");
 
         Render<ClientDetail>(p => p
             .Add(c => c.ClientId, clientId)
@@ -106,11 +106,13 @@ public sealed class ClientDetailTests : FlowOSTestContext
             .Add(c => c.OnBookClick, Microsoft.AspNetCore.Components.EventCallback.Empty));
 
         var keys = Services.GetRequiredService<ShellDockState>().AllKeys();
-        Assert.Equal(["back-arrow", "schedule"], keys.Select(k => k.IconName));
+        Assert.Equal(["back-arrow", "send", "phone", "more", "schedule"], keys.Select(k => k.IconName));
+        Assert.Equal(DockKeyKind.Primary, keys.Single(k => k.IconName == "schedule").Kind);
+        Assert.Equal(1, keys.Count(k => k.Kind == DockKeyKind.Primary));
     }
 
     [Fact]
-    public void TheBookKey_IsAbsent_WhenTheHostWiredNoBooking()
+    public void TheDock_HasNoCallKey_WithoutANumber()
     {
         var clientId = Guid.NewGuid();
         _crmClient.Card = MakeCard(clientId, email: "a@example.com", phone: null);
@@ -119,7 +121,45 @@ public sealed class ClientDetailTests : FlowOSTestContext
             .Add(c => c.ClientId, clientId)
             .Add(c => c.TenantId, Guid.NewGuid()));
 
-        Assert.Equal(["back-arrow"], Services.GetRequiredService<ShellDockState>().AllKeys().Select(k => k.IconName));
+        Assert.Equal(["back-arrow", "send", "more"], Services.GetRequiredService<ShellDockState>().AllKeys().Select(k => k.IconName));
+    }
+
+    [Fact]
+    public void TheMoreKey_HoldsTheRestOfTheActionsAsAMenu_AndPickingOneCallsTheHost()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.Card = MakeCard(clientId, email: "a@example.com", phone: null);
+
+        var paid = 0;
+        var cut = Render<ClientDetail>(p => p
+            .Add(c => c.ClientId, clientId)
+            .Add(c => c.TenantId, Guid.NewGuid())
+            .Add(c => c.OnBookClick, Microsoft.AspNetCore.Components.EventCallback.Empty)
+            .Add(c => c.OnPaymentClick, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => paid++)));
+
+        Assert.Equal(["back-arrow", "send", "more", "schedule"], Services.GetRequiredService<ShellDockState>().AllKeys().Select(k => k.IconName));
+
+        var menu = Services.GetRequiredService<ShellDockState>().AllKeys().Single(k => k.IconName == "more").Menu;
+
+        Assert.NotNull(menu);
+        Assert.Equal(["client-more-payment", "client-more-membership"], menu.Select(i => i.TestId));
+        Assert.Equal(["cash", "card"], menu.Select(i => i.IconName));
+
+        cut.InvokeAsync(() => menu[0].OnClick.InvokeAsync());
+        Assert.Equal(1, paid);
+    }
+
+    [Fact]
+    public void TheBookKey_IsAbsent_WhenTheHostWiredNoBooking()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.Card = MakeCard(clientId, email: "a@example.com", phone: null) with { IsLinked = true };
+
+        Render<ClientDetail>(p => p
+            .Add(c => c.ClientId, clientId)
+            .Add(c => c.TenantId, Guid.NewGuid()));
+
+        Assert.Equal(["back-arrow", "more"], Services.GetRequiredService<ShellDockState>().AllKeys().Select(k => k.IconName));
     }
 
     [Fact]
@@ -205,6 +245,7 @@ public sealed class ClientDetailTests : FlowOSTestContext
     [Fact]
     public void AClientWithNoAccount_GetsInviteWhereWriteStands_AndALinkedOneGetsWrite()
     {
+        var dock = Services.GetRequiredService<ShellDockState>();
         var unlinked = Guid.NewGuid();
         _crmClient.Card = MakeCard(unlinked, email: "a@example.com", phone: null);
         var cut = Render<ClientDetail>(p => p
@@ -212,19 +253,21 @@ public sealed class ClientDetailTests : FlowOSTestContext
             .Add(c => c.TenantId, Guid.NewGuid())
             .Add(c => c.OnMessageClick, Microsoft.AspNetCore.Components.EventCallback.Empty));
 
-        Assert.Single(cut.FindAll(".cc-actions .cc-pill--primary"));
-        Assert.Contains("FlowOS", cut.Find(".cc-actions .cc-pill--primary").TextContent);
-        cut.Find(".cc-actions .cc-pill--primary").Click();
+        var invite = dock.AllKeys().Single(k => k.IconName == "send");
+        Assert.Contains("FlowOS", invite.Label);
+        Assert.DoesNotContain("mail", dock.AllKeys().Select(k => k.IconName));
+        cut.InvokeAsync(() => invite.OnClick.InvokeAsync());
         cut.WaitForAssertion(() => Assert.Equal(1, _crmClient.InviteCalls));
 
         var linked = Guid.NewGuid();
         _crmClient.Card = MakeCard(linked, email: "a@example.com", phone: null) with { IsLinked = true };
-        var linkedCut = Render<ClientDetail>(p => p
+        Render<ClientDetail>(p => p
             .Add(c => c.ClientId, linked)
             .Add(c => c.TenantId, Guid.NewGuid())
             .Add(c => c.OnMessageClick, Microsoft.AspNetCore.Components.EventCallback.Empty));
 
-        Assert.DoesNotContain("FlowOS", linkedCut.Find(".cc-actions .cc-pill--primary").TextContent);
+        Assert.DoesNotContain("send", dock.AllKeys().Select(k => k.IconName));
+        Assert.DoesNotContain("FlowOS", dock.AllKeys().Single(k => k.IconName == "mail").Label);
     }
 
     [Fact]

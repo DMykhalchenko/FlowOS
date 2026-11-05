@@ -22,6 +22,12 @@
 @inject ISigningClient SigningClient
 @inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject FlowOS.Web.Scheduling.IOnlineWeekQuotaClient OnlineQuotaClient
+@inject FlowOS.Web.Leasing.IRentalTermsClient RentalClient
+@inject FlowOS.Web.Components.ShellDockState Dock
+@inject NavigationManager Nav
+@inject TimeProvider Clock
+@implements IDisposable
 
 @if (_state == BodyState.Loading)
 {
@@ -89,21 +95,32 @@ else
                 }
             }
 
-            @* #5364 — the way back in, for anyone who does not hold Pro right now: a subject who never
-               subscribed (Free) AND one whose subscription lapsed (Suspended / Cancelled / trial expired).
-               This asked `State == Free` — i.e. "no row" — so the lapsed half saw a status line and nothing
-               to act on, which is the third side of the dead end #5364 closes. Not shown for PastDue: Pro is
-               still live there and the fix is the card, which its own banner above already says. *@
-            @if (!view.GrantsPro)
+            @* D23-R1 / #7445 — the way back in is the dock key «Активувати Pro» (board Tariff), for anyone who does not hold Pro right now:
+               a subject who never subscribed (Free) AND one whose subscription lapsed (Suspended / Cancelled / trial expired) — #5364 made it
+               «does not hold Pro», not «has no row». Not for PastDue: Pro is still live there and the fix is the card, which its own banner says. *@
+            @if (!view.GrantsPro && _limits.Count > 0)
             {
-                <a class="sub-assist" href="@UpgradeHref">
-                    <span class="sub-assist-av" aria-hidden="true"><FlowIcon Name="lock_open" Size="16" /></span>
-                    <span class="sub-assist-b">
-                        <span class="sub-assist-t">@Shared["Subscription.Free.UnlockPro"]</span>
-                        <span class="sub-assist-d">@Shared["Subscription.Free.UnlockProSub"]</span>
-                    </span>
-                    <span class="sub-assist-chev" aria-hidden="true"><FlowIcon Name="chevron-right" Size="16" /></span>
-                </a>
+                <div class="sub-grp-head sub-week"><span class="lbl">@Shared["Tariff.Week"]</span><span class="rule" aria-hidden="true"></span></div>
+                @foreach (var row in _limits)
+                {
+                    var exhausted = row.Used >= row.Limit;
+                    <div class="sub-limit @(exhausted ? "sub-limit--over" : null)" data-limit="@row.Key">
+                        <div class="sub-limit-line">
+                            <span>@Shared[row.LabelKey]</span>
+                            <span class="sub-limit-n">@string.Format(Shared["Tariff.UsedOf"].Value, row.Used, row.Limit)</span>
+                        </div>
+                        <progress class="sub-limit-bar" max="@Math.Max(row.Limit, 1)" value="@Math.Min(row.Used, Math.Max(row.Limit, 1))" aria-label="@Shared[row.LabelKey]"></progress>
+                    </div>
+                }
+
+                <div class="sub-grp-head sub-withpro"><span class="lbl">@Shared["Tariff.WithPro"]</span><span class="rule" aria-hidden="true"></span></div>
+                @foreach (var row in _limits)
+                {
+                    <div class="sub-limit-line sub-unlimited" data-unlimited="@row.Key">
+                        <span>@Shared[row.LabelKey]</span>
+                        <span class="sub-unlimited-n">@Shared["Tariff.Unlimited"]</span>
+                    </div>
+                }
             }
         </section>
 
@@ -290,8 +307,66 @@ else
         }
 
         if (_state == BodyState.Ready)
+        {
             await LoadSigningRequestsAsync();
+            if (_view is { GrantsPro: false })
+            {
+                await LoadLimitsAsync();
+                EnterDock();
+            }
+        }
     }
+
+    // D23-R1 — the weekly limits as bars. An optional read, like the signing requests: a failure hides the section, it never turns the subject's own
+    // subscription state into the error. A limit the plan does not set (null) draws no row; a space shows the halls it may offer, a teacher only the
+    // online classes (a teacher offers no halls). Reads through IPlanQuotaQuery by way of the Scheduling and Leasing readers, so the week is the one
+    // the wizard counts: Monday to Sunday in the owner's zone (D23-K9).
+    private async Task LoadLimitsAsync()
+    {
+        try
+        {
+            var rows = new List<LimitRow>();
+            if (Tenant is { } tenant)
+            {
+                var halls = await RentalClient.GetQuotaAsync(tenant, CancellationToken.None);
+                if (halls.Limit is { } hallLimit)
+                    rows.Add(new LimitRow("halls", "Tariff.Halls", hallLimit, halls.Used));
+            }
+
+            var actorId = Tenant is null ? await GetActorIdAsync() : null;
+            var online = await OnlineQuotaClient.GetAsync(Tenant, actorId, [Clock.GetUtcNow()], null, CancellationToken.None);
+            if (online.Limit is { } onlineLimit)
+                rows.Add(new LimitRow("online", "Tariff.Online", onlineLimit, online.Used));
+
+            _limits = rows;
+        }
+        catch (Exception)
+        {
+            _limits = [];
+        }
+    }
+
+    // Board Tariff: the one key of the dock is «Активувати Pro», the way to the plans the subject can open (a space — the Host page, a teacher — the public comparison).
+    private void EnterDock()
+    {
+        _dockToken = Dock.Enter(new DockContext(
+            OnSave: EventCallback.Empty,
+            SaveLabel: string.Empty,
+            OnClose: () => { },
+            CloseLabel: string.Empty,
+            Keys: [new DockKey(Shared["Tariff.Activate"].Value, "check", EventCallback.Factory.Create(this, () => Nav.NavigateTo(UpgradeHref)), DockKeyKind.Primary)]));
+    }
+
+    public void Dispose()
+    {
+        if (_dockToken is { } token)
+            Dock.Exit(token);
+    }
+
+    private sealed record LimitRow(string Key, string LabelKey, int Limit, int Used);
+
+    private IReadOnlyList<LimitRow> _limits = [];
+    private int? _dockToken;
 
     private async Task LoadSigningRequestsAsync()
     {

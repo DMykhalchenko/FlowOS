@@ -553,6 +553,9 @@
   <data name="MyNotifications.Yesterday" xml:space="preserve">
     <value>Вчора</value>
   </data>
+  <data name="MyNotifications.Action.Done" xml:space="preserve">
+    <value>зроблено</value>
+  </data>
   <data name="PaymentsSettings.State" xml:space="preserve">
     <value>Стан</value>
   </data>
@@ -1504,7 +1507,7 @@ Email: {Email}
     <value>Спосіб оплати не додано.</value>
   </data>
   <data name="Subscription.State.Free" xml:space="preserve">
-    <value>Безкоштовний план</value>
+    <value>Без Pro</value>
   </data>
   <data name="Subscription.State.Trialing" xml:space="preserve">
     <value>Пробний період Pro</value>
@@ -1522,13 +1525,28 @@ Email: {Email}
     <value>Підписку скасовано</value>
   </data>
   <data name="Subscription.Free.Meta" xml:space="preserve">
-    <value>Основні можливості FlowOS. Pro відкриває онлайн-оплати та онлайн-заняття.</value>
+    <value>безкоштовно</value>
   </data>
-  <data name="Subscription.Free.UnlockPro" xml:space="preserve">
-    <value>Розблокувати Pro</value>
+  <data name="Tariff.Week" xml:space="preserve">
+    <value>Цього тижня пн–нд</value>
   </data>
-  <data name="Subscription.Free.UnlockProSub" xml:space="preserve">
-    <value>Порівняти плани та можливості</value>
+  <data name="Tariff.Halls" xml:space="preserve">
+    <value>Зали в оренду</value>
+  </data>
+  <data name="Tariff.Online" xml:space="preserve">
+    <value>Онлайн-заняття</value>
+  </data>
+  <data name="Tariff.UsedOf" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="Tariff.WithPro" xml:space="preserve">
+    <value>З Pro</value>
+  </data>
+  <data name="Tariff.Unlimited" xml:space="preserve">
+    <value>без ліміту</value>
+  </data>
+  <data name="Tariff.Activate" xml:space="preserve">
+    <value>Активувати Pro</value>
   </data>
   <data name="Billing.Tariffs.Link" xml:space="preserve">
     <value>Плани й тарифи</value>
@@ -3447,6 +3465,9 @@ Email: {Email}
   <data name="Menu.BecomeTeacherHint" xml:space="preserve">
     <value>вести заняття — свої або в просторах</value>
   </data>
+  <data name="Menu.OwnProfile" xml:space="preserve">
+    <value>Мій профіль</value>
+  </data>
   <data name="Menu.CreateSpaceHint" xml:space="preserve">
     <value>студія, зал або кабінет</value>
   </data>
@@ -4301,5 +4322,35 @@ Email: {Email}
   </data>
   <data name="Wizard.Preview.Caption" xml:space="preserve">
     <value>Так заняття виглядатиме в розкладі й на публічній сторінці.</value>
+  </data>
+  <data name="Wizard.Preview.Organiser" xml:space="preserve">
+    <value>Організатор</value>
+  </data>
+  <data name="Wizard.Preview.OrganiserRequest" xml:space="preserve">
+    <value>{0} · чекає підтвердження</value>
+  </data>
+  <data name="Wizard.Preview.OrganiserSelf" xml:space="preserve">
+    <value>{0} · особисто</value>
+  </data>
+  <data name="Wizard.Preview.PriceStudioRules" xml:space="preserve">
+    <value>за правилами студії</value>
+  </data>
+  <data name="Wizard.Preview.PriceFirst" xml:space="preserve">
+    <value>{0} · перше {1}</value>
+  </data>
+  <data name="Wizard.Preview.PriceFirstFree" xml:space="preserve">
+    <value>{0} · перше безкоштовне</value>
+  </data>
+  <data name="Notifications.Type.OwnDisciplineTakenDown" xml:space="preserve">
+    <value>Одну з ваших власних дисциплін знято</value>
+  </data>
+  <data name="Notifications.Type.OwnDisciplineTakenDown.Templated" xml:space="preserve">
+    <value>«{Discipline}» знято з вашої сторінки: {Reason}</value>
+  </data>
+  <data name="Menu.D.Demand" xml:space="preserve">
+    <value>Попит</value>
+  </data>
+  <data name="Feed.RowAction.Received" xml:space="preserve">
+    <value>Отримано</value>
   </data>
 </root>

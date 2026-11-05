@@ -72,8 +72,8 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
 
         cut.Find(".ff-fab").Click();
 
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".ff-fan-label").Count));
         var names = cut.FindAll(".ff-fan-label").Select(l => l.TextContent.Replace("\u00A0", " ").Trim()).ToList();
-        Assert.Equal(4, names.Count);
         Assert.Equal("Search", names[0]);
         Assert.Equal("Period · All", names[1]);
         Assert.StartsWith("View · ", names[2]);

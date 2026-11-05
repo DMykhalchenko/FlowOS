@@ -69,13 +69,25 @@ public sealed class FeedPageActualHeaderTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-testid=feed-invite-teacher]"));
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string cell, bool host)
+    // #6959 (owner, 04.11) — a student with no chosen disciplines is not held anywhere: the feed shows what is available, with no
+    // detour through the settings and no empty state asking them to choose.
+    [Fact]
+    public void AStudentWithNoDisciplines_StaysOnTheFeed_WithNoPromptToChooseThem()
+    {
+        var cut = RenderFeed(FeedGroupPolicy.ActualId, host: false, blankStudent: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".me-feed-find")));
+        Assert.EndsWith("/me/feed?group=" + FeedGroupPolicy.ActualId, Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.Empty(cut.FindAll("a[href*='active=disciplines']"));
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string cell, bool host, bool blankStudent = false)
     {
         var actorId = Guid.NewGuid();
         Services.AddScoped<IActiveFeedStore>(_ => new CellStore(cell, []));
         Services.AddScoped<IActionItemsClient>(_ => new NoActionItems());
         Services.AddSingleton<IFeedAssistProvider>(new NullAssist());
-        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient(blankStudent));
 
         List<Claim> claims = [new(FlowClaimTypes.PlatformActorId, actorId.ToString())];
         if (host)
@@ -99,6 +111,8 @@ public sealed class FeedPageActualHeaderTests : FlowOSTestContext
 
     private sealed class NoActionItems : IActionItemsClient
     {
+        public Task<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>> GetClosedAsync(Guid actorId, int take, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>>([]);
         public Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<ActionItemRow>>([]);
 
@@ -129,10 +143,12 @@ public sealed class FeedPageActualHeaderTests : FlowOSTestContext
         public FeedAssistSet? GetAssist(FeedRole role, string feedGroupId, FeedAssistContext context, FeedEmptyReason reason = FeedEmptyReason.Unknown) => null;
     }
 
-    private sealed class NullStudentClient : IStudentClient
+    private sealed class NullStudentClient(bool blankStudent = false) : IStudentClient
     {
         public Task<StudentProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-            => Task.FromResult<StudentProfileDto?>(null);
+            => Task.FromResult<StudentProfileDto?>(blankStudent
+                ? new StudentProfileDto(Guid.NewGuid(), actorId.Value, "Test", "Active", [], false, null, new DateTimeOffset(2026, 11, 4, 12, 0, 0, TimeSpan.Zero))
+                : null);
         public Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, string displayName, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<StudentProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)

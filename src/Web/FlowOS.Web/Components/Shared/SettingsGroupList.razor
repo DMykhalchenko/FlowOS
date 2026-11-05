@@ -8,7 +8,7 @@
     @if (BackHref is not null)
     {
         @* The settings of ONE place of «Меню» (boards SettingsPlace*, DeskSettingsPlace*, D52-N9 / D52-N12): «‹» back to the menu, the place's mark and name, then only its categories. *@
-        <div class="sgl-head">
+        <div class="sgl-head flow-list-head">
             <a class="sgl-back" href="@BackHref" aria-label="@BackLabel"><FlowIcon Name="chevron-left" Size="20" Decorative="true" /></a>
             @if (Mark is not null)
             {
@@ -25,8 +25,9 @@
     }
     else
     {
-        <h1 class="sgl-title">@Title</h1>
+        <h1 class="sgl-title flow-list-head">@Title</h1>
     }
+    <div class="sgl-scroll flow-list-scroll">
     @foreach (var group in Groups)
     {
         @if (!string.IsNullOrEmpty(group.Heading))
@@ -51,6 +52,7 @@
             }
         }
     }
+    </div>
 </nav>
 
 @code {

@@ -140,12 +140,12 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
             filtered = filtered.Where(p => profileIdAllowList.Contains(p.Id));
 
         if (disciplineNames is { Count: > 0 })
-            filtered = filtered.Where(p => p.Disciplines.Any(d => disciplineNames.Contains(d.Name)));
+            filtered = filtered.Where(p => p.Disciplines.Any(d => !d.IsOwn && disciplineNames.Contains(d.Name)));
 
         if (!string.IsNullOrWhiteSpace(elementCluster)
             && Enum.TryParse<DisciplineElement>(elementCluster, ignoreCase: true, out var element))
         {
-            filtered = filtered.Where(p => p.Disciplines.Any(d => d.Element == element));
+            filtered = filtered.Where(p => p.Disciplines.Any(d => !d.IsOwn && d.Element == element));
         }
 
         // #6675 — name search, in memory beside the discipline filter (profiles are already materialised

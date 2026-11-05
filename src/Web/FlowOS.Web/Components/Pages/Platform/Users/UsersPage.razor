@@ -25,8 +25,8 @@
 
 <PageTitle>@Localizer["Users.Heading"] — FlowOS</PageTitle>
 
-<section class="us" aria-labelledby="us-title">
-    <header class="us-head">
+<section class="us flow-list-page" aria-labelledby="us-title">
+    <header class="us-head flow-list-head">
         <PlatformBackLink />
         <h1 id="us-title" class="us-title">@Localizer["Users.Heading"]</h1>
         @if (_state == PageState.Ready)
@@ -35,123 +35,131 @@
         }
     </header>
 
-    @if (_state == PageState.Denied)
+    @if (_state == PageState.Ready)
     {
-        @* Not an error the user can fix — the platform, not the studio, owns this surface. *@
-        <div class="us-state" role="status">
-            <b>@Localizer["Users.DeniedHeading"]</b>
-            <p>@Localizer["Users.DeniedBody"]</p>
-            <a class="us-key" href="/me/feed">@Localizer["Users.DeniedBack"]</a>
+        <div class="us-keep flow-list-head">
+            @* Submitted, never per keystroke: every lookup is audited, and a row per keystroke would bury the real ones. *@
+            <form class="us-fld" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+                <input class="us-fld-in" type="search" @bind="_term" @bind:event="oninput"
+                       maxlength="256" autocomplete="off" disabled="@_isBusy"
+                       aria-label="@Localizer["Users.SearchLabel"]" placeholder="@Localizer["Users.SearchPlaceholder"]" />
+                <button type="submit" class="us-key" disabled="@_isBusy">@Localizer["Users.SearchKey"]</button>
+            </form>
+            <p class="us-hint">@Localizer["Users.SearchHint"]</p>
+
+            <p class="us-note" role="note">@Localizer["Users.UnknownNote"]</p>
         </div>
     }
-    else if (_state == PageState.Loading)
-    {
-        <div class="us-rows" aria-busy="true">
-            @for (var i = 0; i < 3; i++)
-            {
-                <div class="us-sk"><i class="us-sk-a"></i><i class="us-sk-b"></i></div>
-            }
-        </div>
-    }
-    else
-    {
-        @* Submitted, never per keystroke: every lookup is audited, and a row per keystroke would bury the real ones. *@
-        <form class="us-fld" @onsubmit="SearchAsync" @onsubmit:preventDefault>
-            <input class="us-fld-in" type="search" @bind="_term" @bind:event="oninput"
-                   maxlength="256" autocomplete="off" disabled="@_isBusy"
-                   aria-label="@Localizer["Users.SearchLabel"]" placeholder="@Localizer["Users.SearchPlaceholder"]" />
-            <button type="submit" class="us-key" disabled="@_isBusy">@Localizer["Users.SearchKey"]</button>
-        </form>
-        <p class="us-hint">@Localizer["Users.SearchHint"]</p>
 
-        <p class="us-note" role="note">@Localizer["Users.UnknownNote"]</p>
-
-        @if (!string.IsNullOrWhiteSpace(_message))
+    <div class="us-scroll flow-list-scroll">
+        @if (_state == PageState.Denied)
         {
-            <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
-        }
-
-        @if (!string.IsNullOrWhiteSpace(_controlNotice))
-        {
-            <p class="flow-inline-message" role="status">@_controlNotice</p>
-        }
-
-        @if (_lookup is not null)
-        {
-            <h2 class="us-group">@string.Format(CultureInfo.CurrentCulture, Localizer["Users.GroupFound"].Value, _lookup.Accounts.Count)</h2>
-            @if (_lookup.Truncated)
-            {
-                <p class="us-hint">@string.Format(CultureInfo.CurrentCulture, Localizer["Users.Truncated"].Value, _lookup.Accounts.Count, _lookup.TotalMatches)</p>
-            }
-            @if (_lookup.Accounts.Count == 0)
-            {
-                <div class="us-state" role="status">
-                    <b>@Localizer["Users.NoMatchHeading"]</b>
-                    <p>@string.Format(CultureInfo.CurrentCulture, Localizer["Users.NoMatchBody"].Value, KindName(_lookup.Kind))</p>
-                </div>
-            }
-            else
-            {
-                <ul class="us-rows" role="list">
-                    @foreach (var view in _lookup.Accounts)
-                    {
-                        <li class="us-ac">@AccountRow(view, withControls: true)</li>
-                    }
-                </ul>
-            }
-        }
-
-        <h2 class="us-group">@Localizer["Users.GroupDuplicates"]</h2>
-        @if (_duplicates is null)
-        {
-            @* A failed check is NOT «дублікатів немає». *@
-            <p class="flow-inline-message flow-inline-message-error" role="alert">@Localizer["Users.DuplicatesErrorBody"]</p>
-            <button type="button" class="us-key" disabled="@_isBusy" @onclick="ReloadDuplicatesAsync">@Localizer["Users.Retry"]</button>
-        }
-        else if (_duplicates.Total == 0)
-        {
+            @* Not an error the user can fix — the platform, not the studio, owns this surface. *@
             <div class="us-state" role="status">
-                <b>@Localizer["Users.NoDuplicatesHeading"]</b>
-                <p>@string.Format(CultureInfo.CurrentCulture, Localizer["Users.NoDuplicatesBody"].Value, StudioTime.ToDisplay(_duplicates.ComputedAtUtc).ToString("t", CultureInfo.CurrentCulture))</p>
+                <b>@Localizer["Users.DeniedHeading"]</b>
+                <p>@Localizer["Users.DeniedBody"]</p>
+                <a class="us-key" href="/me/feed">@Localizer["Users.DeniedBack"]</a>
+            </div>
+        }
+        else if (_state == PageState.Loading)
+        {
+            <div class="us-rows" aria-busy="true">
+                @for (var i = 0; i < 3; i++)
+                {
+                    <div class="us-sk"><i class="us-sk-a"></i><i class="us-sk-b"></i></div>
+                }
             </div>
         }
         else
         {
-            @DuplicateGroups(Localizer["Users.GroupDuplicatePhones"], _duplicates.Phones, isTelegramGroup: false)
-            @DuplicateGroups(Localizer["Users.GroupDuplicateTelegram"], _duplicates.Telegram, isTelegramGroup: true)
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(_controlNotice))
+            {
+                <p class="flow-inline-message" role="status">@_controlNotice</p>
+            }
+
+            @if (_lookup is not null)
+            {
+                <h2 class="us-group">@string.Format(CultureInfo.CurrentCulture, Localizer["Users.GroupFound"].Value, _lookup.Accounts.Count)</h2>
+                @if (_lookup.Truncated)
+                {
+                    <p class="us-hint">@string.Format(CultureInfo.CurrentCulture, Localizer["Users.Truncated"].Value, _lookup.Accounts.Count, _lookup.TotalMatches)</p>
+                }
+                @if (_lookup.Accounts.Count == 0)
+                {
+                    <div class="us-state" role="status">
+                        <b>@Localizer["Users.NoMatchHeading"]</b>
+                        <p>@string.Format(CultureInfo.CurrentCulture, Localizer["Users.NoMatchBody"].Value, KindName(_lookup.Kind))</p>
+                    </div>
+                }
+                else
+                {
+                    <ul class="us-rows" role="list">
+                        @foreach (var view in _lookup.Accounts)
+                        {
+                            <li class="us-ac">@AccountRow(view, withControls: true)</li>
+                        }
+                    </ul>
+                }
+            }
+
+            <h2 class="us-group">@Localizer["Users.GroupDuplicates"]</h2>
+            @if (_duplicates is null)
+            {
+                @* A failed check is NOT «дублікатів немає». *@
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@Localizer["Users.DuplicatesErrorBody"]</p>
+                <button type="button" class="us-key" disabled="@_isBusy" @onclick="ReloadDuplicatesAsync">@Localizer["Users.Retry"]</button>
+            }
+            else if (_duplicates.Total == 0)
+            {
+                <div class="us-state" role="status">
+                    <b>@Localizer["Users.NoDuplicatesHeading"]</b>
+                    <p>@string.Format(CultureInfo.CurrentCulture, Localizer["Users.NoDuplicatesBody"].Value, StudioTime.ToDisplay(_duplicates.ComputedAtUtc).ToString("t", CultureInfo.CurrentCulture))</p>
+                </div>
+            }
+            else
+            {
+                @DuplicateGroups(Localizer["Users.GroupDuplicatePhones"], _duplicates.Phones, isTelegramGroup: false)
+                @DuplicateGroups(Localizer["Users.GroupDuplicateTelegram"], _duplicates.Telegram, isTelegramGroup: true)
+            }
         }
-    }
 
-    @if (_controlAction is { } controlAction && _controlTarget is { } controlTarget)
-    {
-        <AccountControlSheet Action="controlAction" Account="controlTarget" IsOwnAccount="@IsOwnAccount(controlTarget)"
-                             Busy="_controlBusy" Error="@_controlError" RowContent="@AccountRow(controlTarget, withControls: false)"
-                             OnConfirm="ConfirmControlAsync" OnCancel="CancelControl" />
-    }
+        @if (_controlAction is { } controlAction && _controlTarget is { } controlTarget)
+        {
+            <AccountControlSheet Action="controlAction" Account="controlTarget" IsOwnAccount="@IsOwnAccount(controlTarget)"
+                                 Busy="_controlBusy" Error="@_controlError" RowContent="@AccountRow(controlTarget, withControls: false)"
+                                 OnConfirm="ConfirmControlAsync" OnCancel="CancelControl" />
+        }
 
-    @if (_telegramRevokeTarget is { } revokeTarget)
-    {
-        <TelegramBindingRevokeSheet Busy="_telegramRevokeBusy" Error="@_telegramRevokeError"
-                                     RowContent="@AccountRow(revokeTarget, withControls: false)"
-                                     OnConfirm="ConfirmTelegramRevokeAsync" OnCancel="CancelTelegramRevoke" />
-    }
+        @if (_telegramRevokeTarget is { } revokeTarget)
+        {
+            <TelegramBindingRevokeSheet Busy="_telegramRevokeBusy" Error="@_telegramRevokeError"
+                                         RowContent="@AccountRow(revokeTarget, withControls: false)"
+                                         OnConfirm="ConfirmTelegramRevokeAsync" OnCancel="CancelTelegramRevoke" />
+        }
 
-    @if (_mergeTarget is { } mergeGroup && MergeSurvivor(mergeGroup) is { } survivor && MergeRetired(mergeGroup) is { } retired)
-    {
-        <MergeAccountsSheet Busy="_mergeBusy" Error="@_mergeError"
-                             SurvivorRowContent="@AccountRow(survivor, withControls: false)"
-                             RetiredRowContent="@AccountRow(retired, withControls: false)"
-                             OnConfirm="ConfirmMergeAsync" OnCancel="CancelMerge" />
-    }
+        @if (_mergeTarget is { } mergeGroup && MergeSurvivor(mergeGroup) is { } survivor && MergeRetired(mergeGroup) is { } retired)
+        {
+            <MergeAccountsSheet Busy="_mergeBusy" Error="@_mergeError"
+                                 SurvivorRowContent="@AccountRow(survivor, withControls: false)"
+                                 RetiredRowContent="@AccountRow(retired, withControls: false)"
+                                 OnConfirm="ConfirmMergeAsync" OnCancel="CancelMerge" />
+        }
 
-    @if (_releaseTarget is { } releaseGroup && ReleaseCandidate(releaseGroup) is { } releasedAccount
-         && MergeRetired(releaseGroup) is { } keptAccount)
-    {
-        <ReleaseEmptyDuplicateSheet Busy="_releaseBusy" Error="@_releaseError"
-                                     ReleasedRowContent="@AccountRow(releasedAccount, withControls: false)"
-                                     KeptRowContent="@AccountRow(keptAccount, withControls: false)"
-                                     OnConfirm="ConfirmReleaseAsync" OnCancel="CancelRelease" />
-    }
+        @if (_releaseTarget is { } releaseGroup && ReleaseCandidate(releaseGroup) is { } releasedAccount
+             && MergeRetired(releaseGroup) is { } keptAccount)
+        {
+            <ReleaseEmptyDuplicateSheet Busy="_releaseBusy" Error="@_releaseError"
+                                         ReleasedRowContent="@AccountRow(releasedAccount, withControls: false)"
+                                         KeptRowContent="@AccountRow(keptAccount, withControls: false)"
+                                         OnConfirm="ConfirmReleaseAsync" OnCancel="CancelRelease" />
+        }
+    </div>
 </section>
 
 @code {

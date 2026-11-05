@@ -1,0 +1,11 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/admin/bookings/waitlist"
+@inject NavigationManager Nav
+
+@* /admin/bookings/waitlist is no longer a screen: its cell was removed on purpose (#8329), and an old link in a bookmark or an e-mail
+   must not answer 404 (#9575, found by the #9390 walk). It redirects to the nearest live place. *@
+
+@code {
+    protected override void OnInitialized() =>
+        Nav.NavigateTo("/me/feed", replace: true);
+}

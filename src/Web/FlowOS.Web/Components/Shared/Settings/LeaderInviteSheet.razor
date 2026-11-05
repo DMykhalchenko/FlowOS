@@ -14,7 +14,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<LeaderInviteSheet> Logger
 
-<FlowSheet Label="@Admin["Settings.Leaders.InviteTeacherTitle"]" OnClose="OnClose">
+<LeaderDetailFrame OnClose="OnClose">
     <div class="lis">
         <div class="lis-title">@Admin["Settings.Leaders.InviteTeacherTitle"]</div>
         <p class="lis-sub">@Admin["Settings.Leaders.InviteTeacherSub"]</p>
@@ -73,7 +73,7 @@
             <p class="lis-message" role="alert">@_message</p>
         }
     </div>
-</FlowSheet>
+</LeaderDetailFrame>
 
 @code {
     private const int DebounceMs = 300;
