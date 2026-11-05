@@ -1719,6 +1719,21 @@ app.UseDefaultFiles(new DefaultFilesOptions
 // #7251, ADR-0024 §8 — the booking widget's loader is pasted into studios' own sites under a URL that
 // never changes within a major version, so it carries a SHORT cache lifetime: a fix reaches every site
 // within minutes, with nobody re-pasting anything. Every other static file keeps the default behaviour.
+// #9384 — the two scripts linked by a plain path revalidate instead of living out the edge's default lifetime; see UnversionedScripts.
+app.Use(async (context, next) =>
+{
+    if (FlowOS.Web.Caching.UnversionedScripts.Matches(context.Request.Path))
+    {
+        context.Response.OnStarting(() =>
+        {
+            if (!context.Response.Headers.ContainsKey(Microsoft.Net.Http.Headers.HeaderNames.CacheControl))
+                context.Response.Headers.CacheControl = "no-cache";
+            return Task.CompletedTask;
+        });
+    }
+
+    await next();
+});
 app.UseStaticFiles(new StaticFileOptions
 {
     OnPrepareResponse = context =>
