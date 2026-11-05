@@ -230,8 +230,20 @@
                                 }
                             </nav>
                             <div class="dp-id">
-                                <p class="dp-eyebrow">@me.Eyebrow</p>
-                                <p class="dp-name">@me.Name</p>
+                                @if (me.OwnProfileHref is { } ownProfile)
+                                {
+                                    @* Board MeOwner* (#9580, owner 2026-11-05): the plate itself is the way into the own profile; the «›» is the affordance. A person with no teacher profile gets no link — no dead door. *@
+                                    <a class="dp-who" href="@ownProfile" aria-label="@(Shared["Menu.OwnProfile"].Value + ": " + me.Name)" @onclick="NavigateAsync">
+                                        <span class="dp-eyebrow">@me.Eyebrow</span>
+                                        <span class="dp-name">@me.Name</span>
+                                        <span class="dp-go" aria-hidden="true"><FlowIcon Name="chevron-right" Size="20" Decorative="true" /></span>
+                                    </a>
+                                }
+                                else
+                                {
+                                    <p class="dp-eyebrow">@me.Eyebrow</p>
+                                    <p class="dp-name">@me.Name</p>
+                                }
                                 @if (me.PublicHref is { } publicHref)
                                 {
                                     <a class="dp-link" href="@publicHref" @onclick="NavigateAsync">@PublicLinkText(publicHref)<FlowIcon Name="share" Size="14" Decorative="true" /></a>
@@ -351,7 +363,7 @@ else
     private sealed record MenuSpace(string Name, string? LogoRef, MenuAll All, int PaymentsWaiting = 0);
 
     // The right part of the panel: the person as the practitioner page draws them (photo or an initial, role · city, name, the public link — or the e-mail for one with no public page).
-    private sealed record MenuPerson(string Name, string Initial, string? PhotoSrc, string Eyebrow, string? PublicHref, string? Email);
+    private sealed record MenuPerson(string Name, string Initial, string? PhotoSrc, string Eyebrow, string? PublicHref, string? Email, string? OwnProfileHref = null);
 
     private sealed record MenuModel(MenuSpace? Space, MenuAll Learning, bool HoldsFavorites, MenuAll? Teaching, bool Teaches = false, MenuPerson? Person = null, MenuFacts? FactsRead = null, bool CanFindHall = false)
     {
@@ -687,7 +699,7 @@ else
             // Role word and city as the practitioner page eyebrow has them: «Викладач · Київ». The city is the profile's own (Location), absent for a student.
             var teaches = profile?.Slug is not null || roles.Contains(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
             var eyebrow = Shared[teaches ? "Facet.Teacher" : "Facet.Student"].Value + (string.IsNullOrWhiteSpace(profile?.Location) ? string.Empty : " · " + profile!.Location);
-            menu = menu with { Person = new(surface.DisplayName, surface.AvatarInitial, surface.AvatarSrc, eyebrow, surface.PublicProfileHref, user.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value) };
+            menu = menu with { Person = new(surface.DisplayName, surface.AvatarInitial, surface.AvatarSrc, eyebrow, surface.PublicProfileHref, user.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value, profile?.Slug is not null ? FacetRoutes.Profile(AppFacet.Teacher) : null) };
         }
 
         // A newer LoadAsync (started while this run was still awaiting the store) has

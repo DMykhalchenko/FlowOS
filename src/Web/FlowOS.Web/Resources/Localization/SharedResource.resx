@@ -3474,6 +3474,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.BecomeTeacherHint" xml:space="preserve">
     <value>lead classes — your own or in spaces</value>
   </data>
+  <data name="Menu.OwnProfile" xml:space="preserve">
+    <value>My profile</value>
+  </data>
   <data name="Menu.CreateSpaceHint" xml:space="preserve">
     <value>a studio, a hall or a room</value>
   </data>

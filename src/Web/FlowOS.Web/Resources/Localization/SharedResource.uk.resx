@@ -3447,6 +3447,9 @@ Email: {Email}
   <data name="Menu.BecomeTeacherHint" xml:space="preserve">
     <value>вести заняття — свої або в просторах</value>
   </data>
+  <data name="Menu.OwnProfile" xml:space="preserve">
+    <value>Мій профіль</value>
+  </data>
   <data name="Menu.CreateSpaceHint" xml:space="preserve">
     <value>студія, зал або кабінет</value>
   </data>

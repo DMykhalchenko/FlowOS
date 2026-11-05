@@ -944,6 +944,30 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".dp-mail"));
     }
 
+    [Fact]
+    public void Panel_ThePlate_OfATeacherWithAProfile_OpensTheOwnProfile_AndTheSlugLineStays()
+    {
+        MenuBoardOn();
+        GivenPractitionerProfile(has: true);
+        var cut = Render(PersonIn(null, PersonSurface("Олена Коваль", "/p/olena-koval", "/img/olena.jpg"), "olena@example.com"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a.dp-who")));
+        Assert.Equal("/practitioner/profile", cut.Find("a.dp-who").GetAttribute("href"));
+        Assert.Equal("Олена Коваль", cut.Find("a.dp-who .dp-name").TextContent.Trim());
+        Assert.Equal("/p/olena-koval", cut.Find("a.dp-link").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void Panel_ThePlate_WithNoPractitionerProfile_IsNotALink()
+    {
+        MenuBoardOn();
+        GivenPractitionerProfile(has: false);
+        var cut = Render(PersonIn(null, PersonSurface("Марія Бондар"), "maria@example.com"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-name")));
+        Assert.Empty(cut.FindAll("a.dp-who"));
+    }
+
     // #9026 — a link of the panel is already navigating, so the host must hear "navigate", not "close": its close path rewrites the address (it takes `?menu=` off), and that rewrite overruled the link.
     [Fact]
     public void Panel_ALink_RaisesOnNavigate_NotOnClose_AndTheScrimStillRaisesOnClose()
