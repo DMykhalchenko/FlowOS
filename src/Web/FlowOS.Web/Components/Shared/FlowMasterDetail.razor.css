@@ -230,6 +230,11 @@
     }
 }
 
+/* #9556 — the scrim of a side sheet: drawn only where a page turns the panel into an overlay (CalendarPage.razor.css); everywhere else the panel stands beside its list and there is nothing to tap. */
+.fmd-scrim {
+    display: none;
+}
+
 /* #9556 — the ✕ of the panel's head: from 768 px only (a phone closes the sheet by swipe, scrim or Esc); the same circle as the sheets' own (.as-close). It leaves the title room (the body's head pads 48 px on the right) and gives way to a detail that draws its own ✕. */
 .fmd-close {
     display: none;
