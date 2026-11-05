@@ -34,6 +34,9 @@ public interface IActionItemsClient
 {
     Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken cancellationToken);
 
+    /// <summary>The newest closed items, newest first — the informational rows of «Події» (D14-H8): it happened, nothing is left to do.</summary>
+    Task<IReadOnlyList<ActionItemRow>> GetClosedAsync(Guid actorId, int take, CancellationToken cancellationToken);
+
     /// <summary>«Прибрати» on the sheet of an unpaid booking (#9210): the host clears the item without taking a payment. False when the person cannot see that item.</summary>
     Task<bool> DismissAsync(Guid actorId, Guid itemId, CancellationToken cancellationToken);
 }
@@ -70,6 +73,28 @@ public sealed class ActionItemsClient : IActionItemsClient
         var items = await sp.GetRequiredService<GetOpenActionsQueryHandler>()
             .HandleAsync(new GetOpenActionsQuery(reader, _time.GetUtcNow()), cancellationToken)
             .ConfigureAwait(false);
+        return await ComposeRowsAsync(sp, items, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<ActionItemRow>> GetClosedAsync(Guid actorId, int take, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var actor = new PlatformActorId(actorId);
+
+        var refs = await PersonalNotificationsClient.ResolveRecipientRefsAsync(sp, actorId, cancellationToken).ConfigureAwait(false);
+        var spaces = await sp.GetRequiredService<ISpaceAuthority>().GetSpacesOfAsync(actor, cancellationToken).ConfigureAwait(false);
+        var reader = new ActionItemReader(actor, refs, spaces);
+
+        var items = await sp.GetRequiredService<GetClosedActionsQueryHandler>()
+            .HandleAsync(new GetClosedActionsQuery(reader, take), cancellationToken)
+            .ConfigureAwait(false);
+        return await ComposeRowsAsync(sp, items, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The same composition for the open and the closed list: the name of the class (and the payer, the inviter) each item is about.
+    private static async Task<IReadOnlyList<ActionItemRow>> ComposeRowsAsync(IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    {
         if (items.Count == 0)
             return [];
 
