@@ -54,6 +54,29 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains(store.RolesAsked, r => r.Contains(FlowOSRoles.Host)), Wait);
     }
 
+    // D52-K4/K5a: «Абонементи» hands its one action — «Новий абонемент» — to the dock's «Дії» column and to a round key in the head (≥ 1024 px) from ONE list; the row on top of the list is marked for the stylesheet to hide.
+    [Fact]
+    public void MembershipsCell_RegistersNewMembership_AsTheCreateAction_AndDrawsItsHeadKey()
+    {
+        var store = new PolicyFeedStore();
+        Services.AddScoped<IActiveFeedStore>(_ => store);
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group={FeedGroupPolicy.MembershipsId}");
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudioOwner())))
+            .AddChildContent<FeedPage>());
+
+        var state = Services.GetRequiredService<ShellActionsState>();
+        cut.WaitForAssertion(() => Assert.NotNull(state.Current), Wait);
+        var action = Assert.Single(state.Current!.Actions);
+        Assert.True(action.Create);
+        Assert.Equal("/admin/memberships/new", action.Href);
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".fha-cell"), c => c.GetAttribute("href") == "/admin/memberships/new"), Wait);
+        Assert.NotEmpty(cut.FindAll(".fd-top-acts--dock"));
+    }
+
     private static ClaimsPrincipal StudioOwner() => new(new ClaimsIdentity(
     [
         new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),

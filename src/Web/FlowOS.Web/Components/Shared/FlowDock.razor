@@ -180,7 +180,7 @@
                         var run = action;
                         <div class="dka-row">
                             <span class="@(run.Create ? "dka-plaque dka-plaque--create" : "dka-plaque")">@run.Label</span>
-                            <button type="button" role="menuitem" class="@(run.Create ? "dka-key dka-key--create" : "dka-key")" aria-label="@run.Label" @onclick="@(() => RunActionAsync(run))">@Glyph(GlyphFor(run.Icon))</button>
+                            <button type="button" role="menuitem" class="@(run.Create ? "dka-key dka-key--create" : "dka-key")" aria-label="@run.Label" @onclick="@(() => RunActionAsync(run))">@if (run.Icon is "plus" or "link"){@Glyph(GlyphFor(run.Icon))}else{<FlowIcon Name="@run.Icon" Size="22" Decorative="true" />}</button>
                         </div>
                     }
                     @if (page.Filter is not null)

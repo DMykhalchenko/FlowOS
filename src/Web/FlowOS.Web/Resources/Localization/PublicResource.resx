@@ -1821,6 +1821,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.MembershipsNew" xml:space="preserve">
     <value>New membership</value>
   </data>
+  <data name="Feed.MembershipsNewShort" xml:space="preserve">
+    <value>New membership</value>
+  </data>
+  <data name="Feed.MembershipsNewHead" xml:space="preserve">
+    <value>Membership</value>
+  </data>
   <data name="Membership.Spent" xml:space="preserve">
     <value>No visits left</value>
   </data>
@@ -2327,6 +2333,12 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="FeedAssist.Practitioner.JoinTitle" xml:space="preserve">
     <value>Join a studio</value>
+  </data>
+  <data name="FeedAssist.Practitioner.JoinShort" xml:space="preserve">
+    <value>Join a space</value>
+  </data>
+  <data name="FeedAssist.Practitioner.JoinHead" xml:space="preserve">
+    <value>Find</value>
   </data>
   <data name="FeedAssist.Create.Title" xml:space="preserve">
     <value>Create a class</value>
@@ -4518,6 +4530,12 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Feed.HostLeasesPropose" xml:space="preserve">
     <value>Offer a space</value>
+  </data>
+  <data name="Feed.HostLeasesProposeShort" xml:space="preserve">
+    <value>Propose a space</value>
+  </data>
+  <data name="Feed.HostLeasesProposeHead" xml:space="preserve">
+    <value>Space</value>
   </data>
   <data name="HostOnboarding.PageTitle" xml:space="preserve">
     <value>Set up your studio</value>
