@@ -253,8 +253,8 @@
     display: flex;
     flex-direction: column;
     /* The top separation lives on `.fmd-master > *:first-child` above (#3332); the bottom lead-out lets
-       the last row scroll clear of the floating nav-dock (≈ 84px incl. its offset). */
-    padding-block: 0 30vh;
+       the last row scroll clear of the nav keys AND the filter FAB (D52-K2: dock + FAB + 24px; the FAB stays where it is, D52-R13). */
+    padding-block: 0 calc(var(--dock-h) + var(--fab-size) + 24px);
 }
 
 /* One line language, as the boards draw it (Actual, DeskActual, Payments, Statuses; audit-item-styles T3).
