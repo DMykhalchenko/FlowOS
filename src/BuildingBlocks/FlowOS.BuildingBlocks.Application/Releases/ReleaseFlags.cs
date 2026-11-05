@@ -243,5 +243,16 @@ public static class ReleaseFlags
         purpose: "The teacher's «Що викладаю» by the TeachDisc boards (#9311) in place of the flat chip list. Dark until it is checked on staging with the real action "
             + "(choose, ★, year, own, «Для кого») and the owner says; the four sensitive audiences stay locked until the privacy review (DEC-354).");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard];
+    /// <summary>The landing's «Напрями» section and its item in the public bar, by the boards LandingDirections / LandingPhoneDirections (#7688 layer 4/4, D51-L2…L7, D44-R3):
+    /// nine directions, each leading to the catalogue filtered by it (<c>/practitioners?dir=</c>, #7687), «Для кого» with the four audiences that stay dashed «незабаром»
+    /// until the privacy review (DEC-354), and the card for a skill that is in no list. It merges dark; the owner turns it on once the section is checked on staging and the
+    /// links are clicked. The section is then unconditional and the flag goes.</summary>
+    public static readonly ReleaseFlag LandingDirections = new(
+        name: "Release.Landing.Directions",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 2, 28),
+        purpose: "The landing's «Напрями» section and its bar item (#7688, D51). Dark until the owner has checked it on staging against the boards and the "
+            + "«Знайти →» links to /practitioners?dir= with a real click.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard, LandingDirections];
 }

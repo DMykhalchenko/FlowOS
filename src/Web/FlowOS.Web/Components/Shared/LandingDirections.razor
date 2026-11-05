@@ -1,0 +1,62 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Application.Releases
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IReleaseFlagGate ReleaseGate
+
+@* W20-06 «Напрями» (boards LandingDirections at 1440, LandingPhoneDirections at 390; D51-L2, L3, L5-L7): the nine directions of
+   D49 from ONE list (LandingDirectionCatalogue), each leading to the catalogue filtered by it — «Знайти →» is
+   /practitioners?dir=<key> (#7687) — then «Для кого», where a dashed chip is «незабаром», and the closing card for a skill that
+   is in no list. No counters of classes or people on a tile: a number in a small town can point at one group (D51-L4).
+   Behind Release.Landing.Directions: the section and its header item merge dark and the owner turns them on. *@
+@if (ReleaseGate.IsEnabled(ReleaseFlags.LandingDirections))
+{
+    <section class="ld" id="lp-directions" aria-labelledby="ld-title">
+        <div class="ld-inner">
+            <p class="ld-eyebrow">@Localizer["Home.DirEyebrow"]</p>
+            <h2 id="ld-title" class="ld-title">@Localizer["Home.DirTitle"]</h2>
+            <p class="ld-lede">@Localizer["Home.DirLede"]</p>
+            <ul class="ld-grid" role="list">
+                @foreach (var direction in LandingDirectionCatalogue.All)
+                {
+                    <li class="ld-item">
+                        <a class="ld-link" href="/practitioners?dir=@direction.Key">
+                            <span class="ld-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">@((MarkupString)direction.GlyphMarkup)</svg></span>
+                            <span class="ld-text">
+                                <span class="ld-name">@Localizer[$"Home.Dir{direction.Number}Name"]</span>
+                                <span class="ld-lines">@Localizer[$"Home.Dir{direction.Number}Lines"]</span>
+                                @if (direction.HasNote)
+                                {
+                                    <span class="ld-note">@Localizer[$"Home.Dir{direction.Number}Note"]</span>
+                                }
+                            </span>
+                            <span class="ld-go"><span class="ld-go-desk">@Localizer["Home.DirFind"]</span><span class="ld-go-phone" aria-hidden="true">›</span></span>
+                        </a>
+                    </li>
+                }
+            </ul>
+            <div class="ld-aud">
+                <span class="ld-aud-label">@Localizer["Home.DirAudLabel"]</span>
+                @for (var n = 1; n <= LandingDirectionCatalogue.AudienceCount; n++)
+                {
+                    <span class="ld-chip @(n > LandingDirectionCatalogue.AudiencesBuilt ? "ld-chip--soon" : null) @(n > LandingDirectionCatalogue.AudiencesPhone ? "ld-chip--wide-only" : null)">@Localizer[$"Home.DirAud{n}"]</span>
+                }
+                <span class="ld-aud-legend">@Localizer["Home.DirAudSoon"]</span>
+            </div>
+            <p class="ld-custom-phone">@Localizer["Home.DirCustomPhone"] <a class="ld-custom-link" href="@TeachHref">@Localizer["Home.DirCustomPhoneLink"]</a></p>
+            <div class="ld-custom">
+                <span class="ld-custom-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM12 6.5V19"></path></svg></span>
+                <span class="ld-custom-text">
+                    <span class="ld-custom-title">@Localizer["Home.DirCustomTitle"]</span>
+                    <span class="ld-custom-body">@Localizer["Home.DirCustomText"]</span>
+                </span>
+                <a class="lp-btn lp-btn-fill ld-custom-cta" href="@TeachHref">@Localizer["Home.DirCustomCta"]</a>
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    // The same teacher door as the hero and the closing card (Home.razor TeachHref).
+    private const string TeachHref = "/account/sign-in?mode=register&intent=teach";
+}
