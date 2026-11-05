@@ -1504,7 +1504,7 @@ Email: {Email}
     <value>Спосіб оплати не додано.</value>
   </data>
   <data name="Subscription.State.Free" xml:space="preserve">
-    <value>Безкоштовний план</value>
+    <value>Без Pro</value>
   </data>
   <data name="Subscription.State.Trialing" xml:space="preserve">
     <value>Пробний період Pro</value>
@@ -1522,13 +1522,28 @@ Email: {Email}
     <value>Підписку скасовано</value>
   </data>
   <data name="Subscription.Free.Meta" xml:space="preserve">
-    <value>Основні можливості FlowOS. Pro відкриває онлайн-оплати та онлайн-заняття.</value>
+    <value>безкоштовно</value>
   </data>
-  <data name="Subscription.Free.UnlockPro" xml:space="preserve">
-    <value>Розблокувати Pro</value>
+  <data name="Tariff.Week" xml:space="preserve">
+    <value>Цього тижня пн–нд</value>
   </data>
-  <data name="Subscription.Free.UnlockProSub" xml:space="preserve">
-    <value>Порівняти плани та можливості</value>
+  <data name="Tariff.Halls" xml:space="preserve">
+    <value>Зали в оренду</value>
+  </data>
+  <data name="Tariff.Online" xml:space="preserve">
+    <value>Онлайн-заняття</value>
+  </data>
+  <data name="Tariff.UsedOf" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="Tariff.WithPro" xml:space="preserve">
+    <value>З Pro</value>
+  </data>
+  <data name="Tariff.Unlimited" xml:space="preserve">
+    <value>без ліміту</value>
+  </data>
+  <data name="Tariff.Activate" xml:space="preserve">
+    <value>Активувати Pro</value>
   </data>
   <data name="Billing.Tariffs.Link" xml:space="preserve">
     <value>Плани й тарифи</value>

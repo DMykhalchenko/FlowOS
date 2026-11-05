@@ -1531,7 +1531,7 @@ Submitted: {SubmittedAt}</value>
     <value>No payment method added.</value>
   </data>
   <data name="Subscription.State.Free" xml:space="preserve">
-    <value>Free plan</value>
+    <value>Without Pro</value>
   </data>
   <data name="Subscription.State.Trialing" xml:space="preserve">
     <value>Pro trial</value>
@@ -1549,13 +1549,28 @@ Submitted: {SubmittedAt}</value>
     <value>Subscription cancelled</value>
   </data>
   <data name="Subscription.Free.Meta" xml:space="preserve">
-    <value>FlowOS core features. Pro unlocks online payments and online classes.</value>
+    <value>free</value>
   </data>
-  <data name="Subscription.Free.UnlockPro" xml:space="preserve">
-    <value>Unlock Pro</value>
+  <data name="Tariff.Week" xml:space="preserve">
+    <value>This week, Mon–Sun</value>
   </data>
-  <data name="Subscription.Free.UnlockProSub" xml:space="preserve">
-    <value>Compare plans and features</value>
+  <data name="Tariff.Halls" xml:space="preserve">
+    <value>Halls for rent</value>
+  </data>
+  <data name="Tariff.Online" xml:space="preserve">
+    <value>Online classes</value>
+  </data>
+  <data name="Tariff.UsedOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Tariff.WithPro" xml:space="preserve">
+    <value>With Pro</value>
+  </data>
+  <data name="Tariff.Unlimited" xml:space="preserve">
+    <value>without a limit</value>
+  </data>
+  <data name="Tariff.Activate" xml:space="preserve">
+    <value>Activate Pro</value>
   </data>
   <data name="Billing.Tariffs.Link" xml:space="preserve">
     <value>Plans and pricing</value>
