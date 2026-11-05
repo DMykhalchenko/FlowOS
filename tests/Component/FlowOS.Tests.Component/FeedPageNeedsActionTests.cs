@@ -278,6 +278,8 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
     // Answers each call from its own step, in order; the last step repeats.
     private sealed class SequencedActionItems(params Func<Task<IReadOnlyList<ActionItemRow>>>[] steps) : IActionItemsClient
     {
+        public Task<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>> GetClosedAsync(Guid actorId, int take, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>>([]);
         public int Calls { get; private set; }
 
         public Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken cancellationToken)
@@ -288,6 +290,8 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
 
     private sealed class StubActionItems(IReadOnlyList<ActionItemRow> rows) : IActionItemsClient
     {
+        public Task<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>> GetClosedAsync(Guid actorId, int take, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>>([]);
         public Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken cancellationToken)
             => Task.FromResult(rows);
 

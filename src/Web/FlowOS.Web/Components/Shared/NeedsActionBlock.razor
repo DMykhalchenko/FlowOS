@@ -55,7 +55,7 @@
             }
             else
             {
-                <FlowIcon Name="@Icon(row.Item.Type)" Size="18" />
+                <FlowIcon Name="@ActionItemPresentation.Icon(row.Item.Type)" Size="18" />
             }
         </span>
         @if (Caption(row) is { } caption)
@@ -90,28 +90,7 @@
     /// The row was pressed. The page decides where the action opens: a sheet on a phone, the panel on the right from 768 (D14-H6).
     [Parameter] public EventCallback<ActionItemRow> OnOpen { get; set; }
 
-    private static string Icon(ActionItemType type) => type switch
-    {
-        ActionItemType.MarkAttendance => "check",
-        ActionItemType.RefundOwed => "refund",
-        ActionItemType.TakeSeat => "spots",
-        ActionItemType.HallRentalRequest => "room",
-        ActionItemType.SlotHostingRequest => "schedule",
-        ActionItemType.JoinOnline => "open_in_new",
-        ActionItemType.MovedClass => "swap",
-        ActionItemType.ClassPlace => "location-pin",
-        ActionItemType.ClassInvitation => "add",
-        _ => "info",
-    };
-
-    // Terracotta — urgent (a deadline within a day), green — an offer, neutral — the rest (D14-G1).
-    private string Tone(ActionItemDto item) => item.Type switch
-    {
-        ActionItemType.TakeSeat => "offer",
-        ActionItemType.ClassPlace => "urgent",
-        _ when item.DeadlineUtc is { } deadline && deadline - Time.GetUtcNow() < TimeSpan.FromDays(1) => "urgent",
-        _ => "neutral",
-    };
+    private string Tone(ActionItemDto item) => ActionItemPresentation.Tone(item, Time.GetUtcNow());
 
     // The time of the class when the item has one, otherwise the deadline; today is the bare time, another day carries its weekday.
     private string When(ActionItemDto item)
@@ -137,19 +116,5 @@
         return string.IsNullOrWhiteSpace(row.PayerName) ? state : $"{row.PayerName} · {state}";
     }
 
-    private string Verb(ActionItemDto item) => item.Type switch
-    {
-        ActionItemType.MarkAttendance => Shared["Actual.Actions.Verb.Mark"],
-        ActionItemType.RefundOwed => Shared["Actual.Actions.Verb.Refund"],
-        ActionItemType.TakeSeat => Shared["Actual.Actions.Verb.TakeSeat"],
-        ActionItemType.PaymentAwaiting => Shared["Actual.Actions.Verb.Remind"],
-        ActionItemType.HallRentalRequest => Shared["Actual.Actions.Verb.Confirm"],
-        ActionItemType.SlotHostingRequest => Shared["Actual.Actions.Verb.Confirm"],
-        ActionItemType.JoinOnline when item.ForSpace => Shared["Actual.Actions.Verb.Open"],
-        ActionItemType.JoinOnline => Shared["Actual.Actions.Verb.Join"],
-        ActionItemType.MovedClass => Shared["Actual.Actions.Verb.PickTime"],
-        ActionItemType.ClassPlace => Shared["Actual.Actions.Verb.AddPlace"],
-        ActionItemType.ClassInvitation => Shared["Actual.Actions.Verb.Reply"],
-        _ => Shared["Actual.Actions.Verb.Open"],
-    };
+    private string Verb(ActionItemDto item) => Shared[ActionItemPresentation.VerbKey(item)];
 }
