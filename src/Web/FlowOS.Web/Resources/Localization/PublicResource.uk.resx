@@ -7368,4 +7368,85 @@
   <data name="ProfileSocial.Publish" xml:space="preserve">
     <value>Опублікувати</value>
   </data>
+  <data name="TeachDisc.Intro" xml:space="preserve">
+    <value>Будь-яка практична навичка. ★ — до трьох головних. Торкніться вибраної — рік і сертифікат.</value>
+  </data>
+  <data name="TeachDisc.Search" xml:space="preserve">
+    <value>Знайти: скрипка, йога, англійська…</value>
+  </data>
+  <data name="TeachDisc.Mine" xml:space="preserve">
+    <value>Мої</value>
+  </data>
+  <data name="TeachDisc.Directions" xml:space="preserve">
+    <value>Напрями</value>
+  </data>
+  <data name="TeachDisc.Chosen" xml:space="preserve">
+    <value>{0} обрано</value>
+  </data>
+  <data name="TeachDisc.More" xml:space="preserve">
+    <value>Ще {0}</value>
+  </data>
+  <data name="TeachDisc.Main" xml:space="preserve">
+    <value>головна</value>
+  </data>
+  <data name="TeachDisc.Since" xml:space="preserve">
+    <value>з {0}</value>
+  </data>
+  <data name="TeachDisc.Audience" xml:space="preserve">
+    <value>Для кого</value>
+  </data>
+  <data name="TeachDisc.AudienceNote" xml:space="preserve">
+    <value>аудиторія, не дисципліна</value>
+  </data>
+  <data name="TeachDisc.Soon" xml:space="preserve">
+    <value>незабаром</value>
+  </data>
+  <data name="TeachDisc.Own" xml:space="preserve">
+    <value>Своя</value>
+  </data>
+  <data name="TeachDisc.OwnNote" xml:space="preserve">
+    <value>лише на вашій сторінці</value>
+  </data>
+  <data name="TeachDisc.AddOwn" xml:space="preserve">
+    <value>Додати свою</value>
+  </data>
+  <data name="TeachDisc.OwnName" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="TeachDisc.OwnDirection" xml:space="preserve">
+    <value>Напрям</value>
+  </data>
+  <data name="TeachDisc.Add" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="TeachDisc.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="TeachDisc.Remove" xml:space="preserve">
+    <value>Прибрати</value>
+  </data>
+  <data name="TeachDisc.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="TeachDisc.MainToggle" xml:space="preserve">
+    <value>Головна ★</value>
+  </data>
+  <data name="TeachDisc.MainCount" xml:space="preserve">
+    <value>{0} з {1} · ідуть першими на /p і в каталозі</value>
+  </data>
+  <data name="TeachDisc.SinceLabel" xml:space="preserve">
+    <value>Викладаю з</value>
+  </data>
+  <data name="TeachDisc.Optional" xml:space="preserve">
+    <value>необовʼязково</value>
+  </data>
+  <data name="TeachDisc.OtherYear" xml:space="preserve">
+    <value>Інший рік</value>
+  </data>
+  <data name="TeachDisc.Credential" xml:space="preserve">
+    <value>Сертифікат або освіта</value>
+  </data>
+  <data name="TeachDisc.Empty" xml:space="preserve">
+    <value>Нічого не знайдено.</value>
+  </data>
 </root>
