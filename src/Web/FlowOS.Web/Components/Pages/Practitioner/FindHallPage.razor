@@ -26,10 +26,11 @@
    The price of the hour is the action, a choice and not a payment; a tap on a row opens the rental sheet (slice 3), so a row is text only here. *@
 @if (_enabled)
 {
-<div class="fh-shell">
-    <h1 class="fh-title">@Localizer["FindHall.Title"]</h1>
+@* #9462 (page-canon §2) — the title and the search («коли · на скільки · де») stay under the app header; the summary and the halls below them are the one scroller. *@
+<div class="fh-shell flow-list-page">
+    <h1 class="fh-title flow-list-head">@Localizer["FindHall.Title"]</h1>
 
-    <div class="fh-params">
+    <div class="fh-params flow-list-head">
         <div class="fh-row">
             <label class="fh-label" for="fh-when">@Localizer["FindHall.When"]</label>
             <div class="fh-when">
@@ -93,6 +94,7 @@
         </div>
     </div>
 
+    <div class="fh-scroll flow-list-scroll">
     @if (_state == FindHallState.PermissionDenied)
     {
         <p class="fh-note" role="alert">
@@ -157,6 +159,7 @@
             <button type="button" class="fh-link fh-more" @onclick="ShowMoreAsync">@Localizer["FindHall.ShowMore"]</button>
         }
     }
+    </div>
 
     @if (_selected is { } selected && _selectedStart is { } start && _searcher is { } searcher)
     {

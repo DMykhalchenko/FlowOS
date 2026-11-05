@@ -883,6 +883,30 @@ a {
     padding-bottom: calc(var(--dock-fade-h, 0px) + 8px);
 }
 
+/* A list page whose list is the MASTER of a FlowMasterDetail (the row opens a panel beside it, a sheet over it below 768 px): the page root is the list page and holds either the list or the master-detail, so the master-detail takes the root's height and hands it to the master, whose
+   column (head + scroller) is the list. With a sheet open on a phone the master is FlowMasterDetail's own masked band (display: block, 34 %) and keeps that. */
+.flow-list-page > .fmd {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+@media (max-width: 767.98px) {
+    .flow-list-page > .fmd:not(.fmd-detail-open) > .fmd-master {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+}
+
+@media (min-width: 768px) {
+    .flow-content .flow-list-page > .fmd > .fmd-master {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+}
+
 /* ── Page patterns ── */
 .flow-page-empty {
     display: grid;

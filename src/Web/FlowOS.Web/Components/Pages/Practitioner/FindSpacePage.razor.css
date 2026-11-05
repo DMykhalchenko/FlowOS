@@ -2,12 +2,27 @@
 /* «Знайти простір» (boards FindSpace, FindSpaceSheet, FindSpaceSentSheet, FindSpaceEmpty, DeskFindSpace; owner 03.11, #9444): the line of the teacher's disciplines, then
    «Рекомендація» and «Простори» as flat 60px rows with a hairline — the same measure as «Співпраця з просторами» and «Ведучі». Actions live in FindSpaceSheet. */
 
+/* The page root is the list page (#9462, app.css): the content area keeps 12 px on top and no sides on it, so the column carries the room it had — the content area's 16 (24 from 768 px) and its own 16 on the sides, 16 more on top. */
+.fsp-page {
+    --fsp-gutter: var(--space-4);
+}
+
+@media (min-width: 768px) {
+    .fsp-page {
+        --fsp-gutter: var(--space-6);
+    }
+}
+
 .fsp-shell {
     display: flex;
     flex-direction: column;
-    max-width: 900px;
+    flex: 1 1 auto;
+    min-height: 0;
+    box-sizing: border-box;
+    height: 100%;
+    width: min(900px, calc(100% - 2 * var(--fsp-gutter)));
     margin: 0 auto;
-    padding: var(--space-4) var(--space-4) var(--space-6);
+    padding: calc(var(--fsp-gutter) + var(--space-4) - 12px) var(--space-4) 0;
 }
 
 .fsp-title {
