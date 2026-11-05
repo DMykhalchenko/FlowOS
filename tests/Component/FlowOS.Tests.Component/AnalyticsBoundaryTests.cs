@@ -6,7 +6,8 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // DEC-331 / D40-K1 — GTM cannot be unloaded, so leaving (or entering) a marketing route inside the
-// circuit must become a full document load; moving inside one side must not.
+// circuit must become a full document load; moving inside the app side must not. Between two marketing
+// pages it is a full load too (#9582: the History Change page_view carries the page being left's title).
 public sealed class AnalyticsBoundaryTests : FlowOSTestContext
 {
     private Bunit.TestDoubles.BunitNavigationManager Start(string path)
@@ -23,6 +24,9 @@ public sealed class AnalyticsBoundaryTests : FlowOSTestContext
     [InlineData("/privacy", "/account/sign-in")]
     [InlineData("/calendar", "/pricing")]
     [InlineData("/me/feed", "/")]
+    [InlineData("/pricing", "/practitioners")]
+    [InlineData("/", "/bring-flowos")]
+    [InlineData("/practitioners", "/privacy")]
     public void CrossingTheBoundary_ForcesAFullLoad(string from, string to)
     {
         var nav = Start(from);
@@ -34,7 +38,9 @@ public sealed class AnalyticsBoundaryTests : FlowOSTestContext
     }
 
     [Theory]
-    [InlineData("/", "/pricing")]
+    [InlineData("/pricing", "/pricing?plan=studio")]
+    [InlineData("/", "/#lp-faq-title")]
+    [InlineData("/practitioners", "/practitioners?intent=learn")]
     [InlineData("/me/feed", "/calendar")]
     [InlineData("/s/studio", "/s/studio/book/3f2c1b9e-0000-0000-0000-000000000000")]
     public void MovingWithinOneSide_StaysInTheCircuit(string from, string to)
