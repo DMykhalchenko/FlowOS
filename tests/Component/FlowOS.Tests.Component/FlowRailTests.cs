@@ -30,13 +30,13 @@ public sealed class FlowRailTests : FlowOSTestContext
     }
 
     [Fact]
-    public void RailOn_TheRailHoldsTheWordmarkTheBellAndTheKeys_NoAvatar_AndTheShellMarksItself()
+    public void RailOn_TheRailHoldsTheWordmarkTheAvatarTheBellAndTheKeys_AndTheShellMarksItself()
     {
         var cut = RenderShell(railOn: true);
 
         var rail = cut.Find("nav.frl");
         Assert.NotNull(rail.QuerySelector("a.frl-brand"));                      // the wordmark
-        Assert.Null(rail.QuerySelector("a.fam-trigger"));                       // no avatar: the person is the right part of the «Меню» panel (D52-N12)
+        Assert.NotNull(rail.QuerySelector("a.fam-trigger"));                    // the avatar, a raised round key at the top of the rail (D52-K2, owner 05.11, boards DeskKeyStyleActual / DeskKeyStyleMenu)
         Assert.NotNull(rail.QuerySelector("a.frl-key--bell"));                  // the bell
         var keys = rail.QuerySelectorAll(".frl-keys .frl-key").ToList();
         Assert.Equal("/me/feed", keys[0].GetAttribute("href"));                  // Актуальне first

@@ -12,7 +12,7 @@
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @implements IDisposable
 
-@* P0 «Оболочка» (owner 2026-10-21; D46-N5 / DEC-349; board NavRules «desktop rail»): from 1024 px the rail replaces the header and the bottom dock. Top — the wordmark and the bell (no avatar: the person is the right part of the «Меню» panel, D52-N12)
+@* P0 «Оболочка» (owner 2026-10-21; D46-N5 / DEC-349; board NavRules «desktop rail»): from 1024 px the rail replaces the header and the bottom dock. Top — the wordmark, the avatar (D52-K2: a raised round key to the person's sheet; the person is also the right part of the «Меню» panel, D52-N12) and the bell
    (to «Події», with its count) and the envelope under it (to «Повідомлення», with its own — DEC-389). Bottom — Актуальне · Календар · Огляд · Учні · Зали · Магазин · Меню. The business items are the groups the person's roles open (the same source the launcher reads); a student
    sees Актуальне · Календар · Меню. «Меню» is not a destination: it raises the launcher sheet. Below 1024 the rail is not drawn (CSS), and the header + dock stay. *@
 <nav class="frl" aria-label="@Localizer["Nav.Primary"]">
@@ -20,6 +20,8 @@
         <a class="frl-brand" href="/calendar"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
         <AuthorizeView>
             <Authorized>
+                @* D52-K2 (owner 05.11, boards DeskKeyStyleActual / DeskKeyStyleMenu): the avatar — a raised round key at the top of the rail, the way into the person's sheet (the same link as the phone header's). *@
+                <FlowAccountMenu AriaLabel="@Localizer["Header.Account"]" AvatarInitial="@AvatarInitial" AvatarSrc="@AvatarSrc" />
                 <span class="frl-bellwrap">
                     <a class="frl-key frl-key--bell @(OnEvents ? "is-on" : "")" href="/me/notifications" aria-label="@EventsName" aria-current="@(OnEvents ? "page" : null)">
                         <span class="frl-ico"><FlowIcon Name="bell" Size="22" /></span>
@@ -70,6 +72,8 @@
     // Unread events (the bell) and unread conversations (the envelope) — each key carries its own count (DEC-389).
     [Parameter] public int Unread { get; set; }
     [Parameter] public int UnreadMessages { get; set; }
+    [Parameter] public string AvatarInitial { get; set; } = "?";
+    [Parameter] public string? AvatarSrc { get; set; }
 
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
