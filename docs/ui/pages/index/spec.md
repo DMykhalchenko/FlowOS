@@ -870,6 +870,8 @@ product. Naming practices is naming user content; naming tabs was naming product
    | **Правове** | Приватність · Умови · Оферта · Повернення коштів · Файли cookie |
    | **Контакти** | Контакти · Зворотний зв'язок |
 
+   **EN labels of the footer (owner 2026-11-05, #7688):** the offer link reads «Public offer» and the refund link «Refunds» (the keys `Home.FooterOffer`, `Home.FooterRefunds`). The label names the document behind the link, so it is not «Terms»; the titles of the documents themselves (`Legal.Offer.Title`, `Legal.RefundPolicy.Title`) stay as they are. The Ukrainian footer keeps the document titles.
+
    The cookie manager sits in **Правове** rather than with the contact links: it is a consent
    control, and consent is the reason it exists (component-canon §12). *Контакти* is a two-item
    cluster on purpose — it is what a visitor scans for when they want a human, and burying it as

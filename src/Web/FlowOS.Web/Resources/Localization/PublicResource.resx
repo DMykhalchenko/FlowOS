@@ -7498,13 +7498,13 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>support groups · art therapy · stress work</value>
   </data>
   <data name="Home.Dir2Note" xml:space="preserve">
-    <value>led by a specialist; only the host sees participants · soon</value>
+    <value>led by a specialist; only the host sees who attends · soon</value>
   </data>
   <data name="Home.Dir3Name" xml:space="preserve">
     <value>First Aid &amp; Safety</value>
   </data>
   <data name="Home.Dir3Lines" xml:space="preserve">
-    <value>pre-hospital care · tactical medicine · civil defence</value>
+    <value>pre-hospital care · tactical medicine · civil protection</value>
   </data>
   <data name="Home.Dir4Name" xml:space="preserve">
     <value>Rehabilitation</value>
@@ -7555,7 +7555,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Teens</value>
   </data>
   <data name="Home.DirAud4" xml:space="preserve">
-    <value>Pregnant</value>
+    <value>Pregnancy</value>
   </data>
   <data name="Home.DirAud5" xml:space="preserve">
     <value>60+</value>
@@ -7573,7 +7573,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>After injury</value>
   </data>
   <data name="Home.DirAudSoon" xml:space="preserve">
-    <value>dashed — soon</value>
+    <value>Dashed ones are coming soon</value>
   </data>
   <data name="Home.DirCustomTitle" xml:space="preserve">
     <value>Can't find your skill?</value>
@@ -7592,5 +7592,11 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="PublicHeader.NavDirections" xml:space="preserve">
     <value>Directions</value>
+  </data>
+  <data name="Home.FooterOffer" xml:space="preserve">
+    <value>Public offer</value>
+  </data>
+  <data name="Home.FooterRefunds" xml:space="preserve">
+    <value>Refunds</value>
   </data>
 </root>
