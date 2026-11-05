@@ -22,17 +22,17 @@ public sealed class FlowDockNavGuardTests : FlowOSTestContext
     }
 
     [Fact]
-    public void FlowDock_NavKeys_AreActual_Menu_Calendar_InThatOrder()
+    public void FlowDock_NavKeys_AreActual_Calendar_Menu_InThatOrder()
     {
         var cut = Render<FlowDock>();
 
         var keys = cut.FindAll(".dk-key");
 
         Assert.Equal("/me/feed", keys[0].GetAttribute("href"));
-        Assert.Equal("BUTTON", keys[1].TagName);
-        Assert.Contains("dk-key--menu", keys[1].GetAttribute("class") ?? string.Empty);
-        Assert.Null(keys[1].GetAttribute("href"));
-        Assert.Equal("/calendar", keys[2].GetAttribute("href"));
+        Assert.Equal("/calendar", keys[1].GetAttribute("href"));
+        Assert.Equal("BUTTON", keys[2].TagName);
+        Assert.Contains("dk-key--menu", keys[2].GetAttribute("class") ?? string.Empty);
+        Assert.Null(keys[2].GetAttribute("href"));
     }
 
     [Fact]

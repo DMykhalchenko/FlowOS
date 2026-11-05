@@ -28,7 +28,8 @@
    home-indicator inset is redundant (the URL bar already clears it), so we trim the inset and keep a
    small floor — the dock sits closer to the bottom edge while still clearing the home indicator in a
    standalone/PWA install. Trim reduced 10px -> 5px (#6134): a live tester on an installed PWA reported
-   the dock sitting too low by ~5px, which the full 10px trim overshot for that chrome. */
+   the dock sitting too low by ~5px, which the full 10px trim overshot for that chrome.
+   The floor is 22px (D52-K4/K5): every dock board draws the label's bottom edge 22px above the screen bottom; --dock-h mirrors it. */
 .dock-wrap {
     position: fixed;
     left: 0;
@@ -36,7 +37,7 @@
     bottom: 0;
     display: flex;
     justify-content: center;
-    padding-bottom: max(calc(env(safe-area-inset-bottom) - 5px), 16px);
+    padding-bottom: max(calc(env(safe-area-inset-bottom) - 5px), 22px);
     z-index: 30;
 }
 
@@ -104,8 +105,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 50px;
-    height: 50px;
+    width: var(--key-size-dock);
+    height: var(--key-size-dock);
     border-radius: 50%;
     background: var(--key-face);
     box-shadow: var(--glyph-raise);
