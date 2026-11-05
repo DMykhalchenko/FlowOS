@@ -121,48 +121,14 @@ public sealed class FlowRailTests : FlowOSTestContext
         nav.NavigateTo("/calendar");
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("#launcher-sheet")));
     }
-    // FlowRail spec «Which items a person sees»: a space shows Огляд · Учні · Зали · Магазин, a teacher without a space shows «Учні» (their own students are the `new-students` group, not the
-    // host's `clients`), a student none. #8927: the teacher's «Учні» was missing because only `clients` was mapped.
+    // D52-K4 (owner 05.11, board DeskKeyStyleActual): the rail's key group holds exactly Актуальне, Календар, Меню — Огляд, Учні, Зали, Магазин live in the «Меню» panel only.
     [Fact]
-    public void ASpacesRail_HoldsOverviewStudentsHallsAndShop_InTheOwnersOrder()
+    public void TheKeyGroup_HoldsExactlyActualCalendarAndMenu()
     {
-        var items = FlowOS.Web.Components.Shared.FlowRail.BusinessFor(new HashSet<string>
-            { FeedGroupPolicy.ClientsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.HostLeasesId });
+        var cut = RenderShell(railOn: true);
 
-        Assert.Equal(["Rail.Overview", "Rail.Students", "Rail.Halls", "Rail.Shop"], items.Select(i => i.Key));
-    }
-
-    // The feed no longer emits `products` (#6956): a held set that carries it is not what FeedStore returns, so the shop must come from the space alone.
-    [Fact]
-    public void ASpacesShop_ComesFromHoldingTheSpace_NotFromAProductsGroup()
-    {
-        var withoutSpace = FlowOS.Web.Components.Shared.FlowRail.BusinessFor(new HashSet<string> { FeedGroupPolicy.ProductsId });
-
-        Assert.Empty(withoutSpace);
-        Assert.DoesNotContain(FlowOS.Web.Components.Shared.FlowRail.BusinessFor(new HashSet<string> { FeedGroupPolicy.NewStudentsId }), i => i.Key == "Rail.Shop");
-    }
-
-    [Fact]
-    public void ATeachersRail_HoldsStudents_FromTheirOwnGroup()
-    {
-        var items = FlowOS.Web.Components.Shared.FlowRail.BusinessFor(new HashSet<string> { FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.ScheduleId });
-
-        var students = Assert.Single(items);
-        Assert.Equal(("Rail.Students", FeedGroupPolicy.NewStudentsId), (students.Key, students.Group));
-    }
-
-    [Fact]
-    public void AStudentsRail_HoldsNoBusinessItem()
-    {
-        Assert.Empty(FlowOS.Web.Components.Shared.FlowRail.BusinessFor(new HashSet<string> { FeedGroupPolicy.ActualId }));
-    }
-
-    [Fact]
-    public void APersonHoldingBothStudentGroups_GetsOneStudentsItem_TheHosts()
-    {
-        var items = FlowOS.Web.Components.Shared.FlowRail.BusinessFor(new HashSet<string> { FeedGroupPolicy.ClientsId, FeedGroupPolicy.NewStudentsId });
-
-        var students = Assert.Single(items);
-        Assert.Equal(FeedGroupPolicy.ClientsId, students.Group);
+        var keys = cut.Find("nav.frl").QuerySelectorAll(".frl-keys .frl-key").ToList();
+        Assert.Equal(["/me/feed", "/calendar", string.Empty], keys.Select(k => k.GetAttribute("href") ?? string.Empty).ToArray());
+        Assert.Equal(["Latest", "Calendar", "Menu"], keys.Select(k => k.QuerySelector(".frl-lb")!.TextContent.Trim()).ToArray());
     }
 }

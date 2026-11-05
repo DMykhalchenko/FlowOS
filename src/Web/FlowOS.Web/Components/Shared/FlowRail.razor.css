@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* P0 «Оболочка» — the desktop rail (D46-N5). Not drawn below 1024 px: the header + dock stay there. Tokens only; the rail has no plane of its own — the page gradient runs under it. */
+/* P0 «Оболочка» — the desktop rail (D46-N5, D52-K4). Not drawn below 1024 px: the header + dock stay there. Tokens only. */
 .frl {
     display: none;
 }
@@ -9,13 +9,16 @@
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        align-items: stretch;
-        /* D52-K2 (boards DeskKeyStyleActual / DeskKeyStyleMenu, owner 05.11): the rail has NO plate — 12px from the edges and 84 wide (108 with the margin, as on the board), the keys are separate raised round glyphs. Side padding is 0 so the shadows are not clipped by the scroller. */
-        width: 84px;
+        align-items: center;
+        /* D52-K4 (board DeskKeyStyleActual, owner 05.11 21:29): the rail is a raised plate again — 92 wide, 12px from the window edges, radius 30, the key face and --key-raise. */
+        width: 92px;
         height: calc(100% - 24px);
         margin: 12px;
-        padding: 18px 0 22px;
+        padding: 18px 0;
         box-sizing: border-box;
+        border-radius: 30px;
+        background: var(--key-face);
+        box-shadow: var(--key-raise);
         /* Above the «Меню» panel and its scrim (32–33): the board keeps the rail sharp while the page behind the panel is blurred. */
         position: relative;
         z-index: 34;
@@ -31,9 +34,15 @@
     gap: 6px;
 }
 
-.frl-top { gap: 16px; }
+.frl-top {
+    gap: 16px;
+}
 
-/* The key group is the part that scrolls when the window is too short (DeskKeyStyleShort); the wordmark and the header keys stay. Padding keeps the shadows inside the scroller. */
+.frl-top .frl-brand {
+    margin-bottom: 8px;   /* wordmark → 24px gap before the header keys, with the 16px gap of the group */
+}
+
+/* The key group scrolls when the window is too short; the wordmark and the header keys stay. Padding keeps the shadows inside the scroller. */
 .frl-keys {
     gap: 12px;
     min-height: 0;
@@ -86,17 +95,17 @@
 }
 
 .frl-key--bell {
-    width: 40px;
-    height: 40px;
+    width: var(--key-size-head);
+    height: var(--key-size-head);
     border-radius: 50%;
     justify-content: center;
     background: var(--key-face);
-    box-shadow: var(--glyph-raise);
+    box-shadow: var(--key-raise);
     color: var(--sumi);
 }
 
 .frl-key--bell.is-on {
-    box-shadow: var(--glyph-sunk);
+    box-shadow: var(--key-press);
 }
 
 @media (hover: hover) {
@@ -136,7 +145,7 @@
     translate: none;
 }
 
-/* A round key with a label: the circle is the key's surface (--key-face), raised; the CURRENT key is pressed in (--glyph-sunk) with a green icon and label. */
+/* A round key with a label: the circle is the key's surface (--key-face), raised; the CURRENT key is pressed in (--key-press) with a green icon and label. */
 .frl-ico {
     display: inline-grid;
     place-items: center;
@@ -145,23 +154,23 @@
 }
 
 .frl-keys .frl-ico {
-    width: 46px;
-    height: 46px;
+    width: var(--key-size-rail);
+    height: var(--key-size-rail);
     border-radius: 50%;
     background: var(--key-face);
-    box-shadow: var(--glyph-raise);
+    box-shadow: var(--key-raise);
     color: var(--sumi);
     transition: box-shadow var(--dur-hover), color var(--dur-hover);
 }
 
 .frl-keys .frl-key.is-on .frl-ico {
-    box-shadow: var(--glyph-sunk);
+    box-shadow: var(--key-press);
     color: var(--take-ink);
 }
 
 .frl-key:active:not(:disabled) .frl-ico,
 .frl-key--bell:active:not(:disabled) {
-    box-shadow: var(--glyph-sunk);
+    box-shadow: var(--glyph-sunk);   /* the alias of --key-press: the css guard keeps --key-press itself out of :hover / :active rules */
 }
 
 .frl-ico ::deep svg {
@@ -202,7 +211,7 @@
     pointer-events: none;
 }
 
-/* DeskKeyStyleShort (+ Dark), window 1440×720: below 860px of height the same rail is drawn tighter so all seven keys fit; below ~680px the key group scrolls inside the rail (.frl scrolls), the wordmark and the round header keys stay at the top of it. */
+/* Short window (below 860px of height): only the spacing is tightened. DeskKeyStyleShort was drawn for seven keys and no plate; a short-window board with the plate does not exist yet, so no value is invented here beyond the board's own tighter gaps. */
 @media (max-height: 859px) and (min-width: 1024px) {
     .frl {
         padding: 14px 0 16px;
@@ -218,10 +227,5 @@
 
     .frl-key {
         gap: 4px;
-    }
-
-    .frl-key--bell {
-        width: 36px;
-        height: 36px;
     }
 }
