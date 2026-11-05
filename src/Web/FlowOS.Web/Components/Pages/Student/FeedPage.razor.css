@@ -770,3 +770,15 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
+
+/* D52-K5 (layer 5c): the payments cell's two top rows — «Записати отриманий платіж», «Надіслати посилання на оплату» — live in the dock's «Дії» column below 768 px, so the list starts with its facts (board DockActions, Payments);
+   the wrapper has no box of its own where they stay. */
+.fd-pay-acts {
+    display: contents;
+}
+
+@media (max-width: 767px) {
+    .fd-pay-acts--dock {
+        display: none;
+    }
+}
