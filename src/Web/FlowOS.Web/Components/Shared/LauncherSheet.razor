@@ -627,15 +627,20 @@ else
             ? new TenantId(tenantGuid)
             : null;
 
+        var timings = new StepTimings();
         var roles = await FacetRoles.DefaultViewRolesAsync(user);
+        timings.Lap("roles");
         var defaultFacet = await FacetRoles.DefaultFacetAsync(user);
+        timings.Lap("facet");
         var groups = await FeedStore.GetGroupsAsync(actorId, tenantId, roles);
+        timings.Lap("groups");
 
         // #8033 — «Знайти зал» follows the practitioner PROFILE, not the active Teacher role (owner, #7361 2026-10-18): the same thing the server
         // checks (hall_search.practitioner_required). Asked only while the flag is on, so a dark feature costs no profile read.
         var findHallOn = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall);
         var menuBoard = MenuBoard;
         var profile = findHallOn || menuBoard ? await Practitioner.GetOwnProfileAsync(actorId, CancellationToken.None) : null;
+        timings.Lap("profile");
         var canFindHall = findHallOn && profile is not null;
 
         // #6944 — «Актуальне» is a dock key, not a tile (FeedGroupPolicy.GridOmits drops it from the rows too).
@@ -657,6 +662,7 @@ else
         // the reader's unread notifications whose card opens it. A cell nothing notifies about is absent
         // from the map, so passing every tile id is cheap and correct even for «Актуальне» or Дисципліни.
         var counts = await FeedStore.GetRingCountsAsync(actorId, tenantId, [.. tiles.Select(t => t.IconId)]);
+        timings.Lap("counts");
         for (var i = 0; i < tiles.Count; i++)
         {
             var count = counts.GetValueOrDefault(tiles[i].IconId);
@@ -666,8 +672,10 @@ else
 
         // The space card is the person's own space (#8521): it reaches them whichever hat they wear, so it asks membership (HoldsAsync), not the active facet.
         var ownsSpace = menuBoard && tenantId is not null && await FacetRoles.HoldsAsync(user, AppFacet.Host);
+        timings.Lap("holds");
         var facts = menuBoard ? await FactsReader.ReadAsync(actorId, ownsSpace ? tenantId : null, profile?.Slug is not null, CancellationToken.None) : MenuFacts.Empty;
-        var menu = menuBoard ? await BuildMenuAsync(groups, counts, actorId, tenantId, roles, ownsSpace, profile?.Slug, canFindHall, facts.RentalRequests) : MenuModel.Empty;
+        timings.Lap("facts");
+        var menu = menuBoard ? await BuildMenuAsync(groups, counts, actorId, tenantId, roles, ownsSpace, profile?.Slug, canFindHall, facts.RentalRequests, timings) : MenuModel.Empty;
         if (menuBoard)
             menu = menu with { FactsRead = facts, CanFindHall = canFindHall };
         if (menuBoard && Surface is { } surface)
@@ -682,6 +690,9 @@ else
         // already committed its own result — this run's verdict is stale, so it must not overwrite it.
         if (generation != _loadGeneration)
             return;
+
+        // #9384 — one line per committed open: where the time went, step by step (the slowest named), so a slow menu is read off the log, not guessed.
+        Logger.LogInformation("Launcher sheet load took {TotalMs:0} ms, slowest {Slowest}: {Steps}", timings.TotalMs, timings.Slowest, timings.Format());
 
         var byId = tiles.ToDictionary(t => t.IconId);
         List<IReadOnlyList<Tile>> rows = [.. FeedGroupPolicy.GridRowsFor([.. tiles.Select(t => t.IconId)], roles)
@@ -720,7 +731,7 @@ else
     }
 
     // The second level of each place from what the person HAS (coverage table, `docs/ui/redesign/menu-places-coverage.md`): a row only for a page the person holds, a count only on an action (D52-N7).
-    private async Task<MenuModel> BuildMenuAsync(IReadOnlyList<FeedGroup> groups, IReadOnlyDictionary<string, int?> counts, PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles, bool ownsSpace, string? practitionerSlug, bool canFindHall, int rentalRequests)
+    private async Task<MenuModel> BuildMenuAsync(IReadOnlyList<FeedGroup> groups, IReadOnlyDictionary<string, int?> counts, PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles, bool ownsSpace, string? practitionerSlug, bool canFindHall, int rentalRequests, StepTimings timings)
     {
         static string Group(string id) => $"/me/feed?group={id}";
         static string Setting(string id) => $"{FacetRoutes.Settings}?active={id}";
@@ -746,9 +757,12 @@ else
             if (!groups.Any(g => g.Id == FeedGroupPolicy.StudioId))
             {
                 host = await FeedStore.GetGroupsAsync(actorId, tenant, [FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Student, FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host]);
+                timings.Lap("space-groups");
                 hostCounts = await FeedStore.GetRingCountsAsync(actorId, tenant, [.. host.Select(g => g.Id)]);
+                timings.Lap("space-counts");
             }
             var mark = await SpaceName.GetAsync(tenant, async t => (await StudioSettings.GetAsync(t, CancellationToken.None)) is { } settings ? new SpaceMark(settings.Name, settings.LogoRef) : null);
+            timings.Lap("space-name");
             var studioHeld = host.Any(g => g.Id == FeedGroupPolicy.StudioId);
             var spaceAll = new MenuAll(
                 [
