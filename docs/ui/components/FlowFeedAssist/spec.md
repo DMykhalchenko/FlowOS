@@ -9,7 +9,7 @@
 | **Board** | `canvas/Actual.html`, `canvas/DeskActual.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | **retired** — D52-K9 (owner 06.11, #9655): the assist cards of an empty cell are page actions (round keys in the head, rows of «Дії»), the empty state is one neutral phrase; the component was deleted |
 
-The role-contextual **action barrel** that replaces a blank empty state (§6a). Assist cards **look like ordinary feed-items** (same [`FlowFeedItem`](../FlowFeedItem/spec.md) shape/perspective); each carries a **short goal + the reason for assisting** in its own text. Cards recede **upward** in the same drum, the focused/active card **lowest (front, thumb zone)**. Navigation is always toward a **named destination** (never «← Назад», TRC-IA-NAV-001). The feed is **finite**: its tail is always the «в календар» [terminus](../FlowFeedTerminus/spec.md), so the assist barrel is an **empty-state only** surface — there is no end-of-feed assist (#1955).
+The role-contextual **action barrel** that replaces a blank empty state (§6a). Assist cards **look like ordinary feed-items** (same [`FlowFeedItem`](../FlowFeedItem/spec.md) shape/perspective); each carries a **short goal + the reason for assisting** in its own text. Cards recede **upward** in the same drum, the focused/active card **lowest (front, thumb zone)**. Navigation is always toward a **named destination** (never «← Назад», TRC-IA-NAV-001). The feed is **finite**: its tail is always nothing — the old «в календар» terminus is retired (#9705) — so the assist barrel is an **empty-state only** surface — there is no end-of-feed assist (#1955).
 
 ## API
 
@@ -66,7 +66,7 @@ EventCallbacks: none (cards are `<a href>` in empty mode, `<button>` opening a d
 ## Composition
 
 - **Composes:** assist feed-items (`FlowFeedItem`-shaped tonal planes), `FlowIcon` (`s-crest` lead), the detail bottom-sheet.
-- **Composed by:** the **FeedPage drum** (`Components/Pages/Student/FeedPage.razor`) — as the **empty-feed state only**; the finite feed's tail is [`FlowFeedTerminus`](../FlowFeedTerminus/spec.md), not an assist (#1955). **Not** composed by `FlowFeed<TItem>` — that host was **removed (#1944)**.
+- **Composed by:** the **FeedPage drum** (`Components/Pages/Student/FeedPage.razor`) — as the **empty-feed state only**; the finite feed's tail is `FlowFeedTerminus` (retired, #9705), not an assist (#1955). **Not** composed by `FlowFeed<TItem>` — that host was **removed (#1944)**.
 
 ## Discrepancies / backlog
 
