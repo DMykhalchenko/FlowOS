@@ -262,7 +262,7 @@ public sealed class VenuesPageTests : FlowOSTestContext
         _client.DidNotReceiveWithAnyArgs().GetHallsAsync(default, default);
     }
 
-    // Boards Venues / VenuesEmpty (#8392 2/3): the title block carries «Додати» while there are halls; with none, the one key sits in the middle and the title block stands alone.
+    // Boards Venues / VenuesEmpty (#8392 2/3): the title block carries «Додати» while there are halls, as a round head key (D52-K4, #9655), not a pill; with none, the one key sits in the middle and the title block stands alone.
     [Fact]
     public void WithHalls_TheTitleBlockCarriesTheAddKey_AndEveryRowItsTwoKeys()
     {
@@ -272,7 +272,8 @@ public sealed class VenuesPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ven-card").Count));
-        Assert.Single(cut.FindAll(".ven-hero .ven-add"));
+        Assert.Single(cut.FindAll(".ven-hero .fha-cell--create"));
+        Assert.Empty(cut.FindAll(".ven-hero .ven-add"));
         Assert.Empty(cut.FindAll(".ven-empty"));
         Assert.All(cut.FindAll(".ven-card"), card => Assert.Equal(2, card.QuerySelectorAll(".ven-card-btn").Length));
     }
