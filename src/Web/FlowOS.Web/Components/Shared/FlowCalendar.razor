@@ -1815,7 +1815,7 @@
         if (_mode == CalendarMode.Week && _state == CalState.Loaded && _weekDays.Count > 0 && _swipeModule is not null && _weekScrolledTo != _weekDays[0].Date)
         {
             _weekScrolledTo = _weekDays[0].Date;
-            var today = StudioDay(DateTimeOffset.UtcNow);
+            var today = StudioDay(StudioTime.UtcNow);
             if (today >= _weekDays[0].Date && today <= _weekDays[^1].Date)
             {
                 try

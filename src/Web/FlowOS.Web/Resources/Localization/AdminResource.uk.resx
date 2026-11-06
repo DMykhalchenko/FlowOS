@@ -4351,6 +4351,18 @@
   <data name="ProposeHostLease.PeriodSummary" xml:space="preserve">
     <value>з {0} до {1}</value>
   </data>
+  <data name="ProposeHostLease.AllHalls" xml:space="preserve">
+    <value>Усі зали</value>
+  </data>
+  <data name="ProposeHostLease.DaysOne" xml:space="preserve">
+    <value>{0} день</value>
+  </data>
+  <data name="ProposeHostLease.DaysFew" xml:space="preserve">
+    <value>{0} дні</value>
+  </data>
+  <data name="ProposeHostLease.DaysMany" xml:space="preserve">
+    <value>{0} днів</value>
+  </data>
   <data name="ProposeHostLease.RateUah" xml:space="preserve">
     <value>Ціна, грн</value>
   </data>
