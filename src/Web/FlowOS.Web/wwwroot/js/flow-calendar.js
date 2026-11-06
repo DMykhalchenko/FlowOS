@@ -227,3 +227,20 @@ export function scrollToDay(root, id) {
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
 }
+
+// #7321 — the phone week is the list scrolled to today (D13-A9): once per loaded week, to today's group, or to the next day that has classes when today has none.
+// The group ids sort as dates. A desktop week is the hour grid and its list is hidden, so nothing moves there; a week wholly in the past stays at its top.
+export function scrollWeekToToday(root, todayId) {
+    const days = [...(root?.querySelectorAll('.fcal-week-day') ?? [])].filter(d => d.offsetParent !== null);
+    const el = days.find(d => d.id >= todayId);
+    if (!el) return;
+    el.scrollIntoView({ block: 'start', behavior: 'auto' });
+    // The pinned header sits over the top of the scroller: bring the group's own header out from under it.
+    const pinned = [...root.querySelectorAll('.fcal-header, .fcal-pin')].filter(e => getComputedStyle(e).position === 'sticky');
+    const under = Math.max(0, ...pinned.map(e => e.getBoundingClientRect().bottom));
+    const gap = el.getBoundingClientRect().top - under;
+    if (gap >= 0) return;
+    let scroller = el.parentElement;
+    while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+    (scroller ?? document.scrollingElement).scrollBy({ top: gap, behavior: 'auto' });
+}

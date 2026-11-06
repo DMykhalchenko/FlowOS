@@ -542,6 +542,9 @@
     /* D52-K2 (owner 05.11; boards KeyStyle*): the face of a raised navigation / action key is its own surface colour (--key-face), also the colour the dock's fade ends in; a CURRENT key is pressed in with the smaller inset below. Named --glyph-* / --key-face because --key-raise / --key-press of the decision text collide with the dock plane --key-press. */
     --key-face: #e9e0cf;
     --key-face-rgb: 233,224,207;
+    /* D52-K5 (boards DockActionsFilter / Period / Search): a chosen facet's plaque is an opaque tint, the reset key is rose. */
+    --plaque-tint: rgb(214,216,180);
+    --key-rose: #9c4630;
     --glyph-sunk: var(--key-press);
     /* The smaller raise of a plate or a pill (boards KeyStyleMenu, DeskKeyStyleActual: the desktop detail panel, «Усе про простір»). */
     --glyph-raise-sm: 3px 3px 7px rgba(140,120,90,.34), -3px -3px 7px rgba(255,255,255,.8);
@@ -649,6 +652,8 @@
     /* D32 (DEC-292) — the full-width pill on the error boards (Error403/404/500): the board draws #58733a under #f9f5ee, 4.9:1,
        a pair the --take-dark / --ink-on-take canon does not offer (that one is the lighter green with dark ink). */
     --cta-fill: #58733a;
+    /* D52-K7: how much of a FlowSlider's groove is filled; app.js writes it per slider, 0% until it does. */
+    --flow-slider-fill: 0%;
     --cta-ink:  #f9f5ee;
 
     /* Grain texture */
@@ -743,7 +748,7 @@
        (pill + its floor); --dock-fade-h adds the roll-off ramp above it. A resting-content body
        (a form, a settings list, a detail sheet) reserves --dock-fade-h; a FEED does not — its rows are
        meant to dissolve under the dock, which is what the ramp is for. */
-    --dock-h:      calc(72px + max(env(safe-area-inset-bottom) - 5px, 16px));
+    --dock-h:      calc(78px + max(env(safe-area-inset-bottom) - 5px, 22px));
     --dock-fade-ramp: 72px;
     --dock-fade-h: calc(var(--dock-h) + var(--dock-fade-ramp));
     /* The public sticky banner's footprint (LandingLayout .lp-nav): 64px min-height of .lp-nav-inner + the 1px border.
@@ -960,6 +965,8 @@ body:has(.flow-bottom-bar) {
     --glyph-press: var(--key-press);
     --key-face: #21211c;
     --key-face-rgb: 33,33,28;
+    --plaque-tint: rgb(52,60,40);
+    --key-rose: #e39a7c;
     --glyph-sunk: var(--key-press);
     --glyph-raise-sm: 3px 3px 7px rgba(0,0,0,.5), -3px -3px 7px rgba(255,255,255,.05);
     --press-scale: .98;

@@ -1,0 +1,36 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* FlowHeadActions — the page actions of a feed screen, in the head of the screen from 1024 px (D52-K4, boards DeskFeedHeadActions, DeskKeyStyleActual): raised round keys of 48 px at the right of the title row, an 11/700 one-word
+   label under each circle, the full text as the accessible name. The create key has the green «+». It draws the same list the phone's dock column gets (ShellActionsState / DockPageAction), so the two cannot drift apart.
+   Below 1024 px it is not drawn (the stylesheet decides): the phone has the «Дії» column, a tablet today's behaviour. A page action that is a link is an <a>, one that runs a callback is a <button>. *@
+@if (Actions.Count > 0)
+{
+    <div class="fha" role="group" aria-label="@Label">
+        @foreach (var action in Actions)
+        {
+            var a = action;
+            var text = a.HeadLabel ?? a.Label;
+            var name = a.AriaLabel ?? a.Label;
+            @if (a.Href is { } href)
+            {
+                <a class="@(a.Create ? "fha-cell fha-cell--create" : "fha-cell")" href="@href" aria-label="@name">
+                    <span class="fha-key"><FlowIcon Name="@a.Icon" Size="22" Decorative="true" /></span>
+                    <span class="fha-label">@text</span>
+                </a>
+            }
+            else
+            {
+                <button type="button" class="@(a.Create ? "fha-cell fha-cell--create" : "fha-cell")" aria-label="@name" @onclick="a.OnClick">
+                    <span class="fha-key"><FlowIcon Name="@a.Icon" Size="22" Decorative="true" /></span>
+                    <span class="fha-label">@text</span>
+                </button>
+            }
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<DockPageAction> Actions { get; set; } = [];
+
+    /// <summary>The group's accessible name — the screen's «Дії».</summary>
+    [Parameter] public string Label { get; set; } = string.Empty;
+}

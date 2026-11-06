@@ -210,6 +210,7 @@
     .flow-shell--rail ::deep .fh-shell,
     .flow-shell--rail ::deep .mf-shell,
     .flow-shell--rail ::deep .wn-shell,
+    .flow-shell--rail ::deep .dem-shell,
     .flow-shell--rail ::deep .mn-shell:not(.mn-shell--convo) {
         max-width: none;
         width: auto;
@@ -219,6 +220,17 @@
     /* A list page keeps no sides on the content area (app.css, the list page, #9462): it brings its own, so the page that lost its width above takes the 24 px back as margin. */
     .flow-shell--rail ::deep .flow-list-page:is(.ven-shell, .cl-shell, .fsp-shell, .fh-shell, .mn-shell:not(.mn-shell--convo)) {
         margin-inline: 24px;
+    }
+
+    /* D52-K4a (#9659): the norm is the column at the plate's right edge + 36 and the row's text at + 52, ±2. These pages keep the shell INSIDE the list-page root (a child, not the root itself), so the
+       selector above never matched them and their rows stood 24 px too far left. «Повідомлення» has its own side padding (12 + the scroller's 8), so it takes 8 to put the row at the same x. */
+    .flow-shell--rail ::deep .flow-list-page:is(.cl-page, .fsp-page, .dem-page) {
+        margin-inline: 24px;
+    }
+
+    .flow-shell--rail ::deep .flow-list-page.ms-shell:not(.ms-shell--convo) {
+        margin-inline: 24px;
+        padding-inline: 8px;
     }
 
     /* #8475 — with the rail on, an open detail is a side panel 16 px from the top, right and bottom of the WINDOW (DeskActual, DeskBooked, DeskStudents, DeskCalMonthDetail), not a block in the page flow:

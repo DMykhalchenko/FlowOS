@@ -829,7 +829,7 @@ public sealed class FeedPageTests : FlowOSTestContext
     // and assert three ?type= links; asserting the row navigates straight to the untyped form is the same
     // question asked of the new shape — can a creator with an empty feed still start creating?
     [Fact]
-    public void EmptyCreatorFeed_ShowsASingleCreateRow_StraightToTheForm()
+    public void EmptyCreatorFeed_DrawsNoCreateRow()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new EmptyCreatorFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -848,19 +848,16 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        // «Додати подію» is the only create affordance on an empty feed, and it is a LINK now, not a
-        // trigger that opens anything. No ?type= — the feed no longer decides the type (#3304).
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.asr")));
-        var href = cut.Find("a.asr").GetAttribute("href");
-
-        Assert.Equal("/admin/schedule/new", href);
-        Assert.Empty(cut.FindAll("button.asr"));   // nothing left that opens a nested menu
+        // The create affordance is the round key of the head (D52-K3/K4), not a row: an empty creator feed draws no create row (owner 06.11 — the keys exist, they are not repeated).
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-empty")));
+        Assert.Empty(cut.FindAll("a.asr"));
+        Assert.Empty(cut.FindAll("button.asr"));
     }
 
     // #6551 — /admin/schedule/new resolves the tenant from the claims and refuses an account with none, so a
     // studio-less teacher's create row must go to the venue-less form or it is a 403 on every tap.
     [Fact]
-    public void EmptyCreatorFeed_TeacherWithNoTenant_CreateRowGoesToTheVenuelessForm()
+    public void EmptyCreatorFeed_TeacherWithNoTenant_DrawsNoCreateRow()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new EmptyCreatorFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -878,9 +875,9 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.asr")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-empty")));
 
-        Assert.Equal("/practitioner/events/new", cut.Find("a.asr").GetAttribute("href"));
+        Assert.Empty(cut.FindAll("a.asr"));
     }
 
     // #3334 — the client/student Актуальне reads as a flat LIVING STREAM: the drum carries .fd--stream
@@ -1026,9 +1023,8 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        // The Host creator feed shows «Додати подію», never Колаборації (a teacher-only working surface).
-        // #3304 — that row is a LINK now, not a menu trigger; the claim under test is unchanged.
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.asr")));
+        // The Host creator feed never shows Колаборації (a teacher-only working surface).
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-empty")));
         Assert.DoesNotContain(cut.FindAll("a"), a => a.GetAttribute("href") == "/practitioner/collaborations");
     }
 
@@ -1533,7 +1529,7 @@ public sealed class FeedPageTests : FlowOSTestContext
     [Theory]
     [InlineData(false, "/practitioner/events/new")]
     [InlineData(true, "/admin/schedule/new")]
-    public void EmptyCreatorFeed_OffersOneCreateRow(bool withTenant, string createHref)
+    public void EmptyCreatorFeed_RepeatsNoCreateAffordance(bool withTenant, string createHref)
     {
         Services.AddScoped<IActiveFeedStore>(_ => new EmptyCreatorFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new FixedAssistProvider(new FeedAssistSet(
@@ -1556,9 +1552,10 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll($"a[href='{createHref}']")));
-        Assert.Single(cut.FindAll("a[href='/admin/schedule/new'], a[href='/practitioner/events/new']"));
-        Assert.Empty(cut.FindAll(".fa a[href='/admin/schedule/new'], .fa a[href='/practitioner/events/new']"));
+        // The create affordance is the head's key now; neither a row nor the empty-state card repeats it (owner 06.11).
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-empty")));
+        Assert.Empty(cut.FindAll("a.asr"));
+        Assert.True(cut.FindAll($"a[href='{createHref}']").Count == 0, string.Join("\n", cut.FindAll($"a[href='{createHref}']").Select(a => a.OuterHtml)));
     }
 
     private sealed class NullFeedAssistProvider : IFeedAssistProvider
@@ -1892,11 +1889,11 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal(3, cut.FindAll(".asr").Count);
-            Assert.Contains("Share your profile", cut.Find("button.asr").TextContent);
+            Assert.Empty(cut.FindAll(".asr"));
+            Assert.Contains("Share your profile", cut.Find("button.fha-cell").GetAttribute("aria-label"));
             Assert.Equal(["/practitioner/students?add=true", "/p/maria-yoga"],
-                cut.FindAll("a.asr").Select(a => a.GetAttribute("href")!).ToArray());
-            Assert.Empty(cut.FindAll(".fd-empty"));
+                cut.FindAll("a.fha-cell").Select(a => a.GetAttribute("href")!).ToArray());
+            Assert.Single(cut.FindAll(".fd-empty"));
             Assert.DoesNotContain("/admin/crm", cut.Markup);
         });
     }
@@ -1908,10 +1905,11 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var rows = cut.FindAll(".asr");
-            Assert.Single(rows);
-            Assert.Equal("/practitioner/students?add=true", rows[0].GetAttribute("href"));
-            Assert.Empty(cut.FindAll(".fd-empty"));
+            Assert.Empty(cut.FindAll(".asr"));
+            var keys = cut.FindAll(".fha-cell");
+            Assert.Single(keys);
+            Assert.Equal("/practitioner/students?add=true", keys[0].GetAttribute("href"));
+            Assert.Single(cut.FindAll(".fd-empty"));
         });
     }
 

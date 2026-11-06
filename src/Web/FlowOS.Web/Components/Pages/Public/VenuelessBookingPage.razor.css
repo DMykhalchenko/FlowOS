@@ -383,39 +383,10 @@
 
 .vlb-follow-hint { font-family: var(--sans); font-size: 12px; color: var(--sumi-3); }
 
-.vlb-switch {
-    position: relative;
-    flex-shrink: 0;
-    width: 44px;
-    height: 26px;
-    box-sizing: border-box;
-    padding: 0;
-    border: 1.5px solid var(--sumi-3);
-    border-radius: 13px;
-    background: transparent;
-    cursor: pointer;
-}
 
-.vlb-switch-knob {
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 17px;
-    height: 17px;
-    border-radius: 50%;
-    background: var(--sumi-3);
-    transition: left var(--dur-hover) var(--ease-std);
-}
 
-.vlb-switch.is-on { border-color: var(--take); background: var(--take-lo); }
 
-.vlb-switch.is-on .vlb-switch-knob { left: 20px; background: var(--take); }
 
-.vlb-switch:focus-visible { outline: 2px solid var(--sumi); outline-offset: 2px; }
-
-@media (prefers-reduced-motion: reduce) {
-    .vlb-switch-knob { transition: none; }
-}
 
 .vlb-consent {
     margin: 0;

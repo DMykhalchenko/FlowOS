@@ -79,13 +79,13 @@
 
                 @if (IsSpace)
                 {
-                    <button type="button" class="as-switch" role="switch" aria-checked="@(_invite ? "true" : "false")" name="student-invite" @onclick="ToggleInvite">
+                    <label class="as-switch">
                         <span class="as-switch-text">
                             <span class="as-switch-title">@AdminLocalizer["AddStudent.Invite"]</span>
                             <span class="as-switch-hint">@(_invite ? AdminLocalizer["AddStudent.InviteOnHint"] : AdminLocalizer["AddStudent.InviteOffHint"])</span>
                         </span>
-                        <span class="as-track" aria-hidden="true"><span class="as-knob"></span></span>
-                    </button>
+                        <FlowSwitch Checked="_invite" name="student-invite" aria-label="@AdminLocalizer["AddStudent.Invite"]" OnToggle="ToggleInvite" />
+                    </label>
                     <p class="as-hint">@AdminLocalizer["AddStudent.Consent"]</p>
                 }
 

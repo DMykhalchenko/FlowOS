@@ -743,40 +743,9 @@
 
 .bk-guest-register-hint { font-size: 12px; color: var(--sumi-3); }
 
-.bk-switch {
-    position: relative;
-    flex-shrink: 0;
-    width: 44px;
-    height: 26px;
-    box-sizing: border-box;
-    padding: 0;
-    border: 1.5px solid var(--sumi-3);
-    border-radius: 13px;
-    background: transparent;
-    cursor: pointer;
-}
 
-.bk-switch-knob {
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 17px;
-    height: 17px;
-    border-radius: 50%;
-    background: var(--sumi-3);
-    transition: left var(--dur-hover) var(--ease-std);
-}
 
-.bk-switch.is-on {
-    border-color: var(--take);
-    background: var(--take-lo);
-}
 
-.bk-switch.is-on .bk-switch-knob { left: 20px; background: var(--take); }
-
-@media (prefers-reduced-motion: reduce) {
-    .bk-switch-knob { transition: none; }
-}
 
 /* The board's main action is a solid, full-width pill (SpaceBook: 56px) — component-canon §4 allows a confirm inside a
    sheet. It stretches across the form's flex column rather than setting a width, so it is a sheet's confirm and not a

@@ -18,6 +18,8 @@
 @inject ShellNotices Notices
 @inject ILogger<VenuesPage> Logger
 @inject PremisesWizardSession WizardSession
+@inject ShellActionsState DockActions
+@implements IDisposable
 
 <PageTitle>@Localizer["Venues.Title"]</PageTitle>
 
@@ -38,11 +40,10 @@
             <h1 class="ven-title">@Localizer["Venues.Title"]</h1>
             <p class="ven-sub">@Localizer["Venues.Subtitle"]</p>
         </div>
+        @* D52-K4 (boards Venues, DeskVenues): «Додати» is a round key at the right of the head from 1024 px and a row of the dock's «Дії» column below it — not a pill. *@
         @if (ShowHeroAdd)
         {
-            <button type="button" class="ven-add" @onclick="GoCreateHall">
-                <FlowIcon Name="add" Size="16" />@Localizer["Venues.Add"]
-            </button>
+            <FlowHeadActions Actions="PageActions" Label="@Shared["Panel.Actions"]" />
         }
     </header>
 
@@ -187,9 +188,8 @@
             @Localizer["Venues.CapacityLabel"] <span class="ven-req">*</span>
             <span class="ven-cap-val">@_fCapacity @Localizer["Venues.PeopleUnit"]</span>
         </label>
-        <input class="ven-slider" type="range" min="1" max="500" step="1"
-               value="@_fCapacity"
-               @oninput="@(e => { if (int.TryParse(e.Value?.ToString(), out var v)) _fCapacity = v; })" />
+        <FlowSlider Min="1" Max="500" Step="1" Value="_fCapacity" aria-label="@Localizer["Venues.CapacityLabel"]"
+                    @oninput="@(e => { if (int.TryParse(e.Value?.ToString(), out var v)) _fCapacity = v; })" />
         <div class="ven-slider-marks" aria-hidden="true">
             <span>1</span><span>100</span><span>200</span><span>300</span><span>400</span><span>500</span>
         </div>
@@ -291,6 +291,21 @@
     private string? _fPendingPhotoContentType;
 
     // The board VenuesEmpty draws the title block alone and the one «Додати приміщення» key in the middle — no «Додати» beside the title.
+    private IReadOnlyList<DockPageAction> PageActions =>
+    [
+        new(Localizer["Venues.AddHall"], "plus", Create: true, OnClick: EventCallback.Factory.Create(this, GoCreateHall), HeadLabel: Localizer["Venues.Add"]),
+    ];
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (ShowHeroAdd)
+            DockActions.Set(this, "venues", new DockPageActions(PageActions));
+        else
+            DockActions.Clear(this);
+    }
+
+    public void Dispose() => DockActions.Clear(this);
+
     private bool ShowHeroAdd => _loading || _failed || _halls.Count > 0 || _formOpen;
 
     private bool CanSubmit => !_busy && !string.IsNullOrWhiteSpace(_fName) && _fCapacity >= 1;

@@ -867,7 +867,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         SelectSpace(cut);   // capacity 20
 
         Assert.Equal("1", CapacityValue(cut));
-        Assert.All(cut.FindAll("button.cs-stepper-btn"), b => Assert.True(b.HasAttribute("disabled")));
+        Assert.All(cut.FindAll("button.flow-stepper__key"), b => Assert.True(b.HasAttribute("disabled")));
     }
 
     [Fact]
@@ -3389,7 +3389,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var target = int.Parse(value, CultureInfo.InvariantCulture);
         while (int.Parse(CapacityValue(cut), CultureInfo.InvariantCulture) is var current && current != target)
         {
-            var buttons = cut.FindAll("button.cs-stepper-btn");
+            var buttons = cut.FindAll("button.flow-stepper__key");
             var button = current < target ? buttons[1] : buttons[0]; // [0] = "−", [1] = "+"
             if (button.HasAttribute("disabled")) return; // clamped at the hall's own ceiling/floor
             button.Click();
@@ -3397,7 +3397,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     }
 
     private static string CapacityValue(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
-        => cut.Find(".cs-stepper-value").TextContent.Trim();
+        => cut.Find(".flow-stepper__value").TextContent.Trim();
 
     // TS-001 (#5844 follow-up) — Дисципліна/Простір/Викладач render through OptionPicker now, not a
     // native <select>. Presentation depends on live option count (Static ≤1 / Inline 2–12 / Sheet

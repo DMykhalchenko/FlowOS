@@ -1,0 +1,67 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* D52-K7 (board KeyStyleControls): round keys 40 raised (--key-raise), the number 22/700 flat, 14 px apart.
+   The button is a 44 px hit area around the 40 px disc. An unavailable key is a dashed edge, no shadow, muted ink (D41-S4: never opacity). */
+.flow-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.flow-stepper__key {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.flow-stepper__key::before {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: var(--key-face);
+    box-shadow: var(--key-raise);
+}
+
+/* Pressed = the shared press plane over the key's face, shadow dropped (D41-S2/S3: --key-press is a black plane on the dark theme). */
+.flow-stepper__key:not(:disabled):active::before {
+    background: linear-gradient(var(--state-press), var(--state-press)), var(--key-face);
+    box-shadow: none;
+}
+
+.flow-stepper__key > ::deep * {
+    position: relative;
+}
+
+.flow-stepper__key:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.flow-stepper__key:disabled {
+    cursor: default;
+    color: var(--sumi-3);
+}
+
+.flow-stepper__key:disabled::before {
+    background: transparent;
+    box-shadow: none;
+    border: 1.5px dashed var(--sumi-3);
+}
+
+.flow-stepper__value {
+    min-width: 30px;
+    text-align: center;
+    font: 700 22px/1 var(--num, var(--sans));
+    color: var(--sumi);
+}

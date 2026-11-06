@@ -928,6 +928,12 @@
   <data name="PaymentList.NewCheckout" xml:space="preserve">
     <value>Send a payment link</value>
   </data>
+  <data name="PaymentList.NewCheckoutShort" xml:space="preserve">
+    <value>Send a link</value>
+  </data>
+  <data name="PaymentList.NewCheckoutHead" xml:space="preserve">
+    <value>Link</value>
+  </data>
   <data name="Checkout.PageTitle" xml:space="preserve">
     <value>New Payment Checkout</value>
   </data>
@@ -1653,6 +1659,21 @@
   </data>
   <data name="Settings.Leaders.OnPage" xml:space="preserve">
     <value>on the page</value>
+  </data>
+  <data name="Settings.Leaders.InviteTeacherLabel" xml:space="preserve">
+    <value>Invite a teacher</value>
+  </data>
+  <data name="Settings.Leaders.AddInstructorLabel" xml:space="preserve">
+    <value>Add an instructor</value>
+  </data>
+  <data name="Settings.Leaders.HeadTeacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Settings.Leaders.HeadInstructor" xml:space="preserve">
+    <value>Instructor</value>
+  </data>
+  <data name="Settings.Leaders.Actions" xml:space="preserve">
+    <value>Actions</value>
   </data>
   <data name="Settings.Leaders.AddInstructor" xml:space="preserve">
     <value>+ Add an instructor</value>
@@ -2607,6 +2628,12 @@
   </data>
   <data name="Feed.PaymentsRecord" xml:space="preserve">
     <value>Record a payment already received</value>
+  </data>
+  <data name="Feed.PaymentsRecordShort" xml:space="preserve">
+    <value>Record a payment</value>
+  </data>
+  <data name="Feed.PaymentsRecordHead" xml:space="preserve">
+    <value>Payment</value>
   </data>
   <data name="Payments.AcceptDialogLabel" xml:space="preserve">
     <value>Confirm payment</value>
@@ -4323,6 +4350,18 @@
   </data>
   <data name="ProposeHostLease.PeriodSummary" xml:space="preserve">
     <value>from {0} to {1}</value>
+  </data>
+  <data name="ProposeHostLease.AllHalls" xml:space="preserve">
+    <value>All rooms</value>
+  </data>
+  <data name="ProposeHostLease.DaysOne" xml:space="preserve">
+    <value>{0} day</value>
+  </data>
+  <data name="ProposeHostLease.DaysFew" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="ProposeHostLease.DaysMany" xml:space="preserve">
+    <value>{0} days</value>
   </data>
   <data name="ProposeHostLease.RateUah" xml:space="preserve">
     <value>Price, UAH</value>
@@ -7914,5 +7953,29 @@
   </data>
   <data name="Rent.Ledger.Empty" xml:space="preserve">
     <value>No rent charges yet.</value>
+  </data>
+  <data name="ProposeHostLease.SummaryEyebrow" xml:space="preserve">
+    <value>Rental proposal</value>
+  </data>
+  <data name="ProposeHostLease.SummaryHall" xml:space="preserve">
+    <value>Room</value>
+  </data>
+  <data name="ProposeHostLease.SummaryPeriod" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="ProposeHostLease.SummaryCan" xml:space="preserve">
+    <value>Can</value>
+  </data>
+  <data name="ProposeHostLease.SummaryCanValue" xml:space="preserve">
+    <value>create their own classes</value>
+  </data>
+  <data name="ProposeHostLease.SummaryNote" xml:space="preserve">
+    <value>{0} will get the proposal in «Events» and accept or decline it. You agree the rate and the settlements in the rental after it is accepted.</value>
+  </data>
+  <data name="ProposeHostLease.SummaryNoteNobody" xml:space="preserve">
+    <value>The practitioner will get the proposal in «Events» and accept or decline it. You agree the rate and the settlements in the rental after it is accepted.</value>
+  </data>
+  <data name="ProposeHostLease.SummaryNobody" xml:space="preserve">
+    <value>Choose a practitioner</value>
   </data>
 </root>

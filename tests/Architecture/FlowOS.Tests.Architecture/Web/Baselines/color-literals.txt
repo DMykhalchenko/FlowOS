@@ -13,7 +13,6 @@ src/Web/FlowOS.Web/Components/Pages/Practitioner/CreateVenuelessEventPage.razor.
 src/Web/FlowOS.Web/Components/Pages/Practitioner/ProposeHostLeasePage.razor.css	5
 src/Web/FlowOS.Web/Components/Pages/Practitioner/RentChargesPage.razor.css	8
 src/Web/FlowOS.Web/Components/Pages/Practitioner/SchedulePage.razor.css	8
-src/Web/FlowOS.Web/Components/Pages/Practitioner/VenuesPage.razor.css	2
 src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor.css	35
 src/Web/FlowOS.Web/Components/Pages/Public/MembershipPurchasePage.razor.css	17
 src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor.css	12
@@ -38,7 +37,7 @@ src/Web/FlowOS.Web/Components/Shared/FlowQrCode.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/FlowSkeleton.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/FlowTextarea.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/FlowThemeSwitch.razor.css	2
-src/Web/FlowOS.Web/Components/Shared/FlowUpload.razor.css	15
+src/Web/FlowOS.Web/Components/Shared/FlowUpload.razor.css	8
 src/Web/FlowOS.Web/Components/Shared/FlowWordmark.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/Gallery.razor.css	18
 src/Web/FlowOS.Web/Components/Shared/LearningPathEditor.razor.css	4

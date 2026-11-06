@@ -57,8 +57,15 @@ public sealed record LeasedHallFeedItem(HostLeaseDto Lease, DateTimeOffset NowUt
     string? IEventFeedItem.Location =>
         $"{HostLeaseStateFormatter.Scope(Lease)} · {HostLeaseStateFormatter.Until(Lease, StudioTime, NowUtc)} · {HostLeaseStateFormatter.Rate(Lease)}";
 
-    // #6323 — the detail line is not a place, so it is not drawn under a location pin.
-    string IEventFeedItem.MetaIcon => "room";
+    // #9605 — the same shared row the studio's end draws (HostLeaseFeedItem, #9033; boards FeedStudiosLeases / DeskFeedStudiosLeases): a 34 px initial disc, the studio's name over the hall · window · rate, and where the offer stands as the word on the right.
+    // The old card drew the initial inside an aura: no discipline, but the card derived an element from the name, and the letter shrank to a speck in a coloured halo — the «empty circle».
+    ListRowFacts? IEventFeedItem.ListRow => new(
+        ((IFeedItem)this).Title,
+        ((IEventFeedItem)this).Location,
+        HostLeaseStateFormatter.StatusLabel(Lease, NowUtc));
+
+    // #6323 — the detail line is not a place, so it is not drawn under a location pin. The glyph is a calendar, not `room`: scope · until · rate is a window of time, and the `room` outline read as a plain rectangle at 12 px (#9605).
+    string IEventFeedItem.MetaIcon => "calendar";
 
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;

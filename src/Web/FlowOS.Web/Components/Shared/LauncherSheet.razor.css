@@ -531,6 +531,11 @@
     cursor: pointer;
 }
 
+/* D52-K6: a key ON A PHOTO has no light shadow — it would ring the circle in white. The card's photo foot is dark (the ::after gradient), so the keys there take the media shadow; the bare card (no photo) stays on the plain surface. */
+.dp-card:not(.dp-card--bare) .dp-btn {
+    box-shadow: var(--key-raise-on-media);
+}
+
 .dp-btn--ctl ::deep button,
 .dp-btn--ctl ::deep .flow-lang-cycle {
     width: 44px;
@@ -762,13 +767,13 @@
         display: none;
     }
 
-    /* Board DeskMenuPlacesSpace: the panel sits on the rail's edge — 108px from the left (12 + the rail's 84 + 12), 12px from the bottom — not centred like the generic sheet (#9126). */
+    /* Board DeskKeyStyleMenu (D52-K2, the rail plate is 92 px since D52-K2 layer 2): the panel sits 14px off the rail's outer edge (12 + 92 + 14 = 118px from the left) and 14px from the bottom, 12px from the right edge — not centred like the generic sheet (#9126). */
     .ls-sheet--menu {
-        left: 108px;
+        left: 118px;
         right: auto;
         margin-inline: 0;
-        bottom: 12px;
-        max-width: calc(100% - 120px);
+        bottom: 14px;
+        max-width: calc(100% - 130px);
         max-height: calc(100% - 24px);
         border-radius: 28px;
         z-index: 33;

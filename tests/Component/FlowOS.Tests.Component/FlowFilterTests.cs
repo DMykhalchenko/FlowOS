@@ -30,24 +30,19 @@ public sealed class FlowFilterTests : FlowOSTestContext
         new("period", "Період", "clock", FilterCategoryKind.Single,
             [new("today", "Сьогодні"), new("week", "Тиждень"), new("all", "Усе")], selected, DefaultKey: "all", Help: "Період запамʼятовується для цієї стрічки на цьому пристрої.");
 
-    // FeedFanSearching (#8171, layer 2): a category that cannot be changed right now stays in the fan, muted, with its reason in the place of its value. It is no action
-    // and no narrowing — even though a period was picked before the search, the badge does not count it.
+    // FeedFanSearching (#8171, layer 2): a category that cannot be changed right now stays in the row, disabled, with its reason in the place of its value. It is no action
+    // and no narrowing — even though a period was picked before the search.
     [Fact]
     public void AnUnavailableCategory_IsDisabledAndNamesItsReason_AndIsNoNarrowing()
     {
         var muted = Period("week") with { Unavailable = "пошук читає все" };
         var cut = RenderFilter([Search("ран"), muted]);
 
-        Assert.Equal("1", cut.Find(".ff-badge").TextContent.Trim());
-        cut.Find(".ff-fab").Click();
-
-        var item = cut.FindAll(".ff-cat")[1];
-        Assert.True(item.HasAttribute("disabled"));
-        Assert.Equal("Період · пошук читає все", item.GetAttribute("aria-label"));
-        Assert.Equal("Період · пошук читає все", cut.FindAll(".ff-fan-label")[1].TextContent.Replace("\u00A0", " ").Trim());
-        Assert.Contains("ff-off", cut.FindAll(".ff-fan-label")[1].ClassList);
-        Assert.False(cut.FindAll(".ff-cat")[0].HasAttribute("disabled"));
-        Assert.DoesNotContain("ff-lit", item.ClassList);
+        var pills = cut.FindAll(".ff-row .ff-pill");
+        Assert.True(pills[1].HasAttribute("disabled"));
+        Assert.Equal("Період · пошук читає все", pills[1].GetAttribute("aria-label"));
+        Assert.False(pills[0].HasAttribute("disabled"));
+        Assert.DoesNotContain("ff-lit", pills[1].ClassList);
     }
 
     [Fact]
@@ -55,26 +50,23 @@ public sealed class FlowFilterTests : FlowOSTestContext
     {
         var cut = RenderFilter([Search(), Period()]);
 
-        cut.Find(".ff-fab").Click();
-
-        Assert.Equal("Період · Усе", cut.FindAll(".ff-fan-label")[1].TextContent.Replace("\u00A0", " ").Trim());
-        Assert.Equal("Період · Усе", cut.FindAll(".ff-cat")[1].GetAttribute("aria-label"));
+        Assert.Equal("Період · Усе", cut.FindAll(".ff-row .ff-pill")[1].GetAttribute("aria-label"));
         Assert.Empty(cut.FindAll(".ff-lit"));
-        Assert.Empty(cut.FindAll(".ff-badge"));
     }
+
+    private static void OpenPop<T>(IRenderedComponent<T> cut, int index) where T : Microsoft.AspNetCore.Components.IComponent =>
+        cut.FindAll(".ff-row .ff-pill")[index].Click();
 
     [Fact]
     public void ThePeriodCard_ShowsTheDefaultAsChosen_TheHintAndTheHelpLine()
     {
         var cut = RenderFilter([Search(), Period()]);
-        cut.Find(".ff-fab").Click();
-        cut.FindAll(".ff-cat")[1].Click();
+        OpenPop(cut, 1);
 
         // Board FeedCard: three short options are the underlined segment, the default chosen, and the hint on the right says «Усі» — not the default's name.
         var options = cut.FindAll(".ff-seg .seg-item");
         Assert.Equal(["Сьогодні", "Тиждень", "Усе"], options.Select(o => o.TextContent.Trim()));
         Assert.Equal(["false", "false", "true"], options.Select(o => o.GetAttribute("aria-checked")));
-        Assert.Empty(cut.FindAll(".ff-option"));
         Assert.Equal("All", cut.Find(".ff-card-hint").TextContent.Trim());
         Assert.Equal("Період запамʼятовується для цієї стрічки на цьому пристрої.", cut.Find(".ff-card-help").TextContent.Trim());
     }
@@ -84,8 +76,7 @@ public sealed class FlowFilterTests : FlowOSTestContext
     {
         FilterChange? last = null;
         var cut = RenderFilter([Search(), Period("week")], c => last = c);
-        cut.Find(".ff-fab").Click();
-        cut.FindAll(".ff-cat")[1].Click();
+        OpenPop(cut, 1);
 
         Assert.Equal(["false", "true", "false"], cut.FindAll(".ff-seg .seg-item").Select(o => o.GetAttribute("aria-checked")));
         cut.FindAll(".ff-seg .seg-item")[2].Click();   // «Усе», the default → back to nothing
@@ -96,70 +87,18 @@ public sealed class FlowFilterTests : FlowOSTestContext
     }
 
     [Fact]
-    public void AtRest_NothingIsOpenAndThereIsNoBadge()
-    {
-        var cut = RenderFilter([Search(), Discipline()]);
-
-        Assert.Empty(cut.FindAll(".ff-fan"));
-        Assert.Empty(cut.FindAll(".ff-badge"));
-        Assert.Equal("false", cut.Find(".ff-fab").GetAttribute("aria-expanded"));
-    }
-
-    [Fact]
-    public void TheFab_OpensTheFan_WithEveryCategory_AndAgainClosesIt()
-    {
-        var cut = RenderFilter([Search(), Discipline()]);
-
-        cut.Find(".ff-fab").Click();
-        Assert.Equal(2, cut.FindAll(".ff-cat").Count);
-        Assert.Equal("true", cut.Find(".ff-fab").GetAttribute("aria-expanded"));
-
-        cut.Find(".ff-fab").Click();
-        Assert.Empty(cut.FindAll(".ff-fan"));
-    }
-
-    [Fact]
-    public void TheBadge_CountsNarrowedCategories_NotTheirValues()
-    {
-        var cut = RenderFilter([Search("ран"), Discipline("vinyasa", "yin")]);
-
-        Assert.Equal("2", cut.Find(".ff-badge").TextContent);
-    }
-
-    [Fact]
-    public void ADefaultCategory_DoesNotCountInTheBadge()
-    {
-        var cut = RenderFilter([Search(), Discipline("yin")]);
-
-        Assert.Equal("1", cut.Find(".ff-badge").TextContent);
-    }
-
-    [Fact]
-    public void TheFan_NamesANarrowedCategorysValue_OnItsPlate()
-    {
-        var cut = RenderFilter([Search(), Discipline("yin")]);
-
-        cut.Find(".ff-fab").Click();
-
-        var plates = cut.FindAll(".ff-fan-label");
-        Assert.DoesNotContain("·", plates[0].TextContent);
-        Assert.Contains("Інь-йога", plates[1].TextContent);
-    }
-
-    [Fact]
     public void Multi_AppliesEveryPick_AndTheCardStaysOpen()
     {
         var changes = new List<FilterChange>();
         var cut = RenderFilter([Search(), Discipline()], changes.Add);
-        cut.Find(".ff-fab").Click();
-        cut.FindAll(".ff-cat")[1].Click();
+        OpenPop(cut, 1);
 
-        cut.FindAll(".ff-option")[0].Click();
+        cut.FindAll(".ff-chip")[0].Click();
 
         var change = Assert.Single(changes);
         Assert.Equal("discipline", change.CategoryId);
         Assert.Equal(["vinyasa"], change.Values);
-        Assert.NotEmpty(cut.FindAll(".ff-card"));
+        Assert.NotEmpty(cut.FindAll(".ff-pop"));
     }
 
     [Fact]
@@ -167,10 +106,9 @@ public sealed class FlowFilterTests : FlowOSTestContext
     {
         var changes = new List<FilterChange>();
         var cut = RenderFilter([Search(), Discipline("vinyasa", "yin")], changes.Add);
-        cut.Find(".ff-fab").Click();
-        cut.FindAll(".ff-cat")[1].Click();
+        OpenPop(cut, 1);
 
-        cut.FindAll(".ff-option")[0].Click();
+        cut.FindAll(".ff-chip")[0].Click();
 
         Assert.Equal(["yin"], Assert.Single(changes).Values);
     }
@@ -184,11 +122,9 @@ public sealed class FlowFilterTests : FlowOSTestContext
     public void AnAllOnMulti_ShowsEveryOptionOnAtRest_WithoutBeingANarrowing_AndNoAllLink()
     {
         var cut = RenderFilter([Search(), Source()]);
-        Assert.Empty(cut.FindAll(".ff-badge"));
-        cut.Find(".ff-fab").Click();
-        cut.FindAll(".ff-cat")[1].Click();
+        OpenPop(cut, 1);
 
-        Assert.All(cut.FindAll(".ff-option, .ff-chip"), o => Assert.Equal("true", o.GetAttribute("aria-checked")));
+        Assert.All(cut.FindAll(".ff-chip"), o => Assert.Equal("true", o.GetAttribute("aria-checked")));
         Assert.Empty(cut.FindAll(".ff-pop-all"));
     }
 
@@ -197,10 +133,9 @@ public sealed class FlowFilterTests : FlowOSTestContext
     {
         var changes = new List<FilterChange>();
         var cut = RenderFilter([Search(), Source()], changes.Add);
-        cut.Find(".ff-fab").Click();
-        cut.FindAll(".ff-cat")[1].Click();
+        OpenPop(cut, 1);
 
-        cut.FindAll(".ff-option, .ff-chip")[1].Click();
+        cut.FindAll(".ff-chip")[1].Click();
 
         Assert.Equal(["mine", "spaces"], Assert.Single(changes).Values);
     }
@@ -210,17 +145,15 @@ public sealed class FlowFilterTests : FlowOSTestContext
     {
         var changes = new List<FilterChange>();
         var cut = RenderFilter([Search(), Source("mine", "teachers")], changes.Add);
-        cut.Find(".ff-fab").Click();
-        cut.FindAll(".ff-cat")[1].Click();
+        OpenPop(cut, 1);
 
-        cut.FindAll(".ff-option, .ff-chip")[2].Click();
+        cut.FindAll(".ff-chip")[2].Click();
         Assert.Empty(Assert.Single(changes).Values);
 
         changes.Clear();
         var single = RenderFilter([Search(), Source("mine")], changes.Add);
-        single.Find(".ff-fab").Click();
-        single.FindAll(".ff-cat")[1].Click();
-        single.FindAll(".ff-option, .ff-chip")[0].Click();
+        OpenPop(single, 1);
+        single.FindAll(".ff-chip")[0].Click();
         Assert.Empty(Assert.Single(changes).Values);
     }
 
@@ -229,8 +162,7 @@ public sealed class FlowFilterTests : FlowOSTestContext
     {
         var changes = new List<FilterChange>();
         var cut = RenderFilter([Search(), Source("mine")], changes.Add);
-        cut.Find(".ff-fab").Click();
-        cut.FindAll(".ff-cat")[1].Click();
+        OpenPop(cut, 1);
 
         cut.Find(".ff-pop-all").Click();
 
@@ -247,10 +179,9 @@ public sealed class FlowFilterTests : FlowOSTestContext
     {
         var changes = new List<FilterChange>();
         var cut = RenderFilter([Search(), Status()], changes.Add);
-        cut.Find(".ff-fab").Click();
-        cut.FindAll(".ff-cat")[1].Click();
+        OpenPop(cut, 1);
 
-        cut.FindAll(".ff-option")[1].Click();
+        cut.FindAll(".ff-chip")[1].Click();
 
         Assert.Equal(["upcoming", "past"], Assert.Single(changes).Values);
     }
@@ -260,65 +191,11 @@ public sealed class FlowFilterTests : FlowOSTestContext
     {
         var changes = new List<FilterChange>();
         var cut = RenderFilter([Search(), Status("upcoming", "past")], changes.Add);
-        cut.Find(".ff-fab").Click();
-        cut.FindAll(".ff-cat")[1].Click();
+        OpenPop(cut, 1);
 
-        cut.FindAll(".ff-option")[1].Click();
+        cut.FindAll(".ff-chip")[1].Click();
 
         Assert.Empty(Assert.Single(changes).Values);
-    }
-
-    [Fact]
-    public void Single_AppliesAndReturnsToTheFan()
-    {
-        var changes = new List<FilterChange>();
-        var cut = RenderFilter([Hall()], changes.Add);
-        cut.Find(".ff-fab").Click();
-        cut.Find(".ff-cat").Click();
-
-        cut.FindAll(".ff-option")[1].Click();
-
-        Assert.Equal(["dark"], Assert.Single(changes).Values);
-        Assert.Empty(cut.FindAll(".ff-card"));
-        Assert.NotEmpty(cut.FindAll(".ff-fan"));
-    }
-
-    [Fact]
-    public void TheCardsScrim_ReturnsToTheFan()
-    {
-        var cut = RenderFilter([Search(), Discipline()]);
-        cut.Find(".ff-fab").Click();
-        cut.FindAll(".ff-cat")[1].Click();
-        Assert.NotEmpty(cut.FindAll(".ff-card"));
-
-        cut.Find(".fsh-scrim").Click();
-
-        Assert.Empty(cut.FindAll(".ff-card"));
-        Assert.NotEmpty(cut.FindAll(".ff-fan"));
-    }
-
-    [Fact]
-    public void TheFab_WhileACardIsOpen_ClosesEverything()
-    {
-        var cut = RenderFilter([Search(), Discipline()]);
-        cut.Find(".ff-fab").Click();
-        cut.FindAll(".ff-cat")[1].Click();
-
-        cut.Find(".ff-fab").Click();
-
-        Assert.Empty(cut.FindAll(".ff-card"));
-        Assert.Empty(cut.FindAll(".ff-fan"));
-    }
-
-    [Fact]
-    public void Escape_OnTheFan_ClosesIt()
-    {
-        var cut = RenderFilter([Search(), Discipline()]);
-        cut.Find(".ff-fab").Click();
-
-        cut.Find(".ff").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
-
-        Assert.Empty(cut.FindAll(".ff-fan"));
     }
 
     [Fact]
@@ -326,49 +203,23 @@ public sealed class FlowFilterTests : FlowOSTestContext
     {
         var changes = new List<FilterChange>();
         var cut = RenderFilter([Search(), Discipline()], changes.Add);
-        cut.Find(".ff-fab").Click();
-        cut.FindAll(".ff-cat")[0].Click();
+        OpenPop(cut, 0);
 
         cut.Find("input[name='filter-search']").Change("  ран ");
 
         var change = Assert.Single(changes);
         Assert.Equal("q", change.CategoryId);
         Assert.Equal(["ран"], change.Values);
-        Assert.NotEmpty(cut.FindAll(".ff-card"));
-    }
-
-    [Fact]
-    public void ArrowKeys_OnTheFan_DoNotCloseIt()
-    {
-        var cut = RenderFilter([Search(), Discipline()]);
-        cut.Find(".ff-fab").Click();
-        cut.FindAll(".ff-cat")[0].Focus();
-
-        cut.Find(".ff").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "ArrowUp" });
-
-        Assert.Equal(2, cut.FindAll(".ff-cat").Count);
+        Assert.NotEmpty(cut.FindAll(".ff-pop"));
     }
 
     // The fan runs bottom → top: Пошук, Період, Вид. While a search is applied Період is disabled and sits mid-fan, so an arrow from Пошук must step past it to Вид — the positive half is that
     // Вид IS reached; the negative half is that an arrow with nothing enabled beyond it goes nowhere.
     [Fact]
-    public void TheArrows_StepPastAnUnavailableCategory_AndStopAtTheEnds()
-    {
-        FilterCategory[] fan = [Search("ран"), Period() with { Unavailable = "пошук читає все" }, Hall()];
-
-        Assert.Equal(2, FilterCategories.Step(fan, 0, 1));
-        Assert.Equal(0, FilterCategories.Step(fan, 2, -1));
-        Assert.Null(FilterCategories.Step(fan, 2, 1));
-        Assert.Null(FilterCategories.Step([Search(), Period() with { Unavailable = "x" }], 0, 1));
-        Assert.Equal(1, FilterCategories.Step([Search(), Period()], 0, 1));
-    }
-
-    [Fact]
     public void TheSearchAllLink_IsAbsent_UntilTheSurfaceCanHonourIt()
     {
         var cut = RenderFilter([Search()]);
-        cut.Find(".ff-fab").Click();
-        cut.Find(".ff-cat").Click();
+        OpenPop(cut, 0);
 
         Assert.Empty(cut.FindAll("button.ff-card-link"));
     }
@@ -377,8 +228,7 @@ public sealed class FlowFilterTests : FlowOSTestContext
     public void TheSearchCard_LeadsToTheCatalogue_WhateverTheSurfaceCanHonour()
     {
         var cut = RenderFilter([Search()]);
-        cut.Find(".ff-fab").Click();
-        cut.Find(".ff-cat").Click();
+        OpenPop(cut, 0);
 
         var link = cut.Find("a.ff-card-link");
         Assert.Equal("/practitioners", link.GetAttribute("href"));

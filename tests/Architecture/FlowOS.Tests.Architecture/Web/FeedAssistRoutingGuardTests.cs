@@ -17,7 +17,7 @@ public sealed class FeedAssistRoutingGuardTests
         var feed = Read(FeedPage);
 
         Assert.Contains("IFeedAssistProvider", feed);
-        Assert.Contains("FlowFeedAssist", feed);
+        Assert.Contains("EmptyAssistActions", feed);   // D52-K9: the provider's cards are page actions, FlowFeedAssist is retired
         Assert.Contains("AssistProvider.GetAssist", feed);
     }
 

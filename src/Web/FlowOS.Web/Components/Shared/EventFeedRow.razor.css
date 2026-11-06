@@ -8,12 +8,3 @@
 .efr-title { font-size: 15px; font-weight: 600; color: var(--sumi); }
 .efr-hint { font-size: 12.5px; color: var(--sumi-3); }
 
-.efr-sw { position: relative; width: 44px; height: 44px; flex: none; border: none; background: transparent; padding: 0; cursor: pointer; }
-.efr-sw::before { content: ''; position: absolute; left: 2px; top: 11px; width: 40px; height: 22px; border-radius: 100px; background: var(--paper-deep); }
-.efr-sw .knob { position: absolute; top: 14px; left: 5px; width: 16px; height: 16px; border-radius: 50%; background: var(--sumi-4); transition: left var(--dur-fade) var(--ease-std), background var(--dur-fade) var(--ease-std); }
-.efr-sw.on::before { background: var(--take-lo); }
-.efr-sw.on .knob { left: 23px; background: var(--take); }
-.efr-sw:disabled { cursor: default; }
-.efr-sw:disabled:not(.on)::before { background: transparent; border: var(--disabled-border); box-sizing: border-box; }
-.efr-sw:disabled:not(.on) .knob { background: var(--sumi-3); }
-.efr-sw:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }

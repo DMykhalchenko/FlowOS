@@ -1,0 +1,29 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The one slider (D52-K7, board KeyStyleControls): a native range input with a recessed 10 px groove, the filled
+   part in --cta-fill and a raised round thumb of 32. The value is shown by the caller as a caption beside it.
+   A native input keeps keyboard, touch and the form semantics. The filled part is the custom property
+   --flow-slider-fill, which app.js writes (WebKit has no pseudo-element for it, and CSP forbids an inline style). *@
+<input type="range" class="flow-slider" min="@Min" max="@Max" step="@Step" value="@Value" @attributes="Merged" />
+
+@code {
+    [Parameter] public int Min { get; set; }
+
+    [Parameter] public int Max { get; set; } = 100;
+
+    [Parameter] public int Step { get; set; } = 1;
+
+    [Parameter] public int Value { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    // A caller's own class (fu-zoom-range, which app.js finds the rail by) rides along with the component's.
+    private Dictionary<string, object> Merged
+    {
+        get
+        {
+            var attributes = AdditionalAttributes is null ? new Dictionary<string, object>() : new Dictionary<string, object>(AdditionalAttributes);
+            attributes["class"] = attributes.TryGetValue("class", out var extra) ? $"flow-slider {extra}" : "flow-slider";
+            return attributes;
+        }
+    }
+}

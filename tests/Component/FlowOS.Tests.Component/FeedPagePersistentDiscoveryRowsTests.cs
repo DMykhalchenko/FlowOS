@@ -79,8 +79,9 @@ public sealed class FeedPagePersistentDiscoveryRowsTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.NotNull(cut.Find(".fd"));
-            var row = cut.Find($"a.asr[href='{RoleBasedFeedAssistProvider.Routes.StudioDisciplines}']");
-            Assert.Contains("More teachers", row.TextContent);
+            var key = cut.Find($"a.fha-cell[href='{RoleBasedFeedAssistProvider.Routes.StudioDisciplines}']");
+            Assert.Contains("More teachers", key.GetAttribute("aria-label"));
+            Assert.Empty(cut.FindAll(".asr"));
         });
     }
 
@@ -112,8 +113,9 @@ public sealed class FeedPagePersistentDiscoveryRowsTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.NotNull(cut.Find(".fd"));
-            var row = cut.Find($"a.asr[href='{RoleBasedFeedAssistProvider.Routes.FindSpace}']");
-            Assert.Contains("Join a studio", row.TextContent);
+            var key = cut.Find($"a.fha-cell[href='{RoleBasedFeedAssistProvider.Routes.FindSpace}']");
+            Assert.Contains("Join a studio", key.GetAttribute("aria-label"));
+            Assert.Empty(cut.FindAll(".asr"));
         });
     }
 
@@ -123,7 +125,7 @@ public sealed class FeedPagePersistentDiscoveryRowsTests : FlowOSTestContext
         var cut = RenderFeed(FeedGroupPolicy.PractitionersId, FeedRole.Practitioners);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-empty, .fd-ct")));
-        Assert.Empty(cut.FindAll($"a.asr[href='{RoleBasedFeedAssistProvider.Routes.StudioDisciplines}']"));
+        Assert.Empty(cut.FindAll($"a.fha-cell[href='{RoleBasedFeedAssistProvider.Routes.StudioDisciplines}']"));
     }
 
     private sealed class SingleCellStore(string groupId, FeedRole role, IReadOnlyList<IEventFeedItem> rows) : IActiveFeedStore

@@ -928,6 +928,12 @@
   <data name="PaymentList.NewCheckout" xml:space="preserve">
     <value>Надіслати посилання на оплату</value>
   </data>
+  <data name="PaymentList.NewCheckoutShort" xml:space="preserve">
+    <value>Надіслати посилання</value>
+  </data>
+  <data name="PaymentList.NewCheckoutHead" xml:space="preserve">
+    <value>Посилання</value>
+  </data>
   <data name="Checkout.PageTitle" xml:space="preserve">
     <value>Нова оплата</value>
   </data>
@@ -1653,6 +1659,21 @@
   </data>
   <data name="Settings.Leaders.OnPage" xml:space="preserve">
     <value>на сторінці</value>
+  </data>
+  <data name="Settings.Leaders.InviteTeacherLabel" xml:space="preserve">
+    <value>Запросити викладача</value>
+  </data>
+  <data name="Settings.Leaders.AddInstructorLabel" xml:space="preserve">
+    <value>Додати інструктора</value>
+  </data>
+  <data name="Settings.Leaders.HeadTeacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Settings.Leaders.HeadInstructor" xml:space="preserve">
+    <value>Інструктор</value>
+  </data>
+  <data name="Settings.Leaders.Actions" xml:space="preserve">
+    <value>Дії</value>
   </data>
   <data name="Settings.Leaders.AddInstructor" xml:space="preserve">
     <value>+ Додати інструктора</value>
@@ -2607,6 +2628,12 @@
   </data>
   <data name="Feed.PaymentsRecord" xml:space="preserve">
     <value>Записати отриманий платіж</value>
+  </data>
+  <data name="Feed.PaymentsRecordShort" xml:space="preserve">
+    <value>Записати платіж</value>
+  </data>
+  <data name="Feed.PaymentsRecordHead" xml:space="preserve">
+    <value>Платіж</value>
   </data>
   <data name="Payments.AcceptDialogLabel" xml:space="preserve">
     <value>Підтвердити платіж</value>
@@ -4323,6 +4350,18 @@
   </data>
   <data name="ProposeHostLease.PeriodSummary" xml:space="preserve">
     <value>з {0} до {1}</value>
+  </data>
+  <data name="ProposeHostLease.AllHalls" xml:space="preserve">
+    <value>Усі зали</value>
+  </data>
+  <data name="ProposeHostLease.DaysOne" xml:space="preserve">
+    <value>{0} день</value>
+  </data>
+  <data name="ProposeHostLease.DaysFew" xml:space="preserve">
+    <value>{0} дні</value>
+  </data>
+  <data name="ProposeHostLease.DaysMany" xml:space="preserve">
+    <value>{0} днів</value>
   </data>
   <data name="ProposeHostLease.RateUah" xml:space="preserve">
     <value>Ціна, грн</value>
@@ -7914,5 +7953,29 @@
   </data>
   <data name="Rent.Ledger.Empty" xml:space="preserve">
     <value>Оренди поки немає.</value>
+  </data>
+  <data name="ProposeHostLease.SummaryEyebrow" xml:space="preserve">
+    <value>Пропозиція оренди</value>
+  </data>
+  <data name="ProposeHostLease.SummaryHall" xml:space="preserve">
+    <value>Приміщення</value>
+  </data>
+  <data name="ProposeHostLease.SummaryPeriod" xml:space="preserve">
+    <value>Період</value>
+  </data>
+  <data name="ProposeHostLease.SummaryCan" xml:space="preserve">
+    <value>Що зможе</value>
+  </data>
+  <data name="ProposeHostLease.SummaryCanValue" xml:space="preserve">
+    <value>створювати власні заняття</value>
+  </data>
+  <data name="ProposeHostLease.SummaryNote" xml:space="preserve">
+    <value>{0} отримає пропозицію в «Подіях» і прийме або відхилить її. Ставку й розрахунки ви узгодите в оренді після прийняття.</value>
+  </data>
+  <data name="ProposeHostLease.SummaryNoteNobody" xml:space="preserve">
+    <value>Практик отримає пропозицію в «Подіях» і прийме або відхилить її. Ставку й розрахунки ви узгодите в оренді після прийняття.</value>
+  </data>
+  <data name="ProposeHostLease.SummaryNobody" xml:space="preserve">
+    <value>Оберіть практика</value>
   </data>
 </root>

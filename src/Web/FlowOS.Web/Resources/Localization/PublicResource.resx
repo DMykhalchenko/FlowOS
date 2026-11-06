@@ -1821,6 +1821,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.MembershipsNew" xml:space="preserve">
     <value>New membership</value>
   </data>
+  <data name="Feed.MembershipsNewShort" xml:space="preserve">
+    <value>New membership</value>
+  </data>
+  <data name="Feed.MembershipsNewHead" xml:space="preserve">
+    <value>Membership</value>
+  </data>
   <data name="Membership.Spent" xml:space="preserve">
     <value>No visits left</value>
   </data>
@@ -2328,6 +2334,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="FeedAssist.Practitioner.JoinTitle" xml:space="preserve">
     <value>Join a studio</value>
   </data>
+  <data name="FeedAssist.Practitioner.JoinShort" xml:space="preserve">
+    <value>Join</value>
+  </data>
+  <data name="FeedAssist.Practitioner.JoinHead" xml:space="preserve">
+    <value>Find</value>
+  </data>
   <data name="FeedAssist.Create.Title" xml:space="preserve">
     <value>Create a class</value>
   </data>
@@ -2357,6 +2369,42 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Feed.FindClasses" xml:space="preserve">
     <value>Find classes</value>
+  </data>
+  <data name="Feed.ClientsAddHead" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Feed.OrdersHead" xml:space="preserve">
+    <value>Order</value>
+  </data>
+  <data name="Feed.WaitlistJoinHead" xml:space="preserve">
+    <value>Queue</value>
+  </data>
+  <data name="Feed.HeadWiden" xml:space="preserve">
+    <value>Disciplines</value>
+  </data>
+  <data name="Feed.HeadOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Feed.HeadShare" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="Feed.HeadProfile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Feed.TrustNotOpened" xml:space="preserve">
+    <value>Your reputation is not open yet.</value>
+  </data>
+  <data name="Feed.HeadEvent" xml:space="preserve">
+    <value>Event</value>
+  </data>
+  <data name="Feed.HeadCreate" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="Feed.HeadFind" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="Feed.HeadInvite" xml:space="preserve">
+    <value>Invite</value>
   </data>
   <data name="Feed.Favorites.People" xml:space="preserve">
     <value>Teachers</value>
@@ -4509,6 +4557,12 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Feed.HostLeasesPropose" xml:space="preserve">
     <value>Offer a space</value>
+  </data>
+  <data name="Feed.HostLeasesProposeShort" xml:space="preserve">
+    <value>Propose a space</value>
+  </data>
+  <data name="Feed.HostLeasesProposeHead" xml:space="preserve">
+    <value>Space</value>
   </data>
   <data name="HostOnboarding.PageTitle" xml:space="preserve">
     <value>Set up your studio</value>

@@ -179,10 +179,10 @@ body {
     padding-inline: env(safe-area-inset-left, 0) env(safe-area-inset-right, 0);
 }
 
-/* D52-K1 (#9394): the contextual dock that carries the row of round keys is 87 px tall, not the nav dock's 65 — so what the pages reserve over the bottom (--dock-h, --dock-fade-h)
+/* D52-K1 (#9394): the contextual dock that carries the row of round keys is 88 px tall, not the nav dock's 78 (the same .dock-wrap floor of 22 px sits under both, so it does not jump when a detail opens) — so what the pages reserve over the bottom (--dock-h, --dock-fade-h)
    grows with it, and ONLY while that row is on screen: a page with no row keeps the nav dock's reserve, so no empty strip is left under it. */
 html:has(.dock-wrap.has-context .dock--keys) {
-    --dock-h: calc(87px + max(env(safe-area-inset-bottom) - 10px, 8px));
+    --dock-h: calc(88px + max(env(safe-area-inset-bottom) - 5px, 22px));
     --dock-fade-h: calc(var(--dock-h) + var(--dock-fade-ramp));
 }
 
@@ -1431,16 +1431,16 @@ a {
     }
 }
 
-/* destructive */
+/* destructive — rose (D52-K1; owner 05.11, #9605: there is no copper in the product, a destructive action is rose) */
 .flow-button-destructive {
     background: transparent;
-    color: var(--ouchre-ink, #b87333);
-    border-color: var(--ouchre, #b87333);
+    color: var(--rose-ink, #903d29);
+    border-color: var(--rose, #a8472f);
 }
 
 @media (hover: hover) {
     .flow-button-destructive:hover:not(:disabled) {
-        background: var(--ouchre-lo, rgba(184,115,51,.13));
+        background: var(--rose-lo, rgba(168,71,47,.13));
     }
 }
 
@@ -2250,6 +2250,68 @@ a {
     }
 }
 
+/* D52-K1 / D52-L5 (#9636, boards DeskEditOverview, DeskRentRequest, DeskWizard): from 1024 px the foot of a create/edit form or wizard puts the keys on the EDGES of the form column — back/cancel (first) at the left edge, the main key (last) at the right edge, a secondary key between them — not on equal cells centred in it. Below 1024 the foot keeps ActionRow's equal cells (768–1023) and the dock. */
+@media (min-width: 1024px) {
+    .flow-create-view > .fpa .ar--foot {
+        justify-content: space-between;
+    }
+
+    .flow-create-view > .fpa .ar--foot .ar-key {
+        flex: 0 0 auto;
+        min-width: 96px;
+    }
+}
+
+.flow-create-summary { display: none; }
+
+/* D52-L5 / page-canon §2 (owner 2026-11-04, #9605): a create or edit form on a wide screen is never a narrow centred column. From 1024 px the form takes the list column — 760 px from the rail, left-aligned — and its foot sits under that column. A form with a live summary card is a wizard (`.wiz`, the three-zone grid above) and keeps its own geometry; a form without one — «Новий абонемент», «Новий вид абонемента», «Нова сторінка», the schedule import — has the column and the foot and nothing at its right (the Summary slot stays empty, owner ruling). */
+@media (min-width: 1024px) {
+    .flow-create-view:not(.wiz) .flow-create-head {
+        max-width: 800px;
+        margin: 0;
+    }
+
+    .flow-create-view:not(.wiz) .flow-create-form {
+        max-width: 760px;
+        margin: 0;
+    }
+
+    .flow-create-view:not(.wiz) .flow-form {
+        max-width: 760px;
+    }
+
+    /* The live summary card (FlowCreatePanel's `Summary`, boards DeskRentRequest / DeskEditOverview): the form column on the left, the card on the right, the card from the head down to the foot. */
+    .flow-create-view--summary:not(.wiz) {
+        grid-template-columns: minmax(0, 800px) minmax(280px, 520px);
+        column-gap: 32px;
+        padding-right: 24px;
+        box-sizing: border-box;
+    }
+
+    .flow-create-view--summary:not(.wiz) > :is(.flow-create-head, .flow-create-body, .fpa) {
+        grid-column: 1;
+    }
+
+    .flow-create-view--summary:not(.wiz) > .flow-create-summary {
+        display: block;
+        grid-column: 2;
+        grid-row: 1 / 4;
+        align-self: start;
+        margin-top: 14px;
+        padding: 24px 28px;
+        box-sizing: border-box;
+        background: var(--plate);
+        border: 1px solid var(--line);
+        border-radius: 28px;
+    }
+
+    .flow-create-view:not(.wiz) > .fpa {
+        justify-self: start;
+        margin-left: 20px;
+        max-width: 760px;
+    }
+}
+
 /* ── Hide browser-native number-input spinners globally ── */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
@@ -2347,21 +2409,6 @@ html.lp-menu-open { overflow: hidden; }
     flex-direction: column;
     overflow: hidden;
     padding-bottom: 0;
-}
-
-/* #9340, DEC-189 C3 — «at most ONE floating element in the lower zone above the dock»: on a phone that one is the filter FAB (D13-F1, boards FeedFan, Main).
-   A bottom banner (passkey offer, install offer, cookie notice) used to run the full width and sit UNDER the FAB (z 40 against 38/39), so the FAB lay over
-   its right end and covered a key. While a FAB is on the page the banner takes the room to its left instead; while the fan is open the banners are not drawn
-   (C3: the fan is the one element). The FAB exists only below 768 px (FlowFilter). The pages' own CSS is scoped, hence the global selector. */
-@media (max-width: 767.98px) {
-    body:has(.ff-fab) :is(.pp, .ip, .cc) {
-        right: calc(16px + var(--fab-size) + 12px);
-        margin-inline: 0;
-    }
-
-    body:has(.ff-fan) :is(.pp, .ip, .cc) {
-        display: none;
-    }
 }
 
 /* #7320 (board TabletSplit, D52-L6), #9340 — from 768 px the keys of an open surface are a bar at the foot of its panel (FlowPanelActions), so the

@@ -1824,6 +1824,12 @@
   <data name="Feed.MembershipsNew" xml:space="preserve">
     <value>Новий абонемент</value>
   </data>
+  <data name="Feed.MembershipsNewShort" xml:space="preserve">
+    <value>Новий абонемент</value>
+  </data>
+  <data name="Feed.MembershipsNewHead" xml:space="preserve">
+    <value>Абонемент</value>
+  </data>
   <data name="Membership.Spent" xml:space="preserve">
     <value>Візитів не лишилось</value>
   </data>
@@ -2331,6 +2337,12 @@
   <data name="FeedAssist.Practitioner.JoinTitle" xml:space="preserve">
     <value>Долучитися до простору</value>
   </data>
+  <data name="FeedAssist.Practitioner.JoinShort" xml:space="preserve">
+    <value>Долучитися</value>
+  </data>
+  <data name="FeedAssist.Practitioner.JoinHead" xml:space="preserve">
+    <value>Знайти</value>
+  </data>
   <data name="FeedAssist.Create.Title" xml:space="preserve">
     <value>Створити заняття</value>
   </data>
@@ -2360,6 +2372,42 @@
   </data>
   <data name="Feed.FindClasses" xml:space="preserve">
     <value>Знайти заняття</value>
+  </data>
+  <data name="Feed.ClientsAddHead" xml:space="preserve">
+    <value>Учень</value>
+  </data>
+  <data name="Feed.OrdersHead" xml:space="preserve">
+    <value>Замовлення</value>
+  </data>
+  <data name="Feed.WaitlistJoinHead" xml:space="preserve">
+    <value>Черга</value>
+  </data>
+  <data name="Feed.HeadWiden" xml:space="preserve">
+    <value>Дисципліни</value>
+  </data>
+  <data name="Feed.HeadOpen" xml:space="preserve">
+    <value>Відкрити</value>
+  </data>
+  <data name="Feed.HeadShare" xml:space="preserve">
+    <value>Поділитися</value>
+  </data>
+  <data name="Feed.HeadProfile" xml:space="preserve">
+    <value>Профіль</value>
+  </data>
+  <data name="Feed.TrustNotOpened" xml:space="preserve">
+    <value>Репутацію ще не відкрито.</value>
+  </data>
+  <data name="Feed.HeadEvent" xml:space="preserve">
+    <value>Подія</value>
+  </data>
+  <data name="Feed.HeadCreate" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Feed.HeadFind" xml:space="preserve">
+    <value>Знайти</value>
+  </data>
+  <data name="Feed.HeadInvite" xml:space="preserve">
+    <value>Запросити</value>
   </data>
   <data name="Feed.Favorites.People" xml:space="preserve">
     <value>Викладачі</value>
@@ -4512,6 +4560,12 @@
   </data>
   <data name="Feed.HostLeasesPropose" xml:space="preserve">
     <value>Запропонувати приміщення</value>
+  </data>
+  <data name="Feed.HostLeasesProposeShort" xml:space="preserve">
+    <value>Запропонувати приміщення</value>
+  </data>
+  <data name="Feed.HostLeasesProposeHead" xml:space="preserve">
+    <value>Приміщення</value>
   </data>
   <data name="HostOnboarding.PageTitle" xml:space="preserve">
     <value>Налаштування простору</value>
