@@ -1388,17 +1388,6 @@
                     }
                     @PeriodLineAt(rows, end: true)
                 </div>
-
-                @* «в календар» terminus — the feed's finite tail (#1955): end-of-feed is
-                   terminus-only, so no assist card renders here. Nothing below the terminus
-                   (component-canon §6a, #1784). Suppressed during a search filter, where the tail
-                   isn't the true end of the feed, and only shown once the feed is long enough to
-                   warrant the jump — a short list is already fully visible (#2244, Smith 2026-07-08). *@
-                @if (!Searching && _items.Count >= CalendarTerminusThreshold)
-                {
-                    <FlowFeedTerminus Label="@Localizer["Feed.ToCalendar"]"
-                                      Href="/calendar" />
-                }
             }
         }
     }
@@ -1994,9 +1983,6 @@
 
         await InvokeAsync(StateHasChanged);
     }
-    // The «в календар» terminus only appears once the feed is long enough that the jump earns its
-    // place — a short, fully-visible list needs no forward cap (#2244, Smith 2026-07-08).
-    private const int CalendarTerminusThreshold = 15;
     // The feed is the scroll-driven perspective drum (component-canon §6a, restored Smith 2026-07-09):
     // rows foreshorten and fade by distance from the «зараз» focus at the scrollport centre. The barrel
     // is a pure CSS scroll-timeline effect (`.fd` in FeedPage.razor.css) — no per-row state here.

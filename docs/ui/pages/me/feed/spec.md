@@ -47,7 +47,7 @@ The single entry point for "what's actual right now" (page-canon §6). **«Ст�
 
 - **future commitments above** «зараз» — e.g. a student's upcoming **bookings** (a booking *is* a commitment);
 - ~~**the past week below** «зараз» — scrolling back surfaces events that already happened over the last ~week; **this scroll-back _is_ «Історія»**, not a separate tab;~~ **Superseded by the #6833 ruling below (owner, 2026-10-02): «Актуальне» holds no past events.** History lives in «Історія» and the calendar, not here;
-- the tail ends in a **«в календар» terminus** (`FlowFeedTerminus`) → transition into the **Calendar**. This is *why* the calendar entry lives inside Актуальне. The terminus is **count-gated** — it appears only once the feed holds **≥ 15 items** (a short, fully-visible list needs no forward cap; #2244). It used to mirror a search count-gate; that one is retired (#3332 — the search is pinned, and a pinned plate that comes and goes moves the whole feed), while the terminus scrolls with the content and so may still come and go.
+- ~~the tail ends in a **«в календар» terminus** (`FlowFeedTerminus`)~~ **Retired (#9705, owner report): the boards `Actual`, `ActualStudent`, `ActualDone`, `DeskActual` draw nothing under the last row, and the calendar is the dock key «Календар».** The component, its `Feed.ToCalendar` key and its count gate (≥ 15 rows) are deleted.
 
 **«Актуальне» is the NEAREST events only (#6833, owner ruling 2026-10-02).** The feed was cluttered: past events and many repeats of one teacher. Four rulings, all in force for every facet's cell:
 
@@ -547,7 +547,6 @@ The inventory covers every always-visible authored sentence on the practitioner 
 | «Бронювання» | `Feed.BookingsNewHint` | Записати клієнта на заняття вручну | **Move** «вручну» to the form head |
 | «Клієнти» | `Feed.ClientsNewHint` | Додати клієнта до студії | **Delete** |
 | «Оренда» | `Feed.HostLeasesProposeHint` | Запропонувати практикові час у приміщенні | **Delete (#7162).** Owner ruling 2026-10-08: an action row keeps no caption; the former reason (an offer to someone else (§4b names this row)) belongs to the destination |
-| «в календар» terminus | `Feed.ToCalendarSub` | далі — історія в календарі | **Delete** (`SubLabel` is optional) |
 | empty-cell assist eyebrows | `FeedAssist.Ctx.Start` / `.Team` / `.Relationships` | Почати / Команда / Зв’язки | **Delete** |
 | empty-cell assist eyebrow | `FeedAssist.Ctx.Upgrade` | Pro | **Keep**: a tier marker, i.e. state |
 | empty-cell assist | `FeedAssist.Create.Detail` | Тип, час, дні — учні зможуть бронювати. | **Delete.** Moved to the create form head by #6272, then deleted there too (#6313): the form's fields are the type, time and days |

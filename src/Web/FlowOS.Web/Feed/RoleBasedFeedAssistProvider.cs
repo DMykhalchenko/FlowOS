@@ -183,8 +183,7 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         _ => null,
     };
 
-    // End-of-feed is terminus-only: the feed is finite, so its tail is always the «в календар»
-    // terminus (rendered by FlowFeedTerminus in FeedPage), never an assist card. No feed carries an
+    // The feed is finite and draws nothing under its last row (#9705), so no feed carries an
     // end-of-feed assist. (#1955)
     private static FeedAssistSet? EndOfFeed(FeedRole role, string feedGroupId) => null;
 }

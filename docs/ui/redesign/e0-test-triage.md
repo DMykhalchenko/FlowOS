@@ -293,7 +293,6 @@ DEC-346 измеряла ветку D43: **265 файлов / 4906 тестов*
 | `CompleteFacebookSignupLanguageSwitcherTests.cs` | 3 | 9 | 0 | 0 |  |
 | `FlowFieldRowTests.cs` | 2 | 4 | 0 | 0 |  |
 | `AnalyticsBoundaryTests.cs` | 2 | 0 | 0 | 0 |  |
-| `FlowFeedTerminusTests.cs` | 2 | 5 | 0 | 0 |  |
 | `InlineStyleLedgerTests.cs` | 2 | 0 | 0 | 0 |  |
 | `FlowPlateTests.cs` | 2 | 1 | 0 | 1 |  |
 | `RedirectToSignInTests.cs` | 2 | 0 | 0 | 0 | да |

@@ -2361,9 +2361,6 @@
   <data name="Feed.NowBehind" xml:space="preserve">
     <value>було</value>
   </data>
-  <data name="Feed.ToCalendar" xml:space="preserve">
-    <value>У календар</value>
-  </data>
   <data name="FeedAssist.Host.InviteTitle" xml:space="preserve">
     <value>Запросити викладача</value>
   </data>
