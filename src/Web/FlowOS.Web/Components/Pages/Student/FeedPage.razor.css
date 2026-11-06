@@ -490,6 +490,20 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     .me-shell:has(.fmd-detail-open) ::deep .fmd {
         display: contents;
     }
+
+    /* #9661 (board DeskStudentAdd, every panel of the feed): the list is wrapped in .me-feed-col > .flow-list-scroll (#9462), so .fmd — and the panel in it — is no longer a child of this grid and never reached its second column: the panel fell under the list inside column 1, 148 px tall,
+       its title under the head and a scrollbar over the form. The panel is pinned to the shell's right column instead, the full height of the shell, beside the list as every desk board draws it. */
+    .me-shell:has(.fmd-detail-open) {
+        position: relative;
+    }
+
+    .me-shell:has(.fmd-detail-open) ::deep .fmd-detail {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: calc(min(520px, 100% - 356px) - 16px);
+    }
 }
 
 /* Board TabletSplit (D52-L6, #7320): with a detail open on 768–1023 the body is the list and a 384 px panel (its column is 396: the panel and its 12 px margin) across the window, the list text at 40 px as the board draws it (16 of its own + 24 here), not the 720 px column
@@ -501,12 +515,20 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
         grid-template-columns: minmax(0, 1fr) 396px;
         padding-inline-start: 24px;
     }
+
+    .me-shell:has(.fmd-detail-open) ::deep .fmd-detail {
+        width: 384px;
+    }
 }
 
 /* #9556 (boards TabletActualDetail, TabletCalWeekSheet): the 384 px panel holds through 1365 px, so with the rail (1024–1365) the grid keeps the same 396 px column for it — the rail's own gutter replaces the 24 px start padding above. From 1366 the 520 px panel stands. */
 @media (min-width: 1024px) and (max-width: 1365.98px) {
     .me-shell:has(.fmd-detail-open) {
         grid-template-columns: minmax(0, 1fr) 396px;
+    }
+
+    .me-shell:has(.fmd-detail-open) ::deep .fmd-detail {
+        width: 384px;
     }
 }
 
