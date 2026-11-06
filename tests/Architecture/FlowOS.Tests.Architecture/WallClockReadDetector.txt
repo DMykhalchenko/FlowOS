@@ -1,0 +1,7 @@
+# The ONE definition of a direct wall-clock read, read by WallClockReadGuardTests (TIME-003, #8541) and by the
+# pre-commit check scripts/tooling/wall-clock-read-check.ps1 (#9702). Change it here and both move together.
+# A line is skipped when its trimmed text starts with // . Each line: <key>: <value>
+# pattern: a .NET regex; every match on a counted line is one read.
+# exempt: a repo-relative file that names the banned call on purpose (the guard's own text and probe).
+pattern: \bDateTime(Offset)?\s*\.\s*(UtcNow|Now|Today)\b
+exempt: tests/Architecture/FlowOS.Tests.Architecture/WallClockReadGuardTests.cs

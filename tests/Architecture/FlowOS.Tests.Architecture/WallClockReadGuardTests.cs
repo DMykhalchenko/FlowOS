@@ -21,17 +21,21 @@ public sealed class WallClockReadGuardTests
     private const string UpdateVariable = "FLOWOS_UPDATE_CLOCK_BASELINE";
 
     private static readonly string RepoRoot = FindRepoRoot();
+    private const string DetectorFile = "WallClockReadDetector.txt";
     private static readonly string[] ScannedRoots = ["src", "tests"];
     private static readonly string[] ScannedExtensions = [".cs", ".razor"];
 
-    // The guard names the banned call in its own text, and the detector's probe plants one on purpose.
-    private static readonly string[] ExemptFiles =
-    [
-        "tests/Architecture/FlowOS.Tests.Architecture/WallClockReadGuardTests.cs",
-    ];
+    // The pattern and the exempt files live in WallClockReadDetector.txt, shared with the pre-commit check (#9702),
+    // so the hook and this test cannot drift apart. The guard names the banned call in its own text, and the
+    // detector's probe plants one on purpose — that is why the guard file is exempt.
+    private static readonly string[] DetectorLines = File.ReadAllLines(DetectorPath())
+        .Where(l => l.Length > 0 && !l.StartsWith('#'))
+        .ToArray();
+
+    private static readonly string[] ExemptFiles = DetectorValues("exempt");
 
     private static readonly Regex DirectRead = new(
-        @"\bDateTime(Offset)?\s*\.\s*(UtcNow|Now|Today)\b",
+        DetectorValues("pattern").Single(),
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     [Fact]
@@ -115,6 +119,61 @@ public sealed class WallClockReadGuardTests
         }
     }
 
+    // #9702: the pre-commit scan and this test read one detector file and one baseline file; this proves they also
+    // reach the same verdict on the same planted file, once over the baseline and once at it.
+    [Theory]
+    [InlineData(1, 2, true)]
+    [InlineData(2, 2, false)]
+    [InlineData(0, 2, true)]
+    public void ThePreCommitScanAgreesWithTheTestOnAPlantedFile(int baselineCount, int plantedReads, bool expectGained)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "wallclock-hook-" + Guid.NewGuid().ToString("N"));
+        var architectureDir = Path.Combine(root, "tests", "Architecture", "FlowOS.Tests.Architecture");
+        Directory.CreateDirectory(architectureDir);
+        Directory.CreateDirectory(Path.Combine(root, "src"));
+        try
+        {
+            File.Copy(DetectorPath(), Path.Combine(architectureDir, DetectorFile));
+            File.WriteAllText(
+                Path.Combine(architectureDir, BaselineFile),
+                baselineCount == 0 ? "# empty\n" : $"src/Planted.cs\t{baselineCount}\n");
+            var reads = string.Concat(Enumerable.Repeat("var t = DateTimeOffset.UtcNow;\n", plantedReads));
+            File.WriteAllText(
+                Path.Combine(root, "src", "Planted.cs"),
+                reads + "// DateTime.UtcNow in a comment\nvar u = MyDateTime.UtcNow;\n");
+
+            var measured = Measure(root).GetValueOrDefault("src/Planted.cs");
+            var testGained = measured > baselineCount;
+
+            var start = new System.Diagnostics.ProcessStartInfo("pwsh")
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            foreach (var arg in new[]
+            {
+                "-NoProfile", "-File", Path.Combine(RepoRoot, "scripts", "tooling", "wall-clock-read-check.ps1"),
+                "-RepoRoot", root, "-Path", "src/Planted.cs",
+            })
+            {
+                start.ArgumentList.Add(arg);
+            }
+
+            using var process = System.Diagnostics.Process.Start(start)!;
+            var output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
+            process.WaitForExit();
+            var hookGained = process.ExitCode == 2;
+
+            Assert.Equal(expectGained, testGained);
+            Assert.True(expectGained == hookGained, $"The test says gained={testGained}, the pre-commit scan exited {process.ExitCode}:\n{output}");
+            if (expectGained) Assert.Contains("TimeProvider", output);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     [Fact]
     public void TheTreesAreActuallyWalked()
     {
@@ -155,6 +214,15 @@ public sealed class WallClockReadGuardTests
 
         return result;
     }
+
+    private static string[] DetectorValues(string key) =>
+        DetectorLines
+            .Where(l => l.StartsWith(key + ": ", StringComparison.Ordinal))
+            .Select(l => l[(key.Length + 2)..])
+            .ToArray();
+
+    private static string DetectorPath() =>
+        Path.Combine(RepoRoot, "tests", "Architecture", "FlowOS.Tests.Architecture", DetectorFile);
 
     private static string BaselinePath() =>
         Path.Combine(RepoRoot, "tests", "Architecture", "FlowOS.Tests.Architecture", BaselineFile);
