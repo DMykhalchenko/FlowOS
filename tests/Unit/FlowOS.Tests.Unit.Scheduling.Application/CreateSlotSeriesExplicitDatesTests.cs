@@ -18,19 +18,12 @@ public sealed class CreateSlotSeriesExplicitDatesTests
     private static readonly PlatformActorId Teacher = PlatformActorId.New();
     private static readonly TenantId Studio = TenantId.New();
 
-    // A Monday far enough ahead that every start below is in the future whatever day the suite runs.
-    private static readonly DateTimeOffset Monday = NextMonday(DateTimeOffset.UtcNow.AddDays(30));
+    // A fixed Monday, far enough ahead that every start below is in the future whenever the suite runs — and no read of the wall clock (TIME-003).
+    private static readonly DateTimeOffset Monday = new(2099, 1, 5, 10, 0, 0, TimeSpan.Zero);
 
     private sealed class KyivZone : IScheduleTimeZone
     {
         public TimeZoneInfo Zone { get; } = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv");
-    }
-
-    private static DateTimeOffset NextMonday(DateTimeOffset from)
-    {
-        var d = from.UtcDateTime.Date;
-        while (d.DayOfWeek != DayOfWeek.Monday) d = d.AddDays(1);
-        return new DateTimeOffset(d.AddHours(10), TimeSpan.Zero);
     }
 
     private static CreateSlotSeriesHandler Handler(FakeScheduleSlotRepository repo, FakeProEntitlementQuery? quota = null) =>
