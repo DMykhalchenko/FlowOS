@@ -304,8 +304,6 @@
         var keys = new List<DockKey>
         {
             new(Shared["Nav.ContentHub"].Value, "close", EventCallback.Factory.Create(this, GoBack)),
-            new(Localizer["PlatformContentEditor.Guide"].Value, "guide", default, DockKeyKind.Default,
-                Enabled: false, Title: Localizer["PlatformContentEditor.GuideComingSoon"].Value),
             new(saveLabel, "save", EventCallback.Factory.Create(this, DockSaveAsync), DockKeyKind.Primary,
                 Enabled: !_isMutating && CanSave),
         };

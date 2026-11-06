@@ -125,7 +125,7 @@ Public: `Register.DefaultStudioName` «Мій простір» → «Моя пр
 | `Notifications.Telegram.NotConnected*` (7 variants) | explains how the system works | «Натисніть «Підключити», відкрийте бота й натисніть Start» (collapse variants) |
 | `Attendance.StatusForbidden/NotFound` | «Заборонено», «Не знайдено» as labels | «Немає доступу», «Ще не відмічено» |
 | `Attendance.Present/NoShow` | Присутність / Неявка (as buttons) | Прийшов(ла) / Не прийшов(ла) |
-| `Settings.Stub.Body`, `PlatformContentEditor.GuideComingSoon` | «Розділ ще в розробці», «Довідка — скоро» | hide until ready |
+| `Settings.Stub.Body` | «Розділ ще в розробці» | hide until ready (`PlatformContentEditor.GuideComingSoon` «Довідка — скоро» was removed with its key, #9682) |
 | `Legal.EmptyBody` | `/privacy` та `/terms` | name the pages, not paths |
 
 ### 2.8 Hardcoded English (bypasses localisation)

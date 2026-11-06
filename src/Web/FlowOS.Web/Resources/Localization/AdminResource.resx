@@ -1426,12 +1426,6 @@
   <data name="PlatformContentEditor.Close" xml:space="preserve">
     <value>Close</value>
   </data>
-  <data name="PlatformContentEditor.Guide" xml:space="preserve">
-    <value>Guide</value>
-  </data>
-  <data name="PlatformContentEditor.GuideComingSoon" xml:space="preserve">
-    <value>Guide — coming soon</value>
-  </data>
   <data name="PlatformContentEditor.ConfirmUnpublish" xml:space="preserve">
     <value>Unpublish this page? It will no longer be publicly visible.</value>
   </data>

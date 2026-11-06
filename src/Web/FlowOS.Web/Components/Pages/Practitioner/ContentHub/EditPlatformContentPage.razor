@@ -302,14 +302,9 @@ else
             ? Localizer["EditContent.Saving"].Value
             : publishing ? Shared["Common.Publish"].Value : Localizer["EditContent.Save"].Value;
 
-        // The guide key stays present and disabled, exactly as the page's own dock had it — its label is
-        // #5117's subject and its behaviour is nobody's yet. Removing a key nobody can press is a product
-        // decision, not this fix's to make.
         var keys = new List<DockKey>
         {
             new(Localizer["PlatformContentEditor.Close"].Value, "close", EventCallback.Factory.Create(this, GoBack)),
-            new(Localizer["PlatformContentEditor.Guide"].Value, "guide", default, DockKeyKind.Default,
-                Enabled: false, Title: Localizer["PlatformContentEditor.GuideComingSoon"].Value),
             new(saveLabel, publishing ? "publish" : "save", EventCallback.Factory.Create(this, SaveOrPublishAsync), DockKeyKind.Primary,
                 Enabled: !_isMutating && CanSave),
         };

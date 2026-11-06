@@ -82,38 +82,17 @@ public sealed class EditPlatformContentPageTests : FlowOSTestContext
         }
     }
 
-    // #5117 — the Guide key (`Localizer["PlatformContentEditor.Guide"]`, AdminResource,
-    // distinct from FlowDock's shared `Common.Guide`) had its uk.resx entry left as the literal English
-    // word "Guide" while every sibling key on the same dock (Close, DockAria, ...) was translated. Asserts
-    // the resolved uk WORD, not merely that the key resolves to something — a check that only proved the
-    // key exists would pass against the very defect this guards (the key existed; its uk value was wrong).
+    // The editor's dock is «Закрити» and the main key — there is no «Довідка» key (a permanently disabled «coming soon» placeholder, removed by the owner's
+    // decision, #9682): nothing in the dock is disabled for lack of a feature.
     [Fact]
-    public void DockGuideKey_ResolvesToTheUkrainianWord_NotTheEnglishLiteral()
+    public void Dock_HasNoGuideKey_OnlyCloseAndTheMainKey()
     {
-        var original = CultureInfo.CurrentUICulture;
-        try
-        {
-            CultureInfo.CurrentUICulture = new CultureInfo("uk");
-            var cut = RenderPage();
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(DockKeyLabels()));
 
-            // The dock is entered from OnAfterRender, so wait for it rather than reading it immediately —
-            // and wait on the DOCK, not on cut.Markup: «Закрити» left this component's markup with the
-            // key itself.
-            cut.WaitForAssertion(() => Assert.Contains("Закрити", DockKeyLabels()));
-
-            // #5122 moved this key from the page's own dock to the shell's, so it is no longer in this
-            // component's markup at all — the assertion follows it to the dock CONTRACT rather than
-            // chasing a new selector. The tooltip travels with it: DockKey gained a Title for exactly
-            // this case, because a permanently disabled key with no explanation is worse than no key,
-            // and the move would otherwise have silently deleted the string #5117 had just translated.
-            var guide = Services.GetRequiredService<ShellDockState>().Current!.Keys!.Single(k => !k.Enabled);
-            Assert.Equal("Довідка", guide.Label);
-            Assert.Equal("Довідка — скоро", guide.Title);
-        }
-        finally
-        {
-            CultureInfo.CurrentUICulture = original;
-        }
+        var keys = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+        Assert.Equal(2, keys.Count);
+        Assert.DoesNotContain(keys, k => k.Role == "guide" || !k.Enabled && k.Title is not null);
     }
 
     // #6593 — the badge rendered _page.Status directly, so a Ukrainian teacher read «Draft» and «Published».
