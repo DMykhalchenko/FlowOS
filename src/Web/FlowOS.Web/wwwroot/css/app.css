@@ -2250,6 +2250,18 @@ a {
     }
 }
 
+/* D52-K1 / D52-L5 (#9636, boards DeskEditOverview, DeskRentRequest, DeskWizard): from 1024 px the foot of a create/edit form or wizard puts the keys on the EDGES of the form column — back/cancel (first) at the left edge, the main key (last) at the right edge, a secondary key between them — not on equal cells centred in it. Below 1024 the foot keeps ActionRow's equal cells (768–1023) and the dock. */
+@media (min-width: 1024px) {
+    .flow-create-view > .fpa .ar--foot {
+        justify-content: space-between;
+    }
+
+    .flow-create-view > .fpa .ar--foot .ar-key {
+        flex: 0 0 auto;
+        min-width: 96px;
+    }
+}
+
 .flow-create-summary { display: none; }
 
 /* D52-L5 / page-canon §2 (owner 2026-11-04, #9605): a create or edit form on a wide screen is never a narrow centred column. From 1024 px the form takes the list column — 760 px from the rail, left-aligned — and its foot sits under that column. A form with a live summary card is a wizard (`.wiz`, the three-zone grid above) and keeps its own geometry; a form without one — «Новий абонемент», «Новий вид абонемента», «Нова сторінка», the schedule import — has the column and the foot and nothing at its right (the Summary slot stays empty, owner ruling). */
