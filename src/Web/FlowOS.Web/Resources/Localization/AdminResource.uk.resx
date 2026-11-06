@@ -988,6 +988,27 @@
   <data name="Checkout.RedirectHintMonobank" xml:space="preserve">
     <value>Відкриє сторінку оплати monobank у новій вкладці.</value>
   </data>
+  <data name="Checkout.CardTitle" xml:space="preserve">
+    <value>Посилання на оплату</value>
+  </data>
+  <data name="Checkout.CardAmount" xml:space="preserve">
+    <value>Сума</value>
+  </data>
+  <data name="Checkout.CardFor" xml:space="preserve">
+    <value>За що</value>
+  </data>
+  <data name="Checkout.CardNotChosen" xml:space="preserve">
+    <value>ще не обрано</value>
+  </data>
+  <data name="Checkout.CardNote" xml:space="preserve">
+    <value>Клієнт побачить сторінку оплати з цією сумою.</value>
+  </data>
+  <data name="Checkout.CopyLink" xml:space="preserve">
+    <value>Копіювати</value>
+  </data>
+  <data name="Checkout.LinkCopied" xml:space="preserve">
+    <value>Посилання скопійовано</value>
+  </data>
   <data name="Checkout.QrAria" xml:space="preserve">
     <value>QR-код сторінки оплати monobank</value>
   </data>

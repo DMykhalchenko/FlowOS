@@ -20,6 +20,8 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<CheckoutPage> Logger
 @inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject FlowOS.Web.Components.ShellNotices Notices
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 <PageTitle>@Localizer["Checkout.PageTitle"] — FlowOS</PageTitle>
@@ -29,7 +31,8 @@
                  ParentHref="@BackHref"
                  OnSave="SubmitAsync"
                  SaveLabel="@PanelSaveLabel"
-                 CanSave="@(CanSubmit && !_isLoading)">
+                 CanSave="@(CanSubmit && !_isLoading)"
+                 Summary="@SummaryCard">
 
     @if (_forbidden)
     {
@@ -173,7 +176,10 @@
                                phone: an alternative to the link above, never a replacement. Still the online,
                                Pro-gated rail (owner ruling 2026-09-26) — a scanned PageUrl is the same hosted
                                checkout as a clicked one. *@
-                            <FlowQrCode Code="_checkoutQr" AriaLabel="@Localizer["Checkout.QrAria"]" Caption="@Localizer["Checkout.QrCaption"]" />
+                            @* D52-M2 (#9665): from 1024 px the QR stands in the live card at the right, so the column does not draw it twice. *@
+                            <div class="co-qr-col">
+                                <FlowQrCode Code="_checkoutQr" AriaLabel="@Localizer["Checkout.QrAria"]" Caption="@Localizer["Checkout.QrCaption"]" />
+                            </div>
                             @* #6455 — component-canon §4c: opens the full-screen FlowPresentationOverlay so the
                                operator can hand their own device across the counter. Monobank only — LiqPay has
                                no address to present (see the spec's own "Client-facing full-screen presentation"
@@ -342,6 +348,58 @@
     }
 
     private Task ShowToClientAsync() => _presentationOverlay?.OpenAsync() ?? Task.CompletedTask;
+
+    // D52-M2 (#9665): the live card of a form that creates a payment link — what will be paid for, updated on every field; after
+    // «Створити посилання» the link itself, «Копіювати» and the QR, as InviteStudentCreated draws them. The link's lifetime is not
+    // part of what the checkout command returns, so no «діє до» row is written (decision: «если не задан — строку не писать»).
+    private RenderFragment? SummaryCard => _forbidden || _noOnlineRail ? null : SummaryContent;
+
+    private string CardClient => _selectedClient is { } c ? $"{c.FirstName} {c.LastName}".Trim() : string.Empty;
+
+    private string CardSubject => _typeIndex switch
+    {
+        ClassTypeIndex => _selectedClass?.Title ?? string.Empty,
+        ShopTypeIndex => _selectedShopOrder?.Description ?? string.Empty,
+        _ => Localizer["Checkout.TypeFreeAmount"].Value
+    };
+
+    private string? CheckoutLink => _checkoutResult?.MonobankRedirectUrl;
+
+    private async Task CopyLinkAsync()
+    {
+        if (CheckoutLink is null) return;
+
+        var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        if (await module.InvokeAsync<bool>("copyText", CheckoutLink))
+            Notices.ShowToast(Localizer["Checkout.LinkCopied"].Value);
+    }
+
+    private RenderFragment CardRow(string label, string value) => @<div class="co-card-row">
+        <dt>@label</dt>
+        <dd class="@(string.IsNullOrWhiteSpace(value) ? "co-card-empty" : null)">@(string.IsNullOrWhiteSpace(value) ? Localizer["Checkout.CardNotChosen"].Value : value)</dd>
+    </div>;
+
+    private RenderFragment SummaryContent => @<div class="co-card">
+        <h2 class="co-card-title">@Localizer["Checkout.CardTitle"]</h2>
+        <dl class="co-card-rows">
+            @CardRow(Localizer["Checkout.Type"], TypeLabels[_typeIndex])
+            @CardRow(Localizer["Checkout.Client"], CardClient)
+            @CardRow(Localizer["Checkout.CardAmount"], _amountText)
+            @CardRow(Localizer["Checkout.CardFor"], CardSubject)
+        </dl>
+        @if (CheckoutLink is { } link && _checkoutQr is not null)
+        {
+            <p class="co-card-link" data-testid="checkout-link">@link</p>
+            <button type="button" class="flow-btn-link co-card-copy" @onclick="CopyLinkAsync">@Localizer["Checkout.CopyLink"]</button>
+            <div class="co-card-qr">
+                <FlowQrCode Code="_checkoutQr" AriaLabel="@Localizer["Checkout.QrAria"]" />
+            </div>
+        }
+        else
+        {
+            <p class="co-card-note">@Localizer["Checkout.CardNote"]</p>
+        }
+    </div>;
 
     // #6453/#6488 — switching away from a bound type clears its own pick (and, for the class type, its
     // roster): nothing downstream (CanSubmit, SubmitAsync) should still see a class- or Shop-bound intent

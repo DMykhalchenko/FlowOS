@@ -41,3 +41,74 @@
     font-size: var(--text-xl, 22px);
     color: var(--sumi);
 }
+
+/* D52-M2 (#9665, layer 3): from 1024 px the live card «Посилання на оплату» stands at the right of the column and carries the QR after the link is created, so the column does not draw it a second time. Below 1024 there is no card and the column keeps the QR. */
+@media (min-width: 1024px) {
+    .co-qr-col {
+        display: none;
+    }
+}
+
+.co-card-title {
+    margin: 0 0 8px;
+    font: 600 22px/1.25 var(--display);
+    color: var(--sumi);
+}
+
+.co-card-rows {
+    margin: 0;
+}
+
+.co-card-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    align-items: center;
+    border-bottom: 1px solid var(--line-row);
+    font-size: 14px;
+}
+
+.co-card-row dt {
+    margin: 0;
+    color: var(--sumi-2);
+}
+
+.co-card-row dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 700;
+    color: var(--sumi);
+    overflow-wrap: anywhere;
+}
+
+.co-card-row dd.co-card-empty {
+    font-weight: 400;
+    color: var(--sumi-3);
+}
+
+.co-card-note {
+    margin: 12px 0 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--sumi-3);
+}
+
+.co-card-link {
+    margin: 14px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+    overflow-wrap: anywhere;
+}
+
+.co-card-copy {
+    display: inline-block;
+    padding: 10px 0;
+}
+
+.co-card-qr {
+    margin-top: 6px;
+    display: flex;
+    justify-content: center;
+}
