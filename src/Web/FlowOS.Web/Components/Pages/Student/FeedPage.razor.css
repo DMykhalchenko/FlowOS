@@ -615,18 +615,6 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     }
 }
 
-/* #8760 — «Заняття · Зали» (board Halls): two equal halves; the switch is FlowSegmented's K7 one (D52-K10), the chosen half a raised pill. The class was named in the markup and defined nowhere,
-   so the control shrank to its content. */
-::deep .me-halls-switch {
-    display: flex;
-    width: 100%;
-}
-
-::deep .me-halls-switch .seg-item {
-    flex: 1 1 0;
-    font-size: 14px;
-}
-
 /* Board Favorites: a section head per kind (11/700 caps, --sumi-2, the count on the right) over rows inset 16px; the closing note is 13px --sumi-2. */
 .fd-fav-head {
     display: flex;

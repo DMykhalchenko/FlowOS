@@ -125,4 +125,27 @@ public sealed class FlowSegmentedTests : FlowOSTestContext
 
         Assert.Equal(2, chosen);
     }
+
+    [Fact]
+    public void Tabs_CarryTheTabsMark_AndKeepTheUnderline()
+    {
+        var cut = Render<FlowSegmented>(p => p
+            .Add(c => c.Items, ["Від учнів", "Оренда"])
+            .Add(c => c.ActiveIndex, 1)
+            .Add(c => c.Tabs, true));
+
+        Assert.NotEmpty(cut.FindAll(".seg.seg-tabs"));
+        Assert.NotEmpty(cut.FindAll(".seg-line"));              // the underline of the board RentLedger is drawn
+        Assert.Equal("true", cut.FindAll(".seg-item")[1].GetAttribute("aria-checked"));
+    }
+
+    [Fact]
+    public void ViewSwitch_IsNotTabs()
+    {
+        var cut = Render<FlowSegmented>(p => p
+            .Add(c => c.Items, ["Тиждень", "Місяць"])
+            .Add(c => c.ActiveIndex, 0));
+
+        Assert.Empty(cut.FindAll(".seg.seg-tabs"));
+    }
 }
