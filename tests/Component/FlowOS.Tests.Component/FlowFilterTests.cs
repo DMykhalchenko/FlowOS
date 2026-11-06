@@ -67,7 +67,7 @@ public sealed class FlowFilterTests : FlowOSTestContext
         var options = cut.FindAll(".ff-seg .seg-item");
         Assert.Equal(["Сьогодні", "Тиждень", "Усе"], options.Select(o => o.TextContent.Trim()));
         Assert.Equal(["false", "false", "true"], options.Select(o => o.GetAttribute("aria-checked")));
-                Assert.Equal("All", cut.Find(".ff-card-hint").TextContent.Trim());
+        Assert.Equal("All", cut.Find(".ff-card-hint").TextContent.Trim());
         Assert.Equal("Період запамʼятовується для цієї стрічки на цьому пристрої.", cut.Find(".ff-card-help").TextContent.Trim());
     }
 
