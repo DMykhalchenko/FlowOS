@@ -214,6 +214,35 @@ window.flowosCrop = (function () {
         return document.querySelector('.fu-zoom-range[data-stage="' + stage.id + '"]');
     }
 
+    // FlowSlider's filled part is a custom property (WebKit has no ::-webkit-slider-progress, CSP forbids an inline
+    // style): written here for every slider the circuit renders or moves, through the CSSOM, which CSP allows.
+    function setSliderFill(range) {
+        var min = parseFloat(range.min) || 0;
+        var max = parseFloat(range.max);
+        var span = (isNaN(max) ? 100 : max) - min;
+        var value = span > 0 ? ((parseFloat(range.value) - min) / span) * 100 : 0;
+        range.style.setProperty('--flow-slider-fill', Math.max(0, Math.min(100, value)) + '%');
+    }
+
+    function syncSliders(root) {
+        if (!root.querySelectorAll) return;
+        if (root.matches && root.matches('.flow-slider')) setSliderFill(root);
+        root.querySelectorAll('.flow-slider').forEach(setSliderFill);
+    }
+
+    document.addEventListener('input', function (e) {
+        if (e.target.classList && e.target.classList.contains('flow-slider')) setSliderFill(e.target);
+    });
+
+    new MutationObserver(function (records) {
+        records.forEach(function (r) {
+            if (r.type === 'attributes') { if (r.target.classList.contains('flow-slider')) setSliderFill(r.target); }
+            else r.addedNodes.forEach(syncSliders);
+        });
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['value', 'min', 'max'] });
+
+    document.addEventListener('DOMContentLoaded', function () { syncSliders(document); });
+
     function syncRange(stage) {
         var range = rangeFor(stage);
         if (range === null) return;
@@ -227,6 +256,7 @@ window.flowosCrop = (function () {
         // that refuses every move — the second is indistinguishable from a broken one.
         range.disabled = zMax <= 1.001;
         range.value = range.disabled ? 0 : Math.round(((num(stage, 'z', 1) - 1) / (zMax - 1)) * 100);
+        setSliderFill(range);
     }
 
     document.addEventListener('pointerdown', function (e) {

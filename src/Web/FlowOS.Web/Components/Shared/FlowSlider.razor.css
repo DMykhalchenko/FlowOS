@@ -1,0 +1,94 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* D52-K7 (board KeyStyleControls): groove 10 px recessed (--key-press), filled part --cta-fill, thumb 32 raised
+   (--key-raise). The input is a 44 px touch target around the thin groove. The groove has a 1 px --sumi-3 edge: a
+   groove of the page's colour has no border without it (WCAG 1.4.11, 3:1). The fill (--flow-slider-fill, written by app.js) ends under the thumb: it is
+   value% of the groove, and the thumb's 16 px radius covers the difference at both ends. */
+.flow-slider {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+}
+
+.flow-slider::-webkit-slider-runnable-track {
+    box-sizing: border-box;
+    height: 10px;
+    border: 1px solid var(--sumi-3);
+    border-radius: 5px;
+    background:
+        linear-gradient(var(--cta-fill), var(--cta-fill)) 0 0 / var(--flow-slider-fill, 0%) 100% no-repeat,
+        var(--key-face);
+    box-shadow: var(--key-press);
+}
+
+.flow-slider::-moz-range-track {
+    box-sizing: border-box;
+    height: 10px;
+    border: 1px solid var(--sumi-3);
+    border-radius: 5px;
+    background: var(--key-face);
+    box-shadow: var(--key-press);
+}
+
+.flow-slider::-moz-range-progress {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--cta-fill);
+}
+
+.flow-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 32px;
+    height: 32px;
+    /* (10 − 32) / 2 — centres the thumb on the groove inside the taller hit area. */
+    margin-top: -12px;
+    border: none;
+    border-radius: 50%;
+    background: var(--key-face);
+    box-shadow: var(--key-raise);
+    cursor: pointer;
+}
+
+.flow-slider::-moz-range-thumb {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 50%;
+    background: var(--key-face);
+    box-shadow: var(--key-raise);
+    cursor: pointer;
+}
+
+.flow-slider:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+    border-radius: 22px;
+}
+
+/* D41-S4 (DEC-333): unavailable = dashed groove, no shadow, muted thumb — never opacity. */
+.flow-slider:disabled {
+    cursor: default;
+}
+
+.flow-slider:disabled::-webkit-slider-runnable-track,
+.flow-slider:disabled::-moz-range-track {
+    border-style: dashed;
+    box-shadow: none;
+}
+
+.flow-slider:disabled::-webkit-slider-thumb,
+.flow-slider:disabled::-moz-range-thumb {
+    background: var(--sumi-3);
+    box-shadow: none;
+    cursor: default;
+}
+
+.flow-slider:disabled::-moz-range-progress {
+    background: transparent;
+}
