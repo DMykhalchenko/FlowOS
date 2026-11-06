@@ -820,3 +820,10 @@ window.flowosSubmitForm = function (id) {
     document.addEventListener('DOMContentLoaded', sweep);
     window.addEventListener('load', sweep);
 }());
+
+// FlowSegmented (D52-K10): the arrow keys choose the next segment and the focus follows it — Blazor re-renders the buttons, the browser keeps the old one focused otherwise.
+window.flowSegmentedFocus = function (group, index) {
+    if (!group) return;
+    var radios = group.querySelectorAll('[role="radio"]');
+    if (radios[index]) radios[index].focus();
+};

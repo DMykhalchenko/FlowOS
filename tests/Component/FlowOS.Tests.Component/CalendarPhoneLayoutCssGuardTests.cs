@@ -42,12 +42,14 @@ public sealed partial class CalendarPhoneLayoutCssGuardTests
     }
 
     [Fact]
-    public void TheActiveTab_IsItsOwnBorder_NotALineSizedAndPlacedApart()
+    // D52-K10 (owner 06.11) cancels the underlined tab of C6: the phone segment is FlowSegmented's K7 switch — a recessed track and a raised pill — and the calendar draws no underline of its own.
+    public void TheSegment_IsTheK7Switch_NotAnUnderlinedTab()
     {
-        var css = Calendar();
-
-        Assert.Matches(ActiveTabCarriesItsOwnBorder(), css);
-        Assert.Matches(SlidingLineIsOffOnThePhone(), css);
+        Assert.DoesNotMatch(ActiveTabCarriesItsOwnBorder(), Calendar());
+        Assert.DoesNotMatch(SlidingLineIsOffOnThePhone(), Calendar());
+        var seg = File.ReadAllText(Path.Combine(Web(), "Components", "Shared", "FlowSegmented.razor.css"));
+        Assert.Matches(@"\.seg:not\(\.seg-filled\)\s*\{[^}]*box-shadow:\s*var\(--key-press\)", seg);
+        Assert.Matches(@"\.seg-item\.seg-on\s*\{[^}]*box-shadow:\s*var\(--key-raise\)", seg);
     }
 
     [Fact]
@@ -62,6 +64,7 @@ public sealed partial class CalendarPhoneLayoutCssGuardTests
         Assert.Matches(EmptyStateOffsetInPx(), ".fcal-shell--phone .fcal-pstate--day { padding-top: 150px; text-align: center; }");
         Assert.Matches(EmptyStateOffsetInPx(), ".fcal-shell--phone .fcal-pstate.fcal-pstate--week { padding-top: 220px; }");
         Assert.DoesNotMatch(ActiveTabCarriesItsOwnBorder(), ".fcal-shell--phone .fcal-toolbar ::deep .seg-item.seg-on { color: var(--take-ink); }");
+        Assert.Matches(ActiveTabCarriesItsOwnBorder(), ".fcal-shell--phone .fcal-toolbar ::deep .seg-item.seg-on { border-bottom: 2px solid var(--take); }");
         Assert.DoesNotMatch(PinnedUnitIsOnThePageGradient(), ".fcal-shell--phone .fcal-pin { background: color-mix(in srgb, var(--paper) 94%, transparent); }");
     }
 

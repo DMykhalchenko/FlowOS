@@ -193,3 +193,46 @@
     .seg-line { transition: none; }
     .seg-item { transition: none; }
 }
+
+/* ── D52-K10 (owner 06.11): every VIEW switch is the K7 switch — a recessed track (--key-press), the chosen segment a raised pill (--key-raise) with take text 700, the others flat --sumi-2 600; the state
+   is colour and weight, not only the shadow. The form toggle (Filled) is a field of a form, not a view, and keeps its own lines. The underline of the earlier treatment is not drawn. ── */
+.seg:not(.seg-filled) {
+    box-sizing: border-box;
+    padding: 4px;
+    gap: 2px;
+    border-radius: 999px;
+    background: var(--key-face);
+    box-shadow: var(--key-press);
+}
+
+.seg:not(.seg-filled) .seg-line,
+.seg-divided:not(.seg-filled)::before { display: none; }
+
+.seg-divided:not(.seg-filled) { display: inline-flex; }
+
+.seg:not(.seg-filled) .seg-item {
+    position: relative;
+    min-height: 36px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-weight: 600;
+    color: var(--sumi-2);
+    text-shadow: none;
+}
+
+.seg:not(.seg-filled) .seg-item.seg-on {
+    background: var(--key-face);
+    box-shadow: var(--key-raise);
+    color: var(--take-ink);
+    font-weight: 700;
+    text-shadow: none;
+}
+
+/* The pill is 36px inside a 4px frame; the hit area reaches the frame, so the target stays the 44px floor (§1, #7000). */
+.seg:not(.seg-filled) .seg-item::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+}
+
+.seg:not(.seg-filled) .seg-item:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }

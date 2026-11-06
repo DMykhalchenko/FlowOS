@@ -105,11 +105,7 @@
     }
 }
 
-/* The Тиждень/Місяць toggle — active = take colour only, NO underline (§5, TRC-CALENDAR-001). The
-   shared FlowSegmented default treatment carries a moving take underline; the calendar suppresses it
-   and tints the active label instead, per the ratified mockup. */
-.fcal-toolbar ::deep .seg-line { display: none; }
-.fcal-toolbar ::deep .seg-item.seg-on { color: var(--take-ink); }
+/* The Тиждень/Місяць toggle is FlowSegmented's K7 switch since D52-K10 (no underline anywhere). */
 
 /* Period line above the toolbar — the month name + year (e.g. «Липень 2026»), not just the year (§5).
    Tone only, never a "Today" plate; the selected day's full date lives in the day-detail inspector, so it
@@ -910,24 +906,8 @@
     .fcal-shell--phone .fcal-nav-btn,
     .fcal-shell--phone .fcal-today { display: none; }
 
-    .fcal-shell--phone .fcal-toolbar ::deep .seg-item {
-        font: 600 14px var(--sans);
-        color: var(--sumi-2);
-    }
-
-    /* The board draws the tabs as buttons with a bottom border — 1px quiet, 2px take on the active one (CalendarMonth / Calendar). The indicator is that border, part of the tab itself: nothing is
-       positioned or sized apart from the active label, so it cannot drift from it on a screen of another width (D13-S2, owner 2026-10-22). */
-    .fcal-shell--phone .fcal-toolbar ::deep .seg-item {
-        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
-    }
-
-    .fcal-shell--phone .fcal-toolbar ::deep .seg-item.seg-on {
-        color: var(--take-ink);
-        border-bottom: 2px solid var(--take);
-    }
-
-    .fcal-shell--phone .fcal-toolbar ::deep .seg-line,
-    .fcal-shell--phone .fcal-toolbar ::deep .seg-divided::before { display: none; }
+    /* D52-K10: the segment is FlowSegmented's own K7 switch (recessed track, raised chosen pill); the phone only sets its type size. */
+    .fcal-shell--phone .fcal-toolbar ::deep .seg-item { font-size: 13px; }
 
     /* D13-S2 (owner 2026-10-22): the phone calendar is a flex COLUMN — the header, the strip or grid, then the list area (flex: 1). The shell is at least as tall as its container (the page's own box,
        already above the dock) and grows past it when the rows do, so nothing below the grid is placed by a number fitted to one screen. */
