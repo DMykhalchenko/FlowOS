@@ -40,6 +40,40 @@ public sealed class CreateSlotSeriesDraftHandlerTests
         Assert.Equal(Start.AddDays(21), drafts[3].TimeRange!.Value.StartUtc);
     }
 
+    // D52-G1 (#9684) — the wizard's draft keeps the PICKED days: one draft per start, in order, sharing one group; the rule is not read.
+    [Fact]
+    public async Task APickedDaysDraft_IsOneDraftPerPickedStart_EarliestFirst_AndTheRuleIsNotRead()
+    {
+        var picked = new[] { Start.AddDays(9), Start, Start.AddDays(2) };
+
+        var ids = await new CreateSlotSeriesDraftHandler(_slots, new FakeHallRepository()).HandleAsync(
+            new CreateSlotSeriesDraftCommand(null, "Серія", Teacher, Start, Start.AddHours(1), (RecurrenceFrequency)99, OccurrenceCount: 0, ExplicitStartsUtc: picked),
+            CancellationToken.None);
+
+        var drafts = new List<ScheduleSlot>();
+        foreach (var id in ids)
+            drafts.Add((await _slots.FindByIdAsync(id, CancellationToken.None))!);
+
+        Assert.Equal(picked.OrderBy(p => p), drafts.Select(d => d.TimeRange!.Value.StartUtc));
+        Assert.All(drafts, d => Assert.Equal(ScheduleSlotStatus.Draft, d.Status));
+        Assert.All(drafts, d => Assert.Equal(TimeSpan.FromHours(1), d.TimeRange!.Value.EndUtc - d.TimeRange!.Value.StartUtc));
+        Assert.Single(drafts.Select(d => d.RecurrenceGroupId).Distinct());
+    }
+
+    [Fact]
+    public async Task APickedDaysDraft_RefusesNoDays_AndTheSameDayTwice()
+    {
+        var handler = new CreateSlotSeriesDraftHandler(_slots, new FakeHallRepository());
+
+        var none = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new CreateSlotSeriesDraftCommand(null, "Серія", Teacher, Start, Start.AddHours(1), RecurrenceFrequency.Weekly, ExplicitStartsUtc: []), CancellationToken.None));
+        var twice = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new CreateSlotSeriesDraftCommand(null, "Серія", Teacher, Start, Start.AddHours(1), RecurrenceFrequency.Weekly, ExplicitStartsUtc: [Start, Start.AddHours(1)]), CancellationToken.None));
+
+        Assert.Equal("schedule.recurrence_dates_required", none.Message);
+        Assert.Equal("schedule.recurrence_dates_duplicate", twice.Message);
+    }
+
     [Fact]
     public async Task ADraftOfASeries_MayLackTheDiscipline()
     {

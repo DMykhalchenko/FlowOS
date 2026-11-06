@@ -122,24 +122,14 @@
     {
         get
         {
-            var date = Model.Date.ToString("ddd, d MMM", CultureInfo.CurrentUICulture);
             var time = $"{Model.Start.ToString("HH:mm", Inv)}–{Model.EndTime.ToString("HH:mm", Inv)}";
-            return $"{date} · {time} · {RepeatSummary}";
+            if (!Model.IsSeries)
+                return $"{Model.Date.ToString("ddd, d MMM", CultureInfo.CurrentUICulture)} · {time}";
+
+            // D52-G1 — a series reads as the weekdays, the time and how many classes between which days: «пн і ср · 23:00–23:45 · 12 занять · 7 лист. – 16 груд.».
+            return $"{EventWizardDaysText.Weekdays(Model, Shared)} · {time} · {EventWizardDaysText.Count(Shared, Model.Days.Count)} · {EventWizardDaysText.Span(Model.Days)}";
         }
     }
-
-    private string RepeatSummary => Model.Repeat switch
-    {
-        EventRepeat.Weekly => Shared["Wizard.When.RepeatWeekly"].Value,
-        EventRepeat.Custom when Model.SeriesEnd == EventSeriesEnd.Count =>
-            string.Format(Shared["Wizard.Review.SeriesCount"].Value, Model.SeriesCount ?? 0),
-        EventRepeat.Custom =>
-            string.Format(Shared["Wizard.Review.SeriesUntil"].Value, FormatDate(Model.SeriesUntil)),
-        _ => Shared["Wizard.When.RepeatOnce"].Value,
-    };
-
-    private static string FormatDate(DateOnly? date) =>
-        date?.ToString("d MMM", CultureInfo.CurrentUICulture) ?? string.Empty;
 
     private string WhereSummary
     {

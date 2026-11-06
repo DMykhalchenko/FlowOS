@@ -1,0 +1,182 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<SharedResource> Shared
+
+@* D52-G1 (boards EventWhenDays, EventWhenDaysDark, DeskEventWhenDays, DeskEventWhenDaysDark) — step «Коли» picks DAYS, not a rule: weekday pills (repeat weekly on those days), «До» chips, a calendar in which every class
+   to be made is a tinted circle and a tap adds or takes off ONE day, and the count line under it. It holds no state of its own: the weekdays, the span and the taps are the EventWizardModel's, and the days it draws are the
+   model's ApplyDays. The calendar is one month with the arrows below 1024 and two months side by side from it (the second month is hidden by CSS, not rendered conditionally, so a resize never loses the page). *@
+
+<div class="wzd">
+    <div class="wzdy-group">
+        <div class="wzdy-head">
+            <span class="wzdy-label" id="wzdy-days-label">@Shared["Wizard.When.Weekdays"]</span>
+            <span class="wzdy-hint">@Shared["Wizard.When.WeekdaysHint"]</span>
+        </div>
+        <div class="wzdy-pills" role="group" aria-labelledby="wzdy-days-label">
+            @foreach (var weekday in Weekdays)
+            {
+                var d = weekday;
+                var on = Model.RepeatWeekdays.Contains(d);
+                <button type="button" class="wzdy-pill @(on ? "wzdy-pill--on" : "")" aria-pressed="@(on ? "true" : "false")"
+                        @onclick="() => ToggleWeekdayAsync(d)">@EventWizardDaysText.ShortDay(d)</button>
+            }
+        </div>
+    </div>
+
+    <div class="wzdy-group">
+        <div class="wzdy-head"><span class="wzdy-label" id="wzdy-span-label">@Shared["Wizard.When.Span"]</span></div>
+        <div class="wzdy-chips" role="radiogroup" aria-labelledby="wzdy-span-label">
+            @foreach (var option in Spans)
+            {
+                var span = option.Span;
+                var on = Model.Span == span;
+                <button type="button" role="radio" class="wzdy-chip @(on ? "wzdy-chip--on" : "")" aria-checked="@(on ? "true" : "false")"
+                        @onclick="() => SetSpanAsync(span)">@Shared[option.Key]</button>
+            }
+        </div>
+    </div>
+
+    <div class="wzdy-group">
+        <div class="wzdy-head">
+            <span class="wzdy-label" id="wzdy-cal-label">@Shared["Wizard.When.Calendar"]</span>
+            <span class="wzdy-hint" role="status">@(Model.PickingUntil ? Shared["Wizard.When.CalendarPickUntil"].Value : Shared["Wizard.When.CalendarHint"].Value)</span>
+        </div>
+        <div class="wzdy-cal" role="group" aria-labelledby="wzdy-cal-label">
+            <div class="wzdy-nav">
+                <button type="button" class="wzdy-navbtn" aria-label="@Shared["Wizard.When.PrevMonth"]" disabled="@(!CanGoBack)" @onclick="() => MoveMonth(-1)"><FlowIcon Name="chevron-left" Size="16" /></button>
+                <button type="button" class="wzdy-navbtn" aria-label="@Shared["Wizard.When.NextMonth"]" @onclick="() => MoveMonth(1)"><FlowIcon Name="chevron-right" Size="16" /></button>
+            </div>
+            <div class="wzdy-months">
+                @for (var m = 0; m < 2; m++)
+                {
+                    var month = _month.AddMonths(m);
+                    <div class="wzdy-month @(m == 1 ? "wzdy-month--second" : "")">
+                        <div class="wzdy-month-title">@MonthTitle(month)</div>
+                        <div class="wzdy-grid">
+                            @foreach (var weekday in Weekdays)
+                            {
+                                <span class="wzdy-dow @(weekday is DayOfWeek.Saturday or DayOfWeek.Sunday ? "wzdy-dow--weekend" : "")" aria-hidden="true">@EventWizardDaysText.ShortDay(weekday)</span>
+                            }
+                            @for (var blank = 0; blank < Offset(month); blank++)
+                            {
+                                <span></span>
+                            }
+                            @for (var n = 1; n <= DateTime.DaysInMonth(month.Year, month.Month); n++)
+                            {
+                                var day = new DateOnly(month.Year, month.Month, n);
+                                var past = day < Today;
+                                var on = Marked.Contains(day);
+                                var isUntil = Model.Span == EventRepeatSpan.UntilDate && Model.UntilDate == day;
+                                <span class="wzdy-cellbox">
+                                    <button type="button" class="wzdy-cell @(on ? "wzdy-cell--on" : "") @(day == Today ? "wzdy-cell--today" : "") @(past ? "wzdy-cell--past" : "") @(isUntil ? "wzdy-cell--until" : "")"
+                                            aria-pressed="@(on ? "true" : "false")" aria-label="@DayLabel(day)" disabled="@past"
+                                            @onclick="() => TapAsync(day)">@n</button>
+                                </span>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (Marked.Count == 0)
+    {
+        <p class="wzdy-err" role="alert">@Shared["Wizard.When.ErrNoDay"]</p>
+    }
+    else
+    {
+        <div class="wzdy-count" role="status">
+            <span class="wzdy-count-n">@Marked.Count</span>
+            <span class="wzdy-count-text">
+                <b>@EventWizardDaysText.Word(Shared, Marked.Count)</b> · @EventWizardDaysText.Weekdays(Model, Shared), @Range
+                <br />
+                <span class="wzdy-count-sub">@EventWizardDaysText.Span(Marked)@(Manual.Length == 0 ? "" : " · " + Manual)</span>
+            </span>
+        </div>
+        @if (Marked.Count > EventWizardModel.MaxSeriesCount)
+        {
+            <p class="wzdy-err" role="alert">@string.Format(Shared["Wizard.When.ErrTooManyDays"].Value, EventWizardModel.MaxSeriesCount)</p>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EventWizardModel Model { get; set; } = default!;
+
+    // The studio's today — the calendar starts on its month and its past days are pale and cannot be tapped.
+    [Parameter, EditorRequired] public DateOnly Today { get; set; }
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    // Monday first, as the boards draw the week.
+    private static readonly DayOfWeek[] Weekdays =
+        [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
+
+    private static readonly (EventRepeatSpan Span, string Key)[] Spans =
+    [
+        (EventRepeatSpan.Once, "Wizard.When.SpanOnce"),
+        (EventRepeatSpan.Weeks4, "Wizard.When.SpanWeeks4"),
+        (EventRepeatSpan.Weeks6, "Wizard.When.SpanWeeks6"),
+        (EventRepeatSpan.Months3, "Wizard.When.SpanMonths3"),
+        (EventRepeatSpan.UntilDate, "Wizard.When.SpanDate"),
+    ];
+
+    private DateOnly _month;
+
+    // The days as the model last computed them. The model's own `Days` is the single class on `Date` until something is touched, so the calendar marks it from the start.
+    private IReadOnlyList<DateOnly> Marked => Model.Days;
+
+    private string Manual => EventWizardDaysText.Manual(Model, Shared);
+
+    private string Range => $"{Model.Start.ToString("HH:mm", CultureInfo.InvariantCulture)}–{Model.EndTime.ToString("HH:mm", CultureInfo.InvariantCulture)}";
+
+    private bool CanGoBack => _month > new DateOnly(Today.Year, Today.Month, 1);
+
+    protected override void OnInitialized()
+    {
+        // A draft that opens on a day already gone shows the month of today: nothing earlier can be tapped.
+        var first = Model.Days.Count > 0 && Model.Days[0] >= Today ? Model.Days[0] : Today;
+        _month = new DateOnly(first.Year, first.Month, 1);
+    }
+
+    private void MoveMonth(int by) => _month = _month.AddMonths(by) < new DateOnly(Today.Year, Today.Month, 1) ? _month : _month.AddMonths(by);
+
+    // Monday-first offset of the 1st of the month.
+    private static int Offset(DateOnly month) => ((int)month.DayOfWeek + 6) % 7;
+
+    private static string MonthTitle(DateOnly month)
+    {
+        var title = month.ToString("MMMM yyyy", CultureInfo.CurrentUICulture);
+        return title.Length == 0 ? title : char.ToUpper(title[0], CultureInfo.CurrentUICulture) + title[1..];
+    }
+
+    private string DayLabel(DateOnly day) => day.ToString("dddd, d MMMM yyyy", CultureInfo.CurrentUICulture);
+
+    private async Task ToggleWeekdayAsync(DayOfWeek day)
+    {
+        Model.ToggleWeekday(day);
+        await ChangedAsync();
+    }
+
+    private async Task SetSpanAsync(EventRepeatSpan span)
+    {
+        Model.SetSpan(span);
+        await ChangedAsync();
+    }
+
+    private async Task TapAsync(DateOnly day)
+    {
+        Model.TapDay(day, Today);
+        await ChangedAsync();
+    }
+
+    private async Task ChangedAsync()
+    {
+        Model.ApplyDays(Today);
+        await OnChanged.InvokeAsync();
+    }
+}

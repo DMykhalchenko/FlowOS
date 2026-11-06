@@ -1,0 +1,67 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* D52-G1 (boards EventWhenDays / DeskEventWhenDays, + Dark) — the weekday pills, the «До» chips, the two-month calendar and the count line of step «Коли». */
+.wzd { display: flex; flex-direction: column; gap: 22px; }
+.wzdy-group { display: flex; flex-direction: column; gap: 8px; }
+.wzdy-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.wzdy-label { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sumi-3); }
+.wzdy-hint { font-size: 11px; font-weight: 600; color: var(--sumi-3); text-align: right; }
+
+.wzdy-pills, .wzdy-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.wzdy-chips { gap: 8px; }
+
+/* A touch target is 44 px: the pill and the chip are drawn 36 px tall on the board, the hit area is the button's own padded box. */
+.wzdy-pill, .wzdy-chip {
+    position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+    height: 36px; border-radius: 18px; border: 1px solid var(--line-1); background: transparent; color: var(--sumi);
+    font: 700 13px var(--sans); cursor: pointer;
+}
+.wzdy-pill { width: 44px; }
+.wzdy-chip { padding: 0 14px; }
+.wzdy-pill::after, .wzdy-chip::after { content: ""; position: absolute; inset: -4px -2px; }
+.wzdy-pill--on, .wzdy-chip--on { background: var(--plaque-tint); border-color: transparent; color: var(--take-ink); }
+.wzdy-pill:focus-visible, .wzdy-chip:focus-visible, .wzdy-cell:focus-visible, .wzdy-navbtn:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+
+.wzdy-cal { display: flex; flex-direction: column; gap: 6px; }
+.wzdy-nav { display: flex; justify-content: flex-end; gap: 6px; }
+.wzdy-navbtn {
+    display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
+    background: var(--key-face, transparent); color: var(--sumi); box-shadow: var(--glyph-raise-sm);
+}
+.wzdy-navbtn:disabled { color: color-mix(in srgb, var(--sumi) 35%, transparent); cursor: default; box-shadow: none; }
+
+.wzdy-months { display: flex; gap: 28px; }
+.wzdy-month { flex: 1 1 0; min-width: 0; max-width: 358px; }
+.wzdy-month--second { display: none; }
+.wzdy-month-title { font-size: 14px; font-weight: 700; margin-bottom: 8px; color: var(--sumi); }
+.wzdy-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+.wzdy-dow { text-align: center; font-size: 11px; font-weight: 700; color: var(--sumi-3); }
+.wzdy-dow--weekend { color: var(--rose-ink); }
+.wzdy-cellbox { display: flex; align-items: center; justify-content: center; height: 46px; }
+.wzdy-cell {
+    display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 42px; height: 42px; border-radius: 50%;
+    border: 0; background: transparent; color: var(--sumi); font: 14px var(--sans); cursor: pointer; padding: 0;
+}
+.wzdy-cell--on { background: var(--plaque-tint); color: var(--take-ink); font-weight: 700; }
+.wzdy-cell--today { border: 1.5px solid var(--sumi); }
+.wzdy-cell--past { color: color-mix(in srgb, var(--sumi) 35%, transparent); cursor: default; }
+.wzdy-cell--until { outline: 1.5px solid var(--take-ink); outline-offset: 1px; }
+
+.wzdy-count {
+    display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px;
+    background: color-mix(in srgb, var(--take) 10%, transparent);
+}
+.wzdy-count-n { font-family: var(--display); font-weight: 600; font-size: 26px; color: var(--take-ink); }
+.wzdy-count-text { font-size: 14px; line-height: 1.35; color: var(--sumi); }
+.wzdy-count-sub { color: var(--sumi-3); }
+.wzdy-err { margin: 0; font-size: 12px; color: var(--ouchre-ink); }
+
+/* The dark boards (EventWhenDaysDark): the chosen tint is the take green over the dark paper, not the light plaque; the ink is the theme's own --take-ink. */
+[data-theme="dark"] .wzdy-pill--on, [data-theme="dark"] .wzdy-chip--on, [data-theme="dark"] .wzdy-cell--on { background: color-mix(in srgb, var(--take) 22%, transparent); color: var(--take-ink); }
+
+/* From 1024 (DeskEventWhenDays): two months side by side at 34 px circles, and the paging arrows move out of the way into the header's row. */
+@media (min-width: 1024px) {
+    .wzdy-month { flex: 0 0 290px; }
+    .wzdy-month--second { display: block; }
+    .wzdy-cellbox { height: 38px; }
+    .wzdy-cell { width: 34px; height: 34px; }
+}

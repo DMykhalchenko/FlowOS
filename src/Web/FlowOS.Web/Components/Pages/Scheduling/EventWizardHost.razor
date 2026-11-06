@@ -382,7 +382,7 @@
             var tenant = _model.IsSelf ? null : OwnerTenant;
             OnlineWeekQuota? answer = null;
             if (tenant is not null || actor is not null)
-                answer = await QuotaClient.GetAsync(tenant, actor, [StudioClock.FromWallClock(_model.StartLocal)], SeriesOf(_model), CancellationToken.None);
+                answer = await QuotaClient.GetAsync(tenant, actor, StartsOf(_model), null, CancellationToken.None);
 
             if (read == _quotaRead)
                 _quota = answer;
@@ -395,22 +395,8 @@
         }
     }
 
-    // The shape of the series as CreateSlotSeries will receive it, so the read counts the weeks the save will count.
-    private OnlineWeekSeries? SeriesOf(EventWizardModel model)
-    {
-        if (!model.IsSeries)
-            return null;
-
-        var frequency = model.Repeat == EventRepeat.Weekly ? RecurrenceFrequency.Weekly : model.Frequency;
-        int? count = null;
-        DateTimeOffset? until = null;
-        if (model.Repeat == EventRepeat.Weekly || model.SeriesEnd == EventSeriesEnd.Count)
-            count = model.SeriesCount ?? EventWizardModel.DefaultSeriesCount;
-        else if (model.SeriesUntil is { } untilDate)
-            until = StudioClock.EndOfDayExclusive(untilDate.ToDateTime(TimeOnly.MinValue));
-
-        return new OnlineWeekSeries(frequency, count, until);
-    }
+    // D52-G1 — the exact starts the series will have (the picked days at the one time), so the read counts the weeks the save will count; a single class is its one start.
+    private IReadOnlyList<DateTimeOffset> StartsOf(EventWizardModel model) => [.. model.StartsLocal.Select(StudioClock.FromWallClock)];
 
     private void WhoChanged()
     {

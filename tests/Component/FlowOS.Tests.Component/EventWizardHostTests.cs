@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -207,10 +208,20 @@ public sealed class EventWizardHostTests : FlowOSTestContext
 
     private static string DateIn(int days) => DateOnly.FromDateTime(DateTime.UtcNow).AddDays(days).ToString("yyyy-MM-dd");
 
-    private async Task SetOtherDateAsync(IRenderedComponent<EventWizardHost> cut, string date)
+    // D52-G1 — a new class picks its day on the calendar: a tap on the day's cell (a past day cannot be tapped, so a past start is reached through a model that opens on a past date).
+    private async Task TapDayAsync(IRenderedComponent<EventWizardHost> cut, string date)
     {
-        await cut.InvokeAsync(() => cut.Find(".wzw-day--other").Click());
-        await cut.InvokeAsync(() => cut.Find("input.wzw-date").Change(date));
+        var day = DateOnly.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var label = day.ToString("dddd, d MMMM yyyy", CultureInfo.CurrentUICulture);
+        await cut.InvokeAsync(() => cut.FindAll(".wzdy-cellbox button").First(b => b.GetAttribute("aria-label") == label).Click());
+    }
+
+    // A draft that opens on step 2 with a date long gone: its start is already in the past, which the step refuses to leave (D45).
+    private IRenderedComponent<EventWizardHost> RenderOnAPastDate()
+    {
+        var model = EventWizardModel.CreateDefault(new DateTime(2020, 1, 1, 9, 0, 0));
+        model.Title = "Практика";
+        return Render<EventWizardHost>(p => p.Add(x => x.Resume, model).Add(x => x.ResumeStep, 2));
     }
 
     [Fact]
@@ -221,7 +232,7 @@ public sealed class EventWizardHostTests : FlowOSTestContext
 
         await PressAsync(cut, 2);
 
-        Assert.Equal(7, cut.FindAll(".wzw-day:not(.wzw-day--other)").Count);
+        Assert.Equal(7, cut.FindAll(".wzdy-pill").Count);
         Assert.Empty(cut.FindAll(".wzw-err"));
         await PressAsync(cut, 2);
         Assert.Equal("Where", cut.Find("h1").TextContent);
@@ -230,10 +241,7 @@ public sealed class EventWizardHostTests : FlowOSTestContext
     [Fact]
     public async Task AStartInThePast_StopsNext_ShowsWhy_AndFixingItClearsTheMessageAndLetsTheStepGo()
     {
-        var cut = Render<EventWizardHost>();
-        await NameItAsync(cut);
-        await PressAsync(cut, 2);
-        await SetOtherDateAsync(cut, DateIn(-21));
+        var cut = RenderOnAPastDate();
 
         await PressAsync(cut, 2);
 
@@ -241,7 +249,7 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".wzw-err"));
         Assert.Equal(["Back", "Draft", "Next"], KeyLabels());
 
-        await SetOtherDateAsync(cut, DateIn(21));
+        await TapDayAsync(cut, DateIn(21));
         Assert.Empty(cut.FindAll(".wzw-err"));
         await PressAsync(cut, 2);
         Assert.Equal("Where", cut.Find("h1").TextContent);
@@ -250,10 +258,7 @@ public sealed class EventWizardHostTests : FlowOSTestContext
     [Fact]
     public async Task AJumpForward_CannotGoRoundAStepThatRefuses_ButBackIsAlwaysFree()
     {
-        var cut = Render<EventWizardHost>();
-        await NameItAsync(cut);
-        await PressAsync(cut, 2);
-        await SetOtherDateAsync(cut, DateIn(-21));
+        var cut = RenderOnAPastDate();
 
         await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[4].Click());
         Assert.Equal("When", cut.Find("h1").TextContent);
@@ -457,17 +462,17 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         var model = EventWizardModel.CreateDefault(studio, new DateTimeOffset(2026, 10, 14, 9, 0, 0, TimeSpan.Zero));
         model.Title = "Практика";
         model.SetFormat(EventFormat.Online);
-        model.Repeat = EventRepeat.Weekly;
-        model.SeriesCount = 6;
+        model.SetPickedDays(Enumerable.Range(0, 6).Select(w => model.Date.AddDays(7 * w)), model.Date);
 
         var cut = Render<EventWizardHost>(p => p.Add(x => x.Resume, model).Add(x => x.ResumeStep, 3).Add(x => x.OwnerTenant, TenantId.New()));
         cut.WaitForAssertion(() => Assert.Single(Quota.Calls));
         await Task.CompletedTask;
 
+        // D52-G1 — the read gets the exact starts of the picked days, no rule to expand: the weeks it counts are the weeks the save will count.
         var call = Assert.Single(Quota.Calls);
-        Assert.Equal(RecurrenceFrequency.Weekly, call.Series!.Frequency);
-        Assert.Equal(6, call.Series.OccurrenceCount);
-        Assert.Equal(studio.FromWallClock(model.StartLocal), Assert.Single(call.Starts));
+        Assert.Null(call.Series);
+        Assert.Equal(model.StartsLocal.Select(studio.FromWallClock), call.Starts);
+        Assert.Equal(6, call.Starts.Count);
     }
 
     [Fact]

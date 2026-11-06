@@ -1406,6 +1406,9 @@ else
     // full invariants run only when the draft is opened): Hybrid collapses to ClassFormat.Online (it carries the meeting
     // link; the Hybrid domain #7308 is not built), and an off-site address (Place=Elsewhere) has no field on the draft
     // command — it is given to the draft through SetSlotPlace right after (SaveDraftPlaceAsync, #8950).
+    // D52-G1 — the exact starts of the picked days on the studio's wall clock, as the series commands take them.
+    private IReadOnlyList<DateTimeOffset> PickedStartsUtc(EventWizardModel wizard) => [.. wizard.StartsLocal.Select(StudioTime.FromWallClock)];
+
     private static HostingRequestDraft RequestDraftOf(EventWizardModel wizard, DateTimeOffset startUtc, DateTimeOffset endUtc, ClassFormat format, string? meetingLink, long? priceKopecks, string? description) =>
         new(wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), priceKopecks, description, format, meetingLink, wizard.TermsForSave());
 
@@ -1460,21 +1463,13 @@ else
                 return;
             }
 
-            // #8531 — a draft of a repeating class keeps the repeat: one draft per occurrence, the pattern read as the publish path reads it.
+            // #8531 / D52-G1 — a draft of a repeating class keeps its days: one draft per picked day, the list read as the publish path reads it.
             if (wizard.IsSeries)
             {
-                var frequency = wizard.Repeat == EventRepeat.Weekly ? RecurrenceFrequency.Weekly : wizard.Frequency;
-                int? occurrenceCount = null;
-                DateTimeOffset? untilUtc = null;
-                if (wizard.Repeat == EventRepeat.Weekly || wizard.SeriesEnd == EventSeriesEnd.Count)
-                    occurrenceCount = wizard.SeriesCount ?? EventWizardModel.DefaultSeriesCount;
-                else if (wizard.SeriesUntil is { } untilDate)
-                    untilUtc = StudioTime.EndOfDayExclusive(untilDate.ToDateTime(TimeOnly.MinValue));
-
                 var seriesIds = await ScheduleClient.CreateSlotSeriesDraftAsync(
-                    wizard.IsSelf ? null : _tenantId.Value, wizard.Title.Trim(), actor, startUtc, endUtc, frequency, untilUtc, occurrenceCount, wizard.Seats,
+                    wizard.IsSelf ? null : _tenantId.Value, wizard.Title.Trim(), actor, startUtc, endUtc, RecurrenceFrequency.Weekly, null, null, wizard.Seats,
                     string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
-                    CancellationToken.None, paymentTerms: wizard.TermsForSave());
+                    CancellationToken.None, paymentTerms: wizard.TermsForSave(), explicitStartsUtc: PickedStartsUtc(wizard));
                 await SaveDraftPlaceAsync(wizard, actor, seriesIds);
                 _afterSave = wizard.IsSelf ? "/calendar" : "/admin/schedule";
                 return;
@@ -1647,13 +1642,8 @@ else
 
             if (wizard.IsSeries)
             {
-                var frequency = wizard.Repeat == EventRepeat.Weekly ? RecurrenceFrequency.Weekly : wizard.Frequency;
-                int? occurrenceCount = null;
-                DateTimeOffset? untilUtc = null;
-                if (wizard.Repeat == EventRepeat.Weekly || wizard.SeriesEnd == EventSeriesEnd.Count)
-                    occurrenceCount = wizard.SeriesCount ?? EventWizardModel.DefaultSeriesCount;
-                else if (wizard.SeriesUntil is { } untilDate)
-                    untilUtc = StudioTime.EndOfDayExclusive(untilDate.ToDateTime(TimeOnly.MinValue));
+                // D52-G1 — the picked days ARE the series: the command takes their exact starts, no rule.
+                var picked = PickedStartsUtc(wizard);
 
                 if (wizard.IsSelf)
                 {
@@ -1665,16 +1655,16 @@ else
                     }
 
                     createdId = (await ScheduleClient.CreateVenuelessSeriesAsync(
-                        teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, frequency, untilUtc, occurrenceCount,
+                        teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, RecurrenceFrequency.Weekly, null, null,
                         discipline, online ? null : wizard.Address.Trim(), geoLocation: null, priceKopecks, description,
-                        CancellationToken.None, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave())).FirstOrDefault()?.Id;
+                        CancellationToken.None, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave(), explicitStartsUtc: picked)).FirstOrDefault()?.Id;
                 }
                 else
                 {
                     createdId = (await ScheduleClient.CreateSlotSeriesAsync(
-                        _tenantId.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, frequency, untilUtc, occurrenceCount,
+                        _tenantId.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, RecurrenceFrequency.Weekly, null, null,
                         hallId, discipline, wizard.InstructorId, priceKopecks, description, coverImageUrl: null,
-                        CancellationToken.None, openForBooking: true, createdByActorId: actor, format: format, meetingLink: meetingLink)).FirstOrDefault()?.Id;
+                        CancellationToken.None, openForBooking: true, createdByActorId: actor, format: format, meetingLink: meetingLink, explicitStartsUtc: picked)).FirstOrDefault()?.Id;
                 }
             }
             else
