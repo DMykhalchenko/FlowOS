@@ -1660,6 +1660,21 @@
   <data name="Settings.Leaders.OnPage" xml:space="preserve">
     <value>на сторінці</value>
   </data>
+  <data name="Settings.Leaders.InviteTeacherLabel" xml:space="preserve">
+    <value>Запросити викладача</value>
+  </data>
+  <data name="Settings.Leaders.AddInstructorLabel" xml:space="preserve">
+    <value>Додати інструктора</value>
+  </data>
+  <data name="Settings.Leaders.HeadTeacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Settings.Leaders.HeadInstructor" xml:space="preserve">
+    <value>Інструктор</value>
+  </data>
+  <data name="Settings.Leaders.Actions" xml:space="preserve">
+    <value>Дії</value>
+  </data>
   <data name="Settings.Leaders.AddInstructor" xml:space="preserve">
     <value>+ Додати інструктора</value>
   </data>

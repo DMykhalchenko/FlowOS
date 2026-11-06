@@ -2382,6 +2382,21 @@
   <data name="Feed.WaitlistJoinHead" xml:space="preserve">
     <value>Черга</value>
   </data>
+  <data name="Feed.HeadWiden" xml:space="preserve">
+    <value>Дисципліни</value>
+  </data>
+  <data name="Feed.HeadOpen" xml:space="preserve">
+    <value>Відкрити</value>
+  </data>
+  <data name="Feed.HeadShare" xml:space="preserve">
+    <value>Поділитися</value>
+  </data>
+  <data name="Feed.HeadProfile" xml:space="preserve">
+    <value>Профіль</value>
+  </data>
+  <data name="Feed.TrustNotOpened" xml:space="preserve">
+    <value>Репутацію ще не відкрито.</value>
+  </data>
   <data name="Feed.HeadCreate" xml:space="preserve">
     <value>Заняття</value>
   </data>

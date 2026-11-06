@@ -11,8 +11,16 @@
     padding: var(--space-4) var(--space-4) var(--space-6);
 }
 
-.ld-title {
+.ld-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
     margin: 0 0 var(--space-3);
+}
+
+.ld-title {
+    margin: 0;
     font: 600 26px/1.1 var(--display);
     color: var(--sumi);
 }
@@ -65,7 +73,6 @@
 
 .ld-main:focus-visible,
 .ld-pill:focus-visible,
-.ld-add:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 .ld-pill {
     flex: none;
@@ -126,20 +133,6 @@
     flex: none;
     font: 400 13px/1.3 var(--sans);
     color: var(--sumi-3);
-}
-
-.ld-add {
-    display: flex;
-    align-items: center;
-    min-height: 48px;
-    padding: 0;
-    border: none;
-    background: transparent;
-    text-align: left;
-    cursor: pointer;
-    font: 600 14px/1.2 var(--sans);
-    color: var(--take-ink, var(--take));
-    text-decoration: none;
 }
 
 .ld-empty {
