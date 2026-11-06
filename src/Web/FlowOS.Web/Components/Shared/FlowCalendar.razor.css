@@ -105,11 +105,7 @@
     }
 }
 
-/* The Тиждень/Місяць toggle — active = take colour only, NO underline (§5, TRC-CALENDAR-001). The
-   shared FlowSegmented default treatment carries a moving take underline; the calendar suppresses it
-   and tints the active label instead, per the ratified mockup. */
-.fcal-toolbar ::deep .seg-line { display: none; }
-.fcal-toolbar ::deep .seg-item.seg-on { color: var(--take-ink); }
+/* The Тиждень/Місяць toggle is FlowSegmented's K7 switch since D52-K10 (no underline anywhere). */
 
 /* Period line above the toolbar — the month name + year (e.g. «Липень 2026»), not just the year (§5).
    Tone only, never a "Today" plate; the selected day's full date lives in the day-detail inspector, so it
@@ -910,24 +906,8 @@
     .fcal-shell--phone .fcal-nav-btn,
     .fcal-shell--phone .fcal-today { display: none; }
 
-    .fcal-shell--phone .fcal-toolbar ::deep .seg-item {
-        font: 600 14px var(--sans);
-        color: var(--sumi-2);
-    }
-
-    /* The board draws the tabs as buttons with a bottom border — 1px quiet, 2px take on the active one (CalendarMonth / Calendar). The indicator is that border, part of the tab itself: nothing is
-       positioned or sized apart from the active label, so it cannot drift from it on a screen of another width (D13-S2, owner 2026-10-22). */
-    .fcal-shell--phone .fcal-toolbar ::deep .seg-item {
-        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
-    }
-
-    .fcal-shell--phone .fcal-toolbar ::deep .seg-item.seg-on {
-        color: var(--take-ink);
-        border-bottom: 2px solid var(--take);
-    }
-
-    .fcal-shell--phone .fcal-toolbar ::deep .seg-line,
-    .fcal-shell--phone .fcal-toolbar ::deep .seg-divided::before { display: none; }
+    /* D52-K10: the segment is FlowSegmented's own K7 switch (recessed track, raised chosen pill); the phone only sets its type size. */
+    .fcal-shell--phone .fcal-toolbar ::deep .seg-item { font-size: 13px; }
 
     /* D13-S2 (owner 2026-10-22): the phone calendar is a flex COLUMN — the header, the strip or grid, then the list area (flex: 1). The shell is at least as tall as its container (the page's own box,
        already above the dock) and grows past it when the rows do, so nothing below the grid is placed by a number fitted to one screen. */
@@ -1076,6 +1056,38 @@
         font-weight: 700;
         color: var(--sumi);
     }
+
+    /* Board CalendarMonthCompact (D52-C9): the selected day's header — «Субота · 14 листопада» on the left, the round «+» key 36 px on the right (--key-face / --key-raise as the head keys). */
+    .fcal-shell--phone .fcal-byday-hdr--pick {
+        align-items: center;
+        padding: 14px 0 6px;
+        border-bottom: 1.5px solid color-mix(in srgb, var(--sumi) 12%, transparent);
+    }
+
+    .fcal-shell--phone .fcal-byday-lead { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; }
+    .fcal-shell--phone .fcal-byday-hdr--pick .fcal-byday-word { font-size: 14px; }
+    .fcal-shell--phone .fcal-byday-hdr--pick .fcal-byday-date { font-size: 13px; }
+    .fcal-shell--phone .fcal-byday-hdr--pick .fcal-byday-date::before { content: "·"; margin-right: 6px; }
+
+    .fcal-shell--phone .fcal-byday-add {
+        flex: none;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        border-radius: 50%;
+        background: var(--key-face);
+        box-shadow: var(--key-raise);
+        color: var(--sumi);
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .fcal-shell--phone .fcal-byday-add:active { box-shadow: var(--glyph-press); }
+    .fcal-shell--phone .fcal-byday-add:focus-visible { outline: var(--focus-ring); outline-offset: 4px; }
 
     /* Board MyRequestsCalendar (#8266): a pending request or a draft of the author — the class row's grid (time · title and line · state) with a DASHED chip for the state, so it never
        reads as a class that is booked. A draft is a link to the wizard on «Перевірка» (#8266 c); a pending request opens nothing, so it stays a plain row. */
@@ -1526,28 +1538,12 @@
     .fcal-shell--week .fcal-wgrid-scroll { flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; }
 }
 
-/* #8201 C2c — «+ Заняття» beside «Сьогодні» and the week's ghost on a hovered empty hour (DeskCalMonthCreate / DeskCalWeekCreate, values read off the boards). */
-.fcal-create,
+/* #8201 C2c — the week's ghost on a hovered empty hour (DeskCalMonthCreate / DeskCalWeekCreate, values read off the boards). */
 .fcal-wghost { display: none; }
 
 @media (min-width: 768px) {
-    .fcal-create {
-        display: inline-flex;
-        grid-column: 5;
-        grid-row: 1;
-        align-items: center;
-        height: 36px;
-        padding: 0 14px;
-        border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
-        border-radius: 18px;
-        background: color-mix(in srgb, var(--take) 20%, transparent);
-        color: var(--take-ink);
-        font: 700 13px/1 var(--sans);
-        white-space: nowrap;
-        cursor: pointer;
-    }
-
-    .fcal-create:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+    /* D52-K8 (board DeskCalendarHead): «Заняття» is the round key of FlowHeadActions at the right end of the head, after the segment (drawn from 1024 px by the component's own sheet). */
+    .fcal-head-acts { margin-left: 4px; }
 
     .fcal-wghost {
         position: absolute;
@@ -1745,9 +1741,9 @@
     .fcal-header .fcal-nav-btn--prev { order: 1; }
     .fcal-header .fcal-nav-btn--next { order: 2; }
     .fcal-header .fcal-today { order: 3; }
-    .fcal-header .fcal-create { order: 4; }
     .fcal-header .fcal-hours-wrap { order: 5; }
     .fcal-shell ::deep .fcal-seg { order: 6; }
+    .fcal-header .fcal-head-acts { order: 7; }
     .fcal-header .fcal-filter-row { order: 10; flex: 1 1 100%; }
 }
 

@@ -88,4 +88,41 @@ public sealed class FlowSegmentedTests : FlowOSTestContext
         Assert.Contains("seg-on", cut.FindAll(".seg-item")[0].ClassList);
         Assert.DoesNotContain("seg-on", cut.FindAll(".seg-item")[1].ClassList);
     }
+
+    // D52-K10: the arrows choose the neighbouring segment (wrapping, skipping a locked one); one tab stop for the group, on the chosen segment.
+    [Fact]
+    public async Task ArrowKeys_ChooseTheNeighbour_AndTheGroupHasOneTabStop()
+    {
+        JSInterop.SetupVoid("flowSegmentedFocus", _ => true);
+        var chosen = -1;
+        var cut = Render<FlowSegmented>(p => p
+            .Add(c => c.Items, ["Список", "Тиждень", "Місяць"])
+            .Add(c => c.ActiveIndex, 1)
+            .Add(c => c.ActiveIndexChanged, EventCallback.Factory.Create<int>(this, i => chosen = i)));
+
+        var items = cut.FindAll(".seg-item");
+        Assert.Equal("-1,0,-1", string.Join(",", items.Select(b => b.GetAttribute("tabindex"))));
+
+        await cut.Find(".seg").KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "ArrowRight" });
+        Assert.Equal(2, chosen);
+
+        await cut.Find(".seg").KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "ArrowRight" });
+        Assert.Equal(0, chosen);   // wraps
+    }
+
+    [Fact]
+    public async Task ArrowKeys_SkipALockedSegment()
+    {
+        JSInterop.SetupVoid("flowSegmentedFocus", _ => true);
+        var chosen = -1;
+        var cut = Render<FlowSegmented>(p => p
+            .Add(c => c.Items, ["A", "B", "C"])
+            .Add(c => c.ActiveIndex, 0)
+            .Add(c => c.LockedIndex, 1)
+            .Add(c => c.ActiveIndexChanged, EventCallback.Factory.Create<int>(this, i => chosen = i)));
+
+        await cut.Find(".seg").KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "ArrowRight" });
+
+        Assert.Equal(2, chosen);
+    }
 }

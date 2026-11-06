@@ -27,8 +27,14 @@ internal sealed class PlatformTelegramWebhookMonitorWorker : PeriodicWorker
     /// stall is caught inside the window it is measured against, not once per window.
     internal static readonly TimeSpan MonitorInterval = TimeSpan.FromMinutes(3);
 
+    /// #8006 — how many ticks in a row may find the Telegram call itself failing before that is reported. At the
+    /// 3-minute <see cref="MonitorInterval"/> three is a fault sustained for six minutes, longer than the
+    /// five-minute blips that opened incidents, while a real outage still alerts on the third tick.
+    internal const int ConsecutiveApiErrorsBeforeAlert = 3;
+
     private readonly HealthCheckService _healthCheckService;
     private readonly IReleaseFlagGate _releaseFlags;
+    private int _consecutiveApiErrors;
 
     public PlatformTelegramWebhookMonitorWorker(
         WorkerHeartbeatContext heartbeat,
@@ -59,10 +65,28 @@ internal sealed class PlatformTelegramWebhookMonitorWorker : PeriodicWorker
         if (!report.Entries.TryGetValue(PlatformTelegramWebhookHealthCheck.CheckName, out var entry))
             return; // Not registered in this composition (e.g. the platform bot module is absent).
 
-        if (entry.Status != HealthStatus.Healthy)
+        if (entry.Status == HealthStatus.Healthy)
         {
-            throw new InvalidOperationException(
-                entry.Description ?? "Platform Telegram webhook health check is not healthy.");
+            _consecutiveApiErrors = 0;
+            return;
         }
+
+        var description = entry.Description ?? "Platform Telegram webhook health check is not healthy.";
+
+        // #8006 — one failed getWebhookInfo call is a blip, not an incident: it opened an S2/P1 on 2026-10-11, -16
+        // and -18, each gone within five minutes. Only the call failing is tolerated; "not registered", "different
+        // URL" and a stalled delivery describe the webhook itself and still alert on the first tick.
+        if (!entry.Data.TryGetValue(PlatformTelegramWebhookHealthCheck.ApiErrorDataKey, out var failure))
+        {
+            _consecutiveApiErrors = 0;
+            throw new InvalidOperationException(description);
+        }
+
+        _consecutiveApiErrors++;
+        if (_consecutiveApiErrors < ConsecutiveApiErrorsBeforeAlert)
+            return;
+
+        throw new InvalidOperationException(
+            $"{description} — {_consecutiveApiErrors} consecutive failed Telegram calls, last: {failure}");
     }
 }
