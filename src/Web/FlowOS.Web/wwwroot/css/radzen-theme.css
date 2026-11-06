@@ -652,6 +652,8 @@
     /* D32 (DEC-292) — the full-width pill on the error boards (Error403/404/500): the board draws #58733a under #f9f5ee, 4.9:1,
        a pair the --take-dark / --ink-on-take canon does not offer (that one is the lighter green with dark ink). */
     --cta-fill: #58733a;
+    /* D52-K7: how much of a FlowSlider's groove is filled; app.js writes it per slider, 0% until it does. */
+    --flow-slider-fill: 0%;
     --cta-ink:  #f9f5ee;
 
     /* Grain texture */

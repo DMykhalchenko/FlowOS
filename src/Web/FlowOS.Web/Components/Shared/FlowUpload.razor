@@ -110,8 +110,8 @@
                 <label class="fu-zoom-cap" for="@_zoomId">@ZoomText</label>
                 @* Opens at the floor — `cover` — so the photo starts at the most the frame can show and
                    magnifying is something the person does on purpose, never a side effect of framing. *@
-                <input type="range" class="fu-zoom-range" id="@_zoomId" data-stage="@_stageId"
-                       min="0" max="100" value="0" step="1" aria-label="@ZoomText" />
+                <FlowSlider class="fu-zoom-range" id="@_zoomId" data-stage="@_stageId"
+                            Min="0" Max="100" Value="0" Step="1" aria-label="@ZoomText" />
             </div>
             <p class="fu-crop-hint fu-crop-hint--touch">@(CropHint ?? HintTouchText)</p>
             <p class="fu-crop-hint fu-crop-hint--keys">@HintKeysText</p>

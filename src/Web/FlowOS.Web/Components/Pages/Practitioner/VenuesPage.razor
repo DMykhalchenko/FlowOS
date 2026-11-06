@@ -187,9 +187,8 @@
             @Localizer["Venues.CapacityLabel"] <span class="ven-req">*</span>
             <span class="ven-cap-val">@_fCapacity @Localizer["Venues.PeopleUnit"]</span>
         </label>
-        <input class="ven-slider" type="range" min="1" max="500" step="1"
-               value="@_fCapacity"
-               @oninput="@(e => { if (int.TryParse(e.Value?.ToString(), out var v)) _fCapacity = v; })" />
+        <FlowSlider Min="1" Max="500" Step="1" Value="_fCapacity" aria-label="@Localizer["Venues.CapacityLabel"]"
+                    @oninput="@(e => { if (int.TryParse(e.Value?.ToString(), out var v)) _fCapacity = v; })" />
         <div class="ven-slider-marks" aria-hidden="true">
             <span>1</span><span>100</span><span>200</span><span>300</span><span>400</span><span>500</span>
         </div>
