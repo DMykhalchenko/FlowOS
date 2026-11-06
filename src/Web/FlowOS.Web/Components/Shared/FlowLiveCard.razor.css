@@ -1,0 +1,52 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* FlowLiveCard — see FlowLiveCard.razor. The plate and its padding come from the Summary slot; this is the inside of the card. */
+.flc-title {
+    margin: 0 0 8px;
+    font: 600 22px/1.25 var(--display);
+    color: var(--sumi);
+    overflow-wrap: anywhere;
+}
+
+.flc-title--empty {
+    font-weight: 500;
+    color: var(--sumi-3);
+}
+
+.flc-rows {
+    margin: 0;
+}
+
+.flc-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    align-items: center;
+    border-bottom: 1px solid var(--line-row);
+    font-size: 14px;
+}
+
+.flc-row dt {
+    margin: 0;
+    color: var(--sumi-2);
+}
+
+.flc-row dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 700;
+    color: var(--sumi);
+    overflow-wrap: anywhere;
+}
+
+.flc-row dd.flc-empty {
+    font-weight: 400;
+    color: var(--sumi-3);
+}
+
+.flc-note {
+    margin: 12px 0 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--sumi-3);
+}

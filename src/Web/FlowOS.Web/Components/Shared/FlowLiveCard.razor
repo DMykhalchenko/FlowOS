@@ -1,0 +1,38 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* FlowLiveCard — the content of the live card a create form hands to FlowCreatePanel's `Summary` slot (D52-M2, #9665; the card of
+   boards DeskWizard / DeskRentRequest): a serif title, rows «label → value» with «ще не обрано» in grey for what is not chosen yet,
+   and an optional small note under them. It draws no frame of its own — the slot (.flow-create-summary) is the plate, and from
+   1024 px only. A row with no value is not hidden: a card that grows rows as the form fills moves under the reader's eyes. *@
+@using Microsoft.Extensions.Localization
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Shared
+
+<div class="flc">
+    <h2 class="flc-title @(string.IsNullOrWhiteSpace(Title) ? "flc-title--empty" : null)">@(string.IsNullOrWhiteSpace(Title) ? Placeholder : Title)</h2>
+    <dl class="flc-rows">
+        @foreach (var row in Rows)
+        {
+            <div class="flc-row">
+                <dt>@row.Label</dt>
+                <dd class="@(string.IsNullOrWhiteSpace(row.Value) ? "flc-empty" : null)">@(string.IsNullOrWhiteSpace(row.Value) ? Shared["LiveCard.NotChosen"].Value : row.Value)</dd>
+            </div>
+        }
+    </dl>
+    @if (!string.IsNullOrWhiteSpace(Note))
+    {
+        <p class="flc-note">@Note</p>
+    }
+</div>
+
+@code {
+    public readonly record struct Row(string Label, string? Value);
+
+    /// <summary>The card's heading — the name being typed; empty shows <see cref="Placeholder"/> in grey.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    [Parameter, EditorRequired] public string Placeholder { get; set; } = null!;
+
+    [Parameter, EditorRequired] public IReadOnlyList<Row> Rows { get; set; } = [];
+
+    [Parameter] public string? Note { get; set; }
+}

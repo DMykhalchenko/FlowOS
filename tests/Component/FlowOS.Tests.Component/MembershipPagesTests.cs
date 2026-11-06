@@ -78,6 +78,33 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         });
     }
 
+    // D52-M2 (#9665, layer 4) — the live card at the right of «Новий абонемент»: it follows the fields, and says what is not chosen yet.
+    [Fact]
+    public void CreateMembership_LiveCard_FollowsTheFields_AndHasNoPriceRow()
+    {
+        var tenantId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[tenantId] =
+        [
+            new ClientDto(Guid.NewGuid(), "Marta", "Doroshenko", "marta@example.com", null, "Active", GdprConsentGiven: true, IsErased: false)
+        ];
+
+        var cut = RenderCreateMembershipPage(tenantId);
+        var card = () => cut.Find(".flow-create-summary").TextContent;
+        Assert.Contains("New membership", card());
+        Assert.Contains("not chosen yet", card());
+
+        PickClient(cut, "Marta Doroshenko");
+        cut.Find("input[name=membership-plan-name]").Change("Founders pass");
+        cut.Find("input[name=membership-visits]").Change("12");
+        SetDate(cut, "membership-valid-until", "2026-08-06T09:00:00Z");
+
+        Assert.Contains("Marta Doroshenko", card());
+        Assert.Contains("Founders pass", card());
+        Assert.Contains("12", card());
+        Assert.Contains("2026", card());
+        Assert.DoesNotContain("Price", card());
+    }
+
     [Fact]
     public void Should_Create_Unlimited_Membership_HidingVisitsField()
     {

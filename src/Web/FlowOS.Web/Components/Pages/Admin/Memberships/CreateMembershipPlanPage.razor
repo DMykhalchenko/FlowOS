@@ -28,7 +28,8 @@
                  ParentHref="@SettingsDeepLinks.MembershipPlansRoute"
                  OnSave="SaveFromDock"
                  SaveLabel="@SaveLabel"
-                 CanSave="@(!_isLoading)">
+                 CanSave="@(!_isLoading)"
+                 Summary="@SummaryCard">
 
     @if (_forbidden)
     {
@@ -127,6 +128,19 @@
 
     private string[] TypeLabels => [Localizer["CreateMembershipPlan.TypeByCount"], Localizer["CreateMembershipPlan.TypeUnlimited"]];
     private string[] CoversIndividualLabels => [Localizer["CreateMembershipPlan.CoversIndividualNo"], Localizer["CreateMembershipPlan.CoversIndividualYes"]];
+    // D52-M2 (#9665, layer 4): the live card at the right of the form from 1024 px — the plan as it will be offered, on every field.
+    private RenderFragment? SummaryCard => _forbidden ? null : SummaryContent;
+
+    private RenderFragment SummaryContent => @<FlowLiveCard Title="@_model.Name" Placeholder="@Localizer["CreateMembershipPlan.CardTitleEmpty"].Value" Rows="@CardRows" />;
+
+    private IReadOnlyList<FlowLiveCard.Row> CardRows =>
+    [
+        new(Localizer["CreateMembershipPlan.CardVisits"], _isUnlimited ? Localizer["CreateMembershipPlan.TypeUnlimited"].Value : _model.VisitsText),
+        new(Localizer["CreateMembershipPlan.CardTerm"], string.IsNullOrWhiteSpace(_model.ValidityDaysText) ? null : string.Format(CultureInfo.CurrentCulture, Localizer["CreateMembershipPlan.CardTermDays"].Value, _model.ValidityDaysText)),
+        new(Localizer["CreateMembershipPlan.CardPrice"], decimal.TryParse(_model.PriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var price) && price > 0 ? $"{price.ToString("0.##", CultureInfo.CurrentCulture)} ₴" : null),
+        new(Localizer["CreateMembershipPlan.CardFor"], _coversIndividualSessions ? Localizer["CreateMembershipPlan.CardForAll"].Value : Localizer["CreateMembershipPlan.CardForGroup"].Value)
+    ];
+
     private string[] StatusLabels => [Localizer["CreateMembershipPlan.StatusActive"], Localizer["CreateMembershipPlan.StatusWithdrawn"]];
 
     private string PanelTitle => IsEdit ? Localizer["EditMembershipPlan.Title"] : Localizer["CreateMembershipPlan.Title"];

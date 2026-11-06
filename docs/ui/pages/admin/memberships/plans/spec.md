@@ -33,6 +33,10 @@
 | activate / withdraw a plan | a **Status** segmented field on the edit form (`SetMembershipPlanActiveCommand`) |
 | back from the form | the form's parent link and its post-save navigation both return to `/settings?active=membership-plans` |
 
+## «Новий вид абонемента» — live card from 1024 px (D52-M2, #9665 layer 4)
+
+`/admin/memberships/plans/new` (and `…/{id}/edit`) is column 760 plus a live card at its right (`Summary` slot, content `FlowLiveCard`); below 1024 px there is no card. The card's title is the plan's name («Новий вид абонемента» in grey until typed); the rows are **Занять · Термін · Ціна · Доступний для** (visits or «Безліміт»; «N дн.»; «N ₴»; «Групові заняття» / «Групові та індивідуальні заняття» by the «Індивідуальні заняття» switch), «ще не обрано» in grey until entered, updated on every field. The Forbidden state has no card.
+
 ## Discrepancies / backlog
 
 - Withdrawing a plan does **not** revoke memberships already issued from it (`MembershipPlan.Deactivate`, by design) — the row's status label speaks only to future sale, never to what clients already hold.

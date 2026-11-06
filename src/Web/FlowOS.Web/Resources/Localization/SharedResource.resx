@@ -4344,6 +4344,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Inbox.Convo.Read" xml:space="preserve">
     <value>Read</value>
   </data>
+  <data name="LiveCard.NotChosen" xml:space="preserve">
+    <value>not chosen yet</value>
+  </data>
   <data name="Wizard.Preview" xml:space="preserve">
     <value>Preview of the class</value>
   </data>

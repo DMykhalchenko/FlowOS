@@ -31,7 +31,8 @@
                  SaveLabel="@SaveLabel"
                  CanSave="@(CanSave && !_isSaving)"
                  OnDelete="@(IsEdit ? RequestSuspend : null!)"
-                 DeleteLabel="@(IsEdit ? Localizer["EditMembership.Suspend"].Value : null)">
+                 DeleteLabel="@(IsEdit ? Localizer["EditMembership.Suspend"].Value : null)"
+                 Summary="@SummaryCard">
 
     @if (State == CreateMembershipState.Forbidden)
     {
@@ -150,6 +151,28 @@
         : "flow-inline-message flow-inline-message-error";
 
     private string[] KindLabels => [Localizer["CreateMembership.KindCount"], Localizer["CreateMembership.KindUnlimited"]];
+
+    // D52-M2 (#9665, layer 4): the live card at the right of the form from 1024 px — what is being issued, on every field. The form has
+    // no price field (a membership is issued by name, kind and dates), so the card has no price row; the plan form's card does.
+    private RenderFragment? SummaryCard => State == CreateMembershipState.Forbidden ? null : SummaryContent;
+
+    private RenderFragment SummaryContent => @<FlowLiveCard Title="@_planName" Placeholder="@Localizer["CreateMembership.CardTitleEmpty"].Value" Rows="@CardRows" />;
+
+    private IReadOnlyList<FlowLiveCard.Row> CardRows
+    {
+        get
+        {
+            var rows = new List<FlowLiveCard.Row>(4);
+            if (!IsEdit)
+                rows.Add(new(Localizer["CreateMembership.CardStudent"], _selectedClient is { } c ? $"{c.FirstName} {c.LastName}".Trim() : null));
+
+            rows.Add(new(Localizer["CreateMembership.CardKind"], KindLabels[_isUnlimited ? 1 : 0]));
+            rows.Add(new(Localizer["CreateMembership.CardVisits"], _isUnlimited ? Localizer["CreateMembership.KindUnlimited"].Value : _visitsText));
+            rows.Add(new(Localizer["CreateMembership.CardValidUntil"],
+                TryParseUtc(_validUntilText, out var until) ? until.ToString("d MMM yyyy", CultureInfo.CurrentCulture) : null));
+            return rows;
+        }
+    }
 
     private void OnKindChanged(int index) => _isUnlimited = index == 1;
 
