@@ -34,6 +34,10 @@ Title is a `FlowInput` inside one `FlowForm`. Typing the title auto-populates th
 
 The create action is the shell dock's primary key, not an in-form submit button. A `DockKey` is a click handler, so the dock path does **not** go through `EditForm.OnValidSubmit` at all: the page holds its own `EditContext`, calls `Validate()` itself, and then calls `CreateAsync` directly — anything added to `OnValidSubmit` would silently never run on the path users actually take. `OnValidSubmit` survives for **implicit submission only** (Enter in a field), which needs a submit button inside the form; a visually-hidden one keeps that working now that the dock key lives outside it. The dock path also carries what a form submit gave for free: a re-entrancy guard and an explicit `StateHasChanged`, because a dock key fires outside this component's event context and nothing re-renders it otherwise (#5122); a caught `InvalidOperationException` is localized via `DomainErrorLocalizer` and shown inline; any other exception falls back to a generic message.
 
+## Live preview card from 1024 px (D52-M2, #9665 layer 5)
+
+The form is column 760 plus a reduced preview of the page at its right (an `aside` of the editor shell, `.ch-preview`; content `ContentPagePreview`, 360–420 px); below 1024 px there is no card. The card shows the page's name (grey «Нова сторінка» until typed), its address as `…/<slug>` (the owner part of the public path is elided: `/pages/<studio>/<slug>` for a space, `/p/<profile>/pages/<slug>` for a practitioner), the first three blocks that have something in them — a heading as a bold line, a text block as its first words without Markdown marks, a CTA as its label, a media block as its type in grey — and the note «Так сторінка виглядатиме на публічному сайті.» It is a preview of the CONTENT, not a rendering of the public template: no board draws the page itself. It follows every edit, including block edits (`ContentBlockEditor.BlocksChanged`). The Forbidden state has no card.
+
 ## Required states (page-canon §8)
 
 | State | Handling |

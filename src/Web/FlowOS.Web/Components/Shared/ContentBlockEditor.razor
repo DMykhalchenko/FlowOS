@@ -29,7 +29,7 @@
                            aria-label="@Localizer["ContentBlockEditor.HeadingText"]"
                            disabled="@Disabled"
                            value="@captured.HeadingText"
-                           @onchange="@(e => captured.HeadingText = e.Value?.ToString())" />
+                           @onchange="@(e => { captured.HeadingText = e.Value?.ToString(); _ = NotifyChanged(); })" />
                     <div class="cbe-level">
                         <OptionPicker TValue="string"
                                       Name="@($"cbe-level-{captured.Order}")"
@@ -37,7 +37,8 @@
                                       Options="LevelOptions"
                                       Disabled="@Disabled"
                                       Required="true"
-                                      @bind-Value="captured.HeadingLevelText" />
+                                      @bind-Value="captured.HeadingLevelText"
+                                      @bind-Value:after="NotifyChanged" />
                     </div>
                 }
                 else if (captured.BlockType == "RichText")
@@ -46,7 +47,8 @@
                                   Label="@Localizer["ContentBlockEditor.RichTextContent"].Value"
                                   Rows="6"
                                   Disabled="@Disabled"
-                                  @bind-Value="captured.Markdown" />
+                                  @bind-Value="captured.Markdown"
+                                  @bind-Value:after="NotifyChanged" />
                 }
                 else if (captured.BlockType == "Cta")
                 {
@@ -56,14 +58,14 @@
                            aria-label="@Localizer["ContentBlockEditor.CtaLabel"]"
                            disabled="@Disabled"
                            value="@captured.CtaLabel"
-                           @onchange="@(e => captured.CtaLabel = e.Value?.ToString())" />
+                           @onchange="@(e => { captured.CtaLabel = e.Value?.ToString(); _ = NotifyChanged(); })" />
                     <input class="flow-input"
                            name="block-cta-url-@captured.Order"
                            placeholder="@Localizer["ContentBlockEditor.CtaUrl"]"
                            aria-label="@Localizer["ContentBlockEditor.CtaUrl"]"
                            disabled="@Disabled"
                            value="@captured.CtaUrl"
-                           @onchange="@(e => captured.CtaUrl = e.Value?.ToString())" />
+                           @onchange="@(e => { captured.CtaUrl = e.Value?.ToString(); _ = NotifyChanged(); })" />
                 }
                 else if (captured.BlockType == "Embed")
                 {
@@ -73,14 +75,14 @@
                            aria-label="@Localizer["ContentBlockEditor.EmbedUrl"]"
                            disabled="@Disabled"
                            value="@captured.EmbedUrl"
-                           @onchange="@(e => captured.EmbedUrl = e.Value?.ToString())" />
+                           @onchange="@(e => { captured.EmbedUrl = e.Value?.ToString(); _ = NotifyChanged(); })" />
                     <input class="flow-input"
                            name="block-embed-caption-@captured.Order"
                            placeholder="@Localizer["ContentBlockEditor.Caption"]"
                            aria-label="@Localizer["ContentBlockEditor.Caption"]"
                            disabled="@Disabled"
                            value="@captured.EmbedCaption"
-                           @onchange="@(e => captured.EmbedCaption = e.Value?.ToString())" />
+                           @onchange="@(e => { captured.EmbedCaption = e.Value?.ToString(); _ = NotifyChanged(); })" />
                 }
                 else if (captured.BlockType == "Image")
                 {
@@ -90,21 +92,21 @@
                            aria-label="@Localizer["ContentBlockEditor.ImageMediaRef"]"
                            disabled="@Disabled"
                            value="@captured.ImageMediaRef"
-                           @onchange="@(e => captured.ImageMediaRef = e.Value?.ToString())" />
+                           @onchange="@(e => { captured.ImageMediaRef = e.Value?.ToString(); _ = NotifyChanged(); })" />
                     <input class="flow-input"
                            name="block-img-alt-@captured.Order"
                            placeholder="@Localizer["ContentBlockEditor.AltText"]"
                            aria-label="@Localizer["ContentBlockEditor.AltText"]"
                            disabled="@Disabled"
                            value="@captured.ImageAltText"
-                           @onchange="@(e => captured.ImageAltText = e.Value?.ToString())" />
+                           @onchange="@(e => { captured.ImageAltText = e.Value?.ToString(); _ = NotifyChanged(); })" />
                     <input class="flow-input"
                            name="block-img-cap-@captured.Order"
                            placeholder="@Localizer["ContentBlockEditor.Caption"]"
                            aria-label="@Localizer["ContentBlockEditor.Caption"]"
                            disabled="@Disabled"
                            value="@captured.ImageCaption"
-                           @onchange="@(e => captured.ImageCaption = e.Value?.ToString())" />
+                           @onchange="@(e => { captured.ImageCaption = e.Value?.ToString(); _ = NotifyChanged(); })" />
                 }
                 else if (captured.BlockType == "Gallery")
                 {
@@ -115,13 +117,13 @@
                         <div class="cbe-gallery-item">
                             <input class="flow-input" placeholder="@Localizer["ContentBlockEditor.GalleryMediaRef"]" aria-label="@Localizer["ContentBlockEditor.GalleryMediaRef"]" disabled="@Disabled"
                                    value="@capturedGi.MediaRef"
-                                   @onchange="@(e => capturedGi.MediaRef = e.Value?.ToString() ?? string.Empty)" />
+                                   @onchange="@(e => { capturedGi.MediaRef = e.Value?.ToString() ?? string.Empty; _ = NotifyChanged(); })" />
                             <input class="flow-input" placeholder="@Localizer["ContentBlockEditor.AltText"]" aria-label="@Localizer["ContentBlockEditor.AltText"]" disabled="@Disabled"
                                    value="@capturedGi.AltText"
-                                   @onchange="@(e => capturedGi.AltText = e.Value?.ToString() ?? string.Empty)" />
+                                   @onchange="@(e => { capturedGi.AltText = e.Value?.ToString() ?? string.Empty; _ = NotifyChanged(); })" />
                             <input class="flow-input" placeholder="@Localizer["ContentBlockEditor.Caption"]" aria-label="@Localizer["ContentBlockEditor.Caption"]" disabled="@Disabled"
                                    value="@capturedGi.Caption"
-                                   @onchange="@(e => capturedGi.Caption = e.Value?.ToString())" />
+                                   @onchange="@(e => { capturedGi.Caption = e.Value?.ToString(); _ = NotifyChanged(); })" />
                             <FlowButton Icon="remove" Class="cbe-remove" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
                                         Disabled="@Disabled"
                                         Click="@(() => captured.GalleryItems.RemoveAt(capturedGIdx))" />
@@ -154,6 +156,11 @@
     [Parameter] public List<ContentBlockEditorItem> Blocks { get; set; } = [];
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>Raised after a block was added, moved, removed or edited — the blocks are changed in place, so a host that shows them elsewhere (the page preview) learns of it here.</summary>
+    [Parameter] public EventCallback BlocksChanged { get; set; }
+
+    private Task NotifyChanged() => BlocksChanged.InvokeAsync();
+
     private string? _addType = "RichText";
 
     // H1–H4 are structural labels, not localized copy — the same in every language. Written with the
@@ -182,6 +189,7 @@
     {
         var order = Blocks.Count + 1;
         Blocks.Add(new ContentBlockEditorItem { BlockType = _addType ?? "RichText", Order = order });
+        _ = NotifyChanged();
     }
 
     private void MoveUp(ContentBlockEditorItem block)
@@ -190,6 +198,7 @@
         if (idx <= 0) return;
         (Blocks[idx - 1], Blocks[idx]) = (Blocks[idx], Blocks[idx - 1]);
         Reindex();
+        _ = NotifyChanged();
     }
 
     private void MoveDown(ContentBlockEditorItem block)
@@ -198,12 +207,14 @@
         if (idx < 0 || idx >= Blocks.Count - 1) return;
         (Blocks[idx], Blocks[idx + 1]) = (Blocks[idx + 1], Blocks[idx]);
         Reindex();
+        _ = NotifyChanged();
     }
 
     private void Remove(ContentBlockEditorItem block)
     {
         Blocks.Remove(block);
         Reindex();
+        _ = NotifyChanged();
     }
 
     private void Reindex()

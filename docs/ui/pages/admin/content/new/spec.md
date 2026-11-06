@@ -23,6 +23,10 @@ Creates a new `ContentPage` (title + slug + Markdown/rich-text blocks) for the t
 
 Client-side validation on `Title`/`Slug` (`[Required]`, max-length) via `DataAnnotationsValidator`; on valid submit, calls `CreatePageWithBlocksAsync` and navigates to `/admin/content` on success. Domain errors (`content.slug_invalid`, `content.slug_taken`, etc. — see `../spec.md` §Domain grounding) are localized via `DomainErrorLocalizer` and shown inline; the form is **not** cleared or navigated away from on failure, so the author doesn't lose their work.
 
+## Live preview card from 1024 px (D52-M2, #9665 layer 5)
+
+The form is column 760 plus a reduced preview of the page at its right (the `Summary` slot of `FlowCreatePanel`; content `ContentPagePreview`, 360–420 px); below 1024 px there is no card. The card shows the page's name (grey «Нова сторінка» until typed), its address as `…/<slug>` (the owner part of the public path is elided: `/pages/<studio>/<slug>` for a space, `/p/<profile>/pages/<slug>` for a practitioner), the first three blocks that have something in them — a heading as a bold line, a text block as its first words without Markdown marks, a CTA as its label, a media block as its type in grey — and the note «Так сторінка виглядатиме на публічному сайті.» It is a preview of the CONTENT, not a rendering of the public template: no board draws the page itself. It follows every edit, including block edits (`ContentBlockEditor.BlocksChanged`). The Forbidden state has no card.
+
 ## Required states (page-canon §8)
 
 | State | Trigger | Behaviour in code |

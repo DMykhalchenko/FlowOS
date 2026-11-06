@@ -24,6 +24,25 @@ public sealed class CreateContentPageTests : FlowOSTestContext
         BrowserCannotOrderFormFields();
     }
 
+    // D52-M2 (#9665, layer 5) — the reduced preview of the page at the right of the form: name, address, the first blocks, on every edit.
+    [Fact]
+    public void PreviewCard_FollowsTheTitleSlugAndBlocks()
+    {
+        var cut = RenderPage();
+        var card = () => cut.Find(".flow-create-summary").TextContent;
+        Assert.Contains("No blocks yet", card());
+        Assert.Contains("This is how the page will look on the public site.", card());
+
+        cut.Find("input[name=content-title]").Change("About Us");
+        cut.Find("input[name=content-slug]").Change("about-us");
+        cut.Find("textarea").Change("We are a small studio for **yoga** and breathing.");
+
+        Assert.Contains("About Us", card());
+        Assert.Contains("…/about-us", card());
+        Assert.Contains("We are a small studio for yoga and breathing.", card());
+        Assert.DoesNotContain("No blocks yet", card());
+    }
+
     [Fact]
     public void Should_Show_Validation_Error_When_Title_Missing_On_Submit()
     {

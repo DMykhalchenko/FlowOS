@@ -1,0 +1,69 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* ContentPagePreview — the content of the live card beside «Нова сторінка» (D52-M2, #9665 layer 5; both /admin/content/new and /practitioner/content/new): a reduced preview of
+   the page being written — its name, its address, the first three blocks that have something in them, and the note «Так сторінка виглядатиме на публічному сайті».
+   It is a preview of the CONTENT, not a rendering of the public template: a heading is a bold line, a text block its first words, a CTA its label, a media block its
+   type in grey. No board draws the page itself, so nothing here pretends to be it. The plate is the Summary slot's (or the practitioner shell's aside). *@
+@using FlowOS.Web.ContentHub
+@inject IStringLocalizer<AdminResource> Localizer
+
+<div class="cpp">
+    <h2 class="cpp-title @(string.IsNullOrWhiteSpace(Title) ? "cpp-title--empty" : null)">@(string.IsNullOrWhiteSpace(Title) ? Localizer["CreateContent.Title"].Value : Title)</h2>
+    <p class="cpp-address @(string.IsNullOrWhiteSpace(Slug) ? "cpp-address--empty" : null)">@(string.IsNullOrWhiteSpace(Slug) ? Localizer["CreateContent.SlugPending"].Value : $"…/{Slug}")</p>
+    <div class="cpp-blocks">
+        @if (Shown.Count == 0)
+        {
+            <p class="cpp-empty">@Localizer["ContentPreview.NoBlocks"]</p>
+        }
+        @foreach (var block in Shown)
+        {
+            @switch (block.BlockType)
+            {
+                case "Heading":
+                    <p class="cpp-h">@block.HeadingText</p>
+                    break;
+                case "RichText":
+                    <p class="cpp-p">@Excerpt(block.Markdown)</p>
+                    break;
+                case "Cta":
+                    <span class="cpp-cta">@block.CtaLabel</span>
+                    break;
+                default:
+                    <p class="cpp-media">@Localizer[$"ContentBlock.{block.BlockType}"]</p>
+                    break;
+            }
+        }
+    </div>
+    <p class="cpp-note">@Localizer["ContentPreview.Note"]</p>
+</div>
+
+@code {
+    private const int MaxBlocks = 3;
+    private const int ExcerptLength = 160;
+
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Slug { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<ContentBlockEditorItem> Blocks { get; set; } = [];
+
+    // The first blocks, in page order, that have something to show: an empty heading or text block is a form field, not yet a part of the page.
+    private List<ContentBlockEditorItem> Shown => Blocks
+        .OrderBy(b => b.Order)
+        .Where(HasContent)
+        .Take(MaxBlocks)
+        .ToList();
+
+    private static bool HasContent(ContentBlockEditorItem block) => block.BlockType switch
+    {
+        "Heading" => !string.IsNullOrWhiteSpace(block.HeadingText),
+        "RichText" => !string.IsNullOrWhiteSpace(block.Markdown),
+        "Cta" => !string.IsNullOrWhiteSpace(block.CtaLabel),
+        _ => true
+    };
+
+    // Markdown marks are noise in a three-line preview: dropped, not rendered (emphasis marks anywhere, heading and quote marks at a line's start).
+    private static string Excerpt(string? markdown)
+    {
+        var text = System.Text.RegularExpressions.Regex.Replace(markdown ?? string.Empty, @"^[#>\s]+|[*`]+|(?<=\s)_+|_+(?=\s|$)", string.Empty, System.Text.RegularExpressions.RegexOptions.Multiline);
+        var plain = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return plain.Length <= ExcerptLength ? plain : plain[..ExcerptLength].TrimEnd() + "…";
+    }
+}

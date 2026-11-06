@@ -1267,6 +1267,12 @@
   <data name="CreateContent.PageTitle" xml:space="preserve">
     <value>New Page</value>
   </data>
+  <data name="ContentPreview.NoBlocks" xml:space="preserve">
+    <value>No blocks yet</value>
+  </data>
+  <data name="ContentPreview.Note" xml:space="preserve">
+    <value>This is how the page will look on the public site.</value>
+  </data>
   <data name="CreateContent.Title" xml:space="preserve">
     <value>New Page</value>
   </data>
