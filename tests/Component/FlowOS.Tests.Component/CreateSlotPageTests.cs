@@ -2246,7 +2246,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
     // ── #7431: the wizard's «особисто» path saves WITHOUT a studio (Release.Scheduling.EventWizardSelf) ──
 
-    private static EventWizardModel SelfModel(bool online = false, EventRepeat repeat = EventRepeat.Once)
+    private static EventWizardModel SelfModel(bool online = false, bool series = false)
     {
         var model = new EventWizardModel
         {
@@ -2255,13 +2255,15 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             Seats = 6,
             Date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10)),
             Start = new TimeOnly(18, 0),
-            Repeat = repeat,
             Format = online ? EventFormat.Online : EventFormat.Offline,
             MeetingLink = online ? "https://meet.example.com/room" : string.Empty,
         };
         model.SetOrganiser(EventOrganiser.Self);
         model.SetPlace(EventPlace.Elsewhere);                // an address of her own; a rented hall has its own tests below
         model.Address = online ? string.Empty : "  вул. Тестова, 1  ";
+        // D52-G1 — a series is three picked days a week apart (the first of them is `today`, so the test reads no clock of its own).
+        if (series)
+            model.SetPickedDays([model.Date, model.Date.AddDays(7), model.Date.AddDays(14)], model.Date);
         return model;
     }
 
@@ -2319,14 +2321,14 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     {
         var (cut, host, actor) = RenderWizardAs();
 
-        await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(SelfModel(repeat: EventRepeat.Weekly)));
+        await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(SelfModel(series: true)));
 
         Assert.True(_scheduleClient.SeriesDraftCalled);
         Assert.False(_scheduleClient.DraftCalled);
         Assert.False(_scheduleClient.CreateCalled);
         Assert.Null(_scheduleClient.LastSeriesDraftTenant);
         Assert.Equal(new PlatformActorId(actor), _scheduleClient.LastSeriesDraftActor);
-        Assert.Equal(EventWizardModel.DefaultSeriesCount, _scheduleClient.LastSeriesDraftCount);
+        Assert.Equal(3, _scheduleClient.LastSeriesDraftCount);
     }
 
     [Fact]
@@ -2362,7 +2364,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     public async Task EventWizardSelf_DraftOfASeriesAtAnotherPlace_GivesEveryOccurrenceTheAddress()
     {
         var (cut, host, _) = RenderWizardAs();
-        var model = SelfModel(repeat: EventRepeat.Weekly);
+        var model = SelfModel(series: true);
         model.SetPlace(EventPlace.Elsewhere);
         model.Address = "Park Shevchenko";
 
@@ -2450,14 +2452,14 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     {
         var (cut, host, actor) = RenderWizardAs();
 
-        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(SelfModel(repeat: EventRepeat.Weekly)));
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(SelfModel(series: true)));
 
         Assert.True(_scheduleClient.VenuelessSeriesCalled);
         Assert.False(_scheduleClient.SeriesCalled);
         Assert.False(_scheduleClient.VenuelessCalled);
         Assert.Equal(new PlatformActorId(actor), _scheduleClient.LastVenuelessActor);
         Assert.Equal("вул. Тестова, 1", _scheduleClient.LastVenuelessSeriesLocation);
-        Assert.Equal(EventWizardModel.DefaultSeriesCount, _scheduleClient.LastVenuelessSeriesCount);
+        Assert.Equal(3, _scheduleClient.LastVenuelessSeriesCount);
     }
 
     // A personal class in a RENTED hall: her draft with no studio, placed in the studio's hall, then opened under the studio — in that order, for that slot and hall.
@@ -2590,9 +2592,9 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var (cut, host, _) = RenderWizardAs();
         var expected = new FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms(
             FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTiming.Prepay, FlowOS.Modules.Scheduling.Domain.ValueObjects.TrialOfferKind.Percent, 30);
-        EventWizardModel Terms(EventRepeat repeat = EventRepeat.Once)
+        EventWizardModel Terms(bool series = false)
         {
-            var m = SelfModel(repeat: repeat);
+            var m = SelfModel(series: series);
             m.Price = 350m;
             m.PayTiming = FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTiming.Prepay;
             m.Trial = EventTrial.Custom;
@@ -2606,7 +2608,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(Terms()));
         Assert.Equal(expected, _scheduleClient.LastVenuelessTerms);
 
-        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(Terms(EventRepeat.Weekly)));
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(Terms(series: true)));
         Assert.Equal(expected, _scheduleClient.LastVenuelessSeriesTerms);
     }
 
@@ -3710,10 +3712,10 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public TenantId? LastSeriesDraftTenant { get; private set; }
         public PlatformActorId? LastSeriesDraftActor { get; private set; }
 
-        public Task<IReadOnlyList<Guid>> CreateSlotSeriesDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, FlowOS.Modules.Scheduling.Domain.ValueObjects.RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null)
+        public Task<IReadOnlyList<Guid>> CreateSlotSeriesDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, FlowOS.Modules.Scheduling.Domain.ValueObjects.RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null)
         {
             SeriesDraftCalled = true;
-            LastSeriesDraftCount = occurrenceCount;
+            LastSeriesDraftCount = explicitStartsUtc?.Count ?? occurrenceCount;
             LastSeriesDraftTenant = tenantId;
             LastSeriesDraftActor = createdByActorId;
             return Task.FromResult<IReadOnlyList<Guid>>([Guid.NewGuid()]);
@@ -3778,12 +3780,12 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public int? LastVenuelessSeriesCount { get; private set; }
         public string? LastVenuelessSeriesLocation { get; private set; }
 
-        public Task<IReadOnlyList<ScheduleSlotDto>> CreateVenuelessSeriesAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, FlowOS.Modules.Scheduling.Domain.ValueObjects.RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, string discipline, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken ct, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null)
+        public Task<IReadOnlyList<ScheduleSlotDto>> CreateVenuelessSeriesAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, FlowOS.Modules.Scheduling.Domain.ValueObjects.RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, string discipline, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken ct, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null)
         {
             VenuelessSeriesCalled = true;
             LastVenuelessSeriesTerms = paymentTerms;
             LastVenuelessActor = createdByActorId;
-            LastVenuelessSeriesCount = occurrenceCount;
+            LastVenuelessSeriesCount = explicitStartsUtc?.Count ?? occurrenceCount;
             LastVenuelessSeriesLocation = location;
             return Task.FromResult<IReadOnlyList<ScheduleSlotDto>>([new ScheduleSlotDto(Guid.NewGuid(), title, startUtc, endUtc, capacity, "BookingOpen", ScheduleEventType.Series.ToString())]);
         }
@@ -3826,7 +3828,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity,
             RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount,
-            Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null)
+            Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null)
         {
             SeriesCreated = true;
             LastSeriesFormat = format;

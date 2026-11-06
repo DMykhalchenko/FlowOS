@@ -52,25 +52,26 @@ public enum EventTrial
     Custom = 3,
 }
 
-public enum EventRepeat
+// D52-G1 «До» — how far the chosen weekdays repeat. Held by the wizard only (never persisted by ordinal), written out like an enum that is.
+public enum EventRepeatSpan
 {
+    // One class, on the first of the chosen weekdays — or just the days tapped in the calendar.
     Once = 0,
-    Weekly = 1,
-    Custom = 2,
-}
-
-public enum EventSeriesEnd
-{
-    Count = 0,
-    Until = 1,
+    Weeks4 = 1,
+    Weeks6 = 2,
+    Months3 = 3,
+    // «Дата…» — up to a last day tapped in the calendar.
+    UntilDate = 4,
 }
 
 // What a step refuses to move past (D45): one value per rule, so the screen can put each message under its own field.
 public enum WhenError
 {
     StartInPast,
-    SeriesCountInvalid,
-    SeriesUntilInvalid,
+    // D52-G1 — every day was taken off the calendar, so there is no class to create.
+    NoDay,
+    // D52-G1 — more days than a series can hold (CreateSlotSeriesHandler.MaxOccurrences).
+    TooManyDays,
 }
 
 public enum WhatError
@@ -110,7 +111,6 @@ public sealed class EventWizardModel
 
     // The wizard's last step, «Перевірка» (the host's StepCount).
     public const int ReviewStep = 5;
-    public const int DefaultSeriesCount = 8;
     public const int MaxSeriesCount = CreateSlotSeriesHandler.MaxOccurrences;
 
     // The longest title the Web layer offers to type; the domain enforces its own bound on save.
@@ -168,7 +168,7 @@ public sealed class EventWizardModel
         SetOrganiser(EventOrganiser.RequestStudio);
         RequestedStudioId = studioTenantId;
         RequestedStudioName = studioName;
-        Repeat = EventRepeat.Once;
+        ResetDays();
     }
 
     // «Особисто» in a RENTED hall (D21-O4): the studio and the hall of a rental the teacher holds. Both or neither; only meaningful for the personal organiser, and the
@@ -234,23 +234,170 @@ public sealed class EventWizardModel
     public TimeOnly Start { get; set; }
     public int DurationMinutes { get; set; } = DefaultDurationMinutes;
 
-    public EventRepeat Repeat { get; set; } = EventRepeat.Once;
+    // D52-G1 — the days of the class are PICKED, not derived from a rule on save: the weekdays and «До» draw a first set on the calendar, a tap adds or takes off ONE day over it,
+    // and what is left is the list the create command receives. The model never holds a «frequency» or a count any more.
+    private readonly SortedSet<DayOfWeek> _weekdays = [];
+    private readonly SortedSet<DateOnly> _added = [];
+    private readonly SortedSet<DateOnly> _removed = [];
+    private IReadOnlyList<DateOnly> _days = [];
 
-    // Only read for EventRepeat.Custom: «Щотижня» is weekly with the default count, «Свій» opens the two choices the series command already has.
-    public RecurrenceFrequency Frequency { get; set; } = RecurrenceFrequency.Weekly;
-    public EventSeriesEnd SeriesEnd { get; set; } = EventSeriesEnd.Count;
-    public int? SeriesCount { get; set; } = DefaultSeriesCount;
-    public DateOnly? SeriesUntil { get; set; }
+    public IReadOnlySet<DayOfWeek> RepeatWeekdays => _weekdays;
+    public EventRepeatSpan Span { get; private set; } = EventRepeatSpan.Once;
+    public DateOnly? UntilDate { get; private set; }
+
+    // Days tapped on over the rule / off it — what the counter line names («25 лист. знято, 7 лист. додано»).
+    public IReadOnlySet<DateOnly> AddedDays => _added;
+    public IReadOnlySet<DateOnly> RemovedDays => _removed;
+
+    // True once the person has touched the weekdays, «До» or the calendar. Until then the class is the one on `Date` (the day the form opened on, or the class being edited) —
+    // so a form that is only filled in and saved still makes a class, and the first tap replaces that default rather than adding to it.
+    public bool DaysTouched { get; private set; }
+
+    // «Дата…» is waiting for its tap: the next day tapped in the calendar is the LAST day of the series, not a class day.
+    public bool PickingUntil { get; private set; }
+
+    // The class days as of the last ApplyDays, earliest first; the single `Date` when nothing was touched.
+    public IReadOnlyList<DateOnly> Days => DaysTouched ? _days : [Date];
+
+    public bool IsSeries => Days.Count > 1;
+
+    public void ToggleWeekday(DayOfWeek day)
+    {
+        if (!_weekdays.Remove(day))
+            _weekdays.Add(day);
+        DaysTouched = true;
+    }
+
+    public void SetSpan(EventRepeatSpan span)
+    {
+        Span = span;
+        PickingUntil = span == EventRepeatSpan.UntilDate;
+    }
+
+    // A tap on a day of the calendar: with «Дата…» waiting it sets the last day; otherwise it adds the day, or takes it off, over the rule. A past day is not a class day.
+    public void TapDay(DateOnly day, DateOnly today)
+    {
+        if (day < today)
+            return;
+
+        if (PickingUntil)
+        {
+            DaysTouched = true;
+            UntilDate = day;
+            PickingUntil = false;
+            return;
+        }
+
+        // The class marked from the start is only the default: the first tap REPLACES it (a tap on another day is that day alone; a tap on the marked day takes it off),
+        // so asking for one class on Friday does not leave today's class beside it.
+        if (!DaysTouched)
+        {
+            DaysTouched = true;
+            if (day != Date)
+                _added.Add(day);
+            return;
+        }
+
+        var current = RuleDays(today);
+        var marked = (current.Contains(day) && !_removed.Contains(day)) || _added.Contains(day);
+        if (marked)
+        {
+            _added.Remove(day);
+            if (current.Contains(day))
+                _removed.Add(day);
+        }
+        else
+        {
+            _removed.Remove(day);
+            if (!current.Contains(day))
+                _added.Add(day);
+        }
+    }
+
+    // Recomputes the class days from the rule and the taps and moves `Date` (and so the start every other step reads) to the first of them.
+    public void ApplyDays(DateOnly today)
+    {
+        var days = new SortedSet<DateOnly>(RuleDays(today).Where(d => !_removed.Contains(d)));
+        foreach (var added in _added.Where(d => d >= today))
+            days.Add(added);
+
+        _days = [.. days];
+        if (DaysTouched && _days.Count > 0)
+            Date = _days[0];
+    }
+
+    // The days the weekdays and «До» draw, from today: «Один раз» is the first chosen weekday on or after today; a span runs to its end, the last day included.
+    private SortedSet<DateOnly> RuleDays(DateOnly today)
+    {
+        var days = new SortedSet<DateOnly>();
+        if (_weekdays.Count == 0)
+            return days;
+
+        var end = Span switch
+        {
+            EventRepeatSpan.Weeks4 => today.AddDays(28),
+            EventRepeatSpan.Weeks6 => today.AddDays(42),
+            EventRepeatSpan.Months3 => today.AddMonths(3),
+            EventRepeatSpan.UntilDate => UntilDate ?? today.AddDays(-1),
+            _ => today,
+        };
+
+        if (Span == EventRepeatSpan.Once)
+        {
+            for (var d = today; d <= today.AddDays(6); d = d.AddDays(1))
+            {
+                if (_weekdays.Contains(d.DayOfWeek))
+                {
+                    days.Add(d);
+                    break;
+                }
+            }
+
+            return days;
+        }
+
+        for (var d = today; d <= end; d = d.AddDays(1))
+        {
+            if (_weekdays.Contains(d.DayOfWeek))
+                days.Add(d);
+        }
+
+        return days;
+    }
+
+    // Back to «the class on Date»: no weekdays, no span, no taps.
+    public void ResetDays()
+    {
+        _weekdays.Clear();
+        _added.Clear();
+        _removed.Clear();
+        _days = [];
+        Span = EventRepeatSpan.Once;
+        UntilDate = null;
+        PickingUntil = false;
+        DaysTouched = false;
+    }
+
+    // The days of the class set by hand — a model built for a test or a restored draft, with no weekdays and no span.
+    public void SetPickedDays(IEnumerable<DateOnly> days, DateOnly today)
+    {
+        ResetDays();
+        foreach (var day in days)
+            _added.Add(day);
+        DaysTouched = true;
+        ApplyDays(today);
+    }
 
     public DateTime StartLocal => Date.ToDateTime(Start);
+
+    // The start of every class of the series on the studio's wall clock — one time of day for all of them (D52-G1).
+    public IReadOnlyList<DateTime> StartsLocal => [.. Days.Select(d => d.ToDateTime(Start))];
 
     public DateTime EndLocal => StartLocal.AddMinutes(DurationMinutes);
 
     public TimeOnly EndTime => TimeOnly.FromDateTime(EndLocal);
 
     public bool EndsNextDay => DateOnly.FromDateTime(EndLocal) != Date;
-
-    public bool IsSeries => Repeat != EventRepeat.Once;
 
     // True when the model describes an existing class. Its format is then fixed (INV-SCH-011), its link is not held here, and a start that has not been
     // moved is not «in the past» even if the class has begun (a title or a description may still be corrected).
@@ -555,18 +702,10 @@ public sealed class EventWizardModel
         if (StartLocal < now && StartLocal != OriginalStartLocal)
             errors.Add(WhenError.StartInPast);
 
-        if (Repeat != EventRepeat.Custom)
-            return errors;
-
-        if (SeriesEnd == EventSeriesEnd.Count)
-        {
-            if (SeriesCount is not { } count || count < 1 || count > MaxSeriesCount)
-                errors.Add(WhenError.SeriesCountInvalid);
-        }
-        else if (SeriesUntil is not { } until || until < Date)
-        {
-            errors.Add(WhenError.SeriesUntilInvalid);
-        }
+        if (Days.Count == 0)
+            errors.Add(WhenError.NoDay);
+        else if (Days.Count > MaxSeriesCount)
+            errors.Add(WhenError.TooManyDays);
 
         return errors;
     }

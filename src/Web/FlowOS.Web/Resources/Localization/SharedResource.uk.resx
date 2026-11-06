@@ -2484,12 +2484,6 @@ Email: {Email}
   <data name="Wizard.Review.SeatsCount" xml:space="preserve">
     <value>Місць: {0}</value>
   </data>
-  <data name="Wizard.Review.SeriesCount" xml:space="preserve">
-    <value>Серія · занять: {0}</value>
-  </data>
-  <data name="Wizard.Review.SeriesUntil" xml:space="preserve">
-    <value>Серія · до {0}</value>
-  </data>
   <data name="Wizard.Review.Online" xml:space="preserve">
     <value>онлайн</value>
   </data>
@@ -2679,50 +2673,8 @@ Email: {Email}
   <data name="Wizard.When.NextDay" xml:space="preserve">
     <value>(наступного дня)</value>
   </data>
-  <data name="Wizard.When.Repeat" xml:space="preserve">
-    <value>Повтор</value>
-  </data>
-  <data name="Wizard.When.RepeatOnce" xml:space="preserve">
-    <value>Один раз</value>
-  </data>
-  <data name="Wizard.When.RepeatWeekly" xml:space="preserve">
-    <value>Щотижня</value>
-  </data>
-  <data name="Wizard.When.RepeatCustom" xml:space="preserve">
-    <value>Свій</value>
-  </data>
-  <data name="Wizard.When.Frequency" xml:space="preserve">
-    <value>Кожен</value>
-  </data>
-  <data name="Wizard.When.FrequencyWeekly" xml:space="preserve">
-    <value>Тиждень</value>
-  </data>
-  <data name="Wizard.When.FrequencyMonthly" xml:space="preserve">
-    <value>Місяць</value>
-  </data>
-  <data name="Wizard.When.EndMode" xml:space="preserve">
-    <value>Закінчується</value>
-  </data>
-  <data name="Wizard.When.EndCount" xml:space="preserve">
-    <value>Після N занять</value>
-  </data>
-  <data name="Wizard.When.EndUntil" xml:space="preserve">
-    <value>У дату</value>
-  </data>
-  <data name="Wizard.When.Count" xml:space="preserve">
-    <value>Кількість занять</value>
-  </data>
-  <data name="Wizard.When.Until" xml:space="preserve">
-    <value>Останнє заняття</value>
-  </data>
   <data name="Wizard.When.ErrStartInPast" xml:space="preserve">
     <value>Початок уже минув. Оберіть пізніший час.</value>
-  </data>
-  <data name="Wizard.When.ErrCount" xml:space="preserve">
-    <value>Введіть число від 1 до {0}.</value>
-  </data>
-  <data name="Wizard.When.ErrUntil" xml:space="preserve">
-    <value>Оберіть дату не раніше першого заняття.</value>
   </data>
   <data name="Wizard.Quota.Label" xml:space="preserve">
     <value>Ліміт</value>
@@ -4373,5 +4325,83 @@ Email: {Email}
   </data>
   <data name="Feed.RowAction.Received" xml:space="preserve">
     <value>Отримано</value>
+  </data>
+  <data name="Wizard.When.Weekdays" xml:space="preserve">
+    <value>Дні тижня</value>
+  </data>
+  <data name="Wizard.When.WeekdaysHint" xml:space="preserve">
+    <value>повторювати щотижня</value>
+  </data>
+  <data name="Wizard.When.Span" xml:space="preserve">
+    <value>До</value>
+  </data>
+  <data name="Wizard.When.SpanOnce" xml:space="preserve">
+    <value>Один раз</value>
+  </data>
+  <data name="Wizard.When.SpanWeeks4" xml:space="preserve">
+    <value>4 тижні</value>
+  </data>
+  <data name="Wizard.When.SpanWeeks6" xml:space="preserve">
+    <value>6 тижнів</value>
+  </data>
+  <data name="Wizard.When.SpanMonths3" xml:space="preserve">
+    <value>3 місяці</value>
+  </data>
+  <data name="Wizard.When.SpanDate" xml:space="preserve">
+    <value>Дата…</value>
+  </data>
+  <data name="Wizard.When.Calendar" xml:space="preserve">
+    <value>Календар</value>
+  </data>
+  <data name="Wizard.When.CalendarHint" xml:space="preserve">
+    <value>тап по дню — додати або зняти</value>
+  </data>
+  <data name="Wizard.When.CalendarPickUntil" xml:space="preserve">
+    <value>тапніть останній день</value>
+  </data>
+  <data name="Wizard.When.PrevMonth" xml:space="preserve">
+    <value>Попередній місяць</value>
+  </data>
+  <data name="Wizard.When.NextMonth" xml:space="preserve">
+    <value>Наступний місяць</value>
+  </data>
+  <data name="Wizard.When.StartAndDuration" xml:space="preserve">
+    <value>Початок і тривалість</value>
+  </data>
+  <data name="Wizard.When.And" xml:space="preserve">
+    <value>і</value>
+  </data>
+  <data name="Wizard.When.Removed" xml:space="preserve">
+    <value>знято</value>
+  </data>
+  <data name="Wizard.When.Added" xml:space="preserve">
+    <value>додано</value>
+  </data>
+  <data name="Wizard.When.Count.One" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="Wizard.When.Count.Few" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="Wizard.When.Count.Many" xml:space="preserve">
+    <value>{0} занять</value>
+  </data>
+  <data name="Wizard.When.Word.One" xml:space="preserve">
+    <value>заняття</value>
+  </data>
+  <data name="Wizard.When.Word.Few" xml:space="preserve">
+    <value>заняття</value>
+  </data>
+  <data name="Wizard.When.Word.Many" xml:space="preserve">
+    <value>занять</value>
+  </data>
+  <data name="Wizard.When.ErrNoDay" xml:space="preserve">
+    <value>Оберіть хоча б один день.</value>
+  </data>
+  <data name="Wizard.When.ErrTooManyDays" xml:space="preserve">
+    <value>Не більше {0} занять у серії.</value>
+  </data>
+  <data name="Wizard.Preview.HowMany" xml:space="preserve">
+    <value>Скільки</value>
   </data>
 </root>

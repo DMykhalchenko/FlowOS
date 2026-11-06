@@ -226,7 +226,7 @@ public sealed class EventWizardWhereStepTests : FlowOSTestContext
     [Fact]
     public void APersonalSeries_HasNoPlaceChoice_AndIsHeldElsewhere()
     {
-        _model.Repeat = EventRepeat.Weekly;
+        _model.SetPickedDays([_model.Date, _model.Date.AddDays(7)], _model.Date);
         var cut = RenderSelf();
 
         Assert.Single(cut.FindAll(".seg"));                      // the format segment only

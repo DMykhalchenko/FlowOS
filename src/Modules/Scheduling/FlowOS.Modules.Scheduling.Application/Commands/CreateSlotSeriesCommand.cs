@@ -273,7 +273,7 @@ public sealed class CreateSlotSeriesHandler
 
     // D52-G1 — the picked days as the series' starts: earliest first (the first class is the one that announces the series), none missing, a DAY at most once (on the studio's
     // calendar — the day a person tapped, not the instant, so 10:00 and 11:00 of one day are the same day twice), at most the cap.
-    private static IReadOnlyList<DateTimeOffset> PickedStarts(IReadOnlyList<DateTimeOffset> picked, TimeZoneInfo zone)
+    internal static IReadOnlyList<DateTimeOffset> PickedStarts(IReadOnlyList<DateTimeOffset> picked, TimeZoneInfo zone)
     {
         if (picked.Count == 0)
             throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceDatesRequired);

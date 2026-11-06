@@ -12,8 +12,16 @@ public sealed class EventWizardWhenStepTests : FlowOSTestContext
     // A Wednesday, so the strip has two past days before it and four after.
     private static readonly DateOnly Today = new(2026, 10, 14);
 
-    private EventWizardModel _model = EventWizardModel.CreateDefault(new DateTime(2026, 10, 14, 17, 25, 0));
+    // The strip, the start and the length of a class that does not pick days: a REQUEST to a studio is one class in one window (D21-O3), so it keeps the strip of the week.
+    private EventWizardModel _model = StripModel();
     private int _changes;
+
+    private static EventWizardModel StripModel()
+    {
+        var model = EventWizardModel.CreateDefault(new DateTime(2026, 10, 14, 17, 25, 0));
+        model.SetRequestedStudio(Guid.NewGuid(), "Студія");
+        return model;
+    }
 
     private IRenderedComponent<EventWizardWhenStep> RenderStep(params WhenError[] errors) =>
         Render<EventWizardWhenStep>(p => p
@@ -103,60 +111,12 @@ public sealed class EventWizardWhenStepTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TheRepeat_IsOnce_Weekly_Custom_AndOnlyCustomOpensTheSeriesChoices()
-    {
-        var cut = RenderStep();
-        Assert.Equal(["Once", "Weekly", "Custom"], Items(cut, 1).Select(i => i.TextContent.Trim()).ToArray());
-        Assert.Equal(2, cut.FindAll(".seg").Count);
-
-        Items(cut, 1)[1].Click();
-        Assert.Equal(EventRepeat.Weekly, _model.Repeat);
-        Assert.Equal(2, cut.FindAll(".seg").Count);
-
-        Items(cut, 1)[2].Click();
-        Assert.Equal(EventRepeat.Custom, _model.Repeat);
-        Assert.Equal(4, cut.FindAll(".seg").Count);
-        Assert.Equal(["Week", "Month"], Items(cut, 2).Select(i => i.TextContent.Trim()).ToArray());
-    }
-
-    [Fact]
-    public void ACustomSeries_TakesTheFrequency_TheEndMode_AndTheCountOrTheDate()
-    {
-        _model.Repeat = EventRepeat.Custom;
-        var cut = RenderStep();
-
-        Items(cut, 2)[1].Click();
-        Assert.Equal(FlowOS.Modules.Scheduling.Domain.ValueObjects.RecurrenceFrequency.Monthly, _model.Frequency);
-
-        cut.Find("input[type=number]").Change("12");
-        Assert.Equal(12, _model.SeriesCount);
-
-        Items(cut, 3)[1].Click();
-        Assert.Equal(EventSeriesEnd.Until, _model.SeriesEnd);
-        Assert.Empty(cut.FindAll("input[type=number]"));
-        cut.FindAll("input.wzw-date").Last().Change("2027-01-15");
-        Assert.Equal(new DateOnly(2027, 1, 15), _model.SeriesUntil);
-    }
-
-    [Fact]
-    public void AnEmptyCount_IsWrittenAsNothing_NotAsZero()
-    {
-        _model.Repeat = EventRepeat.Custom;
-        var cut = RenderStep();
-
-        cut.Find("input[type=number]").Change("");
-
-        Assert.Null(_model.SeriesCount);
-    }
-
-    [Fact]
     public void EachRefusal_SitsUnderItsOwnField()
     {
-        _model.Repeat = EventRepeat.Custom;
-        var cut = RenderStep(WhenError.StartInPast, WhenError.SeriesCountInvalid);
+        var cut = RenderStep(WhenError.StartInPast);
 
         var alerts = cut.FindAll(".wzw-err").Select(e => e.TextContent).ToArray();
-        Assert.Equal(["The start has already passed. Pick a later time.", "Enter a number from 1 to 52."], alerts);
+        Assert.Equal(["The start has already passed. Pick a later time."], alerts);
         Assert.All(cut.FindAll(".wzw-err"), e => Assert.Equal("alert", e.GetAttribute("role")));
     }
 
@@ -166,15 +126,160 @@ public sealed class EventWizardWhenStepTests : FlowOSTestContext
         Assert.Empty(RenderStep().FindAll(".wzw-err"));
     }
 
-    // #7431 S6b: the studio confirms ONE class, so a request offers no repeat.
+    // #7431 S6b: the studio confirms ONE class, so a request picks no days and keeps the strip.
     [Fact]
-    public void ForARequest_NoRepeatIsOffered()
+    public void ForARequest_NoCalendarIsOffered_AndTheStripStays()
     {
-        var model = EventWizardModel.CreateDefault(new DateTime(2026, 10, 14, 17, 25, 0));
-        model.SetRequestedStudio(Guid.NewGuid(), "Студія");
+        var cut = RenderStep();
 
-        var cut = Render<EventWizardWhenStep>(p => p.Add(x => x.Model, model));
+        Assert.Empty(cut.FindAll(".wzdy-cal"));
+        Assert.Empty(cut.FindAll(".wzdy-pill"));
+        Assert.NotEmpty(cut.FindAll(".wzw-strip"));
+    }
 
-        Assert.DoesNotContain("Repeat", cut.Markup);
+    // ── D52-G1: a NEW class picks its days (boards EventWhenDays / DeskEventWhenDays) ──
+
+    private readonly EventWizardModel _picking = EventWizardModel.CreateDefault(new DateTime(2026, 10, 14, 17, 25, 0));
+
+    private IRenderedComponent<EventWizardWhenStep> RenderPicking(params WhenError[] errors) =>
+        Render<EventWizardWhenStep>(p => p
+            .Add(x => x.Model, _picking)
+            .Add(x => x.Today, Today)
+            .Add(x => x.Errors, errors)
+            .Add(x => x.OnChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => _changes++)));
+
+    private static AngleSharp.Dom.IElement Cell(IRenderedComponent<EventWizardWhenStep> cut, int month, int day) =>
+        cut.FindAll(".wzdy-month")[month].QuerySelectorAll(".wzdy-cellbox button").First(b => b.TextContent.Trim() == day.ToString());
+
+    [Fact]
+    public void ANewClass_DrawsTheWeekdayPills_TheSpanChips_AndTwoMonthsOfDays_NotTheStrip()
+    {
+        var cut = RenderPicking();
+
+        Assert.Equal(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], cut.FindAll(".wzdy-pill").Select(b => b.TextContent.Trim()).ToArray());
+        Assert.Equal(["Once", "4 weeks", "6 weeks", "3 months", "Date…"], cut.FindAll(".wzdy-chip").Select(b => b.TextContent.Trim()).ToArray());
+        Assert.Equal(["October 2026", "November 2026"], cut.FindAll(".wzdy-month-title").Select(t => t.TextContent.Trim()).ToArray());
+        Assert.Empty(cut.FindAll(".wzw-strip"));
+        Assert.Empty(cut.FindAll("input[type=date]"));
+    }
+
+    [Fact]
+    public void BeforeAnyTouch_TheDayTheFormOpenedOn_IsMarked_AndTodayHasItsRing()
+    {
+        var cut = RenderPicking();
+
+        var today = Cell(cut, 0, 14);
+        Assert.Equal("true", today.GetAttribute("aria-pressed"));
+        Assert.Contains("wzdy-cell--today", today.ClassName);
+        Assert.Equal("1", cut.Find(".wzdy-count-n").TextContent.Trim());
+    }
+
+    [Fact]
+    public void ThePastDaysOfTheMonth_ArePale_AndCannotBeTapped()
+    {
+        var cut = RenderPicking();
+
+        Assert.True(Cell(cut, 0, 13).HasAttribute("disabled"));
+        Assert.Contains("wzdy-cell--past", Cell(cut, 0, 13).ClassName);
+        Assert.False(Cell(cut, 0, 15).HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void AWeekdayAndAFourWeekSpan_MarkEveryOneOfThatWeekday_AndTheCountSaysHowMany()
+    {
+        var cut = RenderPicking();
+
+        cut.FindAll(".wzdy-pill")[2].Click();                   // Wed
+        cut.FindAll(".wzdy-chip")[1].Click();                   // 4 weeks
+
+        Assert.Equal("true", Cell(cut, 0, 21).GetAttribute("aria-pressed"));
+        Assert.Equal("true", Cell(cut, 0, 28).GetAttribute("aria-pressed"));
+        Assert.Equal("true", Cell(cut, 1, 11).GetAttribute("aria-pressed"));
+        Assert.Equal("false", Cell(cut, 0, 15).GetAttribute("aria-pressed"));
+        Assert.Equal("5", cut.Find(".wzdy-count-n").TextContent.Trim());
+        Assert.Contains("Wed", cut.Find(".wzdy-count-text").TextContent);
+        Assert.Contains("14 Oct", cut.Find(".wzdy-count-sub").TextContent);
+        Assert.Contains("11 Nov", cut.Find(".wzdy-count-sub").TextContent);
+        Assert.Equal(new DateOnly(2026, 10, 14), _picking.Date);
+    }
+
+    [Fact]
+    public void ATapOnADay_AddsOrTakesOffThatOneDay_AndTheCounterNamesTheDifference()
+    {
+        var cut = RenderPicking();
+        cut.FindAll(".wzdy-pill")[2].Click();
+        cut.FindAll(".wzdy-chip")[1].Click();
+
+        Cell(cut, 0, 21).Click();                               // taken off
+        Cell(cut, 0, 17).Click();                               // added (a Saturday)
+
+        Assert.Equal("false", Cell(cut, 0, 21).GetAttribute("aria-pressed"));
+        Assert.Equal("true", Cell(cut, 0, 17).GetAttribute("aria-pressed"));
+        Assert.Equal("5", cut.Find(".wzdy-count-n").TextContent.Trim());
+        Assert.Contains("21 Oct taken off", cut.Find(".wzdy-count-sub").TextContent);
+        Assert.Contains("17 Oct added", cut.Find(".wzdy-count-sub").TextContent);
+    }
+
+    [Fact]
+    public void TheFirstTapOnAnotherDay_MakesThatDayTheClass_NotASecondOne()
+    {
+        var cut = RenderPicking();
+
+        Cell(cut, 0, 16).Click();
+
+        Assert.Equal("false", Cell(cut, 0, 14).GetAttribute("aria-pressed"));
+        Assert.Equal("true", Cell(cut, 0, 16).GetAttribute("aria-pressed"));
+        Assert.Equal("1", cut.Find(".wzdy-count-n").TextContent.Trim());
+        Assert.Equal(new DateOnly(2026, 10, 16), _picking.Date);
+    }
+
+    [Fact]
+    public void WithEveryDayTakenOff_TheCounterIsReplacedByTheRefusalToLeave()
+    {
+        var cut = RenderPicking();
+
+        Cell(cut, 0, 14).Click();
+
+        Assert.Empty(cut.FindAll(".wzdy-count"));
+        Assert.Equal("Pick at least one day.", cut.Find(".wzdy-err").TextContent.Trim());
+        Assert.Equal("alert", cut.Find(".wzdy-err").GetAttribute("role"));
+    }
+
+    [Fact]
+    public void TheDateChip_WaitsForATap_WhichIsTheLastDayAndNotAClass()
+    {
+        var cut = RenderPicking();
+        cut.FindAll(".wzdy-pill")[2].Click();
+
+        cut.FindAll(".wzdy-chip")[4].Click();
+        Assert.Contains("tap the last day", cut.Find(".wzdy-hint[role=status]").TextContent);
+
+        Cell(cut, 1, 4).Click();                                // Wed 4 Nov
+
+        Assert.Equal(new DateOnly(2026, 11, 4), _picking.UntilDate);
+        Assert.Equal("4", cut.Find(".wzdy-count-n").TextContent.Trim());   // 14, 21, 28 Oct and 4 Nov
+        Assert.Contains("tap a day to add or take off", cut.Find(".wzdy-hint[role=status]").TextContent);
+    }
+
+    [Fact]
+    public void TheStartAndTheLength_AreOneRowUnderTheCalendar()
+    {
+        var cut = RenderPicking();
+
+        Assert.Equal("Start and length", cut.Find("#wzw-when-label").TextContent.Trim());
+        var row = cut.Find(".wzw-startrow");
+        Assert.NotNull(row.QuerySelector(".ftf"));
+        Assert.NotNull(row.QuerySelector(".seg"));
+    }
+
+    [Fact]
+    public void ThePickersChanges_ReachTheHost()
+    {
+        var cut = RenderPicking();
+
+        cut.FindAll(".wzdy-pill")[0].Click();
+        Cell(cut, 0, 20).Click();
+
+        Assert.Equal(2, _changes);
     }
 }

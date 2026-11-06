@@ -31,7 +31,9 @@ public sealed record CreateSlotSeriesDraftCommand(
     string? MeetingLink = null,
     PaymentTerms? PaymentTerms = null,
     // #7476 — copied into every occurrence of the series.
-    string? WhatToBring = null);
+    string? WhatToBring = null,
+    // D52-G1 (#9684) — as on CreateSlotSeriesCommand: the picked days replace the rule (Frequency, OccurrenceCount and UntilUtc are not read), one draft per start.
+    IReadOnlyList<DateTimeOffset>? ExplicitStartsUtc = null);
 
 public sealed class CreateSlotSeriesDraftHandler
 {
@@ -50,22 +52,30 @@ public sealed class CreateSlotSeriesDraftHandler
     // (taxonomy, availability, the online quota) run when an occurrence is opened. The occurrences are written in ONE save.
     public async Task<IReadOnlyList<ScheduleSlotId>> HandleAsync(CreateSlotSeriesDraftCommand command, CancellationToken cancellationToken)
     {
-        if (!Enum.IsDefined(command.Frequency))
-            throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceFrequencyInvalid);
-
-        if (command.OccurrenceCount is null && command.UntilUtc is null)
-            throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceEndRequired);
-
-        if (command.OccurrenceCount is int count)
+        IReadOnlyList<DateTimeOffset>? picked = null;
+        if (command.ExplicitStartsUtc is { } explicitStarts)
         {
-            if (count < 1)
-                throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceCountInvalid);
-            if (count > CreateSlotSeriesHandler.MaxOccurrences)
-                throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceCountExceedsMax);
+            picked = CreateSlotSeriesHandler.PickedStarts(explicitStarts, _zone?.Zone ?? TimeZoneInfo.Utc);
         }
+        else
+        {
+            if (!Enum.IsDefined(command.Frequency))
+                throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceFrequencyInvalid);
 
-        if (command.OccurrenceCount is null && command.UntilUtc is DateTimeOffset until && until < command.StartUtc)
-            throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceUntilBeforeStart);
+            if (command.OccurrenceCount is null && command.UntilUtc is null)
+                throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceEndRequired);
+
+            if (command.OccurrenceCount is int count)
+            {
+                if (count < 1)
+                    throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceCountInvalid);
+                if (count > CreateSlotSeriesHandler.MaxOccurrences)
+                    throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceCountExceedsMax);
+            }
+
+            if (command.OccurrenceCount is null && command.UntilUtc is DateTimeOffset until && until < command.StartUtc)
+                throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceUntilBeforeStart);
+        }
 
         if (command.TenantId is null && command.CreatedByActorId is null)
             throw new InvalidOperationException("schedule.slot_owner_required");
@@ -81,15 +91,8 @@ public sealed class CreateSlotSeriesDraftHandler
         var duration = command.EndUtc - command.StartUtc;
         var slots = new List<ScheduleSlot>();
 
-        for (var i = 0; i < CreateSlotSeriesHandler.MaxOccurrences; i++)
+        foreach (var start in picked ?? CreateSlotSeriesHandler.StartsOf(command.StartUtc, command.Frequency, command.OccurrenceCount, command.UntilUtc, _zone?.Zone))
         {
-            if (command.OccurrenceCount is int c && i >= c)
-                break;
-
-            var start = CreateSlotSeriesHandler.Advance(command.StartUtc, command.Frequency, i, _zone?.Zone);
-            if (command.UntilUtc is DateTimeOffset u && start > u)
-                break;
-
             var draft = ScheduleSlot.CreateDraft(
                 command.TenantId, command.Title, owner, new TimeRange(start, start + duration), command.Capacity, command.Discipline,
                 command.HallId, command.InstructorId, command.PriceKopecks, command.Description, command.Format, command.MeetingLink,

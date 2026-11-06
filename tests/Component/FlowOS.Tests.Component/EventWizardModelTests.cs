@@ -38,7 +38,7 @@ public sealed class EventWizardModelTests
         Assert.Equal(new DateOnly(2026, 10, 14), model.Date);
         Assert.Equal(new TimeOnly(18, 0), model.Start);
         Assert.Equal(EventWizardModel.DefaultDurationMinutes, model.DurationMinutes);
-        Assert.Equal(EventRepeat.Once, model.Repeat);
+        Assert.False(model.IsSeries);
         Assert.Empty(model.ValidateWhen(Now));
     }
 
@@ -120,75 +120,163 @@ public sealed class EventWizardModelTests
         Assert.False(model.IsInWeekOf(new DateOnly(2026, 10, 14)));
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-3)]
-    [InlineData(53)]
-    public void ACustomSeriesCount_OutsideOneToTheLimit_IsRefused(int count)
+    // ── D52-G1: the days are picked — weekdays and «До» draw a first set, a tap adds or takes off one day, the rest is the list ──
+
+    [Fact]
+    public void UntilSomethingIsTouched_TheClassIsTheOneOnDate_AndNotASeries()
     {
         var model = Valid();
-        model.Repeat = EventRepeat.Custom;
-        model.SeriesCount = count;
 
-        Assert.Equal([WhenError.SeriesCountInvalid], model.ValidateWhen(Now));
+        Assert.Equal([model.Date], model.Days);
+        Assert.False(model.IsSeries);
+        Assert.False(model.DaysTouched);
     }
 
     [Fact]
-    public void ACustomSeriesCount_ThatIsEmpty_IsRefused_AndTheLimitIsAccepted()
+    public void AWeekday_RepeatedForFourWeeks_DrawsEveryOneOfThatWeekdayFromTodayThroughTheEnd()
     {
-        var model = Valid();
-        model.Repeat = EventRepeat.Custom;
+        var model = Valid();                                   // Wednesday 14 Oct 2026
+        var today = model.Date;
+        model.ToggleWeekday(DayOfWeek.Wednesday);
+        model.SetSpan(EventRepeatSpan.Weeks4);
+        model.ApplyDays(today);
 
-        model.SeriesCount = null;
-        Assert.Equal([WhenError.SeriesCountInvalid], model.ValidateWhen(Now));
-
-        model.SeriesCount = EventWizardModel.MaxSeriesCount;
-        Assert.Empty(model.ValidateWhen(Now));
-    }
-
-    [Fact]
-    public void AnUntilDate_BeforeTheFirstClass_OrMissing_IsRefused_AndTheSameDayIsAccepted()
-    {
-        var model = Valid();
-        model.Repeat = EventRepeat.Custom;
-        model.SeriesEnd = EventSeriesEnd.Until;
-
-        model.SeriesUntil = null;
-        Assert.Equal([WhenError.SeriesUntilInvalid], model.ValidateWhen(Now));
-
-        model.SeriesUntil = model.Date.AddDays(-1);
-        Assert.Equal([WhenError.SeriesUntilInvalid], model.ValidateWhen(Now));
-
-        model.SeriesUntil = model.Date;
-        Assert.Empty(model.ValidateWhen(Now));
-    }
-
-    [Fact]
-    public void TheSeriesFields_AreNotJudged_WhenTheClassIsNotACustomSeries()
-    {
-        var model = Valid();
-        model.SeriesCount = 0;
-        model.SeriesEnd = EventSeriesEnd.Until;
-        model.SeriesUntil = null;
-
-        model.Repeat = EventRepeat.Once;
-        Assert.Empty(model.ValidateWhen(Now));
-
-        model.Repeat = EventRepeat.Weekly;
-        Assert.Empty(model.ValidateWhen(Now));
+        Assert.Equal(
+            [new DateOnly(2026, 10, 14), new DateOnly(2026, 10, 21), new DateOnly(2026, 10, 28), new DateOnly(2026, 11, 4), new DateOnly(2026, 11, 11)],
+            model.Days);
         Assert.True(model.IsSeries);
+        Assert.Equal(model.Days[0], model.Date);
     }
 
     [Fact]
-    public void ThePastStartAndABadSeries_AreBothReported_SoEachMessageSitsUnderItsOwnField()
+    public void Once_IsTheFirstChosenWeekdayOnOrAfterToday_NotASeries()
+    {
+        var model = Valid();                                   // Wednesday
+        model.ToggleWeekday(DayOfWeek.Monday);
+        model.ToggleWeekday(DayOfWeek.Friday);
+        model.ApplyDays(model.Date);
+
+        Assert.Equal([new DateOnly(2026, 10, 16)], model.Days);   // the Friday, before the next Monday
+        Assert.False(model.IsSeries);
+        Assert.Equal(new DateOnly(2026, 10, 16), model.Date);
+    }
+
+    [Fact]
+    public void ATap_TakesOffADayTheRuleDrew_AndAddsOneItDidNot_AndANoteOfEachIsKept()
+    {
+        var model = Valid();
+        var today = model.Date;
+        model.ToggleWeekday(DayOfWeek.Wednesday);
+        model.SetSpan(EventRepeatSpan.Weeks4);
+
+        model.TapDay(new DateOnly(2026, 10, 21), today);       // a Wednesday of the rule: taken off
+        model.TapDay(new DateOnly(2026, 10, 17), today);       // a Saturday it did not draw: added
+        model.ApplyDays(today);
+
+        Assert.DoesNotContain(new DateOnly(2026, 10, 21), model.Days);
+        Assert.Contains(new DateOnly(2026, 10, 17), model.Days);
+        Assert.Equal([new DateOnly(2026, 10, 21)], model.RemovedDays);
+        Assert.Equal([new DateOnly(2026, 10, 17)], model.AddedDays);
+
+        model.TapDay(new DateOnly(2026, 10, 21), today);       // tapped again: back on
+        model.TapDay(new DateOnly(2026, 10, 17), today);       // tapped again: off
+        model.ApplyDays(today);
+
+        Assert.Contains(new DateOnly(2026, 10, 21), model.Days);
+        Assert.DoesNotContain(new DateOnly(2026, 10, 17), model.Days);
+        Assert.Empty(model.RemovedDays);
+        Assert.Empty(model.AddedDays);
+    }
+
+    [Fact]
+    public void TheFirstTap_ReplacesTheDefaultDay_SoOneClassOnFridayIsNotAlsoOneToday()
+    {
+        var model = Valid();
+        var friday = new DateOnly(2026, 10, 16);
+
+        model.TapDay(friday, model.Date);
+        model.ApplyDays(model.Date);
+
+        Assert.Equal([friday], model.Days);
+        Assert.Equal(friday, model.Date);
+    }
+
+    [Fact]
+    public void TappingTheDefaultDayItself_TakesItOff_AndLeavesNoClass()
+    {
+        var model = Valid();
+
+        model.TapDay(model.Date, model.Date);
+        model.ApplyDays(model.Date);
+
+        Assert.Empty(model.Days);
+        Assert.Equal([WhenError.NoDay], model.ValidateWhen(Now));
+    }
+
+    [Fact]
+    public void APastDay_IsNotATap()
+    {
+        var model = Valid();
+
+        model.TapDay(model.Date.AddDays(-1), model.Date);
+
+        Assert.False(model.DaysTouched);
+        Assert.Equal([model.Date], model.Days);
+    }
+
+    [Fact]
+    public void AnEndDate_IsTheLastDayTapped_AfterDateWasChosen_AndIsIncluded()
+    {
+        var model = Valid();
+        var today = model.Date;                                // Wednesday
+        model.ToggleWeekday(DayOfWeek.Wednesday);
+        model.SetSpan(EventRepeatSpan.UntilDate);
+
+        Assert.True(model.PickingUntil);
+        model.TapDay(new DateOnly(2026, 10, 28), today);       // the tap is the end, not a class day
+        model.ApplyDays(today);
+
+        Assert.False(model.PickingUntil);
+        Assert.Equal(new DateOnly(2026, 10, 28), model.UntilDate);
+        Assert.Equal([new DateOnly(2026, 10, 14), new DateOnly(2026, 10, 21), new DateOnly(2026, 10, 28)], model.Days);
+    }
+
+    [Fact]
+    public void ThreeMonthsOfEveryWeekday_AreMoreThanASeriesCanHold_AndAreRefused()
+    {
+        var model = Valid();
+        foreach (var day in Enum.GetValues<DayOfWeek>())
+            model.ToggleWeekday(day);
+        model.SetSpan(EventRepeatSpan.Months3);
+        model.ApplyDays(model.Date);
+
+        Assert.True(model.Days.Count > EventWizardModel.MaxSeriesCount);
+        Assert.Equal([WhenError.TooManyDays], model.ValidateWhen(Now));
+    }
+
+    [Fact]
+    public void ThePickedDays_AreSetByHand_ForAModelBuiltWithNoWeekdays()
+    {
+        var model = Valid();
+        var days = new[] { model.Date, model.Date.AddDays(3), model.Date.AddDays(9) };
+
+        model.SetPickedDays(days, model.Date);
+
+        Assert.Equal(days, model.Days);
+        Assert.Equal(3, model.StartsLocal.Count);
+        Assert.All(model.StartsLocal, s => Assert.Equal(model.Start, TimeOnly.FromDateTime(s)));
+        Assert.Empty(model.ValidateWhen(Now));
+    }
+
+    [Fact]
+    public void ThePastStartAndNoDay_AreBothReported_SoEachMessageSitsUnderItsOwnField()
     {
         var model = Valid();
         model.Start = new TimeOnly(9, 0);
-        model.Repeat = EventRepeat.Custom;
-        model.Frequency = RecurrenceFrequency.Monthly;
-        model.SeriesCount = 0;
+        model.TapDay(model.Date, model.Date);
+        model.ApplyDays(model.Date);
 
-        Assert.Equal([WhenError.StartInPast, WhenError.SeriesCountInvalid], model.ValidateWhen(Now));
+        Assert.Equal([WhenError.StartInPast, WhenError.NoDay], model.ValidateWhen(Now));
     }
 
     // #7317 step 1 «Що за заняття» (slice S1)
@@ -570,7 +658,7 @@ public sealed class EventWizardModelTests
         Assert.Equal(new TimeOnly(12, 0), model.Start);
         Assert.Equal(75, model.DurationMinutes);
         Assert.Equal("/media/cover.jpg", model.CoverImageUrl);
-        Assert.Equal(EventRepeat.Once, model.Repeat);
+        Assert.False(model.IsSeries);
     }
 
     [Fact]
@@ -848,7 +936,7 @@ public sealed class EventWizardModelTests
     {
         var model = Valid();
         model.SetHall(Guid.NewGuid(), 14);
-        model.Repeat = EventRepeat.Weekly;
+        model.SetPickedDays([model.Date, model.Date.AddDays(7)], model.Date);
         var studio = Guid.NewGuid();
 
         model.SetRequestedStudio(studio, "Йога-лофт «Тиша»");
@@ -859,7 +947,7 @@ public sealed class EventWizardModelTests
         Assert.Equal(studio, model.RequestedStudioId);
         Assert.Null(model.HallId);
         Assert.Null(model.InstructorId);
-        Assert.Equal(EventRepeat.Once, model.Repeat);
+        Assert.False(model.IsSeries);
     }
 
     [Fact]

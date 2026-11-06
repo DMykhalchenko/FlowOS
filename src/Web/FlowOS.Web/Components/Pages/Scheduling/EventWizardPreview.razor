@@ -21,6 +21,11 @@
             <div class="ewp-row"><dt>@Shared["Wizard.Preview.Organiser"]</dt><dd>@Organiser</dd></div>
         }
         <div class="ewp-row"><dt>@Shared["Wizard.Preview.When"]</dt><dd>@When</dd></div>
+        @* D52-G1 (board DeskEventWhenDays): a series says how many classes and between which days; one class has no such row. *@
+        @if (Model.IsSeries)
+        {
+            <div class="ewp-row"><dt>@Shared["Wizard.Preview.HowMany"]</dt><dd>@($"{EventWizardDaysText.Count(Shared, Model.Days.Count)} · {EventWizardDaysText.Span(Model.Days)}")</dd></div>
+        }
         <div class="ewp-row"><dt>@Shared["Wizard.Preview.Where"]</dt><dd>@Where</dd></div>
         @if (!Model.IsPersonal)
         {
@@ -59,8 +64,10 @@
         }
     }
 
-    private string When =>
-        $"{Model.Date.ToString("ddd, d MMM", CultureInfo.CurrentUICulture)} · {Model.Start.ToString("HH:mm", Inv)}–{Model.EndTime.ToString("HH:mm", Inv)}";
+    // A series names its weekdays («пн і ср · 23:00–23:45»); one class names its date.
+    private string When => Model.IsSeries
+        ? $"{EventWizardDaysText.Weekdays(Model, Shared)} · {Model.Start.ToString("HH:mm", Inv)}–{Model.EndTime.ToString("HH:mm", Inv)}"
+        : $"{Model.Date.ToString("ddd, d MMM", CultureInfo.CurrentUICulture)} · {Model.Start.ToString("HH:mm", Inv)}–{Model.EndTime.ToString("HH:mm", Inv)}";
 
     private string Where
     {

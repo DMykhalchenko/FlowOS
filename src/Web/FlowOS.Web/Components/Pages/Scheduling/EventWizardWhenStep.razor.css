@@ -35,3 +35,6 @@
 .wzw-hint--busy {
     color: var(--ouchre-ink);
 }
+
+/* D52-G1 — «Початок і тривалість»: the start and the length chips share one row. */
+.wzw-startrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
