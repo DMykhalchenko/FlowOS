@@ -222,6 +222,17 @@
         margin-inline: 24px;
     }
 
+    /* D52-K4a (#9659): the norm is the column at the plate's right edge + 36 and the row's text at + 52, ±2. These pages keep the shell INSIDE the list-page root (a child, not the root itself), so the
+       selector above never matched them and their rows stood 24 px too far left. «Повідомлення» has its own side padding (12 + the scroller's 8), so it takes 8 to put the row at the same x. */
+    .flow-shell--rail ::deep .flow-list-page:is(.cl-page, .fsp-page, .dem-page) {
+        margin-inline: 24px;
+    }
+
+    .flow-shell--rail ::deep .flow-list-page.ms-shell:not(.ms-shell--convo) {
+        margin-inline: 24px;
+        padding-inline: 8px;
+    }
+
     /* #8475 — with the rail on, an open detail is a side panel 16 px from the top, right and bottom of the WINDOW (DeskActual, DeskBooked, DeskStudents, DeskCalMonthDetail), not a block in the page flow:
        the list keeps what is left of the row (padding-right = panel + its 16 px edge − the page's 24 px gutter + a 24 px gap). Below 1024 and with the rail flag off the in-flow pane of
        FlowMasterDetail.razor.css stays. The doubled class outranks a page's own margin on the pane (CalendarPage). */
