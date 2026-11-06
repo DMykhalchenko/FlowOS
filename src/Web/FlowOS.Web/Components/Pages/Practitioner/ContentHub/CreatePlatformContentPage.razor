@@ -183,13 +183,9 @@ else
             ? Localizer["CreateContent.Creating"].Value
             : Localizer["CreateContent.CreatePage"].Value;
 
-        // The guide key stays present and disabled, exactly as this page's own dock had it (#5117 owns
-        // its label).
         var keys = new List<DockKey>
         {
             new(Localizer["PlatformContentEditor.Close"].Value, "close", EventCallback.Factory.Create(this, GoBack)),
-            new(Localizer["PlatformContentEditor.Guide"].Value, "guide", default, DockKeyKind.Default,
-                Enabled: false, Title: Localizer["PlatformContentEditor.GuideComingSoon"].Value),
             new(label, "add", EventCallback.Factory.Create(this, SubmitAsync), DockKeyKind.Primary, Enabled: !_saving),
         };
 

@@ -1426,12 +1426,6 @@
   <data name="PlatformContentEditor.Close" xml:space="preserve">
     <value>Закрити</value>
   </data>
-  <data name="PlatformContentEditor.Guide" xml:space="preserve">
-    <value>Довідка</value>
-  </data>
-  <data name="PlatformContentEditor.GuideComingSoon" xml:space="preserve">
-    <value>Довідка — скоро</value>
-  </data>
   <data name="PlatformContentEditor.ConfirmUnpublish" xml:space="preserve">
     <value>Скасувати публікацію цієї сторінки? Вона більше не буде публічно доступною.</value>
   </data>

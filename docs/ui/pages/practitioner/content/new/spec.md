@@ -40,7 +40,7 @@ The form is column 760 plus a reduced preview of the page at its right (an `asid
 
 ## Foot from 1024 px (D52-K1, #9682)
 
-The editor's keys («Закрити» · «Довідка» · «Створити») are the foot of the shell, and from 1024 px they follow K1 like every create form: «Закрити» (the first key) with its circle at the left edge of the form column, the main key «Створити» at the right edge, «Довідка» between them — not on equal cells across the shell. The edges are those of the fields (the meta form insets them by 16 px); the foot drops the panel's side padding. The shell is not a `FlowCreatePanel`, so the rule is stated in `CreatePlatformContentPage.razor.css` (the same one `app.css` holds for `.flow-create-view > .fpa`). The edit twin draws its keys in the dock and has no foot of this kind.
+The editor's keys («Закрити» · «Створити») are the foot of the shell, and from 1024 px they follow K1 like every create form: «Закрити» (the first key) with its circle at the left edge of the form column, the main key «Створити» at the right edge — not on equal cells across the shell. There is no «Довідка» key: the disabled «coming soon» placeholder that stood between them was removed by the owner's decision (#9682). The edges are those of the fields (the meta form insets them by 16 px); the foot drops the panel's side padding. The shell is not a `FlowCreatePanel`, so the rule is stated in `CreatePlatformContentPage.razor.css` (the same one `app.css` holds for `.flow-create-view > .fpa`). The edit twin draws its keys in the dock and has no foot of this kind.
 
 ## Required states (page-canon §8)
 
