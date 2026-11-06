@@ -11,7 +11,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<LeaderInvitedSheet> Logger
 
-<FlowSheet Label="@Invited.DisplayName" OnClose="OnClose">
+<LeaderDetailFrame OnClose="OnClose" Keys="Keys()">
     <div class="lvs">
         <div class="lvs-title">@Invited.DisplayName</div>
         <p class="lvs-sub">@Admin["Settings.Leaders.InvitedSub"]</p>
@@ -32,14 +32,12 @@
             </div>
         }
 
-        <button type="button" class="lvs-withdraw" name="leader-invite-withdraw" disabled="@_busy" @onclick="WithdrawAsync">@Admin["Settings.Leaders.WithdrawInvitation"]</button>
-
         @if (_message is not null)
         {
             <p class="lvs-message" role="alert">@_message</p>
         }
     </div>
-</FlowSheet>
+</LeaderDetailFrame>
 
 @code {
     [Parameter, EditorRequired] public TeacherInviteRow Invited { get; set; } = default!;
@@ -53,6 +51,12 @@
 
     private bool _busy;
     private string? _message;
+
+    // «Відкликати» is a rose key of the card's foot, not a text link (owner 04.11, #9483).
+    private IReadOnlyList<DockKey> Keys() =>
+    [
+        new DockKey(Admin["Settings.Leaders.WithdrawInvitation"].Value, "close", EventCallback.Factory.Create(this, WithdrawAsync), DockKeyKind.Destructive, Enabled: !_busy),
+    ];
 
     private async Task WithdrawAsync()
     {

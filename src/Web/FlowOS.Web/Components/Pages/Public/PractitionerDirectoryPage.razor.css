@@ -224,7 +224,7 @@
 @media (hover: hover) {
     .pd-more:hover,
     .pd-key:hover {
-        background: var(--key-press);
+        background: var(--plane-press);
     }
 }
 /* Skeletons reserve the shipped row's height, so results land with zero layout shift. */

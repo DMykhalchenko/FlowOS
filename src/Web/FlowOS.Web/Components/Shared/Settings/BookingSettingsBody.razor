@@ -36,16 +36,7 @@
 
     <div class="bks-sw-row">
         <span class="bks-sw-title">@Localizer["BookingSettings.SetDefault"]</span>
-        <button type="button"
-                class="bks-sw @(IsOnlineDefault ? "" : "on")"
-                name="default-offline"
-                role="switch"
-                aria-checked="@(IsOnlineDefault ? "false" : "true")"
-                aria-label="@($"{Admin["CreateSlot.FormatInPerson"]}: {Localizer["BookingSettings.SetDefault"]}")"
-                disabled="@(_loading || !IsOnlineDefault)"
-                @onclick="() => OnDefaultFormatChosenAsync(FormatInPerson)">
-            <span class="knob" aria-hidden="true"></span>
-        </button>
+        <FlowSwitch Checked="!IsOnlineDefault" name="default-offline" aria-label="@($"{Admin["CreateSlot.FormatInPerson"]}: {Localizer["BookingSettings.SetDefault"]}")" Disabled="_loading || !IsOnlineDefault" OnToggle="() => OnDefaultFormatChosenAsync(FormatInPerson)" />
     </div>
 
     @* #6957 / DEC-165 / #6978 — the format and room link /practitioner/events/new opens with; the twin of the
@@ -81,16 +72,7 @@
                            OnValueChange="OnDefaultLinkChangedAsync" />
             <div class="bks-sw-row">
                 <span class="bks-sw-title">@Localizer["BookingSettings.SetDefault"]</span>
-                <button type="button"
-                        class="bks-sw @(IsOnlineDefault ? "on" : "")"
-                        name="default-online"
-                        role="switch"
-                        aria-checked="@(IsOnlineDefault ? "true" : "false")"
-                        aria-label="@($"{Admin["CreateSlot.FormatOnline"]}: {Localizer["BookingSettings.SetDefault"]}")"
-                        disabled="@(!_isPro || IsOnlineDefault)"
-                        @onclick="() => OnDefaultFormatChosenAsync(FormatOnline)">
-                    <span class="knob" aria-hidden="true"></span>
-                </button>
+                <FlowSwitch Checked="IsOnlineDefault" name="default-online" aria-label="@($"{Admin["CreateSlot.FormatOnline"]}: {Localizer["BookingSettings.SetDefault"]}")" Disabled="!_isPro || IsOnlineDefault" OnToggle="() => OnDefaultFormatChosenAsync(FormatOnline)" />
             </div>
             </ChildContent>
         </FlowAccordion>

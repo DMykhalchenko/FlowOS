@@ -7,15 +7,27 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 @inject ILogger<FlowMasterDetail> Logger
+@inject IStringLocalizer<SharedResource> Shared
 
-<div class="fmd @(DetailOpen ? "fmd-detail-open" : "") @(Sheet ? "fmd--sheet" : "")">
+<div class="fmd @(DetailOpen ? "fmd-detail-open" : "") @(Sheet ? "fmd--sheet" : "") @(Sheet && OnDismiss.HasDelegate ? "fmd--foot" : "")">
     <div class="fmd-master">
         @Master
     </div>
     @if (Detail is not null)
     {
+        @* #9556 (board TabletCalWeekSheet) — the scrim of a detail that opens as a SIDE SHEET over its list: a tap on it closes the panel. It is only drawn where the page's own rule makes the panel an overlay (the calendar, by its container's width); elsewhere css hides it. *@
+        @if (Scrim && Sheet && DetailOpen && OnDismiss.HasDelegate)
+        {
+            <div class="fmd-scrim" aria-hidden="true" @onclick="OnDismiss"></div>
+        }
         <div class="fmd-detail" @ref="_detail" tabindex="@(Sheet ? "-1" : null)" @onkeydown="OnDetailKeyDown">
-            @Detail
+            @* #9556 — the ✕ of the panel's head (D52-K1, boards TabletSplit, TabletActualDetail, DeskActual): a tablet has no Esc, so a panel that can be dismissed always shows its own way out from 768 px. A detail that draws its own ✕ hides this one (css). *@
+            @if (Sheet && OnDismiss.HasDelegate)
+            {
+                <button type="button" class="fmd-close" aria-label="@Shared["Common.Close"]" name="detail-close" @onclick="OnDismiss"><FlowIcon Name="close" Size="20" Decorative="true" /></button>
+            }
+            @* #9483 — the detail's content scrolls in its own body; the foot (the keys) is the panel's last row OUTSIDE that scroller, so it is always the bottom edge of the panel, never stuck under a scroll of the content. *@
+            <div class="fmd-detail-body">@Detail</div>
             @* #7320, #9340 — from 768 px the detail's contextual keys are a bar at the foot of this panel (boards TabletSplit, DeskActual); one mechanism for every detail. *@
             <FlowPanelActions />
         </div>
@@ -39,6 +51,9 @@
     // the wide pane. The primitive cannot clear the caller's selection, so it only reports the dismissal —
     // the caller does what its dock's «Назад» does. Unset = the surface keeps the dock as its only exit.
     [Parameter] public EventCallback OnDismiss { get; set; }
+
+    // #9556: the surface may open the detail as a side sheet over a full-width list (the calendar below the width that keeps its columns beside a panel); then a tap on the backdrop dismisses it. The decision is the page's css, by its container's width.
+    [Parameter] public bool Scrim { get; set; }
 
     private ElementReference _detail;
     private IJSObjectReference? _swipe;

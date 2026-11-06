@@ -300,6 +300,34 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     // paid, the obligation was voided, its window lapsed, money came back, or the online attempt expired — and when one was asked less than
     // ReminderInterval ago. It records the request and announces it; sending is the subscriber's, and no money moves. The balance is the
     // caller's to supply, as everywhere on this aggregate, because the order does not own its settlement rows.
+    // #9386 — why a reminder cannot be sent to this order's payer for a reason that does not pass with time, or null when one can be asked for (the 24 h rate limit is not here: it
+    // is a wait, not a state of the order). The one source of the answer: RequestReminder refuses with it, and the host's list asks it, so a row never offers «Нагадати» that the
+    // domain will turn down.
+    [ExemptFromMoneyTransitionCoverage("read-only answer to whether a reminder can be asked for; changes no state")]
+    public string? ReminderRefusal(IEnumerable<SettlementLine> settlements)
+    {
+        var lines = settlements as IReadOnlyCollection<SettlementLine> ?? [.. settlements];
+
+        if (IsVoided)
+            return "payment.order_voided";
+
+        if (AttemptLapsedAt is not null)
+            return "payment.order_lapsed";
+
+        if (IsSettled(lines))
+            return "payment.order_already_settled";
+
+        if (lines.Any(s => s.Kind is SettlementKind.Refund || s.Status is PaymentStatus.RefundOwed or PaymentStatus.Refunded))
+            return "payment.order_refunded";
+
+        // Every online attempt has expired and none is live: the link the payer was given no longer works, and a reminder to use it would
+        // send them to a dead page. A fresh checkout starts a new attempt and makes the order remindable again.
+        if (lines.Any(s => s.Status is PaymentStatus.Expired) && !lines.Any(s => s.Status is PaymentStatus.Pending))
+            return "payment.order_attempt_expired";
+
+        return null;
+    }
+
     [ExemptFromMoneyTransitionCoverage("asks the payer to pay and records that it was asked; moves no money and settles nothing")]
     public void RequestReminder(IEnumerable<SettlementLine> settlements, PlatformActorId requestedBy, DateTimeOffset now)
     {
@@ -308,22 +336,8 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
 
         var lines = settlements as IReadOnlyCollection<SettlementLine> ?? [.. settlements];
 
-        if (IsVoided)
-            throw new InvalidOperationException("payment.order_voided");
-
-        if (AttemptLapsedAt is not null)
-            throw new InvalidOperationException("payment.order_lapsed");
-
-        if (IsSettled(lines))
-            throw new InvalidOperationException("payment.order_already_settled");
-
-        if (lines.Any(s => s.Kind is SettlementKind.Refund || s.Status is PaymentStatus.RefundOwed or PaymentStatus.Refunded))
-            throw new InvalidOperationException("payment.order_refunded");
-
-        // Every online attempt has expired and none is live: the link the payer was given no longer works, and a reminder to use it would
-        // send them to a dead page. A fresh checkout starts a new attempt and makes the order remindable again.
-        if (lines.Any(s => s.Status is PaymentStatus.Expired) && !lines.Any(s => s.Status is PaymentStatus.Pending))
-            throw new InvalidOperationException("payment.order_attempt_expired");
+        if (ReminderRefusal(lines) is { } refusal)
+            throw new InvalidOperationException(refusal);
 
         if (LastReminderRequestedAt is { } last && now - last < ReminderInterval)
             throw new InvalidOperationException("payment.reminder_too_soon");

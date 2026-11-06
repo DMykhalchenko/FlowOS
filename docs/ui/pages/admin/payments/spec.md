@@ -4,8 +4,8 @@ Board: `canvas/Payments.html`, `canvas/PaymentsDark.html`, `canvas/SwipePayments
 
 > **D23 (DEC-260, owner 2026-10-13):** providers in groups «Онлайн» and «На місці»; «приймаємо готівку» is a tenant setting; «Куди повертаємо» is the way a refund goes.
 
-> **D15 (DEC-215, owner 2026-10-12):** the space tab **«Оплати»** (first of «Оплати · Розклад · Абонементи»): the week's sum + bars by day, the space's «Потребує дії» («Нагадати», «Повернути»), payment rows with a method mark (К / М / ↩) and the sum on the right (struck through when refunded). **Not yet in code.**
-> **D18 (DEC-235, DEC-237, owner 2026-10-12):** the tab «Оплати» carries the switch «Від учнів · Оренда»; rent settlements are marked «Отримано» by the host only, and rows show «безкоштовно», «скасовано вчасно», «пізнє скасування».
+> **D15 (DEC-215, owner 2026-10-12):** the space tab **«Оплати»** (first of «Оплати · Розклад · Абонементи»): the week's sum + bars by day, the space's «Потребує дії» («Нагадати», «Повернути»), payment rows with a method mark (К / М / ↩) and the sum on the right (struck through when refunded). **In code since #7354** — `PaymentsWeekSummary` over `PaymentsWeek` (the sum of what the studio kept this Monday-to-Sunday week, a bar per day, today saturated; no sentence under it), the method mark and the struck sum on the row (`FlowListRow` → *timed* row), the day's sum on each day header. A payment still in flight or failed keeps the disc row with its state in words: no money moved, so it has no mark.
+> **D18 (DEC-235, DEC-237, owner 2026-10-12):** the tab «Оплати» carries the switch «Від учнів · Оренда»; rent settlements are marked «Отримано» by the host only, and rows show «безкоштовно», «скасовано вчасно», «пізнє скасування». **In code since #7354 (layer 2)** — the full description is in [`pages/me/feed/spec.md`](../../me/feed/spec.md).
 
 | field | value |
 |---|---|

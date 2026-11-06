@@ -11,6 +11,16 @@
 | **Эталон** | TRC-SHELL-001 |
 | **Status** | scaffolded — spec pending → this pass |
 
+## Redrawn 03.11 (#9444, boards `FindSpace`, `FindSpaceSheet`, `FindSpaceSentSheet`, `FindSpaceEmpty`, `DeskFindSpace`)
+
+This section is the current shape of the page and **wins over the older sections below wherever they disagree** (the tile grid, the selected-tile dock, the discipline tags and the «Надіслати запит» dock key are gone).
+
+- **Header line** «За вашими напрямами: …» with the link «змінити» (→ `/practitioner/settings/disciplines`). Two flat groups with a count: «Рекомендація» (the space a student recommended, #6771/#6780, pinned first, caption «<ім'я> рекомендує цей простір») and «Простори». A row = initials circle · name · the disciplines the space is waiting for.
+- **The pill «Запропонувати» proposes at once**: the row reads «запит надіслано» and the command is held by the shell's deferred toast «Запит надіслано · Скасувати» (`ShellNotices.ShowDeferredToast`, D52-R11). It goes when the toast ends; «Скасувати» is the one way it does not. A refusal (`practitioner.collaboration_already_exists`, …) takes the row back to the pill and is shown above the list. A space that has already invited this teacher says «запрошення» (a link to «Співпраця з просторами») and has no pill.
+- **A row opens the space's sheet** (`FindSpaceSheet`; the DETAIL of `FlowMasterDetail` (#9444 layer 4b): a right panel beside the list from 768 px (board `DeskFindSpace`), a sheet over it below; its keys are the panel's foot (`FlowPanelActions`) or the sheet's dock, handed over through `ShellDockState`, and a ✕ in the panel's head closes it from 768 px): `Сторінка` (→ `/s/{slug}`) · the main key with a label (aria «Запропонувати співпрацю») — or, once a request is sent, `Сторінка` · `Відкликати` (rose; the initiator's own transition). The recommended space also carries `Відхилити` (#6780): secondary, not rose, and it has no board of its own.
+- **Empty**: no disciplines → «Щоб знайти простори, що чекають саме вас, вкажіть свої напрями …» and the one action «Вказати мої напрями».
+- **Not on screen yet, no source for them:** «Ведучих N · Залів N» and the locality of a space in the sheet (`SpaceSearchResultDto` carries only the name, slug and welcomed disciplines).
+
 ## Purpose
 
 Discovery surface for a teacher **not yet** collaborating with a studio: searches studios whose welcomed disciplines overlap the practitioner's own disciplines, so they can find a place to teach. Distinct from `/practitioner/spaces` (studios already collaborating with).
@@ -64,3 +74,7 @@ A student who follows both this practitioner and a studio may recommend that stu
 - ~~**The request action's copy is English-only.**~~ **STALE** — every `FindSpace.*` key (this page's own error/empty copy included) carries a `uk` translation in `AdminResource.uk.resx`; the request/dock/sent copy added by #5609 does too.
 - ~~**The domain refusal text was surfaced verbatim** (`ex.Message`, e.g. `practitioner.collaboration_already_exists`) — a shared, page-independent gap (domain error keys carried no localization anywhere yet).~~ **FIXED (#5744)** — `ProposeAsync`/`WithdrawAsync` now show `DomainErrorLocalizer.Localize(ex.Message)`, the same pattern `InstructorsPage` already used for the reverse (host-initiated) direction.
 - ~~**A sent proposal does not yet appear in the practitioner's own feed**~~ **FIXED (#5655)** — it has its own cell now, «Запити» (teacher facet), carrying the still-`Invited`, `InitiatedBy: Practitioner` requests as non-time rows with a withdraw dock key of their own. See [`../../me/feed/spec.md`](../../me/feed/spec.md) → «Запити» and [`CollaborationRequestDetail`](../../../components/CollaborationRequestDetail/spec.md). The tile's own sent/withdraw state above is unchanged — the two surfaces read the same aggregate and say the same thing in the same words.
+
+## The head stays, the rows scroll (#9462, page-canon §2)
+
+A list page on the shared mechanism: the title, the notice and the line of the teacher's disciplines stay under the app header; «Рекомендація» and «Простори» are the one scroller. The page root carries `flow-list-page` around the master-detail of the space's panel. The column keeps the position it had (title at 32 / 86 on a phone, 94 from 768).

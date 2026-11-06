@@ -160,4 +160,34 @@ public sealed class OrderReminderTests
         Assert.Empty(order.DomainEvents);
         Assert.Null(order.LastReminderRequestedAt);
     }
+
+    // #9386 — the host's list asks this before it offers «Нагадати»; RequestReminder refuses with the same answer, so a row never offers what the domain turns down.
+    [Fact]
+    public void ReminderRefusal_IsNullForAnUnpaidOrder_AndForOneOnlyWaitingOutTheRateLimit()
+    {
+        var order = NewOrder();
+        Assert.Null(order.ReminderRefusal([]));
+
+        order.RequestReminder([], Host, Now);
+
+        Assert.Null(order.ReminderRefusal([]));
+    }
+
+    [Fact]
+    public void ReminderRefusal_NamesWhyAnOrderCannotBeRemindedAbout()
+    {
+        var settled = NewOrder();
+        var voided = NewOrder();
+        voided.Void([], "host.dismissed", Now);
+        var lapsed = NewOrder();
+        lapsed.LapseWithoutAttempt(Now);
+        var refunded = NewOrder();
+        var expired = NewOrder();
+
+        Assert.Equal("payment.order_already_settled", settled.ReminderRefusal([Line(PaymentStatus.Completed)]));
+        Assert.Equal("payment.order_voided", voided.ReminderRefusal([]));
+        Assert.Equal("payment.order_lapsed", lapsed.ReminderRefusal([]));
+        Assert.Equal("payment.order_refunded", refunded.ReminderRefusal([Line(PaymentStatus.RefundOwed, 0)]));
+        Assert.Equal("payment.order_attempt_expired", expired.ReminderRefusal([Line(PaymentStatus.Expired, 0)]));
+    }
 }

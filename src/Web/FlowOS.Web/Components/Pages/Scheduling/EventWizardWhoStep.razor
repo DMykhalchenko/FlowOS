@@ -35,13 +35,11 @@
     {
         <div class="wzo-group">
             <div class="wzo-head"><span class="wzo-label">@Shared["Wizard.Who.Seats"]</span></div>
-            <div class="wzo-stepper" aria-describedby="@(Has(WhoError.SeatsBelowBooked) ? "wzo-seats-err" : null)">
-                <button type="button" class="wzo-stepper-btn" aria-label="@Shared["Common.Decrease"].Value"
-                        disabled="@(Model.Seats <= 1)" @onclick="Decrement">−</button>
-                <span class="wzo-stepper-value" aria-live="polite">@Model.Seats</span>
-                <button type="button" class="wzo-stepper-btn" aria-label="@Shared["Common.Increase"].Value"
-                        disabled="@AtCeiling" @onclick="Increment">+</button>
-            </div>
+            <FlowStepper aria-describedby="@(Has(WhoError.SeatsBelowBooked) ? "wzo-seats-err" : null)"
+                         Value="@Model.Seats.ToString(CultureInfo.InvariantCulture)"
+                         DecreaseLabel="@Shared["Common.Decrease"].Value" IncreaseLabel="@Shared["Common.Increase"].Value"
+                         CanDecrease="@(Model.Seats > 1)" CanIncrease="@(!AtCeiling)"
+                         OnDecrease="Decrement" OnIncrease="Increment" />
             @if (SelectedHallCapacity is { } cap)
             {
                 <p class="wzo-hint">@string.Format(Shared["Wizard.Who.SeatsHallHint"].Value, cap)</p>

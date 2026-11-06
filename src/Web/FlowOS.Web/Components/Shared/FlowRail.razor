@@ -1,25 +1,21 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@using FlowOS.BuildingBlocks.Domain.Platform
-@using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Components
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
 @using Microsoft.AspNetCore.Components.Authorization
-@inject IActiveFeedStore FeedStore
-@inject ActiveFacetRoles FacetRoles
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @implements IDisposable
 
-@* P0 «Оболочка» (owner 2026-10-21; D46-N5 / DEC-349; board NavRules «desktop rail»): from 1024 px the rail replaces the header and the bottom dock. Top — the wordmark and the bell (no avatar: the person is the right part of the «Меню» panel, D52-N12)
-   (to «Події», with its count) and the envelope under it (to «Повідомлення», with its own — DEC-389). Bottom — Актуальне · Календар · Огляд · Учні · Зали · Магазин · Меню. The business items are the groups the person's roles open (the same source the launcher reads); a student
-   sees Актуальне · Календар · Меню. «Меню» is not a destination: it raises the launcher sheet. Below 1024 the rail is not drawn (CSS), and the header + dock stay. *@
+@* P0 «Оболочка» (D46-N5 / DEC-349; boards DeskKeyStyleActual, NavRules): from 1024 px the rail replaces the header and the bottom dock — a raised plate (D52-K4) with the wordmark, the avatar, the bell and the envelope (round raised keys, --key-size-head) on top and Актуальне · Календар · Меню below (round raised keys, --key-size-rail). Огляд · Учні · Зали · Магазин live in the «Меню» panel only. «Меню» is not a destination: it raises the launcher sheet. Below 1024 the rail is not drawn (CSS). *@
 <nav class="frl" aria-label="@Localizer["Nav.Primary"]">
     <div class="frl-top">
         <a class="frl-brand" href="/calendar"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
         <AuthorizeView>
             <Authorized>
+                @* D52-K2 (owner 05.11, boards DeskKeyStyleActual / DeskKeyStyleMenu): the avatar — a raised round key at the top of the rail, the way into the person's sheet (the same link as the phone header's). *@
+                <FlowAccountMenu AriaLabel="@Localizer["Header.Account"]" AvatarInitial="@AvatarInitial" AvatarSrc="@AvatarSrc" />
                 <span class="frl-bellwrap">
                     <a class="frl-key frl-key--bell @(OnEvents ? "is-on" : "")" href="/me/notifications" aria-label="@EventsName" aria-current="@(OnEvents ? "page" : null)">
                         <span class="frl-ico"><FlowIcon Name="bell" Size="22" /></span>
@@ -49,13 +45,6 @@
         <a class="frl-key @(IsCalendar && !_menuOpen ? "is-on" : "")" href="/calendar" aria-current="@(IsCalendar ? "page" : null)">
             <span class="frl-ico"><FlowIcon Name="calendar" Size="22" /></span><span class="frl-lb">@Localizer["Nav.Calendar"]</span>
         </a>
-        @foreach (var item in _items)
-        {
-            var on = IsGroup(item.Group) && !_menuOpen;   // only the Menu key is lit while its panel is up (board DeskMenu)
-            <a class="frl-key @(on ? "is-on" : "")" href="@item.Href" aria-current="@(on ? "page" : null)">
-                <span class="frl-ico">@item.Icon</span><span class="frl-lb">@item.Label</span>
-            </a>
-        }
         <button type="button" class="frl-key frl-key--menu @(_menuOpen ? "is-on" : "")" aria-expanded="@(_menuOpen ? "true" : "false")" aria-controls="@LauncherSheet.SheetId" @onclick="ToggleMenu">
             <span class="frl-ico"><FlowIcon Name="@(_menuOpen && !MenuBoard ? "close" : "dashboard")" Size="22" /></span><span class="frl-lb">@(_menuOpen && !MenuBoard ? Localizer["Common.Close"] : Localizer["Nav.Menu"])</span>
         </button>
@@ -70,35 +59,9 @@
     // Unread events (the bell) and unread conversations (the envelope) — each key carries its own count (DEC-389).
     [Parameter] public int Unread { get; set; }
     [Parameter] public int UnreadMessages { get; set; }
+    [Parameter] public string AvatarInitial { get; set; } = "?";
+    [Parameter] public string? AvatarSrc { get; set; }
 
-    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
-
-    private sealed record RailItem(string Group, string Label, string Href, MarkupString Icon);
-
-    // The owner's names for four groups the roles open; the order is the owner's: Огляд · Учні · Зали · Магазин.
-    private static readonly (string Group, string Key, string IconId)[] Business =
-    [
-        (FeedGroupPolicy.StudioId, "Rail.Overview", FeedGroupPolicy.StudioId),
-        (FeedGroupPolicy.ClientsId, "Rail.Students", FeedGroupPolicy.ClientsId),
-        (FeedGroupPolicy.NewStudentsId, "Rail.Students", FeedGroupPolicy.NewStudentsId),
-        (FeedGroupPolicy.HostLeasesId, "Rail.Halls", FeedGroupPolicy.StudioRelationsId),
-        (FeedGroupPolicy.ProductsId, "Rail.Shop", string.Empty),
-    ];
-
-    // «Учні» is two groups: a host's clients and a teacher's own students (FlowRail spec: «у преподавателя: Огляд, Учні», owner 2026-10-22). The rail reads the roles the person HAS (DEC-395), so a space owner who also teaches holds both;
-    // the rail then shows one «Учні», the host's.
-    // «Магазин» is not a feed group any more (#6956 retired `products`, so FeedStore never returns it) — a space's shop is the settings `shop` category. It belongs to whoever holds the space
-    // (`studio`), the same rule as the launcher's owner panel; reading it from `held` left the rail without it for every host (#8927).
-    internal static IReadOnlyList<(string Group, string Key, string IconId)> BusinessFor(ISet<string> held) =>
-    [
-        .. Business.Where(b => (b.Group == FeedGroupPolicy.ProductsId ? held.Contains(FeedGroupPolicy.StudioId) : held.Contains(b.Group))
-            && !(b.Group == FeedGroupPolicy.NewStudentsId && held.Contains(FeedGroupPolicy.ClientsId))),
-    ];
-
-    private static string HrefFor(string group) =>
-        group == FeedGroupPolicy.ProductsId ? $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.Shop}" : $"/me/feed?group={group}";
-
-    private IReadOnlyList<RailItem> _items = [];
     private bool _menuOpen;
 
     // Release.Shell.MenuBoard (board DeskMenu): the rail's «Меню» stays «Меню», lit, while its panel is open — the board draws no «Закрити».
@@ -112,11 +75,9 @@
 
     private bool OnMessages => Path == "me/messages" || Path.StartsWith("me/messages/", StringComparison.Ordinal);
 
-    private bool IsActual => Path == FacetRoutes.Feed.Trim('/') && string.IsNullOrEmpty(Group);
+    private bool IsActual => Path == FacetRoutes.Feed.Trim('/');
 
     private bool IsCalendar => Path == "calendar";
-
-    private bool IsGroup(string group) => Path == FacetRoutes.Feed.Trim('/') && string.Equals(Group, group, StringComparison.OrdinalIgnoreCase);
 
     private string Path
     {
@@ -128,51 +89,12 @@
         }
     }
 
-    private string Group
-    {
-        get
-        {
-            var query = new Uri(Nav.Uri).Query;
-            return Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(query).TryGetValue("group", out var g) ? g.ToString() : string.Empty;
-        }
-    }
-
     protected override void OnInitialized()
     {
         _menuOpen = TeacherWelcome.SlugFrom(Nav) is not null || MenuRequested(Nav);
         _personRequested = _menuOpen && MenuPersonRequested(Nav);
         Nav.LocationChanged += OnLocationChanged;
     }
-
-    protected override async Task OnParametersSetAsync()
-    {
-        if (AuthenticationStateTask is null)
-            return;
-
-        var user = (await AuthenticationStateTask).User;
-        if (!Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actorGuid))
-        {
-            _items = [];
-            return;
-        }
-
-        var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
-        TenantId? tenantId = tenant is not null && Guid.TryParse(tenant, out var tenantGuid) ? new TenantId(tenantGuid) : null;
-
-        var roles = await FacetRoles.HeldRolesAsync(user);
-        var held = (await FeedStore.GetGroupsAsync(new PlatformActorId(actorGuid), tenantId, roles)).Select(g => g.Id).ToHashSet();
-
-        _items =
-        [
-            .. BusinessFor(held).Select(b => new RailItem(
-                b.Group,
-                Localizer[b.Key].Value,
-                HrefFor(b.Group),
-                b.IconId.Length > 0 ? WorkspaceTileIcons.For(b.IconId) : (MarkupString)ShopIcon)),
-        ];
-    }
-
-    private const string ShopIcon = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"><path d=\"M4 7h16l-1.5 11.5a1.6 1.6 0 01-1.6 1.4H7.1a1.6 1.6 0 01-1.6-1.4L4 7z\"/><path d=\"M8.5 7V5.5a3.5 3.5 0 017 0V7\"/></svg>";
 
     // D52-N12 — `?menu=1` (or `?menu=me`, the personal block highlighted) raises the «Меню» panel on arrival: the way /me/account, which has no page of its own on a desktop, lands.
     internal static bool MenuRequested(NavigationManager nav) =>

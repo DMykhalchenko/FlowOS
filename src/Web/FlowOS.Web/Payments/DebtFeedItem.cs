@@ -19,7 +19,7 @@ namespace FlowOS.Web.Payments;
 /// order says both numbers on the detail line, because "400 of 900" and "400" mean different things to
 /// whoever is collecting.
 /// </remarks>
-public sealed record DebtFeedItem(HostDebtView Debt) : IEventFeedItem
+public sealed record DebtFeedItem(HostDebtView Debt, string? Age = null) : IEventFeedItem
 {
     public bool IsPartiallySettled => Debt.SettledKopecks > 0;
 
@@ -52,7 +52,8 @@ public sealed record DebtFeedItem(HostDebtView Debt) : IEventFeedItem
             DebtStateFormatter.Localize(IsPartiallySettled),
             Debt.StudioName),
         AdminMoneyDisplay.Format(Debt.OutstandingKopecks),
-        FeedRowAction.Remind);
+        Debt.Remindable ? FeedRowAction.Remind : null,
+        Age);
 
     // An unsettled order asks the operator to collect — a warning ink either way.
     string? IEventFeedItem.StatusSuffix => DebtStateFormatter.Localize(IsPartiallySettled);

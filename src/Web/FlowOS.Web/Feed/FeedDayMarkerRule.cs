@@ -31,7 +31,9 @@ internal static class FeedDayMarkerRule
          FeedRole.StudentInterest,
          // #6948 — «Довіра» → «Підсумок»: a direction per role, not events on a clock. «Історія актів» (the
          // acts themselves, each with an instant) is deliberately NOT here and keeps both.
-         FeedRole.Trust];
+         FeedRole.Trust,
+         // #7354 — «Оплати → Оренда» groups its history by week itself and its window is the month, not the period scope.
+         FeedRole.RentLedger];
 
     // #6190 — FlowFeedToolbar's period scope («Сьогодні · Тиждень · Усе») used a separate, narrower
     // 3-role allowlist (`HasTimelineAxis`) for the same question this class already answers: does the

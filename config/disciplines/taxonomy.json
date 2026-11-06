@@ -54,6 +54,17 @@
     { "key": "mind-breath", "nameUk": "Розум і дихання", "nameEn": "Mind & Breath", "families": [], "_todo": "families — owner (D49-D2 lists none)" },
     { "key": "skills", "nameUk": "Навички", "nameEn": "Skills", "families": [], "_todo": "families — owner (D49-D2 lists none)" }
   ],
+  "audiences": [
+    { "key": "audience.beginners", "nameUk": "Початківці", "nameEn": "Beginners" },
+    { "key": "audience.children", "nameUk": "Діти", "nameEn": "Children" },
+    { "key": "audience.teens", "nameUk": "Підлітки", "nameEn": "Teenagers" },
+    { "key": "audience.pregnant", "nameUk": "Вагітні", "nameEn": "Pregnant" },
+    { "key": "audience.seniors", "nameUk": "60+", "nameEn": "60+" },
+    { "key": "audience.veterans", "nameUk": "Ветерани", "nameEn": "Veterans" },
+    { "key": "audience.military-families", "nameUk": "Родини військових", "nameEn": "Military families" },
+    { "key": "audience.displaced", "nameUk": "ВПО", "nameEn": "Displaced people" },
+    { "key": "audience.post-injury", "nameUk": "Після поранень", "nameEn": "After injury" }
+  ],
   "disciplines": [
     { "name": "Vinyasa",            "element": "Wood",  "nameUk": "Віньяса",                 "nameEn": "Vinyasa",            "direction": "movement-body", "family": "yoga", "synonyms": ["Power yoga", "Flow yoga"] },
     { "name": "Flow",               "element": "Wood",  "nameUk": "Флоу",                    "nameEn": "Flow",               "direction": "movement-body", "family": "yoga" },

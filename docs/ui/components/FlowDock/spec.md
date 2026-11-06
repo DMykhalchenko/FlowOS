@@ -2,7 +2,7 @@
 
 > **#8935 (owner report 2026-10-28):** `?menu=me` is the AVATAR's request for the person's sheet, and it belongs to the avatar: the sheet shows the person alone only when it was ASKED for it by whoever opened it, never by reading the address afterwards. The «Меню» key — the dock's and the rail's — always shows the places; pressed while the avatar's sheet is up it takes the request off the address (`replace`, no history entry), which closes that sheet, and opens one sheet — not a second beside it. Closing a sheet takes the request off the address too, so a later opening is never asked for the person again.
 
-> **D46 (DEC-349, owner 2026-10-13):** the phone and tablet dock is **three keys — Актуальне · Меню · Календар** (the four-key «Профіль» variant of DEC-203 is superseded); the avatar and «Вхідні» are in the header; on the desktop (≥ 1024) a rail `FlowRail` replaces the bottom dock behind a default-off flag.
+> **D46 (DEC-349, owner 2026-10-13):** the phone and tablet dock is **three keys — Актуальне · Календар · Меню** (the four-key «Профіль» variant of DEC-203 is superseded); the avatar and «Вхідні» are in the header; on the desktop (≥ 1024) a rail `FlowRail` replaces the bottom dock behind a default-off flag.
 
 > **Superseded in part by DEC-203 / DEC-207 (D13-N1, N2, A3, owner 2026-10-12):** the phone dock is **Актуальне · Календар · Меню · Профіль** — «Профіль» is added as a fourth key (extends #6944) and «Актуальне» stays the start screen with «Потребує дії» at its top (the key carries no counter, D14-H10); **«Меню» opens the Меню screen / panel, not a launcher sheet**; from 768px the dock is a vertical glass rail, bottom-up Меню · Календар · Актуальне · Профіль. The dock is above the sheets (DEC-202 D13-L1) and is glass (L4). The keys below describe the pre-D13 dock.
 >
@@ -18,6 +18,8 @@
 | **Vocabulary** | Dock *(shell chrome)* |
 | **Board** | `canvas/DockFour.html`, `canvas/NavPhoneHost.html`, `canvas/NavRules.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done |
+
+> **Key look — D52-K2 (owner 05.11, boards `KeyStyleActual`, `KeyStyleCalendar` + `Dark`; layer 1 of #9601).** The NAV dock (Актуальне · Календар · Меню) has **no plate**: three separate raised round keys (circle 56 px (`--key-size-dock`, D52-K4), the key's own surface `--key-face`, double shadow `--glyph-raise`, no outline, label 12/600 under it, 90 px cells, 10 px gap, no separators), standing on a soft gradient (`.dock-fade`, which ends in `--key-face`). The **current key is pressed in** — `--glyph-sunk` (inset), icon and label `--take-ink`, label 700; press shows the same inset on the circle and nothing on the cell. The contextual dock of D52-K1 (ActionRow) is unchanged. Tokens are `--key-face`, `--glyph-raise`, `--glyph-sunk` (the decision text says `--key-raise` / `--key-press`; those names are taken by the old dock plane, so the existing `--glyph-*` family of D52-K1 carries the shadows). The pill/slits text below describes the older look and applies to the contextual dock only.
 
 The floating bottom pill — the shell's single nav/action surface. A `FlowPlate` sibling in the ratified [FlowButton](../FlowButton/spec.md) key language (flat cells, boundary = panel boundary, panel-through press). Reads its mode from the injected `ShellDockState`, not parameters.
 

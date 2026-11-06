@@ -11,7 +11,7 @@ public sealed partial class CalendarPhoneLayoutCssGuardTests
     [GeneratedRegex(@"\.fcal-pstate(?:--day|\.fcal-pstate--week)\b[^{]*\{[^}]*(?:padding-top|margin-top)\s*:\s*\d+px", RegexOptions.Singleline)]
     private static partial Regex EmptyStateOffsetInPx();
 
-    [GeneratedRegex(@"\.fcal-shell--phone \.fcal-pstate--day,\s*\.fcal-shell--phone \.fcal-pstate\.fcal-pstate--week\s*\{[^}]*flex:\s*1 1 auto[^}]*justify-content:\s*center[^}]*padding-inline-end:\s*calc\(var\(--fab-size\) \+ 16px\)", RegexOptions.Singleline)]
+    [GeneratedRegex(@"\.fcal-shell--phone \.fcal-pstate--day,\s*\.fcal-shell--phone \.fcal-pstate\.fcal-pstate--week\s*\{[^}]*flex:\s*1 1 auto[^}]*justify-content:\s*center", RegexOptions.Singleline)]
     private static partial Regex EmptyStateCentredInTheListArea();
 
     [GeneratedRegex(@"\.fcal-shell--phone \.fcal-toolbar ::deep \.seg-item\.seg-on\s*\{[^}]*border-bottom:\s*2px solid var\(--take\)", RegexOptions.Singleline)]

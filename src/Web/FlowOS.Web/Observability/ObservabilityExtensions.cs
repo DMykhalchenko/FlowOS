@@ -47,6 +47,8 @@ internal static class ObservabilityExtensions
                     .AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation()
                     .AddSource("FlowOS.Telegram")
+                    // #9384 — the «Меню» load: a root span and one child per awaited step, so the Npgsql spans of its reads have a parent.
+                    .AddSource(MenuTelemetry.SourceName)
                     .AddSource("Npgsql");
 
                 if (!string.IsNullOrWhiteSpace(otlpEndpoint))

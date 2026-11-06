@@ -48,14 +48,28 @@ public sealed record FilterCategory(
 
 public static class FilterCategories
 {
-    // The next category a key can land on from index `at`, walking in `step` direction past any that cannot be changed right now (a disabled key takes no focus, so the arrows must not stop on it);
-    // null when there is none before the end of the fan.
-    public static int? Step(IReadOnlyList<FilterCategory> categories, int at, int step)
+    // What the fan writes after a category's name: its value when narrowed, and for a category that always has one (a single with a default — «Період · Усе») its default too.
+    public static string PlaqueValue(FilterCategory c) =>
+        c.Unavailable is not null ? c.Unavailable
+        : !c.IsNarrowed ? c.DefaultLabel ?? string.Empty
+        : c.Kind == FilterCategoryKind.Multi && c.Selected.Count > 1 ? c.Selected.Count.ToString() : c.ValueText;
+
+    // «Період · Тиждень» — the name with its value, as the fan plate and the dock's facet plaque write it (boards FeedFan, DockActionsFilter).
+    public static string PlaqueText(FilterCategory c) => PlaqueValue(c) is { Length: > 0 } value ? $"{c.Label} · {value}" : c.Label;
+
+    // The keys a tap on option `key` leaves chosen (empty = back to the default view). One rule for the phone card, the 768+ popover and the dock's facet column.
+    public static IReadOnlyList<string> Pick(FilterCategory card, string key)
     {
-        for (var i = at + step; i >= 0 && i < categories.Count; i += step)
-            if (categories[i].Unavailable is null)
-                return i;
-        return null;
+        if (card.Kind != FilterCategoryKind.Multi)
+            return card.Selected.Contains(key) || card.DefaultKey == key ? [] : [key];
+
+        // A multi with a default («Статус · Майбутні») starts from that default, so adding «Завершені» keeps «Майбутні»; ending on the default alone, or on nothing, is "not narrowed".
+        IReadOnlyList<string> current = card.Selected.Count == 0
+            ? card.AllOnByDefault ? [.. card.Options.Select(o => o.Key)] : card.DefaultKey is { } defaultKey ? [defaultKey] : card.Selected
+            : card.Selected;
+        var next = current.Contains(key) ? current.Where(k => k != key).ToList() : [.. current, key];
+        // An all-on category ends on every option, or on none, as «not narrowed»: nothing on would be a view with nothing in it.
+        return next.Count == 0 || (card.DefaultKey is not null && next.Count == 1 && next[0] == card.DefaultKey) || (card.AllOnByDefault && next.Count == card.Options.Count) ? [] : next;
     }
 }
 

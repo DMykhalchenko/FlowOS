@@ -1,0 +1,519 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Що викладаю» by the boards TeachDisc / TeachDiscDetail / DiscTaxonomy (#9311, D49): the teacher's own on top («Мої», ★ and
+   «з 2012»), the nine directions as folds with their chips, «Для кого», «Своя». A tap on a chosen one opens the detail sheet
+   (★, the year, the certificate). Every change is saved at once; under the hard gate a single «Активувати» key follows. *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Catalogue
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Modules.Practitioner.Domain.ValueObjects
+@using FlowOS.Web.Practitioner
+@inject ShellGateState ShellGate
+@inject IPractitionerClient PractitionerClient
+@inject IPractitionerDisciplineDetailClient DetailClient
+@inject ICatalogueReader Catalogue
+@inject PractitionerGateState Gate
+@inject NavigationManager Nav
+@inject TimeProvider Time
+@inject IStringLocalizer<PublicResource> Localizer
+
+@if (_loading)
+{
+    <p class="tdb-muted" aria-busy="true">@Localizer["Onboarding.Loading"]</p>
+}
+else
+{
+    <div class="tdb">
+        @if (GateActive)
+        {
+            <div class="tdb-guide"><p>@Localizer["Disciplines.GuideText"]</p></div>
+        }
+        <p class="tdb-intro">@Localizer["TeachDisc.Intro"]</p>
+
+        <label class="tdb-search">
+            <FlowIcon Name="search" Size="18" />
+            <input type="search" class="tdb-search-input" value="@_search" @oninput="OnSearch" maxlength="60"
+                   placeholder="@Localizer["TeachDisc.Search"]" aria-label="@Localizer["TeachDisc.Search"]" />
+        </label>
+
+        @if (_error is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+        }
+
+        @if (Mine.Count > 0)
+        {
+            <section class="tdb-block">
+                <div class="tdb-head"><span class="tdb-head-name">@Localizer["TeachDisc.Mine"]</span><span class="tdb-head-note">@Mine.Count</span></div>
+                <div class="tdb-chips">
+                    @foreach (var d in Mine)
+                    {
+                        <button type="button" role="checkbox" aria-checked="true" class="tdb-chip tdb-chip--on @(d.IsOwn ? "tdb-chip--own" : "")"
+                                @onclick="() => OpenDetail(d)">
+                            <span class="tdb-dot @DotClass(d)" aria-hidden="true"></span>
+                            @NameOf(d)
+                            @if (d.IsMain)
+                            {
+                                <span class="tdb-star" aria-label="@Localizer["TeachDisc.Main"]">★</span>
+                            }
+                            @if (d.SinceYear is { } since)
+                            {
+                                <span class="tdb-since">· @string.Format(CultureInfo.CurrentCulture, Localizer["TeachDisc.Since"].Value, since)</span>
+                            }
+                        </button>
+                    }
+                </div>
+            </section>
+        }
+
+        <div class="tdb-head tdb-head--section"><span class="tdb-head-name">@Localizer["TeachDisc.Directions"]</span></div>
+
+        @foreach (var direction in VisibleDirections)
+        {
+            var open = IsOpen(direction.Key);
+            var chosen = ChosenIn(direction.Key);
+            <button type="button" class="tdb-fold" aria-expanded="@(open ? "true" : "false")" @onclick="() => ToggleFold(direction.Key)">
+                <span class="tdb-fold-body">
+                    <span class="tdb-fold-name">@Display(direction.NameUk, direction.NameEn)</span>
+                    <span class="tdb-fold-sub">@FamilyLine(direction)</span>
+                </span>
+                @if (chosen > 0)
+                {
+                    <span class="tdb-fold-count">@string.Format(CultureInfo.CurrentCulture, Localizer["TeachDisc.Chosen"].Value, chosen)</span>
+                }
+                <FlowIcon Name="@(open ? "chevron-down" : "chevron-right")" Size="18" />
+            </button>
+            @if (open)
+            {
+                @foreach (var family in FamiliesToShow(direction))
+                {
+                    @if (family.Title is { } title)
+                    {
+                        <div class="tdb-family">@title</div>
+                    }
+                    <div class="tdb-chips">
+                        @foreach (var entry in family.Shown)
+                        {
+                            <button type="button" role="checkbox" aria-checked="@(IsChosen(entry.Key) ? "true" : "false")"
+                                    class="tdb-chip @(IsChosen(entry.Key) ? "tdb-chip--on" : "")" disabled="@_busy" @onclick="() => Toggle(entry)">
+                                <span class="tdb-dot flow-el-@((entry.Presentation ?? "earth").ToLowerInvariant())" aria-hidden="true"></span>
+                                @Display(entry.NameUk, entry.NameEn)
+                                @if (IsMain(entry.Key))
+                                {
+                                    <span class="tdb-star" aria-label="@Localizer["TeachDisc.Main"]">★</span>
+                                }
+                            </button>
+                        }
+                        @if (family.Hidden > 0)
+                        {
+                            <button type="button" class="tdb-chip tdb-chip--more" @onclick="() => ShowAll(family.Key)">
+                                @string.Format(CultureInfo.CurrentCulture, Localizer["TeachDisc.More"].Value, family.Hidden)
+                            </button>
+                        }
+                    </div>
+                }
+            }
+        }
+        @if (VisibleDirections.Count == 0)
+        {
+            <p class="tdb-empty">@Localizer["TeachDisc.Empty"]</p>
+        }
+
+        <section class="tdb-block">
+            <div class="tdb-head"><span class="tdb-head-name">@Localizer["TeachDisc.Audience"]</span><span class="tdb-head-note">@Localizer["TeachDisc.AudienceNote"]</span></div>
+            <div class="tdb-chips">
+                @foreach (var audience in Catalogue.GetAll(CatalogueKind.Audience))
+                {
+                    var neutral = PractitionerAudiences.Neutral.Contains(audience.Key);
+                    var on = _profile!.Audiences?.Contains(audience.Key) == true;
+                    <button type="button" role="checkbox" aria-checked="@(on ? "true" : "false")" disabled="@(!neutral || _busy)"
+                            class="tdb-chip @(on ? "tdb-chip--on" : "") @(neutral ? "" : "tdb-chip--soon")" @onclick="() => ToggleAudience(audience.Key)">
+                        @Display(audience.NameUk, audience.NameEn)
+                        @if (!neutral)
+                        {
+                            <span class="tdb-since">· @Localizer["TeachDisc.Soon"]</span>
+                        }
+                    </button>
+                }
+            </div>
+        </section>
+
+        <section class="tdb-block">
+            <div class="tdb-head"><span class="tdb-head-name">@Localizer["TeachDisc.Own"]</span><span class="tdb-head-note">@Localizer["TeachDisc.OwnNote"]</span></div>
+            <div class="tdb-chips">
+                @foreach (var d in Mine.Where(m => m.IsOwn))
+                {
+                    <button type="button" role="checkbox" aria-checked="true" class="tdb-chip tdb-chip--on tdb-chip--own" @onclick="() => OpenDetail(d)">
+                        <span class="tdb-dot tdb-dot--own" aria-hidden="true"></span>@d.Name
+                    </button>
+                }
+                @if (Mine.Count(m => m.IsOwn) < PractitionerDiscipline.MaxOwn)
+                {
+                    <button type="button" class="tdb-chip tdb-chip--more" @onclick="OpenAddOwn">
+                        <FlowIcon Name="plus" Size="15" />@Localizer["TeachDisc.AddOwn"]
+                    </button>
+                }
+            </div>
+        </section>
+
+        @if (GateActive)
+        {
+            <div class="tdb-save-row">
+                <FlowButton Style="FlowButtonStyle.Primary" Disabled="@(Mine.Count == 0 || _busy)"
+                            Text="@Localizer["Disciplines.SaveAndActivate"]" Click="SubmitGateAsync" />
+            </div>
+        }
+    </div>
+
+    @if (_detail is { } detail)
+    {
+        <FlowSheet OnClose="CloseDetail" Label="@NameOf(detail)" CssClass="tdb-sheet" HidesDock="true">
+            <div class="tdb-sheet-head">
+                <button type="button" class="tdb-sheet-remove" @onclick="RemoveDetail">@Localizer["TeachDisc.Remove"]</button>
+                <b class="tdb-sheet-title"><span class="tdb-dot @DotClass(detail)" aria-hidden="true"></span>@NameOf(detail)</b>
+                <button type="button" class="tdb-sheet-done" @onclick="SaveDetail">@Localizer["TeachDisc.Done"]</button>
+            </div>
+            <div class="tdb-sheet-sub">@DetailPath(detail)</div>
+
+            <div class="tdb-line">
+                <span class="tdb-line-body">
+                    @Localizer["TeachDisc.MainToggle"]
+                    <span class="tdb-line-note">@string.Format(CultureInfo.CurrentCulture, Localizer["TeachDisc.MainCount"].Value, MainCountWith(detail), PractitionerDiscipline.MaxMain)</span>
+                </span>
+                <FlowSwitch Checked="_dMain" aria-label="@Localizer["TeachDisc.MainToggle"]" OnToggle="() => _dMain = !_dMain" />
+            </div>
+
+            <div class="tdb-sheet-label">@Localizer["TeachDisc.SinceLabel"] <span class="tdb-optional">· @Localizer["TeachDisc.Optional"]</span></div>
+            <div class="tdb-years">
+                @foreach (var year in YearChips)
+                {
+                    <button type="button" role="checkbox" aria-checked="@(_dYear == year ? "true" : "false")" class="tdb-chip tdb-chip--small @(_dYear == year ? "tdb-chip--on" : "")"
+                            @onclick="() => PickYear(year)">@year</button>
+                }
+                <button type="button" class="tdb-chip tdb-chip--small @(_otherYear ? "tdb-chip--on" : "")" @onclick="() => _otherYear = !_otherYear">@Localizer["TeachDisc.OtherYear"]</button>
+            </div>
+            @if (_otherYear)
+            {
+                <input type="number" class="tdb-field" inputmode="numeric" min="@PracticeSince.EarliestYear" max="@Time.GetUtcNow().Year"
+                       value="@_dYear" @onchange="OnYearTyped" aria-label="@Localizer["TeachDisc.SinceLabel"]" />
+            }
+
+            <div class="tdb-sheet-label">@Localizer["TeachDisc.Credential"] <span class="tdb-optional">· @Localizer["TeachDisc.Optional"]</span></div>
+            <input type="text" class="tdb-field" maxlength="@PractitionerDiscipline.MaxCredentialLength" value="@_dCredential"
+                   @oninput="e => _dCredential = e.Value?.ToString() ?? string.Empty" aria-label="@Localizer["TeachDisc.Credential"]" />
+            @if (_sheetError is not null)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_sheetError</p>
+            }
+        </FlowSheet>
+    }
+
+    @if (_addOwn)
+    {
+        <FlowSheet OnClose="CloseAddOwn" Label="@Localizer["TeachDisc.AddOwn"]" CssClass="tdb-sheet" HidesDock="true">
+            <div class="tdb-sheet-head">
+                <button type="button" class="tdb-sheet-remove tdb-sheet-remove--quiet" @onclick="CloseAddOwn">@Localizer["TeachDisc.Cancel"]</button>
+                <b class="tdb-sheet-title">@Localizer["TeachDisc.AddOwn"]</b>
+                <button type="button" class="tdb-sheet-done" disabled="@(string.IsNullOrWhiteSpace(_ownName) || _ownDirection is null || _busy)" @onclick="AddOwnAsync">@Localizer["TeachDisc.Add"]</button>
+            </div>
+            <div class="tdb-sheet-label">@Localizer["TeachDisc.OwnName"]</div>
+            <input type="text" class="tdb-field" maxlength="@PractitionerDiscipline.MaxOwnNameLength" value="@_ownName"
+                   @oninput="e => _ownName = e.Value?.ToString() ?? string.Empty" aria-label="@Localizer["TeachDisc.OwnName"]" />
+            <div class="tdb-sheet-label">@Localizer["TeachDisc.OwnDirection"]</div>
+            <div class="tdb-years">
+                @foreach (var direction in _directions)
+                {
+                    <button type="button" role="checkbox" aria-checked="@(_ownDirection == direction.Key ? "true" : "false")"
+                            class="tdb-chip tdb-chip--small @(_ownDirection == direction.Key ? "tdb-chip--on" : "")" @onclick="() => _ownDirection = direction.Key">
+                        @Display(direction.NameUk, direction.NameEn)
+                    </button>
+                }
+            </div>
+            @if (_sheetError is not null)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_sheetError</p>
+            }
+        </FlowSheet>
+    }
+}
+
+@code {
+    private const int FamilyPreview = 4;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    [Parameter] public bool GateActive { get; set; }
+
+    [Parameter] public EventCallback<int> OnSelectedCountChanged { get; set; }
+
+    private bool _loading = true;
+    private bool _busy;
+    private string? _error;
+    private string? _sheetError;
+    private string _search = string.Empty;
+    private PlatformActorId _actorId;
+    private PractitionerProfileDto? _profile;
+    private IReadOnlyList<CatalogueGroup> _directions = [];
+    private IReadOnlyList<CatalogueEntry> _entries = [];
+    private readonly HashSet<string> _open = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _expandedFamilies = new(StringComparer.OrdinalIgnoreCase);
+
+    private DisciplineDto? _detail;
+    private bool _dMain;
+    private int? _dYear;
+    private bool _otherYear;
+    private string _dCredential = string.Empty;
+
+    private bool _addOwn;
+    private string _ownName = string.Empty;
+    private string? _ownDirection;
+
+    private IReadOnlyList<DisciplineDto> Mine =>
+        _profile?.Disciplines.OrderByDescending(d => d.IsMain).ThenBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase).ToList() ?? [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is null) { Nav.NavigateTo("/"); return; }
+        var user = (await AuthState).User;
+        var claim = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        if (claim is null || !Guid.TryParse(claim, out var guid)) { Nav.NavigateTo("/"); return; }
+        _actorId = new PlatformActorId(guid);
+
+        _profile = await PractitionerClient.GetOwnProfileAsync(_actorId, CancellationToken.None);
+        if (_profile is null) { Nav.NavigateTo("/activate"); return; }
+
+        _directions = Catalogue.GetGroups(CatalogueKind.Discipline);
+        _entries = Catalogue.GetAll(CatalogueKind.Discipline);
+        if (_directions.FirstOrDefault(d => ChosenIn(d.Key) > 0) is { } first)
+            _open.Add(first.Key);
+        else if (_directions.Count > 0)
+            _open.Add(_directions[0].Key);
+
+        _loading = false;
+        await OnSelectedCountChanged.InvokeAsync(Mine.Count);
+    }
+
+    private string Display(string uk, string en) =>
+        string.Equals(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, "uk", StringComparison.OrdinalIgnoreCase) ? uk : en;
+
+    private string NameOf(DisciplineDto d) =>
+        !d.IsOwn && Catalogue.TryGet(CatalogueKind.Discipline, d.Name, out var entry) ? Display(entry.NameUk, entry.NameEn) : d.Name;
+
+    private string DotClass(DisciplineDto d) =>
+        d.IsOwn ? "tdb-dot--own" : $"flow-el-{d.Element.ToLowerInvariant()}";
+
+    private bool IsChosen(string key) => _profile!.Disciplines.Any(d => !d.IsOwn && string.Equals(d.Name, key, StringComparison.OrdinalIgnoreCase));
+
+    private bool IsMain(string key) => _profile!.Disciplines.Any(d => d.IsMain && string.Equals(d.Name, key, StringComparison.OrdinalIgnoreCase));
+
+    private int ChosenIn(string directionKey) =>
+        _entries.Count(e => string.Equals(e.Group, directionKey, StringComparison.OrdinalIgnoreCase) && IsChosen(e.Key));
+
+    private bool Searching => !string.IsNullOrWhiteSpace(_search);
+
+    private bool IsOpen(string directionKey) => Searching || _open.Contains(directionKey);
+
+    private IReadOnlyList<CatalogueEntry> Matches => CatalogueSearch.Match(_entries, _search);
+
+    // While searching, only the directions that hold a match are listed, all of them open.
+    private IReadOnlyList<CatalogueGroup> VisibleDirections =>
+        Searching ? _directions.Where(d => Matches.Any(m => string.Equals(m.Group, d.Key, StringComparison.OrdinalIgnoreCase))).ToList() : _directions;
+
+    private string FamilyLine(CatalogueGroup direction) =>
+        direction.Families is { Count: > 0 } families
+            ? string.Join(" · ", families.Select(f => Display(f.NameUk, f.NameEn).ToLower(CultureInfo.CurrentCulture)))
+            : string.Join(" · ", _entries.Where(e => string.Equals(e.Group, direction.Key, StringComparison.OrdinalIgnoreCase))
+                .Take(4).Select(e => Display(e.NameUk, e.NameEn).ToLower(CultureInfo.CurrentCulture)));
+
+    private sealed record FamilyView(string Key, string? Title, IReadOnlyList<CatalogueEntry> Shown, int Hidden);
+
+    private IEnumerable<FamilyView> FamiliesToShow(CatalogueGroup direction)
+    {
+        var inDirection = (Searching ? Matches : _entries).Where(e => string.Equals(e.Group, direction.Key, StringComparison.OrdinalIgnoreCase)).ToList();
+        var families = direction.Families ?? [];
+
+        foreach (var family in families)
+        {
+            var inFamily = inDirection.Where(e => string.Equals(e.Family, family.Key, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (inFamily.Count > 0)
+                yield return Fold($"{direction.Key}/{family.Key}", Display(family.NameUk, family.NameEn), inFamily);
+        }
+
+        var loose = inDirection.Where(e => string.IsNullOrEmpty(e.Family)).ToList();
+        if (loose.Count > 0)
+            yield return Fold($"{direction.Key}/", null, loose);
+    }
+
+    // A family shows its first four, the chosen ones always, and «Ще N» for the rest (board TeachDisc).
+    private FamilyView Fold(string key, string? title, List<CatalogueEntry> all)
+    {
+        if (Searching || _expandedFamilies.Contains(key) || all.Count <= FamilyPreview + 1)
+            return new FamilyView(key, title, all, 0);
+
+        var shown = all.Take(FamilyPreview).Concat(all.Skip(FamilyPreview).Where(e => IsChosen(e.Key))).ToList();
+        return new FamilyView(key, title, shown, all.Count - shown.Count);
+    }
+
+    private void ShowAll(string familyKey) => _expandedFamilies.Add(familyKey);
+
+    private void ToggleFold(string directionKey)
+    {
+        if (!_open.Remove(directionKey))
+            _open.Add(directionKey);
+    }
+
+    private void OnSearch(ChangeEventArgs e) => _search = e.Value?.ToString() ?? string.Empty;
+
+    private async Task Toggle(CatalogueEntry entry)
+    {
+        await RunAsync(async () =>
+        {
+            _profile = IsChosen(entry.Key)
+                ? await PractitionerClient.RemoveDisciplineAsync(new PractitionerProfileId(_profile!.Id), entry.Key, CancellationToken.None)
+                : await PractitionerClient.AddDisciplineAsync(new PractitionerProfileId(_profile!.Id), entry.Key, entry.Presentation ?? "Earth", CancellationToken.None);
+        });
+    }
+
+    private async Task ToggleAudience(string key)
+    {
+        var next = (_profile!.Audiences ?? []).ToList();
+        if (!next.Remove(key))
+            next.Add(key);
+        await RunAsync(async () => _profile = await DetailClient.SetAudiencesAsync(_actorId, next, CancellationToken.None));
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        if (_busy) return;
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+            await OnSelectedCountChanged.InvokeAsync(Mine.Count);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = Say(ex.Message);
+        }
+        finally { _busy = false; }
+    }
+
+    private static string Say(string key) => DomainErrorLocalizer.TryLocalize(key, out var words) ? words : key;
+
+    private IEnumerable<int> YearChips
+    {
+        get
+        {
+            var now = Time.GetUtcNow().Year;
+            var years = new[] { now - 20, now - 15, now - 10, now - 5 }.ToList();
+            if (_dYear is { } picked && !years.Contains(picked) && !_otherYear)
+                years.Add(picked);
+            return years.Order();
+        }
+    }
+
+    private void OpenDetail(DisciplineDto d)
+    {
+        _detail = d;
+        _dMain = d.IsMain;
+        _dYear = d.SinceYear;
+        _dCredential = d.Credential ?? string.Empty;
+        _otherYear = false;
+        _sheetError = null;
+    }
+
+    private void CloseDetail() => _detail = null;
+
+    private void PickYear(int year)
+    {
+        _dYear = _dYear == year ? null : year;
+        _otherYear = false;
+    }
+
+    private void OnYearTyped(ChangeEventArgs e) =>
+        _dYear = int.TryParse(e.Value?.ToString(), CultureInfo.InvariantCulture, out var year) ? year : null;
+
+    private int MainCountWith(DisciplineDto detail) =>
+        _profile!.Disciplines.Count(d => d.IsMain && !string.Equals(d.Name, detail.Name, StringComparison.OrdinalIgnoreCase)) + (_dMain ? 1 : 0);
+
+    private string DetailPath(DisciplineDto d)
+    {
+        if (d.IsOwn)
+            return _directions.FirstOrDefault(g => string.Equals(g.Key, d.Category, StringComparison.OrdinalIgnoreCase)) is { } own ? Display(own.NameUk, own.NameEn) : string.Empty;
+
+        if (!Catalogue.TryGet(CatalogueKind.Discipline, d.Name, out var entry))
+            return string.Empty;
+        var direction = _directions.FirstOrDefault(g => string.Equals(g.Key, entry.Group, StringComparison.OrdinalIgnoreCase));
+        var family = direction?.Families?.FirstOrDefault(f => string.Equals(f.Key, entry.Family, StringComparison.OrdinalIgnoreCase));
+        return string.Join(" · ", new[] { direction is null ? null : Display(direction.NameUk, direction.NameEn), family is null ? null : Display(family.NameUk, family.NameEn) }.OfType<string>());
+    }
+
+    private async Task SaveDetail()
+    {
+        if (_detail is not { } d || _busy) return;
+        _busy = true;
+        _sheetError = null;
+        try
+        {
+            _profile = await DetailClient.SetDisciplineDetailAsync(_actorId, d.Name, _dMain, _dYear, _dCredential, CancellationToken.None);
+            _detail = null;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _sheetError = Say(ex.Message);
+        }
+        finally { _busy = false; }
+    }
+
+    private async Task RemoveDetail()
+    {
+        if (_detail is not { } d) return;
+        _detail = null;
+        await RunAsync(async () => _profile = await PractitionerClient.RemoveDisciplineAsync(new PractitionerProfileId(_profile!.Id), d.Name, CancellationToken.None));
+    }
+
+    private void OpenAddOwn()
+    {
+        _addOwn = true;
+        _ownName = string.Empty;
+        _ownDirection = null;
+        _sheetError = null;
+    }
+
+    private void CloseAddOwn() => _addOwn = false;
+
+    private async Task AddOwnAsync()
+    {
+        if (_ownDirection is null || _busy) return;
+        _busy = true;
+        _sheetError = null;
+        try
+        {
+            _profile = await DetailClient.AddOwnDisciplineAsync(_actorId, _ownName, _ownDirection, CancellationToken.None);
+            _addOwn = false;
+            await OnSelectedCountChanged.InvokeAsync(Mine.Count);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _sheetError = Say(ex.Message);
+        }
+        finally { _busy = false; }
+    }
+
+    // The hard-gate key: the disciplines are already saved one by one, so it only activates the profile and opens what the gate was holding.
+    private async Task SubmitGateAsync()
+    {
+        if (_busy || Mine.Count == 0) return;
+        await RunAsync(async () =>
+        {
+            await PractitionerClient.ActivateProfileAsync(new PractitionerProfileId(_profile!.Id), CancellationToken.None);
+            Gate.MarkCleared();
+            ShellGate.SetHardGate(false);
+            Nav.NavigateTo("/practitioner/profile");
+        });
+    }
+}

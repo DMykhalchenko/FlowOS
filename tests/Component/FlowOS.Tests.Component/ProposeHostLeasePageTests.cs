@@ -20,69 +20,56 @@ namespace FlowOS.Tests.Component;
 // survived review and a live walk-through: nothing here could have failed.
 public sealed class ProposeHostLeasePageTests : FlowOSTestContext
 {
-    // #4679's defect (the placeholder duplicated in the desktop listbox) is now structurally
-    // prevented: OptionPicker's own Clearable chip renders the "Whole studio" placeholder, and
-    // HallOptions carries real halls only — there is no longer a code path that could inject it
-    // twice. With exactly 1 real hall, Options.Count == 1 resolves Static (TS-001 mode rule), so
-    // the field starts as a fact ("вся студія" — nothing chosen yet) with a Change link; promoting
-    // to Inline must render exactly ONE clear/placeholder chip alongside the one real hall's chip.
+    // #9635 (board DeskRentRequest) — the rooms are chips, «Усі зали» first. It stands for HallId: null, the
+    // domain's own «every hall the studio holds», so it is the first chip and never one of the halls (#4679).
     [Fact]
-    public void HallField_OffersExactlyOneEmptyValuedChip_OncePromoted()
+    public void RoomChips_AreAllRoomsFirst_ThenOnePerHall_AndOneIsChosen()
     {
         var cut = RenderPage(halls: [new HallView(Guid.NewGuid(), "Great hall", 12, null, null)]);
 
-        var opField = HallOpField(cut);
-        Assert.Equal("Whole studio", opField.QuerySelector(".op-static-value")!.TextContent.Trim());
+        var chips = RoomChips(cut);
+        Assert.Equal(["All rooms", "Great hall"], chips.Select(c => c.TextContent.Trim()));
+        Assert.Contains("phl-chip--sel", chips[0].ClassName);
 
-        opField.QuerySelector(".op-static-link")!.Click();
-        opField = HallOpField(cut);
+        chips[1].Click();
 
-        var chips = opField.QuerySelectorAll(".opt-chip");
-        Assert.Equal(2, chips.Length);
-        Assert.Equal(1, chips.Count(c => c.TextContent.Trim() == "Whole studio"));
+        chips = RoomChips(cut);
+        Assert.DoesNotContain("phl-chip--sel", chips[0].ClassName);
+        Assert.Contains("phl-chip--sel", chips[1].ClassName);
+        Assert.Equal("Great hall", cut.FindAll(".phl-sum-row dd")[0].TextContent.Trim());
     }
 
-    // The chip list iterates Options ONLY (the placeholder is OptionPicker's own Clearable chip, not
-    // a member of Options), so anything the caller adds there is offered as a real answer. Real halls
-    // only.
+    // The whole-venue lease is the reason the empty value exists at all. A venue with no halls yet still
+    // reads as this choice by default, and can still lease.
     [Fact]
-    public void ChipList_ListsRealHallsOnly_NeverThePlaceholder()
-    {
-        var cut = RenderPage(halls: [new HallView(Guid.NewGuid(), "Great hall", 12, null, null)]);
-
-        var opField = HallOpField(cut);
-        opField.QuerySelector(".op-static-link")!.Click();
-        opField = HallOpField(cut);
-
-        var listed = opField.QuerySelectorAll(".opt-chip")
-            .Select(c => c.TextContent.Trim())
-            .Where(t => t != "Whole studio")
-            .ToList();
-
-        Assert.Equal(["Great hall"], listed);
-    }
-
-    // The whole-venue lease is the reason the empty value exists at all (null HallId = every hall the
-    // studio holds, AuthorisesAt). A venue with no halls yet must still read as this choice by default
-    // — Options.Count == 0 also resolves Static, so the field shows the placeholder without needing any
-    // interaction at all (there is nothing else to promote to that isn't just the same empty choice).
-    [Fact]
-    public void AVenueWithNoHalls_StillOffersTheEmptyChoice()
+    public void AVenueWithNoHalls_StillOffersAllRooms_Chosen()
     {
         var cut = RenderPage(halls: []);
 
-        var opField = HallOpField(cut);
-        Assert.Equal("Whole studio", opField.QuerySelector(".op-static-value")!.TextContent.Trim());
+        var chips = RoomChips(cut);
+        Assert.Single(chips);
+        Assert.Equal("All rooms", chips[0].TextContent.Trim());
+        Assert.Contains("phl-chip--sel", chips[0].ClassName);
     }
 
-    // #6843 — the English counterpart of «Уся студія»: a stand-alone field value opens with a capital.
+    // #9635 — the practitioner is a row «Практик · name · Змінити». Nobody is chosen yet, so the choice is open;
+    // choosing closes it into the row, and «Змінити» opens it again.
     [Fact]
-    public void WholeStudioOption_StartsWithACapital()
+    public void Practitioner_IsARow_ChosenFromChips_AndChangeReopensThem()
     {
         var cut = RenderPage(halls: []);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".phl-chips--who .phl-chip")));
+        Assert.Contains("phl-who-value--empty", cut.Find(".phl-who-value").ClassName);
 
-        var text = HallOpField(cut).QuerySelector(".op-static-value")!.TextContent.Trim();
-        Assert.True(char.IsUpper(text[0]), text);
+        cut.Find(".phl-chips--who .phl-chip").Click();
+
+        Assert.Equal("Андрій", cut.Find(".phl-who-value").TextContent.Trim());
+        Assert.Equal("Андрій", cut.Find(".phl-sum-title").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".phl-chips--who .phl-chip"));
+
+        cut.Find(".phl-who-change").Click();
+
+        Assert.Single(cut.FindAll(".phl-chips--who .phl-chip"));
     }
 
     // #6843 — the window is one range picker, not two native date inputs (whose «mm/dd/yyyy» follows the
@@ -123,15 +110,18 @@ public sealed class ProposeHostLeasePageTests : FlowOSTestContext
         Assert.Contains("phl-window-value", cut.Find(".phl-window-value").ClassName);
         Assert.DoesNotContain("phl-window-value--empty", cut.Find(".phl-window-value").ClassName);
 
+        // The card says how long the lease is: one tapped day is a one-day span.
+        Assert.EndsWith("1 day", cut.FindAll(".phl-sum-row dd")[1].TextContent.Trim());
+
         // A past day does nothing: the span still starts at today.
         var first = cut.FindAll(".fcal-cell--range-end");
         Assert.Single(first);
     }
 
-    private static IElement HallOpField(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    private static IReadOnlyList<IElement> RoomChips(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-label")));
-        return cut.FindAll(".op-label").First(l => l.TextContent.Contains("Space")).ParentElement!;
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".phl-rooms .phl-chip")));
+        return cut.FindAll(".phl-rooms .phl-chip");
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(IReadOnlyList<HallView> halls)

@@ -20,13 +20,13 @@ public sealed class DetailPanelSurfaceGuardTests
         Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web", "Components", "Shared", file)), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
     [Fact]
-    public void TheMasterDetailPanel_IsGlassOnTheDesktop_AndTheSheetGradientOnAPhone_AndNeverAFlatPaper()
+    public void TheMasterDetailPanel_IsTheRaisedKeyFaceOnTheDesktop_AndTheSheetGradientOnAPhone_AndNeverAFlatPaper()
     {
         var values = Background.Matches(Css("FlowMasterDetail.razor.css")).Select(m => m.Groups["value"].Value.Trim()).ToList();
 
         Assert.NotEmpty(values);   // the positive half: the panel IS painted somewhere in this file
         Assert.Contains("var(--sheet-grad)", values);     // D13-L5 — the phone's sheet
-        Assert.Contains("var(--panel-glass)", values);    // D13-L5d — the desktop's side panel: no fill of its own
+        Assert.Contains("var(--key-face)", values);       // D52-K2 (owner 05.11, replaces the glass of D13-L5d): the desktop's side panel is a raised plate in the key's own surface
         Assert.DoesNotContain("var(--paper-2)", values);
     }
 

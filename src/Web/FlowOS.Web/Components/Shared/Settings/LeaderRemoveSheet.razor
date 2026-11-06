@@ -21,7 +21,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<LeaderRemoveSheet> Logger
 
-<FlowSheet Label="@Title" OnClose="OnClose">
+<LeaderDetailFrame OnClose="OnClose" Keys="Keys()">
     <div class="lr-sheet">
         @if (_picking)
         {
@@ -97,26 +97,8 @@
             <p class="lr-message" role="alert">@_message</p>
         }
 
-        <FlowPlate Class="lr-dock">
-            <button type="button" class="lr-back" name="leader-remove-back" disabled="@_busy" @onclick="BackAsync">@Admin["Settings.Leaders.Back"]</button>
-            @if (!_picking)
-            {
-                @if (_future > 0)
-                {
-                    <button type="button" class="lr-btn" name="leader-replace" disabled="@_busy" @onclick="StartPick">
-                        @ProfileMetaFormatter.Plural(Admin, "Settings.Leaders.ReplaceOn", _future)
-                    </button>
-                }
-                else
-                {
-                    <button type="button" class="lr-btn lr-btn--danger" name="leader-remove" disabled="@(_busy || (Leader.IsTeacher && string.IsNullOrWhiteSpace(_endReason)))" @onclick="RemoveAsync">
-                        @(_busy ? "…" : Admin["Settings.Leaders.Remove"])
-                    </button>
-                }
-            }
-        </FlowPlate>
     </div>
-</FlowSheet>
+</LeaderDetailFrame>
 
 @code {
     [Parameter, EditorRequired] public TenantId TenantId { get; set; }
@@ -129,6 +111,24 @@
     [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
 
     [CascadingParameter] public Task<AuthenticationState>? AuthState { get; set; }
+
+    // The card's keys are the foot of the panel: «Назад», and — outside the replacement choice — «Замінити на N заняттях» while classes remain, otherwise «Прибрати».
+    private IReadOnlyList<DockKey> Keys()
+    {
+        var keys = new List<DockKey>
+        {
+            new(Admin["Settings.Leaders.Back"].Value, "chevron-left", EventCallback.Factory.Create(this, BackAsync), DockKeyKind.Default, Enabled: !_busy),
+        };
+        if (_picking)
+            return keys;
+
+        if (_future > 0)
+            keys.Add(new(ProfileMetaFormatter.Plural(Admin, "Settings.Leaders.ReplaceOn", _future), "check", EventCallback.Factory.Create(this, StartPick), DockKeyKind.Primary, Enabled: !_busy));
+        else
+            keys.Add(new(Admin["Settings.Leaders.Remove"].Value, "trash", EventCallback.Factory.Create(this, RemoveAsync), DockKeyKind.Destructive,
+                Enabled: !_busy && !(Leader.IsTeacher && string.IsNullOrWhiteSpace(_endReason))));
+        return keys;
+    }
 
     private int _future;
     private bool _picking;

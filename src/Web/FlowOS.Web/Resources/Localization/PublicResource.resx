@@ -1821,6 +1821,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.MembershipsNew" xml:space="preserve">
     <value>New membership</value>
   </data>
+  <data name="Feed.MembershipsNewShort" xml:space="preserve">
+    <value>New membership</value>
+  </data>
+  <data name="Feed.MembershipsNewHead" xml:space="preserve">
+    <value>Membership</value>
+  </data>
   <data name="Membership.Spent" xml:space="preserve">
     <value>No visits left</value>
   </data>
@@ -2328,8 +2334,11 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="FeedAssist.Practitioner.JoinTitle" xml:space="preserve">
     <value>Join a studio</value>
   </data>
-  <data name="FeedAssist.Host.InviteTitle" xml:space="preserve">
-    <value>Invite a teacher</value>
+  <data name="FeedAssist.Practitioner.JoinShort" xml:space="preserve">
+    <value>Join</value>
+  </data>
+  <data name="FeedAssist.Practitioner.JoinHead" xml:space="preserve">
+    <value>Find</value>
   </data>
   <data name="FeedAssist.Create.Title" xml:space="preserve">
     <value>Create a class</value>
@@ -2352,8 +2361,50 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.ToCalendar" xml:space="preserve">
     <value>Open calendar</value>
   </data>
+  <data name="FeedAssist.Host.InviteTitle" xml:space="preserve">
+    <value>Invite a teacher</value>
+  </data>
+  <data name="Feed.InviteTeacher" xml:space="preserve">
+    <value>Invite a teacher</value>
+  </data>
   <data name="Feed.FindClasses" xml:space="preserve">
     <value>Find classes</value>
+  </data>
+  <data name="Feed.ClientsAddHead" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Feed.OrdersHead" xml:space="preserve">
+    <value>Order</value>
+  </data>
+  <data name="Feed.WaitlistJoinHead" xml:space="preserve">
+    <value>Queue</value>
+  </data>
+  <data name="Feed.HeadWiden" xml:space="preserve">
+    <value>Disciplines</value>
+  </data>
+  <data name="Feed.HeadOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Feed.HeadShare" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="Feed.HeadProfile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Feed.TrustNotOpened" xml:space="preserve">
+    <value>Your reputation is not open yet.</value>
+  </data>
+  <data name="Feed.HeadEvent" xml:space="preserve">
+    <value>Event</value>
+  </data>
+  <data name="Feed.HeadCreate" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="Feed.HeadFind" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="Feed.HeadInvite" xml:space="preserve">
+    <value>Invite</value>
   </data>
   <data name="Feed.Favorites.People" xml:space="preserve">
     <value>Teachers</value>
@@ -3208,29 +3259,56 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="DateTimeField.QuickDays" xml:space="preserve">
     <value>Quick days</value>
   </data>
-  <data name="TrustReflection.Save" xml:space="preserve">
-    <value>Save</value>
-  </data>
-  <data name="TrustReflection.NoChangeMessage" xml:space="preserve">
-    <value>No change — nothing recorded.</value>
-  </data>
-  <data name="TrustReflection.SavedMessage" xml:space="preserve">
-    <value>Thank you — your signal was saved ({0}).</value>
-  </data>
   <data name="TrustReflection.SaveFailed" xml:space="preserve">
     <value>Couldn't save. Please try again.</value>
   </data>
-  <data name="TrustReflection.RoleTeacher" xml:space="preserve">
-    <value>teacher</value>
+  <data name="TrustReflection.SheetLabel" xml:space="preserve">
+    <value>How it went</value>
   </data>
-  <data name="TrustReflection.RoleHost" xml:space="preserve">
-    <value>space</value>
+  <data name="TrustReflection.SheetLoading" xml:space="preserve">
+    <value>Loading…</value>
   </data>
-  <data name="TrustReflection.RoleStudent" xml:space="preserve">
-    <value>participant</value>
+  <data name="TrustReflection.SheetWhen" xml:space="preserve">
+    <value>{0} · you can change it until {1}</value>
   </data>
-  <data name="TrustReflection.PageTitle" xml:space="preserve">
-    <value>Trust after the event</value>
+  <data name="TrustReflection.DayToday" xml:space="preserve">
+    <value>today</value>
+  </data>
+  <data name="TrustReflection.DayYesterday" xml:space="preserve">
+    <value>yesterday</value>
+  </data>
+  <data name="TrustReflection.SheetPresenceQuestion" xml:space="preserve">
+    <value>You were not marked. Were you at the class?</value>
+  </data>
+  <data name="TrustReflection.SheetPresenceYes" xml:space="preserve">
+    <value>Yes, I was</value>
+  </data>
+  <data name="TrustReflection.SheetPresenceNo" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="TrustReflection.SheetTrustQuestion" xml:space="preserve">
+    <value>Did the class affect trust?</value>
+  </data>
+  <data name="TrustReflection.SheetTrustLabel" xml:space="preserve">
+    <value>Effect on trust</value>
+  </data>
+  <data name="TrustReflection.SheetTrustNo" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="TrustReflection.SheetTrustYes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="TrustReflection.SheetStrengthened" xml:space="preserve">
+    <value>Strengthened</value>
+  </data>
+  <data name="TrustReflection.SheetWeakened" xml:space="preserve">
+    <value>Weakened</value>
+  </data>
+  <data name="TrustReflection.SheetHint" xml:space="preserve">
+    <value>We do not ask after every class. You can choose nothing.</value>
+  </data>
+  <data name="TrustReflection.SheetDone" xml:space="preserve">
+    <value>Done</value>
   </data>
   <data name="TrustReflection.LoadError" xml:space="preserve">
     <value>Failed to load the event.</value>
@@ -3241,59 +3319,11 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="TrustReflection.NothingToProcess" xml:space="preserve">
     <value>Nothing to process here — the event was already reflected on, nobody else was there to reflect on, or the window is closed.</value>
   </data>
-  <data name="TrustReflection.BackToFeed" xml:space="preserve">
-    <value>Back to the feed</value>
-  </data>
-  <data name="TrustReflection.EventEnded" xml:space="preserve">
-    <value>The event has ended</value>
-  </data>
-  <data name="TrustReflection.Attendees" xml:space="preserve">
-    <value>Attendees</value>
-  </data>
-  <data name="TrustReflection.Question" xml:space="preserve">
-    <value>Did this event change your trust?</value>
-  </data>
-  <data name="TrustReflection.NoChange" xml:space="preserve">
-    <value>No, no change</value>
-  </data>
-  <data name="TrustReflection.Changed" xml:space="preserve">
-    <value>Yes, it changed</value>
-  </data>
-  <data name="TrustReflection.PresenceQuestion" xml:space="preserve">
-    <value>Were you at this class?</value>
-  </data>
-  <data name="TrustReflection.PresenceYes" xml:space="preserve">
-    <value>Yes, I was</value>
-  </data>
-  <data name="TrustReflection.PresenceNo" xml:space="preserve">
-    <value>No, I wasn't</value>
-  </data>
-  <data name="TrustReflection.PresenceHint" xml:space="preserve">
-    <value>Shown only until your presence is confirmed. If the host already marked you, you go straight to the trust question.</value>
-  </data>
-  <data name="TrustReflection.PresenceDeclinedMessage" xml:space="preserve">
-    <value>Alright — thank you.</value>
-  </data>
   <data name="TrustReflection.PresenceNotSelfCorrectable" xml:space="preserve">
     <value>Attendance for this class was settled by the host and can't be changed here.</value>
   </data>
   <data name="TrustReflection.PresenceFailed" xml:space="preserve">
     <value>Couldn't record that. Please try again.</value>
-  </data>
-  <data name="TrustReflection.ToWhomQuestion" xml:space="preserve">
-    <value>To whom, and how?</value>
-  </data>
-  <data name="TrustReflection.PrivacyNote" xml:space="preserve">
-    <value>Private — only you see this. No numbers or stars; the recipient won't know. You don't have to change it for everyone.</value>
-  </data>
-  <data name="TrustReflection.Strengthened" xml:space="preserve">
-    <value>Strengthened</value>
-  </data>
-  <data name="TrustReflection.Weakened" xml:space="preserve">
-    <value>Weakened</value>
-  </data>
-  <data name="TrustReflection.Later" xml:space="preserve">
-    <value>Later</value>
   </data>
   <data name="Auth.Intent.Teach" xml:space="preserve">
     <value>Let's build your practice</value>
@@ -3834,6 +3864,9 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Directory.Relax.Discipline" xml:space="preserve">
     <value>discipline</value>
+  </data>
+  <data name="Directory.Relax.Direction" xml:space="preserve">
+    <value>direction</value>
   </data>
   <data name="Directory.EmptyFiltered.Relax" xml:space="preserve">
     <value>Try removing:</value>
@@ -4524,6 +4557,12 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Feed.HostLeasesPropose" xml:space="preserve">
     <value>Offer a space</value>
+  </data>
+  <data name="Feed.HostLeasesProposeShort" xml:space="preserve">
+    <value>Propose a space</value>
+  </data>
+  <data name="Feed.HostLeasesProposeHead" xml:space="preserve">
+    <value>Space</value>
   </data>
   <data name="HostOnboarding.PageTitle" xml:space="preserve">
     <value>Set up your studio</value>
@@ -5973,6 +6012,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Settings.List.WhatsNew" xml:space="preserve">
     <value>What's new</value>
   </data>
+  <data name="Settings.List.Feedback" xml:space="preserve">
+    <value>Feedback about FlowOS</value>
+  </data>
   <data name="Settings.List.PaymentMethods" xml:space="preserve">
     <value>Payment methods</value>
   </data>
@@ -7373,5 +7415,242 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Detail.Booked.SeatsLeft.Many" xml:space="preserve">
     <value>{0} seats left</value>
+  </data>
+  <data name="ProfileSocial.NoticeDraft" xml:space="preserve">
+    <value>Your profile is not published yet. Studios cannot find you in search and there is no public page.</value>
+  </data>
+  <data name="ProfileSocial.NoticeSuspended" xml:space="preserve">
+    <value>Your profile is suspended. Studios cannot find you in search and there is no public page.</value>
+  </data>
+  <data name="ProfileSocial.Publish" xml:space="preserve">
+    <value>Publish</value>
+  </data>
+  <data name="TeachDisc.Intro" xml:space="preserve">
+    <value>Any practical skill. ★ — up to three main ones. Tap a chosen one — year and certificate.</value>
+  </data>
+  <data name="TeachDisc.Search" xml:space="preserve">
+    <value>Find: violin, yoga, English…</value>
+  </data>
+  <data name="TeachDisc.Mine" xml:space="preserve">
+    <value>Mine</value>
+  </data>
+  <data name="TeachDisc.Directions" xml:space="preserve">
+    <value>Directions</value>
+  </data>
+  <data name="TeachDisc.Chosen" xml:space="preserve">
+    <value>{0} chosen</value>
+  </data>
+  <data name="TeachDisc.More" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
+  <data name="TeachDisc.Main" xml:space="preserve">
+    <value>main</value>
+  </data>
+  <data name="TeachDisc.Since" xml:space="preserve">
+    <value>since {0}</value>
+  </data>
+  <data name="TeachDisc.Audience" xml:space="preserve">
+    <value>For whom</value>
+  </data>
+  <data name="TeachDisc.AudienceNote" xml:space="preserve">
+    <value>an audience, not a discipline</value>
+  </data>
+  <data name="TeachDisc.Soon" xml:space="preserve">
+    <value>soon</value>
+  </data>
+  <data name="TeachDisc.Own" xml:space="preserve">
+    <value>Own</value>
+  </data>
+  <data name="TeachDisc.OwnNote" xml:space="preserve">
+    <value>only on your page</value>
+  </data>
+  <data name="TeachDisc.AddOwn" xml:space="preserve">
+    <value>Add your own</value>
+  </data>
+  <data name="TeachDisc.OwnName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="TeachDisc.OwnDirection" xml:space="preserve">
+    <value>Direction</value>
+  </data>
+  <data name="TeachDisc.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="TeachDisc.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="TeachDisc.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="TeachDisc.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="TeachDisc.MainToggle" xml:space="preserve">
+    <value>Main ★</value>
+  </data>
+  <data name="TeachDisc.MainCount" xml:space="preserve">
+    <value>{0} of {1} · come first on /p and in the catalogue</value>
+  </data>
+  <data name="TeachDisc.SinceLabel" xml:space="preserve">
+    <value>Teaching since</value>
+  </data>
+  <data name="TeachDisc.Optional" xml:space="preserve">
+    <value>optional</value>
+  </data>
+  <data name="TeachDisc.OtherYear" xml:space="preserve">
+    <value>Other year</value>
+  </data>
+  <data name="TeachDisc.Credential" xml:space="preserve">
+    <value>Certificate or education</value>
+  </data>
+  <data name="TeachDisc.Empty" xml:space="preserve">
+    <value>Nothing found.</value>
+  </data>
+  <data name="PractitionerPublic.Teaches" xml:space="preserve">
+    <value>Teaching</value>
+  </data>
+  <data name="PractitionerPublic.TeachesMain" xml:space="preserve">
+    <value>main</value>
+  </data>
+  <data name="PractitionerPublic.Credentials" xml:space="preserve">
+    <value>Education and certificates</value>
+  </data>
+  <data name="PractitionerPublic.OwnMark" xml:space="preserve">
+    <value>own</value>
+  </data>
+  <data name="Feed.ViewPaymentsStudents" xml:space="preserve">
+    <value>From students</value>
+  </data>
+  <data name="Feed.ViewPaymentsRent" xml:space="preserve">
+    <value>Rent</value>
+  </data>
+  <data name="Feed.PaymentsViews" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="Home.DirEyebrow" xml:space="preserve">
+    <value>Directions</value>
+  </data>
+  <data name="Home.DirTitle" xml:space="preserve">
+    <value>Any skill — from person to person</value>
+  </data>
+  <data name="Home.DirLede" xml:space="preserve">
+    <value>Yoga and dance, first aid, support groups, rehabilitation, languages, music — in the same spaces, online or outdoors. A direction is a search filter; what exactly a teacher runs is visible in their class.</value>
+  </data>
+  <data name="Home.DirFind" xml:space="preserve">
+    <value>Find →</value>
+  </data>
+  <data name="Home.Dir1Name" xml:space="preserve">
+    <value>Movement &amp; Body</value>
+  </data>
+  <data name="Home.Dir1Lines" xml:space="preserve">
+    <value>yoga · pilates · dance · martial arts · mobility</value>
+  </data>
+  <data name="Home.Dir2Name" xml:space="preserve">
+    <value>Psychological Support</value>
+  </data>
+  <data name="Home.Dir2Lines" xml:space="preserve">
+    <value>support groups · art therapy · stress work</value>
+  </data>
+  <data name="Home.Dir2Note" xml:space="preserve">
+    <value>led by a specialist; only the host sees who attends · soon</value>
+  </data>
+  <data name="Home.Dir3Name" xml:space="preserve">
+    <value>First Aid &amp; Safety</value>
+  </data>
+  <data name="Home.Dir3Lines" xml:space="preserve">
+    <value>pre-hospital care · tactical medicine · civil protection</value>
+  </data>
+  <data name="Home.Dir4Name" xml:space="preserve">
+    <value>Rehabilitation</value>
+  </data>
+  <data name="Home.Dir4Lines" xml:space="preserve">
+    <value>after injury · adaptive sport · occupational therapy</value>
+  </data>
+  <data name="Home.Dir5Name" xml:space="preserve">
+    <value>Music</value>
+  </data>
+  <data name="Home.Dir5Lines" xml:space="preserve">
+    <value>instruments · voice · theory · sound practices</value>
+  </data>
+  <data name="Home.Dir6Name" xml:space="preserve">
+    <value>Arts &amp; Crafts</value>
+  </data>
+  <data name="Home.Dir6Lines" xml:space="preserve">
+    <value>drawing · ceramics · calligraphy · photography</value>
+  </data>
+  <data name="Home.Dir7Name" xml:space="preserve">
+    <value>Languages</value>
+  </data>
+  <data name="Home.Dir7Lines" xml:space="preserve">
+    <value>English · Polish · sign language · Ukrainian for foreigners</value>
+  </data>
+  <data name="Home.Dir8Name" xml:space="preserve">
+    <value>Mind &amp; Breath</value>
+  </data>
+  <data name="Home.Dir8Lines" xml:space="preserve">
+    <value>meditation · breathing practices · mindfulness</value>
+  </data>
+  <data name="Home.Dir9Name" xml:space="preserve">
+    <value>Skills</value>
+  </data>
+  <data name="Home.Dir9Lines" xml:space="preserve">
+    <value>chess · cooking · programming · finance</value>
+  </data>
+  <data name="Home.DirAudLabel" xml:space="preserve">
+    <value>For whom</value>
+  </data>
+  <data name="Home.DirAud1" xml:space="preserve">
+    <value>Beginners</value>
+  </data>
+  <data name="Home.DirAud2" xml:space="preserve">
+    <value>Children</value>
+  </data>
+  <data name="Home.DirAud3" xml:space="preserve">
+    <value>Teens</value>
+  </data>
+  <data name="Home.DirAud4" xml:space="preserve">
+    <value>Pregnancy</value>
+  </data>
+  <data name="Home.DirAud5" xml:space="preserve">
+    <value>60+</value>
+  </data>
+  <data name="Home.DirAud6" xml:space="preserve">
+    <value>Veterans</value>
+  </data>
+  <data name="Home.DirAud7" xml:space="preserve">
+    <value>Military families</value>
+  </data>
+  <data name="Home.DirAud8" xml:space="preserve">
+    <value>Displaced people</value>
+  </data>
+  <data name="Home.DirAud9" xml:space="preserve">
+    <value>After injury</value>
+  </data>
+  <data name="Home.DirAudSoon" xml:space="preserve">
+    <value>Dashed ones are coming soon</value>
+  </data>
+  <data name="Home.DirCustomTitle" xml:space="preserve">
+    <value>Can't find your skill?</value>
+  </data>
+  <data name="Home.DirCustomText" xml:space="preserve">
+    <value>A teacher adds their own discipline — it is on their page at once, and after review appears in search for everyone.</value>
+  </data>
+  <data name="Home.DirCustomCta" xml:space="preserve">
+    <value>Start as a teacher</value>
+  </data>
+  <data name="Home.DirCustomPhone" xml:space="preserve">
+    <value>Can't find yours?</value>
+  </data>
+  <data name="Home.DirCustomPhoneLink" xml:space="preserve">
+    <value>A teacher adds their own discipline →</value>
+  </data>
+  <data name="PublicHeader.NavDirections" xml:space="preserve">
+    <value>Directions</value>
+  </data>
+  <data name="Home.FooterOffer" xml:space="preserve">
+    <value>Public offer</value>
+  </data>
+  <data name="Home.FooterRefunds" xml:space="preserve">
+    <value>Refunds</value>
   </data>
 </root>

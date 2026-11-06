@@ -17,9 +17,8 @@
    parity, equal keys, hairline slits — same geometry FlowDock already renders for morphed keys), so the
    persistent nav-dock on non-form surfaces is untouched. A panel without OnSave keeps the nav keys. *@
 
-<div class="flow-create-view">
+<div class="flow-create-view@(Summary is not null ? " flow-create-view--summary" : null)">
     <div class="flow-create-head">
-        <FlowPageBack Label="@CancelLabelResolved" OnClick="CancelAsync" />
         @* #5606 — TitleEditable folds a page's own separate "title" line-field into the header itself:
            the header shows the composed/typed name directly, with a small pencil affordance to edit it
            in place, rather than the field standing again in the body. Off by default — every other
@@ -67,6 +66,11 @@
     </div>
     @* #9340 — from 768 px the form's keys are a bar at the foot of the panel, not a dock at the bottom of the screen. *@
     <FlowPanelActions />
+    @* D52-L5 / page-canon §2 (boards DeskRentRequest, DeskEditOverview): from 1024 px the live summary of what will be created sits at the right of the form column; below it the card is not drawn. *@
+    @if (Summary is not null)
+    {
+        <aside class="flow-create-summary" aria-label="@Shared["Wizard.Preview"]">@Summary</aside>
+    }
 </div>
 
 @code {
@@ -75,6 +79,9 @@
     [Parameter, EditorRequired] public string ParentLabel { get; set; } = null!;
     [Parameter, EditorRequired] public string ParentHref { get; set; } = null!;
     [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+
+    /// <summary>The live summary card of what will be created or changed (page-canon §2): at the right of the form column from 1024 px, absent below it. Null — no card, the form keeps its column and its foot.</summary>
+    [Parameter] public RenderFragment? Summary { get; set; }
 
     /// <summary>One-line subtitle under the title (§4a).</summary>
     [Parameter] public string? Subtitle { get; set; }
@@ -183,7 +190,7 @@
         var keys = new List<DockKey>(3);
 
         // D52-K1 (#9394): the form's own way out is the link at the top of the page, not a key of the row; the key stays in the list for the surfaces and tests that address it.
-        keys.Add(new DockKey(CancelLabelResolved, "close", EventCallback.Factory.Create(this, CancelAsync), Role: DockRoles.PageBack));
+        keys.Add(new DockKey(CancelLabelResolved, "close", EventCallback.Factory.Create(this, CancelAsync)));
 
         if (OnDelete.HasDelegate)
             keys.Add(new DockKey(DeleteLabel ?? string.Empty, "trash", OnDelete, DockKeyKind.Danger));

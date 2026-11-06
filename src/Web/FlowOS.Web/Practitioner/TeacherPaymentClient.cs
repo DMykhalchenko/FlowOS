@@ -78,7 +78,7 @@ public sealed class TeacherPaymentClient : ITeacherPaymentClient
         return dtos.Select(d => new HostDebtView(
             d.OrderId, d.SubjectRef, d.ClientId, d.Description,
             d.AmountDueKopecks, d.SettledKopecks, d.OutstandingKopecks, d.CreatedAt, d.ClientDisplayName,
-            d.HasSettlementInFlight, StudioOf(studioNames, d.TenantId))).ToList();
+            d.HasSettlementInFlight, StudioOf(studioNames, d.TenantId), Remindable: d.Remindable)).ToList();
     }
 
     public async Task<IReadOnlyList<HostCreditView>> GetOverSettledAsync(Guid actorId, CancellationToken cancellationToken)

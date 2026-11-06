@@ -79,8 +79,9 @@ public sealed class FeedPagePersistentDiscoveryRowsTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.NotNull(cut.Find(".fd"));
-            var row = cut.Find($"a.asr[href='{RoleBasedFeedAssistProvider.Routes.StudioDisciplines}']");
-            Assert.Contains("More teachers", row.TextContent);
+            var key = cut.Find($"a.fha-cell[href='{RoleBasedFeedAssistProvider.Routes.StudioDisciplines}']");
+            Assert.Contains("More teachers", key.GetAttribute("aria-label"));
+            Assert.Empty(cut.FindAll(".asr"));
         });
     }
 
@@ -94,6 +95,16 @@ public sealed class FeedPagePersistentDiscoveryRowsTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fd"));
     }
 
+    // #9444 (owner 03.11): a teacher's requests live in «Ведучі → Запити від викладачів»; the bare cell `collaboration-requests` ends there. A link that names a request (`?item=`) still opens it here.
+    [Fact]
+    public void CollaborationRequestsCell_ABareLink_EndsInTheLeadersPage()
+    {
+        var cut = RenderFeed(FeedGroupPolicy.CollaborationRequestsId, FeedRole.CollaborationRequests, RequestRow());
+
+        cut.WaitForAssertion(() => Assert.EndsWith(FlowOS.Web.Settings.SettingsDeepLinks.LeadersRoute, Services.GetRequiredService<NavigationManager>().Uri));
+        Assert.Empty(cut.FindAll(".fd"));
+    }
+
     [Fact]
     public void RequestsCell_WithRows_OffersFindSpaceRow()
     {
@@ -102,8 +113,9 @@ public sealed class FeedPagePersistentDiscoveryRowsTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.NotNull(cut.Find(".fd"));
-            var row = cut.Find($"a.asr[href='{RoleBasedFeedAssistProvider.Routes.FindSpace}']");
-            Assert.Contains("Join a studio", row.TextContent);
+            var key = cut.Find($"a.fha-cell[href='{RoleBasedFeedAssistProvider.Routes.FindSpace}']");
+            Assert.Contains("Join a studio", key.GetAttribute("aria-label"));
+            Assert.Empty(cut.FindAll(".asr"));
         });
     }
 
@@ -113,7 +125,7 @@ public sealed class FeedPagePersistentDiscoveryRowsTests : FlowOSTestContext
         var cut = RenderFeed(FeedGroupPolicy.PractitionersId, FeedRole.Practitioners);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-empty, .fd-ct")));
-        Assert.Empty(cut.FindAll($"a.asr[href='{RoleBasedFeedAssistProvider.Routes.StudioDisciplines}']"));
+        Assert.Empty(cut.FindAll($"a.fha-cell[href='{RoleBasedFeedAssistProvider.Routes.StudioDisciplines}']"));
     }
 
     private sealed class SingleCellStore(string groupId, FeedRole role, IReadOnlyList<IEventFeedItem> rows) : IActiveFeedStore

@@ -54,7 +54,19 @@ public interface IPractitionerClient
 // Each operation resolves its handlers from a fresh DI child scope instead of constructor-injecting
 // them, so overlapping calls from a page and its children never share (and race on) the one
 // circuit-scoped DbContext — the hazard behind #2453. See ADR-0014, StudioSettingsClient.
-public sealed class PractitionerClient : IPractitionerClient
+// Its own narrow interface rather than another member of IPractitionerClient: nine test fakes implement that one,
+// and the detail is read by one screen only (#9311).
+public interface IPractitionerDisciplineDetailClient
+{
+    Task<PractitionerProfileDto> SetDisciplineDetailAsync(
+        PlatformActorId actorId, string disciplineName, bool isMain, int? sinceYear, string? credential, CancellationToken cancellationToken);
+
+    Task<PractitionerProfileDto> AddOwnDisciplineAsync(PlatformActorId actorId, string name, string directionKey, CancellationToken cancellationToken);
+
+    Task<PractitionerProfileDto> SetAudiencesAsync(PlatformActorId actorId, IReadOnlyList<string> audienceKeys, CancellationToken cancellationToken);
+}
+
+public sealed class PractitionerClient : IPractitionerClient, IPractitionerDisciplineDetailClient
 {
     private readonly IServiceScopeFactory _scopeFactory;
 
@@ -89,6 +101,29 @@ public sealed class PractitionerClient : IPractitionerClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<SetPractitionerDisciplinesHandler>();
         return await handler.HandleAsync(new SetPractitionerDisciplinesCommand(profileId, disciplines), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<PractitionerProfileDto> SetDisciplineDetailAsync(
+        PlatformActorId actorId, string disciplineName, bool isMain, int? sinceYear, string? credential, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetPractitionerDisciplineDetailHandler>();
+        return await handler.HandleAsync(
+            new SetPractitionerDisciplineDetailCommand(actorId, disciplineName, isMain, sinceYear, credential), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<PractitionerProfileDto> AddOwnDisciplineAsync(PlatformActorId actorId, string name, string directionKey, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<AddOwnDisciplineHandler>();
+        return await handler.HandleAsync(new AddOwnDisciplineCommand(actorId, name, directionKey), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<PractitionerProfileDto> SetAudiencesAsync(PlatformActorId actorId, IReadOnlyList<string> audienceKeys, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetPractitionerAudiencesHandler>();
+        return await handler.HandleAsync(new SetPractitionerAudiencesCommand(actorId, audienceKeys), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<PractitionerProfileDto> AddDisciplineAsync(PractitionerProfileId profileId, string name, string category, CancellationToken cancellationToken)

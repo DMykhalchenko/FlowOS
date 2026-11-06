@@ -83,16 +83,11 @@
 /* The named opt-out — two surfaces are DESIGNED to scroll with no chrome at all: the feed (Smith
    2026-07-07) and the Gallery drum, whose edge mask would be cut by a scrollbar. A class beats the
    universal selector on its own, so the opt-out holds wherever it is written, in any order. */
-.scroll-chrome-none,
-/* The feed cannot carry the class in its own markup — .flow-content is MainLayout's element and the
-   .me-feed marker lives inside @Body — so the shell names that surface with :has() instead. Still an
-   opt-out by name; the hiding is stated here, not inherited from some component's specificity. */
-.flow-content:has(.me-feed) {
+.scroll-chrome-none {
     scrollbar-width: none;
 }
 
-.scroll-chrome-none::-webkit-scrollbar,
-.flow-content:has(.me-feed)::-webkit-scrollbar {
+.scroll-chrome-none::-webkit-scrollbar {
     width: 0;
     height: 0;
 }
@@ -184,10 +179,10 @@ body {
     padding-inline: env(safe-area-inset-left, 0) env(safe-area-inset-right, 0);
 }
 
-/* D52-K1 (#9394): the contextual dock that carries the row of round keys is 87 px tall, not the nav dock's 65 — so what the pages reserve over the bottom (--dock-h, --dock-fade-h)
+/* D52-K1 (#9394): the contextual dock that carries the row of round keys is 88 px tall, not the nav dock's 78 (the same .dock-wrap floor of 22 px sits under both, so it does not jump when a detail opens) — so what the pages reserve over the bottom (--dock-h, --dock-fade-h)
    grows with it, and ONLY while that row is on screen: a page with no row keeps the nav dock's reserve, so no empty strip is left under it. */
 html:has(.dock-wrap.has-context .dock--keys) {
-    --dock-h: calc(87px + max(env(safe-area-inset-bottom) - 10px, 8px));
+    --dock-h: calc(88px + max(env(safe-area-inset-bottom) - 5px, 22px));
     --dock-fade-h: calc(var(--dock-h) + var(--dock-fade-ramp));
 }
 
@@ -831,6 +826,101 @@ a {
     min-height: 0;
 }
 
+/* ── The list page (page-canon §2, owner 2026-11-03; #9462) ──
+   A page whose body is a list keeps its head (the title row, the keys or pills, the search / filter row) where it is under the app header, and only the rows scroll. ONE mechanism, three classes:
+     .flow-list-page    the page root. It is exactly the content area: .flow-content stops scrolling and gives it its whole height, so the document never scrolls either.
+     .flow-list-head    whatever stays in place (any number of siblings, in the order they read).
+     .flow-list-scroll  the rows: the ONE scroller of the page. It reserves --dock-fade-h under the last row so the dock's fade does not tint it, and declares overflow-x (a list never scrolls sideways).
+   The content area keeps 12 px under the header and no sides (the sample of #9457: the messages list and the picker); a page brings its own sides on its root, and any more room at the top inside it.
+   .flow-list-page--wide marks a page whose LIST is the screen only from 768 px: below it another surface (an open conversation) is the screen and the page keeps the old behaviour.
+   Guarded by ListPageMechanismGuardTests: a page of the list kind that does not use these classes fails the build. */
+.flow-content:has(.flow-list-page:not(.flow-list-page--wide)) {
+    padding: 12px 0 0;
+    overflow: hidden;
+}
+
+/* --flush: the page's head sits flush under the app header (the feed's ring band is a full-bleed top band); the 12 px the content area keeps is not wanted there. */
+.flow-content:has(.flow-list-page.flow-list-page--flush:not(.flow-list-page--wide)) {
+    padding-top: 0;
+}
+
+.flow-list-page:not(.flow-list-page--wide) {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: 100%;
+    min-height: 0;
+}
+
+@media (min-width: 768px) {
+    .flow-content:has(.flow-list-page--wide) {
+        padding: 12px 0 0;
+        overflow: hidden;
+    }
+
+    .flow-content:has(.flow-list-page--wide.flow-list-page--flush) {
+        padding-top: 0;
+    }
+
+    .flow-list-page--wide {
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+        height: 100%;
+        min-height: 0;
+    }
+}
+
+/* .flow-list-page--desk marks a page whose LIST is the screen only from 1024 px, beside another surface that is the whole screen below it (the student card: the card alone on a phone, the list and the card side by side from 1024). Below 1024 the page keeps the old behaviour; from 1024 the content area stops scrolling and the page's columns each carry their own scroller. */
+@media (min-width: 1024px) {
+    .flow-content:has(.flow-list-page--desk) {
+        padding: 12px 0 0;
+        overflow: hidden;
+    }
+
+    .flow-list-page--desk {
+        box-sizing: border-box;
+        height: 100%;
+        min-height: 0;
+    }
+}
+
+.flow-list-head {
+    flex: 0 0 auto;
+}
+
+.flow-list-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding-bottom: calc(var(--dock-fade-h, 0px) + 8px);
+}
+
+/* A list page whose list is the MASTER of a FlowMasterDetail (the row opens a panel beside it, a sheet over it below 768 px): the page root is the list page and holds either the list or the master-detail, so the master-detail takes the root's height and hands it to the master, whose
+   column (head + scroller) is the list. With a sheet open on a phone the master is FlowMasterDetail's own masked band (display: block, 34 %) and keeps that. */
+.flow-list-page > .fmd {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+@media (max-width: 767.98px) {
+    .flow-list-page > .fmd:not(.fmd-detail-open) > .fmd-master {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+}
+
+@media (min-width: 768px) {
+    .flow-content .flow-list-page > .fmd > .fmd-master {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+}
+
 /* ── Page patterns ── */
 .flow-page-empty {
     display: grid;
@@ -1341,16 +1431,16 @@ a {
     }
 }
 
-/* destructive */
+/* destructive — rose (D52-K1; owner 05.11, #9605: there is no copper in the product, a destructive action is rose) */
 .flow-button-destructive {
     background: transparent;
-    color: var(--ouchre-ink, #b87333);
-    border-color: var(--ouchre, #b87333);
+    color: var(--rose-ink, #903d29);
+    border-color: var(--rose, #a8472f);
 }
 
 @media (hover: hover) {
     .flow-button-destructive:hover:not(:disabled) {
-        background: var(--ouchre-lo, rgba(184,115,51,.13));
+        background: var(--rose-lo, rgba(168,71,47,.13));
     }
 }
 
@@ -1939,18 +2029,6 @@ a {
    drop the content top + side padding so the group-bar sits flush under the header and the focus line
    reaches the screen edges (#1816). Keep the bottom padding for dock clearance. Feed-only via the
    .me-feed marker — the other .me-shell pages keep their normal padded layout. */
-.flow-content:has(.me-feed) {
-    padding-top: 0;
-    padding-left: 0;
-    padding-right: 0;
-    /* The feed is the ONE surface that must NOT reserve the fade's ramp (#3315): its rows are meant to
-       dissolve under the dock as they recede — that roll-off is what the ramp is for. It clears the
-       pill's own footprint and nothing more. */
-    padding-bottom: calc(var(--space-4) + var(--dock-h));
-    /* The feed scrolls but hides its scrollbar (Smith 2026-07-07) — no visible scroll chrome. It is a
-       named opt-out from the global scrollbar rule; the declarations live with that rule, at the top
-       of this file, so both halves of the decision are read in one place. */
-}
 
 /* The settings page (#8354) stands in .settings-surface, not .ss, and its own body carries the 16px side inset the board
    draws — so the shell's side padding, left on, made it 32px on a phone (#9130). Only the sides, and only on a phone: the
@@ -2061,6 +2139,9 @@ a {
 
 .flow-content:has(.flow-create-view) {
     padding: 0;
+    /* #9483 — the wizard's live card is drawn by the width of the content (container query `wizhost`), not by a viewport value off the breakpoint scale. */
+    container-type: inline-size;
+    container-name: wizhost;
 }
 
 .flow-create-view {
@@ -2157,6 +2238,80 @@ a {
     margin: 0 0 20px;
 }
 
+/* #9483 (boards DeskWizard…) — a wizard's foot from 1024 px takes the FORM's column of the three-zone grid (FlowWizardShell.razor.css), under the form and not under the page; the keys are its own (`.fpa` belongs to FlowPanelActions, hence here). */
+@media (min-width: 1024px) {
+    .flow-create-view.wiz > .fpa {
+        grid-column: 2;
+        grid-row: 4;
+        justify-self: stretch;
+        width: auto;
+        max-width: 640px;
+        margin: 0;
+    }
+}
+
+/* D52-K1 / D52-L5 (#9636, boards DeskEditOverview, DeskRentRequest, DeskWizard): from 1024 px the foot of a create/edit form or wizard puts the keys on the EDGES of the form column — back/cancel (first) at the left edge, the main key (last) at the right edge, a secondary key between them — not on equal cells centred in it. Below 1024 the foot keeps ActionRow's equal cells (768–1023) and the dock. */
+@media (min-width: 1024px) {
+    .flow-create-view > .fpa .ar--foot {
+        justify-content: space-between;
+    }
+
+    .flow-create-view > .fpa .ar--foot .ar-key {
+        flex: 0 0 auto;
+        min-width: 96px;
+    }
+}
+
+.flow-create-summary { display: none; }
+
+/* D52-L5 / page-canon §2 (owner 2026-11-04, #9605): a create or edit form on a wide screen is never a narrow centred column. From 1024 px the form takes the list column — 760 px from the rail, left-aligned — and its foot sits under that column. A form with a live summary card is a wizard (`.wiz`, the three-zone grid above) and keeps its own geometry; a form without one — «Новий абонемент», «Новий вид абонемента», «Нова сторінка», the schedule import — has the column and the foot and nothing at its right (the Summary slot stays empty, owner ruling). */
+@media (min-width: 1024px) {
+    .flow-create-view:not(.wiz) .flow-create-head {
+        max-width: 800px;
+        margin: 0;
+    }
+
+    .flow-create-view:not(.wiz) .flow-create-form {
+        max-width: 760px;
+        margin: 0;
+    }
+
+    .flow-create-view:not(.wiz) .flow-form {
+        max-width: 760px;
+    }
+
+    /* The live summary card (FlowCreatePanel's `Summary`, boards DeskRentRequest / DeskEditOverview): the form column on the left, the card on the right, the card from the head down to the foot. */
+    .flow-create-view--summary:not(.wiz) {
+        grid-template-columns: minmax(0, 800px) minmax(280px, 520px);
+        column-gap: 32px;
+        padding-right: 24px;
+        box-sizing: border-box;
+    }
+
+    .flow-create-view--summary:not(.wiz) > :is(.flow-create-head, .flow-create-body, .fpa) {
+        grid-column: 1;
+    }
+
+    .flow-create-view--summary:not(.wiz) > .flow-create-summary {
+        display: block;
+        grid-column: 2;
+        grid-row: 1 / 4;
+        align-self: start;
+        margin-top: 14px;
+        padding: 24px 28px;
+        box-sizing: border-box;
+        background: var(--plate);
+        border: 1px solid var(--line);
+        border-radius: 28px;
+    }
+
+    .flow-create-view:not(.wiz) > .fpa {
+        justify-self: start;
+        margin-left: 20px;
+        max-width: 760px;
+    }
+}
+
 /* ── Hide browser-native number-input spinners globally ── */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
@@ -2246,19 +2401,14 @@ html.lp-menu-open { overflow: hidden; }
    the window by a fixed 20px 24px and do not read the variable. */
 .fsh-sheet.ws-sheet { --dock-fade-h: 0px; }
 
-/* #9340, DEC-189 C3 — «at most ONE floating element in the lower zone above the dock»: on a phone that one is the filter FAB (D13-F1, boards FeedFan, Main).
-   A bottom banner (passkey offer, install offer, cookie notice) used to run the full width and sit UNDER the FAB (z 40 against 38/39), so the FAB lay over
-   its right end and covered a key. While a FAB is on the page the banner takes the room to its left instead; while the fan is open the banners are not drawn
-   (C3: the fan is the one element). The FAB exists only below 768 px (FlowFilter). The pages' own CSS is scoped, hence the global selector. */
-@media (max-width: 767.98px) {
-    body:has(.ff-fab) :is(.pp, .ip, .cc) {
-        right: calc(16px + var(--fab-size) + 12px);
-        margin-inline: 0;
-    }
-
-    body:has(.ff-fan) :is(.pp, .ip, .cc) {
-        display: none;
-    }
+/* #9444 (boards CollaborationSheet, FindSpaceSheet, owner 04.11) — a sheet whose actions are round keys (ActionRow, D52-K1): the keys are the sheet's FOOT, not a tinted plate in
+   its middle, and the sheet covers the app's dock (FlowSheet HidesDock). The panel becomes a column: the content above scrolls when it does not fit, the foot is pinned to the
+   bottom edge over the safe area with a hairline on top, the sheet's own ground and no radius. The panel's class is outside the component's scoped CSS, so the column is set here. The [role] is only to out-rank FlowSheetPanel's own scoped padding (class + b-attribute), which is loaded later. */
+.fsh-sheet.act-sheet[role="dialog"] {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: 0;
 }
 
 /* #7320 (board TabletSplit, D52-L6), #9340 — from 768 px the keys of an open surface are a bar at the foot of its panel (FlowPanelActions), so the
@@ -2266,6 +2416,14 @@ html.lp-menu-open { overflow: hidden; }
    hence the global selector. */
 @media (min-width: 768px) {
     body:has(.fpa) :is(.dock-wrap.has-context, .dock-fade) {
+        display: none;
+    }
+}
+
+/* #9483 — on a phone the same holds for a detail sheet that carries its own foot (FlowMasterDetail `fmd--foot`): the keys are the sheet's, so the app dock is not drawn under it. A sheet with no way out of its own, or whose only key is the drill-in
+   «Назад» (`fpa--none`), keeps the dock. */
+@media (max-width: 767.98px) {
+    body:has(.fmd--foot.fmd-detail-open > .fmd-detail > .fpa:not([class*="fpa--"])) :is(.dock-wrap, .dock-fade) {
         display: none;
     }
 }

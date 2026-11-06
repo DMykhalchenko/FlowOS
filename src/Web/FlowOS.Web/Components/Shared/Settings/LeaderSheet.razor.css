@@ -5,6 +5,8 @@
 .ls-sheet {
     display: flex;
     flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
     gap: 2px;
 }
 
@@ -39,12 +41,6 @@
     text-align: right;
 }
 
-.ls-sw { position: relative; width: 44px; height: 44px; flex: none; border: none; background: transparent; padding: 0; cursor: pointer; }
-.ls-sw::before { content: ''; position: absolute; left: 2px; top: 11px; width: 40px; height: 22px; border-radius: 100px; background: var(--paper-deep); transition: background var(--dur-settle) var(--ease-std); }
-.ls-sw .knob { position: absolute; top: 14px; left: 5px; width: 16px; height: 16px; border-radius: 50%; background: var(--sumi-4); transition: left var(--dur-settle) var(--ease-std), background var(--dur-settle) var(--ease-std); }
-.ls-sw.on::before { background: var(--take-lo); }
-.ls-sw.on .knob { left: 23px; background: var(--take); }
-.ls-sw:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 .ls-pill {
     flex: none;
@@ -141,3 +137,17 @@
 }
 
 .ls-remove:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+/* A teacher's sheet: the one key «Написати» is the sheet's foot (act-sheet, app.css); what does not fit scrolls above it. */
+.ls-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 0;
+}
+
+.ls-foot {
+    flex: none;
+    border-top: 1px solid var(--line-row);
+    padding: var(--space-3) 0 calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+}

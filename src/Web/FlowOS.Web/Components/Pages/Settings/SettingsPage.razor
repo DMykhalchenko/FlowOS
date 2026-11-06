@@ -18,7 +18,6 @@
 @inject IStudioSettingsClient StudioSettings
 @inject IStudentClient StudentClient
 @inject IPractitionerClient PractitionerClient
-@inject StudentOnboardingState StudentGate
 @inject PractitionerGateState TeacherGate
 @inject AdminDisciplineGateState SpaceGate
 @inject NavigationManager Nav
@@ -56,25 +55,28 @@ else
     {
         @* #3978 — a connect round-trip's outcome, stated at page level because the category that would have
            stated it never opened (a hard gate locks everything but its own category). *@
-        <p class="stg-outcome flow-inline-message @(_outcomeIsError ? "flow-inline-message-error" : "flow-inline-message-success")"
+        <p class="stg-outcome flow-list-head flow-inline-message @(_outcomeIsError ? "flow-inline-message-error" : "flow-inline-message-success")"
            role="@(_outcomeIsError ? "alert" : "status")">@_outcome</p>
     }
-    <div class="settings-surface @(_listOnly ? "is-list" : null)">
+    <div class="settings-surface flow-list-page @(_listOnly ? "is-list" : null)">
         <FlowMasterDetail DetailOpen="true">
             <Master>
                 <SettingsGroupList Title="@ListTitle" Groups="_groups" BackHref="@(_place is null ? null : FacetRoutes.Feed + "?menu=1")" BackLabel="@Shared["Menu.D.Back"]" Subtitle="@(_place is null ? null : Localizer["Settings.Title"].Value.ToLower(System.Globalization.CultureInfo.CurrentUICulture))" Mark="@PlaceMark" SquareMark="@(_place == SettingsPlace.Space)" />
             </Master>
             <Detail>
-                <div class="stg-body" role="region" aria-label="@Localizer["Settings.PageTitle"]">
+                @* #9462 — «‹ Назад» stays where it is and the category's body is the one scroller (page-canon §2). *@
+                <div class="stg-detail">
                     @if (_gateCategory is null)
                     {
                         @* «Приватність» goes back to «Безпека» (board Privacy), not to the list. *@
-                        <a class="stg-back" href="@BackHref"><span aria-hidden="true">‹ </span>@BackLabel</a>
+                        <a class="stg-back flow-list-head" href="@BackHref"><span aria-hidden="true">‹ </span>@BackLabel</a>
                     }
-                    @foreach (var id in _activeIds)
-                    {
-                        @CategoryBody(id)
-                    }
+                    <div class="stg-body flow-list-scroll" role="region" aria-label="@Localizer["Settings.PageTitle"]">
+                        @foreach (var id in _activeIds)
+                        {
+                            @CategoryBody(id)
+                        }
+                    </div>
                 </div>
             </Detail>
         </FlowMasterDetail>
@@ -121,7 +123,7 @@ else
             break;
 
         case SettingsTree.Disciplines:
-            <StudentDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)" />
+            <StudentDisciplinesSettingsBody />
             break;
         case SettingsTree.PaymentMethods:
             <StoredPaymentMethodsBody />
@@ -132,7 +134,15 @@ else
             break;
 
         case SettingsTree.TeachDisciplines:
-            <TeacherDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)" />
+            @if (ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.PractitionerDisciplinesBoard))
+            {
+                @* #9311 — the boards TeachDisc / TeachDiscDetail / DiscTaxonomy, behind a default-off flag; the flat list below goes with it. *@
+                <TeacherDisciplinesBoard GateActive="@(_gateKind == GateKind.Disciplines)" />
+            }
+            else
+            {
+                <TeacherDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)" />
+            }
             break;
         case SettingsTree.TeacherPeople:
             @* #6950 — «Люди», the teacher lens: clients · students · followers in one list. *@
@@ -173,9 +183,6 @@ else
             break;
         case SettingsTree.Rooms:
             <RoomsSettingsBody Tenant="_tenantId" />
-            break;
-        case SettingsTree.Facilitators:
-            <InstructorsSettingsBody Tenant="_tenantId" />
             break;
         case SettingsTree.SpaceBookings:
             <SpaceBookingSettingsBody Tenant="_tenantId" />
@@ -244,6 +251,10 @@ else
 
     [SupplyParameterFromQuery(Name = "active")]
     public string? RequestedActive { get; set; }
+
+    // `?invite=1` on «Ведучі» — open the teacher-invite search at once (the header pill «Запросити викладача» of «Актуальне»).
+    [SupplyParameterFromQuery(Name = "invite")]
+    public string? RequestedInvite { get; set; }
 
     // #9343 layer 8 (D52-N9 / D52-N12) — `?place=space|teach|learn`: the page narrowed to ONE place of «Меню»: its mark and name over only its categories, «‹» back to the menu.
     [SupplyParameterFromQuery(Name = "place")]
@@ -402,12 +413,10 @@ else
                 && await TeacherGate.IsGateActiveAsync(teacher, PractitionerClient, CancellationToken.None),
             AppFacet.Host => tenantId is { } tid
                 && await SpaceGate.IsGateActiveAsync(tid, StudioSettings, CancellationToken.None),
-            // A Teacher or Host has already told the app who they are through another aggregate (#2687), so the
-            // student gate is for a blank person only — the same exemption StudentMeLayout applies.
-            _ => ResolveActorId(user) is { } student
-                && !await FacetRoles.HoldsAsync(user, AppFacet.Teacher)
-                && !await FacetRoles.HoldsAsync(user, AppFacet.Host)
-                && !await StudentGate.GetIsCompleteAsync(student, StudentClient, CancellationToken.None),
+            // #6959 (owner, 04.11) — a student has no first-run gate: disciplines are optional for them (the «Дисципліна»
+            // category of the shared filter and this settings row). Teacher and space keep theirs: the discipline is a
+            // required field of activating that role.
+            _ => false,
         };
         return unmet ? (GateKind.Disciplines, disciplines) : (GateKind.None, null);
     }
@@ -441,6 +450,13 @@ else
         if (string.Equals(RequestedActive, SettingsDeepLinks.RetiredAppearanceId, StringComparison.OrdinalIgnoreCase))
         {
             Nav.NavigateTo(SettingsDeepLinks.AccountRoute, replace: true);
+            return;
+        }
+
+        // «Ведучі» is its own page (owner 04.11, #9444 layer 6b); `?active=facilitators` (and the old `leaders` / `instructors`) lands there, the invite search with it.
+        if ((SettingsDeepLinks.Alias(RequestedActive, _context) ?? RequestedActive) == SettingsTree.Facilitators)
+        {
+            Nav.NavigateTo(RequestedInvite == "1" ? SettingsDeepLinks.LeadersInviteRoute : SettingsDeepLinks.LeadersRoute, replace: true);
             return;
         }
 

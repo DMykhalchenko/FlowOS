@@ -32,3 +32,114 @@
 }
 
 .phl-window-value--empty { color: var(--sumi-3, #897e6c); }
+
+/* The summary card (board DeskRentRequest): the proposal as the practitioner will receive it. From 1024 px only — FlowCreatePanel draws the aside from there. */
+.phl-sum-eyebrow {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.phl-sum-title {
+    margin: 12px 0 18px;
+    font: 500 30px/1.15 var(--display);
+    color: var(--sumi);
+}
+
+.phl-sum-rows { margin: 0; }
+
+.phl-sum-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.phl-sum-row dt { margin: 0; font-size: 16px; color: var(--sumi-2); }
+.phl-sum-row dd { margin: 0; font-size: 16px; font-weight: 700; color: var(--sumi); text-align: right; }
+
+.phl-sum-note {
+    margin: 16px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+/* #9635 — the controls by board DeskRentRequest: the practitioner as a row «Практик · name · Змінити», the rooms as chips. */
+.phl-who {
+    display: flex;
+    align-items: center;
+    min-height: 64px;
+    border-bottom: 1px solid var(--line);
+}
+
+.phl-who-text { flex: 1; min-width: 0; }
+
+.phl-who-label,
+.phl-field-label {
+    display: block;
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.phl-who-value {
+    display: block;
+    margin-top: 2px;
+    font-size: 16px;
+    color: var(--sumi);
+}
+
+.phl-who-value--empty { color: var(--sumi-3); }
+
+.phl-who-change {
+    appearance: none;
+    background: none;
+    border: none;
+    min-height: 44px;
+    padding: 0 4px;
+    cursor: pointer;
+    font: 700 14px/1 var(--sans);
+    color: var(--take-ink);
+}
+
+.phl-who-change:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); border-radius: 4px; }
+
+.phl-rooms {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.phl-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.phl-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line-1);
+    background: transparent;
+    color: var(--sumi);
+    font: 600 14px/1 var(--sans);
+    cursor: pointer;
+    transition: border-color var(--dur-hover) var(--ease-std), background var(--dur-hover) var(--ease-std), color var(--dur-hover) var(--ease-std);
+}
+
+.phl-chip--sel {
+    border-color: var(--take);
+    background: var(--take-lo);
+    color: var(--take-ink);
+}
+
+.phl-chip:disabled { color: var(--sumi-3); cursor: default; }
+.phl-chip:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.phl-chips--who { margin: 0 0 12px; }

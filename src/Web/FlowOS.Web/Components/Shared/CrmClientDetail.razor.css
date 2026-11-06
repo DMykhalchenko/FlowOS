@@ -72,44 +72,6 @@
 .cc-edit-link:active { text-decoration: underline; }
 .cc-edit-link:focus-visible { text-decoration: underline; }
 
-.cc-actions {
-    display: flex;
-    gap: 8px;
-    padding: 18px var(--space-5) 0;
-}
-
-.cc-pill {
-    min-height: 44px;
-    padding: 0 18px;
-    border-radius: 22px;
-    border: 1px solid var(--line-1);
-    background: transparent;
-    font: 600 var(--text-base)/1 var(--sans);
-    color: var(--sumi);
-    cursor: pointer;
-}
-
-/* «Подзвонити» is a link (tel:), drawn as the same pill as the buttons beside it. */
-a.cc-pill {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-}
-
-.cc-pill--primary {
-    background: color-mix(in srgb, var(--take) 16%, transparent);
-    border-color: color-mix(in srgb, var(--take-ink) 35%, transparent);
-    color: var(--take-ink);
-    font-weight: 700;
-}
-
-@media (hover: hover) {
-    .cc-pill:hover { background: color-mix(in srgb, var(--take) 24%, transparent); }
-}
-
-.cc-pill:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-
 /* The rows of what is known: a 116px key, the value over its small line. No arrow — none of them has a place to go yet. */
 .cc-rows {
     margin: 16px var(--space-5) 0;
@@ -253,86 +215,12 @@ a.cc-pill {
     margin-top: var(--space-2);
 }
 
-/* The foot of the panel on a wide screen: «Ще · Записати на заняття», the last block of the card in the flow — so the panel keeps ONE scroll and the bar never
-   covers a row. Below 1024px it is not drawn: the dock carries «Назад · Записати» there (DockContext.HiddenOnDesktop is its other half). */
-.cc-more,
-.cc-foot {
-    display: none;
-}
-
-@media (min-width: 1024px) {
-    .cc-more {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin: 16px 20px 0;
-        padding: 8px;
-        border-radius: 16px;
-        background: var(--panel-glass);
-        border: 1px solid var(--panel-glass-border);
-        backdrop-filter: var(--panel-glass-blur);
-    }
-
-    .cc-more-key {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        min-height: 44px;
-        padding: 0 14px;
-        border-radius: 12px;
-        border: 1px solid var(--line-1);
-        background: transparent;
-        font: 600 var(--text-sm)/1 var(--sans);
-        color: var(--sumi);
-        cursor: pointer;
-    }
-
-    .cc-foot {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        height: 60px;
-        margin: 20px 20px 12px;
-        padding: 0 6px;
-        border-radius: 20px;
-        background: var(--panel-glass);
-        border: 1px solid var(--panel-glass-border);
-        backdrop-filter: var(--panel-glass-blur);
-    }
-
-    .cc-foot-key {
-        flex: 1;
-        min-height: 48px;
-        border: 0;
-        background: transparent;
-        font: 600 var(--text-base)/1 var(--sans);
-        color: var(--sumi-2);
-        white-space: nowrap;
-        cursor: pointer;
-        border-radius: 14px;
-    }
-
-    .cc-foot-key--primary { color: var(--take-ink); font-weight: 700; }
-
-    .cc-foot-key:focus-visible,
-    .cc-more-key:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-}
-
-@media (min-width: 1024px) and (hover: hover) {
-    .cc-foot-key:hover,
-    .cc-more-key:hover { background: color-mix(in srgb, var(--take) 14%, transparent); }
-}
-
 /* The phone's card (board StudentCard · StudentCardNoContact, #8286 layer 8), below 1024 px where the panel's own measures do not apply: the name 26, the key of a row 92 and its value one 15 px line
-   («8 занять · залишилось 2 · до 30 жовт.» — the small line follows the value after a dot), «Написати» as wide as the column. */
+   («8 занять · залишилось 2 · до 30 жовт.» — the small line follows the value after a dot). */
 @media (max-width: 1023px) {
     .cc-name {
         font-size: 26px;
         line-height: 1.1;
-    }
-
-    .cc-actions .cc-pill {
-        flex: 1 1 0;
     }
 
     .cc-row-key {

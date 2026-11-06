@@ -16,12 +16,14 @@
 @inject IStudioInstructorClient Instructors
 @inject IInstructorInvitationClient Invitations
 @inject NavigationManager Navigation
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IStringLocalizer<AdminResource> Admin
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<LeaderSheet> Logger
 
-<FlowSheet Label="@Title" OnClose="OnClose">
+<LeaderDetailFrame OnClose="OnClose" Keys="Keys()">
     <div class="ls-sheet">
+        <div class="ls-body">
         <div class="ls-title">@Title</div>
         <p class="ls-sub">@Subtitle</p>
 
@@ -43,18 +45,7 @@
         {
             <div class="ls-row">
                 <span class="ls-row-title">@Admin["Settings.Leaders.ShowOnPage"]</span>
-                <button type="button" class="ls-sw @(_show ? "on" : "")" name="leader-show" role="switch"
-                        aria-checked="@(_show ? "true" : "false")" aria-label="@Admin["Settings.Leaders.ShowOnPage"]"
-                        disabled="@_busy" @onclick="ToggleShowAsync">
-                    <span class="knob" aria-hidden="true"></span>
-                </button>
-            </div>
-
-            <div class="ls-row">
-                <span class="ls-row-title">@Admin["Settings.Leaders.InviteToFlowOS"]</span>
-                <button type="button" class="ls-pill" name="leader-invite" disabled="@(_busy || string.IsNullOrWhiteSpace(_phone))" @onclick="InviteAsync">
-                    @Admin["Settings.Leaders.Invite"]
-                </button>
+                <FlowSwitch Checked="_show" name="leader-show" aria-label="@Admin["Settings.Leaders.ShowOnPage"]" Disabled="_busy" OnToggle="ToggleShowAsync" />
             </div>
 
             @if (string.IsNullOrWhiteSpace(_phone))
@@ -72,11 +63,6 @@
             }
         }
 
-        @if (Leader is not null)
-        {
-            <button type="button" class="ls-remove" name="leader-remove-open" @onclick="OnRemove">@Admin["Settings.Leaders.RemoveFromSpace"]</button>
-        }
-
         @if (_message is not null)
         {
             <p class="ls-message" role="alert">@_message</p>
@@ -85,23 +71,10 @@
         @* A teacher the space works with (an account): the sheet's one key is «Написати» — a personal chat with them, as the space (board LeaderSheetWrite, DEC-397 item 1). The basis is asked again on every
            send; if the pair already has a conversation, the page opens it instead of starting a second one (D24-Q3). The key's glyph is the icon set's «mail» — the one the envelope of the header uses for
            «Повідомлення»; the board draws a speech bubble, which the icon set does not have. *@
-        @if (Leader is { IsTeacher: true, LinkedActorId: { } teacherActor })
-        {
-            <FlowPlate Class="ls-dock">
-                <ActionRow Keys="WriteKeys(teacherActor)" Variant="dock" ButtonClass="ls-write" Label="@Admin["Settings.Leaders.Write"]" />
-            </FlowPlate>
-        }
+        </div>
 
-        @if (Editable)
-        {
-            <FlowPlate Class="ls-dock">
-                <button type="button" class="ls-btn" name="leader-save" disabled="@(_busy || string.IsNullOrWhiteSpace(_name))" @onclick="SaveAsync">
-                    <span>@(_busy ? "…" : (Leader is null ? Admin["Settings.Leaders.Add"] : Admin["Settings.Leaders.Save"]))</span>
-                </button>
-            </FlowPlate>
-        }
     </div>
-</FlowSheet>
+</LeaderDetailFrame>
 
 @code {
     [Parameter, EditorRequired] public TenantId TenantId { get; set; }
@@ -125,10 +98,28 @@
     private string? _link;
     private string? _linkNote;
 
-    private IReadOnlyList<DockKey> WriteKeys(Guid teacherActor) =>
-    [
-        new DockKey(Admin["Settings.Leaders.Write"].Value, "mail", EventCallback.Factory.Create(this, () => Navigation.NavigateTo($"/me/messages/c/new?with={teacherActor}&as={TenantId.Value}")), DockKeyKind.Primary),
-    ];
+    // The card's keys are the foot of the panel (boards DeskLeaders*, owner 04.11 #9483): the rose «Прибрати» (opens the removal), «Зберегти», and the main key — «Запросити» for an instructor, «Написати» for a teacher.
+    private IReadOnlyList<DockKey> Keys()
+    {
+        var keys = new List<DockKey>();
+        if (Leader is not null)
+            keys.Add(new DockKey(Admin["Settings.Leaders.RemoveFromSpace"].Value, "trash", OnRemove, DockKeyKind.Destructive, Enabled: !_busy));
+
+        if (Editable)
+        {
+            var saveLabel = Leader is null ? Admin["Settings.Leaders.Add"].Value : Admin["Settings.Leaders.Save"].Value;
+            keys.Add(new DockKey(saveLabel, "check", EventCallback.Factory.Create(this, SaveAsync),
+                Leader is null ? DockKeyKind.Primary : DockKeyKind.Default, Enabled: !_busy && !string.IsNullOrWhiteSpace(_name)));
+        }
+
+        if (Leader is { IsTeacher: false })
+            keys.Add(new DockKey(Admin["Settings.Leaders.Invite"].Value, "send", EventCallback.Factory.Create(this, InviteAsync), DockKeyKind.Primary, Enabled: !_busy && !string.IsNullOrWhiteSpace(_phone)));
+
+        if (Leader is { IsTeacher: true, LinkedActorId: { } teacherActor })
+            keys.Add(new DockKey(Admin["Settings.Leaders.Write"].Value, "mail", EventCallback.Factory.Create(this, () => Navigation.NavigateTo($"/me/messages/c/new?with={teacherActor}&as={TenantId.Value}")), DockKeyKind.Primary));
+
+        return keys;
+    }
 
     private bool Editable => Leader is null || !Leader.IsTeacher;
 
@@ -186,7 +177,7 @@
     {
         await Instructors.UpdateAsync(TenantId, Leader!.Id, _name.Trim(), _phone, CancellationToken.None);
 
-        var linkBase = Navigation.ToAbsoluteUri("/invite/").ToString();
+        var linkBase = FlowOS.Web.Presentation.InviteLink.Base(PublicSite, Navigation);
         var issued = await Invitations.InviteAsync(TenantId, Leader.Id, _name.Trim(), _phone!, linkBase, CancellationToken.None);
 
         _link = linkBase + issued.Token;

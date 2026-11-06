@@ -1,4 +1,8 @@
-# Instructors roster (`/practitioner/instructors`) — page spec
+# «Ведучі» (`/practitioner/instructors`) — page spec
+
+> **#9444 layer 6b (owner ruling 04.11, team chat 22:32): «Ведучі» is the space's OWN PAGE, not a settings category.** The route renders ONE `FlowMasterDetail`: the list on the left («Запити від викладачів» · «Викладачі» · «Інструктори», the actions «+ Запросити викладача» / «+ Додати інструктора»), and the card of a request, a teacher, an instructor, an invited teacher or the invite search in the panel beside it from 768 px (boards `DeskLeaders`, `DeskLeadersInvite`, `DeskLeadersInvited`, `DeskLeadersRequest`), a sheet over the list below. The body is `InstructorsSettingsBody` (kept by name); each card is `LeaderDetailFrame` — the ✕ from 768 px, the keys as the foot of the panel (`FlowPanelActions`) or the sheet's dock: «Прибрати з простору» · «Зберегти» · «Запросити» / «Написати», «Відкликати», «Відхилити» · «Прийняти». The menu item «Усе про простір → Люди → Ведучі», `SettingsDeepLinks.LeadersRoute` and `?active=facilitators` (and the old `leaders`) all end here; `?invite=1` opens the invite search at once. This page REPLACED the roster of #3335: its hard delete (#4750) is the archive of the removal card (D23-L4), its end of a collaboration is the reason picker of that card (D23-L5), its requests block is «Запити від викладачів». **The studio's «Порука» (vouch, #5544) had its only surface on the old roster and is on no board of the new page — it is not drawn there until a board names it.** The sections below describe the roster that was replaced and are kept as history.
+
+# Instructors roster (`/practitioner/instructors`) — page spec (replaced by the page above)
 
 Board: `canvas/Leaders.html`, `canvas/LeaderSheet.html`, `canvas/LeaderRemove.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
 
@@ -7,6 +11,12 @@ Board: `canvas/Leaders.html`, `canvas/LeaderSheet.html`, `canvas/LeaderRemove.ht
 Trace ID: TRC-UI-PRACTITIONER-INSTRUCTORS-001
 
 **Layout (#9075, owner 2026-10-29).** This page and `/practitioner/instructors/new` declare `@layout MainLayout`, outside the folder's `PractitionerGateLayout` — the discipline gate belongs to the teaching pages only. Hosting a place is not teaching (`docs/ui/pages/onboarding/host/spec.md`), so a space host with no discipline chosen opens the roster instead of being sent to `/settings?active=teach-disciplines`. `/practitioner/venues` and `/practitioner/venues/new` follow the same rule. Guard: `SpacePagesSkipDisciplineGateTests`.
+
+## «Запити від викладачів» (#9444, boards `LeadersRequests`, `LeaderRequestSheet`, `DeskLeadersRequest`; owner 03.11)
+
+A teacher's request for space (sent from «Знайти простір») arrives in «Ведучі» (`InstructorsSettingsBody`) as the section **«Запити від викладачів N»** ABOVE «Викладачі» — the one place where a space meets teachers. A row = avatar · name · «<напрями> · <місто> · хоче вести у вас» · the pill «Відповісти»; the row opens `LeaderRequestSheet`: name, «Викладач FlowOS · запит <дата>», «Напрями», «Місто», the text link «Профіль викладача ›» (`/p/{slug}`), and the sheet's foot: «Відхилити» · the main key «Прийняти» (no label, DEC-397). **«Написати» is not on this sheet** — it appears only after acceptance, on the card of the teacher in «Викладачі» (DEC-397). Only the space answers a request (DEC-129): `ILeaderInviteClient.GetRequestsAsync` / `AnswerRequestAsync`, the aggregate refuses the other side and the refusal is shown in the sheet. The old requests block of `/practitioner/instructors` (text buttons) is the legacy page's own and is not touched here.
+
+The retired feed cell id `collaboration-requests` (a bare `?group=collaboration-requests`, the RAW id) ends in «Ведучі» (`FeedPage`); a link that names a request (`?item=`) still opens its sheet. The cell it aliases to — «Студії → Запити», the teacher's own SENT requests — stays where it is. The menu block «Люди» of the space no longer carries a row «Співпраця»: «Ведучі» is that row.
 
 ## Purpose
 
@@ -203,3 +213,7 @@ and useful thing to create (assignable to a slot today) even before anyone is li
 ## Update #7443 (DEC-258)
 
 Edit, archive and the invitation of a leader live in the settings category «Ведучі» (`InstructorsSettingsBody`, see its spec — *Redesign #7443*). This route keeps the pending collaboration requests; the per-row hard delete (#4750) is superseded there by the archive (hard delete stays only for a row no class references).
+
+## The head stays, the rows scroll (#9462, page-canon §2)
+
+The roster is a list page on the shared mechanism: the hero (title, subtitle, «Додати») stays and the cards scroll (`flow-list-scroll`). The shell keeps the position it had (24 / 32 px on a phone, 32 / 40 px from 768) because the content area no longer pads a list page.

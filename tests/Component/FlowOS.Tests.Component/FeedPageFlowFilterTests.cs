@@ -42,8 +42,8 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}");
 
         cut.WaitForAssertion(() => Assert.Contains("Віньяса-клас", cut.Markup));
-        Assert.Single(cut.FindAll(".ff-fab"));
-        Assert.Empty(cut.FindAll(".ff-badge"));
+        Assert.Empty(cut.FindAll(".ff-fab"));
+        Assert.NotEmpty(cut.FindAll(".ff-pill"));
         Assert.Empty(cut.FindAll(".fd-filter-line"));
     }
 
@@ -54,13 +54,14 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         var cut = RenderFeed(FlowOSRoles.Teacher, $"/me/feed?group={FeedGroupPolicy.ScheduleId}");
 
         cut.WaitForAssertion(() => Assert.Contains("Віньяса-клас", cut.Markup));
-        Assert.Single(cut.FindAll(".ff-fab"));
+        Assert.Empty(cut.FindAll(".ff-fab"));
+        Assert.NotEmpty(cut.FindAll(".ff-pill"));
     }
 
     private static void OpenCategory(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string label)
     {
-        cut.Find(".ff-fab").Click();
-        cut.FindAll(".ff-cat").First(c => c.GetAttribute("aria-label")!.StartsWith(label)).Click();
+        // The phone's FAB and fan are the dock's now (K5a 2); the pills are the same categories, drawn from 1024 px.
+        cut.FindAll(".ff-pill").First(c => c.GetAttribute("aria-label")!.StartsWith(label)).Click();
     }
 
     // The fan, as the board FeedFan draws it: a single category names its value even at rest — «Період · Усе», «Вид · Відкриті» — and the disciplines come last.
@@ -70,15 +71,12 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}");
         cut.WaitForAssertion(() => Assert.Contains("Хатха-клас", cut.Markup));
 
-        cut.Find(".ff-fab").Click();
-
-        var names = cut.FindAll(".ff-fan-label").Select(l => l.TextContent.Replace("\u00A0", " ").Trim()).ToList();
-        Assert.Equal(4, names.Count);
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".ff-pill-l").Count));
+        var names = cut.FindAll(".ff-pill").Select(l => l.GetAttribute("aria-label")!.Replace("\u00A0", " ").Trim()).ToList();
         Assert.Equal("Search", names[0]);
         Assert.Equal("Period · All", names[1]);
         Assert.StartsWith("View · ", names[2]);
         Assert.Equal("Discipline", names[3]);
-        Assert.Empty(cut.FindAll(".ff-badge"));
     }
 
     [Fact]
@@ -91,13 +89,11 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         cut.FindAll(".ff-seg .seg-item").First(o => o.TextContent.Contains("Week")).Click();
 
         cut.WaitForAssertion(() => Assert.Contains("Week", cut.Find(".fd-filter-line").TextContent));
-        cut.Find(".ff-fab").Click();
-        Assert.Equal("1", cut.Find(".ff-badge").TextContent);
+        Assert.NotEmpty(cut.FindAll(".ff-pill.ff-lit"));
 
         cut.Find(".fd-filter-line button").Click();
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fd-filter-line")));
-        Assert.Empty(cut.FindAll(".ff-badge"));
     }
 
     [Fact]
@@ -110,7 +106,6 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         cut.FindAll(".ff-seg .seg-item").First(o => o.TextContent.Contains("All")).Click();
 
         Assert.Empty(cut.FindAll(".fd-filter-line"));
-        Assert.Empty(cut.FindAll(".ff-badge"));
     }
 
     [Fact]
@@ -134,14 +129,13 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Хатха-клас", cut.Markup));
 
         OpenCategory(cut, "Discipline");
-        var option = cut.FindAll(".ff-option")[0];
+        var option = cut.FindAll(".ff-chip")[0];
         var label = option.TextContent.Trim();
         option.Click();
 
         string[] titles = ["Віньяса-клас", "Інь-клас", "Хатха-клас"];
         Assert.Single(titles, t => cut.Markup.Contains(t));
-        cut.Find(".ff-fab").Click();
-        Assert.Equal("1", cut.Find(".ff-badge").TextContent);
+        Assert.NotEmpty(cut.FindAll(".ff-pill.ff-lit"));
         Assert.Contains(label, cut.Find(".fd-filter-line").TextContent);
 
         cut.Find(".fd-filter-line button").Click();
@@ -149,7 +143,6 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         Assert.Contains("Віньяса-клас", cut.Markup);
         Assert.Contains("Хатха-клас", cut.Markup);
         Assert.Empty(cut.FindAll(".fd-filter-line"));
-        Assert.Empty(cut.FindAll(".ff-badge"));
     }
 
     [Fact]
@@ -158,7 +151,7 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}");
         cut.WaitForAssertion(() => Assert.Contains("Хатха-клас", cut.Markup));
         OpenCategory(cut, "Discipline");
-        var chosen = cut.FindAll(".ff-option")[0].TextContent.Trim();
+        var chosen = cut.FindAll(".ff-chip")[0].TextContent.Trim();
 
         await cut.PickAsync("view", 1);
 
@@ -173,10 +166,8 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}&view={FeedGroupPolicy.ViewDrafts}");
         cut.WaitForAssertion(() => Assert.Contains("Ранкова чернетка", cut.Markup));
 
-        cut.Find(".ff-fab").Click();
-
-        Assert.DoesNotContain(cut.FindAll(".ff-cat"), c => c.GetAttribute("aria-label")!.StartsWith("Discipline"));
-        Assert.Contains(cut.FindAll(".ff-cat"), c => c.GetAttribute("aria-label")!.StartsWith("Search"));
+        Assert.DoesNotContain(cut.FindAll(".ff-pill"), c => c.GetAttribute("aria-label")!.StartsWith("Discipline"));
+        Assert.Contains(cut.FindAll(".ff-pill"), c => c.GetAttribute("aria-label")!.StartsWith("Search"));
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string role, string url)

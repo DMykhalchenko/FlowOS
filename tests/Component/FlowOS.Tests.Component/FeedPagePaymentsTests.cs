@@ -20,6 +20,7 @@ using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Web.Leasing;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
@@ -67,9 +68,11 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(
         IActiveFeedStore store, FakePaymentClient paymentClient,
-        IPaymentProviderConnectionsClient? connections = null)
+        IPaymentProviderConnectionsClient? connections = null, string? navigateTo = null, IRentChargeClient? rentClient = null)
     {
         Services.AddScoped<IActiveFeedStore>(_ => store);
+        if (rentClient is not null)
+            Services.AddScoped<IRentChargeClient>(_ => rentClient);
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
         Services.AddScoped<IHostPaymentClient>(_ => paymentClient);
@@ -83,6 +86,9 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
             new Claim(FlowClaimTypes.TenantIdSnakeCase, TenantGuid.ToString()),
         ], "test"));
+
+        if (navigateTo is not null)
+            Services.GetRequiredService<NavigationManager>().NavigateTo(navigateTo);
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
@@ -145,10 +151,10 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         });
     }
 
-    private static DebtFeedItem Debt(string description, long outstandingKopecks) =>
+    private static DebtFeedItem Debt(string description, long outstandingKopecks, DateTimeOffset? createdAt = null) =>
         new(new HostDebtView(
             Guid.NewGuid(), $"booking-{Guid.NewGuid()}", Guid.NewGuid(), description,
-            outstandingKopecks, 0, outstandingKopecks, DateTimeOffset.UtcNow, "Марта Дорошенко",
+            outstandingKopecks, 0, outstandingKopecks, createdAt ?? DateTimeOffset.UtcNow, "Марта Дорошенко",
             HasSettlementInFlight: false));
 
     private static CreditFeedItem Credit(string description, long overpaidKopecks) =>
@@ -310,6 +316,57 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.Equal("item", order[1]);
     }
 
+    private static readonly DateTimeOffset FoldDay = new(2026, 11, 4, 12, 0, 0, TimeSpan.Zero);
+
+    // #9386 — a debt older than a month is not hidden but folded into «Старіші за місяць · N»; the group's count is of the rest, and the folded rows appear when it is opened, each with its age.
+    [Fact]
+    public void PaymentsGroup_FoldsDebtsOlderThanAMonth_AndOpensThemWithTheirAge()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        Services.AddSingleton<TimeProvider>(new FixedClock(FoldDay));
+        var store = new PaymentsOnlyFeedStore([Debt("Свіжий борг", 25000, FoldDay.AddDays(-1)), Debt("Старий один", 35000, FoldDay.AddDays(-75)), Debt("Старий два", 20000, FoldDay.AddDays(-40))]);
+
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        Assert.Equal("1", cut.Find("[data-testid=needs-action-group] .fd-group-count").TextContent.Trim());
+        var fold = cut.Find("[data-testid=older-debts] .odf-row");
+        Assert.Contains("Старіші за місяць", fold.TextContent);
+        Assert.Equal("2", fold.QuerySelector(".odf-count")!.TextContent.Trim());
+        Assert.Equal("false", fold.GetAttribute("aria-expanded"));
+        Assert.Empty(cut.FindAll("[data-testid=older-debts] .lr"));
+
+        // The element is found again right before the click: a render between the first find and the click (the feed's own load settling) leaves the first reference pointing at a handler that no longer exists.
+        cut.Find("[data-testid=older-debts] .odf-row").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find("[data-testid=older-debts] .odf-row").GetAttribute("aria-expanded")));
+        Assert.Equal(["2 міс.", "5 тиж."], cut.FindAll("[data-testid=older-debts] .lr-age").Select(e => e.TextContent.Trim()).ToList());
+        Assert.Equal(2, cut.FindAll("[data-testid=older-debts] .lr-pill").Count);
+    }
+
+    [Fact]
+    public void PaymentsGroup_WithOnlyOlderDebts_HasTheGroupWithoutACount_AndTheFold()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        Services.AddSingleton<TimeProvider>(new FixedClock(FoldDay));
+        var store = new PaymentsOnlyFeedStore([Debt("Старий", 35000, FoldDay.AddDays(-45))]);
+
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        Assert.Empty(cut.FindAll("[data-testid=needs-action-group] .fd-group-count"));
+        Assert.Equal("1", cut.Find("[data-testid=older-debts] .odf-count").TextContent.Trim());
+    }
+
+    [Fact]
+    public void PaymentsGroup_WithNoOlderDebt_HasNoFold()
+    {
+        Services.AddSingleton<TimeProvider>(new FixedClock(FoldDay));
+        var store = new PaymentsOnlyFeedStore([Debt("Свіжий борг", 25000, FoldDay.AddDays(-29))]);
+
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        Assert.Empty(cut.FindAll("[data-testid=older-debts]"));
+    }
+
     [Fact]
     public void PaymentsGroup_WithNothingToAskFor_HasNoNeedsActionGroup()
     {
@@ -363,6 +420,45 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("вже надсилали", cut.Find("[data-testid=row-action-notice]").TextContent));
         Assert.Empty(paymentClient.Reminded);
+    }
+
+    // #9386 — a debt that cannot be reminded about (its booking lapsed, its attempt expired) stays on the list as a debt, but it does not ask for a move: no pill, and not under «Потребує дії».
+    [Fact]
+    public void ADebtThatCannotBeRemindedAbout_HasNoPill_AndIsNotUnderNeedsAction()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var stale = Debt("Хатха-йога", 25000);
+        var store = new PaymentsOnlyFeedStore([stale with { Debt = stale.Debt with { Remindable = false } }, Debt("Пілатес", 15000)]);
+
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        Assert.Equal("1", cut.Find("[data-testid=needs-action-group] .fd-group-count").TextContent.Trim());
+        Assert.Single(cut.FindAll(".lr-pill"));
+        Assert.Equal(2, cut.FindAll(".fd-item").Count);
+    }
+
+    // The list was read before the order changed: the refusal is shown, and a settled or voided order leaves the list instead of staying as a row that can only fail again.
+    [Theory]
+    [InlineData("payment.order_voided", 1)]
+    [InlineData("payment.order_already_settled", 1)]
+    [InlineData("payment.order_lapsed", 2)]
+    [InlineData("payment.order_attempt_expired", 2)]
+    public void TappingRemind_OnAnOrderThatChangedMeanwhile_SettlesTheRow(string refusal, int rowsLeft)
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var stale = Debt("Хатха-йога", 25000);
+        var other = Debt("Пілатес", 15000);
+        other = other with { Debt = other.Debt with { ClientDisplayName = "Олена Коваль" } };
+        var paymentClient = new FakePaymentClient { RemindException = new InvalidOperationException(refusal) };
+        var cut = RenderFeed(new PaymentsOnlyFeedStore([stale, other]), paymentClient);
+
+        cut.FindAll(".lr-pill").Single(p => p.GetAttribute("aria-label")!.Contains("Марта")).Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.Find("[data-testid=row-action-notice]").TextContent));
+        Assert.Equal(rowsLeft, cut.FindAll(".fd-item").Count);
+        var pills = cut.FindAll(".lr-pill");
+        Assert.Single(pills);
+        Assert.Contains("Олена", pills[0].GetAttribute("aria-label"));
     }
 
     [Fact]
@@ -468,6 +564,35 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd .fd-item")));
     }
 
+    // D52-K5 (layer 5c, boards DockActions / Payments): below 768 px the cell's two top rows stand in the dock's «Дії» column. The cell registers them (and its filter) and marks the rows so the stylesheet can hide them
+    // there; leaving the cell withdraws the registration.
+    [Fact]
+    public void PaymentsCell_RegistersItsActionsAndFilterWithTheDock_AndMarksTheTopRows()
+    {
+        var store = new HostOnlyPaymentsFeedStore([Item("Vinyasa drop-in", 15000)]);
+        Services.AddScoped<IActiveFeedStore>(_ => store);
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.AddScoped<IHostPaymentClient>(_ => new FakePaymentClient());
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/feed?group=payments");
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(FlowClaimTypes.TenantIdSnakeCase, TenantGuid.ToString()),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+        ], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        var state = Services.GetRequiredService<ShellActionsState>();
+        cut.WaitForAssertion(() => Assert.NotNull(state.Current));
+        Assert.True(state.Current!.Actions[0].Create);
+        Assert.NotNull(state.Current.Filter);
+        Assert.NotEmpty(cut.FindAll(".fha-cell"));
+    }
+
     // Mirrors FeedGroupPolicy: the payments cell belongs to the HOST ring, and the student ring has a
     // single «Актуальне» that carries nothing here.
     private sealed class HostOnlyPaymentsFeedStore(IReadOnlyList<PaymentFeedItem> items) : IActiveFeedStore
@@ -534,11 +659,11 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         // an implicit default (that implicit-default gap is exactly what let #5175 through unnoticed).
         var cut = RenderFeed(store, new FakePaymentClient(), new ConnectedOnlineRail());
 
-        // Both triggers are now canon AssistRows (#2768), not page-local pills: «Записати» opens a sheet
+        // Both triggers are the head keys (D52-K4/K9), not rows: «Записати» opens a sheet
         // (button, aria-haspopup=dialog) and «Новий чек» navigates (anchor with the checkout href).
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        Assert.Single(cut.FindAll(".fd-pay a.asr"));
-        Assert.Equal("/admin/payments/checkout", cut.Find(".fd-pay a.asr").GetAttribute("href"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        Assert.Single(cut.FindAll("a.fha-cell"));
+        Assert.Equal("/admin/payments/checkout", cut.Find("a.fha-cell").GetAttribute("href"));
     }
 
     // #5175 — «Нова оплата» rendered unconditionally: a studio with no online rail at all (the default
@@ -551,8 +676,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var store = new PaymentsOnlyFeedStore([]);
         var cut = RenderFeed(store, new FakePaymentClient());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        Assert.Empty(cut.FindAll(".fd-pay a.asr"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        Assert.Empty(cut.FindAll("a.fha-cell"));
         Assert.DoesNotContain("New checkout", cut.Markup);
     }
 
@@ -566,8 +691,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var store = new PaymentsOnlyFeedStore([]);
         var cut = RenderFeed(store, new FakePaymentClient(), new ConnectedOnlineRail(PaymentProvider.PrivatBankTerminal));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        Assert.Empty(cut.FindAll(".fd-pay a.asr"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        Assert.Empty(cut.FindAll("a.fha-cell"));
     }
 
     // #6430 — the trigger answers the same question as CheckoutPage's own gate: any Connected IsOnline()
@@ -582,8 +707,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var store = new PaymentsOnlyFeedStore([]);
         var cut = RenderFeed(store, new FakePaymentClient(), new ConnectedOnlineRail(provider));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay a.asr")));
-        Assert.Equal("/admin/payments/checkout", cut.Find(".fd-pay a.asr").GetAttribute("href"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.fha-cell")));
+        Assert.Equal("/admin/payments/checkout", cut.Find("a.fha-cell").GetAttribute("href"));
     }
 
     [Fact]
@@ -594,7 +719,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
     }
 
     [Fact]
@@ -667,8 +792,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        cut.Find("button.fha-cell").Click();
 
         // #2964 — the record form is a detail-sheet-family member now: it opens in the pane, not a bespoke
         // `.pay-sheet`, and «Записати» is a dock key, not an inline `.pay-confirm` button.
@@ -711,8 +836,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var store = new PaymentsOnlyFeedStore([]);
         var cut = RenderFeed(store, new FakePaymentClient());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        cut.Find("button.fha-cell").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
 
         cut.Find("input[name='pay-desc']").Change("Cash for a drop-in");
@@ -735,8 +860,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var store = new PaymentsOnlyFeedStore([]);
         var cut = RenderFeed(store, new FakePaymentClient());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        cut.Find("button.fha-cell").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
 
         var markup = cut.Markup;
@@ -759,8 +884,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var store = new PaymentsOnlyFeedStore([]);
         var cut = RenderFeed(store, new FakePaymentClient());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        cut.Find("button.fha-cell").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
 
         Assert.Single(cut.FindComponents<FlowClientPicker>());
@@ -801,8 +926,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var paymentClient = new FakePaymentClient();
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        cut.Find("button.fha-cell").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
 
         cut.Find("input[name='pay-desc']").Change("Cash after class");
@@ -847,8 +972,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var store = new PaymentsOnlyFeedStore([]);
         var cut = RenderFeed(store, new FakePaymentClient { HasTerminalRail = true });
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        cut.Find("button.fha-cell").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
 
         cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".rps-opt-label"), o => o.TextContent == "Tap-to-Phone"));
@@ -860,8 +985,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var store = new PaymentsOnlyFeedStore([]);
         var cut = RenderFeed(store, new FakePaymentClient());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        cut.Find("button.fha-cell").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
 
         Assert.DoesNotContain(cut.FindAll(".rps-opt-label"), o => o.TextContent == "Tap-to-Phone");
@@ -881,8 +1006,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         };
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        cut.Find("button.fha-cell").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
         cut.Find("input[name='pay-desc']").Change("Membership, sold at the desk");
         cut.Find("input[name='pay-amount']").Change("300");
@@ -914,7 +1039,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             NextTerminalCharge = new HostTerminalChargeResult(paymentId, "intent://terminal.mono.bank/payment/start?id=abc"),
         };
         var cut = RenderFeed(store, paymentClient);
-        cut.Find(".fd-pay button.asr").Click();
+        cut.Find("button.fha-cell").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
         cut.Find("input[name='pay-desc']").Change("Membership, sold at the desk");
         cut.Find("input[name='pay-amount']").Change("300");
@@ -943,7 +1068,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             NextTerminalCharge = new HostTerminalChargeResult(paymentId, "intent://terminal.mono.bank/payment/start?id=abc"),
         };
         var cut = RenderFeed(store, paymentClient);
-        cut.Find(".fd-pay button.asr").Click();
+        cut.Find("button.fha-cell").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
         cut.Find("input[name='pay-desc']").Change("Membership, sold at the desk");
         cut.Find("input[name='pay-amount']").Change("300");
@@ -1084,6 +1209,120 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     // #3478 — the cell's two kinds (payments + debts) both arrive as IEventFeedItem, so the fake store
     // must carry the interface rather than the payment type: typing it to PaymentFeedItem would make a debt
     // row unrepresentable in a test of the very list that has to show one.
+    // #7354 (D18-H4..H6, board RentLedger) — «Оплати → Оренда»: the host's second view of the cell. The head says what is due and what the month brought, «Потребує дії» holds the
+    // charges still due with the pill «Отримано», and the history ends in a word, a struck sum or a terracotta detail.
+    private static readonly DateTimeOffset RentDay = new(2026, 11, 4, 12, 0, 0, TimeSpan.Zero);
+
+    private static RentChargeDto RentCharge(string status, long kopecks, string payer, DateTimeOffset about, bool late = false) =>
+        new(Guid.NewGuid(), TenantGuid, string.Empty, "Practitioner", Guid.NewGuid(), payer, "occ", kopecks, status, about,
+            status == "Settled" ? about : null, status == "Waived" ? about : null, status == "Cancelled" ? about : null, null, null, late ? about : null);
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderRentView(IReadOnlyList<IEventFeedItem> rentItems, FakeRentLedgerClient rentClient)
+    {
+        Services.AddSingleton<TimeProvider>(new FixedClock(RentDay));
+        return RenderFeed(new PaymentsAndRentFeedStore([], rentItems), new FakePaymentClient(),
+            navigateTo: $"/me/feed?group={FeedGroupPolicy.PaymentsId}&view={FeedGroupPolicy.ViewRent}", rentClient: rentClient);
+    }
+
+    private static IReadOnlyList<IEventFeedItem> RentLedgerItems() =>
+    [
+        new RentLedgerSummaryItem(102_500, 430_000, 2026, 11),
+        new RentLedgerRowItem(RentCharge("Due", 50_000, "Ірина К.", RentDay.AddDays(-1))),
+        new RentLedgerRowItem(RentCharge("Settled", 60_000, "Олег Т.", RentDay.AddDays(-3))),
+        new RentLedgerRowItem(RentCharge("Waived", 40_000, "Ніна С.", RentDay.AddDays(-4))),
+        new RentLedgerRowItem(RentCharge("Cancelled", 25_000, "Остап Г.", RentDay.AddDays(-5))),
+        new RentLedgerRowItem(RentCharge("Settled", 35_000, "Марта В.", RentDay.AddDays(-6), late: true)),
+    ];
+
+    [Fact]
+    public void RentView_ShowsTheHead_TheDueChargeWithItsPill_AndTheHistoryWords()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var cut = RenderRentView(RentLedgerItems(), new FakeRentLedgerClient());
+
+        Assert.Equal(AdminMoneyDisplay.FormatCompact(102_500), cut.Find("[data-testid=rent-ledger-due]").TextContent.Trim());
+        Assert.Equal(AdminMoneyDisplay.FormatCompact(430_000), cut.Find("[data-testid=rent-ledger-received]").TextContent.Trim());
+        Assert.Contains("Листопад", cut.Find("[data-testid=rent-ledger-head]").TextContent);
+        Assert.Equal("1", cut.Find("[data-testid=needs-action-group] .fd-group-count").TextContent.Trim());
+        Assert.Equal("Отримано", cut.Find(".lr-pill").TextContent.Trim());
+        Assert.Contains("Ірина К.", cut.Find(".lr--lead").TextContent);
+        Assert.Equal("безкоштовно", cut.Find(".lr-word").TextContent.Trim());
+        Assert.Contains("скасовано вчасно", cut.Markup);
+        Assert.Single(cut.FindAll(".lr-amount--struck"));
+        Assert.Equal("пізнє скасування", cut.Find(".lr-detail--alert").TextContent.Trim());
+    }
+
+    [Fact]
+    public void RentView_PillMarksTheChargeReceived_ThroughTheClient()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var rentClient = new FakeRentLedgerClient();
+        var items = RentLedgerItems();
+        var cut = RenderRentView(items, rentClient);
+
+        cut.Find(".lr-pill").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal([items.OfType<RentLedgerRowItem>().First(r => r.Asking).Charge.Id], rentClient.Settled));
+    }
+
+    [Fact]
+    public void PaymentsCell_OfAHost_CarriesTheSwitchFromStudentsAndRent()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var cut = RenderFeed(new PaymentsAndRentFeedStore([Item("Vinyasa drop-in", 15000, "Completed", ListRowDay)], RentLedgerItems()), new FakePaymentClient(),
+            navigateTo: $"/me/feed?group={FeedGroupPolicy.PaymentsId}");
+
+        var switchBar = cut.Find(".me-payments-switch");
+        Assert.Contains("Від учнів", switchBar.TextContent);
+        Assert.Contains("Оренда", switchBar.TextContent);
+        Assert.Empty(cut.FindAll("[data-testid=rent-ledger-head]"));
+    }
+
+    private sealed class PaymentsAndRentFeedStore(IReadOnlyList<IEventFeedItem> studentItems, IReadOnlyList<IEventFeedItem> rentItems) : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. studentItems]);
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+        {
+            var students = new FeedGroup(FeedGroupPolicy.PaymentsId, "Feed.ViewPaymentsStudents", false, FeedRole.Payments,
+                (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. studentItems]), FeedGroupPolicy.ViewStudents);
+            var rent = new FeedGroup(FeedGroupPolicy.PaymentsId, "Feed.ViewPaymentsRent", false, FeedRole.RentLedger,
+                (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. rentItems]), FeedGroupPolicy.ViewRent);
+            return Task.FromResult<IReadOnlyList<FeedGroup>>([students with { LabelKey = "Feed.GroupPayments", ViewId = null, SubViews = [students, rent] }]);
+        }
+    }
+
+    private sealed class FakeRentLedgerClient : IRentChargeClient
+    {
+        public List<Guid> Settled { get; } = [];
+
+        public Task<IReadOnlyList<RentChargeDto>> GetForLandlordAsync(TenantId landlordTenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<RentChargeDto>>([]);
+
+        public Task<RentLedgerDto> GetLedgerAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
+            => Task.FromResult(new RentLedgerDto([], [], 0, 0, 2026, 11));
+
+        public Task<IReadOnlyList<RentChargeDto>> GetForPractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<RentChargeDto>>([]);
+
+        public Task<RentUseSummary> GetUseForLeaseAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Domain.HostLeases.HostLeaseId leaseId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<RentChargeDto> SettleAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Domain.RentCharges.RentChargeId id, CancellationToken cancellationToken)
+        {
+            Settled.Add(id.Value);
+            return Task.FromResult(RentCharge("Settled", 50_000, "Ірина К.", RentDay));
+        }
+
+        public Task<RentChargeDto> WaiveAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Domain.RentCharges.RentChargeId id, string reasonCode, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
     private sealed class PaymentsOnlyFeedStore(IReadOnlyList<IEventFeedItem> items) : IActiveFeedStore
     {
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)

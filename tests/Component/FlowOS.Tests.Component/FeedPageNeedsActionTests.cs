@@ -66,8 +66,11 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
     }
 
     // «Джерело» (#9446, D13-N5 as amended 03.11): «Актуальне» draws it, all three on at rest, over the rows the cell already carries from the legs they came from.
-    private static StudentFeedItemDto Row(string title, CalendarEventSource source, int days) =>
-        new(Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddDays(days), DateTimeOffset.UtcNow.AddDays(days).AddHours(1), "Студія", "Марія Б.", CalendarSource: source);
+    private static StudentFeedItemDto Row(string title, CalendarEventSource source, int days)
+    {
+        var start = TimeProvider.System.GetUtcNow().AddDays(days);
+        return new(Guid.NewGuid(), title, start, start.AddHours(1), "Студія", "Марія Б.", CalendarSource: source);
+    }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderSourced() => RenderFeed(
         FeedGroupPolicy.ActualId,
@@ -76,8 +79,7 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
 
     private static void OpenSource(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
-        cut.Find(".ff-fab").Click();
-        cut.FindAll(".ff-cat").First(c => c.GetAttribute("aria-label")!.StartsWith("Source")).Click();
+        cut.FindAll(".ff-pill").First(c => c.GetAttribute("aria-label")!.StartsWith("Source")).Click();
     }
 
     [Fact]
@@ -88,7 +90,6 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
 
         Assert.Contains("Моє заняття", cut.Markup);
         Assert.Contains("Заняття викладача", cut.Markup);
-        Assert.Empty(cut.FindAll(".ff-badge"));
         OpenSource(cut);
         var chips = cut.FindAll(".ff-chip");
         Assert.Equal(3, chips.Count);
@@ -140,9 +141,8 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
         var cut = RenderFeed(FeedGroupPolicy.StudioId, new StubActionItems([]), items: [Row("Клас", CalendarEventSource.Own, 2)]);
         cut.WaitForAssertion(() => Assert.Contains("Клас", cut.Markup));
 
-        cut.Find(".ff-fab").Click();
 
-        Assert.DoesNotContain(cut.FindAll(".ff-cat"), c => c.GetAttribute("aria-label")!.StartsWith("Source"));
+        Assert.DoesNotContain(cut.FindAll(".ff-pill"), c => c.GetAttribute("aria-label")!.StartsWith("Source"));
     }
 
     private ValueTask InboxChangedFor(Guid actor) => LiveBroker.PublishAsync(
@@ -275,6 +275,8 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
     // Answers each call from its own step, in order; the last step repeats.
     private sealed class SequencedActionItems(params Func<Task<IReadOnlyList<ActionItemRow>>>[] steps) : IActionItemsClient
     {
+        public Task<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>> GetClosedAsync(Guid actorId, int take, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>>([]);
         public int Calls { get; private set; }
 
         public Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken cancellationToken)
@@ -285,6 +287,8 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
 
     private sealed class StubActionItems(IReadOnlyList<ActionItemRow> rows) : IActionItemsClient
     {
+        public Task<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>> GetClosedAsync(Guid actorId, int take, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>>([]);
         public Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken cancellationToken)
             => Task.FromResult(rows);
 

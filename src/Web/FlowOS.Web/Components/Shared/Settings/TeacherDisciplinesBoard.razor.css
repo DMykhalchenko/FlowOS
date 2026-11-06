@@ -1,0 +1,345 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards: TeachDisc, TeachDiscDetail, DiscTaxonomy (phone; there is no 1440 board — the column is the settings body's own, the chips wrap) — #9311.
+   Chips are the board's 44 px pills; a chosen one is the green wash with its -ink label; «Своя» is dashed. */
+.tdb {
+    display: flex;
+    flex-direction: column;
+}
+
+.tdb-intro {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
+.tdb-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    margin-top: 12px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--sumi) 6%, transparent);
+    color: var(--sumi-2);
+}
+
+.tdb-search-input {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 1 1 0;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    color: var(--sumi);
+}
+
+.tdb-search-input:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.tdb-block {
+    margin-top: 16px;
+}
+
+.tdb-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.tdb-head--section {
+    margin-top: 16px;
+}
+
+.tdb-head-name {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.tdb-head-note {
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.tdb-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.tdb-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 14px 0 12px;
+    border: 1px solid var(--line-1);
+    border-radius: 22px;
+    background: transparent;
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--sumi-2);
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.tdb-chip:disabled {
+    cursor: default;
+}
+
+.tdb-chip--on {
+    background: var(--take-lo);
+    border-color: color-mix(in srgb, var(--take) 60%, transparent);
+    color: var(--take-ink);
+    font-weight: 700;
+}
+
+.tdb-chip--own {
+    border-style: dashed;
+}
+
+.tdb-chip--more {
+    border: 1.5px dashed var(--take);
+    padding: 0 14px;
+    color: var(--take-ink);
+    font-weight: 700;
+}
+
+.tdb-chip--soon {
+    border-style: dashed;
+    color: var(--sumi-3);
+}
+
+.tdb-chip--small {
+    min-height: 34px;
+    border-radius: 17px;
+    font-size: 13.5px;
+}
+
+.tdb-chip:focus-visible,
+.tdb-fold:focus-visible,
+.tdb-sheet-remove:focus-visible,
+.tdb-sheet-done:focus-visible,
+.tdb-field:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.tdb-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.tdb-dot--own {
+    background: var(--sumi-3);
+}
+
+.tdb-star {
+    font-size: 12px;
+}
+
+.tdb-since {
+    font-weight: 500;
+}
+
+.tdb-fold {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    font: inherit;
+    color: var(--sumi);
+    text-align: left;
+    cursor: pointer;
+}
+
+.tdb-fold-body {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.tdb-fold-name {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.tdb-fold-sub {
+    display: block;
+    font-size: 12px;
+    color: var(--sumi-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tdb-fold-count {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.tdb-family {
+    margin: 12px 0 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--sumi-2);
+}
+
+.tdb-empty {
+    margin: 14px 0 0;
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+/* The detail and add-own sheets (TeachDiscDetail). */
+.tdb-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.tdb-sheet-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.tdb-sheet-remove,
+.tdb-sheet-done {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.tdb-sheet-remove {
+    font-weight: 600;
+    color: var(--rose-ink);
+}
+
+.tdb-sheet-remove--quiet {
+    color: var(--sumi-2);
+}
+
+.tdb-sheet-done {
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.tdb-sheet-done:disabled {
+    color: var(--sumi-3);
+    cursor: default;
+}
+
+.tdb-sheet-sub {
+    margin-top: 4px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.tdb-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 54px;
+    margin-top: 8px;
+    border-bottom: 1px solid var(--line);
+    font-size: 16px;
+}
+
+.tdb-line-body {
+    flex: 1 1 0;
+}
+
+.tdb-line-note {
+    display: block;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+
+
+
+
+.tdb-sheet-label {
+    margin-top: 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.tdb-optional {
+    font-weight: 400;
+    color: var(--sumi-2);
+}
+
+.tdb-years {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.tdb-field {
+    width: 100%;
+    height: 44px;
+    margin-top: 4px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1.5px solid var(--line-1);
+    background: transparent;
+    font: inherit;
+    font-size: 16px;
+    color: var(--sumi);
+    box-sizing: border-box;
+}
+
+.tdb-muted {
+    padding: 24px 22px;
+    color: var(--sumi-3);
+    font-size: 0.875rem;
+}
+
+.tdb-guide {
+    background: var(--paper-2);
+    padding: 11px 22px 13px;
+    margin-bottom: 12px;
+}
+
+.tdb-guide p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--sumi-2);
+    line-height: 1.55;
+}
+
+.tdb-save-row {
+    padding: 16px 4px 8px;
+    display: flex;
+    justify-content: flex-start;
+}

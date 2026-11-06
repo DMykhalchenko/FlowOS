@@ -41,6 +41,8 @@ public static class DomainErrorFields
         public const string Note = "note";
         public const string Phone = "phone";
         public const string PracticeSince = "practice_since";
+        public const string DisciplineSinceYear = "discipline_since_year";
+        public const string DisciplineCredential = "discipline_credential";
         public const string Price = "price";
         public const string Quantity = "quantity";
         public const string Reason = "reason";
@@ -299,6 +301,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Payment.OrderAlreadySettled] = Names.General,
         [DomainErrorCodes.Payment.OrderNotFound] = Names.General,
         [DomainErrorCodes.Payment.OrderVoided] = Names.General,
+        [DomainErrorCodes.Payment.OrderHasSettlements] = Names.General,
         [DomainErrorCodes.Payment.OrderLapsed] = Names.General,
         [DomainErrorCodes.Payment.OrderRefunded] = Names.General,
         [DomainErrorCodes.Payment.OrderAttemptExpired] = Names.General,
@@ -389,6 +392,18 @@ public static class DomainErrorFields
         [DomainErrorCodes.Practitioner.PracticeSinceInFuture] = Names.PracticeSince,
         [DomainErrorCodes.Practitioner.PracticeSinceTooEarly] = Names.PracticeSince,
         [DomainErrorCodes.Practitioner.PracticeSinceInvalid] = Names.PracticeSince,
+        [DomainErrorCodes.Practitioner.TooManyMainDisciplines] = Names.Disciplines,
+        [DomainErrorCodes.Practitioner.DisciplineSinceYearInFuture] = Names.DisciplineSinceYear,
+        [DomainErrorCodes.Practitioner.DisciplineSinceYearTooEarly] = Names.DisciplineSinceYear,
+        [DomainErrorCodes.Practitioner.DisciplineCredentialTooLong] = Names.DisciplineCredential,
+        [DomainErrorCodes.Practitioner.OwnDisciplineNameInvalid] = Names.Disciplines,
+        [DomainErrorCodes.Practitioner.TooManyOwnDisciplines] = Names.Disciplines,
+        [DomainErrorCodes.Practitioner.OwnDisciplineIsSystem] = Names.Disciplines,
+        [DomainErrorCodes.Practitioner.OwnDisciplineDirectionUnknown] = Names.Disciplines,
+        [DomainErrorCodes.Practitioner.DisciplineNotOwn] = Names.Disciplines,
+        [DomainErrorCodes.Practitioner.TakedownReasonRequired] = Names.Disciplines,
+        [DomainErrorCodes.Practitioner.AudienceNotYetAvailable] = Names.Disciplines,
+        [DomainErrorCodes.Practitioner.AudienceUnknown] = Names.Disciplines,
         [DomainErrorCodes.Practitioner.InvalidCancellationWindow] = Names.CancellationWindow,
 
         // Student

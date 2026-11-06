@@ -12,10 +12,12 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Web.Admin;
 using FlowOS.Web.Practitioner;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -199,6 +201,10 @@ public sealed class CollaborationClientTests
     {
         var services = new ServiceCollection();
         services.AddScoped<IStudioCollaborationRepository>(_ => repository);
+        var settings = Substitute.For<IStudioSettingsClient>();
+        settings.GetDisciplinesWelcomedAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<string>>([]));
+        services.AddSingleton(settings);
         services.AddScoped<ITenantRepository>(_ => tenants);
         services.AddScoped<IPractitionerProfileRepository>(_ => profiles ?? new ThrowingPractitionerProfileRepository());
         services.AddScoped<INotificationRepository>(_ => notifications ?? new FakeNotificationRepository());

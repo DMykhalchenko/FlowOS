@@ -46,7 +46,7 @@ public sealed class InkContrastGuardTests
     /// <summary>Tokens canon permits as text at body sizes — see docs/ui/design-tokens.md § Ink ladder.</summary>
     private static readonly string[] TextInkTokens =
     [
-        "--sumi", "--sumi-2", "--sumi-3", "--take-ink", "--ouchre-ink", "--rose-ink",
+        "--sumi", "--sumi-2", "--sumi-3", "--take-ink", "--ouchre-ink", "--rose-ink", "--key-rose",
         // #3595 — the element twins. Each holds its element's hue and moves only lightness/saturation,
         // so a discipline's label still reads as the same element as its aura (canon §2, owner ruling).
         "--wood-ink", "--fire-ink", "--earth-ink", "--metal-ink", "--water-ink",
@@ -139,25 +139,6 @@ public sealed class InkContrastGuardTests
         "Components/Pages/Practitioner/VenuesPage.razor.css|.ven-card-photo--placeholder",
         "Components/Pages/Practitioner/VenuesPage.razor.css|.ven-photo-placeholder",
         "Components/Pages/Practitioner/ContentHub/PractitionerContentHubPage.razor.css|.ch-row-chev",
-        "Components/Pages/Practitioner/InstructorsPage.razor.css|.ins-avatar",
-        // #4750 — .ins-del is an icon-only delete button (FlowIcon "close", aria-label carries the
-        // meaning, not the glyph's contrast); the confirm dialog's Cancel button mirrors
-        // TelegramSettingsBody's .tsb-confirm-acts button:disabled above.
-        "Components/Pages/Practitioner/InstructorsPage.razor.css|.ins-del",
-        // #5505 — .ins-end is the same shape as .ins-del above: an icon-only button (FlowIcon "cancel")
-        // whose meaning is carried by aria-label and title, not by the glyph's contrast, and which
-        // takes --rose-ink on hover.
-        "Components/Pages/Practitioner/InstructorsPage.razor.css|.ins-end",
-        // #5544 — .ins-poruka is the third of that set, and the same shape: an icon-only button
-        // (FlowIcon "trust") in the row's trailing slot, whose meaning is carried by aria-label and
-        // title rather than by the resting glyph's contrast. It differs only in hover, where it takes
-        // --take-ink rather than --rose-ink because the act is additive, not destructive.
-        "Components/Pages/Practitioner/InstructorsPage.razor.css|.ins-poruka",
-        "Components/Pages/Practitioner/InstructorsPage.razor.css|.ins-confirm-acts button:disabled",
-        // #5544 — the pending-requests keys while a call is in flight. A DISABLED control, the same
-        // category as the confirm dialog's own disabled buttons above: the greyed state is what carries
-        // "not now", and the label is read out regardless.
-        "Components/Pages/Practitioner/InstructorsPage.razor.css|.ins-request-acts button:disabled",
         // Both carry aria-hidden="true" in SeoPreviewCard.razor — a breadcrumb chevron and the
         // placeholder glyph of an empty OG image, neither read out nor informational.
         "Components/Shared/SeoPreviewCard.razor.css|.seopv-sep",

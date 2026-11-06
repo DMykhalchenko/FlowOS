@@ -607,8 +607,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
             cut.FindAll(".dp-all .dp-all-h").Select(h => h.TextContent.Trim()).ToArray());                // Розклад / Люди / Гроші / Вміст
         var hrefs = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToArray();
         Assert.Contains("/me/feed?group=clients", hrefs);                                                  // #9300: «Учні»
-        Assert.Contains("/settings?active=facilitators", hrefs);                                           // «Ведучі» of the space is the page of the boards Leaders* — the category whose body draws them, where «+ Запросити викладача» is (#9352)
-        Assert.DoesNotContain("/practitioner/instructors", hrefs);                                         // not the old roster page
+        Assert.Contains("/practitioner/instructors", hrefs);                                           // «Ведучі» of the space is the page of the boards Leaders* — its own page since #9444 layer 6b, where «+ Запросити викладача» is (#9352)
+        Assert.DoesNotContain("/me/feed?group=collaboration-requests", hrefs);                           // #9444: the row «Співпраця» went into «Ведучі → Запити від викладачів»                                         // not the old roster page
         Assert.Contains("/me/feed?group=payments", hrefs);
         Assert.Contains("/admin/payments/checkout", hrefs);                                                // «Каса» stays its own screen (coverage table)
         Assert.Contains("/admin/schedule/import", hrefs);
@@ -944,6 +944,30 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".dp-mail"));
     }
 
+    [Fact]
+    public void Panel_ThePlate_OfATeacherWithAProfile_OpensTheOwnProfile_AndTheSlugLineStays()
+    {
+        MenuBoardOn();
+        GivenPractitionerProfile(has: true);
+        var cut = Render(PersonIn(null, PersonSurface("Олена Коваль", "/p/olena-koval", "/img/olena.jpg"), "olena@example.com"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a.dp-who")));
+        Assert.Equal("/practitioner/profile", cut.Find("a.dp-who").GetAttribute("href"));
+        Assert.Equal("Олена Коваль", cut.Find("a.dp-who .dp-name").TextContent.Trim());
+        Assert.Equal("/p/olena-koval", cut.Find("a.dp-link").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void Panel_ThePlate_WithNoPractitionerProfile_IsNotALink()
+    {
+        MenuBoardOn();
+        GivenPractitionerProfile(has: false);
+        var cut = Render(PersonIn(null, PersonSurface("Марія Бондар"), "maria@example.com"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-name")));
+        Assert.Empty(cut.FindAll("a.dp-who"));
+    }
+
     // #9026 — a link of the panel is already navigating, so the host must hear "navigate", not "close": its close path rewrites the address (it takes `?menu=` off), and that rewrite overruled the link.
     [Fact]
     public void Panel_ALink_RaisesOnNavigate_NotOnClose_AndTheScrimStillRaisesOnClose()
@@ -1239,6 +1263,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
         Assert.Contains("dp--me", cut.Find(".dp").ClassList);
+        Assert.Contains("ls-sheet--me", cut.Find("section.ls-sheet").ClassList);   // #9566 — the sheet itself says so, for the tablet band's panel
     }
 
     [Fact]
@@ -1251,5 +1276,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
         Assert.DoesNotContain("dp--me", cut.Find(".dp").ClassList);
+        Assert.DoesNotContain("ls-sheet--me", cut.Find("section.ls-sheet").ClassList);
     }
 }

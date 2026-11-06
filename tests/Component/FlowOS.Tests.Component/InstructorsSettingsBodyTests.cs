@@ -59,8 +59,28 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ld-empty")));
         Assert.Empty(cut.FindAll(".ld-group"));
-        Assert.NotNull(cut.Find("button[name=leader-add]"));
-        Assert.NotNull(cut.Find("button[name=leader-invite-teacher-open]"));          // and «+ Запросити викладача» beside it, even with nobody on the roster
+        Assert.NotNull(cut.Find("button.fha-cell:not(.fha-cell--create)"));
+        Assert.NotNull(cut.Find("button.fha-cell--create"));          // and «+ Запросити викладача» beside it, even with nobody on the roster
+    }
+
+    // `?invite=1` (D52-K1, #9505): the header pill «Запросити викладача» of «Актуальне» lands here with the search already open (once: `_inviteOnLoadDone`).
+    [Fact]
+    public void OpenInviteOnLoad_OpensTheInviteSearchAtOnce()
+    {
+        Returns();
+        var cut = Render<InstructorsSettingsBody>(p => p.Add(c => c.Tenant, _tenant).Add(c => c.OpenInviteOnLoad, true));
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("input[name=leader-invite-search]")));
+    }
+
+    [Fact]
+    public void WithoutTheParameter_TheInviteSearchStaysClosed()
+    {
+        Returns();
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button.fha-cell--create")));
+        Assert.Empty(cut.FindAll("input[name=leader-invite-search]"));
     }
 
     [Fact]
@@ -195,7 +215,7 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
 
         cut.Find("input[name=leader-name]").Change("Ostap H.");
         cut.Find("input[name=leader-phone]").Change("+380671112233");
-        cut.Find("button[name=leader-save]").Click();
+        cut.WaitForElement(".fpa-key[aria-label=Save], .fpa-key[aria-label=Add]").Click();
 
         cut.WaitForAssertion(() => _client.Received(1).UpdateAsync(_tenant, ostap.Id, "Ostap H.", "+380671112233", Arg.Any<CancellationToken>()));
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ls-sheet")));
@@ -213,8 +233,8 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         cut.WaitForElement(".ls-sheet");
         Assert.Contains("Teacher · has an account", cut.Find(".ls-sheet").TextContent);
         Assert.Empty(cut.FindAll("input[name=leader-name]"));
-        Assert.Empty(cut.FindAll("button[name=leader-save]"));
-        Assert.Empty(cut.FindAll("button[name=leader-invite]"));
+        Assert.Empty(cut.FindAll(".fpa-key[aria-label=Save]"));
+        Assert.Empty(cut.FindAll(".fpa-key[aria-label=Invite]"));
     }
 
     [Fact]
@@ -227,15 +247,15 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         Open(cut, "Maria");
         cut.WaitForElement(".ls-sheet");
 
-        var key = cut.Find("button.ls-write");
+        var key = cut.WaitForElement(".fpa-key[aria-label=Write]");
         Assert.Equal("Write", key.GetAttribute("aria-label"));
         key.Click();
 
         Assert.EndsWith($"/me/messages/c/new?with={teacher}&as={_tenant.Value}", Nav.Uri);
 
-        cut.Find(".ls-sheet button[name=leader-remove-open]");
+        cut.WaitForElement(".fpa-key[aria-label='Remove from the space']");
         Open(cut, "Ostap");
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("button.ls-write")));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fpa-key[aria-label=Write]")));
     }
 
     [Fact]
@@ -269,7 +289,7 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         Open(cut, "Ostap");
         cut.WaitForElement(".ls-sheet");
 
-        cut.Find("button[name=leader-invite]").Click();
+        cut.WaitForElement(".fpa-key[aria-label=Invite]").Click();
 
         cut.WaitForAssertion(() => Assert.EndsWith("/invite/tok123", cut.Find(".ls-link-url").TextContent));
         Assert.Contains("SMS is not set up", cut.Find(".ls-link-note").TextContent);
@@ -281,13 +301,13 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
     {
         Returns();
         var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button[name=leader-add]")));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button.fha-cell:not(.fha-cell--create)")));
 
-        cut.Find("button[name=leader-add]").Click();
+        cut.Find("button.fha-cell:not(.fha-cell--create)").Click();
         cut.WaitForElement(".ls-sheet");
         cut.Find("input[name=leader-name]").Change("Sofia");
         cut.Find("input[name=leader-phone]").Change("+380501112233");
-        cut.Find("button[name=leader-save]").Click();
+        cut.WaitForElement(".fpa-key[aria-label=Save], .fpa-key[aria-label=Add]").Click();
 
         cut.WaitForAssertion(() => _client.Received(1).CreateWithPhoneAsync(_tenant, "Sofia", "+380501112233", Arg.Any<CancellationToken>()));
     }
@@ -303,7 +323,7 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         Open(cut, "Ostap");
         cut.WaitForElement(".ls-sheet");
 
-        cut.Find("button[name=leader-save]").Click();
+        cut.WaitForElement(".fpa-key[aria-label=Save], .fpa-key[aria-label=Add]").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ls-message")));
         Assert.NotEmpty(cut.FindAll(".ls-sheet"));
@@ -313,7 +333,7 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
     {
         Open(cut, name);
         cut.WaitForElement(".ls-sheet");
-        cut.Find("button[name=leader-remove-open]").Click();
+        cut.WaitForElement(".fpa-key[aria-label='Remove from the space']").Click();
         cut.WaitForElement(".lr-sheet");
     }
 
@@ -330,8 +350,8 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         Assert.Contains("2 · a replacement is needed", cut.Find(".lr-row-val--bad").TextContent);
         Assert.Contains("stay in the history", cut.Find(".lr-sheet").TextContent);
         Assert.Contains("will be deleted", cut.Find(".lr-sheet").TextContent);
-        Assert.Equal("Replace on 2 classes", cut.Find("button[name=leader-replace]").TextContent.Trim());
-        Assert.Empty(cut.FindAll("button[name=leader-remove]"));
+        Assert.Equal("Replace on 2 classes", cut.WaitForElement(".fpa-key[aria-label^='Replace on']").GetAttribute("aria-label"));
+        Assert.Empty(cut.FindAll(".fpa-key[aria-label=Remove]"));
     }
 
     [Fact]
@@ -348,13 +368,13 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ld-row").Count));
         OpenRemoval(cut, "Ostap");
 
-        cut.Find("button[name=leader-replace]").Click();
+        cut.WaitForElement(".fpa-key[aria-label^='Replace on']").Click();
         cut.WaitForElement(".lr-list");
         Assert.Single(cut.FindAll("button[name=leader-replace-with]"));
         cut.Find("button[name=leader-replace-with]").Click();
 
         cut.WaitForAssertion(() => _client.Received(1).ReplaceFutureClassesAsync(_tenant, ostap.Id, iryna.Id, Arg.Any<CancellationToken>()));
-        cut.WaitForElement("button[name=leader-remove]").Click();
+        cut.WaitForElement(".fpa-key[aria-label=Remove]").Click();
 
         cut.WaitForAssertion(() => _client.Received(1).ArchiveAsync(_tenant, ostap.Id, Arg.Any<CancellationToken>()));
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".lr-sheet")));
@@ -368,7 +388,7 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
         OpenRemoval(cut, "Ostap");
 
-        cut.Find("button[name=leader-replace]").Click();
+        cut.WaitForElement(".fpa-key[aria-label^='Replace on']").Click();
 
         cut.WaitForElement(".lr-hint");
         Assert.Empty(cut.FindAll("button[name=leader-replace-with]"));
@@ -384,7 +404,7 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         OpenRemoval(cut, "Ostap");
 
         Assert.Contains("none", cut.Find(".lr-row-val").TextContent);
-        cut.Find("button[name=leader-remove]").Click();
+        cut.WaitForElement(".fpa-key[aria-label=Remove]").Click();
 
         cut.WaitForAssertion(() => _client.Received(1).ArchiveAsync(_tenant, ostap.Id, Arg.Any<CancellationToken>()));
     }
@@ -399,7 +419,7 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
         OpenRemoval(cut, "Ostap");
 
-        cut.Find("button[name=leader-remove]").Click();
+        cut.WaitForElement(".fpa-key[aria-label=Remove]").Click();
 
         cut.WaitForAssertion(() => Assert.Contains("3 · a replacement is needed", cut.Find(".lr-row-val--bad").TextContent));
         Assert.NotEmpty(cut.FindAll(".lr-message"));
@@ -413,7 +433,7 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ld-row")));
         OpenRemoval(cut, "Ostap");
 
-        cut.Find("button[name=leader-remove-back]").Click();
+        cut.WaitForElement(".fpa-key[aria-label=Back]").Click();
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".lr-sheet")));
         _client.DidNotReceiveWithAnyArgs().ArchiveAsync(default, default, default);
@@ -436,13 +456,18 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
 
         cut.Find("button.ld-main").Click();
         cut.WaitForElement(".ls-sheet");
-        Assert.Empty(cut.FindAll("button[name=leader-save]"));
-        cut.Find("button[name=leader-remove-open]").Click();
+        Assert.Empty(cut.FindAll(".fpa-key[aria-label=Save]"));
+        cut.WaitForElement(".fpa-key[aria-label='Remove from the space']").Click();
         cut.WaitForElement(".lr-sheet");
 
-        Assert.True(cut.Find("button[name=leader-remove]").HasAttribute("disabled"));
-        cut.FindAll(".lr-sheet .opt-chip").First().Click();
-        cut.Find("button[name=leader-remove]").Click();
+        Assert.True(cut.WaitForElement(".fpa-key[aria-label=Remove]").HasAttribute("disabled"));
+        // The card finishes loading after the first render and replaces the chips: click again until the choice is taken.
+        cut.WaitForAssertion(() =>
+        {
+            cut.FindAll(".lr-sheet .opt-chip").Last().Click();
+            Assert.NotEmpty(cut.FindAll(".fpa-key[aria-label=Remove]:not([disabled])"));
+        });
+        cut.Find(".fpa-key[aria-label=Remove]").Click();
 
         cut.WaitForAssertion(() => _collaborations.Received(1).EndAsync(
             CollaborationId.From(collaborationId), Arg.Any<string>(), Arg.Any<CollaborationParty>(), Arg.Any<CancellationToken>()));
@@ -460,6 +485,106 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         return invites;
     }
 
+    // #9444 (boards LeadersRequests, LeaderRequestSheet; owner 03.11): a teacher's request for space arrives in «Ведучі» as the section «Запити від викладачів» ABOVE «Викладачі», with the pill «Відповісти».
+    private static TeacherInviteRow ARequest(string name = "Олена Дмитренко") =>
+        new(Guid.NewGuid(), Guid.NewGuid(), name, null, ["хатха", "пранаяма"], "Київ", TeacherInviteState.Pending, Guid.NewGuid(), new DateTimeOffset(2026, 11, 2, 9, 0, 0, TimeSpan.Zero), "olena");
+
+    [Fact]
+    public void ATeachersRequest_IsASectionAboveTeachers_WithACountAndThePillReply()
+    {
+        Returns();
+        var invites = InviteClient();
+        var request = ARequest();
+        invites.GetRequestsAsync(_tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([request]));
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button[name=leader-request-open]")));
+
+        var groups = cut.FindAll(".ld-group");
+        Assert.Contains("Requests from teachers", groups[0].QuerySelector(".ld-eyebrow")!.TextContent);
+        Assert.Contains("1", groups[0].QuerySelector(".ld-eyebrow")!.TextContent);
+        Assert.Contains("Олена Дмитренко", groups[0].TextContent);
+        Assert.Contains("wants to lead with you", groups[0].QuerySelector(".ld-caption")!.TextContent);
+        Assert.Single(groups[0].QuerySelectorAll("button[name=leader-request-reply]"));
+    }
+
+    // The sheet: name, «Викладач FlowOS · запит <дата>», disciplines, city, a link to the public page; the foot carries only «Відхилити» and the main key — NO «Написати» (it comes after acceptance, DEC-397).
+    [Fact]
+    public void TheRequestsSheet_HasDeclineAndTheMainKey_AndNoWrite()
+    {
+        Returns();
+        var invites = InviteClient();
+        invites.GetRequestsAsync(_tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([ARequest()]));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => cut.Find("button[name=leader-request-open]").Click());
+
+        cut.WaitForAssertion(() =>
+        {
+            var labels = cut.FindAll(".fpa-key").Select(k => k.GetAttribute("aria-label")).ToList();
+            Assert.Equal(["Decline", "Accept"], labels);
+        });
+        Assert.Equal(["Accept"], cut.WaitForElement(".fpa-key.ar-key--main").QuerySelectorAll(".ar-label").Select(l => l.TextContent.Trim()));
+        Assert.Equal("/p/olena", cut.Find("a[name=leader-request-profile]").GetAttribute("href"));
+        Assert.Contains("хатха", cut.Find(".lrs-sheet").TextContent);
+    }
+
+    [Fact]
+    public void TheMainKey_AcceptsTheRequest_AndTheSheetCloses()
+    {
+        Returns();
+        var invites = InviteClient();
+        var request = ARequest();
+        invites.GetRequestsAsync(_tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([request]));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => cut.Find("button[name=leader-request-open]").Click());
+        cut.WaitForAssertion(() => cut.WaitForElement(".fpa-key.ar-key--main").Click());
+
+        cut.WaitForAssertion(() => invites.Received(1).AnswerRequestAsync(request.CollaborationId!.Value, true, Arg.Any<CollaborationParty>(), Arg.Any<CancellationToken>()));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".lrs-sheet")));
+    }
+
+    [Fact]
+    public void Decline_AnswersNo()
+    {
+        Returns();
+        var invites = InviteClient();
+        var request = ARequest();
+        invites.GetRequestsAsync(_tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([request]));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => cut.Find("button[name=leader-request-open]").Click());
+        cut.WaitForAssertion(() => cut.WaitForElement(".fpa-key[aria-label=Decline]").Click());
+
+        cut.WaitForAssertion(() => invites.Received(1).AnswerRequestAsync(request.CollaborationId!.Value, false, Arg.Any<CollaborationParty>(), Arg.Any<CancellationToken>()));
+    }
+
+    // A refusal (the request was already answered meanwhile, …) is shown in the sheet as it is and the sheet stays.
+    [Fact]
+    public void ARefusedAnswer_IsShownInTheSheet_AndItStaysOpen()
+    {
+        Returns();
+        var invites = InviteClient();
+        invites.GetRequestsAsync(_tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([ARequest()]));
+        invites.AnswerRequestAsync(Arg.Any<Guid>(), Arg.Any<bool>(), Arg.Any<CollaborationParty>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new InvalidOperationException("studio_collaboration.not_invited")));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => cut.Find("button[name=leader-request-open]").Click());
+        cut.WaitForAssertion(() => cut.WaitForElement(".fpa-key.ar-key--main").Click());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=alert]")));
+        Assert.Single(cut.FindAll(".lrs-sheet"));
+    }
+
+    [Fact]
+    public void NoRequests_NoSection()
+    {
+        Returns();
+        InviteClient();
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[name=leader-request-open]")));
+        Assert.DoesNotContain("Requests from teachers", cut.Markup);
+    }
+
     [Fact]
     public void InviteTeacher_OpensTheSearch_WhoseRowsCarryTheirThreeStates()
     {
@@ -470,9 +595,9 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         var ours = invitable with { ProfileId = Guid.NewGuid(), DisplayName = "Марія Бондар", State = TeacherInviteState.Ours };
         invites.SearchAsync(_tenant, Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([invitable, ours, pending]));
         var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button[name=leader-invite-teacher-open]")));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button.fha-cell--create")));
 
-        cut.Find("button[name=leader-invite-teacher-open]").Click();
+        cut.Find("button.fha-cell--create").Click();
 
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".lis-row").Count));
         Assert.Single(cut.FindAll("button[name=leader-invite-teacher]"));                           // only the invitable one has a button
@@ -489,8 +614,8 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         var row = Invitable("Олена Дмитренко");
         invites.SearchAsync(_tenant, Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([row]));
         var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button[name=leader-invite-teacher-open]")));
-        cut.Find("button[name=leader-invite-teacher-open]").Click();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button.fha-cell--create")));
+        cut.Find("button.fha-cell--create").Click();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button[name=leader-invite-teacher]")));
 
         cut.Find("button[name=leader-invite-teacher]").Click();
@@ -510,8 +635,8 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         invites.InviteAsync(_tenant, Arg.Any<CollaborationParty>(), row.ProfileId, row.ActorId, Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("practitioner.collaboration_already_exists"));
         var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button[name=leader-invite-teacher-open]")));
-        cut.Find("button[name=leader-invite-teacher-open]").Click();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button.fha-cell--create")));
+        cut.Find("button.fha-cell--create").Click();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button[name=leader-invite-teacher]")));
 
         cut.Find("button[name=leader-invite-teacher]").Click();
@@ -534,8 +659,8 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         Assert.Equal("2", cut.Find(".ld-eyebrow").QuerySelectorAll("span")[1].TextContent);              // the teacher and the invited one are two of «Викладачі»
 
         cut.Find("button[name=leader-invited-open]").Click();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button[name=leader-invite-withdraw]")));
-        cut.Find("button[name=leader-invite-withdraw]").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fpa-key[aria-label='Withdraw the invitation']")));
+        cut.WaitForElement(".fpa-key[aria-label='Withdraw the invitation']").Click();
 
         cut.WaitForAssertion(() => invites.Received(1).WithdrawAsync(invitedRow.CollaborationId!.Value, Arg.Any<CollaborationParty>(), Arg.Any<CancellationToken>()));
     }

@@ -40,7 +40,7 @@
 | `NextLabel` | `string?` | «Далі» | The forward key of a step that is not the last, when it must say something else: the event wizard's step 3 says **«Активувати Pro»** when the week's online quota is taken (D17-Q4, owner 2026-10-17 20:10 — the only «Активувати Pro» on the screen). The page decides when; the shell only shows it. |
 | `OnCancel` · `OnBack` · `OnDraft` · `OnNext` · `OnFinish` · `OnSave` | `EventCallback` | — | The keys. A key whose callback is not given stays in the dock and does nothing when pressed. |
 | `ShowDraft` | `bool` | `true` | «Чернетка» on a create step. The premises wizard passes `false`: its boards (`NewSpace` … `NewSpace5`) draw none. |
-| `DeclineLabel` · `OnDecline` | `string?` · `EventCallback` | — | Set on the last create step, the dock is exactly `DeclineLabel` and `FinishLabel` — no «Назад», no «Чернетка» (board `NewSpaceQuota`, D28-Q2: «Без оренди» · «Активувати Pro»). The page decides when. Ignored before the last step. |
+| `DeclineLabel` · `OnDecline` | `string?` · `EventCallback` | — | Set on the last create step, the row is «Назад» · `DeclineLabel` · `FinishLabel` (the main key) — no «Чернетка» (board `NewSpaceQuota`, D28-Q2: «Без оренди» · «Активувати Pro»; «Назад» on the left by D52-K1, owner 04.11 — D28-Q2 never forbade it, it was written when the way out was a link at the top of the page). The page decides when. Ignored before the last step. |
 | `OnStepRequested` | `EventCallback<int>` | — | A progress segment was tapped. |
 | `ChildContent` | `RenderFragment` | — | The body of the current step. |
 
@@ -76,3 +76,8 @@ The fields of a step, per-step validation (D45), the draft save, the route, the 
 ## Test plan
 
 Component tests (bUnit): the dock key set per `Mode`/`Step` (every row of the table), «Чернетка» present on every create step of a wizard that shows it (`ShowDraft`), absent in edit and for `ShowDraft = false`, the decline dock, `OnStepRequested` raised by a segment tap and no step change by itself, `aria-valuenow` follows `Step`, a disabled forward key stays in the dock, the dock is released on dispose.
+
+
+## «Назад» / «Скасувати» in the foot, no link at the top (#9483, owner 04.11)
+
+The way out of a wizard is the **first key of the row, at the left**: «Назад» goes one step back, on the first step it is «Скасувати»; the secondary action («Чернетка») stands between it and the main key, which is at the right. The link «← Скасувати» at the top of the page is gone — one place to leave by. The key carries no `page-back` role any more, so the dock (phone) and the foot of a panel (≥768 px) draw it like any other key. A detail's foot is different: there the close is the ✕ of the panel's head and the drill-in «Назад» is the swipe.

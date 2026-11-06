@@ -118,7 +118,8 @@ public sealed class FeedPageBookingsCreateKeyTests : FlowOSTestContext
         var cut = RenderFeedAs(AppFacet.Teacher, FlowOSRoles.Teacher, withTenant: true, empty: true);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-ct .fd-empty")));
-        Assert.Equal("/admin/schedule/new", Assert.Single(cut.FindAll(".fd-ct .fa a.asr")).GetAttribute("href"));
+        Assert.Equal("/admin/schedule/new", Assert.Single(cut.FindAll("a.fha-cell--create")).GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".asr"));
     }
 
     [Fact]
@@ -127,7 +128,8 @@ public sealed class FeedPageBookingsCreateKeyTests : FlowOSTestContext
         var cut = RenderFeedAs(AppFacet.Teacher, FlowOSRoles.Teacher, withTenant: false, empty: true);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-ct .fd-empty")));
-        Assert.Equal("/practitioner/events/new", Assert.Single(cut.FindAll(".fd-ct .fa a.asr")).GetAttribute("href"));
+        Assert.Equal("/practitioner/events/new", Assert.Single(cut.FindAll("a.fha-cell--create")).GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".asr"));
     }
 
     // #8329 (21c §2.2) — «Повідомлення» is no longer a cell; an old `?group=notifications` link lands in

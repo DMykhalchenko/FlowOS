@@ -25,6 +25,12 @@ public static class AdminMoneyDisplay
     public static string Format(long kopecks) =>
         Money.FromKopecks(kopecks).Uah.ToString("N2", UkUa) + " ₴";
 
+    // #7354 — the summary and the rows of «Оплати» write whole hryvnias without «,00» («8 450 ₴»), and keep the kopecks only when there are some.
+    public static string FormatCompact(long kopecks) =>
+        kopecks % 100 == 0
+            ? (kopecks / 100).ToString("N0", UkUa) + " ₴"
+            : Format(kopecks);
+
     // Past this a typed value overflows Money.FromUah's checked decimal->long conversion (a render crash, #5607).
     public const decimal MaxUah = long.MaxValue / 100m;
 

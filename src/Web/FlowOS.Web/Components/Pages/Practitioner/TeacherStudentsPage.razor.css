@@ -4,6 +4,18 @@
     padding: 14px 16px 120px;
 }
 
+/* The list route is a list page (#9462): the rows are the scroller and reserve the dock and its fade themselves, so the page keeps no bottom padding of its own. */
+.ts.flow-list-page {
+    /* The content area keeps 12 px on top and no sides on a list page; this page kept 16 and 16 (24 and 24 from 768 px) — the rest is its own padding, so the title and the rows stay where the board puts them. */
+    padding: 18px 32px 0;
+}
+
+@media (min-width: 768px) {
+    .ts.flow-list-page {
+        padding: 26px 40px 0;
+    }
+}
+
 @media (min-width: 1024px) {
     .ts {
         margin: 0 auto;

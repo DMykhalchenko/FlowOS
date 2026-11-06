@@ -437,7 +437,9 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
         Assert.Equal("Students", cut.Find(".me-feed-title").TextContent.Trim());
-        Assert.Equal("/me/feed?group=clients&add=true", cut.Find("a.me-feed-add").GetAttribute("href"));
+        var key = Assert.Single(cut.FindAll("button.fha-cell--create"));
+        Assert.Equal("Add a student", key.GetAttribute("aria-label"));
+        Assert.Empty(cut.FindAll(".me-feed-add"));
         Assert.Empty(cut.FindAll("[data-category='period']"));
     }
 
@@ -614,8 +616,9 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.Find(".ct-row").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cc-pill--primary")));
-        cut.Find(".cc-pill--primary").Click();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Single(dock.AllKeys(), k => k.IconName == "mail"));
+        cut.InvokeAsync(() => dock.AllKeys().Single(k => k.IconName == "mail").OnClick.InvokeAsync());
 
         Assert.EndsWith($"/me/messages/c/new?with={person}&as={TenantGuid}", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
     }
@@ -630,8 +633,10 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.Find(".ct-row").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-actions .cc-pill")));
-        Assert.Contains("FlowOS", Assert.Single(cut.FindAll(".cc-pill--primary")).TextContent);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Single(dock.AllKeys(), k => k.IconName == "send"));
+        Assert.Contains("FlowOS", dock.AllKeys().Single(k => k.IconName == "send").Label);
+        Assert.DoesNotContain("mail", dock.AllKeys().Select(k => k.IconName));
     }
 
     // #5245 — the same class of bug #5239 already fixed once for «Написати»: OnEnrolClick was declared as
@@ -652,7 +657,6 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.Find(".ct-row").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
 
-        // #6433 — «Навчання» sits under the «Записати» group: open it, then tap the sub-row key.
         TapPlateAction(cut, "Book", "Enrol");
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<EnrolSheet>()));
@@ -678,7 +682,6 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.FindAll(".ct-row")[0].Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
 
-        // #6433 — recording a payment is «Оплата» ▸ «Внести» now; select by label, never by position.
         TapPlateAction(cut, "Payment", "Record");
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
 
@@ -894,12 +897,16 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
             => Task.FromResult<IReadOnlyList<StudentEnrollmentSummary>>([]);
     }
 
+    // D52-E3: the card has no «Ще», so these four actions have no key to tap; what is pinned is the HOST's wiring — the callback it hands the card opens its sheet for THIS client.
     private static void TapPlateAction(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string group, string action)
     {
-        // #8286 — the plate's groups are gone: «Ще» at the foot of the card holds the other keys, and `group` names nothing any more.
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-foot button.cc-foot-key")));
-        cut.FindAll(".cc-foot button.cc-foot-key").First(b => !b.ClassList.Contains("cc-foot-key--primary")).Click();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-more button.cc-more-key")));
-        cut.FindAll(".cc-more button.cc-more-key").Single(b => b.TextContent.Contains(action, StringComparison.Ordinal)).Click();
+        var detail = cut.FindComponent<ClientDetail>().Instance;
+        var callback = action switch
+        {
+            "Enrol" => detail.OnEnrolClick,
+            "Record" => detail.OnPaymentClick,
+            _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
+        };
+        cut.InvokeAsync(() => callback.InvokeAsync());
     }
 }

@@ -32,7 +32,6 @@ public sealed class StudentPaymentsCategoryReachableTests : FlowOSTestContext
     {
         JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
         Services.AddSingleton<IDisciplineTaxonomyReader>(new EmptyTaxonomy());
-        Services.AddSingleton<StudentOnboardingState>();
 
         // The person has NO stored card — the state every account starts in, and the one that used to
         // make this whole surface disappear.

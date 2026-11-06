@@ -40,15 +40,15 @@ Server-authoritative (`Subscription.Status` + the dates). Each state's read-only
 
 | State | Shown | CTA |
 |---|---|---|
-| **(no row)** — free/core | «Безкоштовний план» status line + what Pro adds | → plans (§6a assist row, forward-nav — destination exists) |
+| **(no row)** — free/core | «Без Pro · безкоштовно» status line, the weekly limits as bars, «З Pro — без ліміту» (→ *Weekly limits*) | dock key «Активувати Pro» → plans (destination exists) |
 | **Trialing**, not cancel-requested | «Пробний період» + countdown to `TrialEndsAt` (relative, localized) | **cancel** (#4482, inline link → confirm) · convert/add-card unbuilt |
 | **Active**, not cancel-requested | «Pro активна» + «наступне поновлення <date>» from `CurrentPeriodEndsAt` | **cancel** (#4482) |
 | **Trialing/Active, cancel-requested** | «Активна до <date>» from `TrialEndsAt`/`CurrentPeriodEndsAt` — `Status` is UNCHANGED, this is `CancelRequested` on the read model, not a fourth status value | none (undoing the scheduled cancellation is unbuilt) |
 | **PastDue** | prominent `--ouchre` status banner «Оплата не пройшла» (dunning grace, access preserved) | fix-payment unbuilt; cancel is refused here too (`ScheduleCancellation` guards Active/Trialing only — PastDue's last period already lapsed, nothing clean to defer to) |
-| **Suspended** | «Призупинено» — read-only/core; data preserved, never deleted | **→ plans (#5364)** — the same §6a assist row the no-row state carries |
-| **Cancelled** (terminal — the finalize sweep has already run) | «Тепер ви на безкоштовному плані» — access is OFF now, not "until" a date | **→ plans (#5364)** — the re-purchase this row called unbuilt now exists (`Subscription.BeginResubscription`, re-arming the same row) |
+| **Suspended** | «Призупинено» — read-only/core; data preserved, never deleted | **→ plans (#5364)** — the same dock key «Активувати Pro» the no-row state carries |
+| **Cancelled** (terminal — the finalize sweep has already run) | «Тепер ви на безкоштовному плані» — access is OFF now, not "until" a date | **→ plans (#5364)** — the dock key «Активувати Pro» — the re-purchase this row called unbuilt now exists (`Subscription.BeginResubscription`, re-arming the same row) |
 
-**The assist row's condition is "does not hold Pro", not "has no row" (#5364).** It read `State == Free`,
+**The condition of the way back in (since #7445 the dock key «Активувати Pro», before it an assist row) is "does not hold Pro", not "has no row" (#5364).** It read `State == Free`,
 which is the no-row case only — so a Suspended or Cancelled subject saw a status line and **nothing to act
 on**. That was one of three surfaces making the same substitution at once: the plans page told them they
 were already subscribed, and `StartSubscriptionPurchaseHandler` refused a direct call with
@@ -71,6 +71,16 @@ Raw card data is never stored or rendered (`billing-subscription-ux.md:25`). The
 ## Invoices — honest empty (backing data belongs to #334)
 
 Invoice/receipt history has **no persistence today** — there is no `Invoice` entity or charge-history table; receipts are explicitly a later consumer (`billing-subscription-ux.md:50`, feature #334). This slice therefore renders an honest **«Історія рахунків зʼявиться згодом»** empty-state line under an «Історія рахунків» section, **never** a fabricated list and never a spinner that resolves to nothing. When #334 lands the backing projection, the list replaces this line in place.
+
+## Weekly limits (#7445, D23-R1 / D23-K9, board `Tariff`)
+
+For a subject that does not hold Pro (the same condition as the way back in) the status line is followed by **«Цього тижня пн–нд»**: one line per limit — the name left, **«N з M»** right, a bar under it. A limit that is used up (N ≥ M) draws its bar in `--fire` and its count in `--fire-ink`, bold; the count is always written, so the state is never colour alone. Then **«З Pro»** with one line per limit — the name left, **«без ліміту»** right in bold `--take-ink`. Prices are not on the board and are not drawn.
+
+- **A space** shows both limits (`QuotaKind.RentableHalls`, `OnlineClassesPerWeek`); **a teacher** shows only the online classes — a teacher offers no halls. Each reads its OWN subject's limit: the space the studio's, the teacher the practitioner's (D23-T5).
+- **Read through `IPlanQuotaQuery`**, by way of the readers that own the counts: Leasing's `GetRentableHallQuotaHandler` (halls) and Scheduling's `GetOnlineWeekQuotaHandler` (online classes of the current week, `OnlineWeekQuotaDto.Used`). The week is Monday–Sunday in the owner's zone — the one definition the wizard indicator «Ліміт» (D17-Q) and this screen share (D23-K9).
+- **A limit the plan does not set (null)** draws no row. **A read failure hides the section** and leaves the status line — the same degrade as «Документи до підпису»; it never turns the subject's own subscription into the error state.
+- **The dock** carries one key, **«Активувати Pro»** (green main key with a label, D52-K1), to the plans the subject can open (a space — `/admin/settings/billing/plans`, a teacher — `/pricing`). A subject that holds Pro has no key. This replaces the assist row «Розблокувати Pro»: the board draws the key and no row.
+- **States not on the board:** the `Pro до …` header and the lapsed states keep the existing status line and copy; a Pro subject has no limit, so no bars are drawn. The board draws only the free state of a space; the teacher and 1440 px reuse its structure.
 
 ## Layout (canon §1.3 / §4a)
 

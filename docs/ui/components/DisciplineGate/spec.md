@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/DisciplineGate.razor` |
 | **Canon** | [`../../page-canon.md`](../../page-canon.md) §gate · [`../../component-canon.md`](../../component-canon.md) §4a |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-done |
+| **Status** | spec-done · **student first-run gate removed 2026-11-04 (owner, #6959)** — this component serves the teacher and space gates only |
 
 The canonical **settings surface for choosing disciplines** — the **§4a editing surface** specialised: a **category drum** (Disciplines active, siblings locked) + search + `DisciplineMultiSelect` (Inline mode, FlowOS#4104) + the shared **contextual dock** (Close · Довідка · Save). One implementation for Student / Practitioner / Admin. The drum's own toolbar owns search (`EnableSearch="false"` on the child, to avoid a duplicate).
 

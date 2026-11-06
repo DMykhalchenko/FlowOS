@@ -11,10 +11,7 @@
         <span class="efr-title">@Shared["EventEdit.Feed"]</span>
         <span class="efr-hint">@Shared["EventEdit.FeedHint"]</span>
     </span>
-    <button type="button" class="efr-sw @(Value ? "on" : string.Empty)" role="switch" aria-checked="@(Value ? "true" : "false")"
-            aria-label="@Shared["EventEdit.Feed"]" disabled="@Disabled" @onclick="ToggleAsync">
-        <span class="knob" aria-hidden="true"></span>
-    </button>
+    <FlowSwitch Checked="Value" aria-label="@Shared["EventEdit.Feed"]" Disabled="Disabled" OnToggle="ToggleAsync" />
 </div>
 
 @code {

@@ -1,10 +1,24 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* Issue 7361, slice 2 — «Знайти зал». Lines and tone, not cards (component-canon §0 law 3): the list is hairline-separated rows. One mobile-width column;
    a search surface is not a record surface, so it does not widen on desktop. */
+/* The page root is the list page (#9462, app.css): the content area keeps 12 px on top and no sides on it, so the column carries the room it had — the content area's 16 (24 from 768 px) and its own 16 on the sides, 24 more on top. */
 .fh-shell {
-    max-width: 560px;
+    --fh-gutter: 16px;
+    box-sizing: border-box;
+    width: min(560px, calc(100% - 2 * var(--fh-gutter)));
     margin: 0 auto;
-    padding: 24px 16px max(32px, env(safe-area-inset-bottom));
+    padding: calc(var(--fh-gutter) + 24px - 12px) 16px 0;
+    gap: 12px;
+}
+
+@media (min-width: 768px) {
+    .fh-shell {
+        --fh-gutter: 24px;
+    }
+}
+
+/* The scroller is a column of its own with the same 12 px between its blocks (summary, halls, notes, «Показати ще»). */
+.fh-scroll {
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -76,7 +90,7 @@
     cursor: pointer;
 }
 
-.fh-seg-opt.is-on { color: var(--sumi); border-bottom-color: var(--ouchre-ink); }
+.fh-seg-opt.is-on { color: var(--sumi); border-bottom-color: var(--take); }
 
 .fh-menu { display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
 

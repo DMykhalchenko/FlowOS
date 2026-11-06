@@ -79,7 +79,7 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         var cut = RenderPage(activeQuery: "teach-disciplines");
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sgl")));
-        Assert.Equal(["/settings?active=profile", "/settings?active=security", "/settings?active=privacy", "/me/whats-new"],
+        Assert.Equal(["/settings?active=profile", "/settings?active=security", "/settings?active=privacy", "/me/whats-new", "/me/feedback"],
             cut.FindAll(".sgl-row").Select(r => r.GetAttribute("href")!).ToArray());
         Assert.Single(cut.FindAll(".sgl-heading"));
     }
@@ -220,6 +220,18 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
 
         var nav = Services.GetRequiredService<NavigationManager>();
         Assert.EndsWith("/me/feed?group=trust", nav.Uri);
+    }
+
+    // #9444 layer 6b — «Ведучі» left the settings tree for its own page; an old `?active=facilitators` link lands there, the invite search with it.
+    [Theory]
+    [InlineData("facilitators", "/practitioner/instructors")]
+    [InlineData("leaders", "/practitioner/instructors")]
+    public void TheFacilitatorsCategory_RedirectsToThePageOfLeaders(string active, string route)
+    {
+        RenderPage(active);
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        Assert.EndsWith(route, nav.Uri);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string? activeQuery = null)

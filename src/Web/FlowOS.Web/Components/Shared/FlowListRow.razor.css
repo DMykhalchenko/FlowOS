@@ -116,6 +116,14 @@ button.lr-open:focus-visible,
     font-variant-numeric: tabular-nums;
 }
 
+/* #9386, board PaymentsOlderOpen: how long a folded debt has been waiting, small and quiet after the amount. */
+.lr-age {
+    flex-shrink: 0;
+    margin-left: 8px;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
 /* --sumi-2 is the AA-safe secondary ink on the paper (FlowClassRow, DEC-370): hierarchy is size, not a lighter tone. */
 .lr-detail {
     overflow: hidden;
@@ -158,4 +166,88 @@ button.lr-open:focus-visible,
 
 .lr-pill:active {
     background: var(--state-press);
+}
+
+/* #7354, board Payments: the history row of «Оплати» — a 52px time column, the payer with the class beside it on one baseline, then the method mark (a 20px ring) and the amount. */
+.lr--timed {
+    min-height: 52px;
+}
+
+.lr--timed .lr-open {
+    min-height: 52px;
+    gap: 12px;
+}
+
+.lr-time {
+    flex: 0 0 52px;
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--sumi-2);
+}
+
+.lr-line--hist {
+    align-items: baseline;
+    gap: 6px;
+}
+
+.lr-detail--inline {
+    min-width: 0;
+}
+
+.lr-tail {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.lr-mark {
+    width: 20px;
+    height: 20px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1.5px solid var(--take-ink);
+    color: var(--take-ink);
+    font-size: 9px;
+    font-weight: 700;
+}
+
+/* The money went back (or is owed back): the ring turns terracotta and the sum is struck through, still readable. */
+.lr-amount--struck {
+    text-decoration: line-through;
+    color: var(--sumi-2);
+}
+
+.lr--timed:has(.lr-amount--struck) .lr-mark {
+    border-color: var(--ouchre-ink);
+    color: var(--ouchre-ink);
+}
+
+/* #7354, board RentLedger: a rent charge that asks leads with its moment («пн 14:00», 15/600), then «name · sum» in the regular weight; the history leads with the weekday and ends in a green word, a struck sum or a terracotta detail. */
+.lr-lead {
+    flex-shrink: 0;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.lr-name-soft {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.lr-word {
+    flex-shrink: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--take-ink);
+}
+
+.lr-detail--alert {
+    color: var(--ouchre-ink);
 }

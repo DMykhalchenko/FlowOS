@@ -70,7 +70,8 @@ public sealed class GetOutstandingOrdersByPayeeInWindowQueryHandler
                 displayName,
                 inFlight,
                 order.ClientId.Kind,
-                order.TenantId.Value));
+                order.TenantId.Value,
+                order.ReminderRefusal(lines) is null));
         }
 
         return outstanding;

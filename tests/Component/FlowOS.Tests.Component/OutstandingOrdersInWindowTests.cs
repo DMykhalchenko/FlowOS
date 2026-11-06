@@ -35,6 +35,21 @@ public sealed class OutstandingOrdersInWindowTests
     // order ever opened, and a money view that cries wolf is one nobody reads.
     // #9386 — «Прибрати»: the host took the debt off its list. The order is exactly as owed as before (the balance is the aggregate's, untouched);
     // only the list stops asking. The control is the same order without the mark, which IS listed.
+    // #9386 — a debt whose booking lapsed is still owed (the host can take the money or cancel it) but a reminder would be refused, so the read says so and the list does not offer one.
+    [Fact]
+    public async Task ALapsedDebt_StaysOnTheList_ButIsNotRemindable()
+    {
+        var placed = new DateTimeOffset(2026, 11, 3, 12, 0, 0, TimeSpan.Zero);
+        var lapsed = Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, "booking-lapsed", 25000, "Хатха-йога", placed);
+        var open = Order.Create(_tenant, ConnectionOwner.Studio(_tenant), _client, "booking-open", 25000, "Хатха-йога", placed);
+        lapsed.LapseWithoutAttempt(placed);
+
+        var result = await Handler(orders: [lapsed, open], settlements: []).HandleAsync(Query(), CancellationToken.None);
+
+        Assert.False(result.Single(d => d.SubjectRef == "booking-lapsed").Remindable);
+        Assert.True(result.Single(d => d.SubjectRef == "booking-open").Remindable);
+    }
+
     [Fact]
     public async Task AHiddenDebt_LeavesTheList_AndTheSameDebtNotHiddenStaysOnIt()
     {

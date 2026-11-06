@@ -8,7 +8,7 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // The student card by the board (StudentCard · DeskStudents, #8286 layer 7a). The card carries no management actions of its own beyond the board's: «Змінити» by the
-// name, the primary pill, and — from the desktop breakpoint — «Ще · Записати на заняття» at its foot (CSS shows it; the dock keeps «Назад · Записати» on a phone).
+// name. Its keys are the host's, in the dock / the panel foot (ClientDetailTests, #9483).
 public sealed class CrmClientDetailTests : FlowOSTestContext
 {
     private static readonly DateTimeOffset Visit = new(2026, 3, 3, 10, 0, 0, TimeSpan.Zero);
@@ -181,70 +181,6 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         });
     }
 
-    // «Написати» only where the host wired it — never a dead button (#2067).
-    [Fact]
-    public void ThePrimaryPill_IsAbsentWithoutADelegate_AndWritesWhenWired()
-    {
-        var bare = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", false)));
-        Assert.Empty(bare.FindAll(".cc-actions"));
-
-        var called = false;
-        var wired = Render<CrmClientDetail>(p => p
-            .Add(c => c.Card, MakeCard("Active", false))
-            .Add(c => c.OnMessageClick, EventCallback.Factory.Create(this, () => called = true)));
-        wired.Find(".cc-pill--primary").Click();
-        Assert.True(called);
-    }
-
-    // The foot: «Записати на заняття» acts directly; «Ще» opens the other keys INLINE and only the wired ones exist.
-    [Fact]
-    public void TheFoot_BooksDirectly_AndMoreDisclosesOnlyTheWiredKeys()
-    {
-        var booked = false;
-        var cut = Render<CrmClientDetail>(p => p
-            .Add(c => c.Card, MakeCard("Active", false))
-            .Add(c => c.OnBookClick, EventCallback.Factory.Create(this, () => booked = true))
-            .Add(c => c.OnPaymentClick, EventCallback.Factory.Create(this, () => { }))
-            .Add(c => c.OnEnrolClick, EventCallback.Factory.Create(this, () => { })));
-
-        Assert.Empty(cut.FindAll(".cc-more"));
-        cut.Find(".cc-foot-key--primary").Click();
-        Assert.True(booked);
-
-        cut.FindAll(".cc-foot-key").First(b => !b.ClassList.Contains("cc-foot-key--primary")).Click();
-        var keys = cut.FindAll(".cc-more-key").Select(k => k.TextContent.Trim()).ToList();
-        Assert.Equal(2, keys.Count);
-        Assert.Contains("Record", keys);
-        Assert.Contains("Enrol", keys);
-        Assert.DoesNotContain("Checkout", keys);
-    }
-
-    [Fact]
-    public void TheFoot_IsAbsent_WhenNothingIsWired()
-    {
-        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", false)));
-
-        Assert.Empty(cut.FindAll(".cc-foot"));
-    }
-
-    // #6433 — «Чек» is wired by the host only with an online rail: an unwired callback IS the «no rail» state.
-    [Fact]
-    public void TheCheckoutKey_InvokesItsCallback_AndIsAbsentWhenNotWired()
-    {
-        var checkedOut = false;
-        var wired = Render<CrmClientDetail>(p => p
-            .Add(c => c.Card, MakeCard("Active", false))
-            .Add(c => c.OnCheckoutClick, EventCallback.Factory.Create(this, () => checkedOut = true)));
-        wired.Find(".cc-foot-key").Click();
-        wired.Find(".cc-more-key").Click();
-        Assert.True(checkedOut);
-
-        var bare = Render<CrmClientDetail>(p => p
-            .Add(c => c.Card, MakeCard("Active", false))
-            .Add(c => c.OnBookClick, EventCallback.Factory.Create(this, () => { })));
-        Assert.DoesNotContain(bare.FindAll(".cc-foot-key"), k => !k.ClassList.Contains("cc-foot-key--primary"));
-    }
-
     // A status that is not «Активний» is a fact the host needs beside the name; an active person has no line.
     [Theory]
     [InlineData("Active", false)]
@@ -268,50 +204,6 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         Assert.DoesNotContain("maria@example.com", cut.Markup);
         Assert.Empty(cut.FindAll("a[href^='mailto:']"));
         Assert.Empty(cut.FindAll(".cc-section"));
-    }
-
-    // A person with no account (StudentCardNoAccount): the number the space typed itself is the space's own to call.
-    [Fact]
-    public void APersonWithNoAccount_IsCalledOnTheNumberTheSpaceHolds()
-    {
-        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false, phone: "+380501234567")));
-
-        Assert.Equal("tel:+380501234567", cut.Find("a[data-action='call']").GetAttribute("href"));
-    }
-
-    [Fact]
-    public void NoNumber_NoCallKey()
-    {
-        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false, phone: null)));
-
-        Assert.Empty(cut.FindAll("a[href^='tel:']"));
-    }
-
-    // StudentCard vs StudentCardNoContact: for a person with an account the key follows the disclosure, not the number the space holds.
-    [Theory]
-    [InlineData(true, true)]
-    [InlineData(false, false)]
-    [InlineData(null, false)]
-    public void APersonWithAnAccount_IsCalledOnlyWhenThePhoneIsDisclosed(bool? disclosed, bool shown)
-    {
-        var facts = new ClientCardFacts(null, null, null, disclosed);
-        var cut = Render<CrmClientDetail>(p => p
-            .Add(c => c.Card, MakeCard("Active", isErased: false, phone: "+380501234567", isLinked: true))
-            .Add(c => c.Facts, facts));
-
-        Assert.Equal(shown, cut.FindAll("a[href^='tel:']").Count == 1);
-    }
-
-    [Fact]
-    public void TheCallKey_StandsBesideTheMessageKey_NotInsteadOfIt()
-    {
-        var cut = Render<CrmClientDetail>(p => p
-            .Add(c => c.Card, MakeCard("Active", isErased: false, phone: "+380501234567"))
-            .Add(c => c.OnMessageClick, EventCallback.Factory.Create(this, () => { })));
-
-        var actions = cut.Find(".cc-actions");
-        Assert.Single(actions.QuerySelectorAll("button.cc-pill--primary"));
-        Assert.Single(actions.QuerySelectorAll("a[data-action='call']"));
     }
 
     // D25-S4: the note is the owner's and the administrators'; for anyone else the block is not drawn at all.

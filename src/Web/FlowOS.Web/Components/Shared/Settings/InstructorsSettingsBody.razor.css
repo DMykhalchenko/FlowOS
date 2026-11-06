@@ -6,6 +6,23 @@
 .instructors-settings-body {
     display: flex;
     flex-direction: column;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+.ld-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin: 0 0 var(--space-3);
+}
+
+.ld-title {
+    margin: 0;
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
 }
 
 .ld-group {
@@ -56,7 +73,6 @@
 
 .ld-main:focus-visible,
 .ld-pill:focus-visible,
-.ld-add:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 .ld-pill {
     flex: none;
@@ -119,23 +135,22 @@
     color: var(--sumi-3);
 }
 
-.ld-add {
-    display: flex;
-    align-items: center;
-    min-height: 48px;
-    padding: 0;
-    border: none;
-    background: transparent;
-    text-align: left;
-    cursor: pointer;
-    font: 600 14px/1.2 var(--sans);
-    color: var(--take-ink, var(--take));
-    text-decoration: none;
-}
-
 .ld-empty {
     margin: 0;
     padding: 14px 0 0;
     font: 400 13px/1.5 var(--sans);
     color: var(--sumi-3);
+}
+
+.ld-row--created {
+    box-shadow: inset 3px 0 0 var(--take);
+    background: color-mix(in srgb, var(--take) 16%, var(--plate));
+}
+
+/* D52-L5 (#9605): from 1024 px the list runs from the rail to the detail panel, as DeskLeadersInvited draws it — no cap and no centring. */
+@media (min-width: 1024px) {
+    .instructors-settings-body {
+        max-width: none;
+        margin: 0;
+    }
 }

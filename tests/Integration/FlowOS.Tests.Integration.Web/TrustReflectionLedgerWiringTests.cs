@@ -113,6 +113,29 @@ public sealed class TrustReflectionLedgerWiringTests(TrustReflectionWebFactory f
         Assert.Equal(0m, ledger.Balance);
     }
 
+    // #9482 — a teacher or host reflecting on a PARTICIPANT is an edge of kind Student. The ledger has no such dimension, but the call used to throw AFTER the attendance signal was written,
+    // so the page said «не вдалося зберегти» for a reflection that was stored. It must record the signal, throw nothing and leave the participant's ledger alone.
+    [Theory]
+    [InlineData(TrustSentiment.Strengthened)]
+    [InlineData(TrustSentiment.Weakened)]
+    public async Task IssueAsync_TeacherOnStudentEdge_RecordsTheSignal_ThrowsNothing_AndWritesNoLedgerEntry(TrustSentiment sentiment)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var (occurrenceId, tenant, student, teacher) = await SeedSealedOccurrenceAsync(scope.ServiceProvider);
+
+        var client = scope.ServiceProvider.GetRequiredService<ITrustReflectionClient>();
+        await client.IssueAsync(occurrenceId, teacher.Opaque, student.Opaque, ActRole.Student, sentiment, CancellationToken.None);
+
+        var occurrences = scope.ServiceProvider.GetRequiredService<IActOccurrenceRepository>();
+        var occurrence = await occurrences.FindAsync(new ActOccurrenceId(occurrenceId), tenant, CancellationToken.None);
+        var signal = Assert.Single(occurrence!.IssuedSignals);
+        Assert.Equal(ActRole.Student, signal.EdgeKind);
+
+        var ledgers = scope.ServiceProvider.GetRequiredService<ITrustLedgerRepository>();
+        var ledger = await ledgers.FindByActorAsync(new PlatformActorId(student.Opaque), CancellationToken.None);
+        Assert.True(ledger is null || ledger.EntryCount == 0);
+    }
+
     // #6853 — the closing form mapped every non-Teacher edge to Host, so a teacher reflecting on a student
     // saw the STUDIO name and «conditions and safety». The edge toward a participant must say so.
     [Fact]

@@ -182,38 +182,8 @@
     display: none;
 }
 
-.tc-line--desk,
-.tc-desk-acts {
+.tc-line--desk {
     display: none;
-}
-
-.tc-desk-more,
-.tc-desk-invite {
-    min-height: 44px;
-    padding: 0 18px;
-    border-radius: 22px;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.tc-desk-more {
-    border: 1px solid var(--line-row);
-    background: transparent;
-    color: var(--sumi-2);
-}
-
-.tc-desk-invite {
-    border: 1px solid var(--take);
-    background: var(--take-lo);
-    color: var(--take-ink);
-}
-
-.tc-desk-more:focus-visible,
-.tc-desk-invite:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: 2px;
 }
 
 .tc-from {
@@ -236,20 +206,29 @@
 }
 
 @media (min-width: 1024px) {
+    /* #9462 — the list page from 1024: the content area keeps 12 px on top and no sides, the page brings the 24 it had on every side (the top 12 more); the list column is head + the one scroller of its rows,
+       the card column scrolls on its own, so neither takes the other with it. */
     .tcs {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 380px;
+        grid-template-rows: minmax(0, 1fr);
         gap: 32px;
-        align-items: start;
+        padding: 12px 24px 0;
     }
 
     .tcs ::deep .ts--beside {
-        display: block;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
     }
 
     .tc {
-        position: sticky;
-        top: 16px;
+        align-self: start;
+        margin-top: 16px;
+        max-height: calc(100% - 16px);
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
         padding: 14px 20px 24px;
         border: 1px solid var(--line-row);
         border-radius: 18px;
@@ -266,12 +245,5 @@
 
     .tc-from.tc-line--desk {
         display: flex;
-    }
-
-    .tc-desk-acts {
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
-        margin-top: 16px;
     }
 }

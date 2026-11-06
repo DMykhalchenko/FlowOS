@@ -5,7 +5,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #7320 (D13-A1) — one breakpoint scale 600 / 768 / 1024. A width condition of a media query (or of a matchMedia call
+// #7320 (D13-A1) — one breakpoint scale 600 / 768 / 1024 (and 1366, the one step the detail panel's width adds: 384 px below it, 520 px from it — owner 2026-11-05, #9556). A width condition of a media query (or of a matchMedia call
 // in a script) is either on the scale or on the phone list below, which names the reason of every value under 600 px
 // that survives (page-canon.md → the breakpoint scale). Anything else splits the layout from its neighbours at a width
 // the boards never drew: 640 → 600, 880 → 768, 720 → 768, 760 → 767, 900 and 1100 → 1024 already moved.
@@ -13,7 +13,7 @@ public sealed class BreakpointScaleCssGuardTests
 {
     // The scale and its complements (max-width is the width one pixel below a min-width; the fractional forms are the
     // same lines written so that a fractional viewport does not fall between two queries).
-    private static readonly HashSet<double> Scale = [600, 599, 599.98, 768, 767, 767.98, 1024, 1023, 1023.98];
+    private static readonly HashSet<double> Scale = [600, 599, 599.98, 768, 767, 767.98, 1024, 1023, 1023.98, 1366, 1365, 1365.98];
 
     // Phone values — below the 600 px dialog line, so they only ever act on a phone. Each one stays because it styles a
     // detail the scale cannot (a title that wraps, a row that no longer fits), not because it is a layout switch.
@@ -79,6 +79,7 @@ public sealed class BreakpointScaleCssGuardTests
     [InlineData("@media (min-width: 720px) { a { b: c } }")]
     [InlineData("@media (min-width: 900px) { a { b: c } }")]
     [InlineData("@media (min-width: 1100px) { a { b: c } }")]
+    [InlineData("@media (min-width: 1280px) { a { b: c } }")]
     [InlineData("@media (max-width: 500px) { a { b: c } }")]
     public void Scanner_FlagsAValueOffTheScale(string css)
     {
@@ -90,6 +91,7 @@ public sealed class BreakpointScaleCssGuardTests
     [InlineData("@media (max-width: 767.98px) { a { b: c } }")]
     [InlineData("@media (width >= 1024px) { a { b: c } }")]
     [InlineData("@media (max-width: 480px) { a { b: c } }")]
+    [InlineData("@media (max-width: 1365.98px) { a { b: c } }")]
     public void Scanner_LetsTheScaleAndAListedPhoneValueThrough(string css)
     {
         Assert.Empty(OffScaleMediaQueries(css));

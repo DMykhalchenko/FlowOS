@@ -26,8 +26,8 @@
 
 <PageTitle>@Localizer["FeedbackQueue.Heading"] — FlowOS</PageTitle>
 
-<section class="fb" aria-labelledby="fb-region-title">
-    <header class="fb-head">
+<section class="fb flow-list-page" aria-labelledby="fb-region-title">
+    <header class="fb-head flow-list-head">
         <PlatformBackLink />
         <h1 id="fb-region-title" class="fb-title">@Localizer["FeedbackQueue.Heading"]</h1>
         @if (_state == ListState.Ready)
@@ -36,135 +36,137 @@
         }
     </header>
 
-    @if (_state == ListState.Denied)
-    {
-        <div class="fb-state" role="status">
-            <b>@Localizer["FeedbackQueue.DeniedHeading"]</b>
-            <p>@Localizer["FeedbackQueue.DeniedBody"]</p>
-            <a class="fb-back" href="/me/feed">@Localizer["FeedbackQueue.DeniedBack"]</a>
-        </div>
-    }
-    else if (_state == ListState.Loading)
-    {
-        <div class="fb-rows" aria-busy="true">
-            @for (var i = 0; i < 3; i++)
-            {
-                <div class="fb-sk"><i class="fb-sk-a"></i><i class="fb-sk-b"></i></div>
-            }
-        </div>
-    }
-    else
-    {
-        @if (!string.IsNullOrWhiteSpace(_message))
+    <div class="fb-scroll flow-list-scroll">
+        @if (_state == ListState.Denied)
         {
-            <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
-        }
-
-        @if (_items.Count == 0)
-        {
-            @* The GOOD state. No call to action — there is nothing to do. *@
             <div class="fb-state" role="status">
-                <b>@Localizer["FeedbackQueue.EmptyHeading"]</b>
-                <p>@Localizer["FeedbackQueue.EmptyBody"]</p>
+                <b>@Localizer["FeedbackQueue.DeniedHeading"]</b>
+                <p>@Localizer["FeedbackQueue.DeniedBody"]</p>
+                <a class="fb-back" href="/me/feed">@Localizer["FeedbackQueue.DeniedBack"]</a>
+            </div>
+        }
+        else if (_state == ListState.Loading)
+        {
+            <div class="fb-rows" aria-busy="true">
+                @for (var i = 0; i < 3; i++)
+                {
+                    <div class="fb-sk"><i class="fb-sk-a"></i><i class="fb-sk-b"></i></div>
+                }
             </div>
         }
         else
         {
-            <PlatformSplit Picked="_picked" EmptyHint="@Localizer["FeedbackQueue.PanelEmpty"]">
-                <List>
-                    <ul class="fb-rows" role="list">
-                        @foreach (var item in _items)
-                        {
-                            var row = item;
-                            <li class="fb-row-item">
-                                <button type="button" class="fb-row @(row.Id == PanelItem?.Id ? "fb-row-on" : null)"
-                                        aria-current="@(row.Id == PanelItem?.Id ? "true" : null)"
-                                        @onclick="@(() => Pick(row.Id))">
-                                    <span class="fb-main">
-                                        <span class="fb-who">@SenderLine(row)</span>
-                                        <span class="fb-meta">
-                                            @AgeText(row)<span class="fb-sep" aria-hidden="true">·</span><span class="@StatusClass(row)">@StatusText(row)</span>
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+            }
+
+            @if (_items.Count == 0)
+            {
+                @* The GOOD state. No call to action — there is nothing to do. *@
+                <div class="fb-state" role="status">
+                    <b>@Localizer["FeedbackQueue.EmptyHeading"]</b>
+                    <p>@Localizer["FeedbackQueue.EmptyBody"]</p>
+                </div>
+            }
+            else
+            {
+                <PlatformSplit Picked="_picked" EmptyHint="@Localizer["FeedbackQueue.PanelEmpty"]">
+                    <List>
+                        <ul class="fb-rows" role="list">
+                            @foreach (var item in _items)
+                            {
+                                var row = item;
+                                <li class="fb-row-item">
+                                    <button type="button" class="fb-row @(row.Id == PanelItem?.Id ? "fb-row-on" : null)"
+                                            aria-current="@(row.Id == PanelItem?.Id ? "true" : null)"
+                                            @onclick="@(() => Pick(row.Id))">
+                                        <span class="fb-main">
+                                            <span class="fb-who">@SenderLine(row)</span>
+                                            <span class="fb-meta">
+                                                @AgeText(row)<span class="fb-sep" aria-hidden="true">·</span><span class="@StatusClass(row)">@StatusText(row)</span>
+                                            </span>
                                         </span>
-                                    </span>
-                                    <span class="fb-msg">@Collapse(row.Message).Text</span>
-                                </button>
-                            </li>
-                        }
-                    </ul>
-                </List>
-                <Card>
-                    @if (PanelItem is { } row)
-                    {
-                        <PlatformCard Eyebrow="@(AgeText(row) + " · " + StatusText(row))" Title="@SenderLine(row)">
-                            <Before>
-                                <button type="button" class="fb-panel-back" @onclick="Unpick">
-                                    <FlowIcon Name="chevron-left" Size="16" />@Localizer["FeedbackQueue.PanelBack"]
-                                </button>
-                            </Before>
-                            <ChildContent>
-                                <p class="fb-card-msg">@row.Message</p>
-                                @if (_editingId == row.Id)
-                                {
-                                    <div class="fb-issue">
-                                        <input type="text" class="fb-field" inputmode="numeric" maxlength="9"
-                                               aria-label="@Localizer["FeedbackQueue.IssueField"]"
-                                               placeholder="@Localizer["FeedbackQueue.IssuePlaceholder"]"
-                                               @bind="_draft" @bind:event="oninput" />
+                                        <span class="fb-msg">@Collapse(row.Message).Text</span>
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    </List>
+                    <Card>
+                        @if (PanelItem is { } row)
+                        {
+                            <PlatformCard Eyebrow="@(AgeText(row) + " · " + StatusText(row))" Title="@SenderLine(row)">
+                                <Before>
+                                    <button type="button" class="fb-panel-back" @onclick="Unpick">
+                                        <FlowIcon Name="chevron-left" Size="16" />@Localizer["FeedbackQueue.PanelBack"]
+                                    </button>
+                                </Before>
+                                <ChildContent>
+                                    <p class="fb-card-msg">@row.Message</p>
+                                    @if (_editingId == row.Id)
+                                    {
+                                        <div class="fb-issue">
+                                            <input type="text" class="fb-field" inputmode="numeric" maxlength="9"
+                                                   aria-label="@Localizer["FeedbackQueue.IssueField"]"
+                                                   placeholder="@Localizer["FeedbackQueue.IssuePlaceholder"]"
+                                                   @bind="_draft" @bind:event="oninput" />
+                                            <button type="button" class="fb-act fb-act-primary" disabled="@IsMutating(row.Id)"
+                                                    @onclick="@(() => SaveLinkAsync(row.Id))">
+                                                @Localizer["FeedbackQueue.IssueSave"]
+                                            </button>
+                                            <button type="button" class="fb-act" disabled="@IsMutating(row.Id)"
+                                                    @onclick="CancelEdit">
+                                                @Localizer["FeedbackQueue.IssueCancel"]
+                                            </button>
+                                        </div>
+                                    }
+                                    else if (row.LinkedIssueNumber is { } issue)
+                                    {
+                                        <div class="fb-issue">
+                                            <a class="fb-issue-link" href="@IssueUrl(issue)" target="_blank" rel="noopener noreferrer">
+                                                @string.Format(CultureInfo.CurrentCulture, Localizer["FeedbackQueue.IssueLinked"], issue)
+                                            </a>
+                                            <button type="button" class="fb-more" @onclick="@(() => BeginEdit(row))">
+                                                @Localizer["FeedbackQueue.IssueChange"]
+                                            </button>
+                                        </div>
+                                    }
+                                </ChildContent>
+                                <Actions>
+                                    @if (row.Status == FeedbackSubmissionStatus.New)
+                                    {
                                         <button type="button" class="fb-act fb-act-primary" disabled="@IsMutating(row.Id)"
-                                                @onclick="@(() => SaveLinkAsync(row.Id))">
-                                            @Localizer["FeedbackQueue.IssueSave"]
+                                                @onclick="@(() => StartAsync(row.Id))">
+                                            @Localizer["FeedbackQueue.Start"]
                                         </button>
                                         <button type="button" class="fb-act" disabled="@IsMutating(row.Id)"
-                                                @onclick="CancelEdit">
-                                            @Localizer["FeedbackQueue.IssueCancel"]
+                                                @onclick="@(() => ResolveAsync(row.Id))">
+                                            @Localizer["FeedbackQueue.Resolve"]
                                         </button>
-                                    </div>
-                                }
-                                else if (row.LinkedIssueNumber is { } issue)
-                                {
-                                    <div class="fb-issue">
-                                        <a class="fb-issue-link" href="@IssueUrl(issue)" target="_blank" rel="noopener noreferrer">
-                                            @string.Format(CultureInfo.CurrentCulture, Localizer["FeedbackQueue.IssueLinked"], issue)
-                                        </a>
-                                        <button type="button" class="fb-more" @onclick="@(() => BeginEdit(row))">
-                                            @Localizer["FeedbackQueue.IssueChange"]
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="fb-act fb-act-primary" disabled="@IsMutating(row.Id)"
+                                                @onclick="@(() => ResolveAsync(row.Id))">
+                                            @Localizer["FeedbackQueue.Resolve"]
                                         </button>
-                                    </div>
-                                }
-                            </ChildContent>
-                            <Actions>
-                                @if (row.Status == FeedbackSubmissionStatus.New)
-                                {
-                                    <button type="button" class="fb-act fb-act-primary" disabled="@IsMutating(row.Id)"
-                                            @onclick="@(() => StartAsync(row.Id))">
-                                        @Localizer["FeedbackQueue.Start"]
-                                    </button>
-                                    <button type="button" class="fb-act" disabled="@IsMutating(row.Id)"
-                                            @onclick="@(() => ResolveAsync(row.Id))">
-                                        @Localizer["FeedbackQueue.Resolve"]
-                                    </button>
-                                }
-                                else
-                                {
-                                    <button type="button" class="fb-act fb-act-primary" disabled="@IsMutating(row.Id)"
-                                            @onclick="@(() => ResolveAsync(row.Id))">
-                                        @Localizer["FeedbackQueue.Resolve"]
-                                    </button>
-                                }
-                                @if (row.LinkedIssueNumber is null && _editingId != row.Id)
-                                {
-                                    <button type="button" class="fb-act" disabled="@IsMutating(row.Id)"
-                                            @onclick="@(() => BeginEdit(row))">
-                                        @Localizer["FeedbackQueue.IssueLink"]
-                                    </button>
-                                }
-                            </Actions>
-                        </PlatformCard>
-                    }
-                </Card>
-            </PlatformSplit>
+                                    }
+                                    @if (row.LinkedIssueNumber is null && _editingId != row.Id)
+                                    {
+                                        <button type="button" class="fb-act" disabled="@IsMutating(row.Id)"
+                                                @onclick="@(() => BeginEdit(row))">
+                                            @Localizer["FeedbackQueue.IssueLink"]
+                                        </button>
+                                    }
+                                </Actions>
+                            </PlatformCard>
+                        }
+                    </Card>
+                </PlatformSplit>
+            }
         }
-    }
+    </div>
 </section>
 
 @code {

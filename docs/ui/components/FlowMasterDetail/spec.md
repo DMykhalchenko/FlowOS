@@ -1,5 +1,7 @@
 # FlowMasterDetail — spec
 
+> **Desktop panel look — D52-K2 (owner 05.11, boards `DeskKeyStyleActual`, `DeskKeyStyleMenu`; layer 4 of #9601).** From 768 px the detail panel is a **raised plate** in the key's own surface (`--key-face`, `--glyph-raise-sm`, radius 28, no glass, no outline) and its ✕ (`.fmd-close`) is a 36 px raised round key. This replaces the glass panel of D13-L5d for this component; the narrow sheet keeps `--sheet-grad`.
+
 > **Owner 2026-10-22 (D46-N6): the feed column is not squeezed on the desktop.** With the rail on, from 1024 px, `.me-shell` is not a 720 px column centred in the window: it starts behind the rail with a 24 px gutter and runs to the right edge or to the side panel (measured 1440 px: `x = 132`, `width = 1284`; 1920 px: `1764` — the calendar's own box). Below that, and with the rail flag off, the 720 px column stays. The rule lives in one block of `MainLayout.razor.css`.
 
 | field | value |
@@ -20,6 +22,7 @@ The **layout law as a primitive** — narrow vs wide, decided by **CSS breakpoin
 | `Master` | `RenderFragment` | — | The list column. |
 | `Detail` | `RenderFragment?` | `null` | The detail pane. |
 | `DetailOpen` | `bool` | `false` | Narrow: is the detail showing in place. |
+| `Scrim` | `bool` | `false` | #9556 — the surface may open the detail as a SIDE SHEET over a full-width list (the calendar, by its container's width); with `Scrim` a backdrop is rendered and a tap on it dismisses the panel (`OnDismiss`). The page's css decides when it is drawn; elsewhere it is `display: none`. |
 | `Sheet` | `bool` | `false` | Narrow behaviour: `false` → detail **replaces** the master (full swap, admin list→detail); `true` → detail is a **bottom-sheet** that pushes the master into a top band (feed item-open, #2004). Wide is master-detail either way. |
 
 ## Behaviour (§2)
@@ -29,6 +32,11 @@ The **layout law as a primitive** — narrow vs wide, decided by **CSS breakpoin
 - **Wide → master-detail:** the feed master (the rest of the width) beside a **520 px detail** pane — with the desktop rail on, pinned 16 px from the top, right and bottom of the window (DeskActual, DeskBooked, DeskStudents, DeskCalMonthDetail; #8475), divided by a **quiet TONE STEP** (the detail sits on a `--paper-2` step from the master's `--paper`; §2 boundaries by tone — **not** a gradient bar or divider line).
 - **The wide detail pane scrolls its own content** (`overflow-y:auto`, `min-height:0`) independently of the master — the shell clamps to viewport height when a detail is open, so a detail taller than the viewport (e.g. the client card with its private note + edit block) must scroll inside its own pane, not be clipped (#3300). The narrow sheet already owns its scroll; this is the wide counterpart.
 - Breakpoint is CSS/container-query only.
+
+## The panel's ✕ and its width on a tablet (#9556, owner 2026-11-05, boards `TabletSplit`, `TabletActualDetail`, `DeskActual`)
+
+- **A dismissible panel carries its own ✕ in the head, from 768 px** (`Sheet` + `OnDismiss`): a tablet has no Esc, and a panel with no visible way out cannot be closed there (D52-K1). A phone closes the sheet by swipe, scrim or Esc and draws none. A detail that draws its own ✕ (`.as-close`, `.cs-close`, `.fss-close`, `.ldf-close`) hides this one.
+- **The panel is 384 px with 12 px around it from 768 to 1365 px**, with and without the desktop rail; from 1366 px it is 520 px, 16 px from the edges (DeskActual). At 1180 px a 520 px panel left «Актуальне» ~500 px of list and the calendar ~560.
 
 ## Composition
 

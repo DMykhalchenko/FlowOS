@@ -8,7 +8,9 @@
 | **Board** | `canvas/Leaders.html`, `canvas/LeaderSheet.html`, `canvas/LeaderRemove.html`, `canvas/LeadersCreated.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Canon** | `docs/ui/pages/settings/spec.md` (the «Викладачі» row, id `facilitators`) · page-canon §8 «Tenant-Desktop for a self-contained list/record surface» (#4970 — card grid; `InstructorsPage` is named in it) · page-canon §5b (layout law) · `docs/ui/pages/practitioner/instructors/spec.md` (the management route) · sibling: [`RoomsSettingsBody`](../RoomsSettingsBody/spec.md) (#7063) |
 
-The settings category «Викладачі» (`?active=facilitators`, Space section, Host). It shows **who teaches
+> **#9444 layer 6b:** this is no longer a settings category — the body now renders the page `/practitioner/instructors` (see `docs/ui/pages/practitioner/instructors/spec.md`) and draws its own `FlowMasterDetail`; its cards are the detail. `?active=facilitators` redirects to the page.
+
+The former settings category «Викладачі» (`?active=facilitators`, Space section, Host). It shows **who teaches
 for the space** as cards and carries the one **«Додати»** action. Management stays on its own route
 (`/practitioner/instructors`): delete, end-collaboration, vouch and the pending-requests block
 (#4750/#5505/#5544) are confirm-dialog actions that do not fit the flat line-row law (component-canon
@@ -66,7 +68,7 @@ The caption is the only thing that differs; text carries the state, not colour (
 
 - Reads through `IStudioInstructorClient`, which resolves its handler from a fresh `IServiceScopeFactory`
   child scope (ADR-0014), so this body never races a sibling on the circuit's `DbContext` (#2453).
-- Deep link `?active=facilitators` is unchanged — the id did not move.
+- Deep link `?active=facilitators` redirects to `/practitioner/instructors` (#9444 layer 6b).
 - The roster read is the same one the class forms use; no new query.
 - No hover-only affordance; cards have no interactive state, the two rows keep `AssistRow`'s focus ring.
 

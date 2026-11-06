@@ -18,6 +18,14 @@ public sealed record AccountSurface(
     // the row is absent, not a dead link (owner 2026-10-22, #8337). Trailing and defaulted so the positional fixtures need no change.
     string? PublicProfileHref = null)
 {
+    // The letter on the avatar (header and «Меню» card): the first letter of the profile's name; a person with no name yet has the first letter of the e-mail they signed in with
+    // (boards TabletMenuMeNoName, MeStudent — as FlowAvatar does everywhere), and «?» only when there is neither. The sign-in name is the PHONE, whose first character is «+» — not a letter, so skipped.
+    public static string InitialOf(string? name, string? email) =>
+        FirstLetter(name) ?? FirstLetter(email) ?? "?";
+
+    private static string? FirstLetter(string? text) =>
+        text?.Trim().FirstOrDefault(char.IsLetter) is { } letter && letter != '\0' ? char.ToUpperInvariant(letter).ToString() : null;
+
     // The one rule of that link: /p/{slug} resolves only for an ACTIVE practitioner profile (#6696), so a slug alone is not enough, and a person with no profile has none.
     public static string? PublicProfileHrefOf(FlowOS.Modules.Practitioner.Application.Queries.PractitionerProfileDto? profile) =>
         profile is { Slug.Length: > 0 } teacher && teacher.Status == nameof(FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerStatus.Active)

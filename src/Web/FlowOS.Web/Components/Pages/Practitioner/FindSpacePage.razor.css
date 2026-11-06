@@ -1,141 +1,181 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-.fsp-shell {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-    padding: 1.5rem 1rem;
-    max-width: 900px;
-    margin: 0 auto;
+/* «Знайти простір» (boards FindSpace, FindSpaceSheet, FindSpaceSentSheet, FindSpaceEmpty, DeskFindSpace; owner 03.11, #9444): the line of the teacher's disciplines, then
+   «Рекомендація» and «Простори» as flat 60px rows with a hairline — the same measure as «Співпраця з просторами» and «Ведучі». Actions live in FindSpaceSheet. */
+
+/* The page root is the list page (#9462, app.css): the content area keeps 12 px on top and no sides on it, so the column carries the room it had — the content area's 16 (24 from 768 px) and its own 16 on the sides, 16 more on top. */
+.fsp-page {
+    --fsp-gutter: var(--space-4);
 }
 
-.fsp-header {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-}
-
-.fsp-title {
-    font-size: 1.5rem;
-    font-weight: 600;
-    margin: 0;
-}
-
-.fsp-subtitle {
-    margin: 0;
-    color: color-mix(in srgb, var(--sumi, #1a1a14) 55%, transparent);
-    font-size: 0.9rem;
-}
-
-.fsp-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 1rem;
-}
-
-.fsp-grid--skeleton {
-    pointer-events: none;
-}
-
-.fsp-tile {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    padding: 1rem;
-    border: 1px solid color-mix(in srgb, var(--sumi, #1a1a14) 12%, transparent);
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-.fsp-tile--selected {
-    border-color: var(--take, #1a1a14);
-    background: color-mix(in srgb, var(--take, #1a1a14) 6%, transparent);
-}
-
-.fsp-tile--skeleton {
-    min-height: 90px;
-    background: color-mix(in srgb, var(--sumi, #1a1a14) 6%, transparent);
-    animation: fsp-pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes fsp-pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; }
-}
-
-.fsp-tile-name {
-    font-weight: 600;
-    color: inherit;
-    text-decoration: none;
-    align-self: flex-start;
-}
-
-@media (hover: hover) {
-    .fsp-tile-name[href]:hover {
-        text-decoration: underline;
+@media (min-width: 768px) {
+    .fsp-page {
+        --fsp-gutter: var(--space-6);
     }
 }
 
-.fsp-tile-disciplines {
+.fsp-shell {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    box-sizing: border-box;
+    height: 100%;
+    width: min(900px, calc(100% - 2 * var(--fsp-gutter)));
+    margin: 0 auto;
+    padding: calc(var(--fsp-gutter) + var(--space-4) - 12px) var(--space-4) 0;
+}
+
+.fsp-title {
+    margin: 0 0 var(--space-2);
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
+}
+
+.fsp-filter {
+    margin: 0 0 var(--space-2);
+    font: 400 14px/1.4 var(--sans);
+    color: var(--sumi-3);
+}
+
+.fsp-change {
+    color: var(--take-ink);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.fsp-change:focus-visible,
+.fsp-main:focus-visible,
+.fsp-pill:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.fsp-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.fsp-eyebrow {
+    display: flex;
+    justify-content: space-between;
+    margin: 20px 0 2px;
+    font: 700 11px/1.2 var(--sans);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.fsp-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fsp-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    border-bottom: 1px solid var(--line-row);
+    color: var(--sumi);
+}
+
+.fsp-main {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fsp-avatar {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--paper-deep);
+    font: 700 14px/1 var(--sans);
+    color: var(--sumi-2);
+}
+
+.fsp-body {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.fsp-name {
+    font: 600 16px/1.2 var(--sans);
+    color: var(--sumi);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fsp-caption {
+    font: 400 13px/1.3 var(--sans);
+    color: var(--sumi-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fsp-pill {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid var(--take);
+    border-radius: 17px;
+    background: var(--take-lo);
+    font: 700 13px/1 var(--sans);
+    color: var(--take-ink);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.fsp-pill:disabled {
+    border-style: dashed;
+    background: transparent;
+    color: var(--sumi-3);
+    cursor: default;
+}
+
+.fsp-state {
+    flex: none;
+    font: 600 13px/1 var(--sans);
+    color: var(--sumi-3);
+    text-decoration: none;
+}
+
+.fsp-state--link { color: var(--take-ink); }
+
+.fsp-error {
+    margin: 12px 0 0;
+    font: 400 14px/1.4 var(--sans);
+    color: var(--rose-ink);
 }
 
 .fsp-empty {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.75rem;
-    padding: 2rem 0;
+    gap: 14px;
+    padding: var(--space-5) 0;
 }
 
 .fsp-empty-text {
-    color: color-mix(in srgb, var(--sumi, #1a1a14) 55%, transparent);
     margin: 0;
-}
-
-.fsp-link {
-    color: inherit;
-    font-weight: 500;
-}
-
-.fsp-link--sent {
-    align-self: flex-start;
-    color: color-mix(in srgb, var(--sumi, #1a1a14) 55%, transparent);
-}
-
-.fsp-rec-from {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--sumi, #1a1a14);
-}
-
-.fsp-rec-note {
-    margin: 0;
-    padding-left: 12px;
-    border-left: 2px solid var(--line, #d9d6cc);
-    font-size: 14px;
-    color: color-mix(in srgb, var(--sumi, #1a1a14) 75%, transparent);
-    overflow-wrap: anywhere;
-}
-
-.fsp-rec-when {
-    font-size: 12px;
-    color: color-mix(in srgb, var(--sumi, #1a1a14) 55%, transparent);
-}
-
-.fsp-error {
-    color: var(--rose-ink, #903d29);
-}
-
-.disc-tag {
-    font-size: 0.6875rem;
+    font: 400 15px/1.4 var(--sans);
     color: var(--sumi-2);
 }
-
-.disc-tag--wood { color: var(--wood-ink, #4a5c34); }
-.disc-tag--fire { color: var(--fire-ink, #8d3d28); }
-.disc-tag--earth { color: var(--earth-ink, #705325); }
-.disc-tag--metal { color: var(--metal-ink, #5b5750); }
-.disc-tag--water { color: var(--water-ink, #425669); }

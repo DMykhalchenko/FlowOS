@@ -12,36 +12,36 @@
     /* #6187 — fixed 44×44, matching the bell (`.flow-hact`, MainLayout.razor.css) and the search toggle
        (`.flow-hact`, FlowHeaderSearch.razor.css), so the three top-bar controls share one footprint. D46-N2:
        the avatar circle is 30px inside that 44px hit area. */
-    width: 44px;
-    height: 44px;
+    width: var(--key-size-head);
+    height: var(--key-size-head);
     padding: 0;
-    border-radius: 9px;
+    border-radius: 50%;
     text-decoration: none;
-    transition: background .15s;
-}
-
-@media (hover: hover) {
-    .fam-trigger:hover {
-        background: var(--state-hover);
-    }
+    -webkit-tap-highlight-color: transparent;
 }
 
 .fam-trigger-crest {
     display: grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
+    width: var(--key-size-head);
+    height: var(--key-size-head);
     overflow: hidden;
     border-radius: 50%;
-    background: var(--paper-2);
-    border: 1px solid var(--line);
+    /* D52-K2 (owner 05.11): the avatar is a raised round key like the bell and the envelope; «Акаунт» open = pressed in. */
+    background: var(--key-face);
+    box-shadow: var(--glyph-raise);
     box-sizing: border-box;
+    transition: box-shadow .15s;
+}
+
+.fam-trigger:active .fam-trigger-crest {
+    box-shadow: var(--glyph-sunk);
 }
 
 .fam-initial {
     font-family: var(--display);
-    font-size: 15px;
-    font-weight: 500;
+    font-size: 14px;
+    font-weight: 700;
     line-height: 1;
     color: var(--sumi);
 }
@@ -54,6 +54,5 @@
 
 /* D46-N2 — on «Акаунт» the avatar is ringed with take; the dock highlights nothing. */
 .fam-trigger[aria-current="page"] .fam-trigger-crest {
-    border-color: var(--take);
-    box-shadow: 0 0 0 1px var(--take);
+    box-shadow: var(--glyph-sunk);
 }

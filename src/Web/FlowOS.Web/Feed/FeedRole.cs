@@ -74,4 +74,8 @@ public enum FeedRole
 
     // «Довіра» → «Історія актів» (#6948) — every act that moved the owner's trust, newest first.
     TrustHistory,
+
+    // «Оплати → Оренда» (#7354, D18-H4..H6) — the landlord's rent charges: what is still to collect, the month's receipts, and the month's history. HOST only,
+    // the second view of the «Оплати» cell; appended, never inserted.
+    RentLedger,
 }

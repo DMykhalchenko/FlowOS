@@ -32,8 +32,8 @@ is authorization, not a facet (DEC-075). A Host must never see this surface.
 
 - **No suspend, no unsuspend, no delete.** DEC-139 §5: operator hiding goes **only** through the hiding layer
   (`CatalogueHide`), because `Suspend()` overwrites `Status` — a prior Draft/Active cannot be restored — and
-  `PractitionerProfileSuspended` has no consumer. The one action a row carries is the catalogue hide
-  (*Catalogue hide* below); there is **no dock**.
+  `PractitionerProfileSuspended` has no consumer. The actions of a teacher are the catalogue hide
+  (*Catalogue hide* below) and, since D49-D7a, the take-down of an **own** discipline (*Own-discipline take-down* below); there is **no dock**.
 - **No practitioner-private data.** No bookings, no prices, no clients, no messages, no contact data. A row is
   a public identity (name, address) plus a status.
 - **No detail route.** Nothing on a practitioner's page is needed by an operator that the public profile does
@@ -141,3 +141,14 @@ not touched.
 
 **Open — the consumers.** Discover, feed and schedule each need a handler + local projection of
 `SubjectHidingChanged` (DEC-139 §3, §6–§8); until discover has one, the hide is recorded and not in force.
+
+## Own-discipline take-down (D49-D7a, owner 2026-11-05)
+
+Boards: [`PlatformTeachersOwn`](../../../redesign/canvas/PlatformTeachersOwn.html) (the teacher's panel) · [`PlatformTeachersTakeDown`](../../../redesign/canvas/PlatformTeachersTakeDown.html) (the take-down).
+
+A teacher adds their own discipline themselves and it is on `/p` at once (post-moderation). A platform administrator can take it down.
+
+- **The panel.** Under «Простори» the teacher's panel gains **«Власні дисципліни»**: one row per own discipline — its name, the direction · when it was added · «на /p з позначкою «своя»» — and a **«Зняти»** key at the row's end (rose, like the hide). Absent when the teacher has none. System disciplines are not listed and cannot be taken down here.
+- **The take-down.** «Зняти» opens the **same side panel** (desktop) with the kicker «Зняти власну дисципліну · D49-D7a»: the discipline · **«Що станеться»** (it leaves `/p`; the teacher gets a message with the reason) · **«Чого ні»** (the other disciplines, ★, years and certificates stay; the teacher cannot restore this one, only add another) · **«Причина»** (required, ≥10 characters, goes to the Audit). The primary «Зняти дисципліну» is disabled until the reason is long enough; «Скасувати» returns to the panel.
+- **What it does.** `TakeDownOwnDisciplineAsync` → the aggregate removes the discipline and raises `OwnDisciplineTakenDown` with the reason; one operator audit entry with the reason is written in the same step. Permission: `PlatformAdmin`, as the hide.
+- **Not here.** No «Поскаржитись» on `/p` (the general «Звʼязок» exists); no restore.

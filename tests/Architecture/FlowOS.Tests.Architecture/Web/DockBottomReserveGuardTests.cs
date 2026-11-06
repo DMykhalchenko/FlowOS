@@ -48,6 +48,19 @@ public sealed class DockBottomReserveGuardTests
             + "source so a scroll body can reserve exactly what the shell paints over it (#3315).");
     }
 
+    // D52-K4/K5: the boards (KeyStyleActual, KeyStyleCalendar, DockActions360) draw the label's bottom edge 22px above the screen bottom. `.dock-wrap` keeps that gap as its padding floor and --dock-h mirrors it, so
+    // the two floors are one number — if they drift, every reserve sized against the token is wrong by the difference.
+    [Fact]
+    public void DockWrapFloor_EqualsTheFloorInDockHeightToken_AndIsTheBoardsTwentyTwo()
+    {
+        var wrap = Regex.Match(DockCss, @"\.dock-wrap\s*\{[^}]*?padding-bottom\s*:\s*max\([^;]*?,\s*(?<floor>\d+)px\)", RegexOptions.Singleline);
+        var token = Regex.Match(ThemeCss, @"--dock-h\s*:\s*calc\(\s*\d+px\s*\+\s*max\([^;]*?,\s*(?<floor>\d+)px\)");
+
+        Assert.True(wrap.Success && token.Success, "the floor of .dock-wrap's padding-bottom and of --dock-h could not be read.");
+        Assert.Equal(wrap.Groups["floor"].Value, token.Groups["floor"].Value);
+        Assert.Equal("22", token.Groups["floor"].Value);
+    }
+
     [Fact]
     public void DockFade_TakesItsHeightFromTheToken_NotAPixelLiteral()
     {
@@ -103,6 +116,9 @@ public sealed class DockBottomReserveGuardTests
 
         var scrollPanes = Regex.Matches(masterDetailCss, @"(?<sel>[^{}]*fmd-detail[^{}]*)\{(?<body>[^}]*)\}")
             .Where(m => m.Groups["body"].Value.Contains("overflow-y"))
+            // #9483 — the body of a pane that carries a foot (FlowPanelActions) is exempt: the keys' foot is the last row UNDER it and the dock is not drawn while the foot is (app.css), so there is no dock for its
+            // last row to rest under. The foot is what the reserve was for; reserving the fade as well would leave a blank band above the keys.
+            .Where(m => !m.Groups["sel"].Value.Contains("fmd-detail-body"))
             .ToList();
 
         Assert.True(scrollPanes.Count >= 2,
@@ -122,25 +138,26 @@ public sealed class DockBottomReserveGuardTests
     [Fact]
     public void Feed_ReservesThePillOnly_SoItsRowsStillDissolveUnderTheDock()
     {
-        // A selector can legitimately appear in MORE THAN ONE rule — the feed is also named in the global
-        // scrollbar opt-out (#3355), which sets no padding at all. Matching only the FIRST occurrence made
-        // this guard report "the feed reserves the wrong thing" about a rule that reserves nothing and was
-        // never meant to, i.e. a failure about the wrong rule entirely. Pick the rule that actually owns the
-        // bottom reserve, and require that exactly one does — two rules setting padding-bottom for the same
-        // surface is itself the ambiguity this guard exists to prevent.
-        var reserveRules = Regex.Matches(AppCss, @"\.flow-content:has\(\.me-feed\)\s*\{(?<body>[^}]*)\}")
+        // #9462 — the feed is a list page now: its rows scroll in `.me-feed-scroll` (the list-page mechanism), no longer in the content area, so that is where the bottom reserve lives. Exactly ONE rule
+        // of the feed's stylesheet sets it — two rules setting padding-bottom for the same surface is itself the ambiguity this guard exists to prevent — and `.flow-content:has(.me-feed)` must not
+        // bring its own back (the content area has no padding-bottom of its own on a list page).
+        var feedCss = File.ReadAllText(Path.Combine(WebRoot, "Components", "Pages", "Student", "FeedPage.razor.css"));
+        var reserveRules = Regex.Matches(feedCss, @"\.me-feed-scroll\s*\{(?<body>[^}]*)\}")
             .Select(m => m.Groups["body"].Value)
             .Where(body => body.Contains("padding-bottom"))
             .ToList();
 
         Assert.True(reserveRules.Count == 1,
-            $"Expected exactly ONE .flow-content:has(.me-feed) rule in app.css to set padding-bottom; found "
+            $"Expected exactly ONE .me-feed-scroll rule in FeedPage.razor.css to set padding-bottom; found "
             + $"{reserveRules.Count}. The feed's bottom reserve must have a single home, or which value wins "
             + "depends on source order.");
+        Assert.DoesNotContain(
+            Regex.Matches(AppCss, @"\.flow-content:has\(\.me-feed\)\s*\{(?<body>[^}]*)\}").Select(m => m.Groups["body"].Value),
+            body => body.Contains("padding-bottom"));
 
         var rule = reserveRules[0];
 
-        Assert.False(string.IsNullOrWhiteSpace(rule), ".flow-content:has(.me-feed) rule not found in app.css.");
+        Assert.False(string.IsNullOrWhiteSpace(rule), ".me-feed-scroll rule not found in FeedPage.razor.css.");
         Assert.True(
             rule.Contains("var(--dock-h)") && !rule.Contains("var(--dock-fade-h)"),
             "The feed must reserve var(--dock-h) — the pill alone. Its rows are MEANT to dissolve "

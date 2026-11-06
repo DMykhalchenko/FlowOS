@@ -8,7 +8,7 @@ namespace FlowOS.Web.Scheduling;
 
 // #7373 / D17-Q2…Q4 (DEC-231) — what the indicator «Ліміт» on the step «Де» and the dock key «Активувати Pro» read. `Limit` null is a subject with no limit (Pro):
 // nothing is shown and «Далі» stays. `WeekStart` is the Monday of the checked week in the owner's zone, so the component draws weeks without knowing a zone.
-public sealed record OnlineWeekQuota(int? Limit, bool IsFree, DateOnly WeekStart)
+public sealed record OnlineWeekQuota(int? Limit, bool IsFree, DateOnly WeekStart, int Used = 0)
 {
     public bool IsLimited => Limit is not null;
 
@@ -41,6 +41,6 @@ public sealed class OnlineWeekQuotaClient : IOnlineWeekQuotaClient
         var answer = await scope.ServiceProvider.GetRequiredService<GetOnlineWeekQuotaHandler>()
             .HandleAsync(new GetOnlineWeekQuotaQuery(tenantId, actorId, startsUtc, Series: series), cancellationToken).ConfigureAwait(false);
 
-        return new OnlineWeekQuota(answer.Limit, answer.IsFree, answer.WeekStart);
+        return new OnlineWeekQuota(answer.Limit, answer.IsFree, answer.WeekStart, answer.Used);
     }
 }

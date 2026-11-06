@@ -289,9 +289,6 @@
   <data name="ClientCard.More" xml:space="preserve">
     <value>Ще</value>
   </data>
-  <data name="ClientCard.ActionBookClass" xml:space="preserve">
-    <value>Записати на заняття</value>
-  </data>
   <data name="ClientCard.PlateAria" xml:space="preserve">
     <value>Швидкі дії</value>
   </data>
@@ -317,7 +314,7 @@
     <value>Чек</value>
   </data>
   <data name="ClientCard.ActionEnrol" xml:space="preserve">
-    <value>Навчання</value>
+    <value>Записати на шлях</value>
   </data>
   <data name="EnrolSheet.Title" xml:space="preserve">
     <value>Записати на план навчання</value>
@@ -930,6 +927,12 @@
   </data>
   <data name="PaymentList.NewCheckout" xml:space="preserve">
     <value>Надіслати посилання на оплату</value>
+  </data>
+  <data name="PaymentList.NewCheckoutShort" xml:space="preserve">
+    <value>Надіслати посилання</value>
+  </data>
+  <data name="PaymentList.NewCheckoutHead" xml:space="preserve">
+    <value>Посилання</value>
   </data>
   <data name="Checkout.PageTitle" xml:space="preserve">
     <value>Нова оплата</value>
@@ -1656,6 +1659,21 @@
   </data>
   <data name="Settings.Leaders.OnPage" xml:space="preserve">
     <value>на сторінці</value>
+  </data>
+  <data name="Settings.Leaders.InviteTeacherLabel" xml:space="preserve">
+    <value>Запросити викладача</value>
+  </data>
+  <data name="Settings.Leaders.AddInstructorLabel" xml:space="preserve">
+    <value>Додати інструктора</value>
+  </data>
+  <data name="Settings.Leaders.HeadTeacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Settings.Leaders.HeadInstructor" xml:space="preserve">
+    <value>Інструктор</value>
+  </data>
+  <data name="Settings.Leaders.Actions" xml:space="preserve">
+    <value>Дії</value>
   </data>
   <data name="Settings.Leaders.AddInstructor" xml:space="preserve">
     <value>+ Додати інструктора</value>
@@ -2581,8 +2599,41 @@
   <data name="Payments.Record" xml:space="preserve">
     <value>Зафіксувати платіж</value>
   </data>
+  <data name="Payments.DebtCancelBody" xml:space="preserve">
+    <value>Борг зникне з усіх списків, гроші не записуються. Скасувати можна, поки нічого не сплачено.</value>
+  </data>
+  <data name="Payments.OlderFold" xml:space="preserve">
+    <value>Старіші за місяць</value>
+  </data>
+  <data name="Payments.AgeWeeks" xml:space="preserve">
+    <value>{0} тиж.</value>
+  </data>
+  <data name="Payments.AgeMonths" xml:space="preserve">
+    <value>{0} міс.</value>
+  </data>
+  <data name="Payments.DebtCancelDone" xml:space="preserve">
+    <value>Борг скасовано</value>
+  </data>
+  <data name="Payments.DebtCancelTitle" xml:space="preserve">
+    <value>Скасувати борг?</value>
+  </data>
+  <data name="Payments.DebtCancel" xml:space="preserve">
+    <value>Скасувати борг</value>
+  </data>
+  <data name="Payments.DebtRemind" xml:space="preserve">
+    <value>Нагадати</value>
+  </data>
+  <data name="Payments.DebtHide" xml:space="preserve">
+    <value>Прибрати</value>
+  </data>
   <data name="Feed.PaymentsRecord" xml:space="preserve">
     <value>Записати отриманий платіж</value>
+  </data>
+  <data name="Feed.PaymentsRecordShort" xml:space="preserve">
+    <value>Записати платіж</value>
+  </data>
+  <data name="Feed.PaymentsRecordHead" xml:space="preserve">
+    <value>Платіж</value>
   </data>
   <data name="Payments.AcceptDialogLabel" xml:space="preserve">
     <value>Підтвердити платіж</value>
@@ -4299,6 +4350,18 @@
   </data>
   <data name="ProposeHostLease.PeriodSummary" xml:space="preserve">
     <value>з {0} до {1}</value>
+  </data>
+  <data name="ProposeHostLease.AllHalls" xml:space="preserve">
+    <value>Усі зали</value>
+  </data>
+  <data name="ProposeHostLease.DaysOne" xml:space="preserve">
+    <value>{0} день</value>
+  </data>
+  <data name="ProposeHostLease.DaysFew" xml:space="preserve">
+    <value>{0} дні</value>
+  </data>
+  <data name="ProposeHostLease.DaysMany" xml:space="preserve">
+    <value>{0} днів</value>
   </data>
   <data name="ProposeHostLease.RateUah" xml:space="preserve">
     <value>Ціна, грн</value>
@@ -7219,6 +7282,9 @@
   <data name="ClientCard.ActionInvite" xml:space="preserve">
     <value>Запросити в FlowOS</value>
   </data>
+  <data name="ClientCard.ActionInviteVisible" xml:space="preserve">
+    <value>Запросити</value>
+  </data>
   <data name="ClientDetail.ConfirmInactivationQuestion" xml:space="preserve">
     <value>Деактивувати картку?</value>
   </data>
@@ -7558,8 +7624,8 @@
   <data name="Collaborations.StatePause" xml:space="preserve">
     <value>пауза</value>
   </data>
-  <data name="Collaborations.SheetAddress" xml:space="preserve">
-    <value>Адреса</value>
+  <data name="Collaborations.SheetDisciplines" xml:space="preserve">
+    <value>Напрями</value>
   </data>
   <data name="Collaborations.SheetSpacePage" xml:space="preserve">
     <value>Сторінка простору</value>
@@ -7610,7 +7676,7 @@
     <value>Додати</value>
   </data>
   <data name="AddStudent.AddInvite" xml:space="preserve">
-    <value>Додати й запросити</value>
+    <value>Запросити</value>
   </data>
   <data name="AddStudent.Pending" xml:space="preserve">
     <value>Очікують відповіді · {0}</value>
@@ -7619,12 +7685,297 @@
     <value>чекає</value>
   </data>
   <data name="AddStudent.CreatedTitle" xml:space="preserve">
-    <value>Запрошення створено</value>
+    <value>Запрошення готове</value>
   </data>
   <data name="AddStudent.CreatedHint" xml:space="preserve">
-    <value>Передайте посилання {0} самі. Воно діє 14 днів.</value>
+    <value>Покажіть код — або надішліть посилання. Воно діє 14 днів, до {0}.</value>
   </data>
-  <data name="AddStudent.CreatedQr" xml:space="preserve">
-    <value>Або нехай людина відскануює код</value>
+  <data name="AddStudent.LastNamePlaceholder" xml:space="preserve">
+    <value>Прізвище</value>
+  </data>
+  <data name="AddStudent.ContactPlaceholder" xml:space="preserve">
+    <value>+380… або пошта</value>
+  </data>
+  <data name="AddStudent.KeySms" xml:space="preserve">
+    <value>SMS</value>
+  </data>
+  <data name="AddStudent.KeyEmail" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="AddStudent.KeyShare" xml:space="preserve">
+    <value>Поділитися</value>
+  </data>
+  <data name="AddStudent.KeyCopy" xml:space="preserve">
+    <value>Копіювати</value>
+  </data>
+  <data name="AddStudent.Copied" xml:space="preserve">
+    <value>Посилання скопійовано</value>
+  </data>
+  <data name="AddStudent.MailSubject" xml:space="preserve">
+    <value>Запрошення у FlowOS</value>
+  </data>
+  <data name="AddStudent.MessageText" xml:space="preserve">
+    <value>{0}, вас запрошують у FlowOS: {1}</value>
+  </data>
+  <data name="FindSpace.YourDisciplines" xml:space="preserve">
+    <value>За вашими напрямами: {0}</value>
+  </data>
+  <data name="FindSpace.Change" xml:space="preserve">
+    <value>змінити</value>
+  </data>
+  <data name="FindSpace.SectionRecommendation" xml:space="preserve">
+    <value>Рекомендація</value>
+  </data>
+  <data name="FindSpace.SectionSpaces" xml:space="preserve">
+    <value>Простори</value>
+  </data>
+  <data name="FindSpace.Propose" xml:space="preserve">
+    <value>Запропонувати</value>
+  </data>
+  <data name="FindSpace.ProposeKey" xml:space="preserve">
+    <value>Запропонувати співпрацю</value>
+  </data>
+  <data name="FindSpace.ProposeKeyVisible" xml:space="preserve">
+    <value>Запропонувати</value>
+  </data>
+  <data name="FindSpace.RequestSentToast" xml:space="preserve">
+    <value>Запит надіслано</value>
+  </data>
+  <data name="FindSpace.Undo" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="FindSpace.StateSent" xml:space="preserve">
+    <value>запит надіслано</value>
+  </data>
+  <data name="FindSpace.StateInvitation" xml:space="preserve">
+    <value>запрошення</value>
+  </data>
+  <data name="FindSpace.CaptionInvitedYou" xml:space="preserve">
+    <value>запросила вас</value>
+  </data>
+  <data name="FindSpace.SheetWaiting" xml:space="preserve">
+    <value>Чекає напрямів</value>
+  </data>
+  <data name="FindSpace.SheetSentSub" xml:space="preserve">
+    <value>запит надіслано {0} · чекає відповіді</value>
+  </data>
+  <data name="FindSpace.SheetSpacePage" xml:space="preserve">
+    <value>Сторінка</value>
+  </data>
+  <data name="FindSpace.Withdraw" xml:space="preserve">
+    <value>Відкликати</value>
+  </data>
+  <data name="FindSpace.EmptyNoDisciplines" xml:space="preserve">
+    <value>Щоб знайти простори, що чекають саме вас, вкажіть свої напрями — ми покажемо тих, хто їх запрошує.</value>
+  </data>
+  <data name="FindSpace.EmptySetDisciplines" xml:space="preserve">
+    <value>Вказати мої напрями</value>
+  </data>
+  <data name="Settings.Leaders.Requests" xml:space="preserve">
+    <value>Запити від викладачів</value>
+  </data>
+  <data name="Settings.Leaders.RequestReply" xml:space="preserve">
+    <value>Відповісти</value>
+  </data>
+  <data name="Settings.Leaders.RequestWants" xml:space="preserve">
+    <value>хоче вести у вас</value>
+  </data>
+  <data name="Settings.Leaders.RequestSub" xml:space="preserve">
+    <value>Викладач FlowOS · запит {0}</value>
+  </data>
+  <data name="Settings.Leaders.RequestSubUndated" xml:space="preserve">
+    <value>Викладач FlowOS</value>
+  </data>
+  <data name="Settings.Leaders.RequestDisciplines" xml:space="preserve">
+    <value>Напрями</value>
+  </data>
+  <data name="Settings.Leaders.RequestCity" xml:space="preserve">
+    <value>Місто</value>
+  </data>
+  <data name="Settings.Leaders.RequestProfile" xml:space="preserve">
+    <value>Профіль викладача</value>
+  </data>
+  <data name="Settings.Leaders.RequestAccept" xml:space="preserve">
+    <value>Прийняти</value>
+  </data>
+  <data name="Settings.Leaders.RequestDecline" xml:space="preserve">
+    <value>Відхилити</value>
+  </data>
+  <data name="PractDir.Own.Heading" xml:space="preserve">
+    <value>Власні дисципліни</value>
+  </data>
+  <data name="PractDir.Own.Key" xml:space="preserve">
+    <value>Зняти «{0}»</value>
+  </data>
+  <data name="PractDir.Own.Title" xml:space="preserve">
+    <value>Зняти власну дисципліну</value>
+  </data>
+  <data name="PractDir.Own.WhatHappens" xml:space="preserve">
+    <value>Що станеться</value>
+  </data>
+  <data name="PractDir.Own.WhatHappensText" xml:space="preserve">
+    <value>Зникає з /p і зі сторінки викладача; викладач отримує повідомлення з причиною.</value>
+  </data>
+  <data name="PractDir.Own.WhatNot" xml:space="preserve">
+    <value>Чого ні</value>
+  </data>
+  <data name="PractDir.Own.WhatNotText" xml:space="preserve">
+    <value>Інші дисципліни, ★, роки й сертифікати лишаються; зняту сам не поверне, додасть іншу.</value>
+  </data>
+  <data name="PractDir.Own.Confirm" xml:space="preserve">
+    <value>Зняти дисципліну</value>
+  </data>
+  <data name="PractDir.Own.Done" xml:space="preserve">
+    <value>«{0}» знято зі сторінки {1}.</value>
+  </data>
+  <data name="PractDir.Own.Failed" xml:space="preserve">
+    <value>Зняти не вдалося. Нічого не змінено; спробуйте ще раз.</value>
+  </data>
+  <data name="Audit.Action.platform.practitioners.own_discipline_takedown" xml:space="preserve">
+    <value>Знято власну дисципліну викладача</value>
+  </data>
+  <data name="Demand.PageTitle" xml:space="preserve">
+    <value>Попит</value>
+  </data>
+  <data name="Demand.Title" xml:space="preserve">
+    <value>Попит</value>
+  </data>
+  <data name="Demand.Subtitle" xml:space="preserve">
+    <value>Запити й інтереси учнів · від 3 людей, без імен</value>
+  </data>
+  <data name="Demand.SectionRequests" xml:space="preserve">
+    <value>Запити на заняття</value>
+  </data>
+  <data name="Demand.SectionRequestsRange" xml:space="preserve">
+    <value>за 30 днів</value>
+  </data>
+  <data name="Demand.SectionInterest" xml:space="preserve">
+    <value>Інтерес до дисциплін</value>
+  </data>
+  <data name="Demand.SectionInterestScope" xml:space="preserve">
+    <value>серед ваших учнів</value>
+  </data>
+  <data name="Demand.InterestSub" xml:space="preserve">
+    <value>учні вказали в профілі</value>
+  </data>
+  <data name="Demand.Create" xml:space="preserve">
+    <value>Створити</value>
+  </data>
+  <data name="Demand.People.Few" xml:space="preserve">
+    <value>{0} людини</value>
+  </data>
+  <data name="Demand.People.Many" xml:space="preserve">
+    <value>{0} людей</value>
+  </data>
+  <data name="Demand.EmptyTitle" xml:space="preserve">
+    <value>Груп від 3 людей ще немає.</value>
+  </data>
+  <data name="Demand.EmptyBody" xml:space="preserve">
+    <value>Запит чи інтерес з’явиться тут, коли їх буде троє. Імен ми не показуємо.</value>
+  </data>
+  <data name="Demand.Forbidden" xml:space="preserve">
+    <value>Попит бачать власник і адміністратори простору.</value>
+  </data>
+  <data name="Demand.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити попит. Спробуйте ще раз.</value>
+  </data>
+  <data name="Demand.PanelRequestKicker" xml:space="preserve">
+    <value>Запит на заняття · за 30 днів</value>
+  </data>
+  <data name="Demand.PanelInterestKicker" xml:space="preserve">
+    <value>Інтерес до дисципліни</value>
+  </data>
+  <data name="Demand.PanelRequestLead" xml:space="preserve">
+    <value>{0} просять заняття в цей час</value>
+  </data>
+  <data name="Demand.PanelInterestLead" xml:space="preserve">
+    <value>{0} цікавляться цією дисципліною</value>
+  </data>
+  <data name="Demand.FactWhen" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="Demand.FactWhenNote" xml:space="preserve">
+    <value>за часом вашого простору</value>
+  </data>
+  <data name="Demand.FactFormat" xml:space="preserve">
+    <value>Формат</value>
+  </data>
+  <data name="Demand.FactDiscipline" xml:space="preserve">
+    <value>Дисципліна</value>
+  </data>
+  <data name="Demand.FactHowMany" xml:space="preserve">
+    <value>Скільки</value>
+  </data>
+  <data name="Demand.FactNoNames" xml:space="preserve">
+    <value>без імен</value>
+  </data>
+  <data name="Demand.PanelNote" xml:space="preserve">
+    <value>Група видна від 3 людей.</value>
+  </data>
+  <data name="Demand.PanelNoteRequest" xml:space="preserve">
+    <value>Хто саме просить, ви не бачите. Майстер підставить день, час і формат, а ви зможете змінити будь-що.</value>
+  </data>
+  <data name="Demand.PanelNoteInterest" xml:space="preserve">
+    <value>Хто саме цікавиться, ви не бачите. Майстер підставить дисципліну, а ви зможете змінити будь-що.</value>
+  </data>
+  <data name="Payments.Mark.Card" xml:space="preserve">
+    <value>картка</value>
+  </data>
+  <data name="Payments.Mark.OnSite" xml:space="preserve">
+    <value>на місці</value>
+  </data>
+  <data name="Payments.Mark.Returned" xml:space="preserve">
+    <value>повернення</value>
+  </data>
+  <data name="Payments.Week.Title" xml:space="preserve">
+    <value>Цей тиждень</value>
+  </data>
+  <data name="Payments.Week.ByDay" xml:space="preserve">
+    <value>Оплати по днях</value>
+  </data>
+  <data name="Rent.Ledger.Due" xml:space="preserve">
+    <value>Чекає</value>
+  </data>
+  <data name="Rent.Ledger.MonthReceived" xml:space="preserve">
+    <value>{0}, отримано</value>
+  </data>
+  <data name="Rent.Row.Free" xml:space="preserve">
+    <value>безкоштовно</value>
+  </data>
+  <data name="Rent.Row.CancelledInTime" xml:space="preserve">
+    <value>скасовано вчасно</value>
+  </data>
+  <data name="Rent.Row.LateCancel" xml:space="preserve">
+    <value>пізнє скасування</value>
+  </data>
+  <data name="Rent.Week.Last" xml:space="preserve">
+    <value>Минулий тиждень</value>
+  </data>
+  <data name="Rent.Ledger.Empty" xml:space="preserve">
+    <value>Оренди поки немає.</value>
+  </data>
+  <data name="ProposeHostLease.SummaryEyebrow" xml:space="preserve">
+    <value>Пропозиція оренди</value>
+  </data>
+  <data name="ProposeHostLease.SummaryHall" xml:space="preserve">
+    <value>Приміщення</value>
+  </data>
+  <data name="ProposeHostLease.SummaryPeriod" xml:space="preserve">
+    <value>Період</value>
+  </data>
+  <data name="ProposeHostLease.SummaryCan" xml:space="preserve">
+    <value>Що зможе</value>
+  </data>
+  <data name="ProposeHostLease.SummaryCanValue" xml:space="preserve">
+    <value>створювати власні заняття</value>
+  </data>
+  <data name="ProposeHostLease.SummaryNote" xml:space="preserve">
+    <value>{0} отримає пропозицію в «Подіях» і прийме або відхилить її. Ставку й розрахунки ви узгодите в оренді після прийняття.</value>
+  </data>
+  <data name="ProposeHostLease.SummaryNoteNobody" xml:space="preserve">
+    <value>Практик отримає пропозицію в «Подіях» і прийме або відхилить її. Ставку й розрахунки ви узгодите в оренді після прийняття.</value>
+  </data>
+  <data name="ProposeHostLease.SummaryNobody" xml:space="preserve">
+    <value>Оберіть практика</value>
   </data>
 </root>

@@ -151,3 +151,7 @@ turning `Release.Leasing.FindHall` on in **production**, not at staging.
     sheet says so and turns «Забронювати» off. The sum is priced by `RentalTerms.PriceOf` through `IRentHallClient`, never by arithmetic in the page.
   - *«Показати ще»* asks the read for 30 more (up to 100) instead of paging.
 - The «last district» convenience (`localStorage`) is not built; the point is kept in the page's state only, not in the URL query.
+
+## The head stays, the rows scroll (#9462, page-canon §2)
+
+A list page on the shared mechanism: the title and the search («коли · на скільки · де») stay under the app header; the summary, the notes and the halls are the one scroller (`flow-list-scroll`). The column keeps the position it had (title at 94 on a phone, 102 from 768).

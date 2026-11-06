@@ -30,6 +30,7 @@ public static class CrmInfrastructureExtensions
         services.AddScoped<ICrmLinkedClientIdsResolver, CrmLinkedClientIdsResolver>();
         services.AddScoped<ITenantWriteBasis, TenantWriteBasis>();
         services.AddScoped<ISpaceWriteCandidates, SpaceStudentCandidates>();
+        services.AddScoped<ISpaceActiveLinkedStudents, SpaceActiveLinkedStudents>();
         services.AddScoped<IEmptinessProbe, ClientInvitationEmptinessProbe>();
         services.AddScoped<IClientInvitationRepository, ClientInvitationRepository>();
         services.AddScoped<InviteClientAsStudentHandler>();

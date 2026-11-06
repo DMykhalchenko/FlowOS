@@ -54,6 +54,20 @@ public sealed class SearchPractitionersHandlerTests
         Assert.Equal("b.2", results.Single(r => r.DisplayName == "Chosen").MainPhotoRef);
     }
 
+    // D49-D7 (#9311) — an own discipline is on /p only: the directory row never lists it.
+    [Fact]
+    public async Task TheDirectoryRow_NeverListsAnOwnDiscipline()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        var id = await CreateActiveProfileAsync(repo, "Olena");
+        (await repo.FindAsync(id, CancellationToken.None))!.AddOwnDiscipline("Акройога для пар", "movement-body");
+
+        var results = await new SearchPractitionersHandler(repo)
+            .HandleAsync(new SearchPractitionersQuery(null, null), CancellationToken.None);
+
+        Assert.Equal(["Hatha Yoga"], results.Single().Disciplines.Select(d => d.Name));
+    }
+
     // #6675 — the directory's name search: a case-insensitive substring of the display name, trimmed.
     [Theory]
     [InlineData("olena")]

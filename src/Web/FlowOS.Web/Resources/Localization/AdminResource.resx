@@ -289,9 +289,6 @@
   <data name="ClientCard.More" xml:space="preserve">
     <value>More</value>
   </data>
-  <data name="ClientCard.ActionBookClass" xml:space="preserve">
-    <value>Book into a class</value>
-  </data>
   <data name="ClientCard.PlateAria" xml:space="preserve">
     <value>Quick actions</value>
   </data>
@@ -317,7 +314,7 @@
     <value>Checkout</value>
   </data>
   <data name="ClientCard.ActionEnrol" xml:space="preserve">
-    <value>Enrol</value>
+    <value>Enrol on a route</value>
   </data>
   <data name="EnrolSheet.Title" xml:space="preserve">
     <value>Enrol on a path</value>
@@ -930,6 +927,12 @@
   </data>
   <data name="PaymentList.NewCheckout" xml:space="preserve">
     <value>Send a payment link</value>
+  </data>
+  <data name="PaymentList.NewCheckoutShort" xml:space="preserve">
+    <value>Send a link</value>
+  </data>
+  <data name="PaymentList.NewCheckoutHead" xml:space="preserve">
+    <value>Link</value>
   </data>
   <data name="Checkout.PageTitle" xml:space="preserve">
     <value>New Payment Checkout</value>
@@ -1656,6 +1659,21 @@
   </data>
   <data name="Settings.Leaders.OnPage" xml:space="preserve">
     <value>on the page</value>
+  </data>
+  <data name="Settings.Leaders.InviteTeacherLabel" xml:space="preserve">
+    <value>Invite a teacher</value>
+  </data>
+  <data name="Settings.Leaders.AddInstructorLabel" xml:space="preserve">
+    <value>Add an instructor</value>
+  </data>
+  <data name="Settings.Leaders.HeadTeacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Settings.Leaders.HeadInstructor" xml:space="preserve">
+    <value>Instructor</value>
+  </data>
+  <data name="Settings.Leaders.Actions" xml:space="preserve">
+    <value>Actions</value>
   </data>
   <data name="Settings.Leaders.AddInstructor" xml:space="preserve">
     <value>+ Add an instructor</value>
@@ -2581,8 +2599,41 @@
   <data name="Payments.Record" xml:space="preserve">
     <value>Record payment</value>
   </data>
+  <data name="Payments.DebtCancelBody" xml:space="preserve">
+    <value>The debt disappears from every list and no money is recorded. It can be cancelled while nothing is paid.</value>
+  </data>
+  <data name="Payments.OlderFold" xml:space="preserve">
+    <value>Older than a month</value>
+  </data>
+  <data name="Payments.AgeWeeks" xml:space="preserve">
+    <value>{0} wk</value>
+  </data>
+  <data name="Payments.AgeMonths" xml:space="preserve">
+    <value>{0} mo</value>
+  </data>
+  <data name="Payments.DebtCancelDone" xml:space="preserve">
+    <value>Debt cancelled</value>
+  </data>
+  <data name="Payments.DebtCancelTitle" xml:space="preserve">
+    <value>Cancel the debt?</value>
+  </data>
+  <data name="Payments.DebtCancel" xml:space="preserve">
+    <value>Cancel debt</value>
+  </data>
+  <data name="Payments.DebtRemind" xml:space="preserve">
+    <value>Remind</value>
+  </data>
+  <data name="Payments.DebtHide" xml:space="preserve">
+    <value>Hide</value>
+  </data>
   <data name="Feed.PaymentsRecord" xml:space="preserve">
     <value>Record a payment already received</value>
+  </data>
+  <data name="Feed.PaymentsRecordShort" xml:space="preserve">
+    <value>Record a payment</value>
+  </data>
+  <data name="Feed.PaymentsRecordHead" xml:space="preserve">
+    <value>Payment</value>
   </data>
   <data name="Payments.AcceptDialogLabel" xml:space="preserve">
     <value>Confirm payment</value>
@@ -4299,6 +4350,18 @@
   </data>
   <data name="ProposeHostLease.PeriodSummary" xml:space="preserve">
     <value>from {0} to {1}</value>
+  </data>
+  <data name="ProposeHostLease.AllHalls" xml:space="preserve">
+    <value>All rooms</value>
+  </data>
+  <data name="ProposeHostLease.DaysOne" xml:space="preserve">
+    <value>{0} day</value>
+  </data>
+  <data name="ProposeHostLease.DaysFew" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="ProposeHostLease.DaysMany" xml:space="preserve">
+    <value>{0} days</value>
   </data>
   <data name="ProposeHostLease.RateUah" xml:space="preserve">
     <value>Price, UAH</value>
@@ -7219,6 +7282,9 @@
   <data name="ClientCard.ActionInvite" xml:space="preserve">
     <value>Invite to FlowOS</value>
   </data>
+  <data name="ClientCard.ActionInviteVisible" xml:space="preserve">
+    <value>Invite</value>
+  </data>
   <data name="ClientDetail.ConfirmInactivationQuestion" xml:space="preserve">
     <value>Deactivate the card?</value>
   </data>
@@ -7558,8 +7624,8 @@
   <data name="Collaborations.StatePause" xml:space="preserve">
     <value>paused</value>
   </data>
-  <data name="Collaborations.SheetAddress" xml:space="preserve">
-    <value>Address</value>
+  <data name="Collaborations.SheetDisciplines" xml:space="preserve">
+    <value>Disciplines</value>
   </data>
   <data name="Collaborations.SheetSpacePage" xml:space="preserve">
     <value>Space page</value>
@@ -7610,7 +7676,7 @@
     <value>Add</value>
   </data>
   <data name="AddStudent.AddInvite" xml:space="preserve">
-    <value>Add and invite</value>
+    <value>Invite</value>
   </data>
   <data name="AddStudent.Pending" xml:space="preserve">
     <value>Awaiting a reply · {0}</value>
@@ -7619,12 +7685,297 @@
     <value>waiting</value>
   </data>
   <data name="AddStudent.CreatedTitle" xml:space="preserve">
-    <value>Invitation created</value>
+    <value>The invitation is ready</value>
   </data>
   <data name="AddStudent.CreatedHint" xml:space="preserve">
-    <value>Pass the link to {0} yourself. It is valid for 14 days.</value>
+    <value>Show the code — or send the link. It is valid for 14 days, until {0}.</value>
   </data>
-  <data name="AddStudent.CreatedQr" xml:space="preserve">
-    <value>Or let the person scan the code</value>
+  <data name="AddStudent.LastNamePlaceholder" xml:space="preserve">
+    <value>Last name</value>
+  </data>
+  <data name="AddStudent.ContactPlaceholder" xml:space="preserve">
+    <value>+380… or an e-mail</value>
+  </data>
+  <data name="AddStudent.KeySms" xml:space="preserve">
+    <value>SMS</value>
+  </data>
+  <data name="AddStudent.KeyEmail" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="AddStudent.KeyShare" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="AddStudent.KeyCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="AddStudent.Copied" xml:space="preserve">
+    <value>Link copied</value>
+  </data>
+  <data name="AddStudent.MailSubject" xml:space="preserve">
+    <value>An invitation to FlowOS</value>
+  </data>
+  <data name="AddStudent.MessageText" xml:space="preserve">
+    <value>{0}, you are invited to FlowOS: {1}</value>
+  </data>
+  <data name="FindSpace.YourDisciplines" xml:space="preserve">
+    <value>For your disciplines: {0}</value>
+  </data>
+  <data name="FindSpace.Change" xml:space="preserve">
+    <value>change</value>
+  </data>
+  <data name="FindSpace.SectionRecommendation" xml:space="preserve">
+    <value>Recommendation</value>
+  </data>
+  <data name="FindSpace.SectionSpaces" xml:space="preserve">
+    <value>Spaces</value>
+  </data>
+  <data name="FindSpace.Propose" xml:space="preserve">
+    <value>Propose</value>
+  </data>
+  <data name="FindSpace.ProposeKey" xml:space="preserve">
+    <value>Propose a collaboration</value>
+  </data>
+  <data name="FindSpace.ProposeKeyVisible" xml:space="preserve">
+    <value>Propose</value>
+  </data>
+  <data name="FindSpace.RequestSentToast" xml:space="preserve">
+    <value>Request sent</value>
+  </data>
+  <data name="FindSpace.Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="FindSpace.StateSent" xml:space="preserve">
+    <value>request sent</value>
+  </data>
+  <data name="FindSpace.StateInvitation" xml:space="preserve">
+    <value>invitation</value>
+  </data>
+  <data name="FindSpace.CaptionInvitedYou" xml:space="preserve">
+    <value>invited you</value>
+  </data>
+  <data name="FindSpace.SheetWaiting" xml:space="preserve">
+    <value>Waiting for</value>
+  </data>
+  <data name="FindSpace.SheetSentSub" xml:space="preserve">
+    <value>request sent {0} · waiting for an answer</value>
+  </data>
+  <data name="FindSpace.SheetSpacePage" xml:space="preserve">
+    <value>Page</value>
+  </data>
+  <data name="FindSpace.Withdraw" xml:space="preserve">
+    <value>Withdraw</value>
+  </data>
+  <data name="FindSpace.EmptyNoDisciplines" xml:space="preserve">
+    <value>To find spaces that are waiting for you, add your disciplines — we will show those that invite them.</value>
+  </data>
+  <data name="FindSpace.EmptySetDisciplines" xml:space="preserve">
+    <value>Add my disciplines</value>
+  </data>
+  <data name="Settings.Leaders.Requests" xml:space="preserve">
+    <value>Requests from teachers</value>
+  </data>
+  <data name="Settings.Leaders.RequestReply" xml:space="preserve">
+    <value>Reply</value>
+  </data>
+  <data name="Settings.Leaders.RequestWants" xml:space="preserve">
+    <value>wants to lead with you</value>
+  </data>
+  <data name="Settings.Leaders.RequestSub" xml:space="preserve">
+    <value>FlowOS teacher · request {0}</value>
+  </data>
+  <data name="Settings.Leaders.RequestSubUndated" xml:space="preserve">
+    <value>FlowOS teacher</value>
+  </data>
+  <data name="Settings.Leaders.RequestDisciplines" xml:space="preserve">
+    <value>Disciplines</value>
+  </data>
+  <data name="Settings.Leaders.RequestCity" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="Settings.Leaders.RequestProfile" xml:space="preserve">
+    <value>Teacher's profile</value>
+  </data>
+  <data name="Settings.Leaders.RequestAccept" xml:space="preserve">
+    <value>Accept</value>
+  </data>
+  <data name="Settings.Leaders.RequestDecline" xml:space="preserve">
+    <value>Decline</value>
+  </data>
+  <data name="PractDir.Own.Heading" xml:space="preserve">
+    <value>Own disciplines</value>
+  </data>
+  <data name="PractDir.Own.Key" xml:space="preserve">
+    <value>Take down «{0}»</value>
+  </data>
+  <data name="PractDir.Own.Title" xml:space="preserve">
+    <value>Take down an own discipline</value>
+  </data>
+  <data name="PractDir.Own.WhatHappens" xml:space="preserve">
+    <value>What will happen</value>
+  </data>
+  <data name="PractDir.Own.WhatHappensText" xml:space="preserve">
+    <value>It leaves /p and the teacher's page; the teacher is told with the reason.</value>
+  </data>
+  <data name="PractDir.Own.WhatNot" xml:space="preserve">
+    <value>What will not</value>
+  </data>
+  <data name="PractDir.Own.WhatNotText" xml:space="preserve">
+    <value>The other disciplines, ★, years and certificates stay; the teacher cannot restore this one, only add another.</value>
+  </data>
+  <data name="PractDir.Own.Confirm" xml:space="preserve">
+    <value>Take it down</value>
+  </data>
+  <data name="PractDir.Own.Done" xml:space="preserve">
+    <value>«{0}» is taken down from the page of {1}.</value>
+  </data>
+  <data name="PractDir.Own.Failed" xml:space="preserve">
+    <value>The take-down did not go through. Nothing was changed; try again.</value>
+  </data>
+  <data name="Audit.Action.platform.practitioners.own_discipline_takedown" xml:space="preserve">
+    <value>Teacher's own discipline taken down</value>
+  </data>
+  <data name="Demand.PageTitle" xml:space="preserve">
+    <value>Demand</value>
+  </data>
+  <data name="Demand.Title" xml:space="preserve">
+    <value>Demand</value>
+  </data>
+  <data name="Demand.Subtitle" xml:space="preserve">
+    <value>Students' requests and interests · groups of 3 or more, no names</value>
+  </data>
+  <data name="Demand.SectionRequests" xml:space="preserve">
+    <value>Requests for classes</value>
+  </data>
+  <data name="Demand.SectionRequestsRange" xml:space="preserve">
+    <value>last 30 days</value>
+  </data>
+  <data name="Demand.SectionInterest" xml:space="preserve">
+    <value>Interest in disciplines</value>
+  </data>
+  <data name="Demand.SectionInterestScope" xml:space="preserve">
+    <value>among your students</value>
+  </data>
+  <data name="Demand.InterestSub" xml:space="preserve">
+    <value>students listed it in their profile</value>
+  </data>
+  <data name="Demand.Create" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Demand.People.Few" xml:space="preserve">
+    <value>{0} people</value>
+  </data>
+  <data name="Demand.People.Many" xml:space="preserve">
+    <value>{0} people</value>
+  </data>
+  <data name="Demand.EmptyTitle" xml:space="preserve">
+    <value>No group of 3 yet.</value>
+  </data>
+  <data name="Demand.EmptyBody" xml:space="preserve">
+    <value>A request or an interest shows up here once three people share it. We never show names.</value>
+  </data>
+  <data name="Demand.Forbidden" xml:space="preserve">
+    <value>Demand is visible to the space owner and administrators.</value>
+  </data>
+  <data name="Demand.LoadFailed" xml:space="preserve">
+    <value>Could not load demand. Try again.</value>
+  </data>
+  <data name="Demand.PanelRequestKicker" xml:space="preserve">
+    <value>Request for a class · last 30 days</value>
+  </data>
+  <data name="Demand.PanelInterestKicker" xml:space="preserve">
+    <value>Interest in a discipline</value>
+  </data>
+  <data name="Demand.PanelRequestLead" xml:space="preserve">
+    <value>{0} ask for a class at this time</value>
+  </data>
+  <data name="Demand.PanelInterestLead" xml:space="preserve">
+    <value>{0} are interested in this discipline</value>
+  </data>
+  <data name="Demand.FactWhen" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="Demand.FactWhenNote" xml:space="preserve">
+    <value>in your space's time</value>
+  </data>
+  <data name="Demand.FactFormat" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Demand.FactDiscipline" xml:space="preserve">
+    <value>Discipline</value>
+  </data>
+  <data name="Demand.FactHowMany" xml:space="preserve">
+    <value>How many</value>
+  </data>
+  <data name="Demand.FactNoNames" xml:space="preserve">
+    <value>no names</value>
+  </data>
+  <data name="Demand.PanelNote" xml:space="preserve">
+    <value>A group is visible from 3 people.</value>
+  </data>
+  <data name="Demand.PanelNoteRequest" xml:space="preserve">
+    <value>You do not see who is asking. The wizard fills in the day, time and format and you can change any of it.</value>
+  </data>
+  <data name="Demand.PanelNoteInterest" xml:space="preserve">
+    <value>You do not see who is interested. The wizard fills in the discipline and you can change it.</value>
+  </data>
+  <data name="Payments.Mark.Card" xml:space="preserve">
+    <value>card</value>
+  </data>
+  <data name="Payments.Mark.OnSite" xml:space="preserve">
+    <value>on the spot</value>
+  </data>
+  <data name="Payments.Mark.Returned" xml:space="preserve">
+    <value>returned</value>
+  </data>
+  <data name="Payments.Week.Title" xml:space="preserve">
+    <value>This week</value>
+  </data>
+  <data name="Payments.Week.ByDay" xml:space="preserve">
+    <value>Payments by day</value>
+  </data>
+  <data name="Rent.Ledger.Due" xml:space="preserve">
+    <value>Due</value>
+  </data>
+  <data name="Rent.Ledger.MonthReceived" xml:space="preserve">
+    <value>{0}, received</value>
+  </data>
+  <data name="Rent.Row.Free" xml:space="preserve">
+    <value>free</value>
+  </data>
+  <data name="Rent.Row.CancelledInTime" xml:space="preserve">
+    <value>cancelled in time</value>
+  </data>
+  <data name="Rent.Row.LateCancel" xml:space="preserve">
+    <value>late cancellation</value>
+  </data>
+  <data name="Rent.Week.Last" xml:space="preserve">
+    <value>Last week</value>
+  </data>
+  <data name="Rent.Ledger.Empty" xml:space="preserve">
+    <value>No rent charges yet.</value>
+  </data>
+  <data name="ProposeHostLease.SummaryEyebrow" xml:space="preserve">
+    <value>Rental proposal</value>
+  </data>
+  <data name="ProposeHostLease.SummaryHall" xml:space="preserve">
+    <value>Room</value>
+  </data>
+  <data name="ProposeHostLease.SummaryPeriod" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="ProposeHostLease.SummaryCan" xml:space="preserve">
+    <value>Can</value>
+  </data>
+  <data name="ProposeHostLease.SummaryCanValue" xml:space="preserve">
+    <value>create their own classes</value>
+  </data>
+  <data name="ProposeHostLease.SummaryNote" xml:space="preserve">
+    <value>{0} will get the proposal in «Events» and accept or decline it. You agree the rate and the settlements in the rental after it is accepted.</value>
+  </data>
+  <data name="ProposeHostLease.SummaryNoteNobody" xml:space="preserve">
+    <value>The practitioner will get the proposal in «Events» and accept or decline it. You agree the rate and the settlements in the rental after it is accepted.</value>
+  </data>
+  <data name="ProposeHostLease.SummaryNobody" xml:space="preserve">
+    <value>Choose a practitioner</value>
   </data>
 </root>

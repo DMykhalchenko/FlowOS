@@ -32,7 +32,8 @@ export function centreNow(drum) {
 }
 
 export function scrollToTop() {
-    document.querySelector('main.flow-content')?.scrollTo({ top: 0, behavior: 'auto' });
+    // The feed's rows scroll inside its own scroller (the list-page mechanism, #9462); a page without one scrolls in the content area.
+    (document.querySelector('.me-feed .flow-list-scroll') ?? document.querySelector('main.flow-content'))?.scrollTo({ top: 0, behavior: 'auto' });
 }
 
 // The drum scrolls inside main.flow-content, not the document (app.css: the page itself never

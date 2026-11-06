@@ -1,0 +1,155 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/admin/demand"
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Relationships.Application.Queries
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Relationships
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Scheduling
+@inject ISpaceDemandClient DemandClient
+@inject StudioTime StudioTime
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
+@inject ShellSpaceNameState SpaceName
+
+<PageTitle>@Localizer["Demand.PageTitle"] — FlowOS</PageTitle>
+
+@* Boards Demand, DemandEmpty, DeskDemand, DeskDemandEmpty (owner 05.11, #7469; docs PR #9589): the two groups of GetSpaceDemandQuery as flat rows, a group only from 3 people and never a name.
+   A phone row carries «Створити»; from 768 px the row chooses the group and its panel carries the main key in its foot. *@
+@{ RenderFragment list = @<div class="dem-shell">
+    @if (_spaceName is not null)
+    {
+        <a class="dem-space flow-list-head" href="@(FacetRoutes.Feed)?menu=1">@_spaceName</a>
+    }
+    @* Desktop (board DeskDemand): «Огляд ›» before the title — «Попит» is entered from the overview. *@
+    <div class="dem-head flow-list-head">
+        <a class="dem-crumb" href="/me/feed?group=@FeedGroupPolicy.StudioId">@Shared["Rail.Overview"]</a><span class="dem-crumb-sep" aria-hidden="true">›</span>
+        <h1 class="dem-title">@Localizer["Demand.Title"]</h1>
+    </div>
+    <p class="dem-sub flow-list-head">@Localizer["Demand.Subtitle"]</p>
+
+    <div class="dem-scroll flow-list-scroll">
+    @if (_loading)
+    {
+        <div aria-busy="true"><FlowSkeleton Lines="3" /></div>
+    }
+    else if (_error is not null)
+    {
+        <p class="dem-error" role="alert">@_error</p>
+    }
+    else if (_groups.Count == 0)
+    {
+        <div class="dem-empty" data-testid="demand-empty">
+            <p class="dem-empty-title">@Localizer["Demand.EmptyTitle"]</p>
+            <p class="dem-empty-body">@Localizer["Demand.EmptyBody"]</p>
+        </div>
+    }
+    else
+    {
+        @RenderSection("Demand.SectionRequests", "Demand.SectionRequestsRange", DemandGroupKind.Request)
+        @RenderSection("Demand.SectionInterest", "Demand.SectionInterestScope", DemandGroupKind.Discipline)
+    }
+    </div>
+</div>; }
+
+<div class="dem-page flow-list-page">
+    <FlowMasterDetail DetailOpen="true">
+        <Master>@list</Master>
+        <Detail>
+            @if (Selected is { } selected)
+            {
+                <DemandGroupPanel Group="selected" OnClose="ClearSelection" />
+            }
+        </Detail>
+    </FlowMasterDetail>
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private IReadOnlyList<DemandGroup> _groups = [];
+    private bool _loading = true;
+    private string? _error;
+    private string? _selectedId;
+    private string? _spaceName;
+
+    private DemandGroup? Selected => _groups.FirstOrDefault(g => g.Id == _selectedId);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User;
+        var actor = user is not null && Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actorGuid) ? new PlatformActorId(actorGuid) : (PlatformActorId?)null;
+        var tenant = user?.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value ?? user?.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        if (actor is null || !Guid.TryParse(tenant, out var space))
+        {
+            _error = Localizer["Demand.Forbidden"];
+            _loading = false;
+            return;
+        }
+
+        // The plate above the title is a courtesy: a space whose name cannot be read still shows its demand.
+        try
+        {
+            _spaceName = (await SpaceName.GetAsync(new TenantId(space), async id => (await StudioSettings.GetAsync(id, CancellationToken.None)) is { } settings ? new SpaceMark(settings.Name, settings.LogoRef) : null))?.Name;
+        }
+        catch (Exception)
+        {
+            _spaceName = null;
+        }
+
+        try
+        {
+            var demand = await DemandClient.GetAsync(actor.Value, new TenantId(space), StudioTime.Id, CancellationToken.None);
+            _groups = DemandGroup.From(demand);
+            _selectedId = _groups.FirstOrDefault()?.Id;
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "relationships.space_demand_forbidden")
+        {
+            _error = Localizer["Demand.Forbidden"];
+        }
+        catch (Exception)
+        {
+            _error = Localizer["Demand.LoadFailed"];
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void Choose(string id) => _selectedId = id;
+
+    private void ClearSelection() => _selectedId = null;
+
+    private string PeopleText(int people) =>
+        string.Format(Localizer[DemandFormatter.UsesFewForm(people) ? "Demand.People.Few" : "Demand.People.Many"].Value, people);
+
+    private RenderFragment RenderSection(string titleKey, string scopeKey, DemandGroupKind kind) => __builder =>
+    {
+        var rows = _groups.Where(g => g.Kind == kind).ToList();
+        if (rows.Count == 0) return;
+
+        <section class="dem-group">
+            <h2 class="dem-eyebrow"><span>@Localizer[titleKey]</span><span class="dem-scope">@Localizer[scopeKey]</span></h2>
+            <ul class="dem-list">
+                @foreach (var group in rows)
+                {
+                    var id = group.Id;
+                    <li class="dem-row" aria-current="@(id == _selectedId ? "true" : null)">
+                        <button type="button" class="dem-main" name="demand-choose" data-testid="demand-row" @onclick="() => Choose(id)">
+                            <span class="dem-body">
+                                <span class="dem-name">@group.Title</span>
+                                <span class="dem-caption">@(group.Sub ?? Localizer["Demand.InterestSub"].Value)</span>
+                            </span>
+                            <span class="dem-count">@PeopleText(group.People)</span>
+                        </button>
+                        <a class="dem-pill" href="@group.CreateHref" name="demand-create" data-testid="demand-create">@Localizer["Demand.Create"]</a>
+                    </li>
+                }
+            </ul>
+        </section>
+    };
+}

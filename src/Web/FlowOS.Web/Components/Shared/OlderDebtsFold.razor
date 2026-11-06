@@ -1,0 +1,29 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* OlderDebtsFold — the folded row «Старіші за місяць · N» of the host's «Потребує дії» (#9386, boards PaymentsOlder / PaymentsOlderOpen / DeskPaymentsOlder / DeskPaymentsOlderOpen). A debt older than a
+   month is not hidden but gathered here: a dashed ring, the label, the count and a chevron; opened, the rows follow, each with its age. The rows are the caller's (ChildContent): the feed owns what
+   a debt row does, this only folds them. *@
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+
+<div class="odf" role="listitem" data-testid="older-debts">
+    <button type="button" class="odf-row" aria-expanded="@(Open ? "true" : "false")" @onclick="OnToggle">
+        <span class="odf-ring" aria-hidden="true">₴</span>
+        <span class="odf-label">@AdminLocalizer["Payments.OlderFold"]</span>
+        <span class="odf-count">@Count</span>
+        <svg class="odf-chevron @(Open ? "odf-chevron--open" : null)" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+    </button>
+    @if (Open)
+    {
+        @ChildContent
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public int Count { get; set; }
+
+    [Parameter] public bool Open { get; set; }
+
+    [Parameter] public EventCallback OnToggle { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

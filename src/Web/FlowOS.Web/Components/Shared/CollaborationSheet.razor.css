@@ -5,7 +5,44 @@
 .cs-sheet {
     display: flex;
     flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+/* What does not fit scrolls above the foot; the foot (the keys) stays pinned to the sheet's bottom edge (act-sheet, app.css). */
+.cs-body {
+    display: flex;
+    flex-direction: column;
     gap: 2px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: var(--space-4) var(--space-4) var(--space-3);
+}
+
+/* The ✕ of the panel's head, drawn from 768 px only — a phone closes the sheet by swipe, scrim or Esc (D52-K1). */
+.cs-close {
+    display: none;
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+.cs-close:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+@media (min-width: 768px) {
+    .cs-sheet { position: relative; }
+    .cs-close { display: flex; }
 }
 
 .cs-title {
@@ -51,14 +88,19 @@
     color: var(--rose-ink);
 }
 
-.cs-sheet ::deep .cs-dock {
-    display: flex;
-    justify-content: stretch;
-    padding: var(--space-3) 0 var(--space-1);
-    margin-top: var(--space-2);
+/* The foot carries the hairline above the keys; the last row does not draw a second one. */
+.cs-body .cs-row:last-of-type {
+    border-bottom: 0;
 }
 
-.cs-sheet ::deep .cs-dock .ar {
-    flex: 1 1 auto;
-    justify-content: space-evenly;
+.cs-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+    font: 600 15px/1.2 var(--sans);
+    color: var(--take-ink);
+    text-decoration: none;
 }
+
+.cs-link:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }

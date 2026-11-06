@@ -80,7 +80,7 @@ else if (UseWizard && !_requiresSpaceOnboarding)
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost @key="(SlotId, CloneSourceId, ResumeDraftId)" OwnerTenant="_tenantId" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="@(_resumeModel ?? _cloneModel)" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" StudioTrial="@(_payContextLoaded && !_payContextFailed ? _trialPolicy : null)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" IsDraft="_editIsDraft" DeleteNotice="@(_isSuccess ? null : _message)" OnDeleteDraft="@(IsEdit && _editIsDraft ? DeleteDraftAsync : null)" />
+    <EventWizardHost @key="(SlotId, CloneSourceId, ResumeDraftId)" OwnerTenant="_tenantId" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="@(_resumeModel ?? _cloneModel ?? _demandModel)" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" StudioTrial="@(_payContextLoaded && !_payContextFailed ? _trialPolicy : null)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" IsDraft="_editIsDraft" DeleteNotice="@(_isSuccess ? null : _message)" OnDeleteDraft="@(IsEdit && _editIsDraft ? DeleteDraftAsync : null)" />
     @if (_addInstructorOpen && _tenantId is { } wizardAddInstructorTenant)
     {
         <QuickAddInstructorSheet TenantId="wizardAddInstructorTenant" OnCreated="OnInstructorAdded" OnClose="@(() => { _addInstructorOpen = false; })" />
@@ -492,13 +492,11 @@ else
                     {
                     <div class="cs-stepper flow-field">
                         <span class="cs-stepper-label">@Localizer["CreateSlot.Capacity"]</span>
-                        <div class="cs-stepper-row">
-                            <button type="button" class="cs-stepper-btn" aria-label="@Shared["Common.Decrease"]"
-                                    disabled="@(EffectiveCapacity <= 1)" @onclick="DecrementCapacity">−</button>
-                            <span class="cs-stepper-value" name="slot-capacity">@(EffectiveCapacity?.ToString(CultureInfo.InvariantCulture) ?? "—")</span>
-                            <button type="button" class="cs-stepper-btn" aria-label="@Shared["Common.Increase"]"
-                                    disabled="@(IsIndividual || EffectiveCapacity >= SelectedHallCapacity)" @onclick="IncrementCapacity">+</button>
-                        </div>
+                        <FlowStepper ValueName="slot-capacity"
+                                         Value="@(EffectiveCapacity?.ToString(CultureInfo.InvariantCulture) ?? "—")"
+                                         DecreaseLabel="@Shared["Common.Decrease"]" IncreaseLabel="@Shared["Common.Increase"]"
+                                         CanDecrease="@(!(EffectiveCapacity <= 1))" CanIncrease="@(!(IsIndividual || EffectiveCapacity >= SelectedHallCapacity))"
+                                         OnDecrease="DecrementCapacity" OnIncrease="IncrementCapacity" />
                     </div>
                     }
                     @* Ціна — a UAH decimal; converted to raw kopecks via Money.FromUah on save (#2154).
@@ -1249,6 +1247,28 @@ else
         ResolveType();
         SetDefaultTimes();
         ApplyCalendarPrefill();
+        ApplyDemandPrefill();
+    }
+
+    // #7469 — «Створити» on «Попит» (/admin/demand): a NEW class opens in the wizard with the discipline, the day, the time and the format of the group. The taxonomy is read synchronously, so the model
+    // is ready before the wizard takes its start. A reopened draft or a copy wins: they are already somebody's decision.
+    private EventWizardModel? _demandModel;
+
+    private void ApplyDemandPrefill()
+    {
+        if (IsEdit || !WizardFlagOn || CloneSourceId is not null || ResumeDraftId is not null)
+            return;
+
+        var query = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
+        var disciplines = PractitionerClient.GetDisciplineTaxonomy()
+            .Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d), d.Element))
+            .ToList();
+        _demandModel = DemandPrefill.TryCreate(
+            query.TryGetValue("discipline", out var discipline) ? discipline.ToString() : null,
+            query.TryGetValue("days", out var days) ? days.ToString() : null,
+            query.TryGetValue("from", out var from) ? from.ToString() : null,
+            query.TryGetValue("format", out var format) ? format.ToString() : null,
+            disciplines, StudioTime, Clock.GetUtcNow());
     }
 
     // ?type=class|series|masterclass — anything else falls back to class (§4a single-slot form).

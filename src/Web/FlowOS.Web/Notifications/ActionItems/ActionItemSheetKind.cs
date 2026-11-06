@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Notifications.Domain.ActionItems;
+
+namespace FlowOS.Web.Notifications.ActionItems;
+
+// What a row of «Потребує дії» opens (D14-G3, #7350): the details are in a sheet over the page the person is on — a panel from 768.
+public enum ActionItemSheetKind
+{
+    /// <summary>The row has nothing to open yet (a payment that leads to no class, a hall request).</summary>
+    None,
+
+    /// <summary>The class itself — the page's own class detail, not a sheet of the host.</summary>
+    Class,
+
+    /// <summary>«Додайте адресу заняття» (INV-SCH-020, #8950): the one thing asked is the address. A DETAIL pane.</summary>
+    ClassPlace,
+
+    /// <summary>An unpaid booking (bug #9021, board ActualHostUnpaidSheet): «Нагадати» and «Прийняти оплату».</summary>
+    UnpaidBooking,
+
+    /// <summary>A teacher's invitation (DEC-394, board StudentInviteReceive): «Прийняти / Відхилити».</summary>
+    ClassInvitation,
+
+    /// <summary>The studio's answer to a teacher's request to host a class (#7431 S6d, board HostingRequest).</summary>
+    HostingRequest,
+}
+
+// Which half of a page a host instance stands in: over the page, or as the detail of its master-detail.
+public enum ActionItemSheetPane
+{
+    Sheet,
+    Detail,
+}
+
+public static class ActionItemSheets
+{
+    // The order is the order the Actual page has always tried them in: the specific sheets first, the class last.
+    public static ActionItemSheetKind KindOf(ActionItemRow row) => row switch
+    {
+        { SlotId: not null, Item.Type: ActionItemType.ClassPlace } => ActionItemSheetKind.ClassPlace,
+        { SlotId: not null, Item: { Type: ActionItemType.PaymentAwaiting, TenantId: not null } } => ActionItemSheetKind.UnpaidBooking,
+        { Item.Type: ActionItemType.ClassInvitation } => ActionItemSheetKind.ClassInvitation,
+        { SlotId: not null } => ActionItemSheetKind.Class,
+        { RequestId: not null, Item.TenantId: not null } => ActionItemSheetKind.HostingRequest,
+        _ => ActionItemSheetKind.None,
+    };
+
+    /// <summary>The kinds that are a pane of the page's master-detail rather than a sheet over it.</summary>
+    public static bool IsDetail(ActionItemSheetKind kind) => kind is ActionItemSheetKind.ClassPlace;
+}

@@ -15,25 +15,75 @@
 
 
 /* D52-K1 (#9394): «Назад» of a wizard stands at the top left of the page, not in the key row (boards EventWherePersonal, NewSpace*). */
-.wiz-back {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--take-ink);
-    font: 600 16px var(--sans);
-    cursor: pointer;
+
+
+
+/* The steps list and the live card are drawn from 1024 px only (boards DeskWizard, DeskWizPay, DeskWizReq; #9483). */
+.wiz-steps, .wiz-preview { display: none; }
+
+@media (min-width: 1024px) {
+    /* Three zones under the eyebrow: the steps (also the progress, so the bars go), the form, the live card. The head's children are placed straight on the grid. */
+    .flow-create-view.wiz {
+        grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+        grid-template-rows: auto auto minmax(0, 1fr) auto;
+        column-gap: 32px;
+        padding: 0 24px;
+        box-sizing: border-box;
+    }
+
+    .wiz > .wiz-head { display: contents; }
+    .wiz .wiz-eyebrow { grid-column: 1 / -1; grid-row: 1; margin: 0; padding: 16px 0 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .wiz .wiz-progress { display: none; }
+    .wiz .wiz-title { grid-column: 2; grid-row: 2; margin: 0 0 20px; max-width: 640px; }
+    .wiz > .wiz-body { grid-column: 2; grid-row: 3; padding: 0; }
+    .wiz > .wiz-body .flow-create-form { margin: 0; }
+
+    .wiz > .wiz-steps { display: block; grid-column: 1; grid-row: 2 / 5; border-left: 1px solid var(--line-1); align-self: start; }
+    .wiz-steps ol { margin: 0; padding: 0; list-style: none; }
+
+    .wiz-step {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        min-height: 60px;
+        padding: 0 16px 0 14px;
+        margin-left: -1px;
+        border: 0;
+        border-left: 2px solid transparent;
+        background: transparent;
+        font: 400 18px/1.2 var(--sans);
+        color: var(--sumi-3);
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .wiz-step-n {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border: 1px solid var(--line-1);
+        border-radius: 50%;
+        font: 700 14px/1 var(--sans);
+        color: var(--sumi-3);
+    }
+
+    .wiz-step--done { color: var(--sumi-2); }
+    .wiz-step--done .wiz-step-n { border-color: var(--take); color: var(--take-ink); }
+    .wiz-step--on { border-left-color: var(--take); color: var(--sumi); font-weight: 700; }
+    .wiz-step--on .wiz-step-n { border-color: var(--take); color: var(--take-ink); }
+    .wiz-step:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
 }
 
-.wiz-back:disabled {
-    color: var(--sumi-3);
-    pointer-events: none;
-}
+/* The live card needs room: it is drawn when the PAGE's own width has it (a container query on `.flow-content`, app.css — the breakpoint scale is 600 / 768 / 1024 and a viewport value off it is not allowed; the width of the content is
+   the viewport less the rail). Narrower, the form keeps the width and the card is not drawn. */
+@container wizhost (min-width: 1100px) {
+    .flow-create-view.wiz--preview {
+        grid-template-columns: minmax(200px, 280px) minmax(0, 1fr) minmax(300px, 380px);
+    }
 
-.wiz-back:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
+    .wiz--preview > .wiz-preview { display: block; grid-column: 3; grid-row: 2 / 5; align-self: start; margin-top: 4px; }
 }

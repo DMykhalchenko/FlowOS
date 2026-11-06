@@ -26,18 +26,25 @@
    The price of the hour is the action, a choice and not a payment; a tap on a row opens the rental sheet (slice 3), so a row is text only here. *@
 @if (_enabled)
 {
-<div class="fh-shell">
-    <h1 class="fh-title">@Localizer["FindHall.Title"]</h1>
+@* #9462 (page-canon §2) — the title and the search («коли · на скільки · де») stay under the app header; the summary and the halls below them are the one scroller. *@
+<div class="fh-shell flow-list-page">
+    <h1 class="fh-title flow-list-head">@Localizer["FindHall.Title"]</h1>
 
-    <div class="fh-params">
+    <div class="fh-params flow-list-head">
         <div class="fh-row">
             <label class="fh-label" for="fh-when">@Localizer["FindHall.When"]</label>
             <div class="fh-when">
-                <input id="fh-when" class="fh-input" type="date" value="@_date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
-                       min="@StudioTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
-                       @onchange="OnDateChanged" />
-                <input class="fh-input" type="time" step="3600" aria-label="@Localizer["FindHall.StartTime"]"
-                       value="@_time.ToString("HH:mm", CultureInfo.InvariantCulture)" @onchange="OnTimeChanged" />
+                @* #9605 (owner): no native date / time input — the pair of washi fields every other form uses (a native one paints 12h «AM/PM» by the browser's locale). *@
+                <FlowDateTimeField Name="fh-when-date"
+                                   DateOnlyMode="true"
+                                   Min="@(StudioTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))"
+                                   @bind-Value="When"
+                                   @bind-Value:after="OnWhenChanged" />
+                <FlowDateTimeField Name="fh-when-time"
+                                   TimeOnlyMode="true"
+                                   MinuteStep="60"
+                                   @bind-Value="When"
+                                   @bind-Value:after="OnWhenChanged" />
             </div>
         </div>
         @if (_dateError is not null)
@@ -93,6 +100,7 @@
         </div>
     </div>
 
+    <div class="fh-scroll flow-list-scroll">
     @if (_state == FindHallState.PermissionDenied)
     {
         <p class="fh-note" role="alert">
@@ -157,6 +165,7 @@
             <button type="button" class="fh-link fh-more" @onclick="ShowMoreAsync">@Localizer["FindHall.ShowMore"]</button>
         }
     }
+    </div>
 
     @if (_selected is { } selected && _selectedStart is { } start && _searcher is { } searcher)
     {
@@ -228,20 +237,21 @@
         _ownStudios = FindHallSearcher.OwnStudiosOf(user);
     }
 
-    private Task OnDateChanged(ChangeEventArgs e)
+    private string? _whenInput;
+
+    private string When
     {
-        // A cleared field is not a new question: keep the last valid value and the list that answers it.
-        if (!DateOnly.TryParseExact(e.Value?.ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-            return Task.CompletedTask;
-        _date = date;
-        return RestartSearchAsync();
+        get => $"{_date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}T{_time.ToString("HH:mm", CultureInfo.InvariantCulture)}";
+        set => _whenInput = value;
     }
 
-    private Task OnTimeChanged(ChangeEventArgs e)
+    private Task OnWhenChanged()
     {
-        if (!TimeOnly.TryParseExact(e.Value?.ToString(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
+        // A cleared field is not a new question: keep the last valid value and the list that answers it.
+        if (!DateTime.TryParseExact(_whenInput, "yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var when))
             return Task.CompletedTask;
-        _time = time;
+        _date = DateOnly.FromDateTime(when);
+        _time = TimeOnly.FromDateTime(when);
         return RestartSearchAsync();
     }
 

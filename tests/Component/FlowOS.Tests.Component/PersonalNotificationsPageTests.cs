@@ -1,9 +1,11 @@
 using System.Globalization;
 using System.Security.Claims;
 using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.ActionItems;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Web.Feed;
 using FlowOS.Web.Notifications;
+using FlowOS.Web.Notifications.ActionItems;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,10 +25,12 @@ namespace FlowOS.Tests.Component;
 public sealed class PersonalNotificationsPageTests : FlowOSTestContext
 {
     private readonly FakePersonalNotificationsClient _notificationsClient = new();
+    private readonly FakeActionItemsClient _actions = new();
 
     public PersonalNotificationsPageTests()
     {
         Services.AddSingleton<IPersonalNotificationsClient>(_notificationsClient);
+        Services.AddSingleton<IActionItemsClient>(_actions);
     }
 
     // The regression guard. A student holds NO tenant claim, and the page must still read their
@@ -536,33 +540,131 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         });
     }
 
-    // #2864 — the explicit per-item control marks read WITHOUT navigating, and the control then disappears
-    // (the card is read).
+    // D14 (boards Inbox / InboxDark): unread is a DOT ON THE TYPE MARK — not a control of its own and not a heavier weight. Reading without opening is the swipe's «Прочитано»; the dot goes with the
+    // read state.
     [Fact]
-    public void PerItemMarkControl_MarksRead_WithoutNavigating()
+    public void UnreadIsADotOnTheMark_NotAControl_AndGoesWhenEverythingIsRead()
     {
         var actorId = Guid.NewGuid();
-        var notificationId = Guid.NewGuid();
         _notificationsClient.NotificationsByActor[actorId] =
         [
             new NotificationDto(
-                notificationId, NotificationChannel.Email.ToString(), "booking.confirmed",
+                Guid.NewGuid(), NotificationChannel.Email.ToString(), "booking.confirmed",
                 $"actor:{actorId}", "booking:1", "Requested", DateTimeOffset.UtcNow, IsRead: false)
         ];
 
         var cut = RenderStudentPage(actorId);
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.mn-card-mark")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".mn-mark .mn-new")));
+        Assert.Empty(cut.FindAll("button.mn-card-mark"));
 
-        var nav = Services.GetRequiredService<NavigationManager>();
-        var before = nav.Uri;
-        cut.Find("button.mn-card-mark").Click();
+        cut.Find("button.mn-mark-all").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".mn-new")));
+    }
+
+    // The history is one list of three sources (D14): the notifications, the actions still open — with their tinted pill — and the closed ones as informational rows with no pill.
+    [Fact]
+    public void ALiveAction_CarriesItsPill_AndAClosedActionIsAnInformationalRowWithout()
+    {
+        var actorId = Guid.NewGuid();
+        _actions.Open = [ActionRow(ActionItemType.MarkAttendance, "Ранкова хатха", slot: Guid.NewGuid())];
+        _actions.Closed = [ActionRow(ActionItemType.TakeSeat, "Mat Pilates", slot: Guid.NewGuid(), closed: true)];
+
+        var cut = RenderStudentPage(actorId);
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains(notificationId, _notificationsClient.MarkedOneIds);
-            Assert.Equal(before, nav.Uri);
-            Assert.Empty(cut.FindAll("button.mn-card-mark"));
+            var live = cut.Find(".mn-row--action");
+            Assert.Contains("Ранкова хатха", live.TextContent);
+            Assert.Single(live.QuerySelectorAll(".mn-pill"));
+
+            var done = cut.Find(".mn-row--closed");
+            Assert.Contains("Mat Pilates", done.TextContent);
+            Assert.Empty(done.QuerySelectorAll(".mn-pill"));
+            Assert.Empty(done.QuerySelectorAll("button"));
         });
+    }
+
+    // A class action opens the class itself, at its own page — the sheets are for the actions that have one.
+    [Fact]
+    public void TappingALiveClassAction_OpensTheClass()
+    {
+        var actorId = Guid.NewGuid();
+        var slot = Guid.NewGuid();
+        _actions.Open = [ActionRow(ActionItemType.MarkAttendance, "Ранкова хатха", slot)];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mn-row--action button")));
+
+        cut.Find(".mn-row--action button").Click();
+
+        Assert.EndsWith($"/me/event/{slot}", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // A subject that leads to no class (a payment, a hall request) says what it is and is not a control (#7311 slice 2).
+    [Fact]
+    public void ALiveActionWithNoClass_IsNotAControl()
+    {
+        var actorId = Guid.NewGuid();
+        _actions.Open = [ActionRow(ActionItemType.HallRentalRequest, "Зала А", slot: null)];
+
+        var cut = RenderStudentPage(actorId);
+
+        cut.WaitForAssertion(() =>
+        {
+            var row = cut.Find(".mn-row--static");
+            Assert.Contains("Зала А", row.TextContent);
+            Assert.Empty(row.QuerySelectorAll("button"));
+        });
+    }
+
+    // The actions are an addition to the history, not the history: a failed read of them leaves the notifications on the page.
+    [Fact]
+    public void WhenTheActionsFailToRead_TheNotificationsAreStillShown()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Telegram.ToString(), "booking.confirmed",
+                $"client:{Guid.NewGuid()}", "booking:1", "Requested", ComingUpUtc(), IsRead: false)
+        ];
+        _actions.Fail = true;
+
+        var cut = RenderStudentPage(actorId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Booking confirmed", cut.Markup);
+            Assert.DoesNotContain("Something went wrong", cut.Markup);
+        });
+    }
+
+    // Each day is named and dated (boards Inbox, DeskEvents): «Сьогодні · пн, 12 жовтня».
+    [Fact]
+    public void TodayIsNamedAndDated()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Telegram.ToString(), "booking.confirmed",
+                $"client:{Guid.NewGuid()}", "booking:1", "Requested", ComingUpUtc(), IsRead: true)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".mn-day-heading .mn-day-date")));
+    }
+
+    // Every instant is inside today's studio day (ComingUpUtc), so the row lands under «Сьогодні» whatever hour the suite runs at.
+    private ActionItemRow ActionRow(ActionItemType type, string title, Guid? slot, bool closed = false)
+    {
+        var at = ComingUpUtc();
+        return new(new ActionItemDto(
+                Guid.NewGuid(), type, slot is null ? ActionItemSubjectKind.HallRentalRequest : ActionItemSubjectKind.Slot, slot ?? Guid.NewGuid(), null,
+                at, at, closed ? ActionItemStatus.Done : ActionItemStatus.Open, closed ? at : null, false, null),
+            title, slot);
     }
 
     // #8468 — a notification that arrives while the list is open shows up without leaving the page.
@@ -697,5 +799,20 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
             MarkedOneIds.Add(notificationId);
             return Task.FromResult(NotificationsAdminResult<bool>.Success(true));
         }
+    }
+
+    private sealed class FakeActionItemsClient : IActionItemsClient
+    {
+        public IReadOnlyList<ActionItemRow> Open { get; set; } = [];
+        public IReadOnlyList<ActionItemRow> Closed { get; set; } = [];
+        public bool Fail { get; set; }
+
+        public Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken cancellationToken)
+            => Fail ? throw new InvalidOperationException("read failed") : Task.FromResult(Open);
+
+        public Task<IReadOnlyList<ActionItemRow>> GetClosedAsync(Guid actorId, int take, CancellationToken cancellationToken)
+            => Fail ? throw new InvalidOperationException("read failed") : Task.FromResult(Closed);
+
+        public Task<bool> DismissAsync(Guid actorId, Guid itemId, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 }

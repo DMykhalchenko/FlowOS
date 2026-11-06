@@ -18,7 +18,9 @@
 
 @* «Мої учні» (boards MyStudents / MyStudentsEmpty, D27-T1, #8762; spec docs/ui/pages/practitioner/students/spec.md): the teacher's own list — the people who come to THEM, read from the
    teacher lens of «Люди» (actor-scoped, PEOPLE-001). Three numerals narrow it by attendance (D27-K5); «Підписники» is the people who follow. *@
-@{ RenderFragment list = @<main class="ts @(Beside ? "ts--beside" : null)" role="@(Beside ? "region" : null)" aria-label="@(Beside ? Shared["MyStudents.Title"].Value : null)">
+@{ var listPage = !Beside && !_addOpen;
+   @* #9462 (page-canon §2) — the list route keeps its head (title, tabs, numerals, flags) and scrolls its rows. With a card beside it (TeacherStudentCardPage) or under the add sheet the page is not the list's alone and keeps its old behaviour. *@
+   RenderFragment list = @<main class="ts @(Beside ? "ts--beside" : null) @(listPage ? "flow-list-page" : null)" role="@(Beside ? "region" : null)" aria-label="@(Beside ? Shared["MyStudents.Title"].Value : null)">
     <div class="ts-head">
         <h1 class="ts-title">@Shared["MyStudents.Title"]</h1>
         @if (_state == LoadState.Loaded && _students.Count > 0)
@@ -61,7 +63,7 @@
         }
         else if (_students.Count == 0)
         {
-            <section class="ts-empty" data-testid="my-students-empty">
+            <section class="ts-empty flow-list-scroll" data-testid="my-students-empty">
                 <h2 class="ts-empty-title">@Shared["MyStudents.EmptyTitle"]</h2>
                 <p class="ts-quiet">@Shared["MyStudents.EmptyText"]</p>
                 <ol class="ts-ways">
@@ -90,7 +92,7 @@
                 <span>@Shared["MyStudents.ColLast"]</span>
                 <span class="ts-cols-n">@Shared["MyStudents.ColVisits"]</span>
             </div>
-            <ul class="ts-list" aria-label="@Shared["MyStudents.Title"]">
+            <ul class="ts-list flow-list-scroll" aria-label="@Shared["MyStudents.Title"]">
                 @foreach (var row in Visible)
                 {
                     <li data-testid="my-student-row">

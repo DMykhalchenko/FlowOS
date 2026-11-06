@@ -43,7 +43,7 @@ public sealed class CookieConsentTests : FlowOSTestContext
         var cut = Render<CookieConsent>();
 
         // The essential switch is the one without a data-cc-toggle hook (consent.js never flips it).
-        var essential = cut.Find(".cc-switch.cc-switch-locked");
+        var essential = cut.Find(".flow-switch[data-locked=true]");
         Assert.Equal("true", essential.GetAttribute("aria-checked"));
         Assert.True(essential.HasAttribute("disabled"));
         Assert.Equal("true", essential.GetAttribute("aria-disabled"));

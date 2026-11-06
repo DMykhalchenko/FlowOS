@@ -97,6 +97,9 @@ public static class NotificationTaxonomy
         // You were invited to collaborate — addressed to you, but a person may reasonably mute collaboration
         // invites, so it is Operational (opt-out-able), not a non-negotiable receipt. (#2860 split ruling.)
         ["collaboration.invited"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // D49-D7a / #9546 — a platform operator took the teacher's OWN discipline off /p; the in-app notice carries the reason.
+        // Operational/Normal: a notice to one person about their own page, with no legal deadline.
+        ["practitioner.own_discipline_taken_down"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #5953 — a studio has offered you a hall. The mirror of collaboration.invited directly above and
         // classified the same way: addressed to you and asking for an answer, but a person may reasonably

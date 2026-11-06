@@ -8,6 +8,7 @@
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject ShellActionsState DockActions
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject ILogger<FlowCalendar<TItem>> Logger
@@ -888,6 +889,7 @@
     private int _ownTo = 22;
     private bool _hoursOpen;
     private bool _hoursRead;
+    private DateOnly? _weekScrolledTo;
 
     private (int From, int To) AutoHours => WeekVisibleHours.Auto([.. _weekDays.SelectMany(d => d.Items).Select(i =>
     {
@@ -1542,6 +1544,7 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        DockActions.Clear(this);
         if (_swipeModule is not null)
         {
             await JsInteropTeardown.DisposeQuietlyAsync(async () =>
@@ -1749,8 +1752,25 @@
         await OnDayPanelOpened.InvokeAsync();
     }
 
+    // K5a (2, boards DockActions*): a screen with a filter and no page actions gives the dock «Фільтр» as its fourth key (below 1024 px; the FAB and, below 1024, the pills are not drawn). The calendar has no page actions.
+    private void SyncDockFilter()
+    {
+        // Registered for as long as the calendar is a calendar (not a range picker): a reload after a filter change must not withdraw the key, or the open column would close under the person's finger.
+        if (RangeMode)
+        {
+            DockActions.Clear(this);
+            return;
+        }
+
+        var categories = FilterCategories;
+        var choice = string.Join(';', categories.Select(c => $"{c.Id}={string.Join(',', c.Selected)}|{c.Options.Count}"));
+        DockActions.Set(this, $"calendar|{choice}", new DockPageActions([],
+            new DockFilter(categories, EventCallback.Factory.Create<FilterChange>(this, OnFilterChangeAsync), EventCallback.Factory.Create(this, ResetFilterAsync))));
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        SyncDockFilter();
         if (firstRender)
         {
             _swipeModule = await JS.InvokeAsync<IJSObjectReference>(
@@ -1789,6 +1809,23 @@
             catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
             {
                 // No script (a test host, a dropped circuit): the blocks are drawn, only not placed.
+            }
+        }
+
+        if (_mode == CalendarMode.Week && _state == CalState.Loaded && _weekDays.Count > 0 && _swipeModule is not null && _weekScrolledTo != _weekDays[0].Date)
+        {
+            _weekScrolledTo = _weekDays[0].Date;
+            var today = StudioDay(StudioTime.UtcNow);
+            if (today >= _weekDays[0].Date && today <= _weekDays[^1].Date)
+            {
+                try
+                {
+                    await _swipeModule.InvokeVoidAsync("scrollWeekToToday", _shell, $"fcal-wd-{today:yyyy-MM-dd}");
+                }
+                catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+                {
+                    // No script (a test host, a dropped circuit): the list stays where it is.
+                }
             }
         }
 

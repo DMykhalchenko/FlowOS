@@ -22,8 +22,8 @@
 
 <PageTitle>@Localizer["PlatformIntegrations.Heading"] — FlowOS</PageTitle>
 
-<section class="ig" aria-labelledby="ig-region-title">
-    <header class="ig-head">
+<section class="ig flow-list-page" aria-labelledby="ig-region-title">
+    <header class="ig-head flow-list-head">
         <PlatformBackLink />
         <h1 id="ig-region-title" class="ig-title">@Localizer["PlatformIntegrations.Heading"]</h1>
         <p class="ig-sub">@Localizer["PlatformIntegrations.Sub"]</p>
@@ -33,26 +33,28 @@
         }
     </header>
 
-    @if (_state == PageState.Denied)
-    {
-        <div class="ig-state" role="status">
-            <b>@Localizer["PlatformIntegrations.DeniedHeading"]</b>
-            <p>@Localizer["PlatformIntegrations.DeniedBody"]</p>
-            <a class="ig-back" href="/me/feed">@Localizer["PlatformIntegrations.DeniedBack"]</a>
-        </div>
-    }
-    else if (_state == PageState.Loading)
-    {
-        @for (var i = 0; i < 3; i++)
+    <div class="ig-scroll flow-list-scroll">
+        @if (_state == PageState.Denied)
         {
-            <div class="ig-sk" aria-busy="true"><i></i></div>
+            <div class="ig-state" role="status">
+                <b>@Localizer["PlatformIntegrations.DeniedHeading"]</b>
+                <p>@Localizer["PlatformIntegrations.DeniedBody"]</p>
+                <a class="ig-back" href="/me/feed">@Localizer["PlatformIntegrations.DeniedBack"]</a>
+            </div>
         }
-    }
-    else
-    {
-        @FailuresSection()
-        @WorkersSection()
-    }
+        else if (_state == PageState.Loading)
+        {
+            @for (var i = 0; i < 3; i++)
+            {
+                <div class="ig-sk" aria-busy="true"><i></i></div>
+            }
+        }
+        else
+        {
+            @FailuresSection()
+            @WorkersSection()
+        }
+    </div>
 </section>
 
 @code {

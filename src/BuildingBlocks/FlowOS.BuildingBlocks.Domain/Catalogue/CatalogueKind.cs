@@ -6,4 +6,5 @@ public enum CatalogueKind
 {
     Discipline = 0,
     Amenity = 1,
+    Audience = 2,
 }

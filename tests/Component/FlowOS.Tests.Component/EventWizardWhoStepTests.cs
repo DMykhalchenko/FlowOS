@@ -115,7 +115,7 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
         _model.Seats = 1;
         var cut = RenderStep();
 
-        var buttons = cut.FindAll(".wzo-stepper-btn");
+        var buttons = cut.FindAll(".flow-stepper__key");
         Assert.True(buttons[0].HasAttribute("disabled")); // «−» off at one seat
 
         buttons[1].Click(); // «+»
@@ -129,7 +129,7 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
         _model.Seats = 14;
         var cut = RenderStep(withHall: true);
 
-        Assert.True(cut.FindAll(".wzo-stepper-btn")[1].HasAttribute("disabled")); // «+» off at the hall's 14
+        Assert.True(cut.FindAll(".flow-stepper__key")[1].HasAttribute("disabled")); // «+» off at the hall's 14
     }
 
     // Owner Q5 / QA review: «Індивідуальне» is one seat, and step 4 hides the «Місць» stepper for it.
@@ -140,7 +140,7 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
 
         var cut = RenderStep();
 
-        Assert.Empty(cut.FindAll(".wzo-stepper"));
+        Assert.Empty(cut.FindAll(".flow-stepper"));
         Assert.Single(cut.FindAll("input[name=wzo-price]"));
     }
 
@@ -169,7 +169,7 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
             .Add(x => x.OnChanged, EventCallback.Factory.Create(this, () => _changes++)));
 
         Assert.Equal("Already 3 booked — capacity cannot be lower", cut.Find("#wzo-seats-err").TextContent.Trim());
-        Assert.Equal("wzo-seats-err", cut.Find(".wzo-stepper").GetAttribute("aria-describedby"));
+        Assert.Equal("wzo-seats-err", cut.Find(".flow-stepper").GetAttribute("aria-describedby"));
         Assert.Empty(RenderStep().FindAll("#wzo-seats-err"));
     }
 

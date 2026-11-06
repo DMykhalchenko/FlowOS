@@ -19,6 +19,27 @@
        hoisted out of the master (#3299) this gap was dormant — the shell had a single child. */
 }
 
+/* #9462 (page-canon §2) — the feed is a list page: the head above stays, the cell's body is the one scroller. The feed is the ONE surface that must NOT reserve the fade's ramp (#3315): its rows are
+   meant to dissolve under the dock as they recede — that roll-off is what the ramp is for — so the scroller clears the pill's own footprint (--dock-h) and nothing more, and the shell keeps no bottom padding
+   of its own. The scroller is a flex column so the master-detail split below it stretches the way it did under the shell. Its scrollbar is the named opt-out (.scroll-chrome-none, Smith 2026-07-07). */
+.me-feed {
+    padding-bottom: 0;
+}
+
+.me-feed-col {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.me-feed-scroll {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: calc(var(--space-4) + var(--dock-h));
+}
+
 /* When an item's detail sheet is open, FlowMasterDetail's .fmd--sheet.fmd-detail-open needs a REAL
    ancestor height to resolve its own height:100% against — min-height:100% above lets .me-shell grow
    with the (long, ~50-item) feed list instead of clamping to the viewport, so .fmd inflated to the
@@ -97,10 +118,6 @@
     justify-content: center;
 }
 
-.me-feed-add.me-space-add {
-    display: none;
-}
-
 @media (min-width: 1024px) {
     .me-space-head {
         position: static;
@@ -120,17 +137,6 @@
     .me-space-head ::deep .sp-plate {
         height: auto;
         justify-content: flex-start;
-    }
-
-    .me-feed-add.me-space-add {
-        display: inline-flex;
-        margin-top: 0;
-    }
-}
-
-@media (min-width: 1024px) {
-    .me-create-row--phone {
-        display: none;
     }
 }
 
@@ -232,8 +238,8 @@
     display: flex;
     flex-direction: column;
     /* The top separation lives on `.fmd-master > *:first-child` above (#3332); the bottom lead-out lets
-       the last row scroll clear of the floating nav-dock (≈ 84px incl. its offset). */
-    padding-block: 0 30vh;
+       the last row scroll clear of the nav keys (dock + 24px; the filter lives in the dock, D52-K5). */
+    padding-block: 0 calc(var(--dock-h) + 24px);
 }
 
 /* One line language, as the boards draw it (Actual, DeskActual, Payments, Statuses; audit-item-styles T3).
@@ -258,6 +264,17 @@
 
 .fd-day-date {
     font: 400 12px/1.2 var(--sans);
+    color: var(--sumi-2);
+}
+
+/* #7354, board Payments: the day's sum stands at the right of the header, the date keeps its place beside the word. */
+.fd-day--sum .fd-day-date {
+    margin-inline: 8px auto;
+}
+
+.fd-day-sum {
+    font: 400 12px/1.2 var(--sans);
+    font-variant-numeric: tabular-nums;
     color: var(--sumi-2);
 }
 
@@ -430,8 +447,12 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 16px;
+    gap: 0 16px;
     padding-right: 16px;
+    /* #9556 (board TabletActualDetail): the pills never lie over the title. When «title + pills» does not fit the COLUMN (the panel narrows it, so the window's width says nothing), the pills move to a second row under the title; the container query below
+       is the step after that. */
+    flex-wrap: wrap;
+    container-type: inline-size;
 }
 
 .me-feed-head .me-feed-title {
@@ -447,44 +468,17 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     padding-left: 0;
 }
 
-.me-feed-add {
-    flex: 0 0 auto;
-    margin-top: 16px;
-    padding: 0 18px;
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    border-radius: 22px;
-    border: 1px solid var(--take);
-    background: var(--take-lo);
-    color: var(--take-ink);
-    font-weight: 700;
-    text-decoration: none;
-}
-
-@media (hover: hover) {
-    .me-feed-add:hover {
-        background: var(--tint-hover);
-        border-color: var(--take);
-    }
-}
-
-.me-feed-add:active {
-    background: var(--tint-press);
-}
-
-.me-feed-add:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-}
-
 /* Desktop, a detail open (boards DeskSpace, Actual): the head and the search stay in the list column; the panel is fixed beside them and runs the full height.
    .fmd gives up its box so its master joins the shell's grid under the head. The children are other components' roots, so they are named under ::deep. */
 @media (min-width: 768px) {
     .me-shell:has(.fmd-detail-open) {
         display: grid;
         grid-template-columns: minmax(0, 1fr) min(520px, calc(100% - 356px));
-        align-content: start;
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    .me-shell:has(.fmd-detail-open) > .me-feed-col {
+        grid-column: 1;
     }
 
     .me-shell:has(.fmd-detail-open) .me-space-head,
@@ -506,6 +500,13 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
         margin-inline: 0;
         grid-template-columns: minmax(0, 1fr) 396px;
         padding-inline-start: 24px;
+    }
+}
+
+/* #9556 (boards TabletActualDetail, TabletCalWeekSheet): the 384 px panel holds through 1365 px, so with the rail (1024–1365) the grid keeps the same 396 px column for it — the rail's own gutter replaces the 24 px start padding above. From 1366 the 520 px panel stands. */
+@media (min-width: 1024px) and (max-width: 1365.98px) {
+    .me-shell:has(.fmd-detail-open) {
+        grid-template-columns: minmax(0, 1fr) 396px;
     }
 }
 
@@ -624,70 +625,13 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     color: var(--sumi-2);
 }
 
-/* D52-K1 (#9394, boards Actual, DeskActual): the actions at the right of the title of «Актуальне». «Знайти заняття» is the outlined pill (34 px on a phone, 40 px from 768); «Створити заняття» is the take pill and
-   stands beside it from 1024 px only — the phone keeps the create row of its cell. */
+/* D52-K4/K5a (boards DeskKeyStyleActual, DockActions*): the actions at the right of the title of «Актуальне» are the round keys of FlowHeadActions — drawn from 1024 px; below it the dock's «Дії» column carries them. The pills this head had are gone. */
 .me-feed-head-acts {
     flex: 0 0 auto;
     display: flex;
     align-items: center;
     gap: 8px;
     margin-top: 16px;
+    padding-left: 16px;
 }
 
-.me-feed-find {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    height: 34px;
-    padding: 0 14px 0 10px;
-    border-radius: 17px;
-    border: 1px solid var(--line-1);
-    background: transparent;
-    color: var(--sumi);
-    font: 700 13px var(--sans);
-    text-decoration: none;
-    white-space: nowrap;
-}
-
-.me-feed-head-acts .me-feed-create {
-    display: none;
-    margin-top: 0;
-    gap: 7px;
-    min-height: 40px;
-    padding: 0 16px 0 12px;
-    font: 700 14px var(--sans);
-}
-
-/* The pill is 34 px high on a phone; its press area is at least 44 px (an invisible padding, boards Actual*, owner 03.11). */
-.me-feed-find::before {
-    content: "";
-    position: absolute;
-    inset: -5px 0;
-}
-
-@media (min-width: 768px) {
-    .me-feed-find {
-        height: 40px;
-        padding: 0 16px 0 12px;
-        border-radius: 20px;
-        font-size: 14px;
-    }
-}
-
-@media (min-width: 1024px) {
-    .me-feed-head-acts .me-feed-create {
-        display: inline-flex;
-    }
-}
-
-@media (hover: hover) {
-    .me-feed-find:hover {
-        background: var(--state-hover);
-    }
-}
-
-.me-feed-find:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-}

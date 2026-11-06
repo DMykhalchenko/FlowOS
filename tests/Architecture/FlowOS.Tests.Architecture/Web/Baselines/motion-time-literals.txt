@@ -3,10 +3,7 @@ src/Web/FlowOS.Web/Components/Layout/MainLayout.razor.css	2
 src/Web/FlowOS.Web/Components/Pages/Account/SignInPage.razor.css	2
 src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Home.razor.css	6
-src/Web/FlowOS.Web/Components/Pages/Notifications/NotificationsPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Onboarding/HostOnboardingPage.razor.css	1
-src/Web/FlowOS.Web/Components/Pages/Practitioner/FindSpacePage.razor.css	1
-src/Web/FlowOS.Web/Components/Pages/Practitioner/InstructorsPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Practitioner/SchedulePage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Practitioner/VenuesPage.razor.css	11
 src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor.css	2
@@ -18,7 +15,6 @@ src/Web/FlowOS.Web/Components/Pages/Public/StudioPublicHomePage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Public/StudioShopPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Public/VenuelessBookingPage.razor.css	2
 src/Web/FlowOS.Web/Components/Pages/Student/FeedPage.razor.css	1
-src/Web/FlowOS.Web/Components/Pages/Student/TrustReflectionPage.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/AuthSubmit.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/ClientDetail.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/CookieConsent.razor.css	1
@@ -47,11 +43,9 @@ src/Web/FlowOS.Web/Components/Shared/OptionPicker.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/PasskeyPrompt.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/PractitionerDetail.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/Profile.razor.css	2
-src/Web/FlowOS.Web/Components/Shared/Settings/AppearanceSettingsBody.razor.css	3
-src/Web/FlowOS.Web/Components/Shared/Settings/BookingSettingsBody.razor.css	3
 src/Web/FlowOS.Web/Components/Shared/Settings/PersonalInfoSettingsBody.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/Settings/ShopSettingsBody.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/Settings/StudioSettingsBody.razor.css	5
+src/Web/FlowOS.Web/Components/Shared/Settings/StudioSettingsBody.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/Settings/SubscriptionSettingsBody.razor.css	1
 src/Web/FlowOS.Web/wwwroot/css/app.css	21
 src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css	2

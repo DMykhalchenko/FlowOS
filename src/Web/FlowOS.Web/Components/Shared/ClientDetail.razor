@@ -4,6 +4,7 @@
 @using FlowOS.Web.CRM
 @using FlowOS.Web.Localization
 @inject ICrmAdminClient Crm
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IClientVisitsClient ClientVisits
 @inject IClientCardFactsClient ClientFacts
 @inject IClientNoteAccess NoteAccess
@@ -56,14 +57,7 @@
 
         <CrmClientDetail Card="@_card"
                          Visits="@_visits" Facts="@_facts" NoteVisible="@_noteVisible" Origin="@_origin" RelationshipStartedAt="@_startedAt"
-                         OnMessageClick="@OnMessageClick"
                          OnEditClick="@(_card.IsErased || _editing || _askingInactivate ? default : EventCallback.Factory.Create(this, ToggleEdit))"
-                         OnInviteClick="@(CanInvite ? EventCallback.Factory.Create(this, InviteAsync) : default)"
-                         OnMembershipClick="@(EventCallback.Factory.Create(this, OpenMembership))"
-                         OnBookClick="@OnBookClick"
-                         OnPaymentClick="@OnPaymentClick"
-                         OnEnrolClick="@OnEnrolClick"
-                         OnCheckoutClick="@OnCheckoutClick"
                          SaveNote="@SaveNoteAsync" />
 
         @if (!string.IsNullOrWhiteSpace(_inviteLink))
@@ -159,6 +153,23 @@
     // erased client, on a BLOCKED one, and on one already linked to an account — so the button is absent in exactly those
     // three cases. Read from the handler's guards, not from what looked reasonable (the #2520 lesson).
     private bool CanInvite => _card is { IsErased: false, IsLinked: false } && _card.Status != "Blocked";
+
+    // «Подзвонити»: a person with an account is called only when the phone is disclosed (DEC-153); a person without one has only the number the space typed itself.
+    private string? CallNumber =>
+        _card is { IsErased: false, Phone: { } phone } && !string.IsNullOrWhiteSpace(phone) && (_card.IsLinked ? _facts?.PhoneDisclosed == true : true)
+            ? phone.Trim()
+            : null;
+
+    private sealed record MoreAction(EventCallback Callback, string LabelKey, string Icon, string TestId);
+
+    // What «Ще» holds: the keys the card used to carry on its plate, each only where the host wired it (never a dead one, #2067); «Абонемент» is always there — it is a navigation, not a host callback.
+    private List<MoreAction> MoreActions => new MoreAction[]
+    {
+        new(OnPaymentClick, "ClientCard.ActionPayment", "cash", "client-more-payment"),
+        new(EventCallback.Factory.Create(this, OpenMembership), "ClientCard.ActionMembership", "card", "client-more-membership"),
+        new(OnEnrolClick, "ClientCard.ActionEnrol", "route", "client-more-enrol"),
+        new(OnCheckoutClick, "ClientCard.ActionCheckout", "receipt", "client-more-checkout"),
+    }.Where(a => a.Callback.HasDelegate).ToList();
 
     // Mirrors Client.UpdateProfile's own guard (INV-CRM-003, DEC-133/#5894): email OR phone, not both
     // required — a phone-only client (Client.CreateLinked's fallback-name case) must stay saveable.
@@ -268,16 +279,29 @@
         {
             keys.Add(DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)));
 
-            // «Записати» only where the host wired it, and never on an erased client (nothing to book a person who is gone).
-            if (OnBookClick.HasDelegate && _card is { IsErased: false })
-                keys.Add(new DockKey(Admin["ClientCard.ActionBook"].Value, "schedule", OnBookClick, Enabled: !_busy));
+            // THE CARD'S KEYS ARE THE FOOT (D52-K1, board StudentCard): «Написати | Запросити · Подзвонити · Записати», «Записати» the main one; «Ще» holds the rest — Оплата, Абонемент, Навчання, Чек (owner 04.11, board DeskStudents). A key is drawn only where
+            // the host wired it or the domain accepts it — never a dead one (#2067): no number to call → no «Подзвонити»; a client with no account has nobody to message (D24-K3), so «Запросити» stands there.
+            if (_card is { IsErased: false })
+            {
+                if (CanInvite)
+                    keys.Add(new DockKey(Admin["ClientCard.ActionInvite"].Value, "send", EventCallback.Factory.Create(this, InviteAsync), Enabled: !_busy, VisibleLabel: Admin["ClientCard.ActionInviteVisible"].Value));
+                else if (OnMessageClick.HasDelegate)
+                    keys.Add(new DockKey(Admin["ClientCard.ActionMessage"].Value, "mail", OnMessageClick, Enabled: !_busy));
+
+                if (CallNumber is { } number)
+                    keys.Add(new DockKey(Admin["ClientCard.ActionCall"].Value, "phone", EventCallback.Factory.Create(this, () => Nav.NavigateTo($"tel:{number}", forceLoad: true))));
+
+                keys.Add(new DockKey(Admin["ClientCard.More"].Value, "more", EventCallback.Empty, Enabled: !_busy,
+                    Menu: MoreActions.Select(a => new DockMenuItem(Admin[a.LabelKey].Value, a.Icon, a.Callback, a.TestId)).ToList()));
+
+                if (OnBookClick.HasDelegate)
+                    keys.Add(new DockKey(Admin["ClientCard.ActionBook"].Value, "schedule", OnBookClick, DockKeyKind.Primary, Enabled: !_busy));
+            }
         }
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys,
-            // The panel of a wide screen carries «Ще · Записати на заняття» at its foot (board DeskStudents: no dock); the edit step keeps the dock — its keys are the step's.
-            HiddenOnDesktop: !_editing));
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
 
     private async Task InviteAsync()
@@ -289,7 +313,7 @@
         try
         {
             var token = await Crm.InviteClientAsStudentAsync(new TenantId(TenantId), ClientId, CancellationToken.None);
-            _inviteLink = Nav.ToAbsoluteUri($"/invite/{token}").ToString();
+            _inviteLink = FlowOS.Web.Presentation.InviteLink.For(PublicSite, Nav, token);
         }
         catch (InvalidOperationException)
         {

@@ -25,13 +25,14 @@ public sealed class PlatformAdminPractitionerRepository : IPlatformAdminPractiti
         // ordering and paging therefore run over three narrow columns in memory — the set of profiles is
         // small, and the page that leaves this method is capped at 50.
         var rows = await _db.PractitionerProfiles.AsNoTracking()
-            .Select(p => new { p.Id, p.ActorId, p.DisplayName, p.Slug, p.Status })
+            .Select(p => new { p.Id, p.ActorId, p.DisplayName, p.Slug, p.Status, p.Disciplines })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
         var internalActors = (await _internalActors.GetInternalActorIdsAsync(cancellationToken).ConfigureAwait(false)).ToHashSet();
 
         var all = rows
-            .Select(r => new PractitionerListItem(r.Id.Value, r.ActorId.Value, r.DisplayName, r.Slug.Value, r.Status, internalActors.Contains(r.ActorId)))
+            .Select(r => new PractitionerListItem(r.Id.Value, r.ActorId.Value, r.DisplayName, r.Slug.Value, r.Status, internalActors.Contains(r.ActorId),
+                r.Disciplines.Where(d => d.IsOwn).Select(d => new OperatorOwnDiscipline(d.Name, d.Category)).ToList()))
             .ToList();
 
         var matches = term is null

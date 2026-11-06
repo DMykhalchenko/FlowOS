@@ -35,27 +35,6 @@ public sealed class FeedBottomFadeGeometryTests : IClassFixture<PlaywrightFixtur
         await page.GotoAsync($"{_pw.BaseUrl}/me/feed");
         await page.WaitForSelectorAsync(".flow-content", new() { Timeout = 15_000 });
 
-        // "Сьогодні" — the first option of the filter's «Період» card (FeedPeriod.Today) — is the
-        // narrowest period on offer, collapsing the active group to the handful-of-rows shape #6241
-        // was reported against ("a host with 1-3 upcoming Заняття"). A phone reaches it through the FAB: the fan
-        // lists «Пошук» first and «Період» second where the cell has a «зараз» axis (FlowFilter spec → fan order).
-        // Not every cell offers it, so a miss here just leaves the default period.
-        var fab = page.Locator(".ff-fab");
-        if (await fab.CountAsync() > 0)
-        {
-            await fab.ClickAsync();
-            var categories = page.Locator(".ff-fan .ff-cat");
-            if (await categories.CountAsync() > 1)
-            {
-                await categories.Nth(1).ClickAsync();
-                var today = page.Locator(".ff-card .ff-option").First;
-                if (await today.CountAsync() > 0)
-                {
-                    await today.ClickAsync();
-                }
-            }
-        }
-
         try
         {
             await page.WaitForSelectorAsync(".fd", new() { Timeout = 15_000 });
