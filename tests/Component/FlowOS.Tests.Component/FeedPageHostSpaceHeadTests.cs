@@ -62,25 +62,26 @@ public sealed class FeedPageHostSpaceHeadTests : FlowOSTestContext
     }
 
     [Fact]
-    public void HostStudioCell_OpensWithOneCreateRow_AndNoImportRow()
+    public void HostStudioCell_CreatesThroughTheHeadKey_AndHasNoImportRow()
     {
         var cut = RenderStudioCell();
 
         cut.WaitForAssertion(() =>
         {
-            var create = Assert.Single(cut.FindAll("a.asr"), a => a.GetAttribute("href")!.StartsWith("/admin/schedule/new", StringComparison.Ordinal) || a.GetAttribute("href")!.Contains("/new", StringComparison.Ordinal));
-            Assert.Contains("Create a class", create.TextContent);
+            var key = Assert.Single(cut.FindAll("a.fha-cell--create"));
+            Assert.Equal("/admin/schedule/new", key.GetAttribute("href"));
         }, Wait);
         Assert.DoesNotContain(cut.FindAll("a"), a => a.GetAttribute("href") == "/admin/schedule/import");
     }
 
     [Fact]
-    public void TheCreateRow_IsDroppedFromTheDesktop_WhereTheHeadCarriesTheKey()
+    public void TheCreatePill_IsGone_TheHeadCarriesTheKey()
     {
         var cut = RenderStudioCell();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".me-create-row--phone")), Wait);
-        Assert.Single(cut.FindAll(".me-space-head a.me-space-add"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".me-space-head .fha-cell--create")), Wait);
+        Assert.Empty(cut.FindAll(".me-space-add"));
+        Assert.Empty(cut.FindAll(".me-feed-add"));
     }
 
     private static ClaimsPrincipal StudioOwner() => new(new ClaimsIdentity(

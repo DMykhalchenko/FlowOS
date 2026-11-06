@@ -99,10 +99,6 @@
                 {
                     <FlowHeadActions Actions="spaceActions" Label="@Shared["Panel.Actions"]" />
                 }
-                @if (_active?.AllowsCreate == true)
-                {
-                    <a class="me-feed-add me-space-add" href="@EventCreateRoute.Href(_tenantId is not null)">@Localizer["FeedAssist.Create.Title"]</a>
-                }
             </header>
         }
         else
@@ -115,10 +111,6 @@
                 }
                 <h1 class="me-feed-title">@ScreenTitle</h1>
             </div>
-            @if (_active?.Role == FeedRole.Clients)
-            {
-                <a class="me-feed-add" href="@AddStudentHref" @onclick="OpenAddStudent" @onclick:preventDefault data-testid="feed-add-student">@Localizer["Feed.ClientsAddStudent"]</a>
-            }
             @* D52-K4/K5a (boards DeskKeyStyleActual, DockActions*): the actions of «Актуальне» — «Заняття», «Знайти», «Запросити» — are round keys at the right of the title from 1024 px; below it they stand in the dock's «Дії» column. One list (ActualPageActions) feeds both, so the pills this head had are gone. *@
             @if (DockPageActionList() is { Count: > 0 } headActions)
             {
@@ -268,14 +260,6 @@
                #3304 — ONE row straight to the form, not a menu of three event types. The type is chosen
                inside the form now, where it can still be changed; picking it out here made a wrong choice
                a dead end, and kept the same vocabulary in two places. *@
-            @if (_active?.AllowsCreate == true)
-            {
-                <div class="@CreateRowClass">
-                    <AssistRow Icon="plus" Variant="Create"
-                               Title="@CreateRowTitle"
-                               Href="@EventCreateRoute.Href(_tenantId is not null)" />
-                </div>
-            }
             @* #2890 — the teacher «Колаборації» working link, re-homed here from the retired «Роль і студії»
                settings category as a persistent teacher-feed assist row (page-canon §1/§6a). Teacher-only
                (a host does not run teaching collaborations); _active.Role is already active-facet-derived,
@@ -334,14 +318,6 @@
         {
             @* The plate under the ring is gone (#8171) and the search lives in the filter. The feed no longer carries «Створити» in a toolbar (#2497) — that opened its own scrim+sheet inside the master, the
                stacking trap §6b now forbids; the law-abiding assist row below is the one create affordance. *@
-            @if (_active?.AllowsCreate == true)
-            {
-                <div class="@CreateRowClass">
-                    <AssistRow Icon="plus" Variant="Create"
-                               Title="@CreateRowTitle"
-                               Href="@EventCreateRoute.Href(_tenantId is not null)" />
-                </div>
-            }
 
             @* #2890 — teacher «Колаборації» assist row (persistent, same as on the empty feed above). *@
             @if (_active?.Role == FeedRole.Teacher)
@@ -926,13 +902,6 @@
                     @* #6294 — Host only. Joining acts in the viewer's own studio, while the Teacher cell's rows
                        come from every studio the teacher leads in and from venue-less classes; a teacher with no
                        studio would get a key that does nothing. *@
-                    @if (_actualFacet == FeedRole.Host)
-                    {
-                        <AssistRow Icon="waitlist"
-                                   Title="@Localizer["Feed.WaitlistJoin"]"
-                                   Menu="true"
-                                   OnClick="OpenWaitlistJoin" />
-                    }
                     @if (_items.Count == 0)
                     {
                         <div class="fd-empty">
@@ -972,9 +941,6 @@
                    cancelled. PENDING orders sit above «зараз» (what the operator has yet to settle);
                    confirmed and cancelled are history below. *@
                 <div class="fd-ct">
-                    <AssistRow Icon="shopping_cart"
-                               Title="@Localizer["Feed.OrdersPlace"]"
-                               Href="/admin/shop/orders/new" />
                     @{ var rows = Visible.OfType<OrderFeedItem>().Cast<IEventFeedItem>().ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
                     {
@@ -1077,11 +1043,6 @@
                    are dock keys there. *@
                 <div class="fd-ct">
                     @* Board Main («Розклад студії»): ONE action row opens the cell. The import of a schedule is not a second row here (D52-R6): it is the line «Або імпортуйте з таблиці ›» at the bottom of the wizard's first step. *@
-                    <div class="@CreateRowClass">
-                        <AssistRow Icon="plus"
-                                   Title="@Localizer["FeedAssist.Create.Title"]"
-                                   Href="/admin/schedule/new" />
-                    </div>
                     @{ var rows = Visible.OfType<SlotFeedItem>().Cast<IEventFeedItem>().ToList(); }
                     @if (rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
                     {
@@ -1969,11 +1930,6 @@
 
     // «Створити заняття» in the head of «Актуальне»: the person has a «Розклад» cell (the Host's or the Teacher's) to create into.
     private bool CanCreateClassFromActual => _tabs.Any(t => t.Id == FeedGroupPolicy.StudioId || t.Id == FeedGroupPolicy.ScheduleId);
-
-    private string CreateRowClass => SpaceHeadShown && _active?.AllowsCreate == true ? "me-create-row me-create-row--phone" : "me-create-row";
-
-    // Board Main: the Host's «Розклад» opens with «Створити заняття»; the Teacher's own feeds keep «Додати подію».
-    private string CreateRowTitle => _active?.Role == FeedRole.Host ? Localizer["FeedAssist.Create.Title"] : Localizer["Feed.AddEvent"];
 
     // The cells of one space (boards Main / NavDesk): Оплати · Розклад · Абонементи, in that order, those the person's role opens.
     // The middle cell is the Host's «Розклад» (StudioId) or the Teacher's (ScheduleId): a person holds one of them, and the space's tabs are the Host's, so the Host's wins.
@@ -3621,11 +3577,19 @@
     {
         _ when HasDockActions => PaymentsPageActions(),
         _ when _activeId == FeedGroupPolicy.ActualId && _actorId is not null => ActualPageActions(),
+        FeedRole.Clients when _tenantId is not null => [new DockPageAction(Localizer["Feed.ClientsAddStudent"], "person_add", Create: true, OnClick: EventCallback.Factory.Create(this, OpenAddStudent), HeadLabel: Localizer["Feed.ClientsAddHead"], AriaLabel: Localizer["Feed.ClientsAddStudent"])],
+        FeedRole.Orders => [new DockPageAction(Localizer["Feed.OrdersPlace"], "plus", Create: true, Href: "/admin/shop/orders/new", HeadLabel: Localizer["Feed.OrdersHead"], AriaLabel: Localizer["Feed.OrdersPlace"])],
+        FeedRole.Waitlist when _actualFacet == FeedRole.Host => [new DockPageAction(Localizer["Feed.WaitlistJoin"], "plus", Create: true, OnClick: EventCallback.Factory.Create(this, OpenWaitlistJoin), HeadLabel: Localizer["Feed.WaitlistJoinHead"], AriaLabel: Localizer["Feed.WaitlistJoin"])],
+        _ when _active?.AllowsCreate == true || _active?.Role == FeedRole.Slots => [CreateClassAction()],
         FeedRole.Memberships => [new DockPageAction(Localizer["Feed.MembershipsNewShort"], "plus", Create: true, Href: "/admin/memberships/new", HeadLabel: Localizer["Feed.MembershipsNewHead"], AriaLabel: Localizer["Feed.MembershipsNew"])],
         FeedRole.HostLeases => [new DockPageAction(Localizer["Feed.HostLeasesProposeShort"], "plus", Create: true, Href: "/practitioner/host-leases/new", HeadLabel: Localizer["Feed.HostLeasesProposeHead"], AriaLabel: Localizer["Feed.HostLeasesPropose"])],
         FeedRole.CollaborationRequests => [new DockPageAction(Localizer["FeedAssist.Practitioner.JoinShort"], "collaboration-join", Href: RoleBasedFeedAssistProvider.Routes.FindSpace, HeadLabel: Localizer["FeedAssist.Practitioner.JoinHead"], AriaLabel: Localizer["FeedAssist.Practitioner.JoinTitle"])],
         _ => [],
     };
+
+    // «Створити заняття» of a cell that creates classes — «Розклад» in every view («Відкриті», «Усі», «Чернетки») and the creator feeds: one key, the same whatever the «Вид» (owner 06.11, boards DeskKeyStyleActual / DeskFeedHeadActions).
+    private DockPageAction CreateClassAction() =>
+        new(Localizer["FeedAssist.Create.Title"], "plus", Create: true, Href: EventCreateRoute.Href(_tenantId is not null), HeadLabel: Localizer["Feed.HeadCreate"]);
 
     // The dock carries the filter of every cell that has one: the phone's FAB, fan and card are not drawn (and below 1024 px neither are the pills), the list needs no FAB reserve.
     private bool DockOwnsFilter => ShowsFilter;
