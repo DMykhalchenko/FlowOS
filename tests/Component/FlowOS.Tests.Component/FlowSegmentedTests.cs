@@ -101,7 +101,7 @@ public sealed class FlowSegmentedTests : FlowOSTestContext
             .Add(c => c.ActiveIndexChanged, EventCallback.Factory.Create<int>(this, i => chosen = i)));
 
         var items = cut.FindAll(".seg-item");
-        Assert.Equal(["-1", "0", "-1"], items.Select(b => b.GetAttribute("tabindex")).ToArray());
+        Assert.Equal("-1,0,-1", string.Join(",", items.Select(b => b.GetAttribute("tabindex"))));
 
         await cut.Find(".seg").KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "ArrowRight" });
         Assert.Equal(2, chosen);
