@@ -1108,6 +1108,45 @@
   <data name="CreateMembership.ForbiddenBody" xml:space="preserve">
     <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати абонементами.</value>
   </data>
+  <data name="CreateMembership.CardTitleEmpty" xml:space="preserve">
+    <value>Новий абонемент</value>
+  </data>
+  <data name="CreateMembership.CardStudent" xml:space="preserve">
+    <value>Учень</value>
+  </data>
+  <data name="CreateMembership.CardKind" xml:space="preserve">
+    <value>Вид</value>
+  </data>
+  <data name="CreateMembership.CardVisits" xml:space="preserve">
+    <value>Занять</value>
+  </data>
+  <data name="CreateMembership.CardValidUntil" xml:space="preserve">
+    <value>Діє до</value>
+  </data>
+  <data name="CreateMembershipPlan.CardTitleEmpty" xml:space="preserve">
+    <value>Новий вид абонемента</value>
+  </data>
+  <data name="CreateMembershipPlan.CardVisits" xml:space="preserve">
+    <value>Занять</value>
+  </data>
+  <data name="CreateMembershipPlan.CardTerm" xml:space="preserve">
+    <value>Термін</value>
+  </data>
+  <data name="CreateMembershipPlan.CardTermDays" xml:space="preserve">
+    <value>{0} дн.</value>
+  </data>
+  <data name="CreateMembershipPlan.CardPrice" xml:space="preserve">
+    <value>Ціна</value>
+  </data>
+  <data name="CreateMembershipPlan.CardFor" xml:space="preserve">
+    <value>Доступний для</value>
+  </data>
+  <data name="CreateMembershipPlan.CardForGroup" xml:space="preserve">
+    <value>Групові заняття</value>
+  </data>
+  <data name="CreateMembershipPlan.CardForAll" xml:space="preserve">
+    <value>Групові та індивідуальні заняття</value>
+  </data>
   <data name="CreateMembership.SelectClient" xml:space="preserve">
     <value>Вибрати клієнта</value>
   </data>

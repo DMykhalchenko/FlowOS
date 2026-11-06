@@ -30,6 +30,10 @@ Issue a new membership (plan, visit count, validity window) to a client. Reachab
   - This paragraph previously read `validUntil > validFrom`, matching the instant comparison #3066 had already removed from the aggregate. The domain accepted the one-day pass and the form refused to submit it, so the fix was real and unreachable from the only surface that sells one. Stated here rather than only in code because the spec is what the next author reads first — and it was the spec that agreed with the stale guard.
 - On success, navigates to `/admin/memberships` (no client re-selected, no confirmation).
 
+## Live card from 1024 px (D52-M2, #9665 layer 4)
+
+Column 760 plus a live card at its right (`FlowCreatePanel`'s `Summary` slot, content `FlowLiveCard`, the card of `DeskWizard`); below 1024 px there is no card. The card's title is the name being typed («Новий абонемент» in grey until then); the rows are **Учень · Вид · Занять · Діє до**, «ще не обрано» in grey until chosen, updated on every field («Занять» reads «Безліміт» for an unlimited kind; no «Учень» row in edit mode, the client is fixed). The decision lists a «Ціна» row too, but this form has no price field — a membership is issued by name, kind and dates — so the card has none; the price belongs to the plan form's card. The Forbidden state has no card.
+
 ## Required states (page-canon §8)
 
 | State | Handling |

@@ -1108,6 +1108,45 @@
   <data name="CreateMembership.ForbiddenBody" xml:space="preserve">
     <value>Membership management requires a selected studio context.</value>
   </data>
+  <data name="CreateMembership.CardTitleEmpty" xml:space="preserve">
+    <value>New membership</value>
+  </data>
+  <data name="CreateMembership.CardStudent" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="CreateMembership.CardKind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="CreateMembership.CardVisits" xml:space="preserve">
+    <value>Visits</value>
+  </data>
+  <data name="CreateMembership.CardValidUntil" xml:space="preserve">
+    <value>Valid until</value>
+  </data>
+  <data name="CreateMembershipPlan.CardTitleEmpty" xml:space="preserve">
+    <value>New membership plan</value>
+  </data>
+  <data name="CreateMembershipPlan.CardVisits" xml:space="preserve">
+    <value>Visits</value>
+  </data>
+  <data name="CreateMembershipPlan.CardTerm" xml:space="preserve">
+    <value>Term</value>
+  </data>
+  <data name="CreateMembershipPlan.CardTermDays" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="CreateMembershipPlan.CardPrice" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="CreateMembershipPlan.CardFor" xml:space="preserve">
+    <value>Available for</value>
+  </data>
+  <data name="CreateMembershipPlan.CardForGroup" xml:space="preserve">
+    <value>Group classes</value>
+  </data>
+  <data name="CreateMembershipPlan.CardForAll" xml:space="preserve">
+    <value>Group and individual classes</value>
+  </data>
   <data name="CreateMembership.SelectClient" xml:space="preserve">
     <value>Select client</value>
   </data>

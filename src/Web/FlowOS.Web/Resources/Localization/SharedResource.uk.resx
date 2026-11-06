@@ -4317,6 +4317,9 @@ Email: {Email}
   <data name="Inbox.Convo.Read" xml:space="preserve">
     <value>Прочитано</value>
   </data>
+  <data name="LiveCard.NotChosen" xml:space="preserve">
+    <value>ще не обрано</value>
+  </data>
   <data name="Wizard.Preview" xml:space="preserve">
     <value>Попередній вигляд заняття</value>
   </data>

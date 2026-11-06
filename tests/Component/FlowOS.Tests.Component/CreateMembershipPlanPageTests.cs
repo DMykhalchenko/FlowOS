@@ -52,6 +52,28 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
 
     // #7772 — «Строк, днів» carried the NameRequired attribute message, so an empty form told the host to
     // «Вкажіть назву» under a field that is not the name.
+    // D52-M2 (#9665, layer 4) — the live card at the right of «Новий вид абонемента»: name as its title, then visits, term, price
+    // and what the plan is available for, on every field.
+    [Fact]
+    public void LiveCard_FollowsTheFields()
+    {
+        var cut = RenderCreatePage(Guid.NewGuid());
+        var card = () => cut.Find(".flow-create-summary").TextContent;
+        Assert.Contains("New membership plan", card());
+        Assert.Contains("not chosen yet", card());
+        Assert.Contains("Group classes", card());
+
+        cut.Find("input[name=plan-name]").Change("8 visits a month");
+        cut.Find("input[name=plan-visits]").Change("8");
+        cut.Find("input[name=plan-validity-days-2]").Change("30");
+        cut.Find("input[name=plan-price]").Change("1200");
+
+        Assert.Contains("8 visits a month", card());
+        Assert.Contains("30 days", card());
+        Assert.Contains("1200 ₴", card());
+        Assert.DoesNotContain("not chosen yet", card());
+    }
+
     [Fact]
     public void Create_EmptyForm_EachFieldSaysItsOwnReason_NotTheNameOne()
     {
