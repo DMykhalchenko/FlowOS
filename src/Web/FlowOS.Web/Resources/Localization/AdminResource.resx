@@ -988,6 +988,27 @@
   <data name="Checkout.RedirectHintMonobank" xml:space="preserve">
     <value>Opens the monobank payment page in a new tab.</value>
   </data>
+  <data name="Checkout.CardTitle" xml:space="preserve">
+    <value>Payment link</value>
+  </data>
+  <data name="Checkout.CardAmount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="Checkout.CardFor" xml:space="preserve">
+    <value>For</value>
+  </data>
+  <data name="Checkout.CardNotChosen" xml:space="preserve">
+    <value>not chosen yet</value>
+  </data>
+  <data name="Checkout.CardNote" xml:space="preserve">
+    <value>The client will see a payment page with this amount.</value>
+  </data>
+  <data name="Checkout.CopyLink" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Checkout.LinkCopied" xml:space="preserve">
+    <value>Link copied</value>
+  </data>
   <data name="Checkout.QrAria" xml:space="preserve">
     <value>QR code for the monobank payment page</value>
   </data>

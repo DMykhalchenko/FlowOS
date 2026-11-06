@@ -278,6 +278,36 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         Assert.Contains("/payments/mono/callback", _paymentClient.LastMonobankWebHookUrl);
     }
 
+    // D52-M2 (#9665, layer 3) — the live card «Посилання на оплату» at the right of the form: what will be paid for follows
+    // the fields, and once the link is minted it carries the link, «Копіювати» and the QR.
+    [Fact]
+    public async Task TheLiveCard_FollowsTheFields_AndCarriesTheLinkAndQrOnceItIsCreated()
+    {
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(new ConnectedOnlineRail(PaymentProvider.Monobank));
+        _paymentClient.Provider = PaymentProvider.Monobank;
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+
+        var cut = RenderPage();
+        var card = () => cut.Find(".flow-create-summary").TextContent;
+        Assert.Contains("Payment link", card());
+        Assert.Contains("not chosen yet", card());
+        Assert.Empty(cut.FindAll("[data-testid=checkout-link]"));
+
+        cut.Find("input[name=checkout-amount]").Change("100.00");
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
+        Assert.Contains("Олена Коваль", card());
+        Assert.Contains("100", card());
+
+        var panel = cut.FindComponent<FlowCreatePanel>();
+        cut.WaitForAssertion(() => Assert.True(panel.Instance.CanSave));
+        await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
+
+        Assert.Equal("https://pay.mbnk.biz/inv-1", cut.Find(".flow-create-summary [data-testid=checkout-link]").TextContent);
+        Assert.Contains("Copy", cut.Find(".flow-create-summary .co-card-copy").TextContent);
+        Assert.NotEmpty(cut.FindAll(".flow-create-summary svg.flow-qr-code"));
+    }
+
     // #6455 — the client-facing full-screen presentation overlay: a trigger beside the inline QR opens
     // FlowPresentationOverlay (component-canon §4c) via window.flowosDialog.show, carrying the amount and
     // a second FlowQrCode of the same address. Monobank only — asserted by the LiqPay control test below.
@@ -296,8 +326,9 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.True(panel.Instance.CanSave));
         await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
 
-        // Closed, the overlay renders nothing (§4d: a FlowSheet exists only while open) — one inline plate.
-        Assert.Single(cut.FindAll("svg.flow-qr-code"));
+        // Closed, the overlay renders nothing (§4d: a FlowSheet exists only while open) — one inline plate in the column
+        // (the live card at the right carries its own, D52-M2, and is not what this test is about).
+        Assert.Single(cut.FindAll(".flow-create-form svg.flow-qr-code"));
         Assert.Empty(cut.FindAll(".fp-overlay"));
 
         var trigger = cut.Find(".co-show-client-btn");
@@ -306,7 +337,7 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         // Open, the overlay carries its own copy of the same address beside the inline one — two plates
         // total, both encoding the minted invoice URL — and the amount, so the payer sees what they confirm.
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fp-overlay")));
-        var qrPlates = cut.FindAll("svg.flow-qr-code");
+        var qrPlates = cut.FindAll(".flow-create-form svg.flow-qr-code, .fp-overlay svg.flow-qr-code");
         Assert.Equal(2, qrPlates.Count);
         foreach (var plate in qrPlates)
             Assert.Equal(QrCodeSvg.Encode("https://pay.mbnk.biz/inv-1").PathData, plate.QuerySelector("path")!.GetAttribute("d"));

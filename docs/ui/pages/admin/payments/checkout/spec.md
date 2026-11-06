@@ -40,6 +40,10 @@ Switching Type away from "Заняття"/"Товар" clears the picked instanc
 intent up front, so an unfinished pick is an incomplete form, not a silent fall-through to the free-amount
 path.
 
+## Live card from 1024 px (D52-M2, #9665 layer 3)
+
+The form is a column plus a live card at its right (the `Summary` slot of `FlowCreatePanel`, as `DeskWizard`); below 1024 px there is no card. The card «Посилання на оплату» is rows **Тип · Клієнт · Сума · За що** («ще не обрано» in grey until chosen; «За що» is the picked class or Shop order, «Без прив'язки» on the free-amount path), updated on every field, with the line «Клієнт побачить сторінку оплати з цією сумою.» Nothing is written about how long the link lives: the checkout command does not return a lifetime, and the decision is «if the domain has none — no row». After «Створити посилання» the card carries the link itself, «Копіювати» and the QR (as `InviteStudentCreated`); from 1024 px the column does not draw its own copy of the QR, below it the column keeps it. The no-provider and no-access states have no card.
+
 ## Picking a Shop order to pay for (#6488)
 
 The free-amount form is still the default (Type = "Без прив'язки"). Picking the "Товар" Type instead
