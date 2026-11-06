@@ -628,54 +628,45 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Contains("fcal-cell--pick", DayCellOf(cut, StudioToday).ClassList);
     }
 
-    // 1.1, board CalendarMonthEmpty: a day with no classes says so, by its date, and offers the class on that date to whoever may create.
+    // Board CalendarMonthCompact (D52-C9): every selected day has the round «+» in its header for whoever may create — with classes or without — and it opens the form on THAT date.
     [Fact]
-    public async Task PhoneMonth_AnEmptyDay_NamesTheDate_AndOffersTheClassOnThatDate_ToACreator()
+    public async Task PhoneMonth_AnEmptyDay_HasTheRoundKey_AndOneLine_AndNoButtonRow()
     {
         var cut = await RenderPhoneMonth(true);
 
         var dayName = StudioToday.ToString("d MMMM", System.Globalization.CultureInfo.CurrentUICulture);
-        Assert.Equal(string.Format(Localize("Calendar.PhoneDayEmpty.Title"), dayName), cut.Find(".fcal-pstate-title").TextContent.Trim());
-        Assert.Equal(Localize("Calendar.PhoneDayEmpty.HintCreate"), cut.Find(".fcal-pstate-sub").TextContent.Trim());
-        Assert.Equal(string.Format(Localize("Calendar.PhoneDayEmpty.Create"), dayName), cut.Find(".fcal-pstate-btn--take").TextContent.Trim());
-        Assert.Empty(cut.FindAll(".fcal-pstate[role='alert']"));
+        Assert.Equal(Localize("Calendar.PhoneDayEmpty.Line"), cut.Find(".fcal-pstate--day .fcal-pstate-sub").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".fcal-pstate-btn"));
+        Assert.Equal(string.Format(Localize("Calendar.PhoneDay.NewClassOn"), dayName), cut.Find(".fcal-byday-add").GetAttribute("aria-label"));
 
-        await cut.InvokeAsync(() => cut.Find(".fcal-pstate-btn--take").Click());
+        await cut.InvokeAsync(() => cut.Find(".fcal-byday-add").Click());
 
         Assert.EndsWith($"/admin/schedule/new?date={StudioToday:yyyy-MM-dd}", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
-    // Owner 2026-10-22 (11:25), board CalendarMonthEmpty: over a day with no classes there is no header «Сьогодні · …» — the message IS the header. A day WITH classes keeps its header (the next test).
     [Fact]
-    public async Task PhoneMonth_AnEmptyDay_HasNoDayHeaderOverIt()
-    {
-        var cut = await RenderPhoneMonth(true);
-
-        Assert.NotEmpty(cut.FindAll(".fcal-pstate--day"));   // the positive half: the empty block is what is on screen
-        Assert.Empty(cut.FindAll(".fcal-byday-hdr"));
-    }
-
-    [Fact]
-    public async Task PhoneMonth_ADayWithClasses_KeepsItsHeader_AndHasNoEmptyBlock()
+    public async Task PhoneMonth_ADayWithClasses_HasItsHeader_AndTheRoundKey_AndNoEmptyBlock()
     {
         var cut = await RenderPhoneMonth(true, MakeItem("Alpha class", StudioToday));
 
         Assert.Single(cut.FindAll(".fcal-byday-hdr"));
+        Assert.Single(cut.FindAll(".fcal-byday-hdr .fcal-byday-add"));
         Assert.Empty(cut.FindAll(".fcal-pstate--day"));
     }
 
     [Fact]
-    public async Task PhoneMonth_AnEmptyDay_OfSomeoneWhoCannotCreate_OnlySaysToPickAnotherDay()
+    public async Task PhoneMonth_ADay_OfSomeoneWhoCannotCreate_HasNoKey()
     {
         var cut = await RenderPhoneMonth(false);
 
-        Assert.Equal(Localize("Calendar.PhoneDayEmpty.Hint"), cut.Find(".fcal-pstate-sub").TextContent.Trim());
-        Assert.Empty(cut.FindAll(".fcal-pstate-btn"));
+        Assert.Equal(Localize("Calendar.PhoneDayEmpty.Line"), cut.Find(".fcal-pstate-sub").TextContent.Trim());
+        Assert.NotEmpty(cut.FindAll(".fcal-byday-hdr"));
+        Assert.Empty(cut.FindAll(".fcal-byday-add"));
     }
 
-    // A class cannot start in the past, so an empty day before today offers no «+ Заняття».
+    // A class cannot start in the past, so a day before today has the header but no key.
     [Fact]
-    public async Task PhoneMonth_AnEmptyPastDay_OffersNoClass()
+    public async Task PhoneMonth_APastDay_HasNoKey()
     {
         if (StudioToday.Day == 1) return;
         var cut = await RenderPhoneMonth(true, MakeItem("Alpha class", StudioToday));
@@ -683,7 +674,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.InvokeAsync(() => DayCellOf(cut, StudioToday.AddDays(-1)).Click());
 
         Assert.NotEmpty(cut.FindAll(".fcal-pstate--day"));
-        Assert.Empty(cut.FindAll(".fcal-pstate-btn"));
+        Assert.NotEmpty(cut.FindAll(".fcal-byday-hdr"));
+        Assert.Empty(cut.FindAll(".fcal-byday-add"));
     }
 
     // ── #8201 C6d — the phone month's Loading / Error / Empty (boards CalendarMonthLoading / -Error / -Empty) ──

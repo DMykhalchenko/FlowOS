@@ -1077,6 +1077,38 @@
         color: var(--sumi);
     }
 
+    /* Board CalendarMonthCompact (D52-C9): the selected day's header — «Субота · 14 листопада» on the left, the round «+» key 36 px on the right (--key-face / --key-raise as the head keys). */
+    .fcal-shell--phone .fcal-byday-hdr--pick {
+        align-items: center;
+        padding: 14px 0 6px;
+        border-bottom: 1.5px solid color-mix(in srgb, var(--sumi) 12%, transparent);
+    }
+
+    .fcal-shell--phone .fcal-byday-lead { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; }
+    .fcal-shell--phone .fcal-byday-hdr--pick .fcal-byday-word { font-size: 14px; }
+    .fcal-shell--phone .fcal-byday-hdr--pick .fcal-byday-date { font-size: 13px; }
+    .fcal-shell--phone .fcal-byday-hdr--pick .fcal-byday-date::before { content: "·"; margin-right: 6px; }
+
+    .fcal-shell--phone .fcal-byday-add {
+        flex: none;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        border-radius: 50%;
+        background: var(--key-face);
+        box-shadow: var(--key-raise);
+        color: var(--sumi);
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .fcal-shell--phone .fcal-byday-add:active { box-shadow: var(--glyph-press); }
+    .fcal-shell--phone .fcal-byday-add:focus-visible { outline: var(--focus-ring); outline-offset: 4px; }
+
     /* Board MyRequestsCalendar (#8266): a pending request or a draft of the author — the class row's grid (time · title and line · state) with a DASHED chip for the state, so it never
        reads as a class that is booked. A draft is a link to the wizard on «Перевірка» (#8266 c); a pending request opens nothing, so it stays a plain row. */
     .fcal-shell--phone .fcal-req {
