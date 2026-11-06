@@ -2629,6 +2629,18 @@
   <data name="RentCharges.PageTitle" xml:space="preserve">
     <value>Rent charges</value>
   </data>
+  <data name="RentCharges.Eyebrow" xml:space="preserve">
+    <value>Teaching</value>
+  </data>
+  <data name="RentCharges.Intro" xml:space="preserve">
+    <value>Rent charges from spaces for hall use. You pay the space directly — this shows what is waiting and what is closed.</value>
+  </data>
+  <data name="RentCharges.MonthDue" xml:space="preserve">
+    <value>due {0}</value>
+  </data>
+  <data name="RentCharges.MonthSettled" xml:space="preserve">
+    <value>paid {0}</value>
+  </data>
   <data name="RentCharges.Title" xml:space="preserve">
     <value>Settlements</value>
   </data>

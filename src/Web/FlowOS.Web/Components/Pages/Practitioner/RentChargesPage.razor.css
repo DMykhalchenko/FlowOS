@@ -1,54 +1,112 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* #4663 — the same visual language as CollaborationsPage, declared HERE because Blazor scopes a
-   stylesheet to the component that owns it. Borrowing a sibling's `.cl-*` names reads as reuse and is
-   not: measured live 2026-08-28, this page's borrowed `.cl-shell` computed `max-width: none` and carried
-   no scope attribute at all, while /practitioner/collaborations (which declares them) reported 560px.
-   Only the rules this page actually uses are here — no `.cl-actions`/`.cl-btn`/`.cl-message` etc., since
-   this page is read-only and offers no per-row action (spec: "no action buttons at all"). */
-/* 900px, not 560 — page-canon.md §8 "Tenant-Desktop for a self-contained list/record surface" (#4970):
-   a variable-height record-row surface widens on desktop rather than staying mobile-width, matching the
-   family's other Tenant-Desktop pages (SchedulePage, FindSpacePage). max-width alone still shrinks
-   correctly on narrow viewports — no media query needed. */
-/* The page root is the list page (#9462, app.css): the content area keeps 12 px on top and no sides on it, so the column carries the room it had — the content area's gutter (16, 24 from 768 px) and its own padding. */
-.cl-shell {
-    --cl-gutter: 16px;
-    --cl-top: 32px;
-    --cl-side: 20px;
+/* «Розрахунки» платника (boards RentCharges, RentChargesDark, DeskRentCharges, DeskRentChargesDark; owner 06.11, #9638): a head (eyebrow, title, one sentence), then the charges by month — a
+   section line (month · what is due, else what was paid) and flat 60 px rows with a hairline: the 34 px initial disc, the space's name in sans over «date · amount», where the charge stands as
+   the word on the right. No action on a due row: the payer has no transition (DEC-096). */
+
+/* The page root is the list page (#9462, app.css): the content area keeps 12 px on top and no sides on it, so the column carries the room it had. With the rail on, MainLayout.razor.css
+   puts the column at the plate's right edge + 36 (D52-K4a, #9659) through `.cl-page`, so the page states no width of its own — the 900 px cap squeezed the boards at 1440. */
+.cl-page {
+    --cl-gutter: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
     box-sizing: border-box;
-    width: min(900px, calc(100% - 2 * var(--cl-gutter)));
-    margin: 0 auto;
-    padding: calc(var(--cl-top) + var(--cl-gutter) - 12px) var(--cl-side) 0;
-    gap: 16px;
+    height: 100%;
+    margin: 0 var(--cl-gutter);
+    padding: calc(var(--cl-gutter) + var(--space-4) - 12px) 0 0;
 }
 
 @media (min-width: 768px) {
-    .cl-shell { --cl-gutter: 24px; }
+    .cl-page { --cl-gutter: var(--space-6); }
 }
 
-.rc-scroll {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
+.rc-head { padding: 0 var(--space-4); }
 
-.cl-header { margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3, 16px); }
+.rc-eyebrow {
+    font: 700 11px/1.2 var(--sans);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
 
 .cl-title {
-    margin: 0;
-    font-family: var(--display);
-    font-size: 22px;
-    font-weight: 600;
-    color: var(--sumi, #2a2620);
+    margin: 2px 0 0;
+    font: 600 28px/1.1 var(--display);
+    color: var(--sumi);
 }
+
+.rc-intro {
+    margin: 6px 0 0;
+    font: 400 13px/1.4 var(--sans);
+    color: var(--sumi-3);
+}
+
+.rc-scroll { display: flex; flex-direction: column; }
+
+.rc-month { display: flex; flex-direction: column; }
+
+.rc-month-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-top: 18px;
+    padding: 0 var(--space-4) 7px;
+    border-bottom: 1.5px solid var(--line-row);
+}
+
+.rc-month-name { font: 700 13px/1.2 var(--sans); color: var(--sumi); }
+
+.rc-month-sum { font: 400 12px/1.2 var(--sans); color: var(--sumi-3); }
+
+.rc-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 0 var(--space-4);
+    border-bottom: 1px solid var(--line-row);
+    color: var(--sumi);
+}
+
+.rc-disc {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--take-lo);
+    color: var(--take-ink);
+    font: 700 12px/1 var(--sans);
+}
+
+.rc-body { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+
+.rc-name {
+    font: 700 15px/1.2 var(--sans);
+    color: var(--sumi);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rc-caption { font: 400 13px/1.3 var(--sans); color: var(--sumi-3); }
+
+/* The status is a word on the right — colour is a second channel, never the only one. */
+.rc-status { flex: none; font: 700 14px/1.2 var(--sans); white-space: nowrap; color: var(--sumi-2); }
+.rc-status--due { color: var(--key-rose); }
+.rc-status--settled { color: var(--take-ink); }
 
 .cl-empty, .cl-empty-hint {
     margin: 0;
     font-family: var(--sans);
     font-size: 14px;
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
 }
 
-.cl-empty-hint { font-size: 13px; color: var(--sumi-3, #6a6153); }
+.cl-empty-hint { font-size: 13px; }
 
 .cl-empty-state {
     display: flex;
@@ -57,61 +115,4 @@
     padding: 32px 0;
     align-items: center;
     text-align: center;
-}
-
-.cl-list { display: flex; flex-direction: column; }
-
-.cl-card {
-    padding: 16px 2px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    position: relative;
-}
-
-.cl-card + .cl-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: var(--line, rgba(42,38,32,.10));
-}
-
-.cl-card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.cl-studio-name {
-    font-family: var(--display);
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--sumi, #2a2620);
-}
-
-.cl-badges { display: flex; align-items: center; gap: 6px; }
-
-.cl-status-pill {
-    display: inline-flex;
-    font-family: var(--sans);
-    font-size: 11px;
-    font-weight: 600;
-}
-
-/* Status colour is a SECOND channel beside the word, never the only one — the pill always carries its
-   own text (component-canon: state is never colour alone). Matches the mockup's due/settled/other split. */
-.cl-status-pill--due { color: var(--ouchre-ink, #b8923c); }
-.cl-status-pill--settled { color: var(--take-ink, #4b6132); }
-
-.cl-status-pill--waived,
-.cl-status-pill--cancelled {
-    color: var(--sumi-3, #897e6c);
-}
-
-@media (max-width: 480px) {
-    .cl-shell { --cl-top: 20px; --cl-side: 16px; }
 }

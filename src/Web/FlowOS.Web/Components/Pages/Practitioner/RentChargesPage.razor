@@ -1,5 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/rent-charges"
+@using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Leasing
 @using FlowOS.Web.Localization
@@ -10,10 +11,12 @@
 
 <PageTitle>@Localizer["RentCharges.PageTitle"] — FlowOS</PageTitle>
 
-@* #9462 (page-canon §2) — the title stays under the app header; the charges are the one scroller. *@
-<div class="cl-shell flow-list-page">
-    <header class="cl-header flow-list-head">
+@* #9462 (page-canon §2) — the title stays under the app header; the charges are the one scroller. Boards RentCharges, DeskRentCharges (+ Dark), #9638: rows by month, K4a column. *@
+<div class="cl-page flow-list-page">
+    <header class="rc-head flow-list-head">
+        <div class="rc-eyebrow">@Localizer["RentCharges.Eyebrow"]</div>
         <h1 class="cl-title">@Localizer["RentCharges.Title"]</h1>
+        <p class="rc-intro">@Localizer["RentCharges.Intro"]</p>
     </header>
 
     <div class="rc-scroll flow-list-scroll">
@@ -30,20 +33,30 @@
     }
     else if (State == RentChargesPageState.Loaded)
     {
-        <div class="cl-list">
-            @foreach (var c in _charges)
-            {
-                <div class="cl-card">
-                    <div class="cl-card-header">
-                        <div class="cl-studio-name">@(string.IsNullOrEmpty(c.LandlordName) ? Localizer["RentCharges.LandlordFallback"] : c.LandlordName)</div>
-                        <div class="cl-badges">
-                            <span class="cl-status-pill cl-status-pill--@(c.Status.ToLowerInvariant())">@StatusLabel(c.Status)</span>
-                        </div>
-                    </div>
-                    <div class="cl-empty-hint">@AdminMoneyDisplay.Format(c.AmountKopecks)</div>
+        @foreach (var month in _months)
+        {
+            <section class="rc-month">
+                <div class="rc-month-head">
+                    <span class="rc-month-name">@month.Label</span>
+                    @if (month.Summary is not null)
+                    {
+                        <span class="rc-month-sum">@month.Summary</span>
+                    }
                 </div>
-            }
-        </div>
+                @foreach (var c in month.Charges)
+                {
+                    var name = string.IsNullOrEmpty(c.LandlordName) ? Localizer["RentCharges.LandlordFallback"].Value : c.LandlordName;
+                    <div class="rc-row">
+                        <span class="rc-disc" aria-hidden="true">@Initials(name)</span>
+                        <span class="rc-body">
+                            <span class="rc-name">@name</span>
+                            <span class="rc-caption">@Caption(c)</span>
+                        </span>
+                        <span class="rc-status rc-status--@(c.Status.ToLowerInvariant())">@StatusLabel(c.Status)</span>
+                    </div>
+                }
+            </section>
+        }
     }
     </div>
 </div>
@@ -53,6 +66,7 @@
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private List<RentChargeDto> _charges = [];
+    private List<RentChargeMonth> _months = [];
     private RentChargesPageState State { get; set; } = RentChargesPageState.Loading;
 
     private string StatusLabel(string status) => status switch
@@ -77,8 +91,45 @@
 
         var list = await RentCharges.GetForPractitionerAsync(actorId.Value, CancellationToken.None);
         _charges = list.OrderByDescending(c => c.RecordedAt).ToList();
+        _months = GroupByMonth(_charges);
         State = _charges.Count == 0 ? RentChargesPageState.Empty : RentChargesPageState.Loaded;
     }
+
+    // The months, newest first, each with what is still due (else what was paid) — the board's section line.
+    // A month with neither (only waived / cancelled charges) carries no sum.
+    private List<RentChargeMonth> GroupByMonth(List<RentChargeDto> charges) => charges
+        .GroupBy(c => new DateTime(c.RecordedAt.Year, c.RecordedAt.Month, 1))
+        .OrderByDescending(g => g.Key)
+        .Select(g => new RentChargeMonth(MonthLabel(g.Key), MonthSummary(g), g.ToList()))
+        .ToList();
+
+    private string? MonthSummary(IEnumerable<RentChargeDto> charges)
+    {
+        var due = charges.Where(c => c.Status == "Due").Sum(c => c.AmountKopecks);
+        if (due > 0)
+            return string.Format(Localizer["RentCharges.MonthDue"].Value, AdminMoneyDisplay.Format(due));
+
+        var settled = charges.Where(c => c.Status == "Settled").Sum(c => c.AmountKopecks);
+        return settled > 0
+            ? string.Format(Localizer["RentCharges.MonthSettled"].Value, AdminMoneyDisplay.Format(settled))
+            : null;
+    }
+
+    private static string MonthLabel(DateTime month)
+    {
+        var label = month.ToString("MMMM yyyy", CultureInfo.CurrentUICulture);
+        return char.ToUpper(label[0], CultureInfo.CurrentUICulture) + label[1..];
+    }
+
+    private static string Caption(RentChargeDto c) =>
+        $"{c.RecordedAt.ToString("d MMMM", CultureInfo.CurrentUICulture)} · {AdminMoneyDisplay.Format(c.AmountKopecks)}";
+
+    // The first letters of the first two words that start with a letter: «Студія «Ясень»» → «СЯ».
+    private static string Initials(string name) =>
+        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(word => word.FirstOrDefault(char.IsLetter))
+            .Where(letter => letter != default)
+            .Take(2)).ToUpperInvariant();
 
     private async Task<PlatformActorId?> GetActorIdAsync()
     {
@@ -89,4 +140,6 @@
     }
 
     private enum RentChargesPageState { Loading, Empty, Loaded }
+
+    private sealed record RentChargeMonth(string Label, string? Summary, List<RentChargeDto> Charges);
 }
