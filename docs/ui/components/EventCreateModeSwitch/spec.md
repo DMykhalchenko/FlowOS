@@ -74,8 +74,10 @@ when it is the person. The hint is a line under «Формат» that links to t
 
 ## Known limit
 
-A person has **one** tenant claim today, so there are exactly two segments. With several studios the control must become a picker of N+1
-organisers with a studio selector; shown with only the active studio it would be silently wrong. Tracked in #7209.
+None left. The two-segment control this section was written for is replaced by the row «Організатор» and the sheet «Хто організовує» (DEC-249,
+D21-O1/O2), which lists «особисто», «мій простір» and one «за запитом» row for every studio the person teaches in (`EventWizardOrganiserRow`,
+rows read from active `StudioCollaboration`). A person with several **own** tenants is not a case: a person has one tenant claim, and the owner
+closed #7209 on 2026-11-06 without building a selector for it. Reopen with a DEC if that changes.
 
 ## Required states (page-canon §8)
 
