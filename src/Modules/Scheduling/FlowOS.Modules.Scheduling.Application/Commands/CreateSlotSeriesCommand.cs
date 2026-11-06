@@ -61,7 +61,10 @@ public sealed record CreateSlotSeriesCommand(
     // #7431 — the address of a venue-less in-person series (the event wizard's «особисто»): the display string every occurrence carries, as CreateScheduleSlotCommand's
     // own Location does for a single class. Null keeps today's behaviour (the hall's name, or nothing). The point is optional and shared by the occurrences.
     string? Location = null,
-    GeoCoordinates? GeoLocation = null);
+    GeoCoordinates? GeoLocation = null,
+    // D52-G1 (#9684) — the days are picked, not derived: the exact starts of the series, one per class, all at the one time of day the host chose. When set, it REPLACES the
+    // rule: Frequency, OccurrenceCount and UntilUtc are not read, every class lasts EndUtc − StartUtc, and the same checks run on each class as on a rule-made series.
+    IReadOnlyList<DateTimeOffset>? ExplicitStartsUtc = null);
 
 public sealed class CreateSlotSeriesHandler
 {
@@ -107,23 +110,31 @@ public sealed class CreateSlotSeriesHandler
         if (!_taxonomy.TryGetElement(command.Discipline, out _))
             throw new InvalidOperationException("schedule.discipline_unknown");
 
-        if (!Enum.IsDefined(command.Frequency))
-            throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceFrequencyInvalid);
-
-        if (command.OccurrenceCount is null && command.UntilUtc is null)
-            throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceEndRequired);
-
-        if (command.OccurrenceCount is int count)
+        IReadOnlyList<DateTimeOffset>? picked = null;
+        if (command.ExplicitStartsUtc is { } explicitStarts)
         {
-            if (count < 1)
-                throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceCountInvalid);
-            if (count > MaxOccurrences)
-                throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceCountExceedsMax);
+            picked = PickedStarts(explicitStarts, _zone?.Zone ?? TimeZoneInfo.Utc);
         }
+        else
+        {
+            if (!Enum.IsDefined(command.Frequency))
+                throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceFrequencyInvalid);
 
-        // Count takes precedence; only validate the until-date when it is the sole terminator.
-        if (command.OccurrenceCount is null && command.UntilUtc is DateTimeOffset until && until < command.StartUtc)
-            throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceUntilBeforeStart);
+            if (command.OccurrenceCount is null && command.UntilUtc is null)
+                throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceEndRequired);
+
+            if (command.OccurrenceCount is int count)
+            {
+                if (count < 1)
+                    throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceCountInvalid);
+                if (count > MaxOccurrences)
+                    throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceCountExceedsMax);
+            }
+
+            // Count takes precedence; only validate the until-date when it is the sole terminator.
+            if (command.OccurrenceCount is null && command.UntilUtc is DateTimeOffset until && until < command.StartUtc)
+                throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceUntilBeforeStart);
+        }
 
         // #6480/DEC-109 — same boundary validation as CreateScheduleSlotHandler, mirrored here: a
         // tenant-less series has no studio hall to resolve and no default owner, so the caller must name
@@ -182,7 +193,7 @@ public sealed class CreateSlotSeriesHandler
         var duration = command.EndUtc - command.StartUtc;
         var slots = new List<ScheduleSlot>();
 
-        foreach (var start in StartsOf(command.StartUtc, command.Frequency, command.OccurrenceCount, command.UntilUtc, _zone?.Zone))
+        foreach (var start in picked ?? StartsOf(command.StartUtc, command.Frequency, command.OccurrenceCount, command.UntilUtc, _zone?.Zone))
         {
             // Anchor-relative, not chained: each occurrence is computed from the ORIGINAL start, not
             // from the previous occurrence. A monthly series anchored on the 31st chained through
@@ -258,6 +269,20 @@ public sealed class CreateSlotSeriesHandler
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return [.. slots.Select(ScheduleSlotDto.From)];
+    }
+
+    // D52-G1 — the picked days as the series' starts: earliest first (the first class is the one that announces the series), none missing, a DAY at most once (on the studio's
+    // calendar — the day a person tapped, not the instant, so 10:00 and 11:00 of one day are the same day twice), at most the cap.
+    private static IReadOnlyList<DateTimeOffset> PickedStarts(IReadOnlyList<DateTimeOffset> picked, TimeZoneInfo zone)
+    {
+        if (picked.Count == 0)
+            throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceDatesRequired);
+        if (picked.Count > MaxOccurrences)
+            throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceCountExceedsMax);
+        if (picked.Select(s => DateOnly.FromDateTime(SlotSeries.LocalDateTime(s, zone))).Distinct().Count() != picked.Count)
+            throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceDatesDuplicate);
+
+        return [.. picked.OrderBy(s => s)];
     }
 
     // The starts a series will have: anchor-relative, ended by the count, else by the until-date, at most MaxOccurrences. The one rule — the save walks it and so does the

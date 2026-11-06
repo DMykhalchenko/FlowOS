@@ -165,6 +165,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.Schedule.RecurrenceCountInvalid] = Names.Recurrence,
         [DomainErrorCodes.Schedule.RecurrenceCountExceedsMax] = Names.Recurrence,
         [DomainErrorCodes.Schedule.RecurrenceUntilBeforeStart] = Names.Recurrence,
+        [DomainErrorCodes.Schedule.RecurrenceDatesRequired] = Names.Recurrence,
+        [DomainErrorCodes.Schedule.RecurrenceDatesDuplicate] = Names.Recurrence,
         [DomainErrorCodes.Schedule.HallUnavailable] = Names.Hall,
         [DomainErrorCodes.Schedule.WindowRented] = Names.Hall,
         [DomainErrorCodes.Schedule.InstructorUnavailable] = Names.Instructor,
