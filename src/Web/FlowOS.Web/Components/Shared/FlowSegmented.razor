@@ -7,11 +7,13 @@
        background + --take border & text (Без акаунту / Запросити як учня …), lines not boxes (§0).
    Items: pass as string array via Items parameter. Bind to ActiveIndex for two-way state. *@
 
+@inject IJSRuntime JS
+
 @if (!string.IsNullOrWhiteSpace(Label))
 {
     <span class="seg-label">@Label</span>
 }
-<div class="seg @(Filled ? "seg-filled" : "") @(Divided ? "seg-divided" : "") @(HasActive ? "" : "seg-none") @(Truncate ? "seg-truncate" : "") @Class" role="radiogroup" aria-label="@(AriaLabel ?? Label)">
+<div @ref="_group" @onkeydown="OnKeyDown" class="seg @(Filled ? "seg-filled" : "") @(Divided ? "seg-divided" : "") @(HasActive ? "" : "seg-none") @(Truncate ? "seg-truncate" : "") @Class" role="radiogroup" aria-label="@(AriaLabel ?? Label)">
     @for (var i = 0; i < Items.Length; i++)
     {
         var idx = i;
@@ -21,6 +23,7 @@
                 class="seg-item @(on ? "seg-on" : "") @(locked ? "seg-locked" : "")"
                 role="radio"
                 aria-checked="@(on ? "true" : "false")"
+                tabindex="@(TabStop(idx) ? 0 : -1)"
                 disabled="@locked"
                 title="@(Truncate ? Items[idx] : null)"
                 @onclick="() => SetActive(idx)">
@@ -74,6 +77,45 @@
     // An ActiveIndex outside the items means "nothing selected" (a caller whose selection lives in a sibling control):
     // the underline must then be absent, not parked on the first item, where it reads as that item being chosen.
     private bool HasActive => ActiveIndex >= 0 && ActiveIndex < Items.Length;
+
+    private ElementReference _group;
+
+    // Roving tabindex: one stop for the group — the chosen segment, or the first when none is chosen — and the arrows move inside it (D52-K10; the radiogroup pattern).
+    private bool TabStop(int idx) => HasActive ? ActiveIndex == idx : idx == FirstEnabled();
+
+    private int FirstEnabled() => Enumerable.Range(0, Items.Length).FirstOrDefault(i => LockedIndex != i);
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        var step = e.Key switch
+        {
+            "ArrowRight" or "ArrowDown" => 1,
+            "ArrowLeft" or "ArrowUp" => -1,
+            _ => 0,
+        };
+        if (step == 0 || Items.Length < 2) return;
+
+        var from = HasActive ? ActiveIndex : (step > 0 ? -1 : Items.Length);
+        for (var i = 1; i <= Items.Length; i++)
+        {
+            var next = (((from + step * i) % Items.Length) + Items.Length) % Items.Length;
+            if (LockedIndex == next) continue;
+            await SetActive(next);
+            _focusAfterRender = next;
+            return;
+        }
+    }
+
+    private int? _focusAfterRender;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusAfterRender is { } i)
+        {
+            _focusAfterRender = null;
+            await JS.InvokeVoidAsync("flowSegmentedFocus", _group, i);
+        }
+    }
 
     private async Task SetActive(int idx)
     {
