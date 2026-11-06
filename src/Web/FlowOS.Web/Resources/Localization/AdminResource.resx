@@ -1660,6 +1660,21 @@
   <data name="Settings.Leaders.OnPage" xml:space="preserve">
     <value>on the page</value>
   </data>
+  <data name="Settings.Leaders.InviteTeacherLabel" xml:space="preserve">
+    <value>Invite a teacher</value>
+  </data>
+  <data name="Settings.Leaders.AddInstructorLabel" xml:space="preserve">
+    <value>Add an instructor</value>
+  </data>
+  <data name="Settings.Leaders.HeadTeacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Settings.Leaders.HeadInstructor" xml:space="preserve">
+    <value>Instructor</value>
+  </data>
+  <data name="Settings.Leaders.Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
   <data name="Settings.Leaders.AddInstructor" xml:space="preserve">
     <value>+ Add an instructor</value>
   </data>

@@ -74,7 +74,7 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
         Assert.True(action.Create);
         Assert.Equal("/admin/memberships/new", action.Href);
         cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".fha-cell"), c => c.GetAttribute("href") == "/admin/memberships/new"), Wait);
-        Assert.NotEmpty(cut.FindAll(".fd-top-acts--dock"));
+        Assert.Empty(cut.FindAll(".asr"));
     }
 
     private static ClaimsPrincipal StudioOwner() => new(new ClaimsIdentity(
