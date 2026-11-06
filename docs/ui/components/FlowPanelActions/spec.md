@@ -18,7 +18,7 @@
 - **Not drawn** below 768 (a sheet — the dock carries the keys), from 1024 (the surface that wants a bar draws its own), and for a context without `Keys`: the Close · Guide · Save triple of an editor is not a panel's action and stays in the dock.
 - Nothing is kept: the bar reads the dock state on every change and draws nothing when the context is gone.
 
-- **The foot of a create/edit form or wizard, from 1024 px (#9636, D52-K1, boards `DeskEditOverview` / `DeskRentRequest` / `DeskWizard`):** the keys sit on the EDGES of the form column — back/cancel (the first key) at the left edge, the main key (the last) at the right edge, a secondary key between them — not on equal cells centred in it (`app.css`, `.flow-create-view > .fpa`). Below 1024 the foot keeps its equal cells (768–1023) and the dock.
+- **The foot of a create/edit form or wizard, from 1024 px (#9636, D52-K1, boards `DeskEditOverview` / `DeskRentRequest` / `DeskWizard`):** the keys sit on the EDGES of the form column — back/cancel (the first key) at the left edge, the main key (the last) at the right edge, a secondary key between them — not on equal cells centred in it (`app.css`, `.flow-create-view > .fpa`). The CIRCLES stand on the column's edges, not 24 px inside them: the foot drops the panel's side padding there and the first and last key align their circle and label to the edge (#9665, layer 1; D52-M2). Below 1024 the foot keeps its equal cells (768–1023) and the dock.
 
 ## Accessibility
 
