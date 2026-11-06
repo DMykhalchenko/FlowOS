@@ -1283,7 +1283,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task CreateButton_IsOfferedToACreator_OnlyFromTheHeader_AndOpensTheFormOnToday()
+    public async Task CreateKey_IsOfferedToACreator_InTheHead_AndOpensTheFormOnToday()
     {
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Week)
@@ -1292,9 +1292,28 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-wgrid").Count > 0);
 
-        await cut.InvokeAsync(() => cut.Find(".fcal-create").Click());
+        Assert.Empty(cut.FindAll(".fcal-create"));
+        await cut.InvokeAsync(() => cut.Find(".fcal-head-acts .fha-cell--create").Click());
 
         Assert.EndsWith($"/admin/schedule/new?date={StudioToday:yyyy-MM-dd}", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // D52-K5a: the same action stands in the dock's «Дії» column below 1024 px — one list feeds the head's key and the dock.
+    [Fact]
+    public async Task CreateKey_IsHandedToTheDock_AsTheCreateAction()
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.Role, CalendarRole.Creator)
+            .Add(c => c.CreateHref, "/admin/schedule/new")
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-wgrid").Count > 0);
+
+        var registered = Services.GetRequiredService<FlowOS.Web.Components.ShellActionsState>().Current;
+        Assert.NotNull(registered);
+        var action = Assert.Single(registered.Actions);
+        Assert.True(action.Create);
+        Assert.Equal(Localize("Calendar.Action.CreateShort"), action.HeadLabel);
     }
 
     [Fact]
@@ -1305,7 +1324,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-wgrid").Count > 0);
 
-        Assert.Empty(cut.FindAll(".fcal-create"));
+        Assert.Empty(cut.FindAll(".fcal-head-acts"));
         Assert.Equal("0", cut.Find(".fcal-wgrid-body").GetAttribute("data-create"));
     }
 

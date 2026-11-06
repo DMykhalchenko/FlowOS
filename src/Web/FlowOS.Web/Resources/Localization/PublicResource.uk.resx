@@ -5733,6 +5733,12 @@
   <data name="Calendar.NewClass" xml:space="preserve">
     <value>+ Заняття</value>
   </data>
+  <data name="Calendar.Action.Create" xml:space="preserve">
+    <value>Нове заняття</value>
+  </data>
+  <data name="Calendar.Action.CreateShort" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
   <data name="Calendar.PhoneDayEmpty.Line" xml:space="preserve">
     <value>Занять немає</value>
   </data>
