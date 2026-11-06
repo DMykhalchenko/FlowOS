@@ -190,6 +190,20 @@ Invoke-InternalIdentifierScan
 
 Invoke-OptionalGitHubCheck
 
+# Wall-clock read gate (#9702): WallClockReadGuardTests (TIME-003) only runs in CI after the push, and a test
+# file with two direct DateTimeOffset.UtcNow reads once kept main red for an hour. This is the same check as a
+# text scan of the staged diff — same detector and baseline files as the test, so they cannot drift. BLOCKING;
+# a text scan, so it is cheap enough for pre-commit. Override: FLOWOS_HOOK_WALLCLOCK_OFF=1.
+if ($env:FLOWOS_HOOK_WALLCLOCK_OFF -eq "1") {
+    Write-Host "FlowOS pre-commit: wall-clock read check skipped (FLOWOS_HOOK_WALLCLOCK_OFF=1)." -ForegroundColor Yellow
+}
+else {
+    & (Join-Path $repoRoot "scripts/tooling/wall-clock-read-check.ps1") -RepoRoot $repoRoot
+    if ($LASTEXITCODE -ne 0) {
+        throw "FlowOS pre-commit: wall-clock read check BLOCKED this commit (see above). Do not bypass with --no-verify; FLOWOS_HOOK_WALLCLOCK_OFF=1 skips the check if the read is deliberate — then raise the baseline by hand so the review sees it."
+    }
+}
+
 Write-Host "FlowOS pre-commit: formatting staged C# files"
 $stagedCsFiles = git diff --cached --name-only --diff-filter=ACMR | Where-Object { $_ -like "*.cs" }
 
