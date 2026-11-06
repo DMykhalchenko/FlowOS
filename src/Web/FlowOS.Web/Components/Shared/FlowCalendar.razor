@@ -412,11 +412,21 @@
             var undated = UndatedRequests();
             <div class="fcal-bydays">
                 <section class="fcal-byday" aria-label="@ByDayLabel(pickedDay.Date)">
-                    @* Board CalendarMonthEmpty (owner 2026-10-22, 11:25): over a day with no classes there is no header — the message IS the header. *@
-                    @if (pickedDay.Items.Count > 0 || pickedRequests.Count > 0)
-                    {
-                        <h3 class="fcal-byday-hdr"><span class="fcal-byday-word">@pickedWord</span><span class="fcal-byday-date">@pickedDate</span></h3>
+                    @* Board CalendarMonthCompact (D52-C9): the day's header is always drawn — the word, the date and, for whoever may create, the round «+» key that opens the form on THIS date, with or
+                       without classes on it. A day with nothing on it is one phrase under the header, no row with a button (K9). *@
+                    @{
+                        var pickedLabel = pickedDay.Date.ToString("d MMMM", CultureInfo.CurrentUICulture);
+                        var canCreateOnDay = CanCreateFromHeader && pickedDay.Date >= DateOnly.FromDateTime(StudioTime.Today);
                     }
+                    <h3 class="fcal-byday-hdr fcal-byday-hdr--pick">
+                        <span class="fcal-byday-lead"><span class="fcal-byday-word">@pickedWord</span><span class="fcal-byday-date">@pickedDate</span></span>
+                        @if (canCreateOnDay)
+                        {
+                            <button type="button" class="fcal-byday-add" aria-label="@string.Format(CultureInfo.CurrentUICulture, Localizer["Calendar.PhoneDay.NewClassOn"].Value, pickedLabel)" @onclick="() => OpenCreateOn(pickedDay.Date)">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                            </button>
+                        }
+                    </h3>
                     @{
                         // The author's pending requests and dated drafts sit among the day's classes by their start (board MyRequestsCalendar).
                         var nextRequest = 0;
@@ -435,18 +445,7 @@
                     }
                     @if (pickedDay.Items.Count == 0 && pickedRequests.Count == 0)
                     {
-                        var dayName = pickedDay.Date.ToString("d MMMM", CultureInfo.CurrentUICulture);
-                        var canCreateOnDay = CanCreateFromHeader && pickedDay.Date >= DateOnly.FromDateTime(StudioTime.Today);
-                        <div class="fcal-pstate fcal-pstate--day">
-                            <div class="fcal-pstate-title">@string.Format(CultureInfo.CurrentUICulture, Localizer["Calendar.PhoneDayEmpty.Title"].Value, dayName)</div>
-                            <div class="fcal-pstate-sub">@Localizer[canCreateOnDay ? "Calendar.PhoneDayEmpty.HintCreate" : "Calendar.PhoneDayEmpty.Hint"]</div>
-                            @if (canCreateOnDay)
-                            {
-                                <div class="fcal-pstate-actions">
-                                    <button type="button" class="fcal-pstate-btn fcal-pstate-btn--take" @onclick="() => OpenCreateOn(pickedDay.Date)">@string.Format(CultureInfo.CurrentUICulture, Localizer["Calendar.PhoneDayEmpty.Create"].Value, dayName)</button>
-                                </div>
-                            }
-                        </div>
+                        <div class="fcal-pstate fcal-pstate--day"><div class="fcal-pstate-sub">@Localizer["Calendar.PhoneDayEmpty.Line"]</div></div>
                     }
                 </section>
                 @if (undated.Count > 0)
