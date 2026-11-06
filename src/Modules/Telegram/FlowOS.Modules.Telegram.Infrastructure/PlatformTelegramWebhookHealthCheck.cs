@@ -28,6 +28,14 @@ public sealed class PlatformTelegramWebhookHealthCheck : IHealthCheck
     internal const string CacheKey = "platform_telegram_webhook_health";
 
     /// <summary>
+    /// #8006 — the key of the <see cref="HealthCheckResult.Data"/> entry that marks a Degraded result as
+    /// "the getWebhookInfo call itself failed", with the failure as its value. The monitor reads this key
+    /// rather than the description's wording, so rewording the message cannot turn a transient call failure
+    /// back into an immediate incident, nor an unregistered webhook into a tolerated one.
+    /// </summary>
+    internal const string ApiErrorDataKey = "api_error";
+
+    /// <summary>
     /// #5430 — when the queue first became non-empty, tracked ACROSS calls (unlike <see cref="CacheKey"/>,
     /// which is a 60s throttle on the Telegram API call itself). Cleared the moment the queue drains.
     /// </summary>
@@ -103,7 +111,14 @@ public sealed class PlatformTelegramWebhookHealthCheck : IHealthCheck
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Failed to check webhook info for the platform Telegram bot");
-                return HealthCheckResult.Degraded($"Platform bot webhook: API error — expected {Redact(expectedUrl)}");
+
+                // The bot token sits in the request URL of a Telegram call, so a transport exception's message can
+                // carry it; this text ends up in an Error line, so it is masked before it leaves here.
+                var failure = $"{ex.GetType().Name}: {ex.Message.Replace(botToken, "***", StringComparison.Ordinal)}";
+                return HealthCheckResult.Degraded(
+                    $"Platform bot webhook: API error — expected {Redact(expectedUrl)}",
+                    exception: null,
+                    data: new Dictionary<string, object> { [ApiErrorDataKey] = failure });
             }
         }
 
