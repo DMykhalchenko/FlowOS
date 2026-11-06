@@ -960,6 +960,20 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal(item, opened);
     }
 
+    // #7321 (D13-A9): the phone week is the list scrolled to today — once per loaded week, aimed at today's group.
+    [Fact]
+    public async Task PhoneWeek_ScrollsToToday_OncePerLoadedWeek()
+    {
+        var cut = await RenderPhoneWeek(MakeItem("Class", StudioToday));
+
+        cut.WaitForAssertion(() => Assert.Single(CalendarModule.Invocations["scrollWeekToToday"]));
+        var call = CalendarModule.Invocations["scrollWeekToToday"].Single();
+        Assert.Equal($"fcal-wd-{StudioToday:yyyy-MM-dd}", call.Arguments[1]);
+
+        await cut.InvokeAsync(() => cut.Find(".fcal-wstrip-day").Click());
+        Assert.Single(CalendarModule.Invocations["scrollWeekToToday"]);
+    }
+
     // ── Owner 2026-10-22 (1.6; boards CalendarWeekLoading / -Error / -Empty): the strip of the seven days stays, and ONE of three under it ──
 
     [Fact]

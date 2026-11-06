@@ -99,10 +99,6 @@
                 {
                     <FlowHeadActions Actions="spaceActions" Label="@Shared["Panel.Actions"]" />
                 }
-                @if (_active?.AllowsCreate == true)
-                {
-                    <a class="me-feed-add me-space-add" href="@EventCreateRoute.Href(_tenantId is not null)">@Localizer["FeedAssist.Create.Title"]</a>
-                }
             </header>
         }
         else
@@ -115,10 +111,6 @@
                 }
                 <h1 class="me-feed-title">@ScreenTitle</h1>
             </div>
-            @if (_active?.Role == FeedRole.Clients)
-            {
-                <a class="me-feed-add" href="@AddStudentHref" @onclick="OpenAddStudent" @onclick:preventDefault data-testid="feed-add-student">@Localizer["Feed.ClientsAddStudent"]</a>
-            }
             @* D52-K4/K5a (boards DeskKeyStyleActual, DockActions*): the actions of «Актуальне» — «Заняття», «Знайти», «Запросити» — are round keys at the right of the title from 1024 px; below it they stand in the dock's «Дії» column. One list (ActualPageActions) feeds both, so the pills this head had are gone. *@
             @if (DockPageActionList() is { Count: > 0 } headActions)
             {
@@ -247,7 +239,7 @@
         {
             <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadActiveAsync" RetryText="@Localizer["Feed.Retry"]" />
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.RentLedger or FeedRole.Achievements or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.Enrollments or FeedRole.Trust or FeedRole.TrustHistory))
+        else if (ShowsEmptyAssist)
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -268,96 +260,28 @@
                #3304 — ONE row straight to the form, not a menu of three event types. The type is chosen
                inside the form now, where it can still be changed; picking it out here made a wrong choice
                a dead end, and kept the same vocabulary in two places. *@
-            @if (_active?.AllowsCreate == true)
-            {
-                <div class="@CreateRowClass">
-                    <AssistRow Icon="plus" Variant="Create"
-                               Title="@CreateRowTitle"
-                               Href="@EventCreateRoute.Href(_tenantId is not null)" />
-                </div>
-            }
             @* #2890 — the teacher «Колаборації» working link, re-homed here from the retired «Роль і студії»
                settings category as a persistent teacher-feed assist row (page-canon §1/§6a). Teacher-only
                (a host does not run teaching collaborations); _active.Role is already active-facet-derived,
                so this is the active-Teacher gate (#2762) without a raw-claim read. *@
-            @if (_active?.Role == FeedRole.Teacher)
-            {
-                <AssistRow Icon="studio-collaboration"
-                           Title="@Shared["Roles.Collaborations.Title"]"
-                           Href="/practitioner/collaborations" />
-            }
             @* #6498 — the same reasoning as the Teacher «Колаборації» row above, one sub-view over: a
                practitioner's cross-venue rent obligations (Leasing.RentCharge, DEC-096) used to be reachable
                only via a header link on /practitioner/collaborations. Re-homed here, beside the leases those
                charges are billed under, rather than left as a link on a page this sub-view already
                supersedes — see docs/ui/pages/practitioner/rent-charges/spec.md. *@
-            @if (_active?.Role == FeedRole.LeasedHalls)
-            {
-                <AssistRow Icon="collaboration-rent"
-                           Title="@AdminLocalizer["RentCharges.Title"]"
-                           Href="/practitioner/rent-charges" />
-            }
-            @if (ResolveAssist(FeedAssistContext.Empty) is { } assist)
-            {
-                <FlowFeedAssist InlineLinkText="@assist.LinkText"
-                                InlineLinkHref="@assist.LinkHref"
-                                Cards="@assist.Cards"
-                                IsEndOfFeed="false" />
-            }
-            else if (_active?.Role == FeedRole.NewStudents)
-            {
-                @* #6645/#6665 — an empty «Учні» never dead-ends on a bare message. The personal invitation
-                   (#6652) leads and needs no profile; the two rows that hand out the teacher's public profile
-                   follow only when one exists. The CRM «Запросити як учня» flow is Host-only (#6502). Rows sit
-                   on the assist-row law (component-canon §6a). *@
-                <AssistRow Icon="person_add"
-                           Title="@Localizer["Feed.InvitePersonal.Title"]"
-                           Href="/practitioner/students?add=true" />
-                @if (_ownProfileSlug is not null)
-                {
-                    <AssistRow Icon="@(_inviteLinkCopied ? "check" : "share")"
-                               Title="@Localizer[_inviteLinkCopied ? "Feed.InviteStudents.Copied" : "Feed.InviteStudents.Title"]"
-                               OnClick="ShareOwnProfileAsync" />
-                    <AssistRow Icon="profile"
-                               Title="@Localizer["Feed.OwnProfile.Title"]"
-                               Href="@OwnProfilePath" />
-                }
-            }
-            else
-            {
-                <div class="fd-empty">
-                    <p class="fd-empty-msg">@Localizer["Feed.Empty"]</p>
-                </div>
-            }
+            @* D52-K9: the cell's next moves are page actions — round keys in the head and rows of «Дії» (EmptyAssistActions) — so the empty state is one neutral phrase and no button. *@
+            <div class="fd-empty">
+                <p class="fd-empty-msg">@EmptyAssistMessage</p>
+            </div>
         }
         else
         {
             @* The plate under the ring is gone (#8171) and the search lives in the filter. The feed no longer carries «Створити» in a toolbar (#2497) — that opened its own scrim+sheet inside the master, the
                stacking trap §6b now forbids; the law-abiding assist row below is the one create affordance. *@
-            @if (_active?.AllowsCreate == true)
-            {
-                <div class="@CreateRowClass">
-                    <AssistRow Icon="plus" Variant="Create"
-                               Title="@CreateRowTitle"
-                               Href="@EventCreateRoute.Href(_tenantId is not null)" />
-                </div>
-            }
 
             @* #2890 — teacher «Колаборації» assist row (persistent, same as on the empty feed above). *@
-            @if (_active?.Role == FeedRole.Teacher)
-            {
-                <AssistRow Icon="studio-collaboration"
-                           Title="@Shared["Roles.Collaborations.Title"]"
-                           Href="/practitioner/collaborations" />
-            }
 
             @* #6498 — rent-charges assist row (persistent, same as on the empty sub-view above). *@
-            @if (_active?.Role == FeedRole.LeasedHalls)
-            {
-                <AssistRow Icon="collaboration-rent"
-                           Title="@AdminLocalizer["RentCharges.Title"]"
-                           Href="/practitioner/rent-charges" />
-            }
 
             @if (_active?.Role == FeedRole.NewStudents)
             {
@@ -435,12 +359,6 @@
                 @* #6844 — a POPULATED «Практики» cell says how to widen it: the filter is the studio's own
                    welcomed disciplines, and a host who sees only their existing collaborators otherwise has
                    no way to learn why. The empty state's card comes from the assist provider. *@
-                @if (_active.Role == FeedRole.Practitioners)
-                {
-                    <AssistRow Icon="search"
-                               Title="@Localizer["FeedAssist.Practitioners.WidenTitle"]"
-                               Href="@RoleBasedFeedAssistProvider.Routes.StudioDisciplines" />
-                }
                 var rows = Visible.OfType<PractitionerFeedItemDto>().Cast<IEventFeedItem>().ToList();
                 if (rows.Count == 0 && PeriodNarrowed)
                 {
@@ -628,27 +546,6 @@
                        and refused, page-canon §6b's named defect, just never REACHED because the cell was
                        empty. Populating the cell for real made it reachable, so it must actually be hidden
                        rather than rely on the guard alone. *@
-                    @if (_actualFacet != FeedRole.Teacher)
-                    {
-                        @* D52-K5 (boards DockActions, Payments): below 768 px these two rows stand in the dock's «Дії» column instead of on top of the list (the dock registers them: SyncDockActions);
-                           from 768 px there is no column, so they stay where they were. The wrapper adds no box. *@
-                        <div class="@(HasDockActions ? "fd-top-acts fd-top-acts--dock" : "fd-top-acts")">
-                        <AssistRow Icon="receipt"
-                                   Title="@AdminLocalizer["Feed.PaymentsRecord"]"
-                                   Menu="true"
-                                   OnClick="OpenRecord" />
-                        @* #5175 — «Новий чек» is an ONLINE checkout link; it must not be offered when the
-                           studio has no rail to receive it through (same invariant BookingPage already
-                           enforces for the client-facing entry point, #5014). «Записати» above needs no
-                           rail — it records money already taken through any means. *@
-                        @if (_onlineProviderConnected)
-                        {
-                            <AssistRow Icon="payment"
-                                       Title="@AdminLocalizer["PaymentList.NewCheckout"]"
-                                       Href="/admin/payments/checkout" />
-                        }
-                        </div>
-                    }
                     @{ var rows = Visible.Where(i => i is PaymentFeedItem or DebtFeedItem or CreditFeedItem || (i is RentChargeFeedItem && _cell is not { HasSubViews: true })).ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
                     {
@@ -815,16 +712,9 @@
                 @if (!_trustHasLedger)
                 {
                     <div class="fd-ct">
-                        @if (_trustOpening)
-                        {
-                            <AssistRow Icon="trust" Title="@Localizer["Feed.TrustOpening"]" Static="true" />
-                        }
-                        else
-                        {
-                            <AssistRow Icon="trust"
-                                       Title="@Localizer["Feed.TrustOpenTitle"]"
-                                       OnClick="OpenTrustLedgerAsync" />
-                        }
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer[_trustOpening ? "Feed.TrustOpening" : "Feed.TrustNotOpened"]</p>
+                        </div>
                         @if (_trustOpenError is not null)
                         {
                             <p class="fd-empty-msg" role="alert">@_trustOpenError</p>
@@ -926,13 +816,6 @@
                     @* #6294 — Host only. Joining acts in the viewer's own studio, while the Teacher cell's rows
                        come from every studio the teacher leads in and from venue-less classes; a teacher with no
                        studio would get a key that does nothing. *@
-                    @if (_actualFacet == FeedRole.Host)
-                    {
-                        <AssistRow Icon="waitlist"
-                                   Title="@Localizer["Feed.WaitlistJoin"]"
-                                   Menu="true"
-                                   OnClick="OpenWaitlistJoin" />
-                    }
                     @if (_items.Count == 0)
                     {
                         <div class="fd-empty">
@@ -972,9 +855,6 @@
                    cancelled. PENDING orders sit above «зараз» (what the operator has yet to settle);
                    confirmed and cancelled are history below. *@
                 <div class="fd-ct">
-                    <AssistRow Icon="shopping_cart"
-                               Title="@Localizer["Feed.OrdersPlace"]"
-                               Href="/admin/shop/orders/new" />
                     @{ var rows = Visible.OfType<OrderFeedItem>().Cast<IEventFeedItem>().ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
                     {
@@ -1022,11 +902,6 @@
                    «Редагувати» are dock keys there, never row buttons. *@
                 <div class="fd-ct">
                     @* D52-K4/K5a: «Новий абонемент» is a round key in the head from 1024 px and a row of the dock's «Дії» column below it — never a row on top of the list. *@
-                    <div class="fd-top-acts fd-top-acts--dock">
-                        <AssistRow Icon="plus"
-                                   Title="@Localizer["Feed.MembershipsNew"]"
-                                   Href="/admin/memberships/new" />
-                    </div>
                     @{ var rows = Visible.OfType<MembershipFeedItem>().Cast<IEventFeedItem>().ToList(); }
                     @if (rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
                     {
@@ -1077,11 +952,6 @@
                    are dock keys there. *@
                 <div class="fd-ct">
                     @* Board Main («Розклад студії»): ONE action row opens the cell. The import of a schedule is not a second row here (D52-R6): it is the line «Або імпортуйте з таблиці ›» at the bottom of the wizard's first step. *@
-                    <div class="@CreateRowClass">
-                        <AssistRow Icon="plus"
-                                   Title="@Localizer["FeedAssist.Create.Title"]"
-                                   Href="/admin/schedule/new" />
-                    </div>
                     @{ var rows = Visible.OfType<SlotFeedItem>().Cast<IEventFeedItem>().ToList(); }
                     @if (rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
                     {
@@ -1146,12 +1016,6 @@
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.BookingsEmpty"]</p>
                         </div>
-                        @* #6647 — a Teacher has no create row on this cell (Host-only, above), so an empty one
-                           offers the same create-class cards «Розклад» does. *@
-                        @if (_actualFacet == FeedRole.Teacher && ResolveAssist(FeedAssistContext.Empty) is { } bookingsAssist)
-                        {
-                            <FlowFeedAssist Cards="@bookingsAssist.Cards" IsEndOfFeed="false" />
-                        }
                     }
                     else
                     {
@@ -1230,11 +1094,6 @@
                    (Proposed) and «Завершити» (Active, reason first) are dock keys there. «Прийняти» is
                    NOT — only the grantee answers (DEC-032/DEC-098), on /practitioner/host-leases. *@
                 <div class="fd-ct">
-                    <div class="fd-top-acts fd-top-acts--dock">
-                        <AssistRow Icon="collaboration-lease"
-                                   Title="@Localizer["Feed.HostLeasesPropose"]"
-                                   Href="/practitioner/host-leases/new" />
-                    </div>
                     @{ var rows = Visible.OfType<HostLeaseFeedItem>().Cast<IEventFeedItem>().ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
                     {
@@ -1434,11 +1293,6 @@
                    state a dead end. *@
                 @* #6844 — find-space stays reachable once a request is in flight; the empty state's card comes
                    from the assist provider, which this populated branch never reaches. *@
-                <div class="fd-top-acts fd-top-acts--dock">
-                    <AssistRow Icon="collaboration-join"
-                               Title="@Localizer["FeedAssist.Practitioner.JoinTitle"]"
-                               Href="@RoleBasedFeedAssistProvider.Routes.FindSpace" />
-                </div>
                 <div class="fd-ct">
                     @if (Visible.Count == 0)
                     {
@@ -1970,11 +1824,6 @@
     // «Створити заняття» in the head of «Актуальне»: the person has a «Розклад» cell (the Host's or the Teacher's) to create into.
     private bool CanCreateClassFromActual => _tabs.Any(t => t.Id == FeedGroupPolicy.StudioId || t.Id == FeedGroupPolicy.ScheduleId);
 
-    private string CreateRowClass => SpaceHeadShown && _active?.AllowsCreate == true ? "me-create-row me-create-row--phone" : "me-create-row";
-
-    // Board Main: the Host's «Розклад» opens with «Створити заняття»; the Teacher's own feeds keep «Додати подію».
-    private string CreateRowTitle => _active?.Role == FeedRole.Host ? Localizer["FeedAssist.Create.Title"] : Localizer["Feed.AddEvent"];
-
     // The cells of one space (boards Main / NavDesk): Оплати · Розклад · Абонементи, in that order, those the person's role opens.
     // The middle cell is the Host's «Розклад» (StudioId) or the Teacher's (ScheduleId): a person holds one of them, and the space's tabs are the Host's, so the Host's wins.
     private static readonly string[][] SpaceTabSlots = [[FeedGroupPolicy.PaymentsId], [FeedGroupPolicy.StudioId, FeedGroupPolicy.ScheduleId], [FeedGroupPolicy.MembershipsId]];
@@ -2204,7 +2053,7 @@
                 // (AllowsCreate), a create card beside it would be the same act under a second name.
                 .Where(c => _active.AllowsCreate != true || !IsEventCreate(c.NavigateTo))
                 .Select(c => new FeedAssistCardView(
-                c.Icon, Localizer[c.ContextKey].Value, Localizer[c.TitleKey].Value, c.NavigateTo))]);
+                c.Icon, Localizer[c.ContextKey].Value, Localizer[c.TitleKey].Value, c.NavigateTo, c.TitleKey))]);
     }
 
     // #5948 — memoised on the list instance: it is read once per row, and _items is replaced (never
@@ -3612,7 +3461,8 @@
         actions.Add(new DockPageAction(Localizer["Feed.FindClasses"], "compass", Href: "/practitioners", HeadLabel: Localizer["Feed.HeadFind"]));
         if (_actualFacet == FeedRole.Host)
             actions.Add(new DockPageAction(Localizer["Feed.InviteTeacher"], "person_add", Href: FlowOS.Web.Settings.SettingsDeepLinks.LeadersInviteRoute, HeadLabel: Localizer["Feed.HeadInvite"]));
-        return actions;
+        actions.AddRange(RoleLinkActions());
+        return WithEmptyAssist(actions);
     }
 
     // The screen's page actions for the dock's «Дії» column and the head keys: «Оплати» and «Актуальне» have them (boards DockActions*, DeskFeedHeadActions, DeskKeyStyleActual); every other cell has none yet, so it
@@ -3621,11 +3471,94 @@
     {
         _ when HasDockActions => PaymentsPageActions(),
         _ when _activeId == FeedGroupPolicy.ActualId && _actorId is not null => ActualPageActions(),
+        FeedRole.Clients when _tenantId is not null => [new DockPageAction(Localizer["Feed.ClientsAddStudent"], "person_add", Create: true, OnClick: EventCallback.Factory.Create(this, OpenAddStudent), HeadLabel: Localizer["Feed.ClientsAddHead"], AriaLabel: Localizer["Feed.ClientsAddStudent"])],
+        FeedRole.Orders => [new DockPageAction(Localizer["Feed.OrdersPlace"], "plus", Create: true, Href: "/admin/shop/orders/new", HeadLabel: Localizer["Feed.OrdersHead"], AriaLabel: Localizer["Feed.OrdersPlace"])],
+        FeedRole.Waitlist when _actualFacet == FeedRole.Host => [new DockPageAction(Localizer["Feed.WaitlistJoin"], "plus", Create: true, OnClick: EventCallback.Factory.Create(this, OpenWaitlistJoin), HeadLabel: Localizer["Feed.WaitlistJoinHead"], AriaLabel: Localizer["Feed.WaitlistJoin"])],
+        _ when _active?.AllowsCreate == true || _active?.Role == FeedRole.Slots => WithEmptyAssist([CreateClassAction(), .. RoleLinkActions()]),
         FeedRole.Memberships => [new DockPageAction(Localizer["Feed.MembershipsNewShort"], "plus", Create: true, Href: "/admin/memberships/new", HeadLabel: Localizer["Feed.MembershipsNewHead"], AriaLabel: Localizer["Feed.MembershipsNew"])],
         FeedRole.HostLeases => [new DockPageAction(Localizer["Feed.HostLeasesProposeShort"], "plus", Create: true, Href: "/practitioner/host-leases/new", HeadLabel: Localizer["Feed.HostLeasesProposeHead"], AriaLabel: Localizer["Feed.HostLeasesPropose"])],
         FeedRole.CollaborationRequests => [new DockPageAction(Localizer["FeedAssist.Practitioner.JoinShort"], "collaboration-join", Href: RoleBasedFeedAssistProvider.Routes.FindSpace, HeadLabel: Localizer["FeedAssist.Practitioner.JoinHead"], AriaLabel: Localizer["FeedAssist.Practitioner.JoinTitle"])],
+        FeedRole.Teacher or FeedRole.LeasedHalls or FeedRole.NewStudents or FeedRole.Practitioners or FeedRole.Trust or FeedRole.TrustHistory => WithEmptyAssist(RoleLinkActions()),
+        _ => WithEmptyAssist([]),
+    };
+
+    // The cells whose empty state is the provider's assist (the others draw their own empty message): D52-K9 turns what the assist offered into page actions.
+    private bool ShowsEmptyAssist => _items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.RentLedger or FeedRole.Achievements or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.Enrollments or FeedRole.Trust or FeedRole.TrustHistory);
+
+    private AssistView? EmptyAssist => ShowsEmptyAssist || (_active?.Role == FeedRole.Bookings && _items.Count == 0 && _actualFacet == FeedRole.Teacher) ? ResolveAssist(FeedAssistContext.Empty) : null;
+
+    // The cards whose title is a sentence about the cell, not a verb: it becomes the empty message and its key is the plain move.
+    private static readonly HashSet<string> PhraseCards = ["FeedAssist.Favorites.QuietTitle", "FeedAssist.Practitioners.EmptyTitle"];
+
+    private string EmptyAssistMessage => EmptyAssist?.Cards.FirstOrDefault(c => PhraseCards.Contains(c.TitleKey))?.Title ?? Localizer["Feed.Empty"].Value;
+
+    // The short head label under a round key, by the card's title key — one word, like «Заняття» and «Знайти» (D52-K9).
+    private string AssistHeadLabel(FeedAssistCardView card) => card.TitleKey switch
+    {
+        "FeedAssist.Create.Title" => Localizer["Feed.HeadCreate"],
+        "FeedAssist.CreateVenueless.Title" => Localizer["Feed.HeadEvent"],
+        "FeedAssist.Host.InviteTitle" => Localizer["Feed.HeadInvite"],
+        "FeedAssist.Practitioners.EmptyTitle" => Localizer["Feed.HeadWiden"],
+        _ => Localizer["Feed.HeadFind"],
+    };
+
+    // The provider's cards and refine link of an empty cell as page actions; one target is one key (the same destination as a key the cell already has is not repeated).
+    private List<DockPageAction> EmptyAssistActions()
+    {
+        var actions = new List<DockPageAction>();
+        if (EmptyAssist is not { } assist)
+            return actions;
+        foreach (var card in assist.Cards)
+        {
+            var isCreate = card.Icon == "add";
+            var label = PhraseCards.Contains(card.TitleKey) ? AssistHeadLabel(card) : card.Title;
+            actions.Add(new DockPageAction(label, isCreate ? "plus" : card.Icon, Create: isCreate, Href: card.Href, HeadLabel: AssistHeadLabel(card)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(assist.LinkText) && !string.IsNullOrWhiteSpace(assist.LinkHref))
+            actions.Add(new DockPageAction(assist.LinkText.TrimEnd(' ', '→'), "settings", Href: assist.LinkHref, HeadLabel: Localizer["Feed.HeadWiden"]));
+        return actions;
+    }
+
+    // Adds the empty cell's assist as actions, once per destination.
+    private IReadOnlyList<DockPageAction> WithEmptyAssist(IReadOnlyList<DockPageAction> actions)
+    {
+        var all = actions.ToList();
+        foreach (var assist in EmptyAssistActions())
+            if (assist.Href is null || all.All(a => a.Href != assist.Href))
+                all.Add(assist);
+        return all;
+    }
+
+    // What used to stand as a row on top of a cell — «Колаборації», «Розрахунки», the invitations of an empty «Учні», «Більше викладачів», «Відкрити мою репутацію» — is a page action now (D52-K9, owner 06.11): a round key in the head
+    // from 1024 px and a row of the «Дії» column below it, in the same way when the cell is empty. An empty cell keeps one neutral phrase and no button.
+    private IReadOnlyList<DockPageAction> RoleLinkActions() => _active?.Role switch
+    {
+        FeedRole.Teacher => [new DockPageAction(Shared["Roles.Collaborations.Title"], "studio-collaboration", Href: "/practitioner/collaborations")],
+        FeedRole.LeasedHalls => [new DockPageAction(AdminLocalizer["RentCharges.Title"], "collaboration-rent", Href: "/practitioner/rent-charges")],
+        FeedRole.NewStudents => NewStudentsActions(),
+        FeedRole.Practitioners => [new DockPageAction(Localizer["FeedAssist.Practitioners.WidenTitle"], "search", Href: RoleBasedFeedAssistProvider.Routes.StudioDisciplines, HeadLabel: Localizer["Feed.HeadWiden"])],
+        FeedRole.Trust or FeedRole.TrustHistory when !_trustHasLedger && !_trustOpening =>
+            [new DockPageAction(Localizer["Feed.TrustOpenTitle"], "trust", OnClick: EventCallback.Factory.Create(this, OpenTrustLedgerAsync), HeadLabel: Localizer["Feed.HeadOpen"])],
         _ => [],
     };
+
+    private IReadOnlyList<DockPageAction> NewStudentsActions()
+    {
+        var actions = new List<DockPageAction> { new(Localizer["Feed.InvitePersonal.Title"], "person_add", Create: true, Href: "/practitioner/students?add=true", HeadLabel: Localizer["Feed.HeadInvite"]) };
+        if (_ownProfileSlug is not null)
+        {
+            actions.Add(new DockPageAction(Localizer[_inviteLinkCopied ? "Feed.InviteStudents.Copied" : "Feed.InviteStudents.Title"], _inviteLinkCopied ? "check" : "share",
+                OnClick: EventCallback.Factory.Create(this, ShareOwnProfileAsync), HeadLabel: Localizer["Feed.HeadShare"]));
+            actions.Add(new DockPageAction(Localizer["Feed.OwnProfile.Title"], "profile", Href: OwnProfilePath, HeadLabel: Localizer["Feed.HeadProfile"]));
+        }
+
+        return actions;
+    }
+
+    // «Створити заняття» of a cell that creates classes — «Розклад» in every view («Відкриті», «Усі», «Чернетки») and the creator feeds: one key, the same whatever the «Вид» (owner 06.11, boards DeskKeyStyleActual / DeskFeedHeadActions).
+    private DockPageAction CreateClassAction() =>
+        new(Localizer["FeedAssist.Create.Title"], "plus", Create: true, Href: EventCreateRoute.Href(_tenantId is not null), HeadLabel: Localizer["Feed.HeadCreate"]);
 
     // The dock carries the filter of every cell that has one: the phone's FAB, fan and card are not drawn (and below 1024 px neither are the pills), the list needs no FAB reserve.
     private bool DockOwnsFilter => ShowsFilter;
@@ -3648,7 +3581,7 @@
             return;
         }
 
-        DockActions.Set(this, $"{_activeId}|{actions.Count}|{_onlineProviderConnected}|{choice}", new DockPageActions(actions, filter));
+        DockActions.Set(this, $"{_activeId}|{actions.Count}|{_onlineProviderConnected}|{_inviteLinkCopied}|{_trustHasLedger}|{_trustOpening}|{choice}", new DockPageActions(actions, filter));
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

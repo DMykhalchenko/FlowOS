@@ -1660,6 +1660,21 @@
   <data name="Settings.Leaders.OnPage" xml:space="preserve">
     <value>on the page</value>
   </data>
+  <data name="Settings.Leaders.InviteTeacherLabel" xml:space="preserve">
+    <value>Invite a teacher</value>
+  </data>
+  <data name="Settings.Leaders.AddInstructorLabel" xml:space="preserve">
+    <value>Add an instructor</value>
+  </data>
+  <data name="Settings.Leaders.HeadTeacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Settings.Leaders.HeadInstructor" xml:space="preserve">
+    <value>Instructor</value>
+  </data>
+  <data name="Settings.Leaders.Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
   <data name="Settings.Leaders.AddInstructor" xml:space="preserve">
     <value>+ Add an instructor</value>
   </data>
@@ -4335,6 +4350,18 @@
   </data>
   <data name="ProposeHostLease.PeriodSummary" xml:space="preserve">
     <value>from {0} to {1}</value>
+  </data>
+  <data name="ProposeHostLease.AllHalls" xml:space="preserve">
+    <value>All rooms</value>
+  </data>
+  <data name="ProposeHostLease.DaysOne" xml:space="preserve">
+    <value>{0} day</value>
+  </data>
+  <data name="ProposeHostLease.DaysFew" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="ProposeHostLease.DaysMany" xml:space="preserve">
+    <value>{0} days</value>
   </data>
   <data name="ProposeHostLease.RateUah" xml:space="preserve">
     <value>Price, UAH</value>

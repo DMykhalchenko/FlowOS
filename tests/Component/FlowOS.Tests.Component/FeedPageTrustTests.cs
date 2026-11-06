@@ -50,9 +50,9 @@ public sealed class FeedPageTrustTests : FlowOSTestContext
     public void Opening_TheLedger_ReloadsTheCellIntoTheSummary()
     {
         var cut = RenderFeed();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".asr")), Wait);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.fha-cell")), Wait);
 
-        cut.Find(".asr").Click();
+        cut.Find("button.fha-cell").Click();
 
         cut.WaitForAssertion(() =>
         {
@@ -67,13 +67,14 @@ public sealed class FeedPageTrustTests : FlowOSTestContext
     {
         _ledger.OpenThrows = new InvalidOperationException("trust.raw_domain_key_must_not_leak");
         var cut = RenderFeed();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".asr")), Wait);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.fha-cell")), Wait);
 
-        cut.Find(".asr").Click();
+        cut.Find("button.fha-cell").Click();
 
         cut.WaitForAssertion(() => Assert.Contains("Could not open the ledger", cut.Markup), Wait);
         Assert.DoesNotContain("trust.raw_domain_key_must_not_leak", cut.Markup);
-        Assert.NotEmpty(cut.FindAll(".asr"));
+        Assert.NotEmpty(cut.FindAll("button.fha-cell"));
+        Assert.Empty(cut.FindAll(".asr"));
     }
 
     [Fact]

@@ -118,10 +118,6 @@
     justify-content: center;
 }
 
-.me-feed-add.me-space-add {
-    display: none;
-}
-
 @media (min-width: 1024px) {
     .me-space-head {
         position: static;
@@ -141,17 +137,6 @@
     .me-space-head ::deep .sp-plate {
         height: auto;
         justify-content: flex-start;
-    }
-
-    .me-feed-add.me-space-add {
-        display: inline-flex;
-        margin-top: 0;
-    }
-}
-
-@media (min-width: 1024px) {
-    .me-create-row--phone {
-        display: none;
     }
 }
 
@@ -483,37 +468,6 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     padding-left: 0;
 }
 
-.me-feed-add {
-    flex: 0 0 auto;
-    margin-top: 16px;
-    padding: 0 18px;
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    border-radius: 22px;
-    border: 1px solid var(--take);
-    background: var(--take-lo);
-    color: var(--take-ink);
-    font-weight: 700;
-    text-decoration: none;
-}
-
-@media (hover: hover) {
-    .me-feed-add:hover {
-        background: var(--tint-hover);
-        border-color: var(--take);
-    }
-}
-
-.me-feed-add:active {
-    background: var(--tint-press);
-}
-
-.me-feed-add:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-}
-
 /* Desktop, a detail open (boards DeskSpace, Actual): the head and the search stay in the list column; the panel is fixed beside them and runs the full height.
    .fmd gives up its box so its master joins the shell's grid under the head. The children are other components' roots, so they are named under ::deep. */
 @media (min-width: 768px) {
@@ -681,13 +635,3 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     padding-left: 16px;
 }
 
-/* D52-K5 (layer 5c, widened by 4/6): the top rows of the cells that hand their actions to the dock («Оплати», «Абонементи», «Оренда», «Запити») — the payments cell's two top rows — «Записати отриманий платіж», «Надіслати посилання на оплату» — live in the dock's «Дії» column below 768 px, so the list starts with its facts (board DockActions, Payments);
-   the wrapper has no box of its own where they stay. */
-.fd-top-acts {
-    display: contents;
-}
-
-/* The two actions are the dock's «Дії» column below 1024 px (D52-K5, K5a 6) and the round keys of the head from it (D52-K4, FlowHeadActions): the rows never stand on top of the list. */
-.fd-top-acts--dock {
-    display: none;
-}

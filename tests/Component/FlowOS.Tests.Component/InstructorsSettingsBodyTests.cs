@@ -59,8 +59,8 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ld-empty")));
         Assert.Empty(cut.FindAll(".ld-group"));
-        Assert.NotNull(cut.Find("button[name=leader-add]"));
-        Assert.NotNull(cut.Find("button[name=leader-invite-teacher-open]"));          // and «+ Запросити викладача» beside it, even with nobody on the roster
+        Assert.NotNull(cut.Find("button.fha-cell:not(.fha-cell--create)"));
+        Assert.NotNull(cut.Find("button.fha-cell--create"));          // and «+ Запросити викладача» beside it, even with nobody on the roster
     }
 
     // `?invite=1` (D52-K1, #9505): the header pill «Запросити викладача» of «Актуальне» lands here with the search already open (once: `_inviteOnLoadDone`).
@@ -79,7 +79,7 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         Returns();
         var cut = RenderBody();
 
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button[name=leader-invite-teacher-open]")));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button.fha-cell--create")));
         Assert.Empty(cut.FindAll("input[name=leader-invite-search]"));
     }
 
@@ -301,9 +301,9 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
     {
         Returns();
         var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button[name=leader-add]")));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button.fha-cell:not(.fha-cell--create)")));
 
-        cut.Find("button[name=leader-add]").Click();
+        cut.Find("button.fha-cell:not(.fha-cell--create)").Click();
         cut.WaitForElement(".ls-sheet");
         cut.Find("input[name=leader-name]").Change("Sofia");
         cut.Find("input[name=leader-phone]").Change("+380501112233");
@@ -595,9 +595,9 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         var ours = invitable with { ProfileId = Guid.NewGuid(), DisplayName = "Марія Бондар", State = TeacherInviteState.Ours };
         invites.SearchAsync(_tenant, Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([invitable, ours, pending]));
         var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button[name=leader-invite-teacher-open]")));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button.fha-cell--create")));
 
-        cut.Find("button[name=leader-invite-teacher-open]").Click();
+        cut.Find("button.fha-cell--create").Click();
 
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".lis-row").Count));
         Assert.Single(cut.FindAll("button[name=leader-invite-teacher]"));                           // only the invitable one has a button
@@ -614,8 +614,8 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         var row = Invitable("Олена Дмитренко");
         invites.SearchAsync(_tenant, Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeacherInviteRow>>([row]));
         var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button[name=leader-invite-teacher-open]")));
-        cut.Find("button[name=leader-invite-teacher-open]").Click();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button.fha-cell--create")));
+        cut.Find("button.fha-cell--create").Click();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button[name=leader-invite-teacher]")));
 
         cut.Find("button[name=leader-invite-teacher]").Click();
@@ -635,8 +635,8 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         invites.InviteAsync(_tenant, Arg.Any<CollaborationParty>(), row.ProfileId, row.ActorId, Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("practitioner.collaboration_already_exists"));
         var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button[name=leader-invite-teacher-open]")));
-        cut.Find("button[name=leader-invite-teacher-open]").Click();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button.fha-cell--create")));
+        cut.Find("button.fha-cell--create").Click();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button[name=leader-invite-teacher]")));
 
         cut.Find("button[name=leader-invite-teacher]").Click();

@@ -1,7 +1,0 @@
-/* SPDX-License-Identifier: Apache-2.0 */
-/* FlowFeedAssist — a bare container; the assist actions are AssistRows on the shared feed row-law
-   (Smith 2026-07-07: the perspective barrel + card/sheet styling are retired). */
-.fa {
-    display: flex;
-    flex-direction: column;
-}

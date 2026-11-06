@@ -1660,6 +1660,21 @@
   <data name="Settings.Leaders.OnPage" xml:space="preserve">
     <value>на сторінці</value>
   </data>
+  <data name="Settings.Leaders.InviteTeacherLabel" xml:space="preserve">
+    <value>Запросити викладача</value>
+  </data>
+  <data name="Settings.Leaders.AddInstructorLabel" xml:space="preserve">
+    <value>Додати інструктора</value>
+  </data>
+  <data name="Settings.Leaders.HeadTeacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Settings.Leaders.HeadInstructor" xml:space="preserve">
+    <value>Інструктор</value>
+  </data>
+  <data name="Settings.Leaders.Actions" xml:space="preserve">
+    <value>Дії</value>
+  </data>
   <data name="Settings.Leaders.AddInstructor" xml:space="preserve">
     <value>+ Додати інструктора</value>
   </data>
@@ -4335,6 +4350,18 @@
   </data>
   <data name="ProposeHostLease.PeriodSummary" xml:space="preserve">
     <value>з {0} до {1}</value>
+  </data>
+  <data name="ProposeHostLease.AllHalls" xml:space="preserve">
+    <value>Усі зали</value>
+  </data>
+  <data name="ProposeHostLease.DaysOne" xml:space="preserve">
+    <value>{0} день</value>
+  </data>
+  <data name="ProposeHostLease.DaysFew" xml:space="preserve">
+    <value>{0} дні</value>
+  </data>
+  <data name="ProposeHostLease.DaysMany" xml:space="preserve">
+    <value>{0} днів</value>
   </data>
   <data name="ProposeHostLease.RateUah" xml:space="preserve">
     <value>Ціна, грн</value>
