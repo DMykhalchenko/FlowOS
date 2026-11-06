@@ -2397,6 +2397,9 @@
   <data name="Feed.TrustNotOpened" xml:space="preserve">
     <value>Репутацію ще не відкрито.</value>
   </data>
+  <data name="Feed.HeadEvent" xml:space="preserve">
+    <value>Подія</value>
+  </data>
   <data name="Feed.HeadCreate" xml:space="preserve">
     <value>Заняття</value>
   </data>
