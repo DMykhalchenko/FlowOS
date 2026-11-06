@@ -97,6 +97,91 @@ public sealed class PlatformTelegramWebhookMonitorWorkerTests : IDisposable
         Assert.Contains("not registered", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// #8006 — one failed getWebhookInfo call opened an S2/P1 incident three times (2026-10-11, -16, -18), each gone
+    /// within five minutes. A tick that finds only the call failing stays quiet.
+    [Fact]
+    public async Task One_failed_telegram_call_stays_quiet()
+    {
+        var calls = new TelegramCalls(() => throw new HttpRequestException("timeout"));
+        var worker = BuildWorker(_ => calls.Bot);
+
+        await worker.RunTickAsync(CancellationToken.None);
+    }
+
+    /// #8006 — a sustained fault is still loud: the Error carries the last failure, and the bot token a transport
+    /// exception may have in its request URL is masked before the line is written.
+    [Fact]
+    public async Task Consecutive_failed_calls_throw_once_the_threshold_is_reached_with_the_masked_failure()
+    {
+        var calls = new TelegramCalls(
+            () => throw new HttpRequestException("GET https://api.telegram.org/bot123:platform-bot/getWebhookInfo timed out"));
+        var worker = BuildWorker(_ => calls.Bot);
+
+        for (var tick = 1; tick < PlatformTelegramWebhookMonitorWorker.ConsecutiveApiErrorsBeforeAlert; tick++)
+            await worker.RunTickAsync(CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => worker.RunTickAsync(CancellationToken.None));
+
+        Assert.Contains("API error", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("HttpRequestException", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("timed out", ex.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("123:platform-bot", ex.Message, StringComparison.Ordinal);
+    }
+
+    /// #8006 — "consecutive" means consecutive: a healthy tick in between starts the count again.
+    [Fact]
+    public async Task A_healthy_result_resets_the_count_of_failed_calls()
+    {
+        var calls = new TelegramCalls(() => throw new HttpRequestException("timeout"));
+        var worker = BuildWorker(_ => calls.Bot);
+        var belowThreshold = PlatformTelegramWebhookMonitorWorker.ConsecutiveApiErrorsBeforeAlert - 1;
+
+        for (var tick = 0; tick < belowThreshold; tick++)
+            await worker.RunTickAsync(CancellationToken.None);
+
+        calls.Next = () => new WebhookInfo { Url = "https://flowos.in.ua/telegram/platform-webhook/abc123" };
+        await worker.RunTickAsync(CancellationToken.None);
+
+        calls.Next = () => throw new HttpRequestException("timeout");
+        _cache.Remove(PlatformTelegramWebhookHealthCheck.CacheKey);
+        for (var tick = 0; tick < belowThreshold; tick++)
+            await worker.RunTickAsync(CancellationToken.None);
+    }
+
+    /// #8006 — only the call failing is tolerated. A webhook that is not registered, or points elsewhere, still
+    /// throws on the first tick, and it also breaks a run of failed calls.
+    [Theory]
+    [InlineData("")]
+    [InlineData("https://other.example/telegram/platform-webhook/abc123")]
+    public async Task A_webhook_that_is_wrong_throws_on_the_first_tick(string registeredUrl)
+    {
+        var calls = new TelegramCalls(() => new WebhookInfo { Url = registeredUrl });
+        var worker = BuildWorker(_ => calls.Bot);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => worker.RunTickAsync(CancellationToken.None));
+    }
+
+    /// #8006 — a different failure between two failed calls means they were not consecutive.
+    [Fact]
+    public async Task A_wrong_webhook_between_failed_calls_restarts_the_count()
+    {
+        var calls = new TelegramCalls(() => throw new HttpRequestException("timeout"));
+        var worker = BuildWorker(_ => calls.Bot);
+        var belowThreshold = PlatformTelegramWebhookMonitorWorker.ConsecutiveApiErrorsBeforeAlert - 1;
+
+        for (var tick = 0; tick < belowThreshold; tick++)
+            await worker.RunTickAsync(CancellationToken.None);
+
+        calls.Next = () => new WebhookInfo { Url = string.Empty };
+        await Assert.ThrowsAsync<InvalidOperationException>(() => worker.RunTickAsync(CancellationToken.None));
+
+        calls.Next = () => throw new HttpRequestException("timeout");
+        _cache.Remove(PlatformTelegramWebhookHealthCheck.CacheKey);
+        for (var tick = 0; tick < belowThreshold; tick++)
+            await worker.RunTickAsync(CancellationToken.None);
+    }
+
     /// #9152 — the bot is hidden behind the flag, so a token Telegram refuses must not write an Error every tick: with the flag off
     /// the worker does not even ask Telegram.
     [Fact]
@@ -117,6 +202,23 @@ public sealed class PlatformTelegramWebhookMonitorWorkerTests : IDisposable
     {
         _cache.Dispose();
         _registry.Dispose();
+    }
+
+    /// A bot whose getWebhookInfo answers whatever <see cref="Next"/> says at the time of the call, so one test can
+    /// walk the worker through a sequence of ticks.
+    private sealed class TelegramCalls
+    {
+        public TelegramCalls(Func<WebhookInfo> next)
+        {
+            Next = next;
+            Bot = Substitute.For<ITelegramBotClient>();
+            Bot.SendRequest<WebhookInfo>(Arg.Any<IRequest<WebhookInfo>>(), Arg.Any<CancellationToken>())
+                .Returns(_ => Next());
+        }
+
+        public Func<WebhookInfo> Next { get; set; }
+
+        public ITelegramBotClient Bot { get; }
     }
 
     private sealed class DummyMeterFactory : IMeterFactory
