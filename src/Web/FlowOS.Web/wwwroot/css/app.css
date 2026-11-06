@@ -2252,11 +2252,6 @@ a {
 
 /* D52-K1 / D52-L5 (#9636, boards DeskEditOverview, DeskRentRequest, DeskWizard): from 1024 px the foot of a create/edit form or wizard puts the keys on the EDGES of the form column — back/cancel (first) at the left edge, the main key (last) at the right edge, a secondary key between them — not on equal cells centred in it. Below 1024 the foot keeps ActionRow's equal cells (768–1023) and the dock. */
 @media (min-width: 1024px) {
-    .flow-create-view > .fpa.fpa {
-        padding-left: 0;
-        padding-right: 0;
-    }
-
     .flow-create-view > .fpa .ar--foot {
         justify-content: space-between;
     }
@@ -2264,6 +2259,11 @@ a {
     .flow-create-view > .fpa .ar--foot .ar-key {
         flex: 0 0 auto;
         min-width: 96px;
+    }
+
+    .flow-create-view > .fpa.fpa {
+        padding-left: 0;
+        padding-right: 0;
     }
 
     /* The CIRCLE of the first key stands on the column's left edge and the circle of the last on its right edge (D52-K1, #9665): a 96 px cell with a centred circle left it 22 px inside the column. */
