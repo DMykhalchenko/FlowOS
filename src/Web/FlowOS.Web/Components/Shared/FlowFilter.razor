@@ -1,62 +1,11 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* FlowFilter — the unified filter (component-canon §6a-filter, D13-F1…F6, spec-first #8114): a 56px glass FAB
-   → a fan of categories → a category card (a FlowSheet, so swipe-down, Escape and the scrim are the sheet's
-   own and step back to the fan). It owns no data — a surface hands it categories and reads the choice back.
-   From 768 there is no FAB: the categories are a row of pills above the list and a card is a popover under its pill
-   (boards Wide, DeskSpace, TabletSplit; D13-A5). Both are rendered and the stylesheet shows one. *@
+@* FlowFilter — the unified filter (component-canon §6a-filter, D13-F1…F6, spec-first #8114): from 1024 the categories are a row of
+   pills above the list and a card is a popover under its pill (boards Wide, DeskSpace, TabletSplit; D13-A5). Below 1024 there is nothing
+   here: the dock's «Фільтр» / «Дії» column owns the phone (D52-K5, K5a) and the screen registers the same categories with
+   ShellActionsState. It owns no data — a surface hands it categories and reads the choice back. *@
 @inject IStringLocalizer<PublicResource> Localizer
 
-<div class="@(DockOwnsPhone ? "ff ff--dock" : "ff")" @onkeydown="OnKeyDown">
-    @if (!DockOwnsPhone)
-    {
-    <div class="ff-phone">
-    @if (_layer == Layer.Fan)
-    {
-        <div class="ff-scrim" @onclick="CloseAsync" aria-hidden="true"></div>
-        <div class="ff-fan" role="menu" aria-label="@Localizer["Filter.Fab"]">
-            @foreach (var category in Categories)
-            {
-                var id = category.Id;
-                <div class="ff-fan-item">
-                    <span class="@(category.Unavailable is null ? "ff-fan-label" : "ff-fan-label ff-off")">@category.Label@if (FanValue(category) is { Length: > 0 } fanValue){<text> · </text><em>@fanValue</em>}</span>
-                    <button type="button" role="menuitem" class="@(category.IsNarrowed ? "ff-cat ff-lit" : "ff-cat")"
-                            disabled="@(category.Unavailable is not null)" aria-label="@CategoryName(category)" @onclick="@(() => OpenCard(id))"
-                            @onfocus="@(() => _focused = id)" @ref="_catButtons[id]">
-                        <FlowIcon Name="@category.Icon" Size="22" />
-                    </button>
-                </div>
-            }
-        </div>
-    }
-    @if (_layer == Layer.Card && OpenCategory is { } card)
-    {
-        <FlowSheet Label="@card.Label" OnClose="BackToFanAsync" CssClass="ff-card">
-            <div class="ff-card-head">
-                <h2 class="ff-card-title">@card.Label</h2>
-                @if (card.AllOnByDefault && card.IsNarrowed)
-                {
-                    <ResetLink Class="ff-pop-all" OnClick="@(() => ApplyAsync(card.Id, []))">@Localizer["Filter.AllValue"]</ResetLink>
-                }
-                else
-                {
-                    <span class="ff-card-hint">@CardHint(card)</span>
-                }
-            </div>
-            @* Board RoleFilter / RoleFilterFollow (#9446): «Джерело» is drawn as chips on the phone too — a tinted plate, ink and a tick when on — not as the rows the other multi cards use. *@
-            @CardBody(card, chips: card.AllOnByDefault)
-        </FlowSheet>
-    }
-    <button type="button" @ref="_fab" class="@(Narrowed > 0 && _layer == Layer.Rest ? "ff-fab ff-lit" : "ff-fab")"
-            aria-label="@FabName" title="@FabName" aria-haspopup="menu" aria-expanded="@(_layer == Layer.Rest ? "false" : "true")"
-            @onclick="ToggleAsync">
-        <FlowIcon Name="@(_layer == Layer.Rest ? "filter" : "close")" Size="22" />
-        @if (Narrowed > 0 && _layer == Layer.Rest)
-        {
-            <span class="ff-badge" aria-hidden="true">@Narrowed</span>
-        }
-    </button>
-    </div>
-    }
+<div class="ff ff--dock" @onkeydown="OnKeyDown">
     <div class="ff-row" role="group" aria-label="@Localizer["Filter.Fab"]">
         @if (_popId is not null)
         {
@@ -75,7 +24,7 @@
                         <FlowIcon Name="search" Size="16" Decorative="true" />
                     }
                     <span class="ff-pill-l">@category.Label</span>
-                    @if (FanValue(category) is { Length: > 0 } pillValue)
+                    @if (PlaqueValueOf(category) is { Length: > 0 } pillValue)
                     {
                         <span class="ff-pill-v" aria-hidden="true">· @pillValue</span>
                     }
@@ -94,7 +43,7 @@
                                 <span class="ff-card-hint">@CardHint(category)</span>
                             }
                         </div>
-                        @CardBody(category, chips: true)
+                        @CardBody(category)
                     </section>
                 }
             </div>
@@ -107,10 +56,8 @@
 </div>
 
 @code {
-    private enum Layer { Rest, Fan, Card }
-
-    // The card contents, one body for the phone sheet (rows) and the 768+ popover (chips, board DeskSpace).
-    private RenderFragment CardBody(FilterCategory card, bool chips) => __builder =>
+    // The popover body under a pill (chips, board DeskSpace).
+    private RenderFragment CardBody(FilterCategory card) => __builder =>
     {
         @if (card.Kind == FilterCategoryKind.Search)
         {
@@ -139,23 +86,15 @@
         }
         else
         {
-            <div class="@(chips ? "ff-chips" : "ff-options")" role="group" aria-label="@card.Label">
+            <div class="ff-chips" role="group" aria-label="@card.Label">
                 @foreach (var option in card.Options)
                 {
                     var key = option.Key;
                     var on = card.IsOn(key);
-                    <button type="button" role="@(card.Kind == FilterCategoryKind.Multi ? "checkbox" : "radio")" class="@(chips ? "ff-chip" : "ff-option")"
+                    <button type="button" role="@(card.Kind == FilterCategoryKind.Multi ? "checkbox" : "radio")" class="ff-chip"
                             aria-checked="@(on ? "true" : "false")" @onclick="@(() => PickAsync(card, key))">
-                        @if (chips)
-                        {
-                            @if (on){<FlowIcon Name="check" Size="14" Decorative="true" />}
-                            <span>@option.Label</span>
-                        }
-                        else
-                        {
-                            <span>@option.Label</span>
-                            <span class="ff-check" aria-hidden="true">@if (on){<FlowIcon Name="check" Size="14" />}</span>
-                        }
+                        @if (on){<FlowIcon Name="check" Size="14" Decorative="true" />}
+                        <span>@option.Label</span>
                     </button>
                 }
             </div>
@@ -170,7 +109,7 @@
     // D13-W5: a short single choice with an always-on default is the underlined segment (2–4 options; the period card has three).
     private const int SegmentMaxOptions = 3;
 
-    /// <summary>The categories this cell can be narrowed by, in fan order: the first is nearest the thumb.</summary>
+    /// <summary>The categories this cell can be narrowed by, in pill order.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<FilterCategory> Categories { get; set; } = [];
 
     /// <summary>A choice was made: the category and its new keys (empty = back to the default).</summary>
@@ -179,29 +118,17 @@
     /// <summary>«Шукати в усіх стрічках →» — rendered only when the surface can honour it.</summary>
     [Parameter] public EventCallback<string?> OnSearchAll { get; set; }
 
-    /// <summary>«Скинути» — every category back to its default; drawn in the 768+ row while anything is narrowed (the phone has the surface own summary line).</summary>
+    /// <summary>«Скинути» — every category back to its default; drawn in the pill row while anything is narrowed.</summary>
     [Parameter] public EventCallback OnReset { get; set; }
 
-    /// <summary>The screen has handed its filter to the dock's «Дії» / «Фільтр» key (D52-K5, K5a): the FAB, the fan and the card are not drawn, and below 1024 px the pills are not drawn either (768–1023 has the phone layout, K5a 6); from 1024 px the pills are unchanged.</summary>
-    [Parameter] public bool DockOwnsPhone { get; set; }
-
-    private Layer _layer = Layer.Rest;
     private string? _popId;
     private readonly Dictionary<string, ElementReference> _pills = [];
-    private string? _cardId;
-    private string? _returnTo;
-    private string? _focused;
-    private bool _refocus;
-    private ElementReference _fab;
-    private readonly Dictionary<string, ElementReference> _catButtons = [];
 
     private int Narrowed => Categories.Count(c => c.IsNarrowed);
-    private FilterCategory? OpenCategory => Categories.FirstOrDefault(c => c.Id == _cardId);
-    private string FabName => Narrowed > 0 ? string.Format(Localizer["Filter.FabNarrowed"].Value, Narrowed) : Localizer["Filter.Fab"].Value;
 
-    private static string FanValue(FilterCategory c) => FilterCategories.PlaqueValue(c);
+    private static string PlaqueValueOf(FilterCategory c) => FilterCategories.PlaqueValue(c);
 
-    private string CategoryName(FilterCategory c) => FanValue(c) is { Length: > 0 } value ? $"{c.Label} · {value}" : c.Label;
+    private string CategoryName(FilterCategory c) => PlaqueValueOf(c) is { Length: > 0 } value ? $"{c.Label} · {value}" : c.Label;
 
     private string CardHint(FilterCategory c) => c.Kind switch
     {
@@ -226,73 +153,17 @@
             await FocusAsync(pill);
     }
 
-    private Task ToggleAsync()
-    {
-        _layer = _layer == Layer.Rest ? Layer.Fan : Layer.Rest;
-        _cardId = null;
-        _refocus = _layer == Layer.Rest;
-        return Task.CompletedTask;
-    }
-
-    // The result sheet is the surface's own, so the card steps back first — a sheet is never opened over a sheet (D41-V3).
+    // The result sheet is the surface's own, so the popover steps back first — a sheet is never opened over a sheet (D41-V3).
     private async Task SearchAllAsync(string? query)
     {
-        await CloseAsync();
         await ClosePopover();
         await OnSearchAll.InvokeAsync(query);
     }
 
-    private Task CloseAsync()
-    {
-        _layer = Layer.Rest;
-        _cardId = null;
-        _refocus = true;
-        return Task.CompletedTask;
-    }
-
-    private void OpenCard(string id)
-    {
-        _cardId = id;
-        _returnTo = id;
-        _layer = Layer.Card;
-    }
-
-    // The scrim, a swipe down and Escape all return a card to the fan (D13-F2, D12-A2).
-    private Task BackToFanAsync()
-    {
-        _layer = Layer.Fan;
-        _cardId = null;
-        _refocus = _returnTo is not null;
-        return Task.CompletedTask;
-    }
-
-    // The fan is a role="menu": Escape closes it, and the arrows move between its buttons in the order they stand on screen — the
-    // first category is nearest the FAB, so ArrowUp goes to the next one and ArrowDown back toward the thumb.
     private async Task OnKeyDown(KeyboardEventArgs e)
     {
         if (_popId is not null && e.Key == "Escape")
-        {
             await ClosePopover();
-            return;
-        }
-
-        if (_layer != Layer.Fan)
-            return;
-        if (e.Key == "Escape")
-        {
-            await CloseAsync();
-            return;
-        }
-
-        var step = e.Key switch { "ArrowUp" => 1, "ArrowDown" => -1, _ => 0 };
-        if (step == 0 || _focused is null)
-            return;
-        var at = Categories.ToList().FindIndex(c => c.Id == _focused);
-        if (at < 0 || FilterCategories.Step(Categories, at, step) is not { } next)
-            return;
-        var target = Categories[next].Id;
-        if (_catButtons.TryGetValue(target, out var button))
-            await FocusAsync(button);
     }
 
     // A focus that cannot land (the element left the page between the render and the call) must not take the circuit down.
@@ -320,20 +191,7 @@
         await OnChange.InvokeAsync(new FilterChange(id, values));
         if (Categories.FirstOrDefault(c => c.Id == id) is not { Kind: FilterCategoryKind.Single })
             return;
-        if (OpenCategory is not null)
-            await BackToFanAsync();
         if (_popId == id)
             await ClosePopover();
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!_refocus)
-            return;
-        _refocus = false;
-        if (_layer == Layer.Rest)
-            await FocusAsync(_fab);
-        else if (_layer == Layer.Fan && _returnTo is { } id && Categories.Any(c => c.Id == id) && _catButtons.TryGetValue(id, out var button))
-            await FocusAsync(button);
     }
 }

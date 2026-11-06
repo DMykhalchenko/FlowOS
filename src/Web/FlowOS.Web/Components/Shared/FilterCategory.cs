@@ -71,16 +71,6 @@ public static class FilterCategories
         // An all-on category ends on every option, or on none, as «not narrowed»: nothing on would be a view with nothing in it.
         return next.Count == 0 || (card.DefaultKey is not null && next.Count == 1 && next[0] == card.DefaultKey) || (card.AllOnByDefault && next.Count == card.Options.Count) ? [] : next;
     }
-
-    // The next category a key can land on from index `at`, walking in `step` direction past any that cannot be changed right now (a disabled key takes no focus, so the arrows must not stop on it);
-    // null when there is none before the end of the fan.
-    public static int? Step(IReadOnlyList<FilterCategory> categories, int at, int step)
-    {
-        for (var i = at + step; i >= 0 && i < categories.Count; i += step)
-            if (categories[i].Unavailable is null)
-                return i;
-        return null;
-    }
 }
 
 public sealed record FilterChange(string CategoryId, IReadOnlyList<string> Values);

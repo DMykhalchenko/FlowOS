@@ -112,7 +112,7 @@
         @if (ShowFilterRow)
         {
             <div class="fcal-filter-row">
-                <FlowFilter DockOwnsPhone="true" Categories="FilterCategories" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" />
+                <FlowFilter Categories="FilterCategories" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" />
                 @if (FollowingOn || _loaded.Any(i => i.CalendarRole is not null))
                 {
                     @* The key of the dots (board: «● викладаю · ■ мій простір · ○ відвідую»); drawn only when the rows carry a role. *@

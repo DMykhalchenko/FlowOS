@@ -253,13 +253,8 @@
     display: flex;
     flex-direction: column;
     /* The top separation lives on `.fmd-master > *:first-child` above (#3332); the bottom lead-out lets
-       the last row scroll clear of the nav keys AND the filter FAB (D52-K2: dock + FAB + 24px; the FAB stays where it is, D52-R13). */
+       the last row scroll clear of the nav keys (dock + 24px; the filter lives in the dock, D52-K5). */
     padding-block: 0 calc(var(--dock-h) + 24px);
-}
-
-/* The FAB reserve exists only while a FAB is drawn: where the dock carries the filter (D52-K5, «Оплати») there is none, and the list clears the dock alone. */
-body:has(.ff-fab) .fd {
-    padding-block: 0 calc(var(--dock-h) + var(--fab-size) + 24px);
 }
 
 /* One line language, as the boards draw it (Actual, DeskActual, Payments, Statuses; audit-item-styles T3).

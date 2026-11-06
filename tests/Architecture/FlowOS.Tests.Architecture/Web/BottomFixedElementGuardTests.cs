@@ -10,7 +10,7 @@ namespace FlowOS.Tests.Architecture.Web;
 /// a surface does not draw a third place.
 ///
 /// So: a selector that is fixed AND has a <c>bottom</c> offset, anywhere in the web project's CSS, must be on <see cref="Allowed"/> with its reason.
-/// Fixed and bottom are paired PER FILE AND PER SELECTOR, not per rule — <c>.ff-fab</c> says <c>position: fixed</c> in one rule and <c>bottom</c> in the next,
+/// Fixed and bottom are paired PER FILE AND PER SELECTOR, not per rule — a selector may say <c>position: fixed</c> in one rule and <c>bottom</c> in the next,
 /// and a rule-by-rule read misses exactly that shape. The allowlist can only shrink: an entry whose selector no longer matches fails the build so the
 /// list names what exists. Entries whose reason is «another layout» are checked against the page's own <c>@layout</c>, so the reason cannot go stale.
 ///
@@ -44,9 +44,6 @@ public sealed class BottomFixedElementGuardTests
     {
         ["Components/Shared/FlowDock.razor.css|.dock-wrap"] = Kind.Dock,
         ["Components/Shared/FlowDock.razor.css|.dock-fade"] = Kind.Dock,
-
-        ["Components/Shared/FlowFilter.razor.css|.ff-fab"] = Kind.Fab,
-        ["Components/Shared/FlowFilter.razor.css|.ff-fan"] = Kind.Fab,
 
         ["Components/Shared/FlowSheetPanel.razor.css|.fsh-sheet"] = Kind.Sheet,
         ["Components/Shared/LauncherSheet.razor.css|.ls-sheet"] = Kind.Sheet,
@@ -119,12 +116,11 @@ public sealed class BottomFixedElementGuardTests
     {
         var found = Scan();
 
-        // The dock: both declarations in one rule. The FAB: position in one rule, bottom in the next — a rule-by-rule read would miss it.
+        // The dock: both declarations in one rule.
         Assert.Contains("Components/Shared/FlowDock.razor.css|.dock-wrap", found);
-        Assert.Contains("Components/Shared/FlowFilter.razor.css|.ff-fab", found);
 
         // A selector that is fixed and has no bottom (a scrim, the rail) is NOT picked up, so the list stays about bars.
-        Assert.DoesNotContain("Components/Shared/FlowFilter.razor.css|.ff-scrim", found);
+        Assert.DoesNotContain("Components/Shared/FlowDock.razor.css|.dka-scrim", found);
     }
 
     private static HashSet<string> Scan()

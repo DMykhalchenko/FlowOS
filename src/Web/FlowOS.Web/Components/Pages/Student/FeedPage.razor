@@ -157,7 +157,7 @@
        fixed-position, so where it sits in the markup does not move anything pinned (#3332). *@
     @if (ShowsFilter)
     {
-        <FlowFilter DockOwnsPhone="DockOwnsFilter" Categories="FilterCategories" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" OnSearchAll="OpenSearchAllAsync" />
+        <FlowFilter Categories="FilterCategories" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" OnSearchAll="OpenSearchAllAsync" />
         @if (_searchAllFor is { } searchAllFor && _actorId is { } searchAllActor)
         {
             <CrossFeedResultsSheet Query="@searchAllFor" Actor="searchAllActor" Tenant="_tenantId" Roles="_searchAllRoles" OnClose="CloseSearchAll" />

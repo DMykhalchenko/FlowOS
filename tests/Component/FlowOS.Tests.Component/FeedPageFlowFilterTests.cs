@@ -44,7 +44,6 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Віньяса-клас", cut.Markup));
         Assert.Empty(cut.FindAll(".ff-fab"));
         Assert.NotEmpty(cut.FindAll(".ff-pill"));
-        Assert.Empty(cut.FindAll(".ff-badge"));
         Assert.Empty(cut.FindAll(".fd-filter-line"));
     }
 
@@ -78,7 +77,6 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         Assert.Equal("Period · All", names[1]);
         Assert.StartsWith("View · ", names[2]);
         Assert.Equal("Discipline", names[3]);
-        Assert.Empty(cut.FindAll(".ff-badge"));
     }
 
     [Fact]
@@ -96,7 +94,6 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         cut.Find(".fd-filter-line button").Click();
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fd-filter-line")));
-        Assert.Empty(cut.FindAll(".ff-badge"));
     }
 
     [Fact]
@@ -109,7 +106,6 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         cut.FindAll(".ff-seg .seg-item").First(o => o.TextContent.Contains("All")).Click();
 
         Assert.Empty(cut.FindAll(".fd-filter-line"));
-        Assert.Empty(cut.FindAll(".ff-badge"));
     }
 
     [Fact]
@@ -147,7 +143,6 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         Assert.Contains("Віньяса-клас", cut.Markup);
         Assert.Contains("Хатха-клас", cut.Markup);
         Assert.Empty(cut.FindAll(".fd-filter-line"));
-        Assert.Empty(cut.FindAll(".ff-badge"));
     }
 
     [Fact]

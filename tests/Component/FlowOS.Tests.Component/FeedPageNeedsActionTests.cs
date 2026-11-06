@@ -90,7 +90,6 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
 
         Assert.Contains("Моє заняття", cut.Markup);
         Assert.Contains("Заняття викладача", cut.Markup);
-        Assert.Empty(cut.FindAll(".ff-badge"));
         OpenSource(cut);
         var chips = cut.FindAll(".ff-chip");
         Assert.Equal(3, chips.Count);
