@@ -722,6 +722,7 @@ builder.Services.AddHttpClient<FlowOS.Web.SEO.IndexNow.IIndexNowSubmitter, FlowO
     http => http.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.SEO.IndexNow.TenantContentPagePublishedIndexNowHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.SEO.IndexNow.PlatformContentPagePublishedIndexNowHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.SEO.IndexNow.PractitionerProfileActivatedIndexNowHandler>();
 
 // #5617 — FlowOS's own social accounts, linked from the public footer. Bound unconditionally; an unset
 // or malformed URL is dropped by the options type itself, so the footer simply carries fewer links
