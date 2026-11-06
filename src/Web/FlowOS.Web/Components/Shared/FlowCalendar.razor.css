@@ -838,19 +838,28 @@
         display: inline-flex;
         grid-column: 4;
         align-items: center;
+        box-sizing: border-box;
         min-height: 40px;
-        padding: 0 16px;
-        border: 1px solid var(--line-1);
+        padding: 2px 16px 0;   /* optically centred, as the switch pill (D52-K10b/c) */
+        border: 0;
         border-radius: 999px;
-        background: transparent;
+        background: var(--key-face);
+        box-shadow: var(--key-raise);   /* D52-K10c: a raised pill 40 beside ‹ ›, like the keys */
         color: var(--sumi);
-        font: 500 14px/1 var(--sans);
+        font: 700 13px/1 var(--sans);
         cursor: pointer;
     }
+
+    .fcal-today:active { box-shadow: var(--key-press); }
 
     .fcal-today:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 
     .fcal-shell ::deep .fcal-seg { grid-column: 8; }
+}
+
+/* D52-K10b (board DeskCalendarHead): the row is on the axis of the create key; its label hangs 5px under the key, so the second row (filters, legend) starts 26px under the row, not 8. */
+@media (min-width: 1024px) {
+    .fcal-header:has(.fha) .fcal-filter-row { margin-top: 18px; }
 }
 
 /* ── C6 (#8201) — the phone calendar by the boards CalendarMonth / Calendar, behind Release.Calendar.PhoneBoards (.fcal-shell--phone). Values are the board's, read from its computed

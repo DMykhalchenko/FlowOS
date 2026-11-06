@@ -213,7 +213,8 @@
 .seg:not(.seg-filled):not(.seg-tabs) .seg-item {
     position: relative;
     min-height: 36px;
-    padding: 6px 14px;
+    /* D52-K10b: optically centred — the raised pill's shadow falls down and to the right, so a text centred in the box reads raised; 1px more above than below. */
+    padding: 8px 14px 6px;
     border-radius: 999px;
     font-weight: 600;
     color: var(--sumi-2);
