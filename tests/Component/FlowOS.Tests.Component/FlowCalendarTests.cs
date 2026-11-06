@@ -757,10 +757,23 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(
                 [MakeItem("Inside", first) with { RoleValue = CalendarEventRole.Teaching }, MakeItem("Before", before) with { RoleValue = CalendarEventRole.Teaching },
                  MakeItem("After", after) with { RoleValue = CalendarEventRole.Teaching }]))));
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-dot").Count > 0);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-dots .fcal-dot").Count > 0);
 
-        Assert.Single(cut.FindAll(".fcal-dot"));
+        Assert.Single(cut.FindAll(".fcal-dots .fcal-dot"));
         Assert.Empty(cut.FindAll(".fcal-cell--other .fcal-dot"));
+    }
+
+    // Board CalendarMonthCompact (D52-C9): the key of the dots is drawn under the grid in one line whether or not «Стежу» is on — four kinds, none of them hidden.
+    [Fact]
+    public async Task PhoneMonth_DrawsTheFourKindLegend_WithoutFollowing()
+    {
+        PhoneBoardsOn();
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-plegend").Count > 0);
+
+        Assert.Equal(4, cut.FindAll(".fcal-plegend .fcal-plegend-item").Count);
     }
 
     // The control: with the flag off none of the three states is drawn — the old skeleton / error / grid stay as they were.

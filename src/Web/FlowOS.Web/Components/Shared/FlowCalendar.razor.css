@@ -943,14 +943,14 @@
     .fcal-shell--phone .fcal-grid { flex: 0 0 auto; }
 
     .fcal-shell--phone .fcal-grid {
-        grid-auto-rows: 46px;
+        grid-auto-rows: 44px;
         gap: 0;
         padding: 0 16px;
     }
 
     .fcal-shell--phone .fcal-day-hdr {
         padding: 6px 0 4px;
-        font: 600 11px/1.2 var(--sans);
+        font: 700 11px/1.2 var(--sans);
         letter-spacing: 0;
         text-transform: none;
         color: var(--sumi-2);
@@ -959,9 +959,9 @@
     .fcal-shell--phone .fcal-day-hdr--weekend { color: var(--rose-ink); }
 
     .fcal-shell--phone .fcal-cell {
-        min-height: 46px;
+        min-height: 44px;
         padding: 0;
-        gap: 3px;
+        gap: 2px;
         border-radius: 0;
     }
 
@@ -969,14 +969,14 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 28px;
-        height: 28px;
+        width: 34px;
+        height: 34px;
         border-radius: 50%;
-        font: 600 14px/1 var(--sans);
+        font: 700 16px/1 var(--sans);
         color: var(--sumi);
     }
 
-    .fcal-shell--phone .fcal-cell--other .fcal-cell-num { color: var(--sumi-3); }
+    .fcal-shell--phone .fcal-cell--other .fcal-cell-num { color: var(--sumi-3); font-weight: 500; }
 
     /* Owner 2026-10-22 (1.2; board CalendarMonth): THREE different states of a day number, and the keyboard focus is a fourth thing that is never the selected style.
        a past day is dimmed; today = a green number in a thin green ring, no fill; the selected day = filled with the text colour, the number in paper; today selected = the green fill. */
@@ -994,15 +994,15 @@
     .fcal-shell--phone .fcal-dots {
         display: flex;
         justify-content: center;
-        gap: 3px;
-        min-height: 5px;
+        gap: 2px;
+        min-height: 4px;
     }
 
     .fcal-shell--phone .fcal-dot {
         flex: none;
         box-sizing: border-box;
-        width: 5px;
-        height: 5px;
+        width: 4px;
+        height: 4px;
         border-radius: 50%;
     }
 
@@ -1016,15 +1016,17 @@
     /* 22m (board CalendarMonthFollow): the key of the dots under the grid while «Стежу» is on — 12px, muted, wrapping; its dots are the board's 6px. */
     .fcal-shell--phone .fcal-plegend {
         display: flex;
-        flex-wrap: wrap;
-        gap: 6px 14px;
-        padding: 10px 16px 2px;
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 6px 16px 0;
+        white-space: nowrap;
         font-size: 12px;
         color: var(--sumi-2);
     }
 
     .fcal-shell--phone .fcal-plegend-item { display: inline-flex; align-items: center; gap: 6px; }
-    .fcal-shell--phone .fcal-plegend .fcal-dot { width: 6px; height: 6px; }
+    .fcal-shell--phone .fcal-plegend .fcal-dot { width: 6px; height: 6px; flex: none; }
     .fcal-shell--phone .fcal-plegend .fcal-dot--attending { border-width: 1.2px; }
 }
 
