@@ -889,6 +889,7 @@
     private int _ownTo = 22;
     private bool _hoursOpen;
     private bool _hoursRead;
+    private DateOnly? _weekScrolledTo;
 
     private (int From, int To) AutoHours => WeekVisibleHours.Auto([.. _weekDays.SelectMany(d => d.Items).Select(i =>
     {
@@ -1808,6 +1809,23 @@
             catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
             {
                 // No script (a test host, a dropped circuit): the blocks are drawn, only not placed.
+            }
+        }
+
+        if (_mode == CalendarMode.Week && _state == CalState.Loaded && _weekDays.Count > 0 && _swipeModule is not null && _weekScrolledTo != _weekDays[0].Date)
+        {
+            _weekScrolledTo = _weekDays[0].Date;
+            var today = StudioDay(DateTimeOffset.UtcNow);
+            if (today >= _weekDays[0].Date && today <= _weekDays[^1].Date)
+            {
+                try
+                {
+                    await _swipeModule.InvokeVoidAsync("scrollWeekToToday", _shell, $"fcal-wd-{today:yyyy-MM-dd}");
+                }
+                catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+                {
+                    // No script (a test host, a dropped circuit): the list stays where it is.
+                }
             }
         }
 
