@@ -38,6 +38,10 @@ The create action is the shell dock's primary key, not an in-form submit button.
 
 The form is column 760 plus a reduced preview of the page at its right (an `aside` of the editor shell, `.ch-preview`; content `ContentPagePreview`, 360–420 px); below 1024 px there is no card. The card shows the page's name (grey «Нова сторінка» until typed), its address as `…/<slug>` (the owner part of the public path is elided: `/pages/<studio>/<slug>` for a space, `/p/<profile>/pages/<slug>` for a practitioner), the first three blocks that have something in them — a heading as a bold line, a text block as its first words without Markdown marks, a CTA as its label, a media block as its type in grey — and the note «Так сторінка виглядатиме на публічному сайті.» It is a preview of the CONTENT, not a rendering of the public template: no board draws the page itself. It follows every edit, including block edits (`ContentBlockEditor.BlocksChanged`). The Forbidden state has no card.
 
+## Foot from 1024 px (D52-K1, #9682)
+
+The editor's keys («Закрити» · «Довідка» · «Створити») are the foot of the shell, and from 1024 px they follow K1 like every create form: «Закрити» (the first key) with its circle at the left edge of the form column, the main key «Створити» at the right edge, «Довідка» between them — not on equal cells across the shell. The edges are those of the fields (the meta form insets them by 16 px); the foot drops the panel's side padding. The shell is not a `FlowCreatePanel`, so the rule is stated in `CreatePlatformContentPage.razor.css` (the same one `app.css` holds for `.flow-create-view > .fpa`). The edit twin draws its keys in the dock and has no foot of this kind.
+
 ## Required states (page-canon §8)
 
 | State | Handling |

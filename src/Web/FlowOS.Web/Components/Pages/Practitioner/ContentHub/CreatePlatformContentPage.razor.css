@@ -126,3 +126,37 @@
         border-radius: 28px;
     }
 }
+
+/* D52-K1 (#9682): from 1024 px the foot of the editor puts the CIRCLES of its first and last key on the edges of the form column — «Закрити» at the left, the main key at the right, a secondary key between — not on equal cells across the shell (the same rule `.flow-create-view > .fpa` holds for a create form, app.css, #9636/#9676; this shell is not a `FlowCreatePanel`, so it states it for itself). The edges are those of the fields, which the meta form insets by 16 px. */
+@media (min-width: 1024px) {
+    .ch-editor-shell ::deep .fpa {
+        margin: 0;
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .ch-editor-shell ::deep .fpa .ar--foot {
+        justify-content: space-between;
+    }
+
+    .ch-editor-shell ::deep .fpa .ar--foot .ar-key {
+        flex: 0 0 auto;
+        min-width: 96px;
+    }
+
+    .ch-editor-shell ::deep .fpa .ar--foot .ar-key:first-of-type:not(:last-of-type) {
+        align-items: flex-start;
+    }
+
+    .ch-editor-shell ::deep .fpa .ar--foot .ar-key:last-of-type:not(:first-of-type) {
+        align-items: flex-end;
+    }
+
+    .ch-editor-shell ::deep .fpa .ar--foot .ar-key:first-of-type:not(:last-of-type) .ar-label {
+        text-align: left;
+    }
+
+    .ch-editor-shell ::deep .fpa .ar--foot .ar-key:last-of-type:not(:first-of-type) .ar-label {
+        text-align: right;
+    }
+}
