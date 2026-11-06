@@ -4336,6 +4336,18 @@
   <data name="ProposeHostLease.PeriodSummary" xml:space="preserve">
     <value>from {0} to {1}</value>
   </data>
+  <data name="ProposeHostLease.AllHalls" xml:space="preserve">
+    <value>All rooms</value>
+  </data>
+  <data name="ProposeHostLease.DaysOne" xml:space="preserve">
+    <value>{0} day</value>
+  </data>
+  <data name="ProposeHostLease.DaysFew" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="ProposeHostLease.DaysMany" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
   <data name="ProposeHostLease.RateUah" xml:space="preserve">
     <value>Price, UAH</value>
   </data>
