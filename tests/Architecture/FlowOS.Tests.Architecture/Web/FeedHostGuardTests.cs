@@ -43,7 +43,6 @@ public sealed class FeedHostGuardTests
     {
         var feed = File.ReadAllText(Path.Combine(RepoRoot, FeedPage));
         Assert.Contains("<FlowCard", feed);
-        Assert.Contains("<FlowFeedTerminus", feed);
     }
 
     private static string FindRepoRoot()

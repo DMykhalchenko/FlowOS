@@ -82,17 +82,6 @@ public sealed class SystemPageTouchTargetGuardTests
     }
 
     [Fact]
-    // #1784 — the «в календар» feed terminus (FlowFeedTerminus) is a tappable jump to the calendar;
-    // it must meet the 44px touch target.
-    public void FeedTerminus_MeetsTouchTarget()
-    {
-        var css = File.ReadAllText(Path.Combine(
-            RepoRoot, "src/Web/FlowOS.Web/Components/Shared/FlowFeedTerminus.razor.css"));
-        var rule = ExtractRuleBlock(css, ".ft-cap");
-        Assert.Contains("min-height: 44px", rule);
-    }
-
-    [Fact]
     // #3755 — `rem` resolves against HTML's font-size. `app.css` used to set `html, body { font-size:
     // var(--text-base) }` (14px), which silently rescaled every rem-sized value app-wide — including
     // canon's 44px touch targets — to 87.5% of its declared px (measured live at 38.5px). The token

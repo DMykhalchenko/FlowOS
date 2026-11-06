@@ -2358,9 +2358,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.NowBehind" xml:space="preserve">
     <value>behind</value>
   </data>
-  <data name="Feed.ToCalendar" xml:space="preserve">
-    <value>Open calendar</value>
-  </data>
   <data name="FeedAssist.Host.InviteTitle" xml:space="preserve">
     <value>Invite a teacher</value>
   </data>
