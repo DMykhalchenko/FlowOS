@@ -135,13 +135,13 @@
        least one hall; «Зали» replaces the cell body, the three sub-views «Відкриті · Чернетки · Усі» stay untouched under «Заняття». *@
     @if (HallsAvailable)
     {
-        <FlowSegmented Class="me-halls-switch flow-list-head" Items="HallsModeLabels" ActiveIndex="@(_hallsMode ? 1 : 0)" ActiveIndexChanged="OnHallsModeChanged"
+        <FlowSegmented Tabs="true" Class="me-halls-switch flow-list-head" Items="HallsModeLabels" ActiveIndex="@(_hallsMode ? 1 : 0)" ActiveIndexChanged="OnHallsModeChanged"
                        AriaLabel="@Shared["Halls.Mode.Label"]" />
     }
     @* #7354 (D18-H4, board RentLedger) — «Від учнів · Оренда», the host's two views of «Оплати»: the same switch as «Заняття · Зали», the sub-view axis itself with one state and one face. *@
     @if (_active?.Role is FeedRole.Payments or FeedRole.RentLedger && _cell is { HasSubViews: true } paymentsCell)
     {
-        <FlowSegmented Class="me-payments-switch flow-list-head" Items="[.. paymentsCell.SubViews!.Select(v => Localizer[v.LabelKey].Value)]"
+        <FlowSegmented Tabs="true" Class="me-payments-switch flow-list-head" Items="[.. paymentsCell.SubViews!.Select(v => Localizer[v.LabelKey].Value)]"
                        ActiveIndex="@(Math.Max(0, paymentsCell.SubViews!.ToList().FindIndex(v => v.ViewId == _active!.ViewId)))"
                        ActiveIndexChanged="@(index => SelectViewAsync(paymentsCell.SubViews![index].ViewId!))" AriaLabel="@Localizer["Feed.PaymentsViews"]" />
     }

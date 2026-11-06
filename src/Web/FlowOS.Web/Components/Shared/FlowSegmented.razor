@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* FlowSegmented — toggle / segmented control (TRC-UI-CONTROLS-001).
-   Two treatments:
+   Three treatments:
+     · Tabs="true" (D52-K10 exclusion, boards RentLedger / Halls): the underlined tabs of a page's sub-views.
      · default (§2 Segment): state is a line that slides to the active item (spring), NOT a filled pill.
        Optional centred vertical hairline divider between two items (Divided="true").
      · Filled="true" (§4a form segmented toggle): the selected option lifts by tone — --take-lo
@@ -13,7 +14,7 @@
 {
     <span class="seg-label">@Label</span>
 }
-<div @ref="_group" @onkeydown="OnKeyDown" class="seg @(Filled ? "seg-filled" : "") @(Divided ? "seg-divided" : "") @(HasActive ? "" : "seg-none") @(Truncate ? "seg-truncate" : "") @Class" role="radiogroup" aria-label="@(AriaLabel ?? Label)">
+<div @ref="_group" @onkeydown="OnKeyDown" class="seg @(Filled ? "seg-filled" : "") @(Tabs ? "seg-tabs" : "") @(Divided ? "seg-divided" : "") @(HasActive ? "" : "seg-none") @(Truncate ? "seg-truncate" : "") @Class" role="radiogroup" aria-label="@(AriaLabel ?? Label)">
     @for (var i = 0; i < Items.Length; i++)
     {
         var idx = i;
@@ -58,6 +59,10 @@
 
     /// <summary>Render the §4a form treatment: selected = --take-lo background + --take border & text.</summary>
     [Parameter] public bool Filled { get; set; }
+
+    /// <summary>The axis of sub-views of ONE page — «Від учнів · Оренда», «Заняття · Зали» (board RentLedger, Halls): underlined tabs, a move
+    /// between pages, not a view switch. D52-K10 excludes them from the K7 switch, so the flag names them instead of the CSS guessing by class.</summary>
+    [Parameter] public bool Tabs { get; set; }
 
     /// <summary>Optional index of a locked (disabled) option — it renders muted, cannot be selected,
     /// and shows <see cref="LockedHint"/> as a small "soon" affordance. Used to surface a deferred

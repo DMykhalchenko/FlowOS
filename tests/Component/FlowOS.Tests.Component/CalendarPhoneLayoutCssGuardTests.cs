@@ -48,7 +48,7 @@ public sealed partial class CalendarPhoneLayoutCssGuardTests
         Assert.DoesNotMatch(ActiveTabCarriesItsOwnBorder(), Calendar());
         Assert.DoesNotMatch(SlidingLineIsOffOnThePhone(), Calendar());
         var seg = File.ReadAllText(Path.Combine(Web(), "Components", "Shared", "FlowSegmented.razor.css"));
-        Assert.Matches(@"\.seg:not\(\.seg-filled\)\s*\{[^}]*box-shadow:\s*var\(--key-press\)", seg);
+        Assert.Matches(@"\.seg:not\(\.seg-filled\):not\(\.seg-tabs\)\s*\{[^}]*box-shadow:\s*var\(--key-press\)", seg);
         Assert.Matches(@"\.seg-item\.seg-on\s*\{[^}]*box-shadow:\s*var\(--key-raise\)", seg);
     }
 
