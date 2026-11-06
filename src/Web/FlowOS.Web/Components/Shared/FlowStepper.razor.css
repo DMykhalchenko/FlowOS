@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* D52-K7 (board KeyStyleControls): round keys 40 raised (--key-raise), the number 22/700 flat, 14 px apart.
-   The button is a 44 px hit area around the 40 px disc. An unavailable key is dashed, no shadow, dimmed. */
+   The button is a 44 px hit area around the 40 px disc. An unavailable key is a dashed edge, no shadow, muted ink (D41-S4: never opacity). */
 .flow-stepper {
     display: inline-flex;
     align-items: center;
@@ -55,7 +55,6 @@
     background: transparent;
     box-shadow: none;
     border: 1.5px dashed var(--sumi-3);
-    opacity: .7;
 }
 
 .flow-stepper__value {
