@@ -437,7 +437,9 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ct-row")));
         Assert.Equal("Students", cut.Find(".me-feed-title").TextContent.Trim());
-        Assert.Equal("/me/feed?group=clients&add=true", cut.Find("a.me-feed-add").GetAttribute("href"));
+        var key = Assert.Single(cut.FindAll("button.fha-cell--create"));
+        Assert.Equal("Add a student", key.GetAttribute("aria-label"));
+        Assert.Empty(cut.FindAll(".me-feed-add"));
         Assert.Empty(cut.FindAll("[data-category='period']"));
     }
 
