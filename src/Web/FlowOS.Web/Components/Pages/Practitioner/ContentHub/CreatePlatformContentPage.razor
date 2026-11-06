@@ -90,13 +90,18 @@ else
 
         @* ── Block drum ───────────────────────────────────────────────── *@
         <div class="ch-drum" aria-label="@Localizer["CreateContent.Blocks"]">
-            <ContentBlockEditor Blocks="@_blocks" Disabled="@_saving" />
+            <ContentBlockEditor Blocks="@_blocks" Disabled="@_saving" BlocksChanged="@(() => { })" />
         </div>
 
         @if (!string.IsNullOrWhiteSpace(_error))
         {
             <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
         }
+
+        @* D52-M2 (#9665, layer 5): from 1024 px the reduced preview of the page stands at the right of the column; below it there is no card. *@
+        <aside class="ch-preview" aria-label="@Shared["Wizard.Preview"]">
+            <ContentPagePreview Title="@_model.Title" Slug="@_model.Slug" Blocks="@_blocks" />
+        </aside>
 
         @* #9340 — from 768 px the editor's keys are a bar at the foot of its shell, not a dock at the bottom of the screen. *@
         <FlowPanelActions />

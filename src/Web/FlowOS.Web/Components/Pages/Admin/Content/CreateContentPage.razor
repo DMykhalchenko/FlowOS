@@ -17,7 +17,8 @@
                  ParentHref="/admin/content"
                  OnSave="SaveFromDock"
                  SaveLabel="@Localizer["CreateContent.CreatePage"]"
-                 CanSave="@(!_isLoading)">
+                 CanSave="@(!_isLoading)"
+                 Summary="@SummaryCard">
 
     @if (_forbidden)
     {
@@ -42,7 +43,7 @@
                                    @bind-Value="_model.Slug" />
                     <div class="cf-blocks">
                         <span class="cf-blocks-label">@Localizer["CreateContent.Blocks"]</span>
-                        <ContentBlockEditor Blocks="@_blocks" Disabled="@_isLoading" />
+                        <ContentBlockEditor Blocks="@_blocks" Disabled="@_isLoading" BlocksChanged="@(() => { })" />
                     </div>
 
                     @if (!string.IsNullOrWhiteSpace(_message))
@@ -78,6 +79,11 @@
         : "flow-inline-message flow-inline-message-error";
 
     protected override void OnInitialized() => _editContext = new EditContext(_model);
+
+    // D52-M2 (#9665, layer 5): the reduced preview of the page at the right of the form from 1024 px; the Forbidden state has none.
+    private RenderFragment? SummaryCard => _forbidden ? null : SummaryContent;
+
+    private RenderFragment SummaryContent => @<ContentPagePreview Title="@_model.Title" Slug="@_model.Slug" Blocks="@_blocks" />;
 
     // The dock's Save validates the form (there is no inline submit button now) then creates.
     private async Task SaveFromDock()

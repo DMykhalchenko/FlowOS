@@ -1,0 +1,67 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* ContentPagePreview — see ContentPagePreview.razor. The plate and its padding come from the Summary slot / the shell's aside. */
+.cpp-title {
+    margin: 0;
+    font: 600 22px/1.25 var(--display);
+    color: var(--sumi);
+    overflow-wrap: anywhere;
+}
+
+.cpp-title--empty,
+.cpp-address--empty {
+    color: var(--sumi-3);
+}
+
+.cpp-address {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: var(--sumi-2);
+    overflow-wrap: anywhere;
+}
+
+.cpp-blocks {
+    margin-top: 14px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line-row);
+}
+
+.cpp-h {
+    margin: 12px 0 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--sumi);
+    overflow-wrap: anywhere;
+}
+
+.cpp-p {
+    margin: 8px 0 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--sumi-2);
+    overflow-wrap: anywhere;
+}
+
+.cpp-cta {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 6px 14px;
+    border: 1px solid var(--take);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.cpp-media,
+.cpp-empty {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+.cpp-note {
+    margin: 14px 0 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--sumi-3);
+}

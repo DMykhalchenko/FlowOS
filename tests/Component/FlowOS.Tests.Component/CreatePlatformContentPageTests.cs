@@ -42,6 +42,22 @@ public sealed class CreatePlatformContentPageTests : FlowOSTestContext
         });
     }
 
+    // D52-M2 (#9665, layer 5) — the reduced preview beside the practitioner's editor; below 1024 px CSS does not draw it.
+    [Fact]
+    public void PreviewCard_FollowsTheTitleAndBlocks()
+    {
+        var cut = RenderPage();
+        Assert.Contains("No blocks yet", cut.Find(".ch-preview").TextContent);
+
+        cut.Find("input[name=page-title]").Change("My first lesson");
+        cut.Find("textarea").Change("A short description for students.");
+
+        var card = cut.Find(".ch-preview").TextContent;
+        Assert.Contains("My first lesson", card);
+        Assert.Contains("A short description for students.", card);
+        Assert.DoesNotContain("No blocks yet", card);
+    }
+
     [Fact]
     public void CreateFailure_ShowsInlineError_NotUnhandledException()
     {

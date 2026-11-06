@@ -28,6 +28,28 @@ public sealed class ContentBlockEditorTests : FlowOSTestContext
         Assert.Equal("2", blockDivs[1].GetAttribute("data-order"));
     }
 
+    // D52-M2 (#9665, layer 5): the page preview learns of every edit — typed text, added and removed blocks — through BlocksChanged, and it learns AFTER the
+    // block holds the new value (the blocks are changed in place, so a host that reads them in the callback must see the edit).
+    [Fact]
+    public void ContentBlockEditor_BlocksChanged_FiresAfterTheEdit_AndOnAdd()
+    {
+        var blocks = new List<ContentBlockEditorItem> { new() { BlockType = "RichText", Order = 1 } };
+        var seen = new List<string?>();
+
+        var cut = Render<ContentBlockEditor>(p => p
+            .Add(x => x.Blocks, blocks)
+            .Add(x => x.BlocksChanged, () => seen.Add(blocks[0].Markdown)));
+
+        cut.Find("textarea").Change("Привіт");
+
+        Assert.Equal("Привіт", blocks[0].Markdown);
+        Assert.True(seen.Contains("Привіт"), "seen: [" + string.Join("; ", seen.Select(x => x ?? "<null>")) + "]");
+
+        var before = seen.Count;
+        cut.Find(".cbe-add-row .flow-button-secondary").Click();
+        cut.WaitForAssertion(() => Assert.True(seen.Count > before));
+    }
+
     [Fact]
     public void ContentBlockEditor_AddBlock_AppendAtEnd()
     {

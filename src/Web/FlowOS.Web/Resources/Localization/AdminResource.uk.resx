@@ -1267,6 +1267,12 @@
   <data name="CreateContent.PageTitle" xml:space="preserve">
     <value>Нова сторінка</value>
   </data>
+  <data name="ContentPreview.NoBlocks" xml:space="preserve">
+    <value>Блоків ще немає</value>
+  </data>
+  <data name="ContentPreview.Note" xml:space="preserve">
+    <value>Так сторінка виглядатиме на публічному сайті.</value>
+  </data>
   <data name="CreateContent.Title" xml:space="preserve">
     <value>Нова сторінка</value>
   </data>

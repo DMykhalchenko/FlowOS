@@ -93,9 +93,36 @@
 }
 
 /* D52-L5 / page-canon §2 (owner 2026-11-05, #9605): a form without a summary card is the column from the rail, 760 px, not a 600 px block in the middle of the page. */
+.ch-preview {
+    display: none;
+}
+
+/* D52-M2 (#9665, layer 5): from 1024 px the shell is the column 760 plus the live card at its right (360–420 px, from the title down); the foot stays the column's last row. */
 @media (min-width: 1024px) {
     .ch-editor-shell {
-        max-width: 760px;
+        max-width: none;
         margin: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 760px) minmax(360px, 420px);
+        column-gap: 32px;
+        align-items: start;
+        padding-right: 24px;
+        box-sizing: border-box;
+    }
+
+    .ch-editor-shell > :not(.ch-preview) {
+        grid-column: 1;
+    }
+
+    .ch-editor-shell > .ch-preview {
+        display: block;
+        grid-column: 2;
+        grid-row: 1 / span 5;
+        margin-top: 14px;
+        padding: 24px 28px;
+        box-sizing: border-box;
+        background: var(--plate);
+        border: 1px solid var(--line);
+        border-radius: 28px;
     }
 }
