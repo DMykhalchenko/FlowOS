@@ -1106,7 +1106,7 @@
         -webkit-tap-highlight-color: transparent;
     }
 
-    .fcal-shell--phone .fcal-byday-add:active { box-shadow: var(--key-press); }
+    .fcal-shell--phone .fcal-byday-add:active { box-shadow: var(--glyph-press); }
     .fcal-shell--phone .fcal-byday-add:focus-visible { outline: var(--focus-ring); outline-offset: 4px; }
 
     /* Board MyRequestsCalendar (#8266): a pending request or a draft of the author — the class row's grid (time · title and line · state) with a DASHED chip for the state, so it never
