@@ -53,8 +53,41 @@ public sealed class RentChargesPageTests : FlowOSTestContext
 
         var cut = RenderPage(client);
 
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".cl-card").Count));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".rc-row").Count));
         Assert.DoesNotContain(cut.FindAll("[role=tab]"), _ => true);
+    }
+
+    [Fact]
+    public void Charges_AreGroupedByMonth_NewestFirst_WithTheSumDueOrElsePaid()
+    {
+        var client = new FakeRentChargeClient([
+            Dto(landlordName: "A", status: "Due", amountKopecks: 60000, recordedAt: new DateTimeOffset(2026, 11, 4, 10, 0, 0, TimeSpan.Zero)),
+            Dto(landlordName: "B", status: "Settled", amountKopecks: 38000, recordedAt: new DateTimeOffset(2026, 10, 21, 10, 0, 0, TimeSpan.Zero)),
+            Dto(landlordName: "C", status: "Waived", amountKopecks: 45000, recordedAt: new DateTimeOffset(2026, 10, 9, 10, 0, 0, TimeSpan.Zero)),
+            Dto(landlordName: "D", status: "Cancelled", amountKopecks: 38000, recordedAt: new DateTimeOffset(2026, 9, 2, 10, 0, 0, TimeSpan.Zero)),
+        ]);
+
+        var cut = RenderPage(client);
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".rc-month").Count));
+        var sums = cut.FindAll(".rc-month").Select(m => m.QuerySelector(".rc-month-sum")?.TextContent).ToList();
+        Assert.Contains("due", sums[0]);
+        Assert.Contains("paid", sums[1]);
+        Assert.DoesNotContain("450", sums[1]);
+        Assert.Null(sums[2]);
+    }
+
+    [Fact]
+    public void DueRow_OffersNoAction_ThePayerHasNoTransition()
+    {
+        var client = new FakeRentChargeClient([Dto(landlordName: "Sakura Yoga Studio", status: "Due")]);
+
+        var cut = RenderPage(client);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".rc-row")));
+        Assert.Empty(cut.FindAll("button"));
+        Assert.Empty(cut.FindAll("a"));
+        Assert.Equal("SY", cut.Find(".rc-disc").TextContent);
     }
 
     [Fact]
@@ -84,10 +117,10 @@ public sealed class RentChargesPageTests : FlowOSTestContext
     }
 
     private static RentChargeDto Dto(
-        string landlordName, string status, long amountKopecks = 60000, Guid? landlordTenantId = null) => new(
+        string landlordName, string status, long amountKopecks = 60000, Guid? landlordTenantId = null, DateTimeOffset? recordedAt = null) => new(
         Guid.NewGuid(), landlordTenantId ?? Guid.NewGuid(), landlordName, "Practitioner", Guid.NewGuid(),
         PayerDisplayName: string.Empty, OccurrenceRef: $"slot-{Guid.NewGuid():N}", AmountKopecks: amountKopecks,
-        Status: status, RecordedAt: DateTimeOffset.UtcNow, SettledAt: null, WaivedAt: null, CancelledAt: null,
+        Status: status, RecordedAt: recordedAt ?? DateTimeOffset.UtcNow, SettledAt: null, WaivedAt: null, CancelledAt: null,
         TerminalReasonCode: null);
 
     private sealed class FakeRentChargeClient(IReadOnlyList<RentChargeDto> forPractitioner) : IRentChargeClient
