@@ -590,7 +590,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(state.Current));
         Assert.True(state.Current!.Actions[0].Create);
         Assert.NotNull(state.Current.Filter);
-        Assert.NotEmpty(cut.FindAll(".fd-top-acts--dock"));
+        Assert.NotEmpty(cut.FindAll(".fha-cell"));
     }
 
     // Mirrors FeedGroupPolicy: the payments cell belongs to the HOST ring, and the student ring has a
@@ -659,11 +659,11 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         // an implicit default (that implicit-default gap is exactly what let #5175 through unnoticed).
         var cut = RenderFeed(store, new FakePaymentClient(), new ConnectedOnlineRail());
 
-        // Both triggers are now canon AssistRows (#2768), not page-local pills: «Записати» opens a sheet
+        // Both triggers are the head keys (D52-K4/K9), not rows: «Записати» opens a sheet
         // (button, aria-haspopup=dialog) and «Новий чек» navigates (anchor with the checkout href).
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        Assert.Single(cut.FindAll(".fd-pay a.asr"));
-        Assert.Equal("/admin/payments/checkout", cut.Find(".fd-pay a.asr").GetAttribute("href"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        Assert.Single(cut.FindAll("a.fha-cell"));
+        Assert.Equal("/admin/payments/checkout", cut.Find("a.fha-cell").GetAttribute("href"));
     }
 
     // #5175 — «Нова оплата» rendered unconditionally: a studio with no online rail at all (the default
@@ -676,8 +676,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var store = new PaymentsOnlyFeedStore([]);
         var cut = RenderFeed(store, new FakePaymentClient());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        Assert.Empty(cut.FindAll(".fd-pay a.asr"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        Assert.Empty(cut.FindAll("a.fha-cell"));
         Assert.DoesNotContain("New checkout", cut.Markup);
     }
 
@@ -691,8 +691,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var store = new PaymentsOnlyFeedStore([]);
         var cut = RenderFeed(store, new FakePaymentClient(), new ConnectedOnlineRail(PaymentProvider.PrivatBankTerminal));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        Assert.Empty(cut.FindAll(".fd-pay a.asr"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        Assert.Empty(cut.FindAll("a.fha-cell"));
     }
 
     // #6430 — the trigger answers the same question as CheckoutPage's own gate: any Connected IsOnline()
@@ -707,8 +707,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var store = new PaymentsOnlyFeedStore([]);
         var cut = RenderFeed(store, new FakePaymentClient(), new ConnectedOnlineRail(provider));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay a.asr")));
-        Assert.Equal("/admin/payments/checkout", cut.Find(".fd-pay a.asr").GetAttribute("href"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.fha-cell")));
+        Assert.Equal("/admin/payments/checkout", cut.Find("a.fha-cell").GetAttribute("href"));
     }
 
     [Fact]
@@ -719,7 +719,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
     }
 
     [Fact]
@@ -792,8 +792,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        cut.Find("button.fha-cell").Click();
 
         // #2964 — the record form is a detail-sheet-family member now: it opens in the pane, not a bespoke
         // `.pay-sheet`, and «Записати» is a dock key, not an inline `.pay-confirm` button.
@@ -836,8 +836,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var store = new PaymentsOnlyFeedStore([]);
         var cut = RenderFeed(store, new FakePaymentClient());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        cut.Find("button.fha-cell").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
 
         cut.Find("input[name='pay-desc']").Change("Cash for a drop-in");
@@ -860,8 +860,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var store = new PaymentsOnlyFeedStore([]);
         var cut = RenderFeed(store, new FakePaymentClient());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        cut.Find("button.fha-cell").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
 
         var markup = cut.Markup;
@@ -884,8 +884,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var store = new PaymentsOnlyFeedStore([]);
         var cut = RenderFeed(store, new FakePaymentClient());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        cut.Find("button.fha-cell").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
 
         Assert.Single(cut.FindComponents<FlowClientPicker>());
@@ -926,8 +926,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var paymentClient = new FakePaymentClient();
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        cut.Find("button.fha-cell").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
 
         cut.Find("input[name='pay-desc']").Change("Cash after class");
@@ -972,8 +972,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var store = new PaymentsOnlyFeedStore([]);
         var cut = RenderFeed(store, new FakePaymentClient { HasTerminalRail = true });
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        cut.Find("button.fha-cell").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
 
         cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".rps-opt-label"), o => o.TextContent == "Tap-to-Phone"));
@@ -985,8 +985,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var store = new PaymentsOnlyFeedStore([]);
         var cut = RenderFeed(store, new FakePaymentClient());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        cut.Find("button.fha-cell").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
 
         Assert.DoesNotContain(cut.FindAll(".rps-opt-label"), o => o.TextContent == "Tap-to-Phone");
@@ -1006,8 +1006,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         };
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
+        cut.Find("button.fha-cell").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
         cut.Find("input[name='pay-desc']").Change("Membership, sold at the desk");
         cut.Find("input[name='pay-amount']").Change("300");
@@ -1039,7 +1039,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             NextTerminalCharge = new HostTerminalChargeResult(paymentId, "intent://terminal.mono.bank/payment/start?id=abc"),
         };
         var cut = RenderFeed(store, paymentClient);
-        cut.Find(".fd-pay button.asr").Click();
+        cut.Find("button.fha-cell").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
         cut.Find("input[name='pay-desc']").Change("Membership, sold at the desk");
         cut.Find("input[name='pay-amount']").Change("300");
@@ -1068,7 +1068,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             NextTerminalCharge = new HostTerminalChargeResult(paymentId, "intent://terminal.mono.bank/payment/start?id=abc"),
         };
         var cut = RenderFeed(store, paymentClient);
-        cut.Find(".fd-pay button.asr").Click();
+        cut.Find("button.fha-cell").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
         cut.Find("input[name='pay-desc']").Change("Membership, sold at the desk");
         cut.Find("input[name='pay-amount']").Change("300");

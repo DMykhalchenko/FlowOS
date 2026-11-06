@@ -7,7 +7,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6a — flow-feed groups (empty state + tail) · TRC-FEED-PROJECTION-001 · TRC-IA-NAV-001 |
 | **Vocabulary** | *(feed assist)* |
 | **Board** | `canvas/Actual.html`, `canvas/DeskActual.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
-| **Status** | spec-done |
+| **Status** | **retired** — D52-K9 (owner 06.11, #9655): the assist cards of an empty cell are page actions (round keys in the head, rows of «Дії»), the empty state is one neutral phrase; the component was deleted |
 
 The role-contextual **action barrel** that replaces a blank empty state (§6a). Assist cards **look like ordinary feed-items** (same [`FlowFeedItem`](../FlowFeedItem/spec.md) shape/perspective); each carries a **short goal + the reason for assisting** in its own text. Cards recede **upward** in the same drum, the focused/active card **lowest (front, thumb zone)**. Navigation is always toward a **named destination** (never «← Назад», TRC-IA-NAV-001). The feed is **finite**: its tail is always the «в календар» [terminus](../FlowFeedTerminus/spec.md), so the assist barrel is an **empty-state only** surface — there is no end-of-feed assist (#1955).
 

@@ -2379,6 +2379,24 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.WaitlistJoinHead" xml:space="preserve">
     <value>Queue</value>
   </data>
+  <data name="Feed.HeadWiden" xml:space="preserve">
+    <value>Disciplines</value>
+  </data>
+  <data name="Feed.HeadOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Feed.HeadShare" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="Feed.HeadProfile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Feed.TrustNotOpened" xml:space="preserve">
+    <value>Your reputation is not open yet.</value>
+  </data>
+  <data name="Feed.HeadEvent" xml:space="preserve">
+    <value>Event</value>
+  </data>
   <data name="Feed.HeadCreate" xml:space="preserve">
     <value>Class</value>
   </data>

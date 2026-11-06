@@ -1553,7 +1553,7 @@ public sealed class FeedPageTests : FlowOSTestContext
             .AddChildContent<FeedPage>());
 
         // The create affordance is the head's key now; neither a row nor the empty-state card repeats it (owner 06.11).
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fa")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-empty")));
         Assert.Empty(cut.FindAll("a.asr"));
         Assert.True(cut.FindAll($"a[href='{createHref}']").Count == 0, string.Join("\n", cut.FindAll($"a[href='{createHref}']").Select(a => a.OuterHtml)));
     }
@@ -1889,11 +1889,11 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal(3, cut.FindAll(".asr").Count);
-            Assert.Contains("Share your profile", cut.Find("button.asr").TextContent);
+            Assert.Empty(cut.FindAll(".asr"));
+            Assert.Contains("Share your profile", cut.Find("button.fha-cell").GetAttribute("aria-label"));
             Assert.Equal(["/practitioner/students?add=true", "/p/maria-yoga"],
-                cut.FindAll("a.asr").Select(a => a.GetAttribute("href")!).ToArray());
-            Assert.Empty(cut.FindAll(".fd-empty"));
+                cut.FindAll("a.fha-cell").Select(a => a.GetAttribute("href")!).ToArray());
+            Assert.Single(cut.FindAll(".fd-empty"));
             Assert.DoesNotContain("/admin/crm", cut.Markup);
         });
     }
@@ -1905,10 +1905,11 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var rows = cut.FindAll(".asr");
-            Assert.Single(rows);
-            Assert.Equal("/practitioner/students?add=true", rows[0].GetAttribute("href"));
-            Assert.Empty(cut.FindAll(".fd-empty"));
+            Assert.Empty(cut.FindAll(".asr"));
+            var keys = cut.FindAll(".fha-cell");
+            Assert.Single(keys);
+            Assert.Equal("/practitioner/students?add=true", keys[0].GetAttribute("href"));
+            Assert.Single(cut.FindAll(".fd-empty"));
         });
     }
 
