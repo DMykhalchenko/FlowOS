@@ -70,13 +70,15 @@ public sealed class PractitionerProfileActivatedIndexNowHandlerTests
         Assert.Equal(["/p/olena-yoga"], announced);
     }
 
+    private static readonly DateTimeOffset OccurredAt = new(2026, 11, 6, 12, 0, 0, TimeSpan.Zero);
+
     private static OutboxMessage Activated() =>
         OutboxMessage.For(
             tenantId: null,
             typeof(PractitionerProfileActivated).FullName!,
             JsonSerializer.Serialize(new PractitionerProfileActivated(
-                Actor, new PractitionerProfileId(Guid.NewGuid()), DateTimeOffset.UtcNow)),
-            DateTimeOffset.UtcNow);
+                Actor, new PractitionerProfileId(Guid.NewGuid()), OccurredAt)),
+            OccurredAt);
 
     private static (PractitionerProfileActivatedIndexNowHandler Handler, List<string> Announced) Build(
         params PublicPractitionerRef[] publicProfiles)
