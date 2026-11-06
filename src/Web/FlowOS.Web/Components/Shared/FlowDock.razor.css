@@ -355,7 +355,7 @@
     box-sizing: border-box;
     font-family: var(--sans);
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--sumi);
     white-space: nowrap;
 }
