@@ -107,7 +107,7 @@
             @if (HasActionsKey)
             {
                 <div class="dk-wrap dk-wrap--actions">
-                    <button type="button" class="dk-key dk-key--actions @(ActionsOpen ? "is-on" : "")" aria-haspopup="menu" aria-expanded="@(ActionsOpen ? "true" : "false")"
+                    <button type="button" class="dk-key dk-key--actions @(ActionsOpen ? "is-on" : "")" aria-haspopup="menu" aria-expanded="@(ActionsOpen ? "true" : "false")" aria-label="@ActionsKeyName"
                             aria-controls="dock-actions" disabled="@(IsLocked || MenuOpen)" @onclick="ToggleActions">
                         <div class="dk-inner">
                             <span class="dk-circle">@(ActionsOpen ? Glyph(InFilter && !FilterOnly ? BackGlyph : CloseGlyph) : Glyph(FilterOnly ? FilterGlyph : SlidersGlyph))@if (FilterOn){<span class="dk-dot" aria-hidden="true"></span>}</span>
@@ -436,6 +436,12 @@
     private bool FilterOnly => Actions.Current is { Actions.Count: 0, Filter: not null };
 
     // K5a (8): the dot on the key while at least one facet is off its default.
+    // The dot is drawn only, so it gets words: the key keeps its visible name and says the filter is on («Дії, фільтр увімкнено», «Фільтр, увімкнено»); no dot, no aria-label — the visible text is the name.
+    private string? ActionsKeyName =>
+        !FilterOn || (InFilter && !FilterOnly) ? null
+        : FilterOnly ? Localizer["Nav.FilterKeyOn"].Value
+        : Localizer["Nav.ActionsKeyFilterOn"].Value;
+
     private bool FilterOn => Actions.Current?.Filter?.Categories.Any(c => c.IsNarrowed) == true;
 
     private bool HasActionsKey => Actions.Current is not null && !Dock.ContextActive;

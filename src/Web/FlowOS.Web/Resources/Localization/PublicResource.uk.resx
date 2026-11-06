@@ -2338,7 +2338,7 @@
     <value>Долучитися до простору</value>
   </data>
   <data name="FeedAssist.Practitioner.JoinShort" xml:space="preserve">
-    <value>Долучитися до простору</value>
+    <value>Долучитися</value>
   </data>
   <data name="FeedAssist.Practitioner.JoinHead" xml:space="preserve">
     <value>Знайти</value>

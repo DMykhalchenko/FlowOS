@@ -250,6 +250,12 @@
   <data name="Nav.ActionsFilter" xml:space="preserve">
     <value>Фільтр</value>
   </data>
+  <data name="Nav.ActionsKeyFilterOn" xml:space="preserve">
+    <value>Дії, фільтр увімкнено</value>
+  </data>
+  <data name="Nav.FilterKeyOn" xml:space="preserve">
+    <value>Фільтр, увімкнено</value>
+  </data>
   <data name="Nav.ActionsBack" xml:space="preserve">
     <value>Назад</value>
   </data>

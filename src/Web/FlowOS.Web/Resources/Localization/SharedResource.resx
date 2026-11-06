@@ -250,6 +250,12 @@
   <data name="Nav.ActionsFilter" xml:space="preserve">
     <value>Filter</value>
   </data>
+  <data name="Nav.ActionsKeyFilterOn" xml:space="preserve">
+    <value>Actions, filter on</value>
+  </data>
+  <data name="Nav.FilterKeyOn" xml:space="preserve">
+    <value>Filter, on</value>
+  </data>
   <data name="Nav.ActionsBack" xml:space="preserve">
     <value>Back</value>
   </data>

@@ -227,6 +227,31 @@ public sealed class FlowDockActionsKeyTests : FlowOSTestContext
         Assert.Single(Render<FlowDock>().FindAll(".dk-key--actions .dk-dot"));
     }
 
+    // Layer 8: the dot is drawn only, so the key names it — «Дії, фільтр увімкнено» / «Фільтр, увімкнено» — and without the dot it has no aria-label (the visible text is the name).
+    [Fact]
+    public void TheActionsKey_NamesTheFilterOnState_OnlyWhileTheDotIsDrawn()
+    {
+        RegisterFilter([Period()], new DockPageAction("Записати платіж", "plus", Create: true));
+        Assert.Null(Render<FlowDock>().Find(".dk-key--actions").GetAttribute("aria-label"));
+
+        Services.GetRequiredService<ShellActionsState>().Clear(this);
+        RegisterFilter([Period("month")], new DockPageAction("Записати платіж", "plus", Create: true));
+        var key = Render<FlowDock>().Find(".dk-key--actions");
+        Assert.Equal("Actions, filter on", key.GetAttribute("aria-label"));
+        Assert.Contains("Actions", key.TextContent);
+    }
+
+    [Fact]
+    public void TheFilterOnlyKey_NamesTheOnState_OnlyWhileTheDotIsDrawn()
+    {
+        RegisterFilter([Search(), Period()]);
+        Assert.Null(Render<FlowDock>().Find(".dk-key--actions").GetAttribute("aria-label"));
+
+        Services.GetRequiredService<ShellActionsState>().Clear(this);
+        RegisterFilter([Search(), Period("month")]);
+        Assert.Equal("Filter, on", Render<FlowDock>().Find(".dk-key--actions").GetAttribute("aria-label"));
+    }
+
     // K5a (2): a screen with a filter and no actions — the fourth key is «Фільтр», a tap opens the facets at once and the key shows ✕ (it closes), not «Назад».
     [Fact]
     public void AFilterOnlyScreen_GetsAFilterKey_ThatOpensTheFacetsAtOnce_AndCloses()
