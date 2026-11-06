@@ -5730,6 +5730,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Calendar.NewClass" xml:space="preserve">
     <value>+ Class</value>
   </data>
+  <data name="Calendar.Action.Create" xml:space="preserve">
+    <value>New class</value>
+  </data>
+  <data name="Calendar.Action.CreateShort" xml:space="preserve">
+    <value>Class</value>
+  </data>
   <data name="Calendar.PhoneDayEmpty.Line" xml:space="preserve">
     <value>No classes</value>
   </data>

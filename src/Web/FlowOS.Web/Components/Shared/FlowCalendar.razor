@@ -61,10 +61,10 @@
             {
                 <button type="button" class="fcal-today" @onclick="GoToday">@Localizer["Calendar.Today"]</button>
             }
-            @if (CanCreateFromHeader)
+            @if (PageActionList() is { Count: > 0 } headActions)
             {
-                @* DeskCalMonthCreate / DeskCalWeekCreate (owner 2026-10-21): «+ Заняття» beside «Сьогодні» opens the event form on today; from 768, the phone has its own way in. *@
-                <button type="button" class="fcal-create" @onclick="OpenCreateToday">@Localizer["Calendar.NewClass"]</button>
+                @* D52-K8 (board DeskCalendarHead): from 1024 px «Заняття» is a round key at the right of the head, as «Актуальне» has; below it the same action stands in the dock's «Дії» column. One list feeds both. *@
+                <div class="fcal-head-acts"><FlowHeadActions Actions="headActions" Label="@Localizer["Panel.Actions"]" /></div>
             }
             @if (_mode == CalendarMode.Week && !RangeMode)
             {
@@ -854,6 +854,11 @@
         var last = start.AddDays(6);
         return last < today ? null : start > today ? start : today;
     }
+
+    // The page's actions, ONE list: the dock's «Дії» column below 1024 px and the head's round key from it (D52-K5a / K8). Only a creator has one.
+    private IReadOnlyList<DockPageAction> PageActionList() => CanCreateFromHeader
+        ? [new DockPageAction(Localizer["Calendar.Action.Create"], "plus", Create: true, OnClick: EventCallback.Factory.Create(this, OpenCreateToday), HeadLabel: Localizer["Calendar.Action.CreateShort"])]
+        : [];
 
     private void OpenCreateToday() => Nav.NavigateTo(CreateUrl($"date={DateOnly.FromDateTime(StudioTime.Today):yyyy-MM-dd}"));
 
@@ -1751,7 +1756,7 @@
         await OnDayPanelOpened.InvokeAsync();
     }
 
-    // K5a (2, boards DockActions*): a screen with a filter and no page actions gives the dock «Фільтр» as its fourth key (below 1024 px; the FAB and, below 1024, the pills are not drawn). The calendar has no page actions.
+    // K5a (2, boards DockActions*): a screen with a filter and no page actions gives the dock «Фільтр» as its fourth key (below 1024 px; the FAB and, below 1024, the pills are not drawn). The calendar's one page action, «Заняття», goes with it (D52-K5a / K8).
     private void SyncDockFilter()
     {
         // Registered for as long as the calendar is a calendar (not a range picker): a reload after a filter change must not withdraw the key, or the open column would close under the person's finger.
@@ -1763,7 +1768,7 @@
 
         var categories = FilterCategories;
         var choice = string.Join(';', categories.Select(c => $"{c.Id}={string.Join(',', c.Selected)}|{c.Options.Count}"));
-        DockActions.Set(this, $"calendar|{choice}", new DockPageActions([],
+        DockActions.Set(this, $"calendar|{choice}|{PageActionList().Count}", new DockPageActions(PageActionList(),
             new DockFilter(categories, EventCallback.Factory.Create<FilterChange>(this, OnFilterChangeAsync), EventCallback.Factory.Create(this, ResetFilterAsync))));
     }
 
