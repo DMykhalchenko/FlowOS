@@ -84,6 +84,8 @@ whose confirm label is computed now gets it.
 
 ## Step 1 — Paste
 
+> **From 1024 px — column 760 plus a live card (D52-M1, #9665 layer 2).** The form column holds the title, one line, the field «Розклад» stretched to the foot (12 rows at the least) and «+ Завантажити .csv» under it; the instruction leaves the column. At its right stands the `Summary` slot of the wide form (as `DeskWizard`): before anything is pasted — «Як підготувати таблицю» (the column order, the example row, «Завантажити шаблон .csv»); after the text is committed — «Розпізнано N занять · M рядків з помилками», the first three rows as they will become classes, and each failed row in rose with its row number. The parser is read-only, so it runs when the field commits (on change, as `FlowTextarea` binds); nothing is created until «Розпізнати» opens the review. Below 1024 px there is no card and the instruction stays over the field.
+
 - **Format help, above the field, always visible.** The parser has a fixed v1 column order and no
   header-mapping UI (`ParseScheduleImportHandler`, open question #1), so the order is not
   discoverable from the surface — it has to be *stated*, or the feature is unusable:
