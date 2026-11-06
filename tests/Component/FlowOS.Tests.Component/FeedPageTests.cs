@@ -1553,7 +1553,7 @@ public sealed class FeedPageTests : FlowOSTestContext
             .AddChildContent<FeedPage>());
 
         // The create affordance is the head's key now; neither a row nor the empty-state card repeats it (owner 06.11).
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fa")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-empty")));
         Assert.Empty(cut.FindAll("a.asr"));
         Assert.True(cut.FindAll($"a[href='{createHref}']").Count == 0, string.Join("\n", cut.FindAll($"a[href='{createHref}']").Select(a => a.OuterHtml)));
     }
