@@ -19,6 +19,11 @@
     margin: 0 0 var(--space-3);
 }
 
+/* D52-K10b: the key's label hangs under the key, so the head keeps the room for it. */
+@media (min-width: 1024px) {
+    .ld-head:has(.fha) { padding-bottom: 20px; }
+}
+
 .ld-title {
     margin: 0;
     font: 600 26px/1.1 var(--display);

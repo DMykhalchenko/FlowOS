@@ -53,6 +53,23 @@ public sealed partial class CalendarPhoneLayoutCssGuardTests
     }
 
     [Fact]
+    // D52-K10b (owner 06.11): the axis of a head with action keys is the centre of the KEY — the label hangs from the key, out of the cell's height. A component test cannot lay a head out; the measured half is a
+    // probe at 1440 and 1850 (the key's centre = the title's, ‹ ›, «Сьогодні» and the switch, ±1px).
+    public void TheHeadActionLabel_HangsFromTheKey_NotInTheCellHeight()
+    {
+        var fha = File.ReadAllText(Path.Combine(Web(), "Components", "Shared", "FlowHeadActions.razor.css"));
+        Assert.Matches(@"\.fha-cell\s*\{[^}]*height:\s*var\(--key-size-action\)", fha);
+        Assert.Matches(@"\.fha-label\s*\{[^}]*position:\s*absolute[^}]*top:\s*calc\(100% \+ 5px\)", fha);
+    }
+
+    [Fact]
+    // D52-K10c (owner 06.11): «Сьогодні» is a raised pill 40 beside ‹ ›, the keys' face and shadow, no outline.
+    public void Today_IsARaisedPill()
+    {
+        Assert.Matches(@"\.fcal-today\s*\{[^}]*min-height:\s*40px[^}]*border:\s*0[^}]*background:\s*var\(--key-face\)[^}]*box-shadow:\s*var\(--key-raise\)", Calendar());
+    }
+
+    [Fact]
     public void ThePinnedUnit_IsOnThePageGradient_SoNoStripShowsBehindTheGridAndTheList()
     {
         Assert.Matches(PinnedUnitIsOnThePageGradient(), Calendar());

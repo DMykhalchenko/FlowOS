@@ -450,6 +450,14 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     }
 }
 
+/* D52-K10b: the key's label hangs under the key, outside its cell's height, so a head that carries action keys keeps the room for it under its row (the label: 5px + its 15px line). */
+@media (min-width: 1024px) {
+    .me-feed-head:has(.fha),
+    .me-space-head:has(.fha) {
+        padding-bottom: 20px;
+    }
+}
+
 /* The head of a screen: the title (with the space's plate above it on «Учні») and, at the right, the one action. */
 .me-feed-head {
     display: flex;

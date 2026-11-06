@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* D52-K4 (boards DeskFeedHeadActions, DeskKeyStyleActual): page actions as round raised keys in the head, from 1024 px only. Cell 64 px wide, circle 48 px (--key-size-action), 5 px to the 11/700 label. */
+/* D52-K4 (boards DeskFeedHeadActions, DeskKeyStyleActual): page actions as round raised keys in the head, from 1024 px only. Cell 64 px wide, circle 48 px (--key-size-action), 5 px to the 11/700 label.
+   D52-K10b (board DeskCalendarHead): the axis of the row is the centre of the KEY. The label hangs below the key — positioned from it, outside the cell's height — so a row that centres its items centres the key,
+   not «key + label». The host leaves the room for the label under the row (--fha-hang). */
 .fha {
     display: none;
 }
@@ -14,6 +16,8 @@
 }
 
 .fha-cell {
+    position: relative;
+    height: var(--key-size-action);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -41,6 +45,10 @@
 }
 
 .fha-label {
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 50%;
+    transform: translateX(-50%);
     font-size: 11px;
     font-weight: 600;
     color: var(--sumi-3);

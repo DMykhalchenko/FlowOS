@@ -46,6 +46,8 @@
 /* ── Hero — boards Venues / DeskVenues: the title block on the left, the «Додати» pill on its baseline (#8392 2/3) ── */
 
 .ven-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+/* D52-K10b: the key's label hangs under the key, so the head keeps the room for it. */
+@media (min-width: 1024px) { .ven-hero:has(.fha) { padding-bottom: 20px; } }
 .ven-hero-txt { display: flex; flex-direction: column; }
 .ven-title { font-family: var(--display); font-size: 32px; font-weight: 600; line-height: 1; color: var(--sumi); margin: 0; }
 .ven-sub { font-size: 13px; color: var(--sumi-3); margin: 6px 0 0; }
