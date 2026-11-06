@@ -11,14 +11,6 @@
 .wzo-hint { margin: 0; font-size: 13px; color: var(--sumi-2); }
 .wzo-fact { margin: 0; font-size: 15px; color: var(--sumi); }
 
-.wzo-stepper { display: flex; align-items: center; gap: 16px; }
-.wzo-stepper-btn {
-    min-width: 44px; min-height: 44px; border: 1px solid var(--line-1); border-radius: 8px; background: transparent;
-    font: 20px var(--sans); color: var(--sumi); cursor: pointer; line-height: 1;
-}
-.wzo-stepper-btn:disabled { cursor: default; color: var(--sumi-3); }
-.wzo-stepper-btn:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-.wzo-stepper-value { font: 18px var(--sans); color: var(--sumi); min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* The «add a teacher» link shown when the roster is empty — a text affordance with a ≥44px hit area (touch rule). */
 .wzo-add {

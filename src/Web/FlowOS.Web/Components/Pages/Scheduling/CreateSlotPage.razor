@@ -492,13 +492,11 @@ else
                     {
                     <div class="cs-stepper flow-field">
                         <span class="cs-stepper-label">@Localizer["CreateSlot.Capacity"]</span>
-                        <div class="cs-stepper-row">
-                            <button type="button" class="cs-stepper-btn" aria-label="@Shared["Common.Decrease"]"
-                                    disabled="@(EffectiveCapacity <= 1)" @onclick="DecrementCapacity">−</button>
-                            <span class="cs-stepper-value" name="slot-capacity">@(EffectiveCapacity?.ToString(CultureInfo.InvariantCulture) ?? "—")</span>
-                            <button type="button" class="cs-stepper-btn" aria-label="@Shared["Common.Increase"]"
-                                    disabled="@(IsIndividual || EffectiveCapacity >= SelectedHallCapacity)" @onclick="IncrementCapacity">+</button>
-                        </div>
+                        <FlowStepper ValueName="slot-capacity"
+                                         Value="@(EffectiveCapacity?.ToString(CultureInfo.InvariantCulture) ?? "—")"
+                                         DecreaseLabel="@Shared["Common.Decrease"]" IncreaseLabel="@Shared["Common.Increase"]"
+                                         CanDecrease="@(!(EffectiveCapacity <= 1))" CanIncrease="@(!(IsIndividual || EffectiveCapacity >= SelectedHallCapacity))"
+                                         OnDecrease="DecrementCapacity" OnIncrease="IncrementCapacity" />
                     </div>
                     }
                     @* Ціна — a UAH decimal; converted to raw kopecks via Money.FromUah on save (#2154).
