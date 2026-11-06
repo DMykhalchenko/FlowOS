@@ -7,7 +7,7 @@
 | **Layout** | `PractitionerGateLayout` (folder default) |
 | **Auth** | `[Authorize]` (any authenticated) + `PractitionerGateLayout` |
 | **Archetype** | Cross-tenant list (`/practitioner/*` family — `CollaborationsPage`, `SpacesPage`), not a Стрічка feed cell. The fold rule (page-canon §6, "a management list is a feed cell") is per-tenant operational work; a practitioner's own cross-venue obligations have no single tenant to fold into. Tenant-Desktop: variable-height record rows, container widens to 900px at desktop, stays single-column (no master-detail — page-canon §8 "Tenant-Desktop for a self-contained list/record surface", #4970). |
-| **Board** | `canvas/RentLedger.html`, `canvas/RentCancel.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Board** | `canvas/RentCharges.html` (390) and `canvas/DeskRentCharges.html` (1440) draw the payer's rows; `canvas/RentLedger.html`, `canvas/RentCancel.html` draw the landlord's side — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | live — the page ships (`RentChargesPage.razor`, 89 lines), with `RentChargesPageTests` and the `RentChargesPageScopedCssTests` E2E scenario covering it. Read «spec-first, not yet implemented (#4642 …)» here until **#4969**, which is what that row said for as long as the page had existed: the spec was written ahead of the code, as intended, and then nothing moved the row when the code landed. |
 
 ## Purpose
@@ -53,3 +53,7 @@ Follows `CollaborationsPage`'s hand-rolled shape exactly (`.cl-*` classes, reuse
 ## The head stays, the rows scroll (#9462, page-canon §2)
 
 A list page on the shared mechanism: the title stays under the app header and the charges are the one scroller (`flow-list-scroll`). The column keeps the position it had (title at 32 / 90 on a phone, 110 from 768).
+
+## The payer's row (#9638)
+
+A row is the shared list row of the lease rows (`FeedStudiosLeases`): a 34 px initial disc, the studio's name in sans over «date · amount», and where the charge stands as the word on the right (Очікує / Оплачено / Списано / Скасовано). **No action pill on a due row** — the payer has no transition (DEC-096; only the landlord's «Отримано» on `RentLedger` settles), so «Сплатити» / «Нагадати» are not drawn. One flat list; at 1440 a single column, no right panel.
