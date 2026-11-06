@@ -390,10 +390,10 @@
             </div>
         }
 
-        @if (PhoneBoards && _mode == CalendarMode.Month && !RangeMode && _state == CalState.Loaded && FollowingOn)
+        @if (PhoneBoards && _mode == CalendarMode.Month && !RangeMode && _state == CalState.Loaded)
         {
-            @* 22m (board CalendarMonthFollow): with «Стежу» on, the key of the dots sits between the grid and the day — «викладаю · мій простір · відвідую · стежу». It is drawn only then: the
-               boards without «Стежу» have no key on the phone. *@
+            @* The key of the dots sits between the grid and the day, in one line — «викладаю · організовую · відвідую · стежу» (board CalendarMonthCompact, D52-C9; before it was drawn only
+               with «Стежу» on, CalendarMonthFollow). *@
             <div class="fcal-plegend" aria-label="@Localizer["Calendar.RolesLegend"]">
                 <span class="fcal-plegend-item"><span class="fcal-dot fcal-dot--teaching" aria-hidden="true"></span>@Localizer["Calendar.RoleTeaching"]</span>
                 <span class="fcal-plegend-item"><span class="fcal-dot fcal-dot--ownspace" aria-hidden="true"></span>@Localizer["Calendar.RoleOwnSpace"]</span>
