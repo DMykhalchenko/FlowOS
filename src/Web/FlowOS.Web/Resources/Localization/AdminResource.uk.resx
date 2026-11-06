@@ -3694,6 +3694,27 @@
   <data name="ImportSchedule.Seats.Many" xml:space="preserve">
     <value>{0} місць</value>
   </data>
+  <data name="ImportSchedule.CardHowTitle" xml:space="preserve">
+    <value>Як підготувати таблицю</value>
+  </data>
+  <data name="ImportSchedule.CardClasses.One" xml:space="preserve">
+    <value>Розпізнано {0} заняття</value>
+  </data>
+  <data name="ImportSchedule.CardClasses.Few" xml:space="preserve">
+    <value>Розпізнано {0} заняття</value>
+  </data>
+  <data name="ImportSchedule.CardClasses.Many" xml:space="preserve">
+    <value>Розпізнано {0} занять</value>
+  </data>
+  <data name="ImportSchedule.CardErrors.One" xml:space="preserve">
+    <value>{0} рядок з помилкою</value>
+  </data>
+  <data name="ImportSchedule.CardErrors.Few" xml:space="preserve">
+    <value>{0} рядки з помилками</value>
+  </data>
+  <data name="ImportSchedule.CardErrors.Many" xml:space="preserve">
+    <value>{0} рядків з помилками</value>
+  </data>
   <data name="ImportSchedule.Price" xml:space="preserve">
     <value>{0} ₴</value>
   </data>

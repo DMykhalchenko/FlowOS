@@ -2284,6 +2284,40 @@ a {
     }
 }
 
+/* D52-M1 (#9665, layer 2): the schedule import's field «Розклад» stretches to the foot of the form column from 1024 px, 12 rows at the least (the field's `rows`), and «+ Завантажити .csv» stands under it. */
+@media (min-width: 1024px) {
+    /* The dock-fade reserve under the body is for a dock at the bottom of the screen; from 1024 px the foot is the panel's own row, so the field may run down to it. */
+    .flow-create-view:has(.imp-field) .flow-create-body {
+        display: flex;
+        flex-direction: column;
+        padding-bottom: var(--space-3);
+    }
+
+    .flow-create-view:has(.imp-field) .flow-create-form {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .imp-field {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .imp-field .lfa {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .imp-field .lfa-input {
+        flex: 1 1 auto;
+        resize: none;
+    }
+}
+
 .flow-create-summary { display: none; }
 
 /* D52-L5 / page-canon §2 (owner 2026-11-04, #9605): a create or edit form on a wide screen is never a narrow centred column. From 1024 px the form takes the list column — 760 px from the rail, left-aligned — and its foot sits under that column. A form with a live summary card is a wizard (`.wiz`, the three-zone grid above) and keeps its own geometry; a form without one — «Новий абонемент», «Новий вид абонемента», «Нова сторінка», the schedule import — has the column and the foot and nothing at its right (the Summary slot stays empty, owner ruling). */

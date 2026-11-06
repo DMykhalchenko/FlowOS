@@ -47,7 +47,8 @@
                  ParentHref="@SlotsFeedHref"
                  OnSave="@(_forbidden ? null! : ConfirmStepAsync)"
                  SaveLabel="@SaveLabel"
-                 CanSave="@(!_isBusy)">
+                 CanSave="@(!_isBusy)"
+                 Summary="@SummaryCard">
 
     @if (_forbidden)
     {
@@ -70,20 +71,20 @@
             @* The fragments run together on one line ON PURPOSE: Razor renders the newline between two
                expressions as a space, and the punctuation that opens FormatThen/FormatDelimiters then
                reads as « Напрям , далі» — a space before a comma, in both languages. *@
-            <p class="imp-help">
-                @Localizer["ImportSchedule.FormatLead"] <b>@Localizer["ImportSchedule.FormatRequired"]</b>@Localizer["ImportSchedule.FormatThen"] <b>@Localizer["ImportSchedule.FormatOptional"]</b>@Localizer["ImportSchedule.FormatDelimiters"]
-                <span class="imp-help-ex">@Localizer["ImportSchedule.FormatExample"]</span>
-            </p>
+            @HelpText(narrowOnly: true)
 
             @* #9123 — board ImportSchedTemplate: one template, the parser's column order plus one example row. *@
-            <a class="flow-btn-link imp-template" href="@TemplateHref" download="@ScheduleImportTemplate.FileName">@Localizer["ImportSchedule.DownloadTemplate"]</a>
+            <a class="flow-btn-link imp-template imp-howto" href="@TemplateHref" download="@ScheduleImportTemplate.FileName">@Localizer["ImportSchedule.DownloadTemplate"]</a>
 
-            <FlowTextarea Label="@Localizer["ImportSchedule.RawLabel"]"
-                          Name="import-raw"
-                          Rows="6"
-                          Value="@_rawInput"
-                          OnValueChange="OnRawChanged"
-                          @key="_rawRevision" />
+            @* D52-M1: from 1024 px the field stretches to the foot of the column (minimum 12 rows), app.css `.imp-field`. *@
+            <div class="imp-field">
+                <FlowTextarea Label="@Localizer["ImportSchedule.RawLabel"]"
+                              Name="import-raw"
+                              Rows="12"
+                              Value="@_rawInput"
+                              OnValueChange="OnRawChanged"
+                              @key="_rawRevision" />
+            </div>
 
             @* The file only FILLS the textarea — the host then sees and can edit exactly what will be
                parsed. One source of truth, no hidden second input. FlowUpload rather than a raw InputFile:
@@ -263,6 +264,7 @@
     private string? _rawInput;
     private int _rawRevision;
     private readonly List<ImportRowView> _rows = [];
+    private readonly List<ImportRowView> _preview = [];
 
     private IReadOnlyList<HallDto> _halls = [];
     private IReadOnlyList<PickerOption<string>> _hallOptions = [];
@@ -348,11 +350,63 @@
         return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
     }
 
-    private void OnRawChanged(ChangeEventArgs e)
+    private async Task OnRawChanged(ChangeEventArgs e)
     {
         _rawInput = e.Value?.ToString();
         _message = null;
+        await RefreshPreviewAsync();
     }
+
+    // The live card's reading of the pasted text (D52-M1). The parser is a pure read — nothing is created — so it
+    // may run on every commit of the field; the review step still starts only from «Розпізнати».
+    private async Task RefreshPreviewAsync()
+    {
+        _preview.Clear();
+        if (_tenantId is null || string.IsNullOrWhiteSpace(_rawInput)) return;
+
+        try
+        {
+            var result = await ScheduleClient.ParseImportAsync(_tenantId.Value, _rawInput, CancellationToken.None);
+            _preview.AddRange(result.Rows.Select(ToView));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Schedule import: the live reading of the pasted text failed for tenant {TenantId}", _tenantId.Value.Value);
+        }
+    }
+
+    private RenderFragment? SummaryCard => _forbidden ? null : SummaryContent;
+
+    private int PreviewReady => _preview.Count(r => r.Draft is not null);
+    private int PreviewFailed => _preview.Count(r => r.ParseError is not null);
+
+    private RenderFragment HelpText(bool narrowOnly) => @<p class="imp-help @(narrowOnly ? "imp-howto" : null)">
+        @Localizer["ImportSchedule.FormatLead"] <b>@Localizer["ImportSchedule.FormatRequired"]</b>@Localizer["ImportSchedule.FormatThen"] <b>@Localizer["ImportSchedule.FormatOptional"]</b>@Localizer["ImportSchedule.FormatDelimiters"]
+        <span class="imp-help-ex">@Localizer["ImportSchedule.FormatExample"]</span>
+    </p>;
+
+    private RenderFragment SummaryContent => @<div class="imp-card">
+        @if (_preview.Count == 0)
+        {
+            <h2 class="imp-card-title">@Localizer["ImportSchedule.CardHowTitle"]</h2>
+            @HelpText(narrowOnly: false)
+            <a class="flow-btn-link imp-template" href="@TemplateHref" download="@ScheduleImportTemplate.FileName">@Localizer["ImportSchedule.DownloadTemplate"]</a>
+        }
+        else
+        {
+            <h2 class="imp-card-title">@ProfileMetaFormatter.Plural(Localizer, "ImportSchedule.CardClasses", PreviewReady) · @ProfileMetaFormatter.Plural(Localizer, "ImportSchedule.CardErrors", PreviewFailed)</h2>
+            <dl class="imp-card-rows">
+                @foreach (var row in _preview.Where(r => r.Draft is not null).Take(3))
+                {
+                    <div class="imp-card-row"><dt>@row.Draft!.Title</dt><dd>@DetailOf(row)</dd></div>
+                }
+            </dl>
+            @foreach (var row in _preview.Where(r => r.ParseError is not null))
+            {
+                <p class="imp-card-err"><b>@Localizer["ImportSchedule.RowN", row.RowNumber]</b> · @Localize(row.ParseError!)</p>
+            }
+        }
+    </div>;
 
     // FlowUpload reports the FACT (the file is over MaxBytes); the surface owns the wording.
     private void OnCsvTooLarge(long size)
@@ -384,6 +438,7 @@
             // control claims to be.
             _rawRevision++;
             _message = null;
+            await RefreshPreviewAsync();
         }
         catch (DecoderFallbackException)
         {

@@ -3694,6 +3694,27 @@
   <data name="ImportSchedule.Seats.Many" xml:space="preserve">
     <value>{0} seats</value>
   </data>
+  <data name="ImportSchedule.CardHowTitle" xml:space="preserve">
+    <value>How to prepare the table</value>
+  </data>
+  <data name="ImportSchedule.CardClasses.One" xml:space="preserve">
+    <value>Recognised {0} class</value>
+  </data>
+  <data name="ImportSchedule.CardClasses.Few" xml:space="preserve">
+    <value>Recognised {0} classes</value>
+  </data>
+  <data name="ImportSchedule.CardClasses.Many" xml:space="preserve">
+    <value>Recognised {0} classes</value>
+  </data>
+  <data name="ImportSchedule.CardErrors.One" xml:space="preserve">
+    <value>{0} row with an error</value>
+  </data>
+  <data name="ImportSchedule.CardErrors.Few" xml:space="preserve">
+    <value>{0} rows with errors</value>
+  </data>
+  <data name="ImportSchedule.CardErrors.Many" xml:space="preserve">
+    <value>{0} rows with errors</value>
+  </data>
   <data name="ImportSchedule.Price" xml:space="preserve">
     <value>{0} ₴</value>
   </data>

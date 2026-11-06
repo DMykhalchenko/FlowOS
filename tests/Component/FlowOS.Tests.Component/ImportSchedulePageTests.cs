@@ -65,6 +65,28 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void PasteStep_LiveCard_ExplainsTheTableFirst_ThenCountsWhatWasRecognised_WithoutAnyKeyPressed()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+        [
+            ScheduleImportRowResult.Success(new ScheduleImportRow(1, "ok"), Draft()),
+            ScheduleImportRowResult.Failure(new ScheduleImportRow(2, "broken row"), "schedule.import.date_unparseable"),
+        ]);
+
+        var cut = RenderPage();
+        Assert.Contains("How to prepare the table", cut.Find(".flow-create-summary").TextContent);
+
+        cut.Find("textarea[name=import-raw]").Change("anything — the fake parser ignores it");
+
+        var card = cut.Find(".flow-create-summary").TextContent;
+        Assert.Contains("Recognised 1 class", card);
+        Assert.Contains("1 row with an error", card);
+        Assert.Contains("Row 2", card);
+        Assert.DoesNotContain("schedule.import.date_unparseable", card);
+        Assert.Empty(cut.FindAll(".imp-row"));
+    }
+
+    [Fact]
     public void PasteStep_OffersTheTemplateAsADownload_WhoseHeaderIsTheParserColumnOrder()
     {
         var cut = RenderPage();
