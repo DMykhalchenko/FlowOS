@@ -51,6 +51,19 @@ public sealed class FlowPanelActionsFootPlacementTests : FlowOSTestContext
         Assert.Contains("flex: 0 0 auto", media.Groups["key"].Value);
     }
 
+    // #9682 — the practitioner page editor is not a FlowCreatePanel (its own shell), so it states the same edges for itself: its foot, from 1024 px, is
+    // space-between with no panel padding, the first key's circle at the left and the last key's at the right.
+    [Fact]
+    public void PractitionerEditorCss_FromDesktopWidth_PlacesTheFootKeysOnTheEdgesOfTheFormColumn()
+    {
+        var css = Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Practitioner", "ContentHub", "CreatePlatformContentPage.razor.css")), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+
+        Assert.Matches(@"\.ch-editor-shell ::deep \.fpa \.ar--foot \{[^}]*justify-content: space-between", css);
+        Assert.Matches(@"\.ch-editor-shell ::deep \.fpa \{[^}]*padding-left: 16px", css);
+        Assert.Matches(@"\.ar-key:first-of-type:not\(:last-of-type\) \{[^}]*align-items: flex-start", css);
+        Assert.Matches(@"\.ar-key:last-of-type:not\(:first-of-type\) \{[^}]*align-items: flex-end", css);
+    }
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
