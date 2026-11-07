@@ -91,11 +91,10 @@ public sealed class EventStudentViewTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ACoverImage_IsTheHeroBackground()
+    public void ACoverImage_IsDrawnInTheHero_AndNoCoverDrawsNoImage()
     {
-        var hero = Draw(cover: "/media/cover.jpg").QuerySelector(".esv-hero")!;
-
-        Assert.Contains("/media/cover.jpg", hero.GetAttribute("style"));
+        Assert.Equal("/media/cover.jpg", Draw(cover: "/media/cover.jpg").QuerySelector(".esv-hero-img")!.GetAttribute("src"));
+        Assert.Null(Draw().QuerySelector(".esv-hero-img"));
     }
 
     [Fact]
