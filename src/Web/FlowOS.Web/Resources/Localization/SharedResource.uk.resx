@@ -2202,6 +2202,30 @@ Email: {Email}
   <data name="Inbox.Search" xml:space="preserve">
     <value>Пошук</value>
   </data>
+  <data name="Chat.Search.Open" xml:space="preserve">
+    <value>Пошук у чаті</value>
+  </data>
+  <data name="Chat.Search.Placeholder" xml:space="preserve">
+    <value>Пошук у чаті</value>
+  </data>
+  <data name="Chat.Search.Clear" xml:space="preserve">
+    <value>Очистити</value>
+  </data>
+  <data name="Chat.Search.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Chat.Search.Count" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="Chat.Search.NoResults" xml:space="preserve">
+    <value>Нічого не знайдено</value>
+  </data>
+  <data name="Chat.Search.Older" xml:space="preserve">
+    <value>Попереднє (старіше)</value>
+  </data>
+  <data name="Chat.Search.Newer" xml:space="preserve">
+    <value>Наступне (новіше)</value>
+  </data>
   <data name="Inbox.Search.NoResults" xml:space="preserve">
     <value>Нікого не знайдено</value>
   </data>

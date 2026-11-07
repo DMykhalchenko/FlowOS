@@ -1,0 +1,42 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D52-H1 (#9746; boards ChatSearch / DeskChatSearch / ChatSearchDark) — in place of the input row while a chat is searched: «2 з 5 · «запит»» and two raised 40 px keys, ↑ older and ↓ newer.
+   With no hit the line says so and the keys are inactive (dashed, never faded). It says «nothing found» only once an answer for THIS text has arrived. *@
+@inject IStringLocalizer<SharedResource> Localizer
+
+<div class="cs-bar" data-testid="chat-search-bar">
+    @if (Total > 0)
+    {
+        <span class="cs-count" data-testid="chat-search-count">@Localizer["Chat.Search.Count", Position, Total]</span>
+        <span class="cs-text">· «@Query»</span>
+    }
+    else if (Answered)
+    {
+        <span class="cs-none" data-testid="chat-search-none">@Localizer["Chat.Search.NoResults"]</span>
+    }
+
+    <span class="cs-grow"></span>
+    <button type="button" class="cs-key" disabled="@(!CanGoOlder)" aria-label="@Localizer["Chat.Search.Older"]" data-testid="chat-search-older" @onclick="OnOlder">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
+    </button>
+    <button type="button" class="cs-key" disabled="@(!CanGoNewer)" aria-label="@Localizer["Chat.Search.Newer"]" data-testid="chat-search-newer" @onclick="OnNewer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+    </button>
+</div>
+
+@code {
+    [Parameter] public string Query { get; set; } = string.Empty;
+
+    [Parameter] public int Position { get; set; }
+
+    [Parameter] public int Total { get; set; }
+
+    [Parameter] public bool Answered { get; set; }
+
+    [Parameter] public bool CanGoOlder { get; set; }
+
+    [Parameter] public bool CanGoNewer { get; set; }
+
+    [Parameter] public EventCallback OnOlder { get; set; }
+
+    [Parameter] public EventCallback OnNewer { get; set; }
+}

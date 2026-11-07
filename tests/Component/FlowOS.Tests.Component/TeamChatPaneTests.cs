@@ -62,6 +62,50 @@ public sealed class TeamChatPaneTests : FlowOSTestContext
         });
     }
 
+    // D52-H1 (#9746; boards ChatSearch / DeskChatSearch / ChatSearchDark): the team chat is searched the same way — the magnifier, the field, the lit hits, the count, «Готово». The input row is only hidden, so
+    // the mention keys stay attached to its field.
+    [Fact]
+    public void TheMagnifier_OpensTheSearchOfTheTeamChat_TheHitsAreLitAndCounted_AndDoneGivesTheHeadBack()
+    {
+        var hit = Msg("Світлий зал завтра на прибиранні", at: Noon);
+        _client.Threads[Chat] = Thread(Chat, 3, [], hit, Msg("Дякую", at: Noon.AddMinutes(5)));
+        _client.SearchHits = [new ChatSearchHit(hit.Id, hit.SentAt)];
+        var cut = RenderPane(Chat);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=chat-search-open]")));
+
+        cut.Find("[data-testid=chat-search-open]").Click();
+        cut.Find("[data-testid=chat-search-field]").Input("зал");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(["зал"], _client.Searched);
+            Assert.Equal("зал", Assert.Single(cut.FindAll("mark")).TextContent);
+            Assert.Equal("1 of 1", cut.Find("[data-testid=chat-search-count]").TextContent);
+            Assert.NotNull(cut.Find("form.tc-input").GetAttribute("hidden"));
+            Assert.Empty(cut.FindAll(".tc-name"));
+        });
+
+        cut.Find("[data-testid=chat-search-done]").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll("[data-testid=chat-search-field]"));
+            Assert.Null(cut.Find("form.tc-input").GetAttribute("hidden"));
+            Assert.NotEmpty(cut.FindAll(".tc-name"));
+        });
+    }
+
+    [Fact]
+    public void ATeamChatWithNoIdYet_HasNoMagnifier_ThereIsNothingToSearch()
+    {
+        _client.EmptySpaces[Studio] = Thread(null, 3, []);
+
+        var cut = RenderPane(null, Studio);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".tc-name")));
+        Assert.Empty(cut.FindAll("[data-testid=chat-search-open]"));
+    }
+
     [Fact]
     public void AnIncomingBubbleNamesItsAuthor_AMineDoesNot_AndAForTheSpaceOneSaysSo()
     {

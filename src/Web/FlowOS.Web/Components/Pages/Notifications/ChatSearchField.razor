@@ -1,0 +1,53 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D52-H1 (#9746; boards ChatSearch / DeskChatSearch / ChatSearchDark) — the head of a chat while it is searched: the field (a magnifier, the text, «×») and «Готово». The keyboard is open at once.
+   Enter steps back in time, Shift+Enter forward, Escape ends the search — the keys a person types in the field are the ones the two steppers below carry. *@
+@inject IStringLocalizer<SharedResource> Localizer
+
+<div class="cs-head">
+    <label class="cs-box">
+        <FlowIcon Name="search" Size="17" Decorative="true" />
+        <input @ref="_input" type="search" class="cs-input" autocomplete="off" enterkeyhint="search" data-testid="chat-search-field"
+               placeholder="@Localizer["Chat.Search.Placeholder"]" aria-label="@Localizer["Chat.Search.Placeholder"]"
+               value="@Query" @oninput="OnInputAsync" @onkeydown="OnKeyAsync" />
+        @if (!string.IsNullOrEmpty(Query))
+        {
+            <button type="button" class="cs-clear" aria-label="@Localizer["Chat.Search.Clear"]" data-testid="chat-search-clear" @onclick="ClearAsync">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+        }
+    </label>
+    <button type="button" class="cs-done" data-testid="chat-search-done" @onclick="OnDone">@Localizer["Chat.Search.Done"]</button>
+</div>
+
+@code {
+    private ElementReference _input;
+
+    [Parameter] public string Query { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback<string> QueryChanged { get; set; }
+
+    // Enter: one hit back in time; Shift+Enter: one forward.
+    [Parameter] public EventCallback OnOlder { get; set; }
+
+    [Parameter] public EventCallback OnNewer { get; set; }
+
+    [Parameter] public EventCallback OnDone { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await _input.FocusAsync();
+    }
+
+    private Task OnInputAsync(ChangeEventArgs e) => QueryChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
+
+    private Task ClearAsync() => QueryChanged.InvokeAsync(string.Empty);
+
+    private Task OnKeyAsync(KeyboardEventArgs e) => e switch
+    {
+        { Key: "Escape" } => OnDone.InvokeAsync(),
+        { Key: "Enter", ShiftKey: true } => OnNewer.InvokeAsync(),
+        { Key: "Enter" } => OnOlder.InvokeAsync(),
+        _ => Task.CompletedTask,
+    };
+}

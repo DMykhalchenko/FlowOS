@@ -1,0 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards ChatSearch / ChatSearchDark: a match is the take tone at 30 %, the current one is filled with the accent and carries its own ink. */
+.cs-mark { background: color-mix(in srgb, var(--take) 30%, transparent); color: inherit; border-radius: 4px; padding: 0 2px; }
+.cs-mark--current { background: var(--cta-fill); color: var(--cta-ink); }

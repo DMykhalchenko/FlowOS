@@ -16,6 +16,7 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.Web.Notifications.NotificationReadSignal ReadSignal
 @inject Microsoft.JSInterop.IJSRuntime JS
+@inject ILogger<TeamChatPane> SearchLogger
 @inject ILogger<TeamChatPane> MentionLogger
 @implements IAsyncDisposable
 
@@ -39,11 +40,27 @@
     {
         <header class="tc-head">
             <a class="tc-back" href="/me/messages" aria-label="@Localizer["Inbox.Convo.Back"]">‹</a>
-            <span class="tc-logo" aria-hidden="true">@Initials(thread.SpaceName)@if (!string.IsNullOrEmpty(thread.LogoRef)) {<img class="tc-photo" src="@($"/media/{thread.LogoRef}")" alt="" />}</span>
-            <span class="tc-who">
-                <span class="tc-name">@Localizer["TeamChat.Title", SpaceName(thread)]</span>
-                <span class="tc-members">@MembersLine(thread)</span>
-            </span>
+            @if (_search is { } search)
+            {
+                @* D52-H1 (#9746; boards ChatSearch / DeskChatSearch / ChatSearchDark): the head is the field and «Готово». *@
+                <ChatSearchField Query="@search.Query" QueryChanged="OnSearchQueryAsync" OnOlder="SearchOlderAsync" OnNewer="SearchNewerAsync" OnDone="CloseSearch" />
+            }
+            else
+            {
+                <span class="tc-logo" aria-hidden="true">@Initials(thread.SpaceName)@if (!string.IsNullOrEmpty(thread.LogoRef)) {<img class="tc-photo" src="@($"/media/{thread.LogoRef}")" alt="" />}</span>
+                <span class="tc-who">
+                    <span class="tc-name">@Localizer["TeamChat.Title", SpaceName(thread)]</span>
+                    <span class="tc-members">@MembersLine(thread)</span>
+                </span>
+    
+                @if (ChatId is not null)
+                {
+                    @* The magnifier of the head searches THIS chat (D52-H1, #9746); a chat with no id yet has nothing to search. *@
+                    <button type="button" class="tc-search-key" aria-label="@Localizer["Chat.Search.Open"]" data-testid="chat-search-open" @onclick="OpenSearch">
+                        <FlowIcon Name="search" Size="19" Decorative="true" />
+                    </button>
+                }
+            }
         </header>
 
         <div class="tc-stream" role="log" aria-live="polite" aria-label="@Localizer["TeamChat.Label"]">
@@ -58,7 +75,7 @@
                 <div class="tc-day"><span>@day.Label</span></div>
                 @foreach (var m in day.Items)
                 {
-                    <div class="tc-msg @(m.IsMine ? "tc-msg--mine" : "")">
+                    <div class="tc-msg @(m.IsMine ? "tc-msg--mine" : "")" id="@MessageDomId(m.Id)">
                         <div class="tc-bubble">
                             @if (!m.IsMine)
                             {
@@ -68,7 +85,7 @@
                             {
                                 <ClassQuote Card="card.Class" />
                             }
-                            <span class="tc-text">@if (m.IsRedacted) { @Localizer["Inbox.Row.Redacted"].Value } else { @foreach (var part in TextParts(m, thread)) { if (part.Mention) { <span class="tc-mention">@part.Text</span> } else { @part.Text } } }</span>
+                            <span class="tc-text">@if (m.IsRedacted) { @Localizer["Inbox.Row.Redacted"].Value } else { @foreach (var part in TextParts(m, thread)) { if (part.Mention) { <span class="tc-mention">@part.Text</span> } else if (_search is { Query.Length: > 0 } lit) { <ChatSearchHighlight Text="@part.Text" Query="@lit.Query" Current="@(lit.CurrentId == m.Id)" /> } else { @part.Text } } }</span>
                             <span class="tc-time">@StudioTime.ToDisplay(m.SentAt).ToString("HH:mm", CultureInfo.CurrentCulture)@if (m.IsMine)
                                 {
                                     @* Telegram's ticks (owner 03.11): one — sent; two — at least one OTHER member has read it. Who read is never shown. *@
@@ -121,7 +138,14 @@
             </div>
         }
 
-        <form class="tc-input" @onsubmit="SendAsync" @onsubmit:preventDefault="true">
+        @if (_search is { } bar)
+        {
+            <ChatSearchBar Query="@bar.Query" Position="bar.Position" Total="bar.Total" Answered="bar.Answered"
+                           CanGoOlder="bar.CanGoOlder" CanGoNewer="bar.CanGoNewer" OnOlder="SearchOlderAsync" OnNewer="SearchNewerAsync" />
+        }
+
+        @* The input row stays in the DOM while the chat is searched — only hidden — so the mention keys stay attached to its field and the draft is where it was left. *@
+        <form class="tc-input" @onsubmit="SendAsync" @onsubmit:preventDefault="true" hidden="@(_search is not null)">
             <button type="button" class="tc-tpl" @onclick="OpenTemplates" aria-expanded="@(_templatesOpen ? "true" : "false")" aria-label="@Localizer["Inbox.Convo.Templates"]">
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8M8 13h8M8 17h5" /></svg>
             </button>
@@ -171,8 +195,88 @@
     private List<TeamChatMember> _mentionRows = [];
     private readonly Dictionary<Guid, string> _mentions = [];
 
+    // D52-H1 (#9746): the search inside this chat while the head is a field. A hit older than the loaded part is reached by loading older pages (at most this many) before the stream is scrolled to it.
+    private const int RevealPagesMax = 40;
+    private const int SearchDebounceMs = 250;
+    private ChatSearchSession? _search;
+    private CancellationTokenSource? _searchCts;
+    private string? _revealId;
+    private IJSObjectReference? _searchModule;
+
+    private static string MessageDomId(Guid id) => $"tc-m-{id:N}";
+
+    private void OpenSearch() => _search = new ChatSearchSession();
+
+    private void CloseSearch()
+    {
+        _searchCts?.Cancel();
+        _search = null;
+    }
+
+    // The text changed: the old hits describe another text and go; the new answer is asked for after a pause, so typing a word is one question and not one per letter.
+    private async Task OnSearchQueryAsync(string text)
+    {
+        if (_search is not { } session || _actorId is not { } actor || ChatId is not { } chat)
+            return;
+
+        session.Query = text;
+        session.Clear();
+        _searchCts?.Cancel();
+        _searchCts = new CancellationTokenSource();
+        var token = _searchCts.Token;
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
+        try
+        {
+            await Task.Delay(SearchDebounceMs, token);
+            var result = await TeamChat.SearchAsync(actor, chat, text, token);
+            if (token.IsCancellationRequested || _search != session)
+                return;
+
+            session.SetHits(result is { Kind: ConversationsResultKind.Success, Value: { } hits } ? hits : []);
+            await RevealCurrentAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer keystroke asked a newer question; this answer is not wanted.
+        }
+    }
+
+    private async Task SearchOlderAsync()
+    {
+        if (_search is { } session && session.GoOlder())
+            await RevealCurrentAsync();
+    }
+
+    private async Task SearchNewerAsync()
+    {
+        if (_search is { } session && session.GoNewer())
+            await RevealCurrentAsync();
+    }
+
+    // The hit may be older than what is loaded: older pages are read until its message is in the stream, then the stream is scrolled to it after the render that draws it.
+    private async Task RevealCurrentAsync()
+    {
+        if (_search is not { CurrentId: { } id, CurrentAt: { } at })
+            return;
+
+        for (var pages = 0; pages < RevealPagesMax && _thread is { HasOlder: true, Messages.Count: > 0 } now && now.Messages[0].SentAt > at; pages++)
+            await LoadOlderAsync();
+
+        _revealId = MessageDomId(id);
+        StateHasChanged();
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_revealId is { } reveal)
+        {
+            _revealId = null;
+            _searchModule ??= await OptionalJsModule.ImportAsync(JS, "chat-search", SearchLogger);
+            await OptionalJsModule.InvokeVoidAsync(_searchModule, SearchLogger, "reveal", reveal);
+        }
+
         // The field exists once the thread has loaded; the keys module is attached to it once.
         if (_fieldAttached || _thread is null)
             return;
@@ -328,6 +432,10 @@
     {
         Dispose();
         _self?.Dispose();
+        _searchCts?.Cancel();
+        if (_searchModule is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(async () => await _searchModule.DisposeAsync());
+
         if (_mentionModule is null)
             return;
 
