@@ -58,14 +58,14 @@
     font: 700 18px var(--sans);
     color: var(--sumi);
 }
-.ib-avatar--space { border-radius: 14px; background: #f4eee4; color: #2a2620; }
+.ib-avatar--space { border-radius: 14px; background: var(--avatar-space); color: var(--avatar-ink); }
 /* Boards InboxChats / DeskChatTeam / DeskChatTeacher: a person's fill is one of five, picked by the conversation id (ConversationAvatarTone). They are identity colours, the same in both themes, so the initials carry
    a fixed dark ink instead of the theme's. */
-.ib-avatar--tone-0 { background: #9fb7b0; color: #2a2620; }
-.ib-avatar--tone-1 { background: #a9b98f; color: #2a2620; }
-.ib-avatar--tone-2 { background: #b7a7c4; color: #2a2620; }
-.ib-avatar--tone-3 { background: #c4a98a; color: #2a2620; }
-.ib-avatar--tone-4 { background: #d3a98f; color: #2a2620; }
+.ib-avatar--tone-0 { background: var(--avatar-tone-0); color: var(--avatar-ink); }
+.ib-avatar--tone-1 { background: var(--avatar-tone-1); color: var(--avatar-ink); }
+.ib-avatar--tone-2 { background: var(--avatar-tone-2); color: var(--avatar-ink); }
+.ib-avatar--tone-3 { background: var(--avatar-tone-3); color: var(--avatar-ink); }
+.ib-avatar--tone-4 { background: var(--avatar-tone-4); color: var(--avatar-ink); }
 .ib-avatar--space .ib-photo { border-radius: 0; }
 
 /* The hairline under a row starts at the text, not at the avatar, and runs to the row's right padding (board InboxChats): the main column carries it and pulls the row's bottom padding in under it. */

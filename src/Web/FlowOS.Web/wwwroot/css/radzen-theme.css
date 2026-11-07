@@ -867,6 +867,15 @@
    other :root-only tokens because motion does not change with the theme, so a themed subtree (.account-shell) has
    nothing to re-declare. No spring and no overshoot: a curve that leaves 0…1 is a defect, not a style. */
 :root {
+    /* A person's avatar in the conversation list and in a chat header (boards InboxChats / ChatTeacher / DeskChatTeam, #9733): one of five fills picked by the conversation id
+       (ConversationAvatarTone), a space's monogram on its own pale one. They are identity colours, the same in both themes, so the initials carry a fixed dark ink. */
+    --avatar-tone-0: #9fb7b0;
+    --avatar-tone-1: #a9b98f;
+    --avatar-tone-2: #b7a7c4;
+    --avatar-tone-3: #c4a98a;
+    --avatar-tone-4: #d3a98f;
+    --avatar-space: #f4eee4;
+    --avatar-ink: #2a2620;
     /* The catalog card's cover (#7574, D36-P2): dark in both themes on purpose, so these do not move with the theme. */
     --cover-ink: #f6f0e4;
     --cover-ink-2: rgb(246 240 228 / 82%);
