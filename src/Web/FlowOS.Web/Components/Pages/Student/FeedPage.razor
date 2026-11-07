@@ -3523,7 +3523,7 @@
         return actions;
     }
 
-    // Adds the empty cell's assist as actions, once per DESTINATION — `/discover` and `/practitioners` are one (#9759).
+    // Adds the empty cell's assist as actions, once per DESTINATION — the catalogue's two addresses are one (DockPageActionTargets, #9759).
     private IReadOnlyList<DockPageAction> WithEmptyAssist(IReadOnlyList<DockPageAction> actions) =>
         DockPageActionTargets.WithAssist(actions, EmptyAssistActions());
 
