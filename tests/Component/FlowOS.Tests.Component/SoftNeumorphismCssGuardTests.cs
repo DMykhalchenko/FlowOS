@@ -22,6 +22,29 @@ public sealed class SoftNeumorphismCssGuardTests
     }
 
     [Fact]
+    public void PressedAndChosenKeys_HaveTheThinLine_InBothThemes_AndRaisedKeysHaveNone()
+    {
+        var theme = ReadText("src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css");
+
+        // D52-K11: a pressed or chosen key is the inset plus a 1px neutral line, drawn with the shadow (the size does not change).
+        Assert.Contains("--key-press-line: rgba(42,38,32,.12);", theme);
+        Assert.Contains("--key-press-line: rgba(255,255,255,.08);", theme);
+        Assert.Equal(2, Regex.Matches(theme, @"--glyph-press:\s*var\(--key-press\), 0 0 0 1px var\(--key-press-line\);").Count);
+        Assert.Equal(2, Regex.Matches(theme, @"--glyph-sunk:\s*var\(--key-press\), 0 0 0 1px var\(--key-press-line\);").Count);
+        Assert.DoesNotMatch(@"--key-raise:[^;]*--key-press-line", theme);
+        Assert.DoesNotMatch(@"--glyph-raise(-sm)?:[^;]*--key-press-line", theme);
+    }
+
+    [Fact]
+    public void TheRailsCurrentKey_IsPressedWithTheLine_NotWithTheBareInset()
+    {
+        var rail = ReadText("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowRail.razor.css");
+
+        Assert.Matches(@"\.frl-keys \.frl-key\.is-on \.frl-ico\s*\{\s*box-shadow:\s*var\(--glyph-sunk\);", rail);
+        Assert.Matches(@"\.frl-key--bell\.is-on\s*\{\s*box-shadow:\s*var\(--glyph-sunk\);", rail);
+    }
+
+    [Fact]
     public void NoComponent_DrawsVolumeWithALiteralWhiteHighlight()
     {
         var web = Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web");
