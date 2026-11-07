@@ -25,3 +25,16 @@
     .wzt-import:hover { text-decoration: underline; text-underline-offset: 3px; }
 }
 .wzt-import:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+
+/* D52-K10d (boards EventForm / DeskWizard): the type is a choice ROW on a phone and the flat line choice from 1024 px — one of the two is drawn. */
+.wzt-type-row { display: block; }
+.wzt-type-line { display: none; }
+@media (min-width: 1024px) {
+    .wzt-type-row { display: none; }
+    .wzt-type-line { display: block; }
+}
+/* The choice row carries its own label («Тип» above the value), so below 1024 px the group's eyebrow would say it twice; a series class shows its type as a fact and keeps the eyebrow. */
+@media (max-width: 1023.98px) {
+    .wzt-group--type:has(.wzt-type-row) > .wzt-head { display: none; }
+}
+

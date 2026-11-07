@@ -65,7 +65,7 @@ else
                     <span class="ns-team-title">@Shared["Notifications.TeamChat.Title"]</span>
                     <span class="ns-team-detail">@Shared["Notifications.TeamChat.Hint"]</span>
                 </div>
-                <FlowSegmented Items="_teamLabels"
+                <FlowSegmented Filled="true" Items="_teamLabels"
                                AriaLabel="@Shared["Notifications.TeamChat.Title"].Value"
                                ActiveIndex="@TeamIndexOf(teamLevel)"
                                ActiveIndexChanged="OnTeamLevelAsync" />
