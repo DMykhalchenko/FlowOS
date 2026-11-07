@@ -33,7 +33,7 @@ public sealed class ClassInvitationAnsweredNotificationTests
 
     private ScheduleSlot Slot()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Вечірня віньяса", new TimeRange(Start, Start.AddHours(1)), 10, "yoga", HallId.New());
+        var slot = ScheduleSlot.CreateHistoricalFixture(TenantId.New(), "Вечірня віньяса", new TimeRange(Start, Start.AddHours(1)), 10, "yoga", HallId.New());
         slot.OpenBooking();
         return slot;
     }
