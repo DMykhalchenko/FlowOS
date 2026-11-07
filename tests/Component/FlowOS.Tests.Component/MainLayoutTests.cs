@@ -153,9 +153,10 @@ public sealed class MainLayoutTests : FlowOSTestContext
         var dock = cut.Find("nav.dock-wrap");
         Assert.NotNull(dock);
 
-        // Two links (Актуальне, Календар) and one button («Меню», #6368).
-        Assert.Equal(3, cut.FindAll(".dk-key").Count);
+        // Two links (Актуальне, Календар) and one button («Меню», #6368), then the fourth slot, always there and invisible without actions (D52-K5b).
+        Assert.Equal(3, cut.FindAll(".dk-key:not(.dk-key--actions)").Count);
         Assert.Equal(2, cut.FindAll("a.dk-key").Count);
+        Assert.Single(cut.FindAll(".dk-wrap--idle"));
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell()

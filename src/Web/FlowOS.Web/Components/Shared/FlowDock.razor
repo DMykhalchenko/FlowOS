@@ -43,7 +43,7 @@
             </svg>
         </span>
     }
-    <div class="dock @(Dock.ContextActive && Dock.Current!.Keys is not null ? "dock--keys" : null) @(HasActionsKey ? "dock--four" : null)">
+    <div class="dock @(Dock.ContextActive && Dock.Current!.Keys is not null ? "dock--keys" : null) @(Dock.ContextActive ? null : "dock--four")">
         @if (Dock.ContextActive && Dock.Current!.Keys is { } keys)
         {
             @* Morphed contextual keys (#2004) — the dock carries arbitrary actions (e.g. the event
@@ -104,18 +104,16 @@
                 </button>
             </div>
             @* D52-K5 (boards DockActions*): the fourth key «Дії» — only on a screen that handed the dock page actions, and only below 768 px (the stylesheet hides it from there). It is pressed in and shows ✕ while its column is up. *@
-            @if (HasActionsKey)
-            {
-                <div class="dk-wrap dk-wrap--actions">
+            @* D52-K5b: the slot is always in the DOM — a page without actions leaves it invisible (opacity only, same width), so the dock never changes from three slots to four and the nav keys never move. *@
+                <div class="@("dk-wrap dk-wrap--actions" + (HasActionsKey ? null : " dk-wrap--idle"))" aria-hidden="@(HasActionsKey ? null : "true")">
                     <button type="button" class="dk-key dk-key--actions @(ActionsOpen ? "is-on" : "")" aria-haspopup="menu" aria-expanded="@(ActionsOpen ? "true" : "false")" aria-label="@ActionsKeyName"
-                            aria-controls="dock-actions" disabled="@(IsLocked || MenuOpen)" @onclick="ToggleActions">
+                            aria-controls="dock-actions" disabled="@(IsLocked || MenuOpen || !HasActionsKey)" tabindex="@(HasActionsKey ? null : "-1")" @onclick="ToggleActions">
                         <div class="dk-inner">
                             <span class="dk-circle">@(ActionsOpen ? Glyph(InFilter && !FilterOnly ? BackGlyph : CloseGlyph) : Glyph(FilterOnly ? FilterGlyph : SlidersGlyph))@if (FilterOn){<span class="dk-dot" aria-hidden="true"></span>}</span>
                             <span>@(InFilter && !FilterOnly ? Localizer["Nav.ActionsBack"] : FilterOnly ? Localizer["Nav.ActionsFilter"] : Localizer["Panel.Actions"])</span>
                         </div>
                     </button>
                 </div>
-            }
         }
     </div>
     @if (ActionsOpen && Actions.Current is { } page)
@@ -199,6 +197,10 @@
 @if (MenuOpen || _menuLeaving)
 {
     <LauncherSheet OnClose="CloseMenu" OnNavigate="CloseMenuForNavigation" PersonRequested="_personRequested" Leaving="@(!MenuOpen)" />
+}
+else if (_warmMenu)
+{
+    <LauncherSheet Warm="true" OnLoaded="MenuWarmed" />
 }
 
 @code {
@@ -365,8 +367,23 @@
             Nav.NavigateTo(FlowRail.WithoutMenuRequest(Nav), replace: true);
     }
 
+    // D52-K5b: the menu is loaded once the dock first renders (interactive only, so a prerender does not read it twice), not when «Меню» is pressed.
+    private bool _warmMenu;
+
+    private void MenuWarmed()
+    {
+        _warmMenu = false;
+        StateHasChanged();
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender)
+        {
+            _warmMenu = true;
+            StateHasChanged();
+        }
+
         if (_focusSearch)
         {
             _focusSearch = false;

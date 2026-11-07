@@ -170,7 +170,8 @@ else
         new(Admin["Settings.Leaders.AddInstructorLabel"], "plus", OnClick: EventCallback.Factory.Create(this, OpenCreate), HeadLabel: Admin["Settings.Leaders.HeadInstructor"]),
     ];
 
-    protected override void OnAfterRender(bool firstRender) => DockActions.Set(this, "leaders", new DockPageActions(PageActions));
+    // D52-K5b: registered before the first render, so the dock's fourth key is lit in the first frame and not in a second one.
+    protected override void OnInitialized() => DockActions.Set(this, "leaders", new DockPageActions(PageActions));
 
     public void Dispose() => DockActions.Clear(this);
 
