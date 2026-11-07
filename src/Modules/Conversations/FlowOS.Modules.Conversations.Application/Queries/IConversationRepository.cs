@@ -27,6 +27,13 @@ public interface IConversationRepository
     Task<IReadOnlyList<Message>> GetMessagesAsync(ConversationId id, MessageCursor? before, int take, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Where <paramref name="text"/> occurs in the WHOLE thread (D52-H1, #9746): the position (instant, id) of every message that contains it, newest first, at most <paramref name="take"/>.
+    /// The match ignores case and the text is a literal — a <c>%</c> or <c>_</c> in it means itself. A redacted message has no text and is never a match. Like <see cref="GetMessagesAsync"/> it
+    /// is by conversation id alone: the caller has ALREADY read the conversation by participant (<see cref="FindForParticipantAsync"/>) and must not call it otherwise.
+    /// </summary>
+    Task<IReadOnlyList<MessageCursor>> SearchMessagesAsync(ConversationId id, string text, int take, CancellationToken cancellationToken);
+
+    /// <summary>
     /// The newest message of each of these conversations, in ONE query (the list's «last message» line): by (SentAt, Id), the
     /// same total order the pages use, so two messages in one instant give a stable answer. A conversation with no message
     /// is absent from the result.

@@ -41,6 +41,9 @@ public interface ITeamChatClient
 
     Task<ConversationsResult<TeamChatThread>> OpenAsync(Guid actorId, Guid chatId, string? olderThanToken, CancellationToken cancellationToken);
 
+    // D52-H1 (#9746) — where `text` occurs in the WHOLE team chat: the hits, newest first. Blank text finds nothing. An id that is no team chat and one the reader is not in answer NotFound alike.
+    Task<ConversationsResult<IReadOnlyList<ChatSearchHit>>> SearchAsync(Guid actorId, Guid chatId, string? text, CancellationToken cancellationToken);
+
     // The thread of a space whose chat does not exist yet: the empty chat a member sees before the first message.
     Task<ConversationsResult<TeamChatThread>> OpenForSpaceAsync(Guid actorId, Guid spaceId, CancellationToken cancellationToken);
 
@@ -112,6 +115,23 @@ public sealed class TeamChatClient : ITeamChatClient
         catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Conversations.NotAParticipant)
         {
             return ConversationsResult<TeamChatThread>.NotFound();
+        }
+    }
+
+    public async Task<ConversationsResult<IReadOnlyList<ChatSearchHit>>> SearchAsync(Guid actorId, Guid chatId, string? text, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        try
+        {
+            var hits = await scope.ServiceProvider.GetRequiredService<SearchTeamMessagesHandler>()
+                .HandleAsync(new SearchTeamMessagesQuery(new PlatformActorId(actorId), new TeamConversationId(chatId), text), cancellationToken)
+                .ConfigureAwait(false);
+            return ConversationsResult<IReadOnlyList<ChatSearchHit>>.Success([.. hits.Select(h => new ChatSearchHit(h.Id.Value, h.SentAt))]);
+        }
+        catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Conversations.NotAParticipant)
+        {
+            return ConversationsResult<IReadOnlyList<ChatSearchHit>>.NotFound();
         }
     }
 

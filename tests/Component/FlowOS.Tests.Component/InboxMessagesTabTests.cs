@@ -514,6 +514,9 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
     private sealed class FakeClient : IConversationsClient
     {
+        public Task<ConversationsResult<IReadOnlyList<ChatSearchHit>>> SearchAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, Guid conversationId, string? text, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<IReadOnlyList<ChatSearchHit>>.Success([]));
+
         public Task<ConversationsResult<IReadOnlyList<NewChatCandidate>>> ListNewChatCandidatesAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken) =>
             Task.FromResult(ConversationsResult<IReadOnlyList<NewChatCandidate>>.Success([]));
 

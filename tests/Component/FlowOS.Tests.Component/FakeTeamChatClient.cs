@@ -25,6 +25,11 @@ public sealed class FakeTeamChatClient : ITeamChatClient
 
     public Task<bool> IsMemberOfChatAsync(Guid actorId, Guid chatId, CancellationToken cancellationToken) => Task.FromResult(Threads.ContainsKey(chatId));
 
+    public Task<ConversationsResult<IReadOnlyList<ChatSearchHit>>> SearchAsync(Guid actorId, Guid chatId, string? text, CancellationToken cancellationToken) =>
+
+        Task.FromResult(ConversationsResult<IReadOnlyList<ChatSearchHit>>.Success([]));
+
+
     public Task<ConversationsResult<TeamChatThread>> OpenAsync(Guid actorId, Guid chatId, string? olderThanToken, CancellationToken cancellationToken) =>
         Task.FromResult(Threads.TryGetValue(chatId, out var thread) ? ConversationsResult<TeamChatThread>.Success(thread) : ConversationsResult<TeamChatThread>.NotFound());
 

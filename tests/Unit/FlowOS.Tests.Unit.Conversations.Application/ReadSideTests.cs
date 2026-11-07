@@ -132,6 +132,66 @@ public sealed class ReadSideTests
                 .HandleAsync(new GetMessagesQuery(_adminB, StudioA, sent.ConversationId), default)));
     }
 
+    // D52-H1 (#9746): the search runs over the WHOLE thread, finds the text whatever its case, newest first, and never a redacted message.
+    [Fact]
+    public async Task TheSearch_FindsEveryOccurrenceInTheWholeThread_IgnoringCase_NewestFirst_AndNeverARedactedMessage()
+    {
+        var first = await Sender().HandleAsync(new SendMessageCommand(_adminA, StudioA, Student, "Світлий зал завтра"), default);
+        _time.Now = _time.Now.AddMinutes(1);
+        await Sender().HandleAsync(new SendMessageCommand(_student, Student, StudioA, "Дякую"), default);
+        _time.Now = _time.Now.AddMinutes(1);
+        await Sender().HandleAsync(new SendMessageCommand(_adminA, StudioA, Student, "ЗАЛ Камерний вільний"), default);
+
+        var hits = await new SearchMessagesHandler(_store, Access())
+            .HandleAsync(new SearchMessagesQuery(_adminA, StudioA, first.ConversationId, "зал"), default);
+
+        Assert.Equal(2, hits.Count);
+        Assert.True(hits[0].SentAt > hits[1].SentAt);
+
+        await _store.RedactMessagesOnBehalfOfAsync(StudioA, default);
+
+        Assert.Empty(await new SearchMessagesHandler(_store, Access())
+            .HandleAsync(new SearchMessagesQuery(_adminA, StudioA, first.ConversationId, "зал"), default));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task ASearchOfNothing_FindsNothing(string? blank)
+    {
+        var sent = await Sender().HandleAsync(new SendMessageCommand(_adminA, StudioA, Student, "Hello"), default);
+
+        Assert.Empty(await new SearchMessagesHandler(_store, Access())
+            .HandleAsync(new SearchMessagesQuery(_adminA, StudioA, sent.ConversationId, blank), default));
+    }
+
+    [Fact]
+    public async Task TheSearch_IsByParticipant_ASpaceAndAStrangerAndAnUnknownIdAllReadTheSame()
+    {
+        var sent = await Sender().HandleAsync(new SendMessageCommand(_adminA, StudioA, Student, "Private to A"), default);
+        var stranger = PlatformActorId.New();
+
+        var forOtherSpace = await KeyOfAsync(() => new SearchMessagesHandler(_store, Access())
+            .HandleAsync(new SearchMessagesQuery(_adminB, StudioB, sent.ConversationId, "Private"), default));
+        var forStranger = await KeyOfAsync(() => new SearchMessagesHandler(_store, Access())
+            .HandleAsync(new SearchMessagesQuery(stranger, ConversationParty.Person(stranger), sent.ConversationId, "Private"), default));
+        var forUnknown = await KeyOfAsync(() => new SearchMessagesHandler(_store, Access())
+            .HandleAsync(new SearchMessagesQuery(stranger, ConversationParty.Person(stranger), ConversationId.New(), "Private"), default));
+
+        Assert.Equal("conversations.not_a_participant", forOtherSpace);
+        Assert.Equal(forOtherSpace, forStranger);
+        Assert.Equal(forOtherSpace, forUnknown);
+    }
+
+    [Fact]
+    public void ASearchText_IsTrimmed_AndCutAtTheCeiling()
+    {
+        Assert.Equal("зал", ChatSearchText.Normalize("  зал "));
+        Assert.Null(ChatSearchText.Normalize(" \t "));
+        Assert.Equal(ChatSearchText.MaxLength, ChatSearchText.Normalize(new string('а', ChatSearchText.MaxLength + 50))!.Length);
+    }
+
     [Fact]
     public async Task APersonCannotReadAConversationTheyAreNotIn_AndAnUnknownIdReadsTheSame()
     {

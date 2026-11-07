@@ -78,6 +78,28 @@ public sealed class EfConversationRepository : IConversationRepository
             .ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<MessageCursor>> SearchMessagesAsync(ConversationId id, string text, int take, CancellationToken cancellationToken)
+    {
+        // ILIKE with the person's text as a literal (see ChatSearchPattern): case-insensitive for every alphabet the database collation knows, and the conversation id is the filter before the text is.
+        var conversation = id.Value;
+        var pattern = ChatSearchPattern.Contains(text);
+        var hits = await _db.Messages
+            .FromSql(
+                $"""
+                 SELECT * FROM conversations.messages
+                 WHERE conversation_id = {conversation} AND NOT is_redacted AND text ILIKE {pattern} ESCAPE '\'
+                 """)
+            .AsNoTracking()
+            .OrderByDescending(m => m.SentAt)
+            .ThenByDescending(m => m.Id)
+            .Take(take)
+            .Select(m => new { m.SentAt, m.Id })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return [.. hits.Select(h => new MessageCursor(h.SentAt, h.Id))];
+    }
+
     public async Task<IReadOnlyDictionary<ConversationId, Message>> GetLastMessagesAsync(
         IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken)
     {

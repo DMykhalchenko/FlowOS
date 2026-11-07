@@ -153,6 +153,57 @@ public sealed class TeamChatTests
 
     private ListTeamChatsHandler Lister() => new(_repo, Access(), [_leaders]);
 
+    private SearchTeamMessagesHandler Searcher() => new(_repo, Access());
+
+    // D52-H1 (#9746): a member searches the whole team chat, ignoring case, newest first; a redacted message is never a match.
+    [Fact]
+    public async Task ATeamSearch_FindsEveryOccurrence_IgnoringCase_NewestFirst_AndNeverARedactedMessage()
+    {
+        await Poster().HandleAsync(new PostTeamMessageCommand(_teacher, _space, "Світлий зал завтра на прибиранні"), default);
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        await Poster().HandleAsync(new PostTeamMessageCommand(_owner, _space, "Дякую"), default);
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        await Poster().HandleAsync(new PostTeamMessageCommand(_owner, _space, "ЗАЛ Камерний вільний"), default);
+        var chatId = (await Reader().HandleAsync(new GetTeamThreadQuery(_owner, _space), default)).ChatId!.Value;
+
+        var hits = await Searcher().HandleAsync(new SearchTeamMessagesQuery(_owner, chatId, "зал"), default);
+
+        Assert.Equal(2, hits.Count);
+        Assert.True(hits[0].SentAt > hits[1].SentAt);
+
+        await _repo.RedactMessagesByAuthorAsync(_owner, default);
+        await _repo.RedactMessagesByAuthorAsync(_teacher, default);
+
+        Assert.Empty(await Searcher().HandleAsync(new SearchTeamMessagesQuery(_owner, chatId, "зал"), default));
+    }
+
+    [Fact]
+    public async Task ATeamSearch_ByANonMemberAndByAnUnknownId_AnswerTheSame_AndABlankSearchFindsNothing()
+    {
+        await Poster().HandleAsync(new PostTeamMessageCommand(_teacher, _space, "привіт"), default);
+        var chatId = (await Reader().HandleAsync(new GetTeamThreadQuery(_owner, _space), default)).ChatId!.Value;
+
+        var forStudent = await Assert.ThrowsAsync<InvalidOperationException>(() => Searcher().HandleAsync(new SearchTeamMessagesQuery(_student, chatId, "привіт"), default));
+        var forUnknown = await Assert.ThrowsAsync<InvalidOperationException>(() => Searcher().HandleAsync(new SearchTeamMessagesQuery(_owner, TeamConversationId.New(), "привіт"), default));
+
+        Assert.Equal("conversations.not_a_participant", forStudent.Message);
+        Assert.Equal(forStudent.Message, forUnknown.Message);
+        Assert.Empty(await Searcher().HandleAsync(new SearchTeamMessagesQuery(_owner, chatId, "  "), default));
+    }
+
+    [Fact]
+    public async Task ATeacherWhoLeft_CanNoLongerSearch_AndOneWhoCameBackSearchesTheWholeHistory()
+    {
+        await Poster().HandleAsync(new PostTeamMessageCommand(_owner, _space, "історія залу"), default);
+        var chatId = (await Reader().HandleAsync(new GetTeamThreadQuery(_owner, _space), default)).ChatId!.Value;
+
+        _leaders.Remove(_space, _teacher);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Searcher().HandleAsync(new SearchTeamMessagesQuery(_teacher, chatId, "залу"), default));
+
+        _leaders.Add(_space, _teacher);
+        Assert.Single(await Searcher().HandleAsync(new SearchTeamMessagesQuery(_teacher, chatId, "залу"), default));
+    }
+
     [Fact]
     public async Task TheThreadByItsOwnId_ReadsForAMember()
     {
@@ -346,6 +397,12 @@ public sealed class TeamChatTests
                 .Where(m => before is not { } c || m.SentAt < c.SentAt)
                 .OrderByDescending(m => m.SentAt).ThenByDescending(m => m.Id.Value).Take(take)]);
 
+        public Task<IReadOnlyList<MessageCursor>> SearchMessagesAsync(TenantId space, TeamConversationId conversation, string text, int take, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<MessageCursor>>([.. _messages
+                .Where(m => m.TenantId == space && m.ConversationId == conversation && !m.IsRedacted && m.Text.Contains(text, StringComparison.CurrentCultureIgnoreCase))
+                .OrderByDescending(m => m.SentAt).ThenByDescending(m => m.Id.Value).Take(take)
+                .Select(m => new MessageCursor(m.SentAt, m.Id))]);
+
         public Task<int> CountUnreadAsync(TenantId space, TeamConversationId conversation, PlatformActorId reader, DateTimeOffset? after, CancellationToken cancellationToken)
             => Task.FromResult(_messages.Count(m => m.TenantId == space && m.ConversationId == conversation && m.Author != reader && (after is null || m.SentAt > after)));
 
@@ -356,7 +413,13 @@ public sealed class TeamChatTests
             => Task.FromResult(_marks.FirstOrDefault(r => r.TenantId == space && r.ConversationId == conversation && r.Reader == reader));
 
         public Task<int> RedactMessagesByAuthorAsync(PlatformActorId author, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        {
+            var mine = _messages.Where(m => m.Author == author && !m.IsRedacted).ToList();
+            foreach (var message in mine)
+                message.Redact();
+
+            return Task.FromResult(mine.Count);
+        }
 
         public Task<int> RemoveReadMarksOfAsync(PlatformActorId reader, CancellationToken cancellationToken)
             => throw new NotSupportedException();

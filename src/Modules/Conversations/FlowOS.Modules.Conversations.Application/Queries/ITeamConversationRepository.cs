@@ -28,6 +28,9 @@ public interface ITeamConversationRepository
     /// <summary>A page of messages, newest first, strictly older than the cursor when given.</summary>
     Task<IReadOnlyList<TeamMessage>> GetMessagesAsync(TenantId space, TeamConversationId conversation, MessageCursor? before, int take, CancellationToken cancellationToken);
 
+    /// <summary>Where <paramref name="text"/> occurs in the WHOLE team chat (D52-H1, #9746): the position (instant, id) of every message that contains it, newest first, at most <paramref name="take"/>. Ignores case; the text is a literal; a redacted message is never a match. The space is part of the filter, so a chat id of another space reaches nothing.</summary>
+    Task<IReadOnlyList<MessageCursor>> SearchMessagesAsync(TenantId space, TeamConversationId conversation, string text, int take, CancellationToken cancellationToken);
+
     /// <summary>Messages of this chat after the reader's mark that the reader did not write — unread is computed, never stored.</summary>
     Task<int> CountUnreadAsync(TenantId space, TeamConversationId conversation, PlatformActorId reader, DateTimeOffset? after, CancellationToken cancellationToken);
 
