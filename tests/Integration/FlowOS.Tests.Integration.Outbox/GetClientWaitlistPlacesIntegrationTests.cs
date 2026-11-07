@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
@@ -41,6 +42,34 @@ public sealed class GetClientWaitlistPlacesIntegrationTests : IClassFixture<Outb
         await using var db = Context();
         return await new GetClientWaitlistPlacesAcrossTenantsQueryHandler(new WaitlistRepository(db))
             .HandleAsync(new GetClientWaitlistPlacesAcrossTenantsQuery(clients), CancellationToken.None);
+    }
+
+    private static WaitlistEntry QueuedAsActor(TenantId tenant, PlatformActorId actor, SlotId slot, int position)
+        => WaitlistEntry.Join(
+            tenant, BookingSubject.OfActor(actor), slot,
+            bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: position,
+            slotStartUtc: new DateTimeOffset(2026, 1, 12, 10, 0, 0, TimeSpan.Zero), nowUtc: new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero), bookerHasActiveBooking: false);
+
+    // #8762 layer 13 (DEC-282): a queue stood in AS an actor, on a practitioner's hall, has no studio client — it is the actor's own, counted in the same line as a client's.
+    [Fact]
+    public async Task AQueueStoodInAsAnActor_IsThePersonsOwn_WithItsRealPlace_AndNotAnotherActors()
+    {
+        var hall = new TenantId(Guid.NewGuid());
+        var slot = new SlotId(Guid.NewGuid());
+        var me = new PlatformActorId(Guid.NewGuid());
+        await SaveAsync(
+            Queued(hall, ClientId.New(), slot, 1),
+            QueuedAsActor(hall, me, slot, 2),
+            QueuedAsActor(hall, new PlatformActorId(Guid.NewGuid()), slot, 3));
+
+        await using var db = Context();
+        var result = await new GetClientWaitlistPlacesAcrossTenantsQueryHandler(new WaitlistRepository(db))
+            .HandleAsync(new GetClientWaitlistPlacesAcrossTenantsQuery([], me), CancellationToken.None);
+
+        var place = Assert.Single(result);
+        Assert.Equal(2, place.Place);
+        Assert.Equal(hall.Value, place.TenantId);
+        Assert.Equal(me.Value, place.ClientId);
     }
 
     // Positions are stamped at joining and never renumbered: the first in line is promoted, so the person stored at 3 is SECOND, not third.
