@@ -37,7 +37,7 @@ public sealed class DockFourSlotsGuardTests
         var dock = ReadText("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowDock.razor");
         var sheet = ReadText("src", "Web", "FlowOS.Web", "Components", "Shared", "LauncherSheet.razor");
 
-        Assert.Contains(@"<LauncherSheet Warm=""true"" OnLoaded=""MenuWarmed"" />", dock);
+        Assert.Contains(@"<LauncherSheet Warm=""true"" OnLoaded=""MenuWarmed"" OnClose=""MenuWarmed"" />", dock);
         Assert.Contains("MenuCache.Snapshot = new Snapshot(", sheet);
         Assert.Contains("MenuCache.Snapshot is Snapshot cached", sheet);
     }
