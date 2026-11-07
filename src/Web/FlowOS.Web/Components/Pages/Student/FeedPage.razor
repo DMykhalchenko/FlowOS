@@ -3461,7 +3461,7 @@
         var actions = new List<DockPageAction>();
         if (CanCreateClassFromActual)
             actions.Add(new DockPageAction(Localizer["FeedAssist.Create.Title"], "plus", Create: true, Href: EventCreateRoute.Href(_tabs.Any(t => t.Id == FeedGroupPolicy.StudioId)), HeadLabel: Localizer["Feed.HeadCreate"]));
-        actions.Add(new DockPageAction(Localizer["Feed.FindClasses"], "compass", Href: "/practitioners", HeadLabel: Localizer["Feed.HeadFind"]));
+        actions.Add(new DockPageAction(Localizer["Feed.FindClasses"], "compass", Href: DockPageActionTargets.Catalogue, HeadLabel: Localizer["Feed.HeadFind"]));
         if (_actualFacet == FeedRole.Host)
             actions.Add(new DockPageAction(Localizer["Feed.InviteTeacher"], "person_add", Href: FlowOS.Web.Settings.SettingsDeepLinks.LeadersInviteRoute, HeadLabel: Localizer["Feed.HeadInvite"]));
         actions.AddRange(RoleLinkActions());
@@ -3523,15 +3523,9 @@
         return actions;
     }
 
-    // Adds the empty cell's assist as actions, once per destination.
-    private IReadOnlyList<DockPageAction> WithEmptyAssist(IReadOnlyList<DockPageAction> actions)
-    {
-        var all = actions.ToList();
-        foreach (var assist in EmptyAssistActions())
-            if (assist.Href is null || all.All(a => a.Href != assist.Href))
-                all.Add(assist);
-        return all;
-    }
+    // Adds the empty cell's assist as actions, once per DESTINATION — `/discover` and `/practitioners` are one (#9759).
+    private IReadOnlyList<DockPageAction> WithEmptyAssist(IReadOnlyList<DockPageAction> actions) =>
+        DockPageActionTargets.WithAssist(actions, EmptyAssistActions());
 
     // What used to stand as a row on top of a cell — «Колаборації», «Розрахунки», the invitations of an empty «Учні», «Більше викладачів», «Відкрити мою репутацію» — is a page action now (D52-K9, owner 06.11): a round key in the head
     // from 1024 px and a row of the «Дії» column below it, in the same way when the cell is empty. An empty cell keeps one neutral phrase and no button.
