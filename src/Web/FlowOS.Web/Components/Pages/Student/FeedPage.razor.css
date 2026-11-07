@@ -258,6 +258,14 @@
     color: var(--sumi);
 }
 
+/* #8307 — the section label «Плани» of the board Learning: 13/700 over a hairline of the ink at 45%. */
+.fd-plans-label {
+    margin: 0 16px;
+    padding: 0 0 7px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    font: 700 13px/1.2 var(--sans);
+}
+
 .fd-day-word {
     font: 700 13px/1.2 var(--sans);
 }
