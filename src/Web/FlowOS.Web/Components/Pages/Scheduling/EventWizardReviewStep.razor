@@ -16,14 +16,20 @@
    slice that adds the discipline the create command requires — this slice ships the review and the draft (owner, 2026-10-19). *@
 
 <div class="wzr">
+    @* Boards EventReview and EditOverview: the class's cover — the organiser's chip and the class's name on the green card — stands above the five rows. From 1024 px the create wizard draws the same card at the right
+       (the live preview), so the shell hides this one there. *@
+    <div class="wzr-cover">
+        <span class="wzr-chip" aria-hidden="true">@EventWizardInitials.Of(Model, OwnName)</span>
+        <p class="wzr-name">@(string.IsNullOrWhiteSpace(Model.Title) ? Shared["Wizard.Preview.Untitled"].Value : Model.Title.Trim())</p>
+    </div>
     @foreach (var row in Rows())
     {
         <div class="wzr-row">
-            <span class="wzr-lbl">@row.Label</span>
-            <span class="wzr-val">
+            <span class="wzr-main">
+                <span class="wzr-lbl">@row.Label</span>
                 <span class="wzr-text">@row.Value</span>
-                <button type="button" class="wzr-change" @onclick="() => OnEdit.InvokeAsync(row.Step)">@Shared["Wizard.Review.Change"]</button>
             </span>
+            <button type="button" class="wzr-change" @onclick="() => OnEdit.InvokeAsync(row.Step)">@Shared["Wizard.Review.Change"]</button>
         </div>
     }
     @* A new class says what «Чернетка» and «Створити заняття» do; an existing class has neither, and its overview says what a change does to those already booked

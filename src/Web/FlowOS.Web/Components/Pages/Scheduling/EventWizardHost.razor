@@ -26,6 +26,7 @@
 
 <FlowWizardShell Mode="ShellMode"
                  Title="@(_isEdit ? _model.Title : null)"
+                 EyebrowAside="@(_isEdit ? $"{_model.Date.ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentUICulture)} · {_model.Start.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}" : null)"
                  Step="_step"
                  StepCount="StepCount"
                  StepTitles="_titles"

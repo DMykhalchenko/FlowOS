@@ -64,6 +64,26 @@ public sealed class EventWizardReviewStepTests : FlowOSTestContext
         Assert.Equal(["What", "When", "Where", "Who", "Seats & price"], labels);
     }
 
+    // Boards EventReview / EditOverview: the green card with the organiser's chip and the class's name stands above the five rows, each row a label over its value.
+    [Fact]
+    public void TheCover_NamesTheClass_AndStandsAboveTheRows()
+    {
+        var cut = RenderReview(Model());
+
+        Assert.Equal("Вечірня віньяса", cut.Find(".wzr-cover .wzr-name").TextContent);
+        Assert.NotEmpty(cut.Find(".wzr-cover .wzr-chip").TextContent);
+        Assert.Equal(5, cut.FindAll(".wzr-row .wzr-main > .wzr-lbl + .wzr-text").Count);
+    }
+
+    [Fact]
+    public void AnUntitledClass_CoverNamesItAsUntitled()
+    {
+        var m = Model();
+        m.Title = " ";
+
+        Assert.NotEqual(string.Empty, RenderReview(m).Find(".wzr-cover .wzr-name").TextContent.Trim());
+    }
+
     [Fact]
     public void WhatRow_NamesTheDisciplineAndTitle()
     {
