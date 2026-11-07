@@ -4,8 +4,9 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// D41-S2/S3: hover and press of a feed row are the --state-* plane, which lightens on the dark theme. --key-press is a black plane there (rgba(0,0,0,.22)) and read as a dark slab
-// on staging, against DeskActual. A stylesheet guard, because the dark/light direction is a measured pixel claim and a source guard stops the row going back to --key-press.
+// D41-S2/S3: hover and press of a feed row are the --state-* plane, which lightens on the dark theme. A row is pressed by a flat plane (--state-press); the keys and pills of D52-K6 are pressed by
+// an inset shadow, drawn through --glyph-press (an alias of --key-press). Two different pressing ideas, so a component :hover/:active rule must name the one that fits its surface: a key writes
+// --glyph-press, and a literal var(--key-press) there is refused so the alias stays the single name keys press through. A stylesheet guard, because it is a source claim a test can hold.
 public sealed class FlowClassRowStateTokensCssGuardTests
 {
     [Fact]
@@ -30,12 +31,24 @@ public sealed class FlowClassRowStateTokensCssGuardTests
         var offenders = Directory.EnumerateFiles(Path.Combine(root, "src", "Web", "FlowOS.Web", "Components"), "*.razor.css", SearchOption.AllDirectories)
             .SelectMany(f => Regex.Matches(StripComments(File.ReadAllText(f)), @"([^{}]+)\{([^{}]*)\}").Select(m => (File: Path.GetFileName(f), Sel: m.Groups[1].Value.Trim(), Body: m.Groups[2].Value)))
             .Where(r => r.File is not ("CollaborationsPage.razor.css" or "PractitionerDirectoryPage.razor.css")) // Left out of #8473 slice 2: their #8226 rows carry a state («—», «сверяется · PR #8413 …») the PR board gate cannot cite; swap them once those rows have one.
-            .Where(r => (r.Sel.Contains(":hover") || r.Sel.Contains(":active")) && r.Body.Contains("var(--key-press"))
+            .Where(r => IsStateRuleNamingKeyPress(r.Sel, r.Body))
             .Select(r => $"{r.File}: {r.Sel}")
             .ToList();
 
-        Assert.True(offenders.Count == 0, $"Hover and press use --state-hover / --state-press (D41-S2/S3); --key-press is a black plane on the dark theme. Offenders:{Environment.NewLine}{string.Join(Environment.NewLine, offenders)}");
+        Assert.True(offenders.Count == 0, $"A row is hovered and pressed by the --state-hover / --state-press plane (D41-S2/S3); a key or pill is pressed through --glyph-press, the alias of --key-press (D52-K6). A literal var(--key-press) in :hover/:active is refused. Offenders:{Environment.NewLine}{string.Join(Environment.NewLine, offenders)}");
     }
+
+    [Fact]
+    public void StateRuleDetector_RefusesKeyPress_AndAcceptsGlyphPress()
+    {
+        Assert.True(IsStateRuleNamingKeyPress(".cr:active", "background: var(--key-press);"));
+        Assert.False(IsStateRuleNamingKeyPress(".fcal-today:active", "box-shadow: var(--glyph-press);"));
+        Assert.False(IsStateRuleNamingKeyPress(".cr--clickable:active", "background: var(--state-press);"));
+        Assert.False(IsStateRuleNamingKeyPress(".cr", "box-shadow: var(--key-press);"));
+    }
+
+    private static bool IsStateRuleNamingKeyPress(string selector, string body) =>
+        (selector.Contains(":hover") || selector.Contains(":active")) && body.Contains("var(--key-press");
 
     private static string RepoRoot()
     {
