@@ -3923,6 +3923,11 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Swipe.Hidden" xml:space="preserve">
     <value>Hidden from the list</value>
+  <data name="Swipe.Queue" xml:space="preserve">
+    <value>Queue</value>
+  </data>
+  <data name="Swipe.AddStudent" xml:space="preserve">
+    <value>Add a student</value>
   </data>
   <data name="Swipe.CancelClass" xml:space="preserve">
     <value>Cancel</value>

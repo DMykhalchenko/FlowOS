@@ -585,6 +585,22 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(_fake!.CancelledClasses);
     }
 
+    // #8762 layer 10 (D15-W4) — the host's swipe key «Записати учня» opens the sheet INTO the add-participant step of the dock's «Додати запис»: its three doors are drawn, nobody is added.
+    [Fact]
+    public void AddStudentIntent_OnTheHostsClassAhead_OpensTheAddParticipantStep_AndAddsNobody()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        ActivateHostFacet();
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.Intent, EventDetailIntent.AddStudent)));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("button.ev-phone-line").Count));
+    }
+
     [Fact]
     public void NoIntent_OnTheHostsClassAhead_OpensNoStep()
     {
