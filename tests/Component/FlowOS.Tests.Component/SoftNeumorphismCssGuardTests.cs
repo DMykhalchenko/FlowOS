@@ -18,7 +18,7 @@ public sealed class SoftNeumorphismCssGuardTests
         Assert.Contains("--key-press: inset 3px 3px 7px rgba(140,120,90,.36), inset -2px -2px 5px rgba(255,255,255,.35);", theme);
         Assert.Contains("--key-raise: 5px 5px 11px rgba(0,0,0,.55), -5px -5px 11px rgba(255,255,255,.05);", theme);
         Assert.Contains("--key-press: inset 3px 3px 7px rgba(0,0,0,.55), inset -3px -3px 7px rgba(255,255,255,.05);", theme);
-        Assert.Equal(1, Regex.Matches(theme, @"--key-raise-soft:").Count);
+        Assert.Single(Regex.Matches(theme, @"--key-raise-soft:"));
         Assert.Contains("--key-raise-soft: 3px 4px 9px rgba(140,120,90,.34), -2px -2px 6px rgba(255,255,255,.2);", theme);
         Assert.True(theme.IndexOf("--key-raise-soft:", StringComparison.Ordinal) < theme.IndexOf("--key-raise: 5px 5px 11px", StringComparison.Ordinal), "--key-raise-soft belongs to the light block");
 
