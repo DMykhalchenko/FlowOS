@@ -7,6 +7,7 @@
 @inject FlowOS.Web.Conversations.ITeamChatClient TeamChat
 @implements IDisposable
 @inject NavigationManager Nav
+@inject ShellActionsState DockActions
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Components.Routing
 @using FlowOS.Web.Components
@@ -125,7 +126,22 @@
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
 
-    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        DockActions.Clear(this);
+    }
+
+    // D52-K5e (#9772): on a phone the list's «Дії» column holds ONE key, «Нове повідомлення» — the same picker as the pencil (#9400); the pencil leaves the phone (the stylesheet decides which is drawn). Only the list
+    // registers it: the picker and a conversation are other screens, and a reader who may not start a chat has no key.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_canStartChat && IsIdle)
+            DockActions.Set(this, "new-message", new DockPageActions([new DockPageAction(Localizer["Messages.NewMessage"], "edit", Create: true, Href: "/me/messages/c/new",
+                HeadLabel: Localizer["Messages.NewMessage"], AriaLabel: Localizer["NewChat.Open"])]));
+        else
+            DockActions.Clear(this);
+    }
 
     private bool IsIdle => !IsPicker && ConversationId is null && With is null && WithSpace is null && Team is null;
 

@@ -21,6 +21,7 @@
 @inject INotificationLabelResolver LabelResolver
 @inject NavigationManager Nav
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject ShellActionsState DockActions
 
 <PageTitle>@Localizer["MyNotifications.PageTitle"] — FlowOS</PageTitle>
 
@@ -37,12 +38,14 @@
         <h1 class="mn-title">@Localizer["MyNotifications.Title"]</h1>
         @* #4760 — the predicate is "something is still unread", not "the list is non-empty". Marking all read leaves every row in place and changes only a dot, so a button that stayed lit afterwards
            was the page's loudest statement that nothing had happened — its disappearance is the confirmation. *@
-        @if (State == PageState.Ready && _notifications.Any(n => !n.IsRead))
+        @if (HasUnread)
         {
             <button class="mn-mark-all" @onclick="MarkAllReadAsync" disabled="@_isMarkingRead">
                 @Localizer["MyNotifications.MarkAllRead"]
             </button>
         }
+        @* D52-K5e: from 1024 px «Прочитати» is a round key of the head (the text below 1024 is the tablet's, and the phone has the dock's «Дії»); the stylesheet decides which is drawn. *@
+        <FlowHeadActions Actions="MarkReadActions" Label="@Localizer["Panel.Actions"]" />
     </header>
 
     <div class="mn-scroll flow-list-scroll">
@@ -214,6 +217,24 @@
         {
             Logger.LogWarning(ex, "The actions of the events page failed to load.");
         }
+    }
+
+    // «Прочитати все» — one action for the phone's «Дії» column (D52-K5e) and the head's round key from 1024 px; with nothing unread it is inactive and stays (K5b: a key that vanishes moves the others).
+    private bool HasUnread => State == PageState.Ready && _notifications.Any(n => !n.IsRead);
+
+    private IReadOnlyList<DockPageAction> MarkReadActions =>
+    [
+        new(Localizer["MyNotifications.MarkAllRead.Short"], "check", OnClick: EventCallback.Factory.Create(this, MarkAllReadAsync), HeadLabel: Localizer["MyNotifications.MarkAllRead.Head"],
+            AriaLabel: Localizer["MyNotifications.MarkAllRead"], Disabled: !HasUnread || _isMarkingRead),
+    ];
+
+    protected override void OnAfterRender(bool firstRender) =>
+        DockActions.Set(this, $"mark-read|{HasUnread}|{_isMarkingRead}", new DockPageActions(MarkReadActions));
+
+    public override void Dispose()
+    {
+        DockActions.Clear(this);
+        base.Dispose();
     }
 
     private async Task MarkAllReadAsync()

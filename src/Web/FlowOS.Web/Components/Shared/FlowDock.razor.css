@@ -403,7 +403,12 @@ button.dka-plaque {
 .dka-key:disabled {
     cursor: default;
     color: var(--sumi-3);
+    /* D41: a disabled key is dashed and transparent, never an opacity (D52-K5e: «Прочитати все» with nothing unread is inactive and stays). */
+    background: transparent;
+    box-shadow: none;
+    border: var(--disabled-border);
 }
+.dka-plaque--off { color: var(--sumi-3); }
 
 /* Three options or fewer stand in a row; where their labels do not fit between the page margin and the key («Мої події», «Обрані викладачі», «Обрані простори» at 360–390 px)
    the row wraps onto lines whose right edges stay on the plaque line, instead of running off the left of the screen. */
