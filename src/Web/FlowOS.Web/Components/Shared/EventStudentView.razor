@@ -1,0 +1,192 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* EventStudentView — the detail of a class a student has NOT booked (board Detail, #8254): the hero with the space chip, the class name in the serif with its «day · time · hall» line, the
+   strip of three (places · price · format), the teacher and space rows, the place's conditions, what is near, and the cancellation line. It is handed only what a not-booked student
+   may see (a count of free places, never names), and the dock stays EventDetail's own — the board draws «Записатися» alone and the sheet closes by swipe, scrim or Esc. *@
+@using FlowOS.Web.Payments
+@inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+
+<div class="esv" data-testid="esv">
+    <div class="esv-hero" role="img" aria-label="@string.Format(Localizer["EventStudent.CoverAria"].Value, Title)" style="@HeroStyle">
+        <span class="esv-ring esv-ring--a" aria-hidden="true"></span>
+        <span class="esv-ring esv-ring--b" aria-hidden="true"></span>
+        @if (!string.IsNullOrWhiteSpace(SpaceName))
+        {
+            <span class="esv-chip" data-testid="esv-chip">
+                <span class="esv-chip-mark" aria-hidden="true">
+                    @if (!string.IsNullOrEmpty(SpaceLogoRef))
+                    {
+                        <img class="esv-chip-img" src="@($"/media/{SpaceLogoRef}")" alt="" loading="lazy" decoding="async" />
+                    }
+                    else
+                    {
+                        @Initials(SpaceName)
+                    }
+                </span>@SpaceName
+            </span>
+        }
+    </div>
+
+    <h2 class="esv-title" data-testid="esv-title">@Title</h2>
+    <p class="esv-when" data-testid="esv-when">@WhenLine</p>
+
+    <div class="esv-strip" data-testid="esv-strip">
+        <div class="esv-cell">
+            <div class="esv-dots" role="img" aria-label="@string.Format(Localizer["EventStudent.SeatsAria"].Value, Booked, Capacity)">
+                @for (var i = 0; i < Capacity; i++)
+                {
+                    <span class="@(i < Booked ? "esv-dot esv-dot--taken" : "esv-dot")"></span>
+                }
+            </div>
+            <div class="esv-cell-main">@(Free > 0 ? string.Format(Localizer["EventStudent.SeatsFree"].Value, Free) : Localizer["EventStudent.SeatsNone"].Value)</div>
+        </div>
+        @if (PriceKopecks is { } price)
+        {
+            <div class="esv-cell">
+                <div class="esv-price">@(FirstFree || price == 0 ? PublicPriceDisplay.Format(0) : PublicPriceDisplay.Format(FirstPriceKopecks ?? price))</div>
+                @if (FirstFree || FirstPriceKopecks is not null)
+                {
+                    <div class="esv-cell-sub">@string.Format(Localizer["EventStudent.FirstThen"].Value, PublicPriceDisplay.Format(price))</div>
+                }
+            </div>
+        }
+        <div class="esv-cell">
+            <svg class="esv-pin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"></path><circle cx="12" cy="10" r="2.3"></circle></svg>
+            <div class="esv-cell-main">@Localizer[IsOnline ? "EventStudent.FormatOnline" : "EventStudent.FormatHall"]</div>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Description))
+    {
+        <p class="esv-desc">@Description</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(TeacherName))
+    {
+        var teacherHref = TeacherProfileSlug is { Length: > 0 } slug ? $"/p/{slug}" : null;
+        <a class="esv-row" data-testid="esv-teacher" href="@teacherHref">
+            <span class="esv-face" aria-hidden="true">
+                @if (!string.IsNullOrEmpty(TeacherAvatarRef))
+                {
+                    <img class="esv-face-img" src="@($"/media/{TeacherAvatarRef}")" alt="" loading="lazy" decoding="async" />
+                }
+                else
+                {
+                    @Initials(TeacherName)
+                }
+            </span>
+            <span class="esv-row-tx"><span class="esv-row-name">@TeacherName</span><span class="esv-row-sub">@Localizer["EventStudent.Leads"]</span></span>
+            @if (teacherHref is not null)
+            {
+                <svg class="esv-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+            }
+        </a>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(SpaceName))
+    {
+        <div class="esv-row" data-testid="esv-space">
+            <span class="esv-face esv-face--sq" aria-hidden="true">
+                @if (!string.IsNullOrEmpty(SpaceLogoRef))
+                {
+                    <img class="esv-face-img" src="@($"/media/{SpaceLogoRef}")" alt="" loading="lazy" decoding="async" />
+                }
+                else
+                {
+                    @Initials(SpaceName)
+                }
+            </span>
+            <span class="esv-row-tx"><span class="esv-row-name">@SpaceName</span>@if (!string.IsNullOrWhiteSpace(Address)) {<span class="esv-row-sub">@Address</span>}</span>
+            @if (!string.IsNullOrEmpty(RouteHref))
+            {
+                <a class="esv-route" href="@RouteHref" target="_blank" rel="noopener noreferrer" aria-label="@Localizer["EventStudent.Route"]">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"></path><path d="M9 4v14M15 6v14"></path></svg>
+                </a>
+            }
+        </div>
+    }
+
+    @if (Conditions is { Count: > 0 })
+    {
+        <ul class="esv-conds" data-testid="esv-conds">
+            @foreach (var name in Conditions)
+            {
+                <li class="esv-cond">@name</li>
+            }
+        </ul>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Nearby))
+    {
+        <p class="esv-nearby" data-testid="esv-nearby">@Nearby</p>
+    }
+
+    @* The choice a booking asks for (when to pay): «Записатися» in the dock acts on it, so it is on screen; nothing is drawn when there is no choice to make. *@
+    @PayChoice
+
+    @if (!string.IsNullOrWhiteSpace(CancelLine))
+    {
+        <p class="esv-cancel" data-testid="esv-cancel">@CancelLine</p>
+    }
+
+    @* What the sheet has to say about the viewer's last action (a refused booking, a place in the queue): the dock acts whatever body is drawn, so its answer must be seen. *@
+    @if (!string.IsNullOrWhiteSpace(Notice))
+    {
+        <p class="flow-inline-message" role="status">@Notice</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public DateTimeOffset StartUtc { get; set; }
+    [Parameter, EditorRequired] public DateTimeOffset EndUtc { get; set; }
+    [Parameter] public string SpaceName { get; set; } = string.Empty;
+    [Parameter] public string? SpaceLogoRef { get; set; }
+    [Parameter] public string? CoverImageUrl { get; set; }
+    [Parameter] public string? HallName { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public int Capacity { get; set; }
+    [Parameter] public int Booked { get; set; }
+    [Parameter] public long? PriceKopecks { get; set; }
+    [Parameter] public bool FirstFree { get; set; }
+    [Parameter] public long? FirstPriceKopecks { get; set; }
+    [Parameter] public bool IsOnline { get; set; }
+    [Parameter] public string TeacherName { get; set; } = string.Empty;
+    [Parameter] public string? TeacherAvatarRef { get; set; }
+    [Parameter] public string? TeacherProfileSlug { get; set; }
+
+    // The space's public street address and the route to it; either may be absent, neither is invented.
+    [Parameter] public string? Address { get; set; }
+    [Parameter] public string? RouteHref { get; set; }
+
+    // What the place declared (names only, already ordered by the catalogue), what is near it, and the cancellation line — each is drawn only when the caller has it.
+    [Parameter] public IReadOnlyList<string>? Conditions { get; set; }
+    [Parameter] public string? Nearby { get; set; }
+    [Parameter] public string? CancelLine { get; set; }
+    [Parameter] public string? Notice { get; set; }
+    [Parameter] public RenderFragment? PayChoice { get; set; }
+
+    private int Free => Math.Max(0, Capacity - Booked);
+
+    private string HeroStyle => string.IsNullOrEmpty(CoverImageUrl) ? string.Empty : $"background-image: url('{CoverImageUrl}'); background-size: cover; background-position: center;";
+
+    private static string Initials(string name) =>
+        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+
+    private string WhenLine
+    {
+        get
+        {
+            var start = StudioTime.ToDisplay(StartUtc);
+            var end = StudioTime.ToDisplay(EndUtc);
+            var days = (start.Date - StudioTime.Today).Days;
+            var day = days switch
+            {
+                0 => Localizer["EventStudent.Today"].Value,
+                1 => Localizer["EventStudent.Tomorrow"].Value,
+                _ => start.ToString("ddd, d MMMM"),
+            };
+            return string.Join(" · ", new[] { day, $"{start:HH:mm}–{end:HH:mm}", IsOnline || string.IsNullOrWhiteSpace(HallName) ? null : HallName }.Where(p => !string.IsNullOrWhiteSpace(p)));
+        }
+    }
+}

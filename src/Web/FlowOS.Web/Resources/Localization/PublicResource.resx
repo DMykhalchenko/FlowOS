@@ -7650,4 +7650,43 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Home.FooterRefunds" xml:space="preserve">
     <value>Refunds</value>
   </data>
+  <data name="EventStudent.CoverAria" xml:space="preserve">
+    <value>Class cover «{0}»</value>
+  </data>
+  <data name="EventStudent.SeatsAria" xml:space="preserve">
+    <value>{0} of {1} places taken</value>
+  </data>
+  <data name="EventStudent.SeatsFree" xml:space="preserve">
+    <value>{0} free</value>
+  </data>
+  <data name="EventStudent.SeatsNone" xml:space="preserve">
+    <value>No places left</value>
+  </data>
+  <data name="EventStudent.FirstThen" xml:space="preserve">
+    <value>first, then {0}</value>
+  </data>
+  <data name="EventStudent.FormatHall" xml:space="preserve">
+    <value>in the hall</value>
+  </data>
+  <data name="EventStudent.FormatOnline" xml:space="preserve">
+    <value>online</value>
+  </data>
+  <data name="EventStudent.Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="EventStudent.Tomorrow" xml:space="preserve">
+    <value>Tomorrow</value>
+  </data>
+  <data name="EventStudent.Leads" xml:space="preserve">
+    <value>leads the class</value>
+  </data>
+  <data name="EventStudent.Route" xml:space="preserve">
+    <value>Route</value>
+  </data>
+  <data name="EventStudent.Nearby" xml:space="preserve">
+    <value>Nearby: {0}</value>
+  </data>
+  <data name="EventStudent.CancelFreeUntil" xml:space="preserve">
+    <value>Cancel free of charge until {0}</value>
+  </data>
 </root>

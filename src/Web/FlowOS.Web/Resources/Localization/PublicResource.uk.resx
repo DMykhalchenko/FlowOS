@@ -7653,4 +7653,43 @@
   <data name="Home.FooterRefunds" xml:space="preserve">
     <value>Політика повернення коштів</value>
   </data>
+  <data name="EventStudent.CoverAria" xml:space="preserve">
+    <value>Обкладинка заняття «{0}»</value>
+  </data>
+  <data name="EventStudent.SeatsAria" xml:space="preserve">
+    <value>Зайнято {0} з {1}</value>
+  </data>
+  <data name="EventStudent.SeatsFree" xml:space="preserve">
+    <value>{0} вільно</value>
+  </data>
+  <data name="EventStudent.SeatsNone" xml:space="preserve">
+    <value>Місць немає</value>
+  </data>
+  <data name="EventStudent.FirstThen" xml:space="preserve">
+    <value>перше, далі {0}</value>
+  </data>
+  <data name="EventStudent.FormatHall" xml:space="preserve">
+    <value>у залі</value>
+  </data>
+  <data name="EventStudent.FormatOnline" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
+  <data name="EventStudent.Today" xml:space="preserve">
+    <value>Сьогодні</value>
+  </data>
+  <data name="EventStudent.Tomorrow" xml:space="preserve">
+    <value>Завтра</value>
+  </data>
+  <data name="EventStudent.Leads" xml:space="preserve">
+    <value>веде заняття</value>
+  </data>
+  <data name="EventStudent.Route" xml:space="preserve">
+    <value>Маршрут</value>
+  </data>
+  <data name="EventStudent.Nearby" xml:space="preserve">
+    <value>Поруч: {0}</value>
+  </data>
+  <data name="EventStudent.CancelFreeUntil" xml:space="preserve">
+    <value>Скасування без втрат — до {0}</value>
+  </data>
 </root>
