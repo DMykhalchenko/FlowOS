@@ -33,6 +33,11 @@ public interface IPersonalNotificationsClient
     // read — so the caller need not re-fetch to know it took.
     Task<NotificationsAdminResult<bool>> MarkOneReadAsync(
         Guid actorId, Guid notificationId, CancellationToken cancellationToken);
+
+    // #8762 layer 11 — «Сховати»: take ONE notification off the caller's list (recipient-scoped; hiding also reads it). True when something of theirs was hidden.
+    // A default member so a test double that knows nothing of hiding stays valid.
+    Task<NotificationsAdminResult<bool>> HideOneAsync(Guid actorId, Guid notificationId, CancellationToken cancellationToken)
+        => Task.FromResult(NotificationsAdminResult<bool>.Success(false));
 }
 
 // #1964 — the personal "my notifications" surface. Direct Web-composition of the Notifications module's
@@ -110,6 +115,22 @@ public sealed class PersonalNotificationsClient : IPersonalNotificationsClient
             .ConfigureAwait(false);
 
         return NotificationsAdminResult<bool>.Success(marked);
+    }
+
+    public async Task<NotificationsAdminResult<bool>> HideOneAsync(
+        Guid actorId, Guid notificationId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var refs = await ResolveRecipientRefsAsync(sp, actorId, cancellationToken).ConfigureAwait(false);
+        var hidden = await sp.GetRequiredService<HideNotificationByRecipientHandler>()
+            .HandleAsync(
+                new HideNotificationByRecipientCommand(new NotificationId(notificationId), refs, sp.GetRequiredService<TimeProvider>().GetUtcNow()),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return NotificationsAdminResult<bool>.Success(hidden);
     }
 
     // Every ref this person is addressed by, anywhere.

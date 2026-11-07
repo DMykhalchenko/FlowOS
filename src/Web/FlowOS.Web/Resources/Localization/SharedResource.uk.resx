@@ -3891,6 +3891,12 @@ Email: {Email}
   <data name="Swipe.Publish" xml:space="preserve">
     <value>Опублікувати</value>
   </data>
+  <data name="Swipe.Hide" xml:space="preserve">
+    <value>Сховати</value>
+  </data>
+  <data name="Swipe.Hidden" xml:space="preserve">
+    <value>Сховано зі списку</value>
+  </data>
   <data name="Swipe.CancelClass" xml:space="preserve">
     <value>Скасувати</value>
   </data>

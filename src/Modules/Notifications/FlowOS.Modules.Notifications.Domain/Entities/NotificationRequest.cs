@@ -55,6 +55,10 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
     public bool IsRead { get; private set; }
     public DateTimeOffset? ReadAtUtc { get; private set; }
 
+    // D15-W6 «Сховати» (#8762 layer 11): the recipient took it off their list. A hidden request is also read, so it is neither shown nor counted; it is hidden, not deleted — delivery
+    // history and the audit trail keep it.
+    public DateTimeOffset? HiddenAtUtc { get; private set; }
+
     // #2861 — quiet hours. When set, a channel dispatch is held until this instant; null delivers as soon as
     // due. Timing only — the record is created regardless (the in-app centre shows it immediately), so this
     // never affects the in-app surface, only when Email/Telegram go out.
@@ -320,6 +324,12 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
         if (IsRead) return;
         IsRead = true;
         ReadAtUtc = readAtUtc;
+    }
+
+    public void Hide(DateTimeOffset hiddenAtUtc)
+    {
+        MarkRead(hiddenAtUtc);
+        HiddenAtUtc ??= hiddenAtUtc;
     }
 
     private void AddDomainEvent(object domainEvent) => _domainEvents.Add(domainEvent);

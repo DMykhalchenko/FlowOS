@@ -128,7 +128,7 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
     public Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(
         IReadOnlyCollection<string> recipientRefs, CancellationToken cancellationToken)
         => _db.Notifications
-              .Where(n => recipientRefs.Contains(n.RecipientRef))
+              .Where(n => recipientRefs.Contains(n.RecipientRef) && n.HiddenAtUtc == null)
               .OrderByDescending(n => n.RequestedAtUtc)
               .ToListAsync(cancellationToken)
               .ContinueWith(t => (IReadOnlyList<NotificationRequest>)t.Result, TaskScheduler.Default);
@@ -192,6 +192,32 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
             .ExecuteUpdateAsync(s => s
                 .SetProperty(n => n.IsRead, true)
                 .SetProperty(n => n.ReadAtUtc, readAtUtc),
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<int> HideByIdForRecipientRefsAsync(
+        NotificationId id, IReadOnlyCollection<string> recipientRefs, DateTimeOffset hiddenAtUtc, CancellationToken cancellationToken)
+    {
+        var row = await _db.Notifications
+            .Where(n => n.Id == id && recipientRefs.Contains(n.RecipientRef))
+            .Select(n => new { n.TenantIdOrNull, n.TemplateKey, n.CorrelationKey })
+            .SingleOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (row is null)
+            return 0;
+
+        var copies = row.CorrelationKey == ""
+            ? _db.Notifications.Where(n => n.Id == id)
+            : _db.Notifications.Where(n =>
+                n.TenantIdOrNull == row.TenantIdOrNull && n.TemplateKey == row.TemplateKey && n.CorrelationKey == row.CorrelationKey);
+
+        return await copies
+            .Where(n => n.HiddenAtUtc == null && recipientRefs.Contains(n.RecipientRef))
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(n => n.HiddenAtUtc, hiddenAtUtc)
+                .SetProperty(n => n.IsRead, true)
+                .SetProperty(n => n.ReadAtUtc, n => n.ReadAtUtc ?? hiddenAtUtc),
                 cancellationToken)
             .ConfigureAwait(false);
     }
