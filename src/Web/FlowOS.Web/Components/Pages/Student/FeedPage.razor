@@ -3455,7 +3455,7 @@
         return actions;
     }
 
-    // «Актуальне»'s page actions (board DeskKeyStyleActual): the create key first, then «Знайти», and «Запросити» for a host — the same conditions as the pills of its head.
+    // «Актуальне»'s page actions (boards DeskKeyStyleActual, DeskActualEmpty): the create key first, then «Знайти», and «Запросити» for a host — the same conditions as the pills of its head.
     private IReadOnlyList<DockPageAction> ActualPageActions()
     {
         var actions = new List<DockPageAction>();
@@ -3465,7 +3465,11 @@
         if (_actualFacet == FeedRole.Host)
             actions.Add(new DockPageAction(Localizer["Feed.InviteTeacher"], "person_add", Href: FlowOS.Web.Settings.SettingsDeepLinks.LeadersInviteRoute, HeadLabel: Localizer["Feed.HeadInvite"]));
         actions.AddRange(RoleLinkActions());
-        return WithEmptyAssist(actions);
+
+        // The head of «Актуальне» is what the boards draw — «Заняття», «Знайти», «Запросити» (DeskKeyStyleActual, DeskActualEmpty) and for a student «Знайти» alone (ActualStudent, ActualDone, ActualEmpty, which says
+        // in so many words: no «Змінити дисципліни», no «Знайти практиків і простори»). The empty state's assist is NOT turned into more keys here: its «change your disciplines» link became a gear, and a teacher's
+        // «find a space» card a second «Знайти» (owner 07.11 20:07).
+        return actions;
     }
 
     // The screen's page actions for the dock's «Дії» column and the head keys: «Оплати» and «Актуальне» have them (boards DockActions*, DeskFeedHeadActions, DeskKeyStyleActual); every other cell has none yet, so it
