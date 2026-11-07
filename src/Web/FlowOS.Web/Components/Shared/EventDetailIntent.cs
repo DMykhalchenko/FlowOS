@@ -14,4 +14,7 @@ public enum EventDetailIntent
     CancelClass,
     // «Прийняти оплату» of an unpaid booking (the host's row «Нагадати», board ActualHostUnpaidSheet): the sheet opens at the pay step of the booking named by IntentBookingId.
     AcceptPayment,
+    // «Записати учня» opens the add-participant step of the dock's «Додати запис»; «Черга» brings the sheet's «У черзі» list into view (D15-W4, #8762 layer 10).
+    AddStudent,
+    Queue,
 }

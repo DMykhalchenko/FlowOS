@@ -1116,7 +1116,7 @@
                        an absent section reads correctly as "no queue", which a «У черзі · 0» would not. *@
                     @if (_signUps.Waitlisted.Count > 0 && _model?.IsIndividual != true)
                     {
-                        <p class="ev-signup-label">@Localizer["Detail.WaitlistCount", _signUps.Waitlisted.Count]</p>
+                        <p class="ev-signup-label" @ref="_queueRef">@Localizer["Detail.WaitlistCount", _signUps.Waitlisted.Count]</p>
                         <ul class="ev-signup">
                             @foreach (var person in _signUps.Waitlisted)
                             {
@@ -1863,6 +1863,9 @@ else if (payOptions.Length == 1)
     // against re-scrolling on every unrelated re-render (a pay-step retry poll, a dock refresh) —
     // only an actual step CHANGE should move the viewport.
     private ElementReference _stepRef;
+    // The «Черга» swipe key (#8762 layer 10): the sheet scrolls to its «У черзі» list once that list is drawn.
+    private ElementReference _queueRef;
+    private bool _scrollToQueue;
     private ElementReference _payControlRef;
     private Step _lastScrolledStep = Step.None;
     private IJSObjectReference? _stepScrollModule;
@@ -2146,6 +2149,12 @@ else if (payOptions.Length == 1)
             case EventDetailIntent.CancelClass:
                 await OpenCancelClass();
                 return;
+            case EventDetailIntent.AddStudent:
+                await OpenAddParticipantFromDock();
+                return;
+            case EventDetailIntent.Queue:
+                _scrollToQueue = true;
+                return;
             case EventDetailIntent.AcceptPayment:
                 if (_canEdit && IntentBookingId is { } bookingId)
                     await OpenBookingPaymentAsync(bookingId);
@@ -2167,6 +2176,20 @@ else if (payOptions.Length == 1)
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_scrollToQueue && _queueRef.Id is not null)
+        {
+            _scrollToQueue = false;
+            try
+            {
+                var module = await StepModuleAsync();
+                await module.InvokeVoidAsync("bringIntoView", _queueRef);
+            }
+            catch (JSDisconnectedException)
+            {
+                // Circuit tearing down — nothing left to scroll.
+            }
+        }
+
         if (_step == Step.None || _step == _lastScrolledStep)
             return;
 
