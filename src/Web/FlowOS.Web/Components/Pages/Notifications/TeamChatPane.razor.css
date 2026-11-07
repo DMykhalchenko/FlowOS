@@ -50,6 +50,26 @@
 .tc-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 .tc-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+
+/* The magnifier of the head (boards ChatTeam / DeskChatTeam, D52-H1 #9746): muted, at the right edge, 44 px to touch. It opens the search; the head then becomes the field (ChatSearchField). */
+.tc-search-key {
+    flex: none;
+    margin-left: auto;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--sumi-3);
+    cursor: pointer;
+}
+.tc-search-key:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+
+/* The input row is hidden, not removed, while the chat is searched: a class rule that sets display would otherwise beat the [hidden] attribute. */
+.tc-input[hidden] { display: none; }
 .tc-name { font: 700 16px/1.25 var(--sans); color: var(--sumi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tc-members { font: 400 12.5px/1.3 var(--sans); color: var(--sumi-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The names of the members have room on a wide screen only (DeskChatTeam). */

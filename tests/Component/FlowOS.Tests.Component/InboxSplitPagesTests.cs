@@ -267,7 +267,6 @@ public sealed class InboxSplitPagesTests : FlowOSTestContext
         public IReadOnlyList<NewChatCandidate> Candidates { get; set; } = [];
 
         public Task<ConversationsResult<IReadOnlyList<ChatSearchHit>>> SearchAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, Guid conversationId, string? text, CancellationToken cancellationToken) =>
-
             Task.FromResult(ConversationsResult<IReadOnlyList<ChatSearchHit>>.Success([]));
 
 

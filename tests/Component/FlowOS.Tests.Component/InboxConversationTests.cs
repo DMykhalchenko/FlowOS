@@ -138,6 +138,76 @@ public sealed class InboxConversationTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains($"ic-avatar--tone-{ConversationAvatarTone.Of(Conversation)}", cut.Find(".ic-avatar").ClassList));
     }
 
+    // D52-H1 (#9746; boards ChatSearch / ChatSearchDark): the magnifier turns the head into the field, a typed text is asked of the server and its hits are lit and counted, and «Готово» gives the head and the input row back.
+    [Fact]
+    public void TheMagnifier_OpensTheSearch_TheAnswerLightsAndCountsTheHits_AndDoneGivesTheHeadAndTheInputBack()
+    {
+        var hit = Msg("Світлий зал завтра", at: new DateTimeOffset(2026, 11, 7, 10, 0, 0, TimeSpan.Zero));
+        var other = Msg("Дякую", at: new DateTimeOffset(2026, 11, 7, 11, 0, 0, TimeSpan.Zero));
+        Thread(Header(), hit, other);
+        _client.SearchHits = [new ChatSearchHit(hit.Id, hit.SentAt)];
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=chat-search-open]")));
+
+        cut.Find("[data-testid=chat-search-open]").Click();
+
+        Assert.Empty(cut.FindAll(".ic-name"));
+        Assert.Empty(cut.FindAll("button.ic-send"));
+        cut.Find("[data-testid=chat-search-field]").Input("зал");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(["зал"], _client.Searched);
+            Assert.Equal("зал", Assert.Single(cut.FindAll("mark")).TextContent);
+            Assert.Contains("cs-mark--current", cut.Find("mark").ClassList);
+            Assert.Equal("1 of 1", cut.Find("[data-testid=chat-search-count]").TextContent);
+            Assert.Empty(cut.FindAll("button.ic-send"));
+        });
+
+        cut.Find("[data-testid=chat-search-done]").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll("[data-testid=chat-search-field]"));
+            Assert.Empty(cut.FindAll("mark"));
+            Assert.NotEmpty(cut.FindAll(".ic-name"));
+            Assert.NotEmpty(cut.FindAll("button.ic-send"));
+        });
+    }
+
+    [Fact]
+    public void ASearchWithNoHit_SaysNothingWasFound_OnlyAfterTheAnswer_AndALaterKeystrokeAsksAgain()
+    {
+        Thread(Header(), Msg("Привіт"));
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=chat-search-open]")));
+        cut.Find("[data-testid=chat-search-open]").Click();
+
+        cut.Find("[data-testid=chat-search-field]").Input("зал");
+
+        cut.WaitForAssertion(() => Assert.Equal("Nothing found", cut.Find("[data-testid=chat-search-none]").TextContent));
+        Assert.Empty(cut.FindAll("mark"));
+
+        cut.Find("[data-testid=chat-search-field]").Input("залу");
+
+        cut.WaitForAssertion(() => Assert.Equal(["зал", "залу"], _client.Searched));
+    }
+
+    [Fact]
+    public void ABlankSearch_AsksNothing_AndEveryMessageCarriesItsDomIdForTheJump()
+    {
+        var msg = Msg("Привіт");
+        Thread(Header(), msg);
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=chat-search-open]")));
+        cut.Find("[data-testid=chat-search-open]").Click();
+
+        cut.Find("[data-testid=chat-search-field]").Input("   ");
+
+        Assert.Empty(_client.Searched);
+        Assert.NotNull(cut.Find($"#ic-m-{msg.Id:N}"));
+    }
+
     [Fact]
     public void AMessageWrittenForASpace_AlwaysNamesTheAuthor_OnBothSides()
     {
@@ -797,9 +867,16 @@ public sealed class InboxConversationTests : FlowOSTestContext
         public (Guid Space, string? Text)? LastSpaceStart { get; private set; }
         public Guid? LastPreparedSpace { get; private set; }
 
-        public Task<ConversationsResult<IReadOnlyList<ChatSearchHit>>> SearchAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, Guid conversationId, string? text, CancellationToken cancellationToken) =>
+        // D52-H1 (#9746): what a search inside the chat answers, and what was asked.
+        public IReadOnlyList<ChatSearchHit> SearchHits { get; set; } = [];
 
-            Task.FromResult(ConversationsResult<IReadOnlyList<ChatSearchHit>>.Success([]));
+        public List<string?> Searched { get; } = [];
+
+        public Task<ConversationsResult<IReadOnlyList<ChatSearchHit>>> SearchAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, Guid conversationId, string? text, CancellationToken cancellationToken)
+        {
+            Searched.Add(text);
+            return Task.FromResult(ConversationsResult<IReadOnlyList<ChatSearchHit>>.Success(SearchHits));
+        }
 
 
         public Task<ConversationsResult<IReadOnlyList<NewChatCandidate>>> ListNewChatCandidatesAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken) =>

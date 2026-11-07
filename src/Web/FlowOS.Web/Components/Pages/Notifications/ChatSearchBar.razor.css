@@ -1,0 +1,32 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards ChatSearch / DeskChatSearch / ChatSearchDark: the counter row — 14 px / 600 count, 13 px muted query, two raised 40 px round keys at the right. */
+.cs-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px max(12px, env(safe-area-inset-bottom));
+    background: var(--paper-3);
+    border-top: 1px solid var(--line);
+}
+.cs-count { font: 600 14px var(--sans); color: var(--sumi); white-space: nowrap; }
+.cs-text { min-width: 0; font: 400 13px var(--sans); color: var(--sumi-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-none { font: 400 14px var(--sans); color: var(--sumi-3); }
+.cs-grow { flex: 1; }
+
+.cs-key {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--key-face);
+    box-shadow: var(--key-raise);
+    color: var(--sumi);
+    cursor: pointer;
+}
+.cs-key:active:not(:disabled) { box-shadow: var(--key-press); }
+.cs-key:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.cs-key:disabled { background: transparent; box-shadow: none; border: var(--disabled-border); color: var(--sumi-3); cursor: default; }

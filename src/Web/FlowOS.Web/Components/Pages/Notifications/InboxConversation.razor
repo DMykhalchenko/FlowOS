@@ -16,6 +16,9 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.Web.Notifications.NotificationReadSignal ReadSignal
+@inject Microsoft.JSInterop.IJSRuntime JS
+@inject ILogger<InboxConversation> SearchLogger
+@implements IAsyncDisposable
 
 <section class="ic-pane" aria-label="@Localizer["Inbox.Convo.Label"]">
     @if (_state == PaneState.Loading)
@@ -36,16 +39,32 @@
     }
     else if (_thread is { } thread)
     {
-        <header class="ic-head">
+        <header class="ic-head @(_search is not null ? "ic-head--search" : "")">
             <a class="ic-back" href="/me/messages" aria-label="@Localizer["Inbox.Convo.Back"]">‹</a>
-            <span class="ic-avatar @AvatarClass(thread.Header)" aria-hidden="true">@Initials(thread.Header)@if (!string.IsNullOrEmpty(thread.Header.CounterpartAvatarRef)) {<img class="ic-photo" src="@($"/media/{thread.Header.CounterpartAvatarRef}")" alt="" />}</span>
-            <span class="ic-who">
-                <span class="ic-name">@NameOf(thread.Header)</span>
-                @if (RelationOf(thread.Header) is { } relation)
+            @if (_search is { } search)
+            {
+                @* D52-H1 (#9746; boards ChatSearch / DeskChatSearch / ChatSearchDark): the head is the field and «Готово». *@
+                <ChatSearchField Query="@search.Query" QueryChanged="OnSearchQueryAsync" OnOlder="SearchOlderAsync" OnNewer="SearchNewerAsync" OnDone="CloseSearch" />
+            }
+            else
+            {
+                <span class="ic-avatar @AvatarClass(thread.Header)" aria-hidden="true">@Initials(thread.Header)@if (!string.IsNullOrEmpty(thread.Header.CounterpartAvatarRef)) {<img class="ic-photo" src="@($"/media/{thread.Header.CounterpartAvatarRef}")" alt="" />}</span>
+                <span class="ic-who">
+                    <span class="ic-name">@NameOf(thread.Header)</span>
+                    @if (RelationOf(thread.Header) is { } relation)
+                    {
+                        <span class="ic-relation">@relation</span>
+                    }
+                </span>
+    
+                @if (thread.Header.ConversationId != Guid.Empty)
                 {
-                    <span class="ic-relation">@relation</span>
+                    @* The magnifier of the head searches THIS chat (D52-H1, #9746); a thread with no id yet has nothing to search. *@
+                    <button type="button" class="ic-search-key" aria-label="@Localizer["Chat.Search.Open"]" data-testid="chat-search-open" @onclick="OpenSearch">
+                        <FlowIcon Name="search" Size="19" Decorative="true" />
+                    </button>
                 }
-            </span>
+            }
         </header>
 
         <div class="ic-stream @(thread.Messages.Count == 0 ? "ic-stream--empty" : "")" role="log" aria-live="polite" aria-label="@Localizer["Inbox.Convo.Label"]">
@@ -68,13 +87,13 @@
                 <div class="ic-day">@day.Label</div>
                 @foreach (var m in day.Items)
                 {
-                    <div class="ic-msg @(m.FromMySide ? "ic-msg--mine" : "")">
+                    <div class="ic-msg @(m.FromMySide ? "ic-msg--mine" : "")" id="@MessageDomId(m.Id)">
                         @if (m.Card is { } card)
                         {
                             <ClassQuote Card="card.Class" />
                         }
                         @* Boards ChatTeacher / DeskChatTeacher (#9733): the time and the ticks sit INSIDE the last line of the text, like Telegram's; a message written for a space keeps its «who wrote» caption on a line of its own (D24-I4). *@
-                        <span class="ic-bubble">@(m.IsRedacted ? Localizer["Inbox.Row.Redacted"].Value : m.Text)</span>
+                        <span class="ic-bubble">@if (m.IsRedacted) { @Localizer["Inbox.Row.Redacted"].Value } else if (_search is { Query.Length: > 0 } lit) { <ChatSearchHighlight Text="@m.Text" Query="@lit.Query" Current="@(lit.CurrentId == m.Id)" /> } else { @m.Text }</span>
                         <span class="ic-by @(m.WrittenForSpaceId is null ? "ic-by--inline" : "")">@CaptionOf(m)@if (m.IsMine)
                             {
                                 @* Telegram's ticks (owner 03.11): one — sent; two — the OTHER side has read up to it. *@
@@ -87,7 +106,12 @@
           </div>
         </div>
 
-        @if (thread.Header.IsReadOnly)
+        @if (_search is { } bar)
+        {
+            <ChatSearchBar Query="@bar.Query" Position="bar.Position" Total="bar.Total" Answered="bar.Answered"
+                           CanGoOlder="bar.CanGoOlder" CanGoNewer="bar.CanGoNewer" OnOlder="SearchOlderAsync" OnNewer="SearchNewerAsync" />
+        }
+        else if (thread.Header.IsReadOnly)
         {
             @* The thread stays readable; the input row is replaced by one line (spec, «Read-only»). *@
             <div class="ic-readonly" role="status">@ReadOnlyNotice()</div>
@@ -161,6 +185,14 @@
     private bool _templatesOpen;
     private ElementReference _field;
     private bool _focusField;
+
+    // D52-H1 (#9746): the search inside this chat while the head is a field. A hit older than the loaded part is reached by loading older pages (at most this many) before the stream is scrolled to it.
+    private const int RevealPagesMax = 40;
+    private const int SearchDebounceMs = 250;
+    private ChatSearchSession? _search;
+    private CancellationTokenSource? _searchCts;
+    private string? _revealId;
+    private IJSObjectReference? _searchModule;
 
     protected override async Task OnInitializedAsync()
     {
@@ -396,6 +428,13 @@
     // is mounted by a client-side navigation — which is how the card's key gets here — so the focus is asked for after the render.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_revealId is { } reveal)
+        {
+            _revealId = null;
+            _searchModule ??= await OptionalJsModule.ImportAsync(JS, "chat-search", SearchLogger);
+            await OptionalJsModule.InvokeVoidAsync(_searchModule, SearchLogger, "reveal", reveal);
+        }
+
         if (!_focusField)
             return;
 
@@ -403,6 +442,81 @@
         // preventScroll: on a phone the pane is taller than the space the shell leaves it, and a plain focus() scrolls that ancestor to bring the
         // field into view — the header (back, name, relation) ended up above the screen with nothing to scroll back (#7450, measured at 390 px).
         await _field.FocusAsync(preventScroll: true);
+    }
+
+    private static string MessageDomId(Guid id) => $"ic-m-{id:N}";
+
+    private void OpenSearch() => _search = new ChatSearchSession();
+
+    private void CloseSearch()
+    {
+        _searchCts?.Cancel();
+        _search = null;
+    }
+
+    // The text changed: the old hits describe another text and go; the new answer is asked for after a pause, so typing a word is one question and not one per letter.
+    private async Task OnSearchQueryAsync(string text)
+    {
+        if (_search is not { } session || _actorId is not { } actor || _thread is not { } thread)
+            return;
+
+        session.Query = text;
+        session.Clear();
+        _searchCts?.Cancel();
+        _searchCts = new CancellationTokenSource();
+        var token = _searchCts.Token;
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
+        try
+        {
+            await Task.Delay(SearchDebounceMs, token);
+            var result = await Conversations.SearchAsync(actor, _spaceIds, thread.Header.ConversationId, text, token);
+            if (token.IsCancellationRequested || _search != session)
+                return;
+
+            session.SetHits(result is { Kind: ConversationsResultKind.Success, Value: { } hits } ? hits : []);
+            await RevealCurrentAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer keystroke asked a newer question; this answer is not wanted.
+        }
+    }
+
+    private async Task SearchOlderAsync()
+    {
+        if (_search is { } session && session.GoOlder())
+            await RevealCurrentAsync();
+    }
+
+    private async Task SearchNewerAsync()
+    {
+        if (_search is { } session && session.GoNewer())
+            await RevealCurrentAsync();
+    }
+
+    // The hit may be older than what is loaded: older pages are read until its message is in the stream, then the stream is scrolled to it after the render that draws it.
+    private async Task RevealCurrentAsync()
+    {
+        if (_search is not { CurrentId: { } id, CurrentAt: { } at })
+            return;
+
+        for (var pages = 0; pages < RevealPagesMax && _thread is { HasOlder: true, Messages.Count: > 0 } now && now.Messages[0].SentAt > at; pages++)
+            await LoadOlderAsync();
+
+        _revealId = MessageDomId(id);
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+        _searchCts?.Cancel();
+        if (_searchModule is null)
+            return;
+
+        await JsInteropTeardown.DisposeQuietlyAsync(async () => await _searchModule.DisposeAsync());
     }
 
     private void OpenTemplates() => _templatesOpen = !_templatesOpen;

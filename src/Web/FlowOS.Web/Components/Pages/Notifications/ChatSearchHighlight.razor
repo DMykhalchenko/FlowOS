@@ -1,0 +1,42 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D52-H1 (#9746; boards ChatSearch / ChatSearchDark) — a message's text with every occurrence of the search text lit (the take tone at 30 %); in the message the screen stands on, the occurrences are filled
+   (white / dark ink on the accent). One line on purpose: the bubbles keep their pre-wrap whitespace, and a line break here would print as a space. *@
+@foreach (var part in Parts()) { if (part.Match) { <mark class="cs-mark @(Current ? "cs-mark--current" : "")">@part.Text</mark> } else { @part.Text } }
+
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+
+    // Null or blank: nothing is lit.
+    [Parameter] public string? Query { get; set; }
+
+    // The message the search stands on.
+    [Parameter] public bool Current { get; set; }
+
+    // The same rule the server uses (case-insensitive, the text a literal), so what the count says is what is lit.
+    private IEnumerable<(string Text, bool Match)> Parts()
+    {
+        var query = Query?.Trim();
+        if (string.IsNullOrEmpty(query))
+        {
+            yield return (Text, false);
+            yield break;
+        }
+
+        var rest = 0;
+        while (rest < Text.Length)
+        {
+            var at = Text.IndexOf(query, rest, StringComparison.OrdinalIgnoreCase);
+            if (at < 0)
+            {
+                yield return (Text[rest..], false);
+                yield break;
+            }
+
+            if (at > rest)
+                yield return (Text[rest..at], false);
+
+            yield return (Text.Substring(at, query.Length), true);
+            rest = at + query.Length;
+        }
+    }
+}
