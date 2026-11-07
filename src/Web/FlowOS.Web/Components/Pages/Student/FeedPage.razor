@@ -1628,6 +1628,12 @@
     [SupplyParameterFromQuery(Name = "item")]
     public Guid? RequestedItem { get; set; }
 
+    // #8254 (layer 2, behind Release.Calendar.StudentDetail) — `/me/event/{id}` opens the class as a sheet over the feed, the way the board Detail draws it: this is the link it becomes. The slot id is
+    // the class itself, not a row of a cell, so it opens whatever the active cell is; honoured once per link, as `?item=` is, so closing the sheet does not re-open it on the next load.
+    [SupplyParameterFromQuery(Name = "event")]
+    public Guid? RequestedEvent { get; set; }
+    private Guid? _requestedEventHonoured;
+
     // #8849 / D52-C8 — a create form returns to the cell it began in with the item it made: that row is drawn highlighted and one toast offers it. Only the cells whose
     // forms have a board for this state read it («Оренда», «Учні», «Абонементи», «Замовлення»); the others ignore it.
     [SupplyParameterFromQuery(Name = CreatedItem.CreatedKey)]
@@ -2692,6 +2698,13 @@
             _reflectionHonoured = requestedClose;
             ClearSelection();
             _reflectionSheet = requestedClose;
+        }
+
+        // After the load above, which clears the selection: the class the link names opens last, so the sheet is still there when the cell is drawn.
+        if (RequestedEvent is { } requestedEvent && _actorId is not null && requestedEvent != _requestedEventHonoured)
+        {
+            _requestedEventHonoured = requestedEvent;
+            OpenClassFromDetail(requestedEvent);
         }
 
         if (RequestedAdd != true)

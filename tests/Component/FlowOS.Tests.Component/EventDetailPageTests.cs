@@ -7157,6 +7157,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     // ── #8254 — the not-booked student's sheet (board Detail), behind Release.Calendar.StudentDetail ──────────────────────────────────────
 
+    // Behind the flag the route `/me/event/{id}` is a link to the feed with the sheet open, so the sheet itself is the component the feed draws: EventDetail, not the page.
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderSheetAsStudent(Guid slotId) =>
+        Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, slotId)));
+
     private void UseStudentDetail(bool flagOn) =>
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
             flagOn ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarStudentDetail) : new OffReleaseFlagGate());
@@ -7168,7 +7174,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", Guid.NewGuid(), 12, 9, "BookingOpen", "Зал 2", 30000));
         UseStudentDetail(flagOn: true);
 
-        var cut = RenderAsStudent(id);
+        var cut = RenderSheetAsStudent(id);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".esv")));
         Assert.Equal("Інь-йога", cut.Find("[data-testid=esv-title]").TextContent);
@@ -7184,7 +7190,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", Guid.NewGuid(), 12, 9, "BookingOpen", "Зал 2", 30000));
         UseStudentDetail(flagOn: false);
 
-        var cut = RenderAsStudent(id);
+        var cut = RenderSheetAsStudent(id);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-where")));
         Assert.Empty(cut.FindAll(".esv"));
@@ -7197,10 +7203,37 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", Guid.NewGuid(), 12, 0, "Draft", "Зал 2", 30000));
         UseStudentDetail(flagOn: true);
 
-        var cut = RenderAsStudent(id);
+        var cut = RenderSheetAsStudent(id);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-where")));
         Assert.Empty(cut.FindAll(".esv"));
+    }
+
+    // #8254 layer 2 — the deep link is the feed with the sheet open (the board draws the class as a sheet over the feed), only behind the flag.
+    [Fact]
+    public void TheClassRoute_BehindTheFlag_LandsOnTheFeedWithTheSheetNamed()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", Guid.NewGuid(), 12, 9, "BookingOpen", "Зал 2", 30000));
+        UseStudentDetail(flagOn: true);
+
+        var cut = RenderAsStudent(id);
+
+        Assert.EndsWith($"/me/feed?event={id}", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.Empty(cut.FindAll(".ev-shell"));
+    }
+
+    [Fact]
+    public void TheClassRoute_WithTheFlagOff_IsStillThePage()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", Guid.NewGuid(), 12, 9, "BookingOpen", "Зал 2", 30000));
+        UseStudentDetail(flagOn: false);
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-shell")));
+        Assert.DoesNotContain("/me/feed", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     // ── DEC-377 / #8350 — the host who LEADS her own class (board EventOwnerLeads), behind Release.Calendar.FollowerDetail ──────────────────

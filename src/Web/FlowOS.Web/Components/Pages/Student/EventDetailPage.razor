@@ -7,12 +7,26 @@
 @using FlowOS.Web.Components.Shared
 @using Microsoft.AspNetCore.Authorization
 @inject NavigationManager Nav
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IStringLocalizer<PublicResource> Localizer
 
 <PageTitle>@Localizer["EventDetail.PageTitle"]</PageTitle>
 
-<EventDetail SlotId="SlotId" AsPage="true" OnClose="@(() => Nav.NavigateTo("/me/feed"))" />
+@if (!_toSheet)
+{
+    <EventDetail SlotId="SlotId" AsPage="true" OnClose="@(() => Nav.NavigateTo("/me/feed"))" />
+}
 
 @code {
     [Parameter] public Guid SlotId { get; set; }
+
+    // #8254 (layer 2) — behind Release.Calendar.StudentDetail the board's class sheet is a sheet over the feed, not a page of its own: a link to the class lands on the feed with the sheet open, and closing it leaves the person on the feed.
+    private bool _toSheet;
+
+    protected override void OnInitialized()
+    {
+        _toSheet = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarStudentDetail);
+        if (_toSheet)
+            Nav.NavigateTo($"/me/feed?event={SlotId}", replace: true);
+    }
 }
