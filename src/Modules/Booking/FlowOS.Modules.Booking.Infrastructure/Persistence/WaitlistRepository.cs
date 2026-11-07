@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
@@ -71,6 +72,14 @@ public sealed class WaitlistRepository : IWaitlistRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
     }
+
+    // Cross-tenant by design (see IWaitlistRepository): the viewer's own actor id is the scope.
+    public async Task<IReadOnlyList<WaitlistEntry>> GetQueuedByActorAcrossTenantsAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
+        await _db.WaitlistEntries
+            .Where(e => e.SubjectKind == BookingSubjectKind.PlatformActor && e.SubjectId == actorId.Value && e.Status == WaitlistStatus.Queued)
+            .OrderBy(e => e.JoinedAtUtc)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 
     // Cross-tenant by design (see IWaitlistRepository): the slot set is the scope.
     public async Task<IReadOnlyList<WaitlistEntry>> GetBySlotIdsAsync(

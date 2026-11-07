@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 
@@ -7,7 +8,8 @@ namespace FlowOS.Modules.Booking.Application.Queries;
 // #8147 — where a person stands in every queue they wait in, across studios: the student's own «у черзі · N».
 // The ClientIds are the person's per-studio CRM clients, resolved from the actor by the caller (StudentBookingClient's rule); the slots they wait for are then read
 // ONCE for the whole set, and the place is counted over the entries still waiting.
-public sealed record GetClientWaitlistPlacesAcrossTenantsQuery(IReadOnlyCollection<ClientId> ClientIds);
+// #8762 layer 13: ActorId adds the queues the person stands in AS an actor (a practitioner's hall, DEC-282); ClientId of such a place is the actor's id.
+public sealed record GetClientWaitlistPlacesAcrossTenantsQuery(IReadOnlyCollection<ClientId> ClientIds, PlatformActorId? ActorId = null);
 
 public sealed record TenantScopedWaitlistPlaceDto(
     Guid EntryId,
@@ -28,7 +30,9 @@ public sealed class GetClientWaitlistPlacesAcrossTenantsQueryHandler
     public async Task<IReadOnlyList<TenantScopedWaitlistPlaceDto>> HandleAsync(
         GetClientWaitlistPlacesAcrossTenantsQuery query, CancellationToken cancellationToken)
     {
-        var mine = await _repository.GetQueuedByClientsAcrossTenantsAsync(query.ClientIds, cancellationToken).ConfigureAwait(false);
+        var mine = (await _repository.GetQueuedByClientsAcrossTenantsAsync(query.ClientIds, cancellationToken).ConfigureAwait(false)).ToList();
+        if (query.ActorId is { } actorId)
+            mine.AddRange(await _repository.GetQueuedByActorAcrossTenantsAsync(actorId, cancellationToken).ConfigureAwait(false));
         if (mine.Count == 0)
             return [];
 
@@ -38,7 +42,7 @@ public sealed class GetClientWaitlistPlacesAcrossTenantsQueryHandler
 
         return [.. mine
             .Select(entry => new TenantScopedWaitlistPlaceDto(
-                entry.Id.Value, entry.TenantId.Value, entry.ClientId.Value, entry.SlotId.Value,
+                entry.Id.Value, entry.TenantId.Value, entry.SubjectId, entry.SlotId.Value,
                 Place: stillQueued.Count(other => other.SlotId == entry.SlotId && other.Position <= entry.Position),
                 entry.JoinedAtUtc))
             .OrderBy(dto => dto.JoinedAtUtc)];

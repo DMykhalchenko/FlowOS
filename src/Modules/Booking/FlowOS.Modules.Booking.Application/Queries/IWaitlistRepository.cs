@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
@@ -46,6 +47,11 @@ public interface IWaitlistRepository
     // IBookingRepository.GetByClientAcrossTenantsAsync is: a ClientId is the person's per-studio CRM client, and the caller's clients — resolved from the
     // actor, never typed in — ARE the scope. Never pass ids the caller has not already resolved from the viewer.
     Task<IReadOnlyList<WaitlistEntry>> GetQueuedByClientsAcrossTenantsAsync(IReadOnlyCollection<ClientId> clientIds, CancellationToken cancellationToken);
+
+    // #8762 layer 13 (DEC-282) — the entries a PERSON is queued in AS AN ACTOR (a practitioner's hall, no studio client), across tenants: `Queued` ones only. The actor is the
+    // viewer's own id, never typed in. No default, for the reason FindQueuedAsync(BookingSubject) has none.
+    Task<IReadOnlyList<WaitlistEntry>> GetQueuedByActorAcrossTenantsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+        => throw new NotSupportedException("GetQueuedByActorAcrossTenantsAsync must be implemented.");
     Task<int> CountQueuedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
     Task<int> GetNextPositionAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
     Task AddAsync(WaitlistEntry entry, CancellationToken cancellationToken);

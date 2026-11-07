@@ -66,14 +66,12 @@ public sealed class StudentWaitlistClient : IStudentWaitlistClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
 
-        // The actor is a person; a queue entry is stored under the per-studio CRM client they are (#2965), exactly as a booking is. No linked client ⇒ no queue.
+        // The actor is a person; a queue entry is stored under the per-studio CRM client they are (#2965), exactly as a booking is — or under the actor itself when they
+        // stood in the queue of a practitioner's hall (DEC-282, #8762 layer 13). Neither ⇒ no queue.
         var clients = await sp.GetRequiredService<IClientRepository>()
             .GetByLinkedActorAcrossTenantsAsync(actorId, cancellationToken).ConfigureAwait(false);
-        if (clients.Count == 0)
-            return [];
-
         var places = await sp.GetRequiredService<GetClientWaitlistPlacesAcrossTenantsQueryHandler>()
-            .HandleAsync(new GetClientWaitlistPlacesAcrossTenantsQuery([.. clients.Select(c => new ClientId(c.Id.Value))]), cancellationToken)
+            .HandleAsync(new GetClientWaitlistPlacesAcrossTenantsQuery([.. clients.Select(c => new ClientId(c.Id.Value))], actorId), cancellationToken)
             .ConfigureAwait(false);
         if (places.Count == 0)
             return [];
