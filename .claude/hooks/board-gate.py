@@ -363,11 +363,21 @@ def body_of(command, tokens, cwd):
     return None
 
 
-def changed_ui_files(cwd):
-    for base in ("origin/main", "main"):
+def base_of(tokens):
+    """The PR's own base branch from `--base`, or `main` — a stacked layer's base is the layer below."""
+    for i, tok in enumerate(tokens):
+        if tok.startswith("--base="):
+            return tok.partition("=")[2] or "main"
+        if tok == "--base" and i + 1 < len(tokens):
+            return tokens[i + 1]
+    return "main"
+
+
+def changed_ui_files(cwd, base="main"):
+    for ref in (f"origin/{base}", base):
         try:
             out = subprocess.run(
-                ["git", "diff", "--name-only", f"{base}...HEAD"],
+                ["git", "diff", "--name-only", f"{ref}...HEAD"],
                 cwd=cwd,
                 capture_output=True,
                 text=True,
@@ -445,7 +455,7 @@ def global_verdict(root, names):
 
 
 def pr_verdict(root, cwd, command, tokens):
-    files = changed_ui_files(cwd)
+    files = changed_ui_files(cwd, base_of(tokens))
     if files is None or not files:
         return None  # no UI file touched → no check (the stated exemption), or not measurable
     body = body_of(command, tokens, cwd)
