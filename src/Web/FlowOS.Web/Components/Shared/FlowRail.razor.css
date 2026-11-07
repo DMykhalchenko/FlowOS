@@ -105,7 +105,7 @@
 }
 
 .frl-key--bell.is-on {
-    box-shadow: var(--key-press);
+    box-shadow: var(--glyph-sunk);   /* D52-K11: pressed in with the thin line */
 }
 
 @media (hover: hover) {
@@ -164,7 +164,7 @@
 }
 
 .frl-keys .frl-key.is-on .frl-ico {
-    box-shadow: var(--key-press);
+    box-shadow: var(--glyph-sunk);   /* D52-K11: the current key is pressed in with the thin line */
     color: var(--take-ink);
 }
 
