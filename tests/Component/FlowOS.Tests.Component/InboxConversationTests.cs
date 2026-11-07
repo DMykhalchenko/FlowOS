@@ -33,6 +33,8 @@ public sealed class InboxConversationTests : FlowOSTestContext
         Services.AddSingleton<IUserTemplatesClient>(_templates);
         Services.AddSingleton<ILiveSignals>(_broker);
         Services.AddSingleton(new CircuitLiveSignals(_broker, new FixedUser(_user), NullLogger<CircuitLiveSignals>.Instance));
+        // The search scrolls the stream to a hit through a small module (chat-search.js); the scroll is the browser's, so here a call to it simply returns nothing.
+        JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
     private static ConversationRow Header(Guid? forSpace = null, string? spaceName = null, bool readOnly = false,

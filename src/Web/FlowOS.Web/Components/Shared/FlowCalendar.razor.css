@@ -817,12 +817,18 @@
 
     .fcal-toolbar { display: contents; }
 
+    /* D52-K8 (board DeskCalendarHead): ‹ › are raised round keys 40 — the key's face and the one raise, no outline; pressed in with the same inset as «Сьогодні». */
     .fcal-nav-btn {
         width: 40px;
         height: 40px;
-        border: 1px solid var(--line-1);
+        border: 0;
         border-radius: 50%;
+        background: var(--key-face);
+        box-shadow: var(--key-raise);
+        color: var(--sumi);
     }
+
+    .fcal-nav-btn:active { box-shadow: var(--glyph-press); }
 
     /* One row, explicitly: the segment sits in the last column and comes before «›» in the DOM, so auto-placement would push «›» and «Сьогодні» to a second row. */
     .fcal-title,
