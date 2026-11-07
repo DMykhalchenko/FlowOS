@@ -123,6 +123,32 @@
                              Notice="@_notice"
                              OnAdd="@OpenAddParticipantFromDock" />
     }
+    else if (StudentViewShown)
+    {
+        @* #8254, behind Release.Calendar.StudentDetail — a student who has not booked this class reads the sheet the board Detail draws. A step of the sheet (the pay step, the cancel reason)
+           and every other relation have the body below to themselves; this view comes back when the step is left. *@
+        <PageTitle>@_model.Title</PageTitle>
+        <EventStudentView Title="@_model.Title"
+                          StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
+                          SpaceName="@_model.StudioName" SpaceLogoRef="@_model.StudioLogoRef"
+                          CoverImageUrl="@_model.HeroImageUrl"
+                          HallName="@_model.HallName"
+                          Description="@_model.Description"
+                          Capacity="@_model.Capacity" Booked="@_model.Booked"
+                          PriceKopecks="@_model.PriceKopecks"
+                          FirstFree="@(_trialEligible && !_trialIsDiscounted && _model.PriceKopecks is > 0)"
+                          FirstPriceKopecks="@TrialPriceKopecks()"
+                          IsOnline="@_model.IsOnline"
+                          TeacherName="@(_what is null ? string.Empty : _who)"
+                          TeacherAvatarRef="@_model.TeacherAvatarRef"
+                          TeacherProfileSlug="@_model.InstructorProfileSlug"
+                          Address="@FollowerAddress" RouteHref="@FollowerRouteHref"
+                          Conditions="@_model.ConditionBadges"
+                          Nearby="@StudentNearby"
+                          CancelLine="@StudentCancelLine"
+                          Notice="@_notice"
+                          PayChoice="@PayChoice()" />
+    }
     else
     {
         @* Per-event tab/history title — restored on the extracted component so the deep-link page keeps
@@ -1494,6 +1520,22 @@
 
     private bool FollowerViewShown => _followerView && _myBookingId is null && !_joinedQueue && _step == Step.None;
 
+    // #8254 — the not-booked student's sheet (board Detail). Only a person who could be a plain student of this class sees it: not the host or the leader, not a follower (their own view), not
+    // one who already holds a booking or a place in the queue, and only for a class that is open, not a draft, not cancelled and not begun.
+    private bool _studentView;
+    private bool StudentViewShown =>
+        _studentView && _model is { TenantId: not null, Status: not ("Draft" or "Cancelled") } m && !m.IsIndividual
+        && !FollowerViewShown && !OwnerViewShown && !_canEdit && !_ownsThisClass
+        && _myBookingId is null && !_joinedQueue && _myQueueEntry is null && _step == Step.None && !TimeStateShown;
+
+    // «Поруч: до укриття 3 хв» — only what the space declared; the walk to a metro stop is not a declared fact, so it is not drawn.
+    private string? StudentNearby => _model?.ShelterMinutes is { } minutes
+        ? string.Format(Localizer["EventStudent.Nearby"].Value, string.Format(PlaceWords["Conditions.Shelter"].Value, minutes))
+        : null;
+
+    // «Скасування без втрат — до 15:00»: the same CancellationWindow that gates the «Скасувати» key (the slot owner's, #7475), so the line and the key cannot drift.
+    private string? StudentCancelLine => _model is { CancellationWindow.Ticks: > 0 } ? string.Format(Localizer["EventStudent.CancelFreeUntil"].Value, CancelFreeUntil) : null;
+
     // The pay-timing choice and what stands in for it (a one-line fact, the membership note). ONE definition for the two bodies that offer a booking: this one and the follower's
     // (EventFollowerView takes it as a child), so «Записатися» from a follower opens the same choice the old body shows — never a default picked in silence.
     private RenderFragment PayChoice() => @<text>
@@ -2281,6 +2323,7 @@ else if (payOptions.Length == 1)
             if (gen != _gen) return; // a newer load superseded this one
 
             _followerView = followerView;
+            _studentView = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarStudentDetail);
             _followedIsTeacher = followedIsTeacher;
             _ownerRoster = null;
             _model = model;
@@ -2818,7 +2861,7 @@ else if (payOptions.Length == 1)
 
             // EventFollower (owner, 2026-10-22): the follower's dock is ONE wide «Записатися» in a sheet (opened from «Календар» / «Актуальне»), which closes by swipe or scrim; on the page
             // opened by a link there is nothing to swipe, and «Назад» stays (as on StudentCard).
-            if (FollowerViewShown && !AsPage && keys.Count > 1)
+            if ((FollowerViewShown || StudentViewShown) && !AsPage && keys.Count > 1)
                 keys.RemoveAt(0);
         }
 

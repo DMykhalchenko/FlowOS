@@ -7155,6 +7155,54 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains(dock.AllKeys(), k => k.Label == "Edit");
     }
 
+    // ── #8254 — the not-booked student's sheet (board Detail), behind Release.Calendar.StudentDetail ──────────────────────────────────────
+
+    private void UseStudentDetail(bool flagOn) =>
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            flagOn ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarStudentDetail) : new OffReleaseFlagGate());
+
+    [Fact]
+    public void ANotBookedStudent_SeesTheBoardSheet_AndNotTheOldPlaceBlock()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", Guid.NewGuid(), 12, 9, "BookingOpen", "Зал 2", 30000));
+        UseStudentDetail(flagOn: true);
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".esv")));
+        Assert.Equal("Інь-йога", cut.Find("[data-testid=esv-title]").TextContent);
+        Assert.Equal(3, cut.FindAll(".esv-cell").Count);
+        Assert.Contains("Олена Коваль", cut.Find("[data-testid=esv-teacher]").TextContent);
+        Assert.Empty(cut.FindAll(".ev-where, .ev-hero, .ev-sdiv"));
+    }
+
+    [Fact]
+    public void TheFlagOff_TheOldNotBookedBodyIsDrawn()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", Guid.NewGuid(), 12, 9, "BookingOpen", "Зал 2", 30000));
+        UseStudentDetail(flagOn: false);
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-where")));
+        Assert.Empty(cut.FindAll(".esv"));
+    }
+
+    [Fact]
+    public void ADraftClass_KeepsTheOldBody_EvenWithTheFlagOn()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", Guid.NewGuid(), 12, 0, "Draft", "Зал 2", 30000));
+        UseStudentDetail(flagOn: true);
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-where")));
+        Assert.Empty(cut.FindAll(".esv"));
+    }
+
     // ── DEC-377 / #8350 — the host who LEADS her own class (board EventOwnerLeads), behind Release.Calendar.FollowerDetail ──────────────────
 
     private static EventAccessResult AccessFor(PersonOccurrenceRoles roles, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags personal, bool inOwnSpace)

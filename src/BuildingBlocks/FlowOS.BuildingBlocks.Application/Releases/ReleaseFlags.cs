@@ -135,6 +135,16 @@ public static class ReleaseFlags
         purpose: "The class detail for a follower by the board EventFollower, read through EventAccess (#8350, DEC-377). Dark until the detail reads every relation through "
             + "EventAccess and is verified on staging; then the old per-role branches of EventDetail go with the flag.");
 
+    /// <summary>The class detail of a student who has not booked it (board Detail, #8254): a sheet body — hero with the space chip, the class name in the serif with its day · time · hall line, the strip
+    /// of three (places · price · format), the teacher and space rows, the place's conditions, what is near, and the cancellation line — in place of the page-shaped body with a label table. It changes
+    /// what every not-booked student reads, so it merges dark and the owner flips it once the zones match the board on staging; the old not-booked body is deleted with this flag.</summary>
+    public static readonly ReleaseFlag CalendarStudentDetail = new(
+        name: "Release.Calendar.StudentDetail",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 1, 31),
+        purpose: "The not-booked student's class detail by the board Detail (#8254): hero, serif title, strip of three, teacher and space rows, conditions, cancellation line. "
+            + "Dark until it matches the board on staging; then the old not-booked body goes with the flag.");
+
     /// <summary>The desktop navigation rail (owner 2026-10-21, P0 «Оболочка»; D46-N5 / DEC-349): from 1024 px the left rail `FlowRail` — wordmark, avatar, bell, then Актуальне · Календар · Огляд · Учні · Зали · Магазин · Меню — replaces the
     /// header and the bottom dock. It changes the frame of every desktop page, so it merges dark and the owner flips it; the old header + dock are deleted with this flag.</summary>
     public static readonly ReleaseFlag ShellDesktopRail = new(
@@ -254,5 +264,5 @@ public static class ReleaseFlags
         purpose: "The landing's «Напрями» section and its bar item (#7688, D51). Dark until the owner has checked it on staging against the boards and the "
             + "«Знайти →» links to /practitioners?dir= with a real click.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard, LandingDirections];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard, LandingDirections];
 }
