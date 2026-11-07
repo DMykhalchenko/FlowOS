@@ -100,7 +100,7 @@
     border-radius: 14px;
     background: var(--paper-1);
     border: 1px solid var(--line-1);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, .14);
+    box-shadow: 6px 8px 28px rgba(0, 0, 0, .14);
 }
 
 /* Inline mode (onboarding step 3) — no trigger, no floating panel; the rows are the whole surface. */

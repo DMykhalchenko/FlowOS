@@ -15,7 +15,7 @@
     text-transform: lowercase;
     color: var(--sumi-3);
     border-bottom: 2px solid var(--take);
-    box-shadow: 0 6px 9px -7px var(--take-glow);
+    box-shadow: 5px 6px 9px -7px var(--take-glow);
 }
 
 .fd-now-label { color: var(--take-ink); text-shadow: 0 0 7px var(--take-glow); }
