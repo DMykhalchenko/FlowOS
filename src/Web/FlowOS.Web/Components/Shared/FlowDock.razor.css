@@ -299,6 +299,19 @@
     }
 }
 
+/* D52-K5d (owner 07.11): the phone's dock has NO plate, anywhere — the keys stand on the page with the fade under them (D52-K5), in a wizard, in the contextual mode (`has-context`, `dock-wrap--panel-acts`)
+   and on every page. The pill (glass fill, frame, shadow, blur) is only what a wider screen keeps; the rail's plate is D52-K4. A plate that is transparent is not a plate: nothing of it is drawn, and the keys' own
+   surfaces are what the eye sees. */
+@media (max-width: 767px) {
+    .dock.dock--keys {
+        background: transparent;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        border: 0;
+        box-shadow: none;
+    }
+}
+
 /* D52-K5 (boards DockActions, DockActionsOpen, DockActions360): the fourth key «Дії» below 768 px. Four cells of 80 px with a 6 px gap are 338 px — they fit a 360 px phone; the three-key state keeps its 90 / 10. From 768 px the
    key and its column are not drawn (the filter is a row of pills there, D52-K5) and the dock is the three-key dock again. */
 .dka {
@@ -390,7 +403,12 @@ button.dka-plaque {
 .dka-key:disabled {
     cursor: default;
     color: var(--sumi-3);
+    /* D41: a disabled key is dashed and transparent, never an opacity (D52-K5e: «Прочитати все» with nothing unread is inactive and stays). */
+    background: transparent;
+    box-shadow: none;
+    border: var(--disabled-border);
 }
+.dka-plaque--off { color: var(--sumi-3); }
 
 /* Three options or fewer stand in a row; where their labels do not fit between the page margin and the key («Мої події», «Обрані викладачі», «Обрані простори» at 360–390 px)
    the row wraps onto lines whose right edges stay on the plaque line, instead of running off the left of the screen. */

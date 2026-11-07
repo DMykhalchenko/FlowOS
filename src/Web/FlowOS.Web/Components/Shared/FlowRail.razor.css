@@ -17,7 +17,7 @@
         padding: 18px 0;
         box-sizing: border-box;
         border-radius: 30px;
-        background: var(--key-face-fill);
+        background: var(--key-face);  /* D52-K6e: the plate's own colour — a fixed page gradient under a transform draws the top of the page on every tile */
         box-shadow: var(--key-raise);
         /* Above the «Меню» panel and its scrim (32–33): the board keeps the rail sharp while the page behind the panel is blurred. */
         position: relative;
@@ -99,13 +99,13 @@
     height: var(--key-size-head);
     border-radius: 50%;
     justify-content: center;
-    background: var(--key-face-fill);
+    background: var(--key-face);  /* D52-K6e: the plate's own colour — a fixed page gradient under a transform draws the top of the page on every tile */
     box-shadow: var(--key-raise);
     color: var(--sumi);
 }
 
 .frl-key--bell.is-on {
-    box-shadow: var(--key-press);
+    box-shadow: var(--glyph-sunk);   /* D52-K11: pressed in with the thin line */
 }
 
 @media (hover: hover) {
@@ -133,7 +133,7 @@
 }
 
 .frl-key--bell.is-on {
-    background: var(--key-face-fill);
+    background: var(--key-face);  /* D52-K6e: the plate's own colour — a fixed page gradient under a transform draws the top of the page on every tile */
 }
 
 .frl-key.is-on .frl-lb {
@@ -157,14 +157,14 @@
     width: var(--key-size-rail);
     height: var(--key-size-rail);
     border-radius: 50%;
-    background: var(--key-face-fill);
+    background: var(--key-face);  /* D52-K6e: the plate's own colour — a fixed page gradient under a transform draws the top of the page on every tile */
     box-shadow: var(--key-raise);
     color: var(--sumi);
     transition: box-shadow var(--dur-hover), color var(--dur-hover);
 }
 
 .frl-keys .frl-key.is-on .frl-ico {
-    box-shadow: var(--key-press);
+    box-shadow: var(--glyph-sunk);   /* D52-K11: the current key is pressed in with the thin line */
     color: var(--take-ink);
 }
 

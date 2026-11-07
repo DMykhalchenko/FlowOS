@@ -59,6 +59,11 @@
 }
 .mn-mark-all:disabled { cursor: default; color: var(--sumi-3); }
 
+/* D52-K5e: the text «Позначити все прочитаним» is the TABLET's only (768–1023 px). A phone has «Прочитати все» in the dock's «Дії» column and from 1024 px the head has the round key «Прочитати». */
+@media (max-width: 767.98px), (min-width: 1024px) {
+    .mn-mark-all { display: none; }
+}
+
 /* The day: the name on the left, the date on the right, a 45 % rule under the full width (boards Inbox, DeskEvents). */
 .mn-day-heading {
     margin: 18px 0 0;

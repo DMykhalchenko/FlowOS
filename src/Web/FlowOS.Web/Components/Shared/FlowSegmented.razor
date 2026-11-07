@@ -27,6 +27,7 @@
                 tabindex="@(TabStop(idx) ? 0 : -1)"
                 disabled="@locked"
                 title="@(Truncate ? Items[idx] : null)"
+                data-text="@Items[idx]"
                 @onclick="() => SetActive(idx)">
             @Items[idx]
             @if (locked && !string.IsNullOrWhiteSpace(LockedHint))
@@ -35,7 +36,12 @@
             }
         </button>
     }
-    @if (!Filled)
+    @if (!Filled && !Tabs)
+    {
+        @* D52-K10e: the raised pill of the view switch is a layer of its own that glides under the chosen label; its place comes from the chosen index in CSS, so the first frame has it in place. *@
+        <div class="seg-pill" aria-hidden="true"></div>
+    }
+    else if (!Filled)
     {
         <div class="seg-line" aria-hidden="true"></div>
     }
