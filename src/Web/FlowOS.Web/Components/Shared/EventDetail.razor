@@ -175,8 +175,11 @@
             @* #8301 / D26 (EventStudentBooked, BookedSheet, DeskEventStudentBooked) — the booked student's head is the CLASS: its title, «Записано · учитель · місце», the time range
                with the count to it. The teacher is not the head here (EventStudent drew it so before the owner chose, 2026-11-01). *@
             <header class="ev-bhead" data-testid="ev-booked-head">
+                @* 1440 (DeskBooked, DeskEventStudentBooked): an eyebrow «Записано · через 45 хв» above the title and one sub-line «учитель · простір · день час – час» replace the phone's sub-line and the time block; the phone's pieces stay in the markup and the stylesheet swaps them at ≥1024px. *@
+                <p class="ev-bhead-eyebrow">@Localizer["Detail.Booked.Booked"] · @BookedCountdown</p>
                 <h1 class="ev-bhead-title">@_model.Title</h1>
-                <p class="ev-bhead-sub">@BookedSubline</p>
+                <p class="ev-bhead-sub ev-bhead-sub--phone">@BookedSubline</p>
+                <p class="ev-bhead-sub ev-bhead-sub--desk">@BookedDeskSubline</p>
                 <div class="ev-btime">
                     <span class="ev-btime-range">@BookedTimeRange</span>
                     <span class="ev-btime-in">@BookedCountdown</span>
@@ -1705,6 +1708,12 @@ else if (payOptions.Length == 1)
     private string BookedSubline =>
         string.Join(" · ", new[] { Localizer["Detail.Booked.Booked"].Value, BookedTeacherName, string.IsNullOrWhiteSpace(_model!.StudioName) ? null : _model.StudioName }
             .Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    private string BookedDeskSubline =>
+        string.Join(" · ", new[] { BookedTeacherName, string.IsNullOrWhiteSpace(_model!.StudioName) ? null : _model.StudioName, $"{BookedDeskDay} {BookedTimeRange}" }
+            .Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    private string BookedDeskDay => BookedDateLine ?? Localizer["EventStudent.Today"].Value.ToLower(System.Globalization.CultureInfo.CurrentCulture);
 
     private string BookedTimeRange =>
         $"{StudioTime.ToDisplay(_model!.StartUtc):HH:mm} – {StudioTime.ToDisplay(_model.EndUtc):HH:mm}";

@@ -6397,6 +6397,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Matches(@"^\d\d:\d\d – \d\d:\d\d$", head.QuerySelector(".ev-btime-range")!.TextContent.Trim());
         Assert.StartsWith("in ", head.QuerySelector(".ev-btime-in")!.TextContent.Trim());
         Assert.NotEmpty(head.QuerySelectorAll(".ev-bhead-date"));   // the class is days ahead: the day is named
+
+        // 1440 (DeskEventStudentBooked): the eyebrow «Записано · через …» and one sub-line «учитель · простір · день час – час» are in the markup beside the phone's, and the stylesheet swaps them.
+        Assert.StartsWith("Booked · in ", head.QuerySelector(".ev-bhead-eyebrow")!.TextContent.Trim());
+        var deskSub = head.QuerySelector(".ev-bhead-sub--desk")!.TextContent.Trim();
+        Assert.StartsWith("Марія Бондар · Простір Дихання · ", deskSub);
+        Assert.Matches(@"\d\d:\d\d – \d\d:\d\d$", deskSub);
         Assert.Empty(cut.FindAll(".ev-status-pill--ok"));            // the board draws no «Ви записані» pill
         Assert.Empty(cut.FindAll(".ev-signup-row"));                 // nor the «Ви» block
         Assert.Empty(cut.FindAll(".ev-hero"));                       // the teacher is not the head any more
