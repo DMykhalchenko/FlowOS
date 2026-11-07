@@ -4264,6 +4264,15 @@
   <data name="Purchase.Way.CardHint" xml:space="preserve">
     <value>Apple Pay · Google Pay · картка</value>
   </data>
+  <data name="Purchase.Way.OnSite" xml:space="preserve">
+    <value>На місці</value>
+  </data>
+  <data name="Purchase.Way.OnSiteHint" xml:space="preserve">
+    <value>перед першим заняттям · якщо простір приймає</value>
+  </data>
+  <data name="Purchase.AtDesk" xml:space="preserve">
+    <value>Оплата — на місці. Абонемент з’явиться, щойно ведучий запише її — сторінку можна закрити.</value>
+  </data>
   <data name="Purchase.Consent.Before" xml:space="preserve">
     <value>Оплачуючи, ви погоджуєтесь з </value>
   </data>

@@ -121,8 +121,13 @@ A **plan card** (`mp-plan-card`) — name · terms · price — rendered in ever
   — the signed-in account by name and masked phone with «Змінити» → `/me/account` — «Як оплатити» with the
   ways that exist, the consent line (`/terms`, `/refund-policy`) and the filled 56 px pill «Оплатити <сума>»
   (`--take-ink` fill; the board supersedes the §3 lit key on this surface). Later layers add the discipline
-  chips and «Не діє на…» (the plan must first carry what it applies to) and «На місці» (only for a space
-  that accepts it and records the payment at the desk, with #7542). The board's «30 днів від першого
+  chips and «Не діє на…» (the plan must first carry what it applies to) and «Діє на» (needs `PlanScope`, #7333).
+  **«На місці» (#7542)** is the board's second way in «Як оплатити»: drawn only for a space whose prepay policy is not
+  «card only» (`PaymentTimingPolicy` ≠ `Required` — the same policy that gives a class `BookingPayFlow.OnlineRequired`; read
+  once in `GetPurchaseContextAsync` as `AcceptsOnSite`); card stays the default. Choosing it and tapping the key opens the
+  purchase and its order **without a checkout** and reads «Оплата — на місці…» — the membership appears when the host records
+  the cash (`RecordOfflinePaymentCommand` → `MembershipOnPaymentAcceptedHandler`), so the page claims no membership before
+  that. The board draws no label for the key in this state; the page keeps «Оплатити <сума>». The board's «30 днів від першого
   заняття» is NOT built: validity runs from the day of payment.
 - **Back-link to `/s/{Slug}`** in every state — the discovery-graph edge this route owes its visitor
   (`page-canon.md` §6). It is the studio's **name**, never the slug.
