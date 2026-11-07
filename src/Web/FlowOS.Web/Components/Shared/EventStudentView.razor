@@ -7,7 +7,11 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 <div class="esv" data-testid="esv">
-    <div class="esv-hero" role="img" aria-label="@string.Format(Localizer["EventStudent.CoverAria"].Value, Title)" style="@HeroStyle">
+    <div class="esv-hero" role="img" aria-label="@string.Format(Localizer["EventStudent.CoverAria"].Value, Title)">
+        @if (!string.IsNullOrEmpty(CoverImageUrl))
+        {
+            <img class="esv-hero-img" src="@CoverImageUrl" alt="" loading="lazy" decoding="async" />
+        }
         <span class="esv-ring esv-ring--a" aria-hidden="true"></span>
         <span class="esv-ring esv-ring--b" aria-hidden="true"></span>
         @if (!string.IsNullOrWhiteSpace(SpaceName))
@@ -167,8 +171,6 @@
     [Parameter] public RenderFragment? PayChoice { get; set; }
 
     private int Free => Math.Max(0, Capacity - Booked);
-
-    private string HeroStyle => string.IsNullOrEmpty(CoverImageUrl) ? string.Empty : $"background-image: url('{CoverImageUrl}'); background-size: cover; background-position: center;";
 
     private static string Initials(string name) =>
         string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
