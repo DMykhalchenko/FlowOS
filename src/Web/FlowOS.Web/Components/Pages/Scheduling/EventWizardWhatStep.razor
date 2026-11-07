@@ -13,7 +13,7 @@
 <div class="wzt">
     <EventWizardOrganiserRow Hidden="@Model.IsEditing" Organiser="Model.Organiser" OrganiserChanged="OnOrganiserChanged" RequestedStudioId="Model.RequestedStudioId" OnRequested="OnRequested" />
 
-    <div class="wzt-group">
+    <div class="wzt-group wzt-group--type">
         <div class="wzt-head"><span class="wzt-label">@Shared["Wizard.What.Type"]</span></div>
         @if (Model.InSeries)
         {
@@ -22,7 +22,15 @@
         }
         else
         {
-            <FlowSegmented Items="_typeLabels" AriaLabel="@Shared["Wizard.What.Type"].Value" ActiveIndex="TypeIndex" ActiveIndexChanged="OnTypeChanged" />
+            @* D52-K10d (boards EventForm / DeskWizard): from 1024 px the type is the flat line choice; on a phone «Тип» is a choice ROW — «Заняття ›» — that opens the picker, not a segment (a name such as
+               «Індивідуальне заняття» does not fit a third of a phone, and the board draws a row). The stylesheet decides which of the two is drawn. *@
+            <div class="wzt-type-line">
+                <FlowSegmented Filled="true" Items="_typeLabels" AriaLabel="@Shared["Wizard.What.Type"].Value" ActiveIndex="TypeIndex" ActiveIndexChanged="OnTypeChanged" />
+            </div>
+            <div class="wzt-type-row" data-testid="wizard-type-row">
+                <OptionPicker TValue="string" Name="wzt-type" Label="@Shared["Wizard.What.Type"].Value" Options="_typeOptions" Mode="PickerMode.Sheet" Required="true" Clearable="false"
+                              Value="@Model.Type.ToString()" ValueChanged="OnTypePicked" />
+            </div>
         }
     </div>
 
@@ -83,10 +91,13 @@
 
     private bool _descriptionOpen;
     private string[] _typeLabels = [];
+    // The picker holds the type by NAME (EventType is persisted by name too): the first value of an enum is its default, which a picker reads as «nothing chosen».
+    private IReadOnlyList<PickerOption<string>> _typeOptions = [];
 
     protected override void OnInitialized()
     {
         _typeLabels = [.. TypeOrder.Select(LabelFor)];
+        _typeOptions = [.. TypeOrder.Select(type => new PickerOption<string>(type.ToString(), LabelFor(type)))];
         // A description already on the model (edit/clone) opens expanded and STAYS open: gating on the model's own
         // emptiness instead would snap the field shut the moment the person cleared it mid-edit (code review #7317).
         _descriptionOpen = !string.IsNullOrEmpty(Model.Description);
@@ -117,6 +128,15 @@
     {
         Model.SetOrganiser(organiser);
         await ChangedAsync();
+    }
+
+    private async Task OnTypePicked(string? name)
+    {
+        if (Enum.TryParse<EventType>(name, out var type) && Array.IndexOf(TypeOrder, type) >= 0)
+        {
+            Model.Type = type; // the setter fixes seats at one for «Індивідуальне» (owner Q5)
+            await ChangedAsync();
+        }
     }
 
     private async Task OnTypeChanged(int index)

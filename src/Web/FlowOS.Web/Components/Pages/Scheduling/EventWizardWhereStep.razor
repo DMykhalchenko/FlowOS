@@ -30,7 +30,7 @@
         }
         else
         {
-            <FlowSegmented Items="_formatLabels" AriaLabel="@Shared["Wizard.Where.Format"].Value" ActiveIndex="FormatIndex" ActiveIndexChanged="OnFormatChanged" />
+            <FlowSegmented Filled="true" Items="_formatLabels" AriaLabel="@Shared["Wizard.Where.Format"].Value" ActiveIndex="FormatIndex" ActiveIndexChanged="OnFormatChanged" />
         }
     </div>
 
@@ -42,7 +42,7 @@
         {
             <div class="wzd-group">
                 <div class="wzd-head"><span class="wzd-label">@Shared["Wizard.Where.Place"]</span></div>
-                <FlowSegmented Items="PlaceLabels" AriaLabel="@Shared["Wizard.Where.Place"].Value" ActiveIndex="(int)Model.Place" ActiveIndexChanged="OnPlaceChanged" />
+                <FlowSegmented Filled="true" Items="PlaceLabels" AriaLabel="@Shared["Wizard.Where.Place"].Value" ActiveIndex="(int)Model.Place" ActiveIndexChanged="OnPlaceChanged" />
             </div>
         }
 

@@ -53,7 +53,7 @@
             </div>
             <div class="wzw-startrow" role="group" aria-labelledby="wzw-when-label">
                 <FlowTimeField Value="@Model.Start.ToString("HH:mm", CultureInfo.InvariantCulture)" ValueChanged="OnStartChanged" MinuteStep="5" />
-                <FlowSegmented Items="_durationLabels" AriaLabel="@Shared["Wizard.When.Duration"].Value" ActiveIndex="DurationIndex" ActiveIndexChanged="OnDurationChanged" />
+                <FlowSegmented Filled="true" Items="_durationLabels" AriaLabel="@Shared["Wizard.When.Duration"].Value" ActiveIndex="DurationIndex" ActiveIndexChanged="OnDurationChanged" />
             </div>
         </div>
         @if (Has(WhenError.StartInPast))
@@ -78,7 +78,7 @@
             @* A moved class keeps its length (the domain refuses another): the range is the whole row. *@
             @if (!NewTimeOnly)
             {
-                <FlowSegmented Items="_durationLabels" AriaLabel="@Shared["Wizard.When.Duration"].Value" ActiveIndex="DurationIndex" ActiveIndexChanged="OnDurationChanged" />
+                <FlowSegmented Filled="true" Items="_durationLabels" AriaLabel="@Shared["Wizard.When.Duration"].Value" ActiveIndex="DurationIndex" ActiveIndexChanged="OnDurationChanged" />
             }
         </div>
     }
