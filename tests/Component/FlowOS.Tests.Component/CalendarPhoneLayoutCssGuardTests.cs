@@ -66,7 +66,7 @@ public sealed partial class CalendarPhoneLayoutCssGuardTests
     // D52-K10c (owner 06.11): «Сьогодні» is a raised pill 40 beside ‹ ›, the keys' face and shadow, no outline.
     public void Today_IsARaisedPill()
     {
-        Assert.Matches(@"\.fcal-today\s*\{[^}]*min-height:\s*40px[^}]*border:\s*0[^}]*background:\s*var\(--key-face\)[^}]*box-shadow:\s*var\(--key-raise\)", Calendar());
+        Assert.Matches(@"\.fcal-today\s*\{[^}]*min-height:\s*40px[^}]*border:\s*0[^}]*background:\s*var\(--key-face\)[^}]*box-shadow:\s*var\(--key-raise-soft, var\(--key-raise\)\)", Calendar());
     }
 
     [Fact]

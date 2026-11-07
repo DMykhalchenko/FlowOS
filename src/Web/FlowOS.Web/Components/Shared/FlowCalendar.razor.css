@@ -844,7 +844,7 @@
         border: 0;
         border-radius: 999px;
         background: var(--key-face);
-        box-shadow: var(--key-raise);   /* D52-K10c: a raised pill 40 beside ‹ ›, like the keys */
+        box-shadow: var(--key-raise-soft, var(--key-raise));   /* D52-K10c: a raised pill 40 beside ‹ ›; D52-K6b: the one quieter raise, light theme only (the dark theme has no --key-raise-soft and falls back to the key raise) */
         color: var(--sumi);
         font: 700 13px/1 var(--sans);
         cursor: pointer;

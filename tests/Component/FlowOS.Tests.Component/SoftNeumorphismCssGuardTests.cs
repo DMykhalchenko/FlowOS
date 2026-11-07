@@ -9,15 +9,21 @@ namespace FlowOS.Tests.Component;
 public sealed class SoftNeumorphismCssGuardTests
 {
     [Fact]
-    public void Theme_DeclaresTheOnePairPerTheme_AndGlyphRaiseSmIsAnAlias()
+    public void Theme_KeepsTheK6ProdValues_AndOnlyTheLightThemeHasTheSofterRaiseForToday()
     {
         var theme = ReadText("src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css");
 
-        Assert.Contains("--key-raise: 3px 4px 9px rgba(140,120,90,.34), -2px -2px 6px rgba(255,255,255,.2);", theme);
-        Assert.Contains("--key-press: inset 3px 3px 7px rgba(140,120,90,.36), inset -2px -2px 5px rgba(255,255,255,.2);", theme);
-        Assert.Contains("--key-raise: 3px 4px 9px rgba(0,0,0,.45), -2px -2px 6px rgba(255,255,255,.04);", theme);
-        Assert.Contains("--key-press: inset 3px 3px 7px rgba(0,0,0,.5), inset -2px -2px 5px rgba(255,255,255,.04);", theme);
-        Assert.Equal(2, Regex.Matches(theme, @"--glyph-raise-sm:\s*var\(--key-raise\);").Count);
+        // D52-K6b: K6a (#9742) is rolled back — the K6 values of prod stay, the one exception is --key-raise-soft for «Сьогодні», light only.
+        Assert.Contains("--key-raise: 3px 4px 9px rgba(140,120,90,.34), -2px -2px 6px rgba(255,255,255,.4);", theme);
+        Assert.Contains("--key-press: inset 3px 3px 7px rgba(140,120,90,.36), inset -2px -2px 5px rgba(255,255,255,.35);", theme);
+        Assert.Contains("--key-raise: 5px 5px 11px rgba(0,0,0,.55), -5px -5px 11px rgba(255,255,255,.05);", theme);
+        Assert.Contains("--key-press: inset 3px 3px 7px rgba(0,0,0,.55), inset -3px -3px 7px rgba(255,255,255,.05);", theme);
+        Assert.Equal(1, Regex.Matches(theme, @"--key-raise-soft:").Count);
+        Assert.Contains("--key-raise-soft: 3px 4px 9px rgba(140,120,90,.34), -2px -2px 6px rgba(255,255,255,.2);", theme);
+        Assert.True(theme.IndexOf("--key-raise-soft:", StringComparison.Ordinal) < theme.IndexOf("--key-raise: 5px 5px 11px", StringComparison.Ordinal), "--key-raise-soft belongs to the light block");
+
+        var calendar = ReadText("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowCalendar.razor.css");
+        Assert.Matches(@"\.fcal-today\s*\{[^{}]*box-shadow:\s*var\(--key-raise-soft, var\(--key-raise\)\)", calendar);
     }
 
     [Fact]
