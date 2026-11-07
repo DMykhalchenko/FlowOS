@@ -120,7 +120,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
         var cut = RenderTab();
 
-        cut.WaitForAssertion(() => Assert.Equal("leads in your space · Простір Дихання", cut.Find(".ib-context").TextContent));
+        cut.WaitForAssertion(() => Assert.Equal(" · leads in your space · Простір Дихання", cut.Find(".ib-context").TextContent));
     }
 
     [Fact]
@@ -302,6 +302,69 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".flow-skeleton")));
     }
 
+    // Board InboxChats (#9733): the relation is part of the name's line — one element to truncate, the context inside it.
+    [Fact]
+    public void TheRelation_IsInsideTheNameElement_SoTheNameAndItTruncateTogether()
+    {
+        _client.Rows = [Row("Марія Бондар", relation: ConversationRelation.LeadsInThisSpace, last: Msg("Привіт"))];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() => Assert.Equal("Марія Бондар · leads in your space", cut.Find(".ib-name").TextContent));
+        Assert.NotNull(cut.Find(".ib-name").QuerySelector(".ib-context"));
+    }
+
+    // Boards InboxChats / DeskChatTeam (#9733, owner 2026-11-07): a person's avatar fill is one of five, by the conversation id.
+    [Fact]
+    public void APersonsAvatar_CarriesTheToneOfItsConversationId_AndASpacesAvatarCarriesNone()
+    {
+        var person = Row("Марія Бондар", last: Msg("Привіт"));
+        var space = Row("Простір Дихання", last: Msg("Привіт"), kind: ConversationCounterpartKind.Space);
+        _client.Rows = [person, space];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ib-avatar").Count));
+        var avatars = cut.FindAll(".ib-avatar");
+        Assert.Contains($"ib-avatar--tone-{ConversationAvatarTone.Of(person.ConversationId)}", avatars[0].ClassList);
+        Assert.Contains("ib-avatar--space", avatars[1].ClassList);
+        Assert.DoesNotContain(avatars[1].ClassList, c => c.StartsWith("ib-avatar--tone-", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheTone_IsStablePerId_StaysInTheFivePaletteSlots_AndUsesMoreThanOneOfThem()
+    {
+        var id = Guid.Parse("a1b2c3d4-0000-0000-0000-000000000001");
+
+        Assert.Equal(ConversationAvatarTone.Of(id), ConversationAvatarTone.Of(id));
+
+        var tones = Enumerable.Range(0, 200).Select(i => ConversationAvatarTone.Of(Guid.NewGuid())).ToArray();
+        Assert.All(tones, t => Assert.InRange(t, 0, ConversationAvatarTone.Count - 1));
+        Assert.Equal(ConversationAvatarTone.Count, tones.Distinct().Count());
+    }
+
+    // Board InboxChats (#9733): the «Пошук» pill narrows the list by name, case-insensitively, and says so when nobody is left.
+    [Fact]
+    public void TheSearch_NarrowsTheListByName_AndSaysSoWhenNobodyIsLeft()
+    {
+        _client.Rows = [Row("Марія Бондар", last: Msg("a")), Row("Ірина Мороз", last: Msg("b"))];
+        var cut = RenderTab();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ib-row").Count));
+
+        cut.Find("[data-testid=inbox-search]").Input("мор");
+
+        cut.WaitForAssertion(() => Assert.Equal("Ірина Мороз", Assert.Single(cut.FindAll(".ib-name")).TextContent));
+
+        cut.Find("[data-testid=inbox-search]").Input("zzz");
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ib-row")));
+        Assert.NotNull(cut.Find(".ib-no-results"));
+
+        cut.Find("[data-testid=inbox-search]").Input("");
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ib-row").Count));
+    }
+
     [Fact]
     public void TheContextNamesTheRelationAndTheSpaceTheRowBelongsTo()
     {
@@ -309,7 +372,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
         var cut = RenderTab();
 
-        cut.WaitForAssertion(() => Assert.Equal("studies with you · Простір Дихання", cut.Find(".ib-context").TextContent));
+        cut.WaitForAssertion(() => Assert.Equal(" · studies with you · Простір Дихання", cut.Find(".ib-context").TextContent));
     }
 
     [Fact]

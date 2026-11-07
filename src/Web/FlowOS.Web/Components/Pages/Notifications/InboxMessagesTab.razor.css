@@ -1,15 +1,30 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 .ib-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .ib-list > li { position: relative; }
-.ib-list > li + li::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--line); }
+
+/* Board InboxChats: the «Пошук» pill, 40 px, fully round, above the rows. */
+.ib-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    margin: 10px 14px 6px;
+    padding: 0 14px;
+    border-radius: 20px;
+    background: var(--plane-press);
+    color: var(--sumi-3);
+}
+.ib-search-field { flex: 1; min-width: 0; border: 0; -webkit-appearance: none; appearance: none; background: transparent; font: 400 14px var(--sans); color: var(--sumi); }
+.ib-search-field::placeholder { color: var(--sumi-3); }
+.ib-search-field:focus-visible { outline: var(--focus-ring); outline-offset: 4px; border-radius: 8px; }
+.ib-no-results { padding: 14px 14px 0; }
 
 .ib-row {
     display: grid;
-    grid-template-columns: 50px 1fr;
+    grid-template-columns: 52px 1fr;
     gap: 12px;
     align-items: center;
-    min-height: 64px;
-    padding: 12px 6px;
+    padding: 9px 14px;
     border-radius: var(--r-md, 12px);
     color: var(--sumi);
     text-decoration: none;
@@ -33,8 +48,8 @@
 .ib-avatar {
     position: relative;
     overflow: hidden;
-    width: 50px;
-    height: 50px;
+    width: 52px;
+    height: 52px;
     border-radius: 50%;
     display: grid;
     place-items: center;
@@ -43,32 +58,37 @@
     font: 700 18px var(--sans);
     color: var(--sumi);
 }
-.ib-avatar--space { border-radius: 14px; }
+.ib-avatar--space { border-radius: 14px; background: #f4eee4; color: #2a2620; }
+/* Boards InboxChats / DeskChatTeam / DeskChatTeacher: a person's fill is one of five, picked by the conversation id (ConversationAvatarTone). They are identity colours, the same in both themes, so the initials carry
+   a fixed dark ink instead of the theme's. */
+.ib-avatar--tone-0 { background: #9fb7b0; color: #2a2620; }
+.ib-avatar--tone-1 { background: #a9b98f; color: #2a2620; }
+.ib-avatar--tone-2 { background: #b7a7c4; color: #2a2620; }
+.ib-avatar--tone-3 { background: #c4a98a; color: #2a2620; }
+.ib-avatar--tone-4 { background: #d3a98f; color: #2a2620; }
 .ib-avatar--space .ib-photo { border-radius: 0; }
 
-.ib-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+/* The hairline under a row starts at the text, not at the avatar, and runs to the row's right padding (board InboxChats): the main column carries it and pulls the row's bottom padding in under it. */
+.ib-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; border-bottom: 1px solid var(--line); padding-bottom: 9px; margin-bottom: -9px; }
 .ib-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.ib-line + .ib-line { align-items: center; }
 
+/* Board InboxChats: the relation is part of the name's line — «Марія Бондар · веде у вас» — one truncation for both, the time pushed to the right edge. */
 .ib-name {
-    font: 600 15px/1.2 var(--sans);
+    font: 700 15.5px var(--sans);
     color: var(--sumi);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    /* The name is what the row is about: it keeps its width and the context line shrinks first. */
-    flex: 0 0 auto;
-    max-width: 62%;
-}
-.ib-context {
     flex: 0 1 auto;
     min-width: 0;
-    font: 400 12px/1 var(--sans);
+}
+.ib-context {
+    font: 500 12px var(--sans);
     color: var(--sumi-3);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 .ib-time--unread { color: var(--take-ink); }
+.ib-who { color: var(--take-ink); font-weight: 600; }
 
 .ib-time {
     margin-left: auto;
@@ -79,8 +99,8 @@
 .ib-last {
     flex: 1;
     min-width: 0;
-    font: 400 14px/1.3 var(--sans);
-    color: var(--sumi-2);
+    font: 400 14px var(--sans);
+    color: var(--sumi-3);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -101,6 +121,13 @@
     font: 700 12px var(--sans);
 }
 
+
+/* A phone's list runs edge to edge (the page's scroller keeps no side padding there), so a row's 14 px is the board's 14. Wider, the list is a card with its own inset and the rows keep the 6 px they had. */
+@media (min-width: 768px) {
+    .ib-row { padding-inline: 6px; }
+    .ib-search { margin-inline: 6px; }
+    .ib-no-results { padding-inline: 6px; }
+}
 
 /* Board InboxMsgsEmpty: a 24 px serif heading and one 15 px sentence, left-aligned under the header. */
 .ib-empty { padding: 28px 14px 0; }

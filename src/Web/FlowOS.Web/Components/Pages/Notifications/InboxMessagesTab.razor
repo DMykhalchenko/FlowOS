@@ -35,10 +35,16 @@ else if (_rows.Count == 0 && _pinned.Count == 0)
 }
 else
 {
+    @* Board InboxChats: the «Пошук» pill above the rows — it narrows the list by name, nothing else (no server round-trip, the list is already here). *@
+    <label class="ib-search">
+        <FlowIcon Name="search" Size="16" Decorative="true" />
+        <input type="search" class="ib-search-field" autocomplete="off" placeholder="@Localizer["Inbox.Search"]" aria-label="@Localizer["Inbox.Search"]"
+               @bind="_query" @bind:event="oninput" data-testid="inbox-search" />
+    </label>
     <ul class="ib-list">
         @* DEC-397 item 8 — the team chat of each space the reader belongs to, pinned above everything; the avatar is the space's logo. Its address is the one every conversation has,
            or — before its first message — the space's own `new?team=` form (boards InboxChats, DeskChatTeam). *@
-        @foreach (var team in _pinned)
+        @foreach (var team in VisiblePinned)
         {
             var t = team;
             <li>
@@ -53,7 +59,7 @@ else
                                 <span class="ib-time @(t.Unread > 0 ? "ib-time--unread" : "")">@PinnedTime(t)</span>
                             </span>
                             <span class="ib-line">
-                                <span class="ib-last">@PinnedLast(t)</span>
+                                <span class="ib-last">@if (PinnedWho(t) is { } who){<span class="ib-who">@who</span>}@PinnedLast(t)</span>
                                 @if (t.Unread > 0)
                                 {
                                     <span class="ib-count" role="img" aria-label="@Localizer["Inbox.Unread"]">@t.Unread</span>
@@ -64,7 +70,7 @@ else
                 </FlowSwipeRow>
             </li>
         }
-        @foreach (var row in _rows)
+        @foreach (var row in VisibleRows)
         {
             var r = row;
             <li>
@@ -72,14 +78,10 @@ else
                     <a class="ib-row @(r.ConversationId == SelectedId ? "ib-row--selected" : "")"
                        href="@RouteOf(r)"
                        aria-current="@(r.ConversationId == SelectedId ? "true" : null)">
-                        <span class="ib-avatar @(r.CounterpartKind == ConversationCounterpartKind.Space ? "ib-avatar--space" : "")" aria-hidden="true">@Initials(r)@if (!string.IsNullOrEmpty(r.CounterpartAvatarRef)) {<img class="ib-photo" src="@($"/media/{r.CounterpartAvatarRef}")" alt="" loading="lazy" />}</span>
+                        <span class="ib-avatar @(r.CounterpartKind == ConversationCounterpartKind.Space ? "ib-avatar--space" : $"ib-avatar--tone-{ConversationAvatarTone.Of(r.ConversationId)}")" aria-hidden="true">@Initials(r)@if (!string.IsNullOrEmpty(r.CounterpartAvatarRef)) {<img class="ib-photo" src="@($"/media/{r.CounterpartAvatarRef}")" alt="" loading="lazy" />}</span>
                         <span class="ib-main">
                             <span class="ib-line">
-                                <span class="ib-name">@NameOf(r)</span>
-                                @if (ContextOf(r) is { } context)
-                                {
-                                    <span class="ib-context">@context</span>
-                                }
+                                <span class="ib-name">@NameOf(r)@if (ContextOf(r) is { } context){<span class="ib-context"> · @context</span>}</span>
                                 <span class="ib-time @(r.UnreadCount > 0 ? "ib-time--unread" : "")">@TimeOf(r)</span>
                             </span>
                             <span class="ib-line">
@@ -96,6 +98,10 @@ else
             </li>
         }
     </ul>
+    @if (!VisiblePinned.Any() && !VisibleRows.Any())
+    {
+        <p class="ib-empty-text ib-no-results">@Localizer["Inbox.Search.NoResults"]</p>
+    }
 }
 
 @code {
@@ -111,6 +117,13 @@ else
 
     private IReadOnlyList<ConversationRow> _rows = [];
     private IReadOnlyList<TeamChatRow> _pinned = [];
+    private string _query = string.Empty;
+
+    private IEnumerable<ConversationRow> VisibleRows =>
+        string.IsNullOrWhiteSpace(_query) ? _rows : _rows.Where(r => NameOf(r).Contains(_query.Trim(), StringComparison.CurrentCultureIgnoreCase));
+
+    private IEnumerable<TeamChatRow> VisiblePinned =>
+        string.IsNullOrWhiteSpace(_query) ? _pinned : _pinned.Where(t => PinnedSpaceName(t).Contains(_query.Trim(), StringComparison.CurrentCultureIgnoreCase));
 
     // How the team chats notify this person (#9455): the «Без звуку» key is offered only while they are not already muted. Null = they are in no team chat.
     private FlowOS.Modules.Conversations.Domain.ValueObjects.TeamChatNotifyLevel? _teamLevel;
@@ -257,10 +270,12 @@ else
         if (row.LastIsRedacted)
             return Localizer["Inbox.Row.Redacted"];
 
-        return row.LastIsMine
-            ? Localizer["Inbox.Row.You"] + row.LastText
-            : $"{ShortName(row.LastAuthorName)}: {row.LastText}";
+        return row.LastIsMine ? Localizer["Inbox.Row.You"] + row.LastText : row.LastText!;
     }
+
+    // «Олена: » — the author of a line written by someone else, drawn in the accent beside the muted text (board InboxChats).
+    private string? PinnedWho(TeamChatRow row) =>
+        row.LastText is null || row.LastIsRedacted || row.LastIsMine ? null : $"{ShortName(row.LastAuthorName)}: ";
 
     private string PinnedTime(TeamChatRow row)
     {

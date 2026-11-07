@@ -2199,6 +2199,12 @@ Email: {Email}
   <data name="Inbox.Empty.Text" xml:space="preserve">
     <value>Розмова зʼявиться тут, коли ви напишете комусь — або напишуть вам.</value>
   </data>
+  <data name="Inbox.Search" xml:space="preserve">
+    <value>Пошук</value>
+  </data>
+  <data name="Inbox.Search.NoResults" xml:space="preserve">
+    <value>Нікого не знайдено</value>
+  </data>
   <data name="Inbox.Unread" xml:space="preserve">
     <value>Непрочитано</value>
   </data>
