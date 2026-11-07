@@ -108,6 +108,36 @@ public sealed class InboxConversationTests : FlowOSTestContext
         });
     }
 
+    // Boards ChatTeacher / DeskChatTeacher (#9733): the time rides the last line of the text and says only the time; a message written for a space keeps its caption on a line of its own.
+    [Fact]
+    public void APlainMessage_CarriesOnlyTheTimeInline_AndASpaceMessageKeepsItsCaptionApart()
+    {
+        var at = new DateTimeOffset(2026, 11, 3, 12, 0, 0, TimeSpan.Zero);
+        Thread(Header(), Msg("їх", at: at), Msg("від простору", forSpace: Studio, spaceName: "Flow Studio", at: at.AddMinutes(1)));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() =>
+        {
+            var by = cut.FindAll(".ic-by");
+            Assert.Equal(2, by.Count);
+            Assert.Contains("ic-by--inline", by[0].ClassList);
+            Assert.DoesNotContain("Анна", by[0].TextContent);
+            Assert.DoesNotContain("ic-by--inline", by[1].ClassList);
+        });
+    }
+
+    // Boards ChatTeacher / DeskChatTeacher (#9733): the header's avatar wears the fill the row has in the list.
+    [Fact]
+    public void ThePersonsAvatarInTheHeader_WearsTheToneOfTheConversation()
+    {
+        Thread(Header(), Msg("їх"));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() => Assert.Contains($"ic-avatar--tone-{ConversationAvatarTone.Of(Conversation)}", cut.Find(".ic-avatar").ClassList));
+    }
+
     [Fact]
     public void AMessageWrittenForASpace_AlwaysNamesTheAuthor_OnBothSides()
     {
