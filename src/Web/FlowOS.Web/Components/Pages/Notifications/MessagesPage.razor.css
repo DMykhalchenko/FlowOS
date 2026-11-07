@@ -135,7 +135,7 @@
     .ms-shell:not(.ms-shell--convo) .ms-head,
     .ms-shell--idle .ms-head { padding-inline: 16px; }
     .ms-shell:not(.ms-shell--convo) .ms-scroll,
-    .ms-shell--idle .ms-scroll { padding-inline: 10px; }
+    .ms-shell--idle .ms-scroll { padding-inline: 0; }
 }
 
 @media (min-width: 1024px) {

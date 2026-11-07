@@ -2226,6 +2226,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Inbox.Empty.Text" xml:space="preserve">
     <value>A conversation will appear here when you write to someone — or someone writes to you.</value>
   </data>
+  <data name="Inbox.Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Inbox.Search.NoResults" xml:space="preserve">
+    <value>No one found</value>
+  </data>
   <data name="Inbox.Unread" xml:space="preserve">
     <value>Unread</value>
   </data>
