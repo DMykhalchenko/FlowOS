@@ -3896,6 +3896,7 @@ Email: {Email}
   </data>
   <data name="Swipe.Hidden" xml:space="preserve">
     <value>Сховано зі списку</value>
+  </data>
   <data name="Swipe.Queue" xml:space="preserve">
     <value>Черга</value>
   </data>
