@@ -143,3 +143,9 @@
 .esv-conds { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; padding: 0; list-style: none; font: 13px/1.3 var(--sans); color: var(--sumi-2); }
 .esv-nearby { margin: 6px 0 0; font: 13px/1.4 var(--sans); color: var(--sumi-2); }
 .esv-cancel { margin: 8px 0 0; font: 12px/1.4 var(--sans); color: var(--sumi-2); }
+
+/* DeskDetail (1440, not booked, #8254): the same body in the glass panel; the title is 30px with the tighter leading the board draws. */
+@media (min-width: 1024px) {
+    .esv-title { font-size: 30px; line-height: 1.05; }
+    .esv-when { margin-top: 6px; }
+}

@@ -941,6 +941,14 @@ a.ev-hero-studio:focus-visible,
 .ev-btime-range { font: 600 32px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--sumi); }
 .ev-btime-in { margin-left: auto; font-size: 15px; font-weight: 700; color: var(--take-ink); }
 .ev-bhead-date { margin: 8px 0 0; font-size: 13px; color: var(--sumi-3); }
+/* 1440 (DeskBooked / DeskEventStudentBooked, #8254): eyebrow + 30px title + one sub-line; the phone's sub-line and time block are not drawn. */
+.ev-bhead-eyebrow, .ev-bhead-sub--desk { display: none; }
+@media (min-width: 1024px) {
+    .ev-bhead-eyebrow { display: block; margin: 0 0 6px; font: 700 11px/1.3 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--take-ink); }
+    .ev-bhead-title { font-size: 30px; line-height: 1.05; }
+    .ev-bhead-sub--desk { display: block; margin-top: 6px; font-size: 14px; }
+    .ev-bhead-sub--phone, .ev-btime, .ev-bhead-date { display: none; }
+}
 .ev-bfact-who { flex-direction: row; align-items: center; gap: 8px; }
 .ev-bfact-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ev-bfact-sub { display: block; }
