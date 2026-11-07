@@ -288,7 +288,7 @@ def run():
     root2 = "/nonexistent"
     cmd = "flowos issue finish 8412 --body-file {f}"
     with tempfile.TemporaryDirectory() as tmp:
-        bg.changed_ui_files = lambda cwd: [f"{WEB}/SettingsPage.razor"]
+        bg.changed_ui_files = lambda cwd, base="main": [f"{WEB}/SettingsPage.razor"]
         bg.surface_of = lambda root, f, content="": (["/settings"], "SettingsPage")
         bg.fetch_table = lambda cwd: {"/settings": "совпадает", "/me/feed": "—"}
 
@@ -297,9 +297,35 @@ def run():
             with open(f, "w", encoding="utf-8") as fh:
                 fh.write(body)
             if files is not None:
-                bg.changed_ui_files = lambda cwd: files
+                bg.changed_ui_files = lambda cwd, base="main": files
             c = cmd.format(f=f)
             return bg.pr_verdict(root2, tmp, c, bg.pr_command(c))
+
+        check(
+            "base_of: no --base → main", bg.base_of(["flowos", "pr", "open"]) == "main"
+        )
+        check(
+            "base_of: --base X → X",
+            bg.base_of(["flowos", "pr", "open", "--base", "task/layer-4"])
+            == "task/layer-4",
+        )
+        check(
+            "base_of: --base=X → X",
+            bg.base_of(["flowos", "pr", "open", "--base=task/layer-4"])
+            == "task/layer-4",
+        )
+        seen = []
+        bg.changed_ui_files = lambda cwd, base="main": seen.append(base) or []
+        stacked = os.path.join(tmp, "stacked.md")
+        with open(stacked, "w", encoding="utf-8") as fh:
+            fh.write("## Summary\nx\n")
+        c2 = f"flowos pr open --stack 5/5 --base task/layer-4 --body-file {stacked}"
+        bg.pr_verdict(root2, tmp, c2, bg.pr_command(c2))
+        check(
+            "PR gate: diff is taken against the PR's own --base",
+            seen == ["task/layer-4"],
+        )
+        bg.changed_ui_files = lambda cwd, base="main": [f"{WEB}/SettingsPage.razor"]
 
         good = "## Summary\nBoard: Settings.html, DeskSettings.html\nTable: #8226 · /settings · совпадает\n"
         check("PR gate: Board + matching Table → passes", verdict(good) is None)
@@ -371,7 +397,7 @@ def run():
             "PR gate: no UI file touched → no check",
             verdict("anything", files=[]) is None,
         )
-        bg.changed_ui_files = lambda cwd: [f"{WEB}/SettingsPage.razor"]
+        bg.changed_ui_files = lambda cwd, base="main": [f"{WEB}/SettingsPage.razor"]
 
         def boom(cwd):
             raise RuntimeError("daemon down")
