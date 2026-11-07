@@ -536,7 +536,7 @@
     /* D52-K6 (owner 05.11 22:02, board KeyGlare — the softest of the three): the raised key and the pressed-in key. --glyph-* stay as aliases of the one pair so a key written before K6 follows it. */
     --key-raise: 3px 4px 9px rgba(140,120,90,.34), -2px -2px 6px rgba(255,255,255,.4);
     --key-press: inset 3px 3px 7px rgba(140,120,90,.36), inset -2px -2px 5px rgba(255,255,255,.35);
-    --key-raise-on-media: 0 3px 10px rgba(0,0,0,.35);
+    --key-raise-on-media: 2px 3px 10px rgba(0,0,0,.35);
     --glyph-raise: var(--key-raise);
     --glyph-press: var(--key-press);
     /* D52-K2 (owner 05.11; boards KeyStyle*): the face of a raised navigation / action key is its own surface colour (--key-face), also the colour the dock's fade ends in; a CURRENT key is pressed in with the smaller inset below. Named --glyph-* / --key-face because --key-raise / --key-press of the decision text collide with the dock plane --key-press. */
@@ -726,7 +726,7 @@
     --panel-glass-blur:   blur(12px);
     --glass-blur:       blur(18px) saturate(1.15);
     --glass-border:     rgba(255,255,255,.5);
-    --glass-shadow:     0 6px 24px rgba(42,38,32,.12);
+    --glass-shadow:     5px 6px 24px rgba(42,38,32,.12);
     --scrim:            rgba(232,221,200,.5);
     --scrim-blur:       blur(2px);
     --header-glass:     rgba(238,229,211,.62);
@@ -813,10 +813,10 @@
     --paper-3: #f8f2e6;
 
     /* Shadows — tone-step depth, no dramatic drop shadows */
-    --shadow-sm: 0 1px 2px rgba(42,38,32,.06);
-    --shadow-md: 0 2px 8px rgba(42,38,32,.10);
-    --shadow-lg: 0 4px 16px rgba(42,38,32,.14);
-    --shadow-xl: 0 8px 32px rgba(42,38,32,.18);
+    --shadow-sm: 1px 1px 2px rgba(42,38,32,.06);
+    --shadow-md: 2px 2px 8px rgba(42,38,32,.10);
+    --shadow-lg: 3px 4px 16px rgba(42,38,32,.14);
+    --shadow-xl: 6px 8px 32px rgba(42,38,32,.18);
 
     /* Radzen bridge */
     --rz-font-family:             var(--sans);
@@ -973,7 +973,7 @@ body:has(.flow-bottom-bar) {
     --state-press: rgba(236,228,212,.13);
     --key-raise: 5px 5px 11px rgba(0,0,0,.55), -5px -5px 11px rgba(255,255,255,.05);
     --key-press: inset 3px 3px 7px rgba(0,0,0,.55), inset -3px -3px 7px rgba(255,255,255,.05);
-    --key-raise-on-media: 0 3px 10px rgba(0,0,0,.35);
+    --key-raise-on-media: 2px 3px 10px rgba(0,0,0,.35);
     --glyph-raise: var(--key-raise);
     --glyph-press: var(--key-press);
     --key-face: #21211c;
@@ -1095,7 +1095,7 @@ body:has(.flow-bottom-bar) {
     --panel-glass-blur:   blur(12px);
     --glass-blur:       blur(18px) saturate(1.15);
     --glass-border:     rgba(238,229,211,.14);
-    --glass-shadow:     0 6px 24px rgba(0,0,0,.4);
+    --glass-shadow:     5px 6px 24px rgba(0,0,0,.4);
     --scrim:            rgba(24,23,18,.5);
     --scrim-blur:       blur(2px);
     --header-glass:     rgba(32,29,23,.62);
@@ -1119,10 +1119,10 @@ body:has(.flow-bottom-bar) {
     /* Legacy --color-* alias bridge removed — components use washi tokens directly. */
     --font-family-base:               var(--sans);
 
-    --shadow-sm: 0 1px 2px rgba(0,0,0,.30);
-    --shadow-md: 0 2px 8px rgba(0,0,0,.40);
-    --shadow-lg: 0 4px 16px rgba(0,0,0,.50);
-    --shadow-xl: 0 8px 32px rgba(0,0,0,.60);
+    --shadow-sm: 1px 1px 2px rgba(0,0,0,.30);
+    --shadow-md: 2px 2px 8px rgba(0,0,0,.40);
+    --shadow-lg: 3px 4px 16px rgba(0,0,0,.50);
+    --shadow-xl: 6px 8px 32px rgba(0,0,0,.60);
 
     /* Radzen bridge */
     --rz-primary:                 var(--take);
