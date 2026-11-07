@@ -534,6 +534,10 @@ namespace FlowOS.Modules.Notifications.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(128)")
                         .HasColumnName("failure_code");
 
+                    b.Property<DateTimeOffset?>("HiddenAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("hidden_at_utc");
+
                     b.Property<bool>("IsDigest")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")

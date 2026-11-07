@@ -124,4 +124,36 @@ public sealed class NotificationEventReadStateRepositoryTests : IClassFixture<Ou
         await using var read = Db();
         Assert.False((await read.Notifications.SingleAsync(n => n.Id == otherKeyless.Id)).IsRead);
     }
+
+    // #8762 layer 11 — «Сховати» hides the whole event (every channel copy within the reader's refs), reads it, takes it off the list and out of the bell, and touches nothing that is not theirs.
+    [Fact]
+    public async Task HideById_HidesEveryCopyOfTheEvent_ReadsIt_AndLeavesTheListAndTheCountWithoutIt()
+    {
+        var at = new DateTimeOffset(2026, 11, 7, 10, 0, 0, TimeSpan.Zero);
+        var tenant = TenantId.New();
+        var me = $"actor:{Guid.NewGuid()}";
+        var someoneElse = $"actor:{Guid.NewGuid()}";
+        var inApp = Row(tenant, NotificationChannel.InApp, me, "sub");
+        var email = Row(tenant, NotificationChannel.Email, me, "sub");
+        var theirs = Row(tenant, NotificationChannel.InApp, someoneElse, "sub");
+        var other = Row(tenant, NotificationChannel.InApp, me, "other");
+        await SeedAsync(inApp, email, theirs, other);
+
+        await using (var write = Db())
+        {
+            var repository = new NotificationRepository(write);
+            Assert.Equal(2, await repository.HideByIdForRecipientRefsAsync(inApp.Id, [me], at, CancellationToken.None));
+            Assert.Equal(0, await repository.HideByIdForRecipientRefsAsync(theirs.Id, [me], at, CancellationToken.None));
+        }
+
+        await using var read = Db();
+        var repo = new NotificationRepository(read);
+        var listed = (await repo.GetByRecipientRefsAsync([me], CancellationToken.None)).Select(n => n.Id).ToList();
+        Assert.Equal([other.Id], listed);
+        Assert.Equal(1, await repo.GetUnreadCountByRecipientRefsAsync([me], CancellationToken.None));
+        var stored = await read.Notifications.SingleAsync(n => n.Id == email.Id);
+        Assert.True(stored.IsRead);
+        Assert.Equal(at, stored.HiddenAtUtc);
+        Assert.Null((await read.Notifications.SingleAsync(n => n.Id == theirs.Id)).HiddenAtUtc);
+    }
 }

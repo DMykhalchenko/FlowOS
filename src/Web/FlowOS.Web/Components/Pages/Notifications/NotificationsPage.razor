@@ -15,6 +15,7 @@
 @inject IPersonalNotificationsClient NotificationsClient
 @inject IActionItemsClient ActionItems
 @inject TimeProvider Clock
+@inject ShellNotices Notices
 @inject ILogger<NotificationsPage> Logger
 @inject IStringLocalizer<SharedResource> Localizer
 @inject INotificationLabelResolver LabelResolver
@@ -244,10 +245,72 @@
             Nav.NavigateTo(target);
     }
 
-    // D15-W6 (boards SwipeInbox, #8762): an unread event row swipes to «Прочитано» — the only way to read one without opening it, now that the dot is the row's mark and not a control of its own.
-    // «Сховати» of the board is not built: a notification has no hidden state yet.
-    private IReadOnlyList<FlowSwipeKey> SwipeKeysFor(NotificationDto n) =>
-        n.IsRead ? [] : [new FlowSwipeKey(Localizer["Swipe.Read"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => MarkReadInternalAsync(n)))];
+    // D15-W6 (boards SwipeInbox, #8762): an unread event row swipes to «Прочитано» — the only way to read one without opening it, now that the dot is the row's mark and not a control of its own —
+    // and every event row to «Сховати» (layer 11): the row goes now and the command goes when the toast ends (D52-R11), so «Скасувати» on the toast gives it back.
+    private IReadOnlyList<FlowSwipeKey> SwipeKeysFor(NotificationDto n)
+    {
+        var keys = new List<FlowSwipeKey>(2);
+        if (!n.IsRead)
+            keys.Add(new FlowSwipeKey(Localizer["Swipe.Read"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => MarkReadInternalAsync(n))));
+
+        keys.Add(new FlowSwipeKey(Localizer["Swipe.Hide"], FlowSwipeTone.Quiet, EventCallback.Factory.Create(this, () => HideFromRow(n))));
+        return keys;
+    }
+
+    private readonly HashSet<Guid> _hiding = [];
+
+    private Task HideFromRow(NotificationDto n)
+    {
+        if (_actorId is not { } actor)
+            return Task.CompletedTask;
+
+        _hiding.Add(n.Id);
+        Regroup();
+        StateHasChanged();
+
+        var client = NotificationsClient;
+        Notices.ShowDeferredToast(
+            Localizer["Swipe.Hidden"].Value,
+            Localizer["Common.Cancel"].Value,
+            commit: async () =>
+            {
+                // A refused or failed hide must not leave the row gone for good: the list is read again either way, so it shows the truth, and a failure is said.
+                var failed = false;
+                try
+                {
+                    var result = await client.HideOneAsync(actor, n.Id, CancellationToken.None);
+                    failed = result.Kind != NotificationsAdminResultKind.Success;
+                }
+                catch (Exception ex)
+                {
+                    failed = true;
+                    Logger.LogError(ex, "Hiding notification {NotificationId} failed", n.Id);
+                }
+
+                try
+                {
+                    await InvokeAsync(async () =>
+                    {
+                        _hiding.Remove(n.Id);
+                        if (failed)
+                            Notices.Announce(Localizer["Common.UnexpectedError"].Value);
+                        await LoadAsync();
+                        StateHasChanged();
+                    });
+                }
+                catch (ObjectDisposedException)
+                {
+                    // the circuit ended first: the command has gone, and there is no screen left to refresh
+                }
+            },
+            cancel: () => InvokeAsync(() =>
+            {
+                _hiding.Remove(n.Id);
+                Regroup();
+                StateHasChanged();
+            }));
+        return Task.CompletedTask;
+    }
 
     private async Task MarkReadInternalAsync(NotificationDto n)
     {
@@ -307,7 +370,7 @@
     private void Regroup()
     {
         var today = StudioTime.Today;
-        var entries = _notifications.Select(n => new Entry(EntryKind.Notification, n.RequestedAtUtc, Notification: n))
+        var entries = _notifications.Where(n => !_hiding.Contains(n.Id)).Select(n => new Entry(EntryKind.Notification, n.RequestedAtUtc, Notification: n))
             .Concat(_openActions.Select(r => new Entry(EntryKind.OpenAction, r.Item.VisibleFromUtc, Action: r)))
             .Concat(_closedActions.Select(r => new Entry(EntryKind.ClosedAction, r.Item.ClosedAtUtc ?? r.Item.VisibleFromUtc, Action: r)));
 

@@ -67,6 +67,11 @@ public interface INotificationRepository
     // channel copies (same tenant, template and CorrelationKey), because one event is one notification.
     // Returns the rows touched, so the caller knows whether anything of the recipient's was still unread.
     Task<int> MarkReadByIdForRecipientRefsAsync(NotificationId id, IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken cancellationToken);
+    // «Сховати» (#8762 layer 11): hides ONE notification from the recipient's list, the way MarkReadByIdForRecipientRefsAsync reads one — the id is filtered together with the
+    // recipient refs, and the row's channel copies (same tenant, template and CorrelationKey) go with it, because one event is one notification. Hiding also reads. Returns the rows
+    // touched. No default behaviour on purpose: a double asked to hide fails loudly instead of answering «nothing to hide».
+    Task<int> HideByIdForRecipientRefsAsync(NotificationId id, IReadOnlyCollection<string> recipientRefs, DateTimeOffset hiddenAtUtc, CancellationToken cancellationToken)
+        => throw new NotSupportedException("HideByIdForRecipientRefsAsync must be implemented.");
     // Persists a newly-created NotificationRequest, returning false (instead of throwing) if it
     // violates the DB's filtered unique index on pending (Requested) correlations — the real guard
     // against two concurrent RequestNotificationCommand calls both passing ExistsForCorrelationAsync

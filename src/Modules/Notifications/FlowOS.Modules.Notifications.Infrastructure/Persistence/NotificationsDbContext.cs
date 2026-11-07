@@ -102,6 +102,7 @@ public sealed class NotificationsDbContext : DbContext
             b.Property(n => n.WillRetry).HasColumnName("will_retry").HasDefaultValue(false);
             b.Property(n => n.IsRead).HasColumnName("is_read").HasDefaultValue(false);
             b.Property(n => n.ReadAtUtc).HasColumnName("read_at_utc");
+            b.Property(n => n.HiddenAtUtc).HasColumnName("hidden_at_utc");
             b.Property(n => n.DeferUntilUtc).HasColumnName("defer_until_utc");
             b.Property(n => n.IsDigest).HasColumnName("is_digest").HasDefaultValue(false);
             // #3890 — captured at request time; nullable at storage (existing rows carry none), but the
