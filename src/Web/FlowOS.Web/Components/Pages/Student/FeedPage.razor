@@ -2314,8 +2314,8 @@
         _active?.Role is FeedRole.Teacher or FeedRole.Host ? HostSwipeKeys(item) : StudentSwipeKeys(item);
 
     // D15-W4 (boards Swipe, #8762): the host's or teacher's class swipes to the action it asks for — a draft to «Опублікувати», a class awaiting its roster to «Відмітити», a class that
-    // has not begun to «Скасувати» (terracotta, last). Every key opens the class sheet INTO the step its own dock key opens, under that key's gate (W1, W2). «Продовжити»,
-    // «Черга» and «Записати учня» are not here: the sheet has no step of those names to open into.
+    // has not begun to «Скасувати» (terracotta, last). Every key opens the class sheet INTO the step its own dock key opens, under that key's gate (W1, W2). «Продовжити» is not here:
+    // the sheet has no such step to open into.
     private IReadOnlyList<FlowSwipeKey> HostSwipeKeys(IEventFeedItem item)
     {
         if (item is not FeedEventItemDto { BookingId: null, Cancelled: false } e)
@@ -2330,6 +2330,12 @@
         var keys = new List<FlowSwipeKey>(2);
         if (ClassAlertKindFor(item) == ClassRowAlertKind.MarkAttendance)
             keys.Add(Key(Shared["Swipe.Mark"], FlowSwipeTone.Positive, EventDetailIntent.Conduct));
+
+        // A full class swipes to its queue, an open one to adding a student; «Скасувати» follows, so two keys at most.
+        if (e.StartUtc > Clock.GetUtcNow() && keys.Count == 0 && e.CapacityTotal > 0)
+            keys.Add(e.CapacityBooked >= e.CapacityTotal
+                ? Key(Shared["Swipe.Queue"], FlowSwipeTone.Quiet, EventDetailIntent.Queue)
+                : Key(Shared["Swipe.AddStudent"], FlowSwipeTone.Positive, EventDetailIntent.AddStudent));
 
         if (e.StartUtc > Clock.GetUtcNow())
             keys.Add(Key(Shared["Swipe.CancelClass"], FlowSwipeTone.Destructive, EventDetailIntent.CancelClass));
