@@ -43,7 +43,8 @@ public sealed record StorefrontPurchaseContext(
     string StudioName,
     MembershipPlanDto? Plan,
     bool IsBookingOpen,
-    DateTimeOffset? BookingOpensAtUtc);
+    DateTimeOffset? BookingOpensAtUtc,
+    bool AcceptsOnSite = false);
 
 public interface IMembershipPurchaseClient
 {
@@ -176,7 +177,13 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
             tenant.Name,
             plan is null ? null : MembershipPlanDto.From(plan),
             tenant.IsBookingOpen(DateTimeOffset.UtcNow),
-            tenant.BookingOpensAtUtc);
+            tenant.BookingOpensAtUtc,
+            // #7542 — «На місці» is offered unless the space takes only a card: the same prepay policy that
+            // decides it for a class (BookingPayFlow.OnlineRequired). The payment itself is recorded at the
+            // desk by the host (RecordOfflinePaymentCommand → MembershipOnPaymentAcceptedHandler).
+            await sp.GetRequiredService<FlowOS.Web.Payments.IPaymentProviderConnectionsClient>()
+                .GetPaymentTimingPolicyAsync(tenant.Id.Value, cancellationToken).ConfigureAwait(false)
+                != FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Required);
     }
 
     public async Task<Guid> ResolveClientIdAsync(

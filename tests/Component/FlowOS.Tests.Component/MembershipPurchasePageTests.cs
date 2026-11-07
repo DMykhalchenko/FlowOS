@@ -499,6 +499,56 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
         Assert.Equal($"membership-purchase-{client.LastRequestedPurchaseId}", client.StartedOrderId);
     }
 
+    // ── «На місці» (#7542) ───────────────────────────────────────────────────
+
+    [Fact]
+    public void OnSite_IsNotOffered_WhenTheSpaceTakesOnlyACard()
+    {
+        var client = new FakePurchaseClient { AcceptsOnSite = false };
+        var (cut, _) = RenderPage(client, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+
+        Assert.Single(cut.FindAll("[role=radio]"));
+        Assert.DoesNotContain("On-site", cut.Find(".mp-ways").TextContent);
+    }
+
+    [Fact]
+    public void OnSite_IsOffered_AsASecondWay_WhenTheSpaceAcceptsIt_AndCardStaysTheDefault()
+    {
+        var client = new FakePurchaseClient { AcceptsOnSite = true };
+        var (cut, _) = RenderPage(client, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+
+        var ways = cut.FindAll("[role=radio]");
+        Assert.Equal(2, ways.Count);
+        Assert.Equal("true", ways[0].GetAttribute("aria-checked"));
+        Assert.Equal("false", ways[1].GetAttribute("aria-checked"));
+        Assert.Contains("On-site", ways[1].TextContent);
+    }
+
+    [Fact]
+    public void ChoosingOnSite_OpensThePurchaseWithNoCheckout_AndSaysItWaitsForTheHost()
+    {
+        var client = new FakePurchaseClient { AcceptsOnSite = true };
+        var (cut, _) = RenderPage(client, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        cut.FindAll("[role=radio]")[1].Click();
+        Assert.Equal("true", cut.FindAll("[role=radio]")[1].GetAttribute("aria-checked"));
+        cut.Find(".mp-buy").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-note")));
+        Assert.Equal(PlanId, client.RequestedPlanId);
+        // Non-vacuity: the card path DOES start a checkout (TappingBuy_OpensThePurchaseAndEntersPayRedirect);
+        // this one must not, and must not read as a bought membership either.
+        Assert.Null(client.StartedOrderId);
+        Assert.Empty(cut.FindAll("form[action*='liqpay']"));
+        Assert.Contains("host records", cut.Find(".mp-note").TextContent);
+        Assert.Empty(cut.FindAll(".mp-acquired-mark"));
+    }
+
     [Fact]
     public void TheChargeUsesTheSNAPSHOTSPrice_NotTheLivePlans()
     {
@@ -660,6 +710,7 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
         public bool IsBookingOpen { get; set; } = true;
         public DateTimeOffset? BookingOpensAtUtc { get; set; }
         public bool HangOnContext { get; set; }
+        public bool AcceptsOnSite { get; set; }
 
         public MembershipDto? UsableMembership { get; set; }
         public bool ThrowOnUsableMembership { get; set; }
@@ -696,7 +747,7 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
                 return Context;
 
             return new StorefrontPurchaseContext(
-                Tenant, "My Studio", PlanBelongsToAnotherTenant ? null : Plan, IsBookingOpen, BookingOpensAtUtc);
+                Tenant, "My Studio", PlanBelongsToAnotherTenant ? null : Plan, IsBookingOpen, BookingOpensAtUtc, AcceptsOnSite);
         }
 
         public Task<Guid> ResolveClientIdAsync(

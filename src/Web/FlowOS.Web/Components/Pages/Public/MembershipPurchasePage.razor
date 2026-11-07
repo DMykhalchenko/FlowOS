@@ -116,7 +116,7 @@
                    close the tab, and a spinner promises this screen will resolve. It says where they will
                    see it instead — a promise #3961 used to break (that list was queried by a different id
                    than memberships are written under and came back empty); that bug shipped first. *@
-                <p class="mp-note">@Localizer["Purchase.Settling"]</p>
+                <p class="mp-note">@Localizer[_atDesk ? "Purchase.AtDesk" : "Purchase.Settling"]</p>
             }
         }
         else if (_plan is not null)
@@ -124,18 +124,38 @@
             @PlanHeader(_plan)
             @WhomRow()
 
-            @* The board (BuyPlan) offers two ways to pay, but «На місці» exists only for a space that accepts it
-               AND records the payment at the desk — neither is a thing a space can say yet (#7542), so the
-               group renders the one way that works rather than a row that would lead nowhere. *@
+            @* The board (BuyPlan) offers two ways to pay. «На місці» is drawn only for a space that accepts it
+               (its prepay policy is not «card only») and whose host records the payment at the desk (#7542);
+               a space that takes only a card keeps the one row. *@
             <div class="mp-section">@Localizer["Purchase.HowToPay"]</div>
             <div role="radiogroup" aria-label="@Localizer["Purchase.HowToPay"]" class="mp-ways">
-                <div role="radio" aria-checked="true" class="mp-way">
-                    <span class="mp-way-dot" aria-hidden="true"><span></span></span>
-                    <span class="mp-way-text">
-                        <span class="mp-way-title">@Localizer["Purchase.Way.Card"]</span>
-                        <span class="mp-way-hint">@Localizer["Purchase.Way.CardHint"]</span>
-                    </span>
-                </div>
+                @if (_context?.AcceptsOnSite == true)
+                {
+                    <button type="button" role="radio" aria-checked="@(!_payOnSite ? "true" : "false")" class="mp-way" @onclick="() => _payOnSite = false">
+                        <span class="mp-way-dot @(!_payOnSite ? "is-on" : "")" aria-hidden="true"><span></span></span>
+                        <span class="mp-way-text">
+                            <span class="mp-way-title">@Localizer["Purchase.Way.Card"]</span>
+                            <span class="mp-way-hint">@Localizer["Purchase.Way.CardHint"]</span>
+                        </span>
+                    </button>
+                    <button type="button" role="radio" aria-checked="@(_payOnSite ? "true" : "false")" class="mp-way" @onclick="() => _payOnSite = true">
+                        <span class="mp-way-dot @(_payOnSite ? "is-on" : "")" aria-hidden="true"><span></span></span>
+                        <span class="mp-way-text">
+                            <span class="mp-way-title">@Localizer["Purchase.Way.OnSite"]</span>
+                            <span class="mp-way-hint">@Localizer["Purchase.Way.OnSiteHint"]</span>
+                        </span>
+                    </button>
+                }
+                else
+                {
+                    <div role="radio" aria-checked="true" class="mp-way">
+                        <span class="mp-way-dot is-on" aria-hidden="true"><span></span></span>
+                        <span class="mp-way-text">
+                            <span class="mp-way-title">@Localizer["Purchase.Way.Card"]</span>
+                            <span class="mp-way-hint">@Localizer["Purchase.Way.CardHint"]</span>
+                        </span>
+                    </div>
+                }
             </div>
 
             @* Information, never a block. Stacking is allowed by owner ruling (#3732), so this must not
@@ -185,6 +205,9 @@
     private MembershipDto? _acquired;
     private SignedInIdentity? _whom;
     private bool _isSubmitting;
+    // #7542 — the visitor chose «На місці»: no checkout, the host records the money at the desk.
+    private bool _payOnSite;
+    private bool _atDesk;
     private string? _errorKey;
 
     // The card, in its three readings. Defined once and rendered by every state that needs one, because a
@@ -545,6 +568,17 @@
             // order this checkout charges — priced from the event, not from the live plan.
             var purchase = await Purchases.RequestPurchaseAsync(
                 _context.TenantId, clientId, PlanId, CancellationToken.None);
+
+            if (_payOnSite && _context.AcceptsOnSite)
+            {
+                // The purchase and its order exist; no checkout is generated. The membership appears when the
+                // host records the cash (MembershipOnPaymentAcceptedHandler) — until then this page says only
+                // that it is waiting for that, never that the client has a membership.
+                _purchase = purchase;
+                _atDesk = true;
+                _state = PurchaseState.Returned;
+                return;
+            }
 
             var baseUrl = PublicSite.Origin(Nav.BaseUri);
             _checkout = await Purchases.StartCheckoutAsync(

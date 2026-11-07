@@ -4261,6 +4261,15 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Purchase.Way.CardHint" xml:space="preserve">
     <value>Apple Pay · Google Pay · card</value>
   </data>
+  <data name="Purchase.Way.OnSite" xml:space="preserve">
+    <value>On-site</value>
+  </data>
+  <data name="Purchase.Way.OnSiteHint" xml:space="preserve">
+    <value>before the first class · if the space accepts</value>
+  </data>
+  <data name="Purchase.AtDesk" xml:space="preserve">
+    <value>Payment is expected on site. The membership will appear once the host records it - you can close this page.</value>
+  </data>
   <data name="Purchase.Consent.Before" xml:space="preserve">
     <value>By paying you agree to the </value>
   </data>
