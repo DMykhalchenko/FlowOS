@@ -1511,6 +1511,8 @@
         _year = anchor.Year;
         _month = anchor.Month;
         _weekStart = CurrentWeekStart();
+        // D52-K5b: the dock's fourth key (the filter, the create action) is registered before the first frame, not after it.
+        SyncDockFilter();
     }
 
     protected override async Task OnParametersSetAsync()

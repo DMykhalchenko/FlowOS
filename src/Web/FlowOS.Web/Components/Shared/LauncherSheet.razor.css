@@ -34,6 +34,7 @@
     z-index: 28;
     max-height: calc(100% - 48px);
     overflow-y: auto;
+    scrollbar-gutter: stable;
     overflow-x: hidden;
     overscroll-behavior: contain;
     background: var(--sheet-grad);
@@ -754,6 +755,7 @@
         overflow-x: hidden;
         overflow-y: auto;
         scroll-padding-bottom: 16px;
+        scrollbar-gutter: stable;
     }
 
     .dp-me {

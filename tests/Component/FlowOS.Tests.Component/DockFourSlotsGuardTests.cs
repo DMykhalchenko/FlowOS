@@ -42,6 +42,16 @@ public sealed class DockFourSlotsGuardTests
         Assert.Contains("MenuCache.Snapshot is Snapshot cached", sheet);
     }
 
+    [Fact]
+    public void Calendar_RegistersItsDockFilterInOnInitialized_AndTheSheetReservesItsScrollbar()
+    {
+        var calendar = ReadText("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowCalendar.razor");
+        var sheetCss = ReadText("src", "Web", "FlowOS.Web", "Components", "Shared", "LauncherSheet.razor.css");
+
+        Assert.Matches(@"_weekStart = CurrentWeekStart\(\);\s*//[^\n]*\n\s*SyncDockFilter\(\);", calendar);
+        Assert.Equal(2, Regex.Matches(sheetCss, @"scrollbar-gutter:\s*stable;").Count);
+    }
+
     private static string StripComments(string css) => Regex.Replace(css, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
     private static string ReadText(params string[] path)
