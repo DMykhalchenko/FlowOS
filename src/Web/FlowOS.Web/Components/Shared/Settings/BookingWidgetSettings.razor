@@ -145,7 +145,7 @@
 
             <div class="bws-row">
                 <span class="bws-row-val">@Localizer["WidgetSettings.FirstStep"]</span>
-                <FlowSegmented Items="_firstStepLabels"
+                <FlowSegmented Filled="true" Items="_firstStepLabels"
                                AriaLabel="@Localizer["WidgetSettings.FirstStep"]"
                                ActiveIndex="@((int)_settings.FirstStep)"
                                ActiveIndexChanged="SetFirstStepAsync" />

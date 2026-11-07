@@ -123,49 +123,47 @@
     grid-column: 1 / -1;
 }
 
-/* ── §4a form treatment (Filled): selected option = --take-lo bg + --take border & text ── */
+/* ── The form treatment (Filled — the name is the old one, §4a): a single choice INSIDE a form or a wizard step (owner 07.11, D52-K10d; boards DeskWizard «Тривалість» / «Повтор»). The labels stand in a row of equal parts, a 1 px
+   `line` runs under the row, and the chosen one has a 2 px `take` line instead and the take ink — no frame, no fill, no shadow. The sunken K7 switch is for views only (D52-K10); the frame + tone this treatment had before was
+   not on any board. The line is the item's own border, with the missing pixel given back as padding, so choosing moves nothing. ── */
 .seg-filled {
     display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    width: 100%;
+    gap: 0;
 }
-
 /* FlowOS#4238: flagged against the higher-specificity `.seg-divided .seg-item:first-of-type` (L105) —
    no cascade risk, that rule sets grid-column/grid-row, disjoint from the properties below. */
 /* stylelint-disable-next-line no-descending-specificity */
 .seg-filled .seg-item {
-    flex: 0 0 auto;
-    min-height: 44px;   /* touch target (§1 / architecture touch-target guard) */
-    padding: 6px 14px;
-    border: 1px solid var(--line-1);
-    border-radius: 8px;
-    /* --sumi-2, not --sumi-3 (#3493) — same AA fix as the default .seg-item above. */
-    color: var(--sumi-2);
-    transition: color .15s ease, border-color .15s ease, background .15s ease;
-}
-
-.seg-filled .seg-item.seg-on {
-    background: var(--take-lo);
-    border-color: var(--take);
-    color: var(--take-ink);
-    font-weight: 600;
-}
-
-/* Names, not labels (#7208): the row is split evenly and a long name ends in an ellipsis instead of pushing the
-   other segment off a 390px screen. */
-.seg-filled.seg-truncate {
-    display: flex;
-    flex-wrap: nowrap;
-    width: 100%;
-}
-
-.seg-filled.seg-truncate .seg-item {
     flex: 1 1 0;
     min-width: 0;
+    min-height: 44px;   /* touch target (§1 / architecture touch-target guard) */
+    box-sizing: border-box;
+    padding: 0 8px 1px;
     overflow: hidden;
     text-overflow: ellipsis;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    font-size: 14px;
+    font-weight: 600;
+    /* --sumi-2, not --sumi-3 (#3493) — same AA fix as the default .seg-item above. */
+    color: var(--sumi-2);
+    text-shadow: none;
+    transition: color .15s ease, border-color .15s ease, background .15s ease;
 }
-
+.seg-filled .seg-item.seg-on {
+    padding-bottom: 0;
+    border-bottom: 2px solid var(--take);
+    background: transparent;
+    color: var(--take-ink);
+    font-weight: 600;
+    text-shadow: none;
+}
+/* Names, not labels (#7208): the row is split evenly and a long name ends in an ellipsis instead of pushing the
+   other segment off a 390px screen. */
 /* Locked option — a deferred choice: muted, not selectable, carries a small "soon" badge. */
 .seg-item.seg-locked {
     opacity: .55;

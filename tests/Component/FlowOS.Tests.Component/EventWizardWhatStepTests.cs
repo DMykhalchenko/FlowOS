@@ -80,6 +80,32 @@ public sealed class EventWizardWhatStepTests : FlowOSTestContext
         Assert.Equal("true", items[0].GetAttribute("aria-checked"));
     }
 
+    // D52-K10d (boards EventForm / DeskWizard): the type is a choice ROW on a phone and the flat line choice from 1024 px — both are in the markup, the stylesheet draws one.
+    [Fact]
+    public void TheType_IsDrawnAsAChoiceRowAndAsALineChoice_BothAtTheCurrentType()
+    {
+        var cut = RenderStep();
+
+        Assert.Equal(3, cut.FindAll(".wzt-type-line .seg-filled .seg-item").Count);
+        var row = cut.Find("[data-testid=wizard-type-row]");
+        Assert.Contains("Class", row.QuerySelector(".op-sheet-value")!.TextContent);
+    }
+
+    // The row writes the EventType it holds, as the segment does (and fixes the seats for «Індивідуальне»).
+    [Theory]
+    [InlineData(EventType.Masterclass)]
+    [InlineData(EventType.Individual)]
+    public async Task PickingTheTypeInTheRow_SetsTheModel_AndNotifies(EventType picked)
+    {
+        var cut = RenderStep();
+        _changes = 0;
+
+        await cut.InvokeAsync(() => cut.FindComponent<OptionPicker<string>>().Instance.ValueChanged.InvokeAsync(picked.ToString()));
+
+        Assert.Equal(picked, _model.Type);
+        Assert.Equal(1, _changes);
+    }
+
     [Fact]
     public void TypingAName_WritesItToTheModel_AndNotifies()
     {

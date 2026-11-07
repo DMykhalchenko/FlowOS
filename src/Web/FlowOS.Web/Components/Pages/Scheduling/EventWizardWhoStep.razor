@@ -68,7 +68,7 @@
     {
         <div class="wzo-group">
             <div class="wzo-label-b">@Shared["Wizard.Who.Pay"]</div>
-            <FlowSegmented Items="_payLabels" AriaLabel="@Shared["Wizard.Who.Pay"].Value" ActiveIndex="PayIndex" ActiveIndexChanged="OnPayChanged"
+            <FlowSegmented Filled="true" Items="_payLabels" AriaLabel="@Shared["Wizard.Who.Pay"].Value" ActiveIndex="PayIndex" ActiveIndexChanged="OnPayChanged"
                            LockedIndex="@(PrepayAvailable ? null : Array.IndexOf(PayOrder, PaymentTiming.Prepay))" />
             @* Board EventPayTermsNoChannel: under the segment, the reason and the way out — a link to where the payment is connected. *@
             @if (!PrepayAvailable)
@@ -85,7 +85,7 @@
         {
         <div class="wzo-group">
             <div class="wzo-label-b">@Shared["Wizard.Who.Trial"]</div>
-            <FlowSegmented Items="_trialLabels" AriaLabel="@Shared["Wizard.Who.Trial"].Value" ActiveIndex="TrialIndex" ActiveIndexChanged="OnTrialChanged" />
+            <FlowSegmented Filled="true" Items="_trialLabels" AriaLabel="@Shared["Wizard.Who.Trial"].Value" ActiveIndex="TrialIndex" ActiveIndexChanged="OnTrialChanged" />
         </div>
 
         @if (Model.Trial == EventTrial.Custom)
