@@ -822,6 +822,8 @@ a {
        above only makes room for the content's end; this is what the browser aligns a focused element against. */
     scroll-padding-bottom: var(--dock-h);
     overflow-y: auto;
+    /* D52-K10e: a page that grows past the screen (the calendar's list mode) brings a scrollbar and narrows the area by its width — the head, its keys and the view switch would step sideways. The gutter is reserved. */
+    scrollbar-gutter: stable;
     overscroll-behavior: contain;
     min-height: 0;
 }
