@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* #7317 (FlowWizardShell spec). The shell draws the header, the progress and the step title; the dock is FlowDock's. The frame (sides, centred column, dock reserve) is app.css's `flow-create-*`. */
 .wiz-eyebrow { margin: 0 0 8px; font-size: 12px; letter-spacing: .04em; color: var(--sumi-3); }
+.wiz[data-mode="EditOverview"] .wiz-eyebrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; }
+.wiz-eyebrow-aside { font-variant-numeric: tabular-nums; }
 
 /* A segment is a 44px-tall button around a 3px bar: the drawn bar is thin, the hit area is not (touch-target rule). */
 .wiz-progress { display: flex; gap: 4px; margin: 0 0 16px; padding: 0; list-style: none; }
@@ -86,4 +88,7 @@
     }
 
     .wiz--preview > .wiz-preview { display: block; grid-column: 3; grid-row: 2 / 5; align-self: start; margin-top: 4px; }
+
+    /* The review's own cover is the card that stands at the right now. */
+    .wiz--preview ::deep .wzr-cover { display: none; }
 }

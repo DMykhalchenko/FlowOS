@@ -36,7 +36,13 @@
         </nav>
     }
     <div class="flow-create-head wiz-head">
-        <p class="wiz-eyebrow">@EyebrowText</p>
+        <p class="wiz-eyebrow">
+            @EyebrowText
+            @if (Mode == WizardMode.EditOverview && !string.IsNullOrWhiteSpace(EyebrowAside))
+            {
+                <span class="wiz-eyebrow-aside">@EyebrowAside</span>
+            }
+        </p>
         @if (Mode == WizardMode.Create)
         {
             <ol class="wiz-progress" role="list" aria-label="@Shared["Wizard.Steps"]">
@@ -81,6 +87,9 @@
 
     // «Нове заняття» / «Зміна заняття».
     [Parameter, EditorRequired] public string Eyebrow { get; set; } = string.Empty;
+
+    // The right half of the eyebrow of EditOverview (board EditOverview: «Зміна заняття» at the left, «ср, 14 жовт. · 19:00» at the right).
+    [Parameter] public string? EyebrowAside { get; set; }
 
     // The thing's own title: the heading of EditOverview, and the second half of the eyebrow of EditStep.
     [Parameter] public string? Title { get; set; }

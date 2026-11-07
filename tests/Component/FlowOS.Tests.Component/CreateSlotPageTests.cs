@@ -1932,7 +1932,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId);
 
         var cut = RenderEditPage(id);
-        cut.WaitForAssertion(() => Assert.Equal("Change class", cut.Find(".wiz-eyebrow").TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.StartsWith("Change class", cut.Find(".wiz-eyebrow").TextContent.Trim()));
 
         Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={id}");
         cut.FindComponent<CreateSlotPage>().Render(ps => ps.Add(p => p.SlotId, Guid.Empty));
@@ -2033,7 +2033,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check");     // «Зберегти»
         Assert.DoesNotContain(dock.Current.Keys!, k => k.IconName == "draft"); // an existing class has no draft key
         Assert.Contains("Ранкова хатха", cut.Markup);                          // the overview is titled with the class
-        Assert.Equal("Change class", cut.Find(".wiz-eyebrow").TextContent.Trim());   // board W1-M5-06 «Зміна заняття», not «New class»
+        Assert.StartsWith("Change class", cut.Find(".wiz-eyebrow").TextContent.Trim());   // board W1-M5-06 «Зміна заняття», not «New class»
+        Assert.Contains(" · ", cut.Find(".wiz-eyebrow-aside").TextContent);            // board EditOverview: the class's day and start at the right of the eyebrow
     }
 
     [Fact]

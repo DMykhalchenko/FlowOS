@@ -50,19 +50,7 @@
 
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    // The first letters of the first two words that start with a letter: «Простір Дихання» → «ПД».
-    private string Initials
-    {
-        get
-        {
-            var from = Model.IsRequest && !string.IsNullOrWhiteSpace(Model.RequestedStudioName)
-                ? Model.RequestedStudioName
-                : string.IsNullOrWhiteSpace(OrganiserName) ? Model.Title : OrganiserName;
-            var letters = string.Concat((from ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries)
-                .Select(word => word.FirstOrDefault(char.IsLetter)).Where(c => c != default).Take(2));
-            return letters.Length == 0 ? "·" : letters.ToUpperInvariant();
-        }
-    }
+    private string Initials => EventWizardInitials.Of(Model, OrganiserName);
 
     // A series names its weekdays («пн і ср · 23:00–23:45»); one class names its date.
     private string When => Model.IsSeries
