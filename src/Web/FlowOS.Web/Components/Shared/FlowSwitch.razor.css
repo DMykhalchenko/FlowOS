@@ -25,7 +25,7 @@
     height: 32px;
     border-radius: 16px;
     border: 1px solid var(--sumi-3);
-    background: var(--key-face);
+    background: var(--key-face-fill);
     box-shadow: var(--key-press);
     transition: background var(--dur-settle) var(--ease-std), border-color var(--dur-settle) var(--ease-std);
 }
@@ -37,7 +37,7 @@
     width: 26px;
     height: 26px;
     border-radius: 50%;
-    background: var(--key-face);
+    background: var(--key-face-fill);
     box-shadow: var(--key-raise);
     transition: transform var(--dur-settle) var(--ease-std);
 }

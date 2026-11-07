@@ -355,7 +355,7 @@
 .ls-sheet--menu {
     z-index: 32;
     /* D52-K2 (boards KeyStyleMenu / DeskKeyStyleMenu): the panel is the raised key's own surface, not the sheet gradient. */
-    background: var(--key-face);
+    background: var(--key-face-fill);
     border-top: 0;
     box-shadow: none;
     max-height: calc(100% - 56px);
@@ -523,7 +523,7 @@
     justify-content: center;
     /* D52-K2: the «Я» card's round keys are raised glyphs (the key's own surface, the double shadow, no outline). */
     border: 0;
-    background: var(--key-face);
+    background: var(--key-face-fill);
     box-shadow: var(--glyph-raise);
     -webkit-tap-highlight-color: transparent;
     color: var(--sumi);
@@ -722,7 +722,7 @@
         display: flex;
         flex-direction: column;
         overflow: hidden;
-        background: var(--key-face);
+        background: var(--key-face-fill);
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
         border: 0;
@@ -835,7 +835,7 @@
     box-sizing: border-box;
     border-radius: 50%;
     /* D52-K2: a place key is a raised round glyph; the CHOSEN place is pressed in with a green label. */
-    background: var(--key-face);
+    background: var(--key-face-fill);
     border: 0;
     box-shadow: var(--glyph-raise);
     color: var(--sumi);
@@ -856,7 +856,7 @@
 }
 
 .dp-pl-mark--create {
-    background: var(--key-face);
+    background: var(--key-face-fill);
 }
 
 .dp-pl.is-on .dp-pl-mark {
@@ -919,7 +919,7 @@
     box-sizing: border-box;
     border-radius: 22px;
     /* D52-K2: a tile is a raised plate — the key's own surface and the double shadow, no outline. */
-    background: var(--key-face);
+    background: var(--key-face-fill);
     border: 0;
     box-shadow: var(--glyph-raise);
     color: var(--sumi);
@@ -994,7 +994,7 @@
     border-radius: 20px;
     /* D52-K2: the pills of the panel («Усе про простір», «Налаштування») are raised with the smaller shadow. */
     border: 0;
-    background: var(--key-face);
+    background: var(--key-face-fill);
     box-shadow: var(--glyph-raise-sm);
     color: var(--sumi);
     font: inherit;

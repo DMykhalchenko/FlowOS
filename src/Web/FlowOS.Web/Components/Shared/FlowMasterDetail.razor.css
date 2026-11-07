@@ -184,7 +184,7 @@
         padding-bottom: var(--dock-fade-h);
         /* D13-L5d (owner 2026-10-22): the side panel has no fill of its own — the page shows through the glass; radius 28, no shadow, 12 px blur, 16 px from the screen edge. The narrow sheet above stays on --sheet-grad. */
         /* D52-K2 (boards DeskKeyStyleActual / DeskKeyStyleMenu, owner 05.11): the detail panel is a raised plate — the key's own surface and the smaller shadow — not glass. */
-        background: var(--key-face);
+        background: var(--key-face-fill);
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
         border: 0;
@@ -256,7 +256,7 @@
         border: 0;
         border-radius: 50%;
         /* D52-K2: the ✕ of the detail panel is a raised round key (36 px on the board). */
-        background: var(--key-face);
+        background: var(--key-face-fill);
         box-shadow: var(--glyph-raise);
         color: var(--sumi);
         cursor: pointer;

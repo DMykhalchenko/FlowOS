@@ -9,15 +9,16 @@ namespace FlowOS.Tests.Component;
 public sealed class SoftNeumorphismCssGuardTests
 {
     [Fact]
-    public void Theme_DeclaresTheOnePairPerTheme_AndGlyphRaiseSmIsAnAlias()
+    public void Theme_KeepsTheK6ProdValues_AndHasNoSofterRaise()
     {
         var theme = ReadText("src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css");
 
-        Assert.Contains("--key-raise: 3px 4px 9px rgba(140,120,90,.34), -2px -2px 6px rgba(255,255,255,.2);", theme);
-        Assert.Contains("--key-press: inset 3px 3px 7px rgba(140,120,90,.36), inset -2px -2px 5px rgba(255,255,255,.2);", theme);
-        Assert.Contains("--key-raise: 3px 4px 9px rgba(0,0,0,.45), -2px -2px 6px rgba(255,255,255,.04);", theme);
-        Assert.Contains("--key-press: inset 3px 3px 7px rgba(0,0,0,.5), inset -2px -2px 5px rgba(255,255,255,.04);", theme);
-        Assert.Equal(2, Regex.Matches(theme, @"--glyph-raise-sm:\s*var\(--key-raise\);").Count);
+        // D52-K6b: K6a (#9742) is rolled back — the K6 values of prod stay; K6c then removed the one exception K6b had made for «Сьогодні».
+        Assert.Contains("--key-raise: 3px 4px 9px rgba(140,120,90,.34), -2px -2px 6px rgba(255,255,255,.4);", theme);
+        Assert.Contains("--key-press: inset 3px 3px 7px rgba(140,120,90,.36), inset -2px -2px 5px rgba(255,255,255,.35);", theme);
+        Assert.Contains("--key-raise: 5px 5px 11px rgba(0,0,0,.55), -5px -5px 11px rgba(255,255,255,.05);", theme);
+        Assert.Contains("--key-press: inset 3px 3px 7px rgba(0,0,0,.55), inset -3px -3px 7px rgba(255,255,255,.05);", theme);
+        Assert.DoesNotContain("--key-raise-soft", theme);   // D52-K6c: the exception of K6b is gone — the face is the page gradient, «Сьогодні» is a key like the rest
     }
 
     [Fact]

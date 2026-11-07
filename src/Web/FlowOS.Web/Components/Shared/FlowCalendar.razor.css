@@ -823,7 +823,7 @@
         height: 40px;
         border: 0;
         border-radius: 50%;
-        background: var(--key-face);
+        background: var(--key-face-fill);
         box-shadow: var(--key-raise);
         color: var(--sumi);
     }
@@ -849,8 +849,8 @@
         padding: 2px 16px 0;   /* optically centred, as the switch pill (D52-K10b/c) */
         border: 0;
         border-radius: 999px;
-        background: var(--key-face);
-        box-shadow: var(--key-raise);   /* D52-K10c: a raised pill 40 beside ‹ ›, like the keys */
+        background: var(--key-face-fill);
+        box-shadow: var(--key-raise);   /* D52-K10c: a raised pill 40 beside ‹ ›; D52-K6c: the face is the page gradient, so it is no longer brighter than the head and needs no softer raise of its own */
         color: var(--sumi);
         font: 700 13px/1 var(--sans);
         cursor: pointer;
@@ -1094,7 +1094,7 @@
         justify-content: center;
         border: 0;
         border-radius: 50%;
-        background: var(--key-face);
+        background: var(--key-face-fill);
         box-shadow: var(--key-raise);
         color: var(--sumi);
         cursor: pointer;

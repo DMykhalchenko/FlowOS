@@ -25,7 +25,7 @@
 .wzdy-nav { display: flex; justify-content: flex-end; gap: 6px; }
 .wzdy-navbtn {
     display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
-    background: var(--key-face, transparent); color: var(--sumi); box-shadow: var(--glyph-raise-sm);
+    background: var(--key-face-fill, transparent); color: var(--sumi); box-shadow: var(--glyph-raise-sm);
 }
 .wzdy-navbtn:disabled { color: color-mix(in srgb, var(--sumi) 35%, transparent); cursor: default; box-shadow: none; }
 

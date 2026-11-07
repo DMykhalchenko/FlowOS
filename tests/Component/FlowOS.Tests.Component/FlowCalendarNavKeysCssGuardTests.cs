@@ -15,7 +15,7 @@ public sealed class FlowCalendarNavKeysCssGuardTests
 
         var desktop = Regex.Matches(css, @"\.fcal-nav-btn\s*\{([^{}]*)\}").Select(m => m.Groups[1].Value).Single(b => b.Contains("width: 40px"));
 
-        Assert.Contains("background: var(--key-face)", desktop);
+        Assert.Contains("background: var(--key-face-fill)", desktop);
         Assert.Contains("box-shadow: var(--key-raise)", desktop);
         Assert.Contains("border: 0", desktop);
         Assert.DoesNotContain("--line-1", desktop);

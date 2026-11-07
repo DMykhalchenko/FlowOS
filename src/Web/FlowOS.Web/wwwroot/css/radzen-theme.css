@@ -534,20 +534,24 @@
     --state-press: rgba(42,38,32,.11);
     /* Action keys as soft raised glyphs (D52-K1, owner 03.11, board ActionBarKeys; named --glyph-* because --key-press is already the dark-theme dock plane below): a circle of the bar's own colour, no outline, a double shadow; pressed = the same shadows inset. */
     /* D52-K6 (owner 05.11 22:02, board KeyGlare — the softest of the three): the raised key and the pressed-in key. --glyph-* stay as aliases of the one pair so a key written before K6 follows it. */
-    --key-raise: 3px 4px 9px rgba(140,120,90,.34), -2px -2px 6px rgba(255,255,255,.2);
-    --key-press: inset 3px 3px 7px rgba(140,120,90,.36), inset -2px -2px 5px rgba(255,255,255,.2);
+    --key-raise: 3px 4px 9px rgba(140,120,90,.34), -2px -2px 6px rgba(255,255,255,.4);
+    --key-press: inset 3px 3px 7px rgba(140,120,90,.36), inset -2px -2px 5px rgba(255,255,255,.35);
     --key-raise-on-media: 0 3px 10px rgba(0,0,0,.35);
     --glyph-raise: var(--key-raise);
     --glyph-press: var(--key-press);
     /* D52-K2 (owner 05.11; boards KeyStyle*): the face of a raised navigation / action key is its own surface colour (--key-face), also the colour the dock's fade ends in; a CURRENT key is pressed in with the smaller inset below. Named --glyph-* / --key-face because --key-raise / --key-press of the decision text collide with the dock plane --key-press. */
     --key-face: #e9e0cf;
     --key-face-rgb: 233,224,207;
+    /* D52-K6c (owner 07.11): the face of every raised or pressed surface is the page gradient at its own place, so a key reads the same at the top, the middle and the bottom of the screen (the old flat --key-face was lighter than the background at the top and darker at the bottom — the «засвіт»). The page does not scroll itself (html, body overflow hidden), so a fixed gradient is the page's. iOS WebKit ignores fixed, so there the face is a colour for the zone: --key-face-head (the background at the head's height), --key-face-dock (the dock and the «Дії» column). */
+    --key-face-fill: var(--bg-grad) 0 0 / 100vw 100dvh fixed;
+    --key-face-head: #d6c7ab;
+    --key-face-dock: var(--bg-bottom);
     /* D52-K5 (boards DockActionsFilter / Period / Search): a chosen facet's plaque is an opaque tint, the reset key is rose. */
     --plaque-tint: rgb(214,216,180);
     --key-rose: #9c4630;
     --glyph-sunk: var(--key-press);
     /* The smaller raise of a plate or a pill (boards KeyStyleMenu, DeskKeyStyleActual: the desktop detail panel, «Усе про простір»). */
-    --glyph-raise-sm: var(--key-raise);
+    --glyph-raise-sm: 3px 3px 7px rgba(140,120,90,.34), -3px -3px 7px rgba(255,255,255,.8);
     --press-scale: .98;
     --disabled-border: 1px dashed var(--line-1);
     --disabled-ink: var(--sumi-3);
@@ -967,17 +971,20 @@ body:has(.flow-bottom-bar) {
     --fire-press: rgba(227,154,124,.20);
     --state-hover: rgba(236,228,212,.07);
     --state-press: rgba(236,228,212,.13);
-    --key-raise: 3px 4px 9px rgba(0,0,0,.45), -2px -2px 6px rgba(255,255,255,.04);
-    --key-press: inset 3px 3px 7px rgba(0,0,0,.5), inset -2px -2px 5px rgba(255,255,255,.04);
+    --key-raise: 5px 5px 11px rgba(0,0,0,.55), -5px -5px 11px rgba(255,255,255,.05);
+    --key-press: inset 3px 3px 7px rgba(0,0,0,.55), inset -3px -3px 7px rgba(255,255,255,.05);
     --key-raise-on-media: 0 3px 10px rgba(0,0,0,.35);
     --glyph-raise: var(--key-raise);
     --glyph-press: var(--key-press);
     --key-face: #21211c;
     --key-face-rgb: 33,33,28;
+    --key-face-fill: var(--bg-grad) 0 0 / 100vw 100dvh fixed;
+    --key-face-head: #2d3425;
+    --key-face-dock: var(--bg-bottom);
     --plaque-tint: rgb(52,60,40);
     --key-rose: #e39a7c;
     --glyph-sunk: var(--key-press);
-    --glyph-raise-sm: var(--key-raise);
+    --glyph-raise-sm: 3px 3px 7px rgba(0,0,0,.5), -3px -3px 7px rgba(255,255,255,.05);
     --press-scale: .98;
     --disabled-border: 1px dashed var(--line-1);
     --disabled-ink: var(--sumi-3);
@@ -1201,4 +1208,15 @@ select option {
     border-radius: 8px;
     overflow: hidden;
     font-family: var(--sans);
+}
+
+/* D52-K6c: iOS WebKit draws background-attachment: fixed as scroll, so a key's gradient would restart at its own top. There the face is the colour of the zone (tokens above). */
+@supports (-webkit-touch-callout: none) {
+    :root,
+    [data-theme="light"],
+    :root[data-theme="dark"],
+    [data-theme="dark"] {
+        --key-face-fill: var(--key-face-head);
+        --key-face-fill-dock: var(--key-face-dock);
+    }
 }
