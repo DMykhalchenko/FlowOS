@@ -79,9 +79,9 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
         var completedRow = cut.FindAll(".fd .fd-item").Single(r => r.TextContent.Contains("Finished path"));
         var withdrawnRow = cut.FindAll(".fd .fd-item").Single(r => r.TextContent.Contains("Dropped path"));
 
-        Assert.Empty(activeRow.QuerySelectorAll(".fc-status-label"));
-        Assert.Contains("Завершено", completedRow.QuerySelector(".fc-status-label")!.TextContent);
-        Assert.Contains("Відкликано", withdrawnRow.QuerySelector(".fc-status-label")!.TextContent);
+        Assert.Empty(activeRow.QuerySelectorAll(".epr-status"));
+        Assert.Contains("Завершено", completedRow.QuerySelector(".epr-status")!.TextContent);
+        Assert.Contains("Відкликано", withdrawnRow.QuerySelector(".epr-status")!.TextContent);
     }
 
     [Fact]
@@ -90,11 +90,11 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
         var item = Item("Yoga for beginners", "Active", enrolledDaysAgo: 1);
         var cut = RenderFeed(new EnrollmentsOnlyFeedStore([item]));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fc-card")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".epr")));
         var nav = Services.GetRequiredService<NavigationManager>();
         var uriBeforeClick = nav.Uri;
 
-        cut.Find(".fc-card").Click();
+        cut.Find(".epr").Click();
 
         // It opens the drill-in sheet in place — no navigation, unlike ContentPage's own row.
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".end-shell")));
@@ -117,7 +117,7 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
         var item = Item("Yoga for beginners", "Active", enrolledDaysAgo: 1);
         var cut = RenderFeed(new EnrollmentsOnlyFeedStore([item]), $"/me/feed?group=enrollments&item={Guid.NewGuid()}");
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fc-card")));          // the cell is up (the positive half) …
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".epr")));          // the cell is up (the positive half) …
         Assert.Empty(cut.FindAll(".end-shell"));                                       // … and no card opened for an id that is none of its plans
     }
 
@@ -131,6 +131,44 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
         // something this surface starts.
         Assert.Empty(cut.FindAll(".fd-ct"));
         Assert.Empty(cut.FindAll("a.asr"));
+    }
+
+    // #8307 — board Learning, «Плани»: a label over the rows; a row is title · progress in words · «from whom · kind»
+    // · the bar; and no time of the last change (owner, 22.10).
+    [Fact]
+    public void EnrollmentsCell_PlanRow_ShowsTitleProgressFromWhomAndKind_AndBarSegments_NoTime()
+    {
+        var item = Item("Основи віньяси", "Active", enrolledDaysAgo: 0);
+        var cut = RenderFeed(new EnrollmentsOnlyFeedStore([item]));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".epr")));
+        Assert.Equal("Plans", cut.Find(".fd-plans-label").TextContent.Trim());
+        var row = cut.Find(".epr");
+        Assert.Equal("Основи віньяси", row.QuerySelector(".epr-title")!.TextContent.Trim());
+        Assert.Equal("2 of 5", row.QuerySelector(".epr-progress")!.TextContent.Trim());
+        Assert.Equal("Flow Studio · steps", row.QuerySelector(".epr-sub")!.TextContent.Trim());
+        Assert.Equal(5, row.QuerySelectorAll(".epr-seg").Length);
+        Assert.Equal(2, row.QuerySelectorAll(".epr-seg--done").Length);
+        Assert.Empty(cut.FindAll(".fd-day"));
+        Assert.DoesNotMatch(@"\d{1,2}:\d{2}", row.TextContent);
+    }
+
+    [Fact]
+    public void EnrollmentsCell_PlanRow_WithManySteps_DrawsAContinuousBar()
+    {
+        var tenantId = TenantId.New();
+        var item = new EnrollmentFeedItem(new StudentEnrollmentSummary(
+            tenantId.Value, "Flow Studio",
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Studio(tenantId),
+            Guid.NewGuid(), Guid.NewGuid(), "Long plan", "Active",
+            new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero), null, RequiredTotal: 40, RequiredComplete: 12, OwnerName: "Олена Коваль"));
+        var cut = RenderFeed(new EnrollmentsOnlyFeedStore([item]));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".epr")));
+        var row = cut.Find(".epr");
+        Assert.Empty(row.QuerySelectorAll(".epr-seg"));
+        Assert.Equal("12", row.QuerySelector("progress.epr-bar")!.GetAttribute("value"));
+        Assert.Equal("Олена Коваль · steps", row.QuerySelector(".epr-sub")!.TextContent.Trim());
     }
 
     [Fact]

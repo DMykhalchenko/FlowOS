@@ -1524,6 +1524,15 @@
   <data name="Feed.GroupEnrollments" xml:space="preserve">
     <value>Навчання</value>
   </data>
+  <data name="Feed.EnrollmentsPlans" xml:space="preserve">
+    <value>Плани</value>
+  </data>
+  <data name="Enrollment.ProgressOf" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="Enrollment.KindSteps" xml:space="preserve">
+    <value>кроки</value>
+  </data>
   <data name="Feed.EnrollmentsEmpty" xml:space="preserve">
     <value>Ви ще не записані на жоден план навчання.</value>
   </data>

@@ -786,18 +786,14 @@
                 else
                 {
                     <div class="fd" role="list" aria-label="@Localizer["Feed.GroupEnrollments"]" @ref="_drum">
+                        @* #8307 — board Learning: a section label «Плани» over the rows, each row a plan (title · progress ·
+                           from whom · kind), no day dividers and no time of the last change. *@
+                        <div class="fd-plans-label">@Localizer["Feed.EnrollmentsPlans"]</div>
                         @for (var i = 0; i < rows.Count; i++)
                         {
                             var item = (EnrollmentFeedItem)rows[i];
-                            @if (DayLabel(rows, i) is { } day)
-                            {
-                                var (dayWord, dayDate) = DayParts(rows, i);
-                                <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
-                                    <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
-                                </div>
-                            }
                             <div class="fd-item" role="listitem" data-fd-now="@(item.Summary.EnrollmentId == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
-                                <FlowCard Item="@item" OnOpen="@(() => OpenEnrollment(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
+                                <EnrollmentPlanRow Item="@item" OnOpen="@(() => OpenEnrollment(item))" />
                             </div>
                         }
                     </div>

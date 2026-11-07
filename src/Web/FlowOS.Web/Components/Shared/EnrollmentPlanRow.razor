@@ -1,0 +1,57 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* One plan of «Навчання» as the board Learning draws it («Плани», #8307): the title · the progress in words at
+   the right («4 з 8») · «who it is from · kind of plan» · the progress as a bar. No time: the instant of the
+   last change is not on the board (owner, 22.10). Only the plan of STEPS exists in the domain today (levels
+   and hours are D20 item 4, not built), so the kind word and the bar are the steps': one segment per step up
+   to twelve, a continuous bar beyond that. *@
+@using FlowOS.Web.LearningPaths
+@using FlowOS.Web.Localization
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+
+<button type="button" class="epr" @onclick="OnOpen">
+    <span class="epr-head">
+        <span class="epr-dot @(Item.IsActive ? "epr-dot--active" : null)" aria-hidden="true"></span>
+        <span class="epr-title">@Item.Summary.LearningPathTitle</span>
+        @if (!string.IsNullOrEmpty(Item.SettledStatusLabel))
+        {
+            <span class="epr-status">@Item.SettledStatusLabel</span>
+        }
+        <span class="epr-progress">@ProgressWords</span>
+    </span>
+    <span class="epr-sub">@SubLine</span>
+    @if (Summary.RequiredTotal > 0 && Summary.RequiredTotal <= MaxSegments)
+    {
+        <span class="epr-segs" role="img" aria-label="@ProgressWords">
+            @for (var i = 0; i < Summary.RequiredTotal; i++)
+            {
+                <span class="epr-seg @(i < Summary.RequiredComplete ? "epr-seg--done" : null)"></span>
+            }
+        </span>
+    }
+    else if (Summary.RequiredTotal > 0)
+    {
+        <progress class="epr-bar" max="@Summary.RequiredTotal" value="@Summary.RequiredComplete" aria-label="@ProgressWords"></progress>
+    }
+</button>
+
+@code {
+    private const int MaxSegments = 12;
+
+    [Parameter, EditorRequired] public EnrollmentFeedItem Item { get; set; } = default!;
+    [Parameter] public EventCallback OnOpen { get; set; }
+
+    private StudentEnrollmentSummary Summary => Item.Summary;
+
+    private string ProgressWords => string.Format(Localizer["Enrollment.ProgressOf"].Value, Summary.RequiredComplete, Summary.RequiredTotal);
+
+    private string SubLine
+    {
+        get
+        {
+            var from = Summary.OwnerName ?? Summary.TenantName;
+            var kind = Localizer["Enrollment.KindSteps"].Value;
+            return string.IsNullOrEmpty(from) ? kind : $"{from} · {kind}";
+        }
+    }
+}

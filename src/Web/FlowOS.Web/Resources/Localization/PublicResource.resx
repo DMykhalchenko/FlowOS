@@ -1524,6 +1524,15 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.GroupEnrollments" xml:space="preserve">
     <value>Learning</value>
   </data>
+  <data name="Feed.EnrollmentsPlans" xml:space="preserve">
+    <value>Plans</value>
+  </data>
+  <data name="Enrollment.ProgressOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Enrollment.KindSteps" xml:space="preserve">
+    <value>steps</value>
+  </data>
   <data name="Feed.EnrollmentsEmpty" xml:space="preserve">
     <value>You're not enrolled in any curriculum yet.</value>
   </data>
