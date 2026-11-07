@@ -28,7 +28,7 @@
     overflow: hidden;
     border-radius: 50%;
     /* D52-K2 (owner 05.11): the avatar is a raised round key like the bell and the envelope; «Акаунт» open = pressed in. */
-    background: var(--key-face);
+    background: var(--key-face-fill);
     box-shadow: var(--glyph-raise);
     box-sizing: border-box;
     transition: box-shadow .15s;

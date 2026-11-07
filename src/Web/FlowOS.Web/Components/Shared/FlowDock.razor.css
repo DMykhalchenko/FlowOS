@@ -108,7 +108,7 @@
     width: var(--key-size-dock);
     height: var(--key-size-dock);
     border-radius: 50%;
-    background: var(--key-face);
+    background: var(--key-face-fill-dock, var(--key-face-fill));
     box-shadow: var(--glyph-raise);
     color: var(--sumi);
     transition: box-shadow var(--dur-hover), color var(--dur-hover);
@@ -351,7 +351,7 @@
 .dka-plaque {
     padding: 7px 12px;
     border-radius: 14px;
-    background: var(--key-face);
+    background: var(--key-face-fill-dock, var(--key-face-fill));
     border: 1px solid var(--line-soft);
     box-sizing: border-box;
     font-family: var(--sans);
@@ -422,7 +422,7 @@ button.dka-plaque {
     padding: 0 14px;
     border-radius: 20px;
     border: 1px solid var(--line-soft);
-    background: var(--key-face);
+    background: var(--key-face-fill-dock, var(--key-face-fill));
     box-sizing: border-box;
     font-family: var(--sans);
     font-size: 15px;
@@ -456,7 +456,7 @@ button.dka-plaque {
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: var(--key-face);
+    background: var(--key-face-fill-dock, var(--key-face-fill));
     box-shadow: var(--glyph-raise);
     color: var(--sumi);
     cursor: pointer;

@@ -91,7 +91,7 @@
     height: var(--key-size-head);
     padding: 0;
     /* D52-K2 (boards KeyStyleActual / KeyStyleMenu, owner 05.11): the header's round keys are raised glyphs — the key's own surface, the double shadow, no outline; the page that is open is pressed in. */
-    background: var(--key-face);
+    background: var(--key-face-fill);
     border: none;
     color: var(--sumi);
     cursor: pointer;
@@ -119,7 +119,7 @@
 
 .flow-hact--on {
     color: var(--take-ink);
-    background: var(--key-face);
+    background: var(--key-face-fill);
     box-shadow: var(--glyph-sunk);
 }
 

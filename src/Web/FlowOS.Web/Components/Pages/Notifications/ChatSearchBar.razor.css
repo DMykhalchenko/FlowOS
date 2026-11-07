@@ -22,7 +22,7 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: var(--key-face);
+    background: var(--key-face-fill);
     box-shadow: var(--key-raise);
     color: var(--sumi);
     cursor: pointer;

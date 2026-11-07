@@ -29,13 +29,13 @@
     inset: 2px;
     box-sizing: border-box;
     border-radius: 50%;
-    background: var(--key-face);
+    background: var(--key-face-fill);
     box-shadow: var(--key-raise);
 }
 
 /* Pressed = the shared press plane over the key's face, shadow dropped (D41-S2/S3: --key-press is a black plane on the dark theme). */
 .flow-stepper__key:not(:disabled):active::before {
-    background: linear-gradient(var(--state-press), var(--state-press)), var(--key-face);
+    background: linear-gradient(var(--state-press), var(--state-press)), var(--key-face-fill);
     box-shadow: none;
 }
 

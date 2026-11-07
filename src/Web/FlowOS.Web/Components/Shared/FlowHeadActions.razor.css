@@ -40,7 +40,7 @@
     width: var(--key-size-action);
     height: var(--key-size-action);
     border-radius: 50%;
-    background: var(--key-face);
+    background: var(--key-face-fill);
     box-shadow: var(--glyph-raise);
 }
 
