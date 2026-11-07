@@ -17,7 +17,7 @@ public sealed class FlowDockNavGuardTests : FlowOSTestContext
     {
         var cut = Render<FlowDock>();
 
-        var keys = cut.FindAll(".dk-key");
+        var keys = cut.FindAll(".dk-key:not(.dk-key--actions)");
         Assert.Equal(3, keys.Count);
     }
 

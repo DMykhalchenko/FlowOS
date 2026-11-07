@@ -329,6 +329,7 @@
 
 /* The column stands on the «Дії» key's vertical axis: the key's centre is 40 px in from the right edge of the four-key row (338 px wide, centred), and a 52 px key is centred on it — one x, not a right margin. Its foot is 40 px above the dock's circles. */
 .dka-col {
+    contain: layout;
     position: absolute;
     right: calc((100% - 338px) / 2 + 14px);
     max-width: calc(100% - 16px - (100% - 338px) / 2 - 14px);
@@ -482,6 +483,23 @@ button.dka-plaque {
 .dock-wrap.is-actions-open .dock {
     position: relative;
     z-index: 2;
+}
+
+/* D52-K5b: the fourth slot is always laid out; a page with no actions leaves it invisible — opacity only, no display, no width change — so the dock never jumps from three keys to four. */
+.dk-wrap--actions {
+    transition: opacity var(--dur-hover) var(--ease-out);
+}
+
+.dk-wrap--idle {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dk-wrap--actions {
+        transition: none;
+    }
 }
 
 @media (max-width: 1023px) {

@@ -575,6 +575,7 @@ public abstract class FlowOSTestContext : BunitContext
         // FlowDock injects ShellDockState (drives the contextual dock). Concrete, no deps.
         Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
         Services.AddScoped<FlowOS.Web.Components.ShellActionsState>();
+        Services.AddScoped<FlowOS.Web.Components.LauncherMenuCache>();
         // #7752 — MainLayout mounts FlowNotices (the shell's polite region and its one toast).
         Services.AddScoped(sp => new FlowOS.Web.Components.ShellNotices(sp.GetService<TimeProvider>() ?? TimeProvider.System));
         Services.AddScoped<FlowOS.Web.Components.SheetHostState>();

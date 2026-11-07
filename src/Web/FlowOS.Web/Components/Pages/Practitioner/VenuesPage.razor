@@ -296,13 +296,16 @@
         new(Localizer["Venues.AddHall"], "plus", Create: true, OnClick: EventCallback.Factory.Create(this, GoCreateHall), HeadLabel: Localizer["Venues.Add"]),
     ];
 
-    protected override void OnAfterRender(bool firstRender)
+    // D52-K5b: registered in OnInitialized too (ShowHeroAdd is true while loading), so the dock's fourth key is lit in the first frame; OnAfterRender keeps it in step with the loaded halls.
+    private void SyncDock()
     {
         if (ShowHeroAdd)
             DockActions.Set(this, "venues", new DockPageActions(PageActions));
         else
             DockActions.Clear(this);
     }
+
+    protected override void OnAfterRender(bool firstRender) => SyncDock();
 
     public void Dispose() => DockActions.Clear(this);
 
@@ -325,6 +328,7 @@
 
     protected override void OnInitialized()
     {
+        SyncDock();
         _noRent = WizardSession.TakeHallWithoutRent();
     }
 

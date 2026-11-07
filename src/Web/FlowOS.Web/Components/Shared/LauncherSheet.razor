@@ -20,6 +20,7 @@
 @inject ShellSpaceNameState SpaceName
 @inject FlowOS.Web.Feed.IMenuFactsReader FactsReader
 @inject FlowOS.Web.Scheduling.StudioTime StudioClock
+@inject LauncherMenuCache MenuCache
 @implements IAsyncDisposable
 
 @* docs/ui/pages/workspace/spec.md — the launcher sheet (#6368): the app-launcher grid, raised over the
@@ -39,7 +40,10 @@
    stays the topmost, interactive layer, so its lit «Закрити» key is always reachable (spec →
    The launcher sheet → Stacking). No header (spec → Layout, #5387): the lit dock key names it. No ✕
    either (#6392): the lit dock key directly below is the ✕. *@
-@if (MenuBoard)
+@if (Warm)
+{
+}
+else if (MenuBoard)
 {
     @* Release.Shell.MenuBoard (owner 2026-10-22, board Menu): the sheet is the screen the board draws — full height under the header, NO scrim, the dock visible with «Меню» lit; sections «Моє» · «Мої простори» ·
        «Викладання» · «Інше». A person sees only what they have: no empty section, no row without a page (answers 1 and 6). The row captions («1 план», «38 · 24 ходять») are the next slice, each from its own reader. *@
@@ -332,6 +336,13 @@ else
     [Parameter]
     public bool Leaving { get; set; }
 
+    // D52-K5b: the dock mounts one invisible instance when it first renders, only to load the menu into MenuCache, so the sheet a person opens afterwards starts from ready data and does not grow its groups while sliding in.
+    [Parameter]
+    public bool Warm { get; set; }
+
+    [Parameter]
+    public EventCallback OnLoaded { get; set; }
+
     private string LeavingClass(string block) => Leaving ? $" {block}--leaving" : string.Empty;
 
     private ElementReference _sheet;
@@ -531,14 +542,26 @@ else
     // LoadAsync runs from OnParametersSetAsync; a run only commits its result if no newer run has started since (#5800).
     private int _loadGeneration;
 
+    // What a finished load leaves in MenuCache; an open starts from it and reloads quietly (stale-while-revalidate), so the groups are already there when the sheet slides in.
+    private sealed record Snapshot(IReadOnlyList<Tile> Tiles, MenuModel Menu, IReadOnlyList<IReadOnlyList<Tile>> Rows, string ActiveFacetName);
+
+    private bool _warmReported;
+
     protected override void OnInitialized()
     {
         _currentUri = Nav.ToBaseRelativePath(Nav.Uri);
+        if (!Warm && MenuCache.Snapshot is Snapshot cached)
+        {
+            _tiles = cached.Tiles;
+            _menu = cached.Menu;
+            _rows = cached.Rows;
+            _activeFacetName = cached.ActiveFacetName;
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
+        if (!firstRender || Warm)
             return;
 
         // Focus moves onto the dialog itself on open, so no tile is pre-focused and a screen reader
@@ -615,7 +638,15 @@ else
         }
     }
 
-    protected override async Task OnParametersSetAsync() => await LoadAsync();
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadAsync();
+        if (Warm && !_warmReported)
+        {
+            _warmReported = true;
+            await OnLoaded.InvokeAsync();
+        }
+    }
 
     private async Task LoadAsync()
     {
@@ -744,6 +775,7 @@ else
         _menu = menu;
         _rows = rows;
         _activeFacetName = activeFacetName;
+        MenuCache.Snapshot = new Snapshot(_tiles, _menu, _rows, _activeFacetName);
     }
 
     // The second level of each place from what the person HAS (coverage table, `docs/ui/redesign/menu-places-coverage.md`): a row only for a page the person holds, a count only on an action (D52-N7).
