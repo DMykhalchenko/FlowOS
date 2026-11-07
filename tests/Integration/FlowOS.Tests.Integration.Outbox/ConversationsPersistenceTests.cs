@@ -23,6 +23,7 @@ namespace FlowOS.Tests.Integration.Outbox;
 public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
 {
     private readonly OutboxFixture _db;
+    private static readonly DateTimeOffset Instant = new(2026, 11, 7, 12, 0, 0, TimeSpan.Zero);
     private readonly DomainEventOutboxInterceptor _interceptor = new(TimeProvider.System);
 
     private readonly PlatformActorId _teacher = PlatformActorId.New();
@@ -90,6 +91,9 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
 
         public Task<IReadOnlyList<Message>> GetMessagesAsync(ConversationId id, MessageCursor? before, int take, CancellationToken cancellationToken) =>
             inner.GetMessagesAsync(id, before, take, cancellationToken);
+
+        public Task<IReadOnlyList<MessageCursor>> SearchMessagesAsync(ConversationId id, string text, int take, CancellationToken cancellationToken) =>
+            inner.SearchMessagesAsync(id, text, take, cancellationToken);
 
         public Task<IReadOnlyDictionary<ConversationId, Message>> GetLastMessagesAsync(
             IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken) =>
@@ -356,6 +360,70 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
 
         Assert.Equal(5, seen.Count);
         Assert.Equal(5, seen.Distinct().Count());
+    }
+
+    // D52-H1 (#9746): what only PostgreSQL can say about the search — ILIKE folds Cyrillic case, the person's % and _ and \ are LITERALS (not wildcards), the match is
+    // limited to ONE conversation, a redacted message is never a hit, and the answer is newest first.
+    [Fact]
+    public async Task TheSearch_IgnoresCase_TreatsWildcardsAsLiterals_StaysInOneConversation_AndSkipsRedacted()
+    {
+        await using var db = NewContext();
+        var one = Conversation.Start(Teacher, Student, Instant);
+        var other = Conversation.Start(Teacher, ConversationParty.Person(PlatformActorId.New()), Instant);
+        db.Conversations.AddRange(one, other);
+        var at = Instant;
+        var oldest = one.Send(_teacher, Teacher, "Світлий зал завтра", WriteBasis.Platform, at.AddMinutes(-3));
+        var newest = one.Send(_teacher, Teacher, "ЗАЛ Камерний вільний", WriteBasis.Platform, at.AddMinutes(-1));
+        var percent = one.Send(_teacher, Teacher, "знижка 50% до п'ятниці", WriteBasis.Platform, at.AddMinutes(-2));
+        var underscore = one.Send(_teacher, Teacher, "файл a_b.pdf", WriteBasis.Platform, at.AddMinutes(-2));
+        var plain = one.Send(_teacher, Teacher, "файл aXb.pdf", WriteBasis.Platform, at.AddMinutes(-2));
+        var slash = one.Send(_teacher, Teacher, @"шлях C:\зал", WriteBasis.Platform, at.AddMinutes(-2));
+        var redacted = one.Send(_teacher, Teacher, "зал вилучено", WriteBasis.Platform, at.AddMinutes(-4));
+        redacted.Redact();
+        var elsewhere = other.Send(_teacher, Teacher, "зал в іншій розмові", WriteBasis.Platform, at);
+        db.Messages.AddRange(oldest, newest, percent, underscore, plain, slash, redacted, elsewhere);
+        await db.SaveChangesAsync();
+
+        await using var read = NewContext();
+        var repo = new EfConversationRepository(read);
+
+        var zal = await repo.SearchMessagesAsync(one.Id, "зал", 50, default);
+        Assert.Equal([newest.Id, slash.Id, oldest.Id], zal.Select(h => h.Id));
+
+        Assert.Equal([percent.Id], (await repo.SearchMessagesAsync(one.Id, "50%", 50, default)).Select(h => h.Id));
+        Assert.Equal([percent.Id], (await repo.SearchMessagesAsync(one.Id, "%", 50, default)).Select(h => h.Id));
+        Assert.Equal([underscore.Id], (await repo.SearchMessagesAsync(one.Id, "a_b", 50, default)).Select(h => h.Id));
+        Assert.Equal([slash.Id], (await repo.SearchMessagesAsync(one.Id, @"\зал", 50, default)).Select(h => h.Id));
+        Assert.Single(await repo.SearchMessagesAsync(one.Id, "зал", 1, default));
+    }
+
+    // D52-H1 (#9746): the team-chat search in SQL — the same ILIKE over a literal, filtered by the SPACE and the chat first, so a chat id of another space reaches nothing.
+    [Fact]
+    public async Task TheTeamSearch_IgnoresCase_TreatsWildcardsAsLiterals_StaysInOneSpace_AndSkipsRedacted()
+    {
+        await using var db = NewContext();
+        var spaceA = TenantId.New();
+        var spaceB = TenantId.New();
+        var chatA = TeamConversation.Open(spaceA, Instant);
+        var chatB = TeamConversation.Open(spaceB, Instant);
+        db.TeamConversations.AddRange(chatA, chatB);
+        var at = Instant;
+        var oldest = chatA.Post(_teacher, false, "Світлий зал завтра", at.AddMinutes(-3));
+        var newest = chatA.Post(_adminA, false, "ЗАЛ Камерний вільний", at.AddMinutes(-1));
+        var percent = chatA.Post(_teacher, false, "знижка 50% до п'ятниці", at.AddMinutes(-2));
+        var redacted = chatA.Post(_teacher, false, "зал вилучено", at.AddMinutes(-4));
+        redacted.Redact();
+        var elsewhere = chatB.Post(_teacher, false, "зал в іншому просторі", at);
+        db.TeamMessages.AddRange(oldest, newest, percent, redacted, elsewhere);
+        await db.SaveChangesAsync();
+
+        await using var read = NewContext();
+        var repo = new EfTeamConversationRepository(read);
+
+        Assert.Equal([newest.Id, oldest.Id], (await repo.SearchMessagesAsync(spaceA, chatA.Id, "зал", 50, default)).Select(h => h.Id));
+        Assert.Equal([percent.Id], (await repo.SearchMessagesAsync(spaceA, chatA.Id, "%", 50, default)).Select(h => h.Id));
+        Assert.Empty(await repo.SearchMessagesAsync(spaceB, chatA.Id, "зал", 50, default));
+        Assert.Empty(await repo.SearchMessagesAsync(spaceA, chatB.Id, "зал", 50, default));
     }
 
     // The probe a person's account deletion asks: a person with a message, or a place in a conversation, is not empty.

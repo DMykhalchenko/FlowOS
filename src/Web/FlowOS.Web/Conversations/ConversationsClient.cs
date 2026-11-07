@@ -48,6 +48,9 @@ public sealed record ConversationMessage(
 public sealed record ConversationThread(
     ConversationRow Header, IReadOnlyList<ConversationMessage> Messages, bool HasOlder, string? OlderBeforeToken, DateTimeOffset? CounterpartReadUpTo = null);
 
+// D52-H1 (#9746) — where a search inside a chat found its text: the message and the instant it was sent, newest first. The screen counts the hits, steps through them and loads what lies between.
+public sealed record ChatSearchHit(Guid MessageId, DateTimeOffset SentAt);
+
 public enum ConversationsResultKind { Success, Refused, NotFound }
 
 // `Message` is a domain key (`conversations.no_basis`, …) for a Refused result — the page localizes it through the same
@@ -84,6 +87,11 @@ public interface IConversationsClient
     // input). NotFound is also what «not yours» answers.
     Task<ConversationsResult<ConversationThread>> OpenAsync(
         Guid actorId, IReadOnlyCollection<Guid> spaceIds, Guid conversationId, string? olderThanToken, CancellationToken cancellationToken);
+
+    // D52-H1 (#9746) — where `text` occurs in the WHOLE thread, not only in the loaded page: the hits, newest first. Blank text finds nothing. NotFound is also what «not yours» answers
+    // (INV-PRIV-003): the first party the reader acts as that the conversation belongs to searches it.
+    Task<ConversationsResult<IReadOnlyList<ChatSearchHit>>> SearchAsync(
+        Guid actorId, IReadOnlyCollection<Guid> spaceIds, Guid conversationId, string? text, CancellationToken cancellationToken);
 
     // Sends into an existing conversation, as the side the reader is on (`actingForSpaceId` null: as themselves). `context` is what the
     // message is about (a class): it is attached only when the sender has a right to it, and refused with one key — whether or not the
@@ -223,6 +231,31 @@ public sealed class ConversationsClient : IConversationsClient
         }
 
         return ConversationsResult<ConversationThread>.NotFound();
+    }
+
+    public async Task<ConversationsResult<IReadOnlyList<ChatSearchHit>>> SearchAsync(
+        Guid actorId, IReadOnlyCollection<Guid> spaceIds, Guid conversationId, string? text, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var actor = new PlatformActorId(actorId);
+        var id = new ConversationId(conversationId);
+        var repository = sp.GetRequiredService<IConversationRepository>();
+
+        // As OpenAsync: the first party the reader acts as that the conversation belongs to searches it; if none does, nothing is said about whether it exists.
+        foreach (var party in await ActingPartiesAsync(sp, actor, spaceIds, cancellationToken).ConfigureAwait(false))
+        {
+            if (await repository.FindForParticipantAsync(id, party, cancellationToken).ConfigureAwait(false) is null)
+                continue;
+
+            var hits = await sp.GetRequiredService<SearchMessagesHandler>()
+                .HandleAsync(new SearchMessagesQuery(actor, party, id, text), cancellationToken)
+                .ConfigureAwait(false);
+            return ConversationsResult<IReadOnlyList<ChatSearchHit>>.Success([.. hits.Select(h => new ChatSearchHit(h.Id.Value, h.SentAt))]);
+        }
+
+        return ConversationsResult<IReadOnlyList<ChatSearchHit>>.NotFound();
     }
 
     public async Task<ConversationsResult<Guid>> SendAsync(

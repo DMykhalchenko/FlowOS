@@ -39,6 +39,7 @@ public static class ConversationsInfrastructureExtensions
         services.AddScoped<GetTeamThreadHandler>();
         services.AddScoped<MarkTeamReadHandler>();
         services.AddScoped<GetTeamThreadByIdHandler>();
+        services.AddScoped<SearchTeamMessagesHandler>();
         services.AddScoped<ListTeamChatsHandler>();
         services.AddScoped<IUserMessageTemplateRepository, EfUserMessageTemplateRepository>();
         services.AddScoped<IEmptinessProbe, ConversationsEmptinessProbe>();
@@ -51,6 +52,7 @@ public static class ConversationsInfrastructureExtensions
         services.AddScoped<MarkConversationReadHandler>();
         services.AddScoped<ListConversationsHandler>();
         services.AddScoped<GetMessagesHandler>();
+        services.AddScoped<SearchMessagesHandler>();
         services.AddScoped<ErasePersonHandler>();
         services.AddScoped<ExportConversationsHandler>();
         services.AddScoped<CreateUserTemplateHandler>();

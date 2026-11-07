@@ -10,7 +10,7 @@ using Npgsql;
 namespace FlowOS.Modules.Conversations.Infrastructure.Persistence;
 
 // DEC-397 — the team chats of spaces. Every read filters by the space it is given (the rows are tenant-owned), so there is no way to reach another space's chat from here.
-internal sealed class EfTeamConversationRepository : ITeamConversationRepository
+public sealed class EfTeamConversationRepository : ITeamConversationRepository
 {
     private const string UniqueViolation = "23505";
 
@@ -62,6 +62,30 @@ internal sealed class EfTeamConversationRepository : ITeamConversationRepository
         }
 
         return await query.AsNoTracking().OrderByDescending(m => m.SentAt).ThenByDescending(m => m.Id).Take(take).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<MessageCursor>> SearchMessagesAsync(
+        TenantId space, TeamConversationId conversation, string text, int take, CancellationToken cancellationToken)
+    {
+        // As the two-party search: ILIKE over a literal, the space and the chat are the filter before the text is.
+        var spaceId = space.Value;
+        var conversationId = conversation.Value;
+        var pattern = ChatSearchPattern.Contains(text);
+        var hits = await _db.TeamMessages
+            .FromSql(
+                $"""
+                 SELECT * FROM conversations.team_messages
+                 WHERE tenant_id = {spaceId} AND conversation_id = {conversationId} AND NOT is_redacted AND text ILIKE {pattern} ESCAPE '\'
+                 """)
+            .AsNoTracking()
+            .OrderByDescending(m => m.SentAt)
+            .ThenByDescending(m => m.Id)
+            .Take(take)
+            .Select(m => new { m.SentAt, m.Id })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return [.. hits.Select(h => new MessageCursor(h.SentAt, h.Id))];
     }
 
     public Task<int> CountUnreadAsync(

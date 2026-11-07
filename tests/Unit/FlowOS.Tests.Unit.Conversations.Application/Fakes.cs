@@ -100,6 +100,15 @@ internal sealed class FakeConversationRepository : IConversationRepository
             .Take(take)
             .ToList());
 
+    public Task<IReadOnlyList<MessageCursor>> SearchMessagesAsync(ConversationId id, string text, int take, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<MessageCursor>>(_messages
+            .Where(m => m.ConversationId == id && !m.IsRedacted && m.Text.Contains(text, StringComparison.CurrentCultureIgnoreCase))
+            .OrderByDescending(m => m.SentAt)
+            .ThenByDescending(m => m.Id.Value)
+            .Take(take)
+            .Select(m => new MessageCursor(m.SentAt, m.Id))
+            .ToList());
+
     public Task<IReadOnlyDictionary<ConversationId, Message>> GetLastMessagesAsync(
         IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyDictionary<ConversationId, Message>>(conversations
