@@ -535,6 +535,15 @@
   <data name="MyNotifications.Title" xml:space="preserve">
     <value>Події</value>
   </data>
+  <data name="MyNotifications.MarkAllRead.Short" xml:space="preserve">
+    <value>Прочитати все</value>
+  </data>
+  <data name="MyNotifications.MarkAllRead.Head" xml:space="preserve">
+    <value>Прочитати</value>
+  </data>
+  <data name="Messages.NewMessage" xml:space="preserve">
+    <value>Нове повідомлення</value>
+  </data>
   <data name="MyNotifications.MarkAllRead" xml:space="preserve">
     <value>Позначити все прочитаним</value>
   </data>

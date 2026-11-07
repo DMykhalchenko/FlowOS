@@ -169,6 +169,33 @@ public sealed class InboxSplitPagesTests : FlowOSTestContext
         Assert.Equal("/me/messages/c/new", cut.Find("[data-testid=new-chat-key]").GetAttribute("href"));
     }
 
+    // D52-K5e (#9772): on a phone the pencil is the dock's «Дії» key «Нове повідомлення» (the stylesheet hides the pencil there); only the LIST registers it, and only for a reader who may start a chat.
+    [Fact]
+    public void TheListOfAReaderWhoActsForASpace_RegistersTheDockKeyNewMessage_AndAConversationWithdrawsIt()
+    {
+        var list = RenderPage<MessagesPage>(actingForASpace: true);
+        var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellActionsState>();
+
+        var action = Assert.Single(dock.Current!.Actions);
+        Assert.Equal("New message", action.Label);
+        Assert.True(action.Create);
+        Assert.Equal("/me/messages/c/new", action.Href);
+
+        list.FindComponent<MessagesPage>().Instance.Dispose();
+        Assert.Null(dock.Current);
+
+        RenderPage<MessagesPage>(p => p.Add(x => x.ConversationId, Guid.NewGuid()), actingForASpace: true);
+        Assert.Null(dock.Current);
+    }
+
+    [Fact]
+    public void TheListOfAReaderWhoActsForNoSpace_RegistersNoDockKey()
+    {
+        RenderPage<MessagesPage>();
+
+        Assert.Null(Services.GetRequiredService<FlowOS.Web.Components.ShellActionsState>().Current);
+    }
+
     [Fact]
     public void TheListOfAReaderWhoActsForNoSpace_HasNoPencil()
     {
