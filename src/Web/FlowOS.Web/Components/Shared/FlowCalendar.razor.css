@@ -850,7 +850,7 @@
         cursor: pointer;
     }
 
-    .fcal-today:active { box-shadow: var(--key-press); }
+    .fcal-today:active { box-shadow: var(--glyph-press); }
 
     .fcal-today:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 
