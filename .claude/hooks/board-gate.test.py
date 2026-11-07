@@ -430,6 +430,12 @@ def run():
         "| `/contacts` | Contacts | 5 | Zenbook | совпадает | note |\n"
     )
     rows = bg.parse_table(wrapped)
+    # flowos-ops#2672: the wrap can also fall right AFTER the space («нет \nдоски»), which joins as two spaces.
+    trailing = "| `/practitioner/profile/edit` | ProfileEdit | 5 | Zenbook | нет \nдоски | 23.10 local: x |\n"
+    check(
+        "parse_table: a wrap after the space inside «нет доски» is one-spaced",
+        bg.parse_table(trailing).get("/practitioner/profile/edit") == "нет доски",
+    )
     check(
         "parse_table: a wrapped state is one-spaced",
         rows.get("/data-deletion") == "дефект P2 #9309",
