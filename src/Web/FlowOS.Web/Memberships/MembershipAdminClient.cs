@@ -46,6 +46,9 @@ public interface IMembershipAdminClient
     // status, with the client named.
     Task<IReadOnlyList<TenantMembershipView>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
+    // #7332 (D15-S3) — the memberships about to run out, by the single rule (≤ 1 visit or ≤ 7 days), soonest first: the read behind the space's «Продовжити» action.
+    Task<IReadOnlyList<MembershipDto>> GetExpiringAsync(TenantId tenantId, CancellationToken cancellationToken);
+
     // #3731 — the sellable catalog (MembershipPlan), distinct from the memberships ISSUED from it above.
     // activeOnly=false is the admin catalog's own read: a withdrawn plan must stay visible to be edited or
     // re-activated, unlike the storefront's (#3739) active-only list.
@@ -110,6 +113,16 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
     public Task<MembershipDto> ExtendMembershipAsync(TenantId tenantId, Guid membershipId, DateTimeOffset newValidUntil, CancellationToken cancellationToken)
         => InScopeAsync<ExtendMembershipHandler, MembershipDto>(
             h => h.HandleAsync(new ExtendMembershipCommand(tenantId, new MembershipId(membershipId), newValidUntil), cancellationToken));
+
+    public async Task<IReadOnlyList<MembershipDto>> GetExpiringAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        return await scope.ServiceProvider
+            .GetRequiredService<GetExpiringMembershipsQueryHandler>()
+            .HandleAsync(new GetExpiringMembershipsQuery(tenantId, StudioToday(scope.ServiceProvider)), cancellationToken)
+            .ConfigureAwait(false);
+    }
 
     public async Task<IReadOnlyList<TenantMembershipView>> GetInWindowAsync(
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
