@@ -68,3 +68,9 @@
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
+
+/* D52-K5e: an action that is not available yet («Прочитати» with nothing unread) is dashed and stays in its place — D41: never faded, never gone. */
+.fha-cell:disabled { cursor: default; }
+.fha-cell:disabled .fha-key { background: transparent; box-shadow: none; border: var(--disabled-border); }
+.fha-cell:disabled .fha-key,
+.fha-cell:disabled .fha-label { color: var(--sumi-3); }

@@ -123,49 +123,47 @@
     grid-column: 1 / -1;
 }
 
-/* ── §4a form treatment (Filled): selected option = --take-lo bg + --take border & text ── */
+/* ── The form treatment (Filled — the name is the old one, §4a): a single choice INSIDE a form or a wizard step (owner 07.11, D52-K10d; boards DeskWizard «Тривалість» / «Повтор»). The labels stand in a row of equal parts, a 1 px
+   `line` runs under the row, and the chosen one has a 2 px `take` line instead and the take ink — no frame, no fill, no shadow. The sunken K7 switch is for views only (D52-K10); the frame + tone this treatment had before was
+   not on any board. The line is the item's own border, with the missing pixel given back as padding, so choosing moves nothing. ── */
 .seg-filled {
     display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    width: 100%;
+    gap: 0;
 }
-
 /* FlowOS#4238: flagged against the higher-specificity `.seg-divided .seg-item:first-of-type` (L105) —
    no cascade risk, that rule sets grid-column/grid-row, disjoint from the properties below. */
 /* stylelint-disable-next-line no-descending-specificity */
 .seg-filled .seg-item {
-    flex: 0 0 auto;
-    min-height: 44px;   /* touch target (§1 / architecture touch-target guard) */
-    padding: 6px 14px;
-    border: 1px solid var(--line-1);
-    border-radius: 8px;
-    /* --sumi-2, not --sumi-3 (#3493) — same AA fix as the default .seg-item above. */
-    color: var(--sumi-2);
-    transition: color .15s ease, border-color .15s ease, background .15s ease;
-}
-
-.seg-filled .seg-item.seg-on {
-    background: var(--take-lo);
-    border-color: var(--take);
-    color: var(--take-ink);
-    font-weight: 600;
-}
-
-/* Names, not labels (#7208): the row is split evenly and a long name ends in an ellipsis instead of pushing the
-   other segment off a 390px screen. */
-.seg-filled.seg-truncate {
-    display: flex;
-    flex-wrap: nowrap;
-    width: 100%;
-}
-
-.seg-filled.seg-truncate .seg-item {
     flex: 1 1 0;
     min-width: 0;
+    min-height: 44px;   /* touch target (§1 / architecture touch-target guard) */
+    box-sizing: border-box;
+    padding: 0 8px 1px;
     overflow: hidden;
     text-overflow: ellipsis;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    font-size: 14px;
+    font-weight: 600;
+    /* --sumi-2, not --sumi-3 (#3493) — same AA fix as the default .seg-item above. */
+    color: var(--sumi-2);
+    text-shadow: none;
+    transition: color .15s ease, border-color .15s ease, background .15s ease;
 }
-
+.seg-filled .seg-item.seg-on {
+    padding-bottom: 0;
+    border-bottom: 2px solid var(--take);
+    background: transparent;
+    color: var(--take-ink);
+    font-weight: 600;
+    text-shadow: none;
+}
+/* Names, not labels (#7208): the row is split evenly and a long name ends in an ellipsis instead of pushing the
+   other segment off a 390px screen. */
 /* Locked option — a deferred choice: muted, not selectable, carries a small "soon" badge. */
 .seg-item.seg-locked {
     opacity: .55;
@@ -208,7 +206,6 @@
 .seg:not(.seg-filled):not(.seg-tabs) .seg-line,
 .seg-divided:not(.seg-filled):not(.seg-tabs)::before { display: none; }
 
-.seg-divided:not(.seg-filled):not(.seg-tabs) { display: inline-flex; }
 
 .seg:not(.seg-filled):not(.seg-tabs) .seg-item {
     position: relative;
@@ -222,11 +219,80 @@
 }
 
 .seg:not(.seg-filled):not(.seg-tabs) .seg-item.seg-on {
-    background: var(--key-face-fill);
-    box-shadow: var(--key-raise);
     color: var(--take-ink);
     font-weight: 700;
     text-shadow: none;
+}
+
+/* D52-K10e (owner 07.11): the labels never shift and one raised pill glides.
+   1. Every column is as wide as the widest label in its BOLD weight: the grid shares the width equally and each button carries an invisible 700 copy of its text in the same cell, so a label turning 700 does not
+      change its width and nothing beside it moves. (A hidden pseudo-element, so no assistive technology reads it twice.)
+   2. The chosen item has no look of its own: the pill is the layer .seg-pill, placed from the chosen index (a custom property set by :has(), never an inline style — CSP, #602), so the first frame already has it in place.
+   It glides by `left`, not by transform: its face is the page gradient (a fixed background, D52-K6c), and a fixed background under a transform is drawn from the element itself (D52-K6e). Colour and weight change in 150 ms. */
+.seg:not(.seg-filled):not(.seg-tabs) {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    --seg-n: 2;
+    --seg-i: 0;
+}
+
+.seg-divided:not(.seg-filled):not(.seg-tabs) {
+    display: inline-grid;
+    grid-template-columns: repeat(var(--seg-n), 1fr);
+}
+
+/* The hairline of Divided is not drawn on the K7 switch (D52-K10), so its outer-column placement must not keep the items off their equal columns. */
+.seg-divided:not(.seg-filled):not(.seg-tabs) .seg-item:first-of-type,
+.seg-divided:not(.seg-filled):not(.seg-tabs) .seg-item:last-of-type { grid-column: auto; grid-row: auto; }
+
+.seg:not(.seg-filled):not(.seg-tabs):has(.seg-item:nth-of-type(3)) { --seg-n: 3; }
+.seg:not(.seg-filled):not(.seg-tabs):has(.seg-item:nth-of-type(4)) { --seg-n: 4; }
+.seg:not(.seg-filled):not(.seg-tabs):has(.seg-item:nth-of-type(5)) { --seg-n: 5; }
+.seg:not(.seg-filled):not(.seg-tabs):has(.seg-item:nth-of-type(6)) { --seg-n: 6; }
+.seg:not(.seg-filled):not(.seg-tabs):has(.seg-item:nth-of-type(2).seg-on) { --seg-i: 1; }
+.seg:not(.seg-filled):not(.seg-tabs):has(.seg-item:nth-of-type(3).seg-on) { --seg-i: 2; }
+.seg:not(.seg-filled):not(.seg-tabs):has(.seg-item:nth-of-type(4).seg-on) { --seg-i: 3; }
+.seg:not(.seg-filled):not(.seg-tabs):has(.seg-item:nth-of-type(5).seg-on) { --seg-i: 4; }
+.seg:not(.seg-filled):not(.seg-tabs):has(.seg-item:nth-of-type(6).seg-on) { --seg-i: 5; }
+
+.seg:not(.seg-filled):not(.seg-tabs) .seg-item {
+    z-index: 1;
+    display: inline-grid;
+    justify-items: center;
+    align-items: center;
+    transition: color var(--dur-appear) var(--ease-out), font-weight var(--dur-appear) var(--ease-out);
+}
+
+.seg:not(.seg-filled):not(.seg-tabs) .seg-item::before {
+    content: attr(data-text);
+    grid-area: 1 / 1;
+    font-weight: 700;
+    visibility: hidden;
+    height: 0;
+    overflow: hidden;
+}
+
+.seg-pill {
+    position: absolute;
+    z-index: 0;
+    top: 4px;
+    height: 36px;
+    box-sizing: border-box;
+    width: calc((100% - 8px - 2px * (var(--seg-n) - 1)) / var(--seg-n));
+    left: calc(4px + var(--seg-i) * ((100% - 8px - 2px * (var(--seg-n) - 1)) / var(--seg-n) + 2px));
+    border-radius: 999px;
+    background: var(--key-face-fill);
+    box-shadow: var(--key-raise);
+    transition: left var(--dur-panel) var(--ease-spring);
+    pointer-events: none;
+}
+
+.seg-none .seg-pill { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+    .seg-pill { transition: none; }
+    .seg:not(.seg-filled):not(.seg-tabs) .seg-item { transition: none; }
 }
 
 /* The pill is 36px inside a 4px frame; the hit area reaches the frame, so the target stays the 44px floor (§1, #7000). */

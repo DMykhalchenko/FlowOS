@@ -311,7 +311,10 @@
                             }
                             @if (c.Items.Count > DeskRowsMax)
                             {
-                                <span class="fcal-ev-more">@Localizer["Calendar.MoreRows", c.Items.Count - DeskRowsMax]</span>
+                                @* D52-C10 (board DeskCalMonthDayPopover): «+N ще» is a button — the day popover opens over the cell. It stops the click and the key from reaching the cell, which would open the day panel. *@
+                                var moreRef = MoreRef(c.Date);
+                                <button type="button" class="fcal-ev-more" @ref="moreRef.Element" aria-haspopup="dialog" aria-expanded="@(_popDay == c.Date ? "true" : "false")"
+                                        @onclick="() => OpenDayPopover(c.Date)" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">@Localizer["Calendar.MoreRows", c.Items.Count - DeskRowsMax]</button>
                             }
                         </div>
                         @* Line count adapts to the client device via CSS breakpoint, not a C# check
@@ -366,6 +369,35 @@
                     }
                 </div>
             }
+            @if (_popDay is { } popDate && _cells.FindIndex(x => x.Date == popDate) is var popIdx and >= 0)
+            {
+                var popCell = _cells[popIdx];
+                var popCulture = System.Globalization.CultureInfo.CurrentUICulture;
+                @* D52-C10: a grid item placed on the cell's own area (data-r / data-c — no inline style, CSP), so the popover is anchored to the cell's top-left and the month does not reflow. From the 5th column on it is
+                   anchored to the cell's right edge instead, i.e. shifted inward at the edge of the screen. *@
+                <div class="fcal-pop-anchor" data-r="@(popIdx / 7 + 2)" data-c="@(popIdx % 7 + 1)">
+                    <div class="fcal-pop-scrim" aria-hidden="true" @onclick="CloseDayPopover"></div>
+                    <div class="fcal-pop" role="dialog" aria-label="@popCell.Date.ToString("d MMMM", popCulture)" tabindex="-1" @ref="_popRef" @onkeydown="OnPopKeyDown">
+                        <div class="fcal-pop-head">
+                            <span class="fcal-pop-disc" aria-hidden="true">@popCell.Date.Day</span>
+                            <span class="fcal-pop-date">@popCell.Date.ToString("ddd, d MMMM", popCulture)</span>
+                            <span class="fcal-pop-count">· @FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "StudioClasses.MonthDayCount", popCell.Items.Count)</span>
+                            <button type="button" class="fcal-pop-close" aria-label="@Shared["Common.Close"]" @onclick="CloseDayPopover">&#x2715;</button>
+                        </div>
+                        @foreach (var popItem in popCell.Items)
+                        {
+                            var pi = popItem;
+                            <button type="button" class="fcal-pop-row @(pi.EndUtc < StudioTime.UtcNow ? "fcal-pop-row--past" : null)" @onclick="() => SelectItem(pi)">
+                                <span class="fcal-ev-dot @RoleDotClass(pi)" aria-hidden="true"></span>
+                                <time class="fcal-pop-time" datetime="@pi.StartUtc.ToString("O")">@StudioTime.ToDisplay(pi.StartUtc).ToString("HH:mm", CultureInfo.InvariantCulture)</time>
+                                <span class="fcal-pop-title">@pi.Title</span>
+                                <span class="fcal-pop-go" aria-hidden="true">&#x203A;</span>
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+
         </div>
 
         @if (PhoneMonthStates && _state == CalState.Loading)
@@ -1229,6 +1261,7 @@
         if (_mode == CalendarMode.Month)
         {
             _cells = BuildCells(items);
+            _popDay = null;
             if (_panelDay is { } open)
                 _panelDay = _cells.FirstOrDefault(c => c.Date == open.Date) ?? _panelDay;
         }
@@ -1377,6 +1410,39 @@
     private IJSObjectReference? _swipeModule;
     private DotNetObjectReference<FlowCalendar<TItem>>? _self;
     private bool _focusPanelOnRender;
+
+    // D52-C10: the day popover of «+N ще». One open at a time; closing returns the focus to the button that opened it.
+    private sealed class MoreButtonRef { public ElementReference Element; }
+
+    private readonly Dictionary<DateOnly, MoreButtonRef> _moreRefs = [];
+
+    private MoreButtonRef MoreRef(DateOnly day) => _moreRefs.TryGetValue(day, out var r) ? r : _moreRefs[day] = new MoreButtonRef();
+
+    private DateOnly? _popDay;
+
+    private ElementReference _popRef;
+
+    private bool _focusPopOnRender;
+
+    private DateOnly? _refocusMoreOf;
+
+    private void OpenDayPopover(DateOnly day)
+    {
+        _popDay = day;
+        _focusPopOnRender = true;
+    }
+
+    private void CloseDayPopover()
+    {
+        _refocusMoreOf = _popDay;
+        _popDay = null;
+    }
+
+    private void OnPopKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            CloseDayPopover();
+    }
 
     // Week state.
     private DateTimeOffset _weekStart;
@@ -1804,6 +1870,18 @@
             await _panelRef.FocusAsync();
         }
 
+        if (_focusPopOnRender && _popDay is not null)
+        {
+            _focusPopOnRender = false;
+            await _popRef.FocusAsync();
+        }
+        else if (_refocusMoreOf is { } back)
+        {
+            _refocusMoreOf = null;
+            if (_moreRefs.TryGetValue(back, out var more))
+                await more.Element.FocusAsync();
+        }
+
         // #8201 C4 — the week grid's blocks are placed by the module (data-top / data-height / data-left / data-width → the CSSOM): an inline style attribute is what the
         // CSP forbids and InlineStyleCspGuardTests keeps out of every Razor file. Each render, because a re-render brings new blocks.
         if (_mode == CalendarMode.Week && _swipeModule is not null)
@@ -2032,6 +2110,7 @@
     // opens EventDetail in its FlowMasterDetail detail slot (#2245). One drill-in surface at a time.
     private Task SelectItem(TItem item)
     {
+        _popDay = null;
         ClosePanel();
         return OnItemSelected.InvokeAsync(item);
     }

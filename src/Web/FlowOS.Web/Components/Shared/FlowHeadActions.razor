@@ -19,7 +19,7 @@
             }
             else
             {
-                <button type="button" class="@(a.Create ? "fha-cell fha-cell--create" : "fha-cell")" aria-label="@name" @onclick="a.OnClick">
+                <button type="button" class="@(a.Create ? "fha-cell fha-cell--create" : "fha-cell")" aria-label="@name" disabled="@a.Disabled" @onclick="a.OnClick">
                     <span class="fha-key"><FlowIcon Name="@a.Icon" Size="22" Decorative="true" /></span>
                     <span class="fha-label">@text</span>
                 </button>

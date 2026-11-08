@@ -25,12 +25,31 @@ public sealed class KeyFacePageGradientCssGuardTests
         var web = Path.Combine(Root(), "src", "Web", "FlowOS.Web");
         var offenders = Directory.EnumerateFiles(web, "*.razor.css", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+            .Where(f => Path.GetFileName(f) is not ("LauncherSheet.razor.css" or "FlowMasterDetail.razor.css" or "FlowRail.razor.css"))   // D52-K6e: keys on their own plate take the plate's flat colour — see the theory below
             .SelectMany(f => File.ReadAllLines(f).Select((l, i) => (File: Path.GetRelativePath(web, f), Line: i + 1, Text: l)))
             .Where(r => IsFlatFacePaint(r.Text))
             .Select(r => $"{r.File}:{r.Line}: {r.Text.Trim()}")
             .ToList();
 
         Assert.True(offenders.Count == 0, $"A key, pill or plate paints var(--key-face-fill) (D52-K6c); the flat --key-face is not a background. Offenders:{Environment.NewLine}{string.Join(Environment.NewLine, offenders)}");
+    }
+
+    [Theory]
+    [InlineData("LauncherSheet.razor.css")]
+    [InlineData("FlowMasterDetail.razor.css")]
+    [InlineData("FlowRail.razor.css")]
+    public void KeysAndTilesOnTheirOwnPlate_TakeThePlatesColour_NotTheFixedPageGradient(string file)
+    {
+        // D52-K6e: the face of a surface is the surface directly under it. A plate that slides in under a transform draws a fixed gradient from its own top, so every tile showed the top of the page (dark) over the window's height.
+        var css = Regex.Replace(Read("src", "Web", "FlowOS.Web", "Components", "Shared", file), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+
+        Assert.DoesNotContain("--key-face-fill", css);
+    }
+
+    [Fact]
+    public void PlateGuard_CanSayNo()
+    {
+        Assert.Contains("--key-face-fill", Regex.Replace(".tile { background: var(--key-face-fill); } /* x */", @"/\*.*?\*/", string.Empty, RegexOptions.Singleline));
     }
 
     [Fact]

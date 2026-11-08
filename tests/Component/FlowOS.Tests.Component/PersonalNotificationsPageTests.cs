@@ -392,6 +392,54 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         });
     }
 
+    // D52-K5e (#9772): «Прочитати все» is ONE action — the phone's «Дії» column and the head's round key from 1024 px draw it. With nothing unread it is inactive and STAYS (K5b: a key that vanishes moves the others).
+    [Fact]
+    public async Task MarkAllRead_IsOneActionOfTheDock_ActiveWithUnread_AndInactiveButNotAbsentWithout()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(Guid.NewGuid(), NotificationChannel.Email.ToString(), "booking.confirmed", $"actor:{actorId}", "booking:1", "Requested", new DateTimeOffset(2026, 11, 7, 12, 0, 0, TimeSpan.Zero), IsRead: false),
+        ];
+
+        var cut = RenderStudentPage(actorId);
+        var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellActionsState>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var action = Assert.Single(dock.Current!.Actions);
+            Assert.Equal("Mark all read", action.Label);
+            Assert.Equal("Read", action.HeadLabel);
+            Assert.False(action.Disabled);
+        });
+
+        await cut.InvokeAsync(() => dock.Current!.Actions[0].OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_notificationsClient.MarkReadCalled);
+            // The positive half: the action is still there, and it is the DISABLED one.
+            var action = Assert.Single(dock.Current!.Actions);
+            Assert.True(action.Disabled);
+            var head = Assert.Single(cut.FindAll(".fha button.fha-cell"));
+            Assert.NotNull(head.GetAttribute("disabled"));
+        });
+    }
+
+    [Fact]
+    public void TheDockAction_IsWithdrawn_WhenThePageIsLeft()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] = [];
+        var cut = RenderStudentPage(actorId);
+        var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellActionsState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
+
+        cut.FindComponent<FlowOS.Web.Components.Pages.Notifications.NotificationsPage>().Instance.Dispose();
+
+        Assert.Null(dock.Current);
+    }
+
     // The closure itself, end to end: press it and it leaves. This is the assertion the reporter was making
     // in reverse — they pressed it and it stayed.
     [Fact]

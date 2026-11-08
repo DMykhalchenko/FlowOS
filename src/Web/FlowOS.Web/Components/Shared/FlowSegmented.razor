@@ -4,8 +4,8 @@
      · Tabs="true" (D52-K10 exclusion, boards RentLedger / Halls): the underlined tabs of a page's sub-views.
      · default (§2 Segment): state is a line that slides to the active item (spring), NOT a filled pill.
        Optional centred vertical hairline divider between two items (Divided="true").
-     · Filled="true" (§4a form segmented toggle): the selected option lifts by tone — --take-lo
-       background + --take border & text (Без акаунту / Запросити як учня …), lines not boxes (§0).
+     · Filled="true" (§4a form toggle, D52-K10d): a single choice inside a form or a wizard step — the labels in a row of equal parts, a 1 px line under the row and a 2 px --take line under
+       the chosen one (boards DeskWizard «Тривалість» / «Повтор»). The name is the old one; the look is flat — no frame, no fill, no shadow.
    Items: pass as string array via Items parameter. Bind to ActiveIndex for two-way state. *@
 
 @inject IJSRuntime JS
@@ -27,6 +27,7 @@
                 tabindex="@(TabStop(idx) ? 0 : -1)"
                 disabled="@locked"
                 title="@(Truncate ? Items[idx] : null)"
+                data-text="@Items[idx]"
                 @onclick="() => SetActive(idx)">
             @Items[idx]
             @if (locked && !string.IsNullOrWhiteSpace(LockedHint))
@@ -35,7 +36,12 @@
             }
         </button>
     }
-    @if (!Filled)
+    @if (!Filled && !Tabs)
+    {
+        @* D52-K10e: the raised pill of the view switch is a layer of its own that glides under the chosen label; its place comes from the chosen index in CSS, so the first frame has it in place. *@
+        <div class="seg-pill" aria-hidden="true"></div>
+    }
+    else if (!Filled)
     {
         <div class="seg-line" aria-hidden="true"></div>
     }
@@ -57,7 +63,7 @@
     [Parameter] public EventCallback<int> ActiveIndexChanged { get; set; }
     [Parameter] public bool Divided { get; set; }
 
-    /// <summary>Render the §4a form treatment: selected = --take-lo background + --take border & text.</summary>
+    /// <summary>Render the form treatment (D52-K10d): a flat row of labels, a 1 px line under it and a 2 px --take line under the chosen one. For a single choice INSIDE a form or a wizard step; a switch of views is the default K7.</summary>
     [Parameter] public bool Filled { get; set; }
 
     /// <summary>The axis of sub-views of ONE page — «Від учнів · Оренда», «Заняття · Зали» (board RentLedger, Halls): underlined tabs, a move

@@ -91,6 +91,10 @@
     transition: box-shadow var(--dur-hover);
 }
 .ms-new:active { box-shadow: var(--glyph-press); }
+/* D52-K5e: on a phone the pencil is the dock's «Дії» key «Нове повідомлення»; from 768 px the pencil stays. */
+@media (max-width: 767.98px) {
+    .ms-head .ms-new { display: none; }
+}
 .ms-new:focus-visible { outline: var(--focus-ring); outline-offset: 4px; }
 
 /* The picker (boards NewChat / DeskNewChat): the screen on a phone, the list column on a wide screen with the pane waiting. Placed last so it wins over the conversation rules above. */

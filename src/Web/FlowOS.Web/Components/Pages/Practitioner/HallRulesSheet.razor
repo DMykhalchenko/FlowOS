@@ -37,7 +37,7 @@
             </button>
         </div>
 
-        <FlowSegmented Label="@Localizer["Venues.Rules.Confirmation"]"
+        <FlowSegmented Filled="true" Label="@Localizer["Venues.Rules.Confirmation"]"
                        Items="_confirmations"
                        ActiveIndex="@(_confirmation == ConfirmationMode.Auto ? 0 : 1)"
                        ActiveIndexChanged="ConfirmationPicked" />

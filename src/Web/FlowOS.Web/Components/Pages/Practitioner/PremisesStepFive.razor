@@ -87,7 +87,7 @@
                       Disabled="@(Candidates.Count == 0)" />
 
         <div class="premises-confirm">
-            <FlowSegmented Label="@Shared["Wizard.Premises.Confirmation"].Value"
+            <FlowSegmented Filled="true" Label="@Shared["Wizard.Premises.Confirmation"].Value"
                            Items="_confirmations"
                            ActiveIndex="@(Confirmation == ConfirmationMode.Auto ? 0 : 1)"
                            ActiveIndexChanged="index => ConfirmationChanged.InvokeAsync(index == 0 ? ConfirmationMode.Auto : ConfirmationMode.Manual)" />
