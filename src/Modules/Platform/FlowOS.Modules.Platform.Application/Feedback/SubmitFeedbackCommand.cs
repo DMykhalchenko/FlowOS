@@ -14,7 +14,12 @@ public sealed record SubmitFeedbackCommand(
     string? Email,
     string? Message,
     AttributionInfo? Attribution,
-    PlatformActorId? SubmittedBy = null);
+    PlatformActorId? SubmittedBy = null,
+    FeedbackKind Kind = FeedbackKind.Unspecified,
+    string? Screen = null,
+    string? AppVersion = null,
+    string? TraceId = null,
+    FeedbackReplyChannel ReplyChannel = FeedbackReplyChannel.Unspecified);
 
 public sealed class SubmitFeedbackHandler
 {
@@ -28,7 +33,7 @@ public sealed class SubmitFeedbackHandler
         // unique-worthy) — two genuine messages are two rows, not a collision.
         var submission = FeedbackSubmission.Capture(
             command.Name, command.Email, command.Message, command.Attribution, DateTimeOffset.UtcNow,
-            command.SubmittedBy);
+            command.SubmittedBy, command.Kind, command.Screen, command.AppVersion, command.TraceId, command.ReplyChannel);
 
         await _repository.AddAsync(submission, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

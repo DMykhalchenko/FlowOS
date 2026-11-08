@@ -53,6 +53,11 @@ public static class FeedbackEndpoints
         // returnTo above: an HTML checkbox posts a value only when ticked, so this is null when the box is
         // unchecked and when the public (anonymous) form, which does not render it, posts at all.
         [Microsoft.AspNetCore.Mvc.FromForm] string? notifyMe,
+        // DEC-328 — the type, the screen the form was opened from and the reply channel. Standalone optional scalars for the same
+        // binder reason as returnTo: the pages that do not ask for them yet post none of them, and a missing key must not 400 the form.
+        [Microsoft.AspNetCore.Mvc.FromForm] string? kind,
+        [Microsoft.AspNetCore.Mvc.FromForm] string? screen,
+        [Microsoft.AspNetCore.Mvc.FromForm] string? replyChannel,
         CancellationToken ct)
     {
         var returnPage = ResolveReturnPage(returnTo);
@@ -82,6 +87,16 @@ public static class FeedbackEndpoints
         }
         if (message.Length is 0 or > FeedbackSubmission.MaxMessageLength) invalid.Add("message");
 
+        // DEC-328 — an absent value is Unspecified (the pages that do not ask yet); a value that is not one of the sender's own
+        // choices is a refusal, never a silent fallback. Duplicate is the operator's. «Не треба» is for a signed-in person only
+        // (K-F1: an anonymous report with no way back is unanswerable, #5604). Telegram waits for the check that it is bound (a later
+        // layer of #7586), so it is refused rather than stored as a promise nobody can keep.
+        var parsedKind = ParseKind(kind);
+        if (parsedKind is null) invalid.Add("kind");
+        var parsedChannel = ParseReplyChannel(replyChannel, isAuthenticated);
+        if (parsedChannel is null) invalid.Add("replyChannel");
+        if (screen?.Length > FeedbackSubmission.MaxScreenLength) invalid.Add("screen");
+
         // #6977 — the opt-in survived the form post; carry it through a validation-error round-trip too. A
         // native checkbox posts nothing when unticked, so without this the error redirect would drop it and
         // the person would re-submit with the opt-in silently lost after fixing their message.
@@ -104,7 +119,10 @@ public static class FeedbackEndpoints
         try
         {
             await handler.HandleAsync(
-                new SubmitFeedbackCommand(name, email, message, AttributionCookie.Resolve(ctx), submittedBy), ct);
+                new SubmitFeedbackCommand(
+                    name, email, message, AttributionCookie.Resolve(ctx), submittedBy,
+                    parsedKind!.Value, screen, AppVersion, System.Diagnostics.Activity.Current?.TraceId.ToString(), parsedChannel!.Value),
+                ct);
         }
         catch (InvalidOperationException)
         {
@@ -114,6 +132,36 @@ public static class FeedbackEndpoints
         }
 
         return Results.Redirect($"{returnPage}?done=1");
+    }
+
+    // The build the sender was on, read on the server: a value the browser posts about itself is not evidence of the version.
+    private static readonly string AppVersion = typeof(FeedbackEndpoints).Assembly
+        .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+        .OfType<System.Reflection.AssemblyInformationalVersionAttribute>()
+        .FirstOrDefault()?.InformationalVersion ?? "0.0.0";
+
+    private static FeedbackKind? ParseKind(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return FeedbackKind.Unspecified;
+        return Enum.TryParse<FeedbackKind>(raw, ignoreCase: true, out var kind)
+            && kind is FeedbackKind.Bug or FeedbackKind.Complaint or FeedbackKind.Idea
+            ? kind
+            : null;
+    }
+
+    private static FeedbackReplyChannel? ParseReplyChannel(string? raw, bool isAuthenticated)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return FeedbackReplyChannel.Unspecified;
+        if (!Enum.TryParse<FeedbackReplyChannel>(raw, ignoreCase: true, out var channel))
+            return null;
+        return channel switch
+        {
+            FeedbackReplyChannel.Email => channel,
+            FeedbackReplyChannel.None when isAuthenticated => channel,
+            _ => null,
+        };
     }
 
     private static string BuildErrorRedirect(

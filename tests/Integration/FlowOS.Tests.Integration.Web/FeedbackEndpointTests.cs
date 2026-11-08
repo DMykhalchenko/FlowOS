@@ -142,6 +142,85 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
         Assert.Null(submission.Email);
     }
 
+    // DEC-328 — the type, the screen and the reply channel travel with the message; the build and the TraceId are the server's own.
+    [Fact]
+    public async Task Post_RecordsTheTypeTheScreenAndTheChannel_WithTheServersOwnBuildAndTraceId()
+    {
+        using var client = NewClient();
+
+        var response = await client.PostAsync("/public/feedback", new FormUrlEncodedContent(
+        [
+            new("Name", ""),
+            new("Email", "visitor@example.com"),
+            new("Message", "The payment hangs"),
+            new("kind", "Bug"),
+            new("screen", "Оплата заняття"),
+            new("replyChannel", "Email"),
+        ]));
+
+        Assert.Equal("/feedback?done=1", response.Headers.Location?.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var submission = Assert.Single(await db.FeedbackSubmissions.ToListAsync());
+        Assert.Equal(FlowOS.Modules.Platform.Domain.Feedback.FeedbackKind.Bug, submission.Kind);
+        Assert.Equal("Оплата заняття", submission.Screen);
+        Assert.Equal(FlowOS.Modules.Platform.Domain.Feedback.FeedbackReplyChannel.Email, submission.ReplyChannel);
+        Assert.False(string.IsNullOrEmpty(submission.AppVersion));
+    }
+
+    [Theory]
+    [InlineData("kind", "Duplicate", "kind")]
+    [InlineData("kind", "nonsense", "kind")]
+    [InlineData("replyChannel", "None", "replyChannel")]
+    [InlineData("replyChannel", "Telegram", "replyChannel")]
+    public async Task Post_AnonymousWithAChoiceThatIsNotTheirs_RedirectsToError_AndPersistsNothing(string field, string value, string expectedInError)
+    {
+        using var client = NewClient();
+
+        var response = await client.PostAsync("/public/feedback", new FormUrlEncodedContent(
+        [
+            new("Name", ""),
+            new("Email", "visitor@example.com"),
+            new("Message", "Something"),
+            new(field, value),
+        ]));
+
+        var location = response.Headers.Location?.OriginalString ?? string.Empty;
+        Assert.StartsWith("/feedback?error=", location);
+        Assert.Contains(expectedInError, location);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(0, await db.FeedbackSubmissions.CountAsync());
+    }
+
+    // K-F1 — «Не треба» is offered to a signed-in person: they have an account to be reached by, an anonymous visitor does not.
+    [Fact]
+    public async Task Post_Authenticated_MayChooseNoReply()
+    {
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        client.DefaultRequestHeaders.Add("CF-Connecting-IP", _sourceIp);
+        client.DefaultRequestHeaders.Add(OptionalTestAuthHandler.AuthenticatedHeader, "1");
+
+        var response = await client.PostAsync("/public/feedback", new FormUrlEncodedContent(
+        [
+            new("Name", ""),
+            new("Email", ""),
+            new("Message", "No answer needed"),
+            new("replyChannel", "None"),
+            new("ReturnTo", "/me/feedback"),
+        ]));
+
+        Assert.Equal("/me/feedback?done=1", response.Headers.Location?.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var submission = Assert.Single(await db.FeedbackSubmissions.ToListAsync());
+        Assert.Equal(FlowOS.Modules.Platform.Domain.Feedback.FeedbackReplyChannel.None, submission.ReplyChannel);
+    }
+
     [Fact]
     public async Task Post_WithMissingMessage_RedirectsToError_AndPersistsNothing()
     {

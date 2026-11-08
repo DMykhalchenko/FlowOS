@@ -30,6 +30,9 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
     public const int MaxNameLength = 200;
     public const int MaxEmailLength = 256;
     public const int MaxMessageLength = 4000;
+    public const int MaxScreenLength = 200;
+    public const int MaxAppVersionLength = 64;
+    public const int MaxTraceIdLength = 64;
 
     private readonly List<object> _domainEvents = [];
 
@@ -39,6 +42,20 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
     public string Message { get; private set; } = string.Empty;
     public AttributionInfo? Attribution { get; private set; }
     public DateTimeOffset SubmittedAtUtc { get; private set; }
+
+    // DEC-328 D38-F1 — what the sender says it is, and the context the system adds (the screen, the build, the TraceId that finds the
+    // error in the logs). All optional: an older caller, or a sender who is not on a screen, leaves them empty.
+    public FeedbackKind Kind { get; private set; }
+    public string? Screen { get; private set; }
+    public string? AppVersion { get; private set; }
+    public string? TraceId { get; private set; }
+
+    // DEC-328 K-F1 — where the sender asked to be answered. Email needs an address on the message; None and Unspecified need nothing.
+    public FeedbackReplyChannel ReplyChannel { get; private set; }
+
+    // The number the sender is told on «Відгук надіслано» (D38-F2) and quotes when they write again. Assigned by the database
+    // (an identity column), never by the aggregate: two submissions racing for the next number is the database's job to settle.
+    public int Number { get; private set; }
 
     // #6975 / DEC-160 — an authenticated submitter who explicitly opted in to be notified when this
     // feedback is addressed (the delivery is #6977). Null for every anonymous submission and every
@@ -82,7 +99,12 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
         string message,
         AttributionInfo? attribution,
         DateTimeOffset now,
-        PlatformActorId? submittedBy)
+        PlatformActorId? submittedBy,
+        FeedbackKind kind,
+        string? screen,
+        string? appVersion,
+        string? traceId,
+        FeedbackReplyChannel replyChannel)
     {
         Id = id;
         Name = name;
@@ -91,6 +113,11 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
         Attribution = attribution;
         SubmittedAtUtc = now;
         SubmittedBy = submittedBy;
+        Kind = kind;
+        Screen = screen;
+        AppVersion = appVersion;
+        TraceId = traceId;
+        ReplyChannel = replyChannel;
         Status = FeedbackSubmissionStatus.New;
     }
 
@@ -100,7 +127,12 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
         string? message,
         AttributionInfo? attribution,
         DateTimeOffset now,
-        PlatformActorId? submittedBy = null)
+        PlatformActorId? submittedBy = null,
+        FeedbackKind kind = FeedbackKind.Unspecified,
+        string? screen = null,
+        string? appVersion = null,
+        string? traceId = null,
+        FeedbackReplyChannel replyChannel = FeedbackReplyChannel.Unspecified)
     {
         var trimmedName = name?.Trim();
         if (trimmedName is { Length: 0 })
@@ -124,12 +156,37 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
         if (trimmedMessage.Length > MaxMessageLength)
             throw new InvalidOperationException("feedback.message_too_long");
 
+        // Duplicate is the operator's word for a message, never the sender's.
+        if (kind is FeedbackKind.Duplicate)
+            throw new InvalidOperationException("feedback.kind_invalid");
+
+        if (replyChannel is FeedbackReplyChannel.Email && parsedEmail is null)
+            throw new InvalidOperationException("feedback.reply_channel_needs_email");
+
+        var context = new[]
+        {
+            Trim(screen, MaxScreenLength, "feedback.screen_too_long"),
+            Trim(appVersion, MaxAppVersionLength, "feedback.app_version_too_long"),
+            Trim(traceId, MaxTraceIdLength, "feedback.trace_id_too_long"),
+        };
+
         var submission = new FeedbackSubmission(
-            FeedbackSubmissionId.New(), trimmedName, parsedEmail, trimmedMessage, attribution, now, submittedBy);
+            FeedbackSubmissionId.New(), trimmedName, parsedEmail, trimmedMessage, attribution, now, submittedBy,
+            kind, context[0], context[1], context[2], replyChannel);
 
         submission._domainEvents.Add(new FeedbackSubmissionCaptured(
             submission.Id, trimmedName, parsedEmail, trimmedMessage, now));
         return submission;
+    }
+
+    private static string? Trim(string? value, int maxLength, string tooLongKey)
+    {
+        var trimmed = value?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+            return null;
+        if (trimmed.Length > maxLength)
+            throw new InvalidOperationException(tooLongKey);
+        return trimmed;
     }
 
     public void Start()

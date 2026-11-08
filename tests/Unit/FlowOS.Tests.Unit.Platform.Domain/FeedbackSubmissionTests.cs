@@ -133,6 +133,78 @@ public class FeedbackSubmissionTests
         Assert.Null(submission.ResolvedBy);
     }
 
+    [Fact]
+    public void Capture_WithoutTypeContextOrChannel_LeavesThemUnspecified()
+    {
+        var submission = FeedbackSubmission.Capture(null, "a@example.com", "hello", null, Now);
+
+        Assert.Equal(FeedbackKind.Unspecified, submission.Kind);
+        Assert.Equal(FeedbackReplyChannel.Unspecified, submission.ReplyChannel);
+        Assert.Null(submission.Screen);
+        Assert.Null(submission.AppVersion);
+        Assert.Null(submission.TraceId);
+    }
+
+    [Fact]
+    public void Capture_RecordsTheTypeTheContextAndTheChannel_TrimmedAndBlankAsNull()
+    {
+        var submission = FeedbackSubmission.Capture(
+            null, "a@example.com", "hello", null, Now,
+            kind: FeedbackKind.Bug, screen: "  Оплата заняття  ", appVersion: "  ", traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
+            replyChannel: FeedbackReplyChannel.Email);
+
+        Assert.Equal(FeedbackKind.Bug, submission.Kind);
+        Assert.Equal("Оплата заняття", submission.Screen);
+        Assert.Null(submission.AppVersion);
+        Assert.Equal("4bf92f3577b34da6a3ce929d0e0e4736", submission.TraceId);
+        Assert.Equal(FeedbackReplyChannel.Email, submission.ReplyChannel);
+    }
+
+    [Fact]
+    public void Capture_Throws_WhenTheSenderChoosesDuplicate()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            FeedbackSubmission.Capture(null, "a@example.com", "hello", null, Now, kind: FeedbackKind.Duplicate));
+
+        Assert.Equal("feedback.kind_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void Capture_Throws_WhenEmailIsTheReplyChannelButThereIsNoAddress()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            FeedbackSubmission.Capture(null, null, "hello", null, Now, replyChannel: FeedbackReplyChannel.Email));
+
+        Assert.Equal("feedback.reply_channel_needs_email", ex.Message);
+    }
+
+    [Theory]
+    [InlineData(FeedbackReplyChannel.None)]
+    [InlineData(FeedbackReplyChannel.Telegram)]
+    public void Capture_AcceptsAChannelThatNeedsNoAddress_WithoutOne(FeedbackReplyChannel channel)
+    {
+        var submission = FeedbackSubmission.Capture(null, null, "hello", null, Now, replyChannel: channel);
+
+        Assert.Equal(channel, submission.ReplyChannel);
+    }
+
+    [Theory]
+    [InlineData(FeedbackSubmission.MaxScreenLength + 1, "feedback.screen_too_long")]
+    [InlineData(FeedbackSubmission.MaxAppVersionLength + 1, "feedback.app_version_too_long")]
+    [InlineData(FeedbackSubmission.MaxTraceIdLength + 1, "feedback.trace_id_too_long")]
+    public void Capture_Throws_WhenAContextValueIsTooLong(int length, string key)
+    {
+        var tooLong = new string('x', length);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => FeedbackSubmission.Capture(
+            null, "a@example.com", "hello", null, Now,
+            screen: key.Contains("screen") ? tooLong : null,
+            appVersion: key.Contains("app_version") ? tooLong : null,
+            traceId: key.Contains("trace") ? tooLong : null));
+
+        Assert.Equal(key, ex.Message);
+    }
+
     private static FeedbackSubmission NewSubmission() =>
         FeedbackSubmission.Capture("Margaret", "you@example.com", "Something looks broken", null, Now);
 
