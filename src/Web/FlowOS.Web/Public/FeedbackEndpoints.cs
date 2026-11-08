@@ -131,7 +131,7 @@ public static class FeedbackEndpoints
         var optedIn = !string.IsNullOrEmpty(notifyMe);
 
         if (invalid.Count > 0)
-            return Results.Redirect(BuildErrorRedirect(returnPage, invalid, name, email, message, optedIn));
+            return Results.Redirect(BuildErrorRedirect(returnPage, invalid, name, email, message, optedIn, kind, screen, replyChannel, space, handOver));
 
         // #6977 — only a signed-in caller who ticked "notify me" gets a reach-back id; an anonymous visitor
         // has no actor to resolve (their channel would be email, a separate open question), so SubmittedBy
@@ -140,12 +140,14 @@ public static class FeedbackEndpoints
         if (isAuthenticated && (optedIn || wantsTelegram) && signedInActor is { } actorId)
             submittedBy = new PlatformActorId(actorId);
 
+        var traceId = System.Diagnostics.Activity.Current?.TraceId.ToString();
+        int number;
         try
         {
-            await handler.HandleAsync(
+            number = await handler.HandleAsync(
                 new SubmitFeedbackCommand(
                     name, email, message, AttributionCookie.Resolve(ctx), submittedBy,
-                    parsedKind!.Value, screen, AppVersion, System.Diagnostics.Activity.Current?.TraceId.ToString(), parsedChannel!.Value,
+                    parsedKind!.Value, screen, AppVersion, traceId, parsedChannel!.Value,
                     contextSpace, allowHandOver),
                 ct);
         }
@@ -153,10 +155,14 @@ public static class FeedbackEndpoints
         {
             // The aggregate is the single validation authority; if it rejects something the light checks
             // above let through, fall back to the same retry state rather than a 500.
-            return Results.Redirect(BuildErrorRedirect(returnPage, ["message"], name, email, message, optedIn));
+            return Results.Redirect(BuildErrorRedirect(returnPage, ["message"], name, email, message, optedIn, kind, screen, replyChannel, space, handOver));
         }
 
-        return Results.Redirect($"{returnPage}?done=1");
+        // The sent screen tells the sender the number to quote, the error number added for them and the channel the answer will come by (board FeedbackSent).
+        var sent = $"{returnPage}?done=1&n={number}&ch={parsedChannel.Value}";
+        if (!string.IsNullOrEmpty(traceId)) sent += $"&trace={Uri.EscapeDataString(traceId)}";
+        if (allowHandOver) sent += "&handed=1";
+        return Results.Redirect(sent);
     }
 
     // The build the sender was on, read on the server: a value the browser posts about itself is not evidence of the version.
@@ -191,13 +197,22 @@ public static class FeedbackEndpoints
     }
 
     private static string BuildErrorRedirect(
-        string returnPage, IReadOnlyCollection<string> invalid, string name, string email, string message, bool notifyMe)
+        string returnPage, IReadOnlyCollection<string> invalid, string name, string email, string message, bool notifyMe,
+        string? kind = null, string? screen = null, string? replyChannel = null, string? space = null, string? handOver = null)
     {
         var url = $"{returnPage}?error={Uri.EscapeDataString(string.Join(',', invalid))}";
         if (name.Length > 0) url += $"&name={Uri.EscapeDataString(name)}";
         if (email.Length > 0) url += $"&email={Uri.EscapeDataString(email)}";
         if (message.Length > 0) url += $"&message={Uri.EscapeDataString(message)}";
         if (notifyMe) url += "&notifyMe=true";
+
+        // The choices of the form survive a refused send, as the text does.
+        foreach (var (key, value) in new[] { ("kind", kind), ("screen", screen), ("replyChannel", replyChannel), ("space", space), ("handOver", handOver) })
+        {
+            if (!string.IsNullOrEmpty(value))
+                url += $"&{key}={Uri.EscapeDataString(value)}";
+        }
+
         return url;
     }
 }

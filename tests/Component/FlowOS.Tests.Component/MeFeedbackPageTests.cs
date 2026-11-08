@@ -120,6 +120,79 @@ public sealed class MeFeedbackPageTests : FlowOSTestContext
         Assert.Equal("margaret@example.com", cut.Find("input[name=Email]").GetAttribute("value"));
     }
 
+    private void WithAccount()
+    {
+        Services.AddSingleton<IStudentClient>(new FakeStudentClient("Margaret Atwood"));
+        Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient(profile: null));
+    }
+
+    // Board FeedbackForm (#8303, DEC-328): the type first, «Помилка» ticked; the reply channel after the text.
+    [Fact]
+    public void Form_AsksTheTypeFirst_WithTheBugTicked_AndNoNotifyMeBox()
+    {
+        WithAccount();
+
+        var cut = RenderPage("/me/feedback", email: "m@example.com");
+
+        Assert.Equal(["Bug", "Complaint", "Idea"], cut.FindAll("input[name=kind]").Select(i => i.GetAttribute("value")));
+        Assert.Equal("Bug", cut.Find("input[name=kind][checked]").GetAttribute("value"));
+        Assert.Empty(cut.FindAll("input[name=notifyMe]"));
+    }
+
+    [Fact]
+    public void ReplyChoices_AreEmailAndNone_ForAnAccountWithAnAddress_NeverTelegramWithoutABinding()
+    {
+        WithAccount();
+
+        var cut = RenderPage("/me/feedback", email: "m@example.com");
+
+        Assert.Equal(["Email", "None"], cut.FindAll("input[name=replyChannel]").Select(i => i.GetAttribute("value")));
+    }
+
+    [Fact]
+    public void ReplyChoices_AreOnlyNone_ForAnAccountWithoutAnAddress()
+    {
+        WithAccount();
+
+        var cut = RenderPage("/me/feedback");
+
+        Assert.Equal(["None"], cut.FindAll("input[name=replyChannel]").Select(i => i.GetAttribute("value")));
+    }
+
+    [Fact]
+    public void HandOver_AndTheContextLine_ExistOnlyWhenTheContextCameAsAParameter()
+    {
+        WithAccount();
+
+        var bare = RenderPage("/me/feedback", email: "m@example.com");
+        Assert.Empty(bare.FindAll("input[name=handOver]"));
+        Assert.Empty(bare.FindAll(".mf-context"));
+
+        var space = Guid.NewGuid();
+        var withContext = RenderPage($"/me/feedback?screen=Pay&space={space}&spaceName=Yoga", email: "m@example.com");
+        Assert.NotNull(withContext.Find("input[name=handOver]"));
+        Assert.Equal(space.ToString(), withContext.Find("input[name=space]").GetAttribute("value"));
+        Assert.Equal("Pay", withContext.Find("input[name=screen]").GetAttribute("value"));
+        Assert.Contains("Pay", withContext.Find(".mf-context").TextContent);
+        Assert.Contains("Yoga", withContext.Find(".mf-context").TextContent);
+    }
+
+    [Fact]
+    public void SentScreen_ShowsTheNumberAndTheShortTraceId_AndTheSpaceRowOnlyWhenHandedOver()
+    {
+        WithAccount();
+
+        var cut = RenderPage("/me/feedback?done=1&n=2041&ch=Email&trace=7f3a91c2d4e5f60718293a4b5c6d7e8f");
+
+        var facts = cut.Find(".mf-facts").TextContent;
+        Assert.Contains("F-2041", facts);
+        Assert.Contains("7f3a-91c2", facts);
+        Assert.Equal(2, cut.FindAll(".mf-fact").Count);
+
+        var handed = RenderPage("/me/feedback?done=1&n=2041&ch=None&handed=1");
+        Assert.Equal(2, handed.FindAll(".mf-fact").Count);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(
         string relativeUrl, string? email = null)
     {
