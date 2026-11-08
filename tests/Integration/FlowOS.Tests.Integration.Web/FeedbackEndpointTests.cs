@@ -195,6 +195,55 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
         Assert.Equal(0, await db.FeedbackSubmissions.CountAsync());
     }
 
+    // DEC-328 K-F2 — the space comes as a parameter of the page that linked to the form, and the tick only means something with one.
+    [Fact]
+    public async Task Post_RecordsTheSpaceAndTheHandOverTick()
+    {
+        using var client = NewClient();
+        var space = Guid.NewGuid();
+
+        var response = await client.PostAsync("/public/feedback", new FormUrlEncodedContent(
+        [
+            new("Name", ""),
+            new("Email", "visitor@example.com"),
+            new("Message", "My payment is lost"),
+            new("space", space.ToString()),
+            new("handOver", "true"),
+        ]));
+
+        Assert.Equal("/feedback?done=1", response.Headers.Location?.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var submission = Assert.Single(await db.FeedbackSubmissions.ToListAsync());
+        Assert.Equal(space, submission.ContextSpaceId);
+        Assert.True(submission.HandOverAllowed);
+    }
+
+    [Theory]
+    [InlineData("space", "not-a-guid", "space")]
+    [InlineData("handOver", "true", "handOver")]
+    public async Task Post_WithABadSpaceOrATickWithoutOne_RedirectsToError_AndPersistsNothing(string field, string value, string expectedInError)
+    {
+        using var client = NewClient();
+
+        var response = await client.PostAsync("/public/feedback", new FormUrlEncodedContent(
+        [
+            new("Name", ""),
+            new("Email", "visitor@example.com"),
+            new("Message", "Something"),
+            new(field, value),
+        ]));
+
+        var location = response.Headers.Location?.OriginalString ?? string.Empty;
+        Assert.StartsWith("/feedback?error=", location);
+        Assert.Contains(expectedInError, location);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(0, await db.FeedbackSubmissions.CountAsync());
+    }
+
     // K-F1 — Telegram is offered only where the person is bound to the platform bot: a signed-in person with no binding is refused
     // rather than promised a reply nobody can send.
     [Fact]

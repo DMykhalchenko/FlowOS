@@ -5503,6 +5503,9 @@
   <data name="Audit.Action.platform.feedback.link_issue" xml:space="preserve">
     <value>Linked a feedback message to an issue</value>
   </data>
+  <data name="Audit.Action.platform.feedback.hand_over" xml:space="preserve">
+    <value>Handed a feedback message over to its space</value>
+  </data>
   <data name="Audit.Action.platform.feedback.reply" xml:space="preserve">
     <value>Replied to a feedback message</value>
   </data>

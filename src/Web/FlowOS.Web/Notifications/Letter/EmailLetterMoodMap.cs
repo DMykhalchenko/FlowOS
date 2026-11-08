@@ -62,6 +62,7 @@ internal static class EmailLetterMoodMap
         [ClassTermsChangedNotificationHandler.TemplateKey] = EmailLetterMood.Movement,
         [ConversionNotificationTemplateKeys.LeadCaptured] = EmailLetterMood.Movement,
         [FeedbackNotificationTemplateKeys.SubmissionCaptured] = EmailLetterMood.Movement,
+        [FeedbackNotificationTemplateKeys.HandedOver] = EmailLetterMood.Movement,
 
         // #4631 — the three TERMINAL subscription transitions: something about the subject's OWN account
         // moved, and a CTA (reactivate / review billing) is exactly what a Movement letter offers, unlike

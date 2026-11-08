@@ -23,4 +23,8 @@ public static class FeedbackNotificationTemplateKeys
     public const string IssueCreated = "platform.feedback_issue_created";
     public const string Reviewed = "platform.feedback_reviewed";
     public const string Released = "platform.feedback_released";
+
+    // #7586 layer 4 (DEC-322, DEC-328 K-F2) — a platform operator passes a message on to the space it is about, with the sender's tick. Told to the
+    // space's hosts, in-app and by e-mail: the text, the number and the TraceId, never the sender's contact.
+    public const string HandedOver = "platform.feedback_handed_over";
 }

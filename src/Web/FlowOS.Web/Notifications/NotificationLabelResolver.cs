@@ -120,6 +120,9 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // #6977 released leg — the terminal note for a linked-issue submission whose issue shipped.
             [FeedbackNotificationTemplateKeys.Released] = "Notifications.Type.FeedbackReleased",
 
+            // #7586 — passed on to the space. The number is always present, so the title can name the message.
+            [FeedbackNotificationTemplateKeys.HandedOver] = "Notifications.Type.FeedbackHandedOver",
+
             // #6976 — the role-scoped "what's new" release note. Static label (the window and audience live
             // in the deep-link TargetRoute, not the title), so it is absent from RequiredParameters below;
             // registered with the handler that dispatches it, same reason as every entry here.
@@ -191,6 +194,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // exactly why the "—" sentinel below is checked rather than mere presence: an anonymous
             // submission must still read as the generic label, not "— sent feedback".
             [FeedbackNotificationTemplateKeys.SubmissionCaptured] = ["Name"],
+            [FeedbackNotificationTemplateKeys.HandedOver] = ["Number"],
         };
 
     private readonly IStringLocalizer<SharedResource> _shared;

@@ -397,10 +397,24 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("attribution");
 
+                    b.Property<Guid?>("ContextSpaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("context_space_id");
+
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
                         .HasColumnName("email");
+
+                    b.Property<bool>("HandOverAllowed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("hand_over_allowed");
+
+                    b.Property<DateTimeOffset?>("HandedOverAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("handed_over_at_utc");
 
                     b.Property<string>("Kind")
                         .IsRequired()

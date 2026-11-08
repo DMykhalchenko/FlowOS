@@ -99,6 +99,7 @@ filter pills, no Inspector, no table.
 - **Commands** — `LinkFeedbackSubmissionIssueCommand` (set or clear the linked issue number; audited as
   `platform.feedback.link_issue`, no `ResolvedBy`), `StartFeedbackSubmissionCommand` (`New → In progress`) and
   `ReplyToFeedbackSubmissionCommand` (#7586 layer 3: answers the sender through the channel they chose — their e-mail, or the platform Telegram bot when they are bound; refused when they asked for no reply, audited as `platform.feedback.reply` without the text, the time kept as `RepliedAtUtc`) and
+  `HandOverFeedbackSubmissionCommand` (#7586 layer 4: passes the message on to the space it is about — only when the sender ticked it on a form opened from that space, once, audited as `platform.feedback.hand_over` against the space; the space's hosts get the text, the number, the screen and the `TraceId` in-app and by e-mail, never the sender's name or address, and a space with no host account refuses it) and
   `ResolveFeedbackSubmissionCommand` (`New | In progress | Planned → Resolved`). Only `Resolve` records the acting
   operator and the time (`ResolvedBy` — a `PlatformActorId?`, #6022 — / `ResolvedAtUtc`, required); `Start`
   records the status alone — see *Discrepancies / backlog → Who took it*. A transition from a state that does not allow it fails with a typed domain error

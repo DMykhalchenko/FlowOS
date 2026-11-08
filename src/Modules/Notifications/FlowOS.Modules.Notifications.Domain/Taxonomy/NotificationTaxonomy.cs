@@ -225,6 +225,8 @@ public static class NotificationTaxonomy
         [FeedbackNotificationTemplateKeys.IssueCreated] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         [FeedbackNotificationTemplateKeys.Reviewed] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         [FeedbackNotificationTemplateKeys.Released] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // #7586 — a message about this space, passed on by the platform. Operational: news with no deadline a host may mute.
+        [FeedbackNotificationTemplateKeys.HandedOver] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #6976 — a release window's changelog was published for an audience you belong to. Operational/Low:
         // helpful news about the product, never a receipt and carrying no deadline, so it must be opt-out-able
