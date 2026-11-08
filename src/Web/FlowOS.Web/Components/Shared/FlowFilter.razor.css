@@ -156,7 +156,7 @@
     border: 1px solid color-mix(in srgb, var(--sumi) 9%, transparent);
     border-radius: 20px;
     background: var(--sheet-grad);
-    box-shadow: 0 12px 32px color-mix(in srgb, var(--sumi) 12%, transparent);
+    box-shadow: 9px 12px 32px color-mix(in srgb, var(--sumi) 12%, transparent);
 }
 
 .ff-slot--end .ff-pop {

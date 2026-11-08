@@ -397,7 +397,7 @@
     background: var(--paper-1);
     color: var(--sumi);
     font-weight: 700;
-    box-shadow: 0 1px 3px color-mix(in srgb, var(--sumi) 15%, transparent);
+    box-shadow: 1px 1px 3px color-mix(in srgb, var(--sumi) 15%, transparent);
 }
 .pd-tab:focus-visible,
 .pd-chip:focus-visible {
