@@ -44,7 +44,7 @@
                                ActiveIndex="_modeIndex"
                                ActiveIndexChanged="OnModeChanged"
                                Divided="true"
-                               Class="@(AllowList ? "fcal-seg fcal-seg--list" : "fcal-seg")" />
+                               Class="@(ListOffered ? "fcal-seg fcal-seg--list" : "fcal-seg")" />
             }
             else
             {
@@ -1146,6 +1146,9 @@
         if (_narrow == narrow)
             return;
         _narrow = narrow;
+        // A window turned into a phone while the list was chosen lands on the month — the same window, without a mode that has no item.
+        if (narrow)
+            _list = false;
         Rebuild();
         StateHasChanged();
     });
@@ -1505,9 +1508,12 @@
 
     private bool _list;
 
-    private int _modeIndex => _list && AllowList ? 0 : (_mode == CalendarMode.Week ? 0 : 1) + (AllowList ? 1 : 0);
+    // «Список» is a desktop view (DeskCalList, from 768 px): the phone's switch has two items, «Тиждень · Місяць» (owner, #ops-general 07.11 21:34, #9785). The width is what JS tells us in PhoneWidth.
+    private bool ListOffered => AllowList && !_narrow;
 
-    private string[] _modeLabels => AllowList
+    private int _modeIndex => _list && ListOffered ? 0 : (_mode == CalendarMode.Week ? 0 : 1) + (ListOffered ? 1 : 0);
+
+    private string[] _modeLabels => ListOffered
         ? [Localizer["Calendar.ModeList"], Localizer["Calendar.ModeWeek"], Localizer["Calendar.ModeMonth"]]
         : [Localizer["Calendar.ModeWeek"], Localizer["Calendar.ModeMonth"]];
 
@@ -1593,8 +1599,8 @@
 
     private async Task OnModeChanged(int index)
     {
-        var list = AllowList && index == 0;
-        var weekIndex = AllowList ? 1 : 0;
+        var list = ListOffered && index == 0;
+        var weekIndex = ListOffered ? 1 : 0;
         var next = list || index != weekIndex ? CalendarMode.Month : CalendarMode.Week;
         if (next == _mode && list == _list) return;
         _list = list;

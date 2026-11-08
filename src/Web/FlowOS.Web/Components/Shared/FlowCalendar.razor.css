@@ -1705,7 +1705,9 @@
 .fcal-list { display: none; }
 
 @media (max-width: 767.98px) {
-    .fcal-shell ::deep .fcal-seg--list .seg-item:first-child { display: none; }
+    /* The first paint, before the width is known to the circuit: «Список» is hidden by the stylesheet too. Doubled `:first-child` — the K7 switch's own `display` for its items (D52-K10e) has the same specificity and came later,
+       which is how «Список» showed on a phone (#9785). */
+    .fcal-shell ::deep .fcal-seg--list .seg-item:first-child:first-child { display: none; }
 }
 
 @media (min-width: 768px) {

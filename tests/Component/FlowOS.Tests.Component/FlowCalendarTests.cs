@@ -1423,6 +1423,25 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal(2, plain.FindAll(".seg-item").Count);
     }
 
+    // #9785 (owner, #ops-general 07.11 21:34): the phone's switch has no «Список» — month and week only. A window that turns into a phone while the list is chosen lands on the month.
+    [Fact]
+    public async Task OnAPhone_TheSwitchHasNoList_AndAListThatWasChosenFallsBackToTheMonth()
+    {
+        var cut = await RenderList(MakeItem("A", StudioToday));
+        Assert.NotEmpty(cut.FindAll(".fcal-list"));
+
+        await cut.InvokeAsync(() => cut.Instance.PhoneWidth(true));
+
+        Assert.Equal(["Week", "Month"], cut.FindAll(".seg-item").Select(s => s.TextContent.Trim()).ToArray());
+        Assert.Empty(cut.FindAll(".fcal-list"));
+        Assert.NotEmpty(cut.FindAll(".fcal-grid"));
+        Assert.Equal("true", cut.FindAll(".seg-item")[1].GetAttribute("aria-checked"));
+
+        await cut.InvokeAsync(() => cut.Instance.PhoneWidth(false));
+
+        Assert.Equal(["List", "Week", "Month"], cut.FindAll(".seg-item").Select(s => s.TextContent.Trim()).ToArray());
+    }
+
     [Fact]
     public async Task List_DrawsADayHeaderOfTwoParts_AndARowPerClass_FromToday()
     {
