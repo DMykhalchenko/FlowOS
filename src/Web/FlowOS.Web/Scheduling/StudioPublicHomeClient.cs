@@ -97,7 +97,11 @@ public sealed record StudioPublicHome(
     IReadOnlyList<StudioPublicNearby>? Nearby = null,
     // #8485 — the halls the studio offers for rent, as the visitor reads them (board SpaceHalls). Null reads as none, so existing
     // construction sites keep compiling.
-    IReadOnlyList<StudioPublicHall>? Halls = null)
+    IReadOnlyList<StudioPublicHall>? Halls = null,
+    // #7439, DEC-259 / D52-P4 — the accent of the space (`#rrggbb`) and the ink its key's text has (`#f8f3ea` or `#181712`, whichever holds AA on it). Null = the space chose none, and the
+    // page keeps the colours it has; it paints only the main booking key. Appended with a default at the tail, per this record's own convention.
+    string? AccentHex = null,
+    string? AccentInkHex = null)
 {
     public IReadOnlyList<StudioPublicHall> HallsOrEmpty => Halls ?? [];
 
@@ -372,7 +376,9 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             rentingTeachers,
             await ComposeConditionsAsync(sp, tenant.Id, cancellationToken).ConfigureAwait(false),
             await ComposeNearbyAsync(sp, tenant.Id, cancellationToken).ConfigureAwait(false),
-            await ComposeHallsAsync(sp, tenant.Id, halls, cancellationToken).ConfigureAwait(false));
+            await ComposeHallsAsync(sp, tenant.Id, halls, cancellationToken).ConfigureAwait(false),
+            tenant.Accent?.Hex,
+            tenant.Accent?.InkHex);
     }
 
     // #8485 — the halls for rent. The searcher is nobody (an anonymous visitor): «безкоштовно для мене» is not drawn on the public page.

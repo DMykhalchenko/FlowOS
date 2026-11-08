@@ -766,6 +766,34 @@
     .bk-sheet .bk-confirm-btn:hover:not(:disabled) { background: var(--take-hi); }
 }
 
+/* #7439, D52-P4 (board SpaceBook): the studio's accent fills the main key — the fill is the `AccentKeyFill` SVG behind the text, so the key's own background goes; the text is the light ink or the dark one. */
+.bk-sheet .bk-confirm-btn--accent {
+    position: relative;
+    background: none;
+    color: var(--accent-ink-light);
+}
+
+.bk-sheet .bk-confirm-btn--dark-ink {
+    color: var(--accent-ink-dark);
+}
+
+.bk-sheet .bk-confirm-btn--accent:disabled {
+    opacity: .6;
+    color: var(--accent-ink-light);
+}
+
+.bk-sheet .bk-confirm-btn--dark-ink:disabled {
+    color: var(--accent-ink-dark);
+}
+
+.bk-confirm-text {
+    position: relative;
+}
+
+@media (hover: hover) {
+    .bk-sheet .bk-confirm-btn--accent:hover:not(:disabled) { background: none; }
+}
+
 /* #7319 3b-1 — SpaceBookSignedIn (D52-S11): a way that does not apply to this class stays in the list, muted, with the
    reason beneath its name (D14-P2) — never hidden, never selectable. */
 .bk-pay-way-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }

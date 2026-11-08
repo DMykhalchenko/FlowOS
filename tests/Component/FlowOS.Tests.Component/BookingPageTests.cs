@@ -796,6 +796,41 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Equal("bk-sheet-when", cut.Find(".bk-sheet .bk-slot-desc").PreviousElementSibling!.ClassName);
     }
 
+    // #7439, D52-P4 (board SpaceBook): the studio's accent fills the main key of the sheet; a studio with none keeps the key it has.
+    [Fact]
+    public void Sheet_WithAnAccent_FillsTheMainKeyWithIt()
+    {
+        var detail = BookableDetail() with { AccentHex = "#8a4f7d", AccentInkHex = "#f8f3ea" };
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-sheet .bk-confirm-btn")));
+        var key = cut.Find(".bk-sheet .bk-confirm-btn");
+        Assert.Contains("bk-confirm-btn--accent", key.ClassName);
+        Assert.Equal("#8a4f7d", key.QuerySelector("svg rect")!.GetAttribute("fill"));
+        Assert.NotEmpty(key.QuerySelectorAll(".bk-confirm-text"));
+    }
+
+    [Fact]
+    public void Sheet_WithADarkInkAccent_UsesTheDarkInk()
+    {
+        var detail = BookableDetail() with { AccentHex = "#f2c14e", AccentInkHex = "#181712" };
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), StudentUser());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-sheet .bk-confirm-btn")));
+        Assert.Contains("bk-confirm-btn--dark-ink", cut.Find(".bk-sheet .bk-confirm-btn").ClassName);
+    }
+
+    [Fact]
+    public void Sheet_WithNoAccent_KeepsTheKeyItHas()
+    {
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), StudentUser());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-sheet .bk-confirm-btn")));
+        var key = cut.Find(".bk-sheet .bk-confirm-btn");
+        Assert.DoesNotContain("bk-confirm-btn--accent", key.ClassName);
+        Assert.Empty(key.QuerySelectorAll("svg"));
+    }
+
     [Fact]
     public void NoDescription_RendersNoBlock()
     {

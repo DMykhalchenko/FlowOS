@@ -239,8 +239,9 @@ else if (_state == BookState.SignInRequired)
                         <FlowSwitch Checked="_guestRegister" aria-label="@Localizer["Booking.Guest.Account"]" OnToggle="() => _guestRegister = !_guestRegister" />
                     </div>
 
-                    <button class="bk-confirm-btn" disabled="@_guestSending" @onclick="SubmitGuestPhoneAsync">
-                        @(_guestSending ? Localizer["Booking.Submitting"] : SheetActionLabel)
+                    <button class="@ConfirmClass" disabled="@_guestSending" @onclick="SubmitGuestPhoneAsync">
+                        <AccentKeyFill Hex="@Slot?.AccentHex" Radius="28" />
+                        <span class="bk-confirm-text">@(_guestSending ? Localizer["Booking.Submitting"] : SheetActionLabel)</span>
                     </button>
                     @GuestConsentLine
                 </div>
@@ -272,7 +273,7 @@ else if (_state == BookState.SignInRequired)
                                    Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true"
                                    @bind-Value="_guestCode" />
 
-                    <button type="submit" class="bk-confirm-btn">@Localizer["Booking.Guest.Confirm"]</button>
+                    <button type="submit" class="@ConfirmClass"><AccentKeyFill Hex="@Slot?.AccentHex" Radius="28" /><span class="bk-confirm-text">@Localizer["Booking.Guest.Confirm"]</span></button>
                     <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
                     @GuestConsentLine
                 </form>
@@ -286,8 +287,9 @@ else if (_state == BookState.SignInRequired)
                                    Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true"
                                    @bind-Value="_guestCode" />
 
-                    <button class="bk-confirm-btn" disabled="@_guestSending" @onclick="VerifyAndBookGuestAsync">
-                        @(_guestSending ? (GuestPaysByCard ? Localizer["Booking.Guest.GoingToPay", PublicPriceDisplay.Format(GuestChargeKopecks!.Value)] : Localizer["Booking.Submitting"]) : Localizer["Booking.Guest.Confirm"])
+                    <button class="@ConfirmClass" disabled="@_guestSending" @onclick="VerifyAndBookGuestAsync">
+                        <AccentKeyFill Hex="@Slot?.AccentHex" Radius="28" />
+                        <span class="bk-confirm-text">@(_guestSending ? (GuestPaysByCard ? Localizer["Booking.Guest.GoingToPay", PublicPriceDisplay.Format(GuestChargeKopecks!.Value)] : Localizer["Booking.Submitting"]) : Localizer["Booking.Guest.Confirm"])</span>
                     </button>
                     <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
                     @GuestConsentLine
@@ -487,14 +489,14 @@ else if (_state == BookState.PayRedirect && _checkout is not null)
             @* A native form POST needs script-generated fields for monobank's hosted checkout (there are
                none — it is a plain redirect), so a link is the scriptless equivalent of the LiqPay form
                below: one user gesture, no auto-navigate. *@
-            <a class="bk-confirm-btn" href="@_checkout.MonobankRedirectUrl">@Localizer["Booking.PayNow", PriceDisplay]</a>
+            <a class="@ConfirmClass" href="@_checkout.MonobankRedirectUrl"><AccentKeyFill Hex="@Slot?.AccentHex" Radius="28" /><span class="bk-confirm-text">@Localizer["Booking.PayNow", PriceDisplay]</span></a>
         }
         else
         {
             <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8">
                 <input type="hidden" name="data" value="@_checkout.LiqPayData" />
                 <input type="hidden" name="signature" value="@_checkout.LiqPaySignature" />
-                <button type="submit" class="bk-confirm-btn">@Localizer["Booking.PayNow", PriceDisplay]</button>
+                <button type="submit" class="@ConfirmClass"><AccentKeyFill Hex="@Slot?.AccentHex" Radius="28" /><span class="bk-confirm-text">@Localizer["Booking.PayNow", PriceDisplay]</span></button>
             </form>
         }
         <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
@@ -661,9 +663,10 @@ else
                     </div>
                 }
 
-                <button class="bk-confirm-btn" disabled="@(_isSubmitting || !CanConfirm)" @onclick="ConfirmAsync">
-                    @(_isSubmitting ? Localizer["Booking.Submitting"] : ConfirmLabel)
-                </button>
+                <button class="@ConfirmClass" disabled="@(_isSubmitting || !CanConfirm)" @onclick="ConfirmAsync">
+                        <AccentKeyFill Hex="@Slot?.AccentHex" Radius="28" />
+                        <span class="bk-confirm-text">@(_isSubmitting ? Localizer["Booking.Submitting"] : ConfirmLabel)</span>
+                    </button>
             </div>
         </section>
     </div>
@@ -729,6 +732,11 @@ else
     private HttpContext? PrerenderHttpContext { get; set; }
 
     private PublicSlotDetail? Slot { get; set; }
+
+    // #7439, D52-P4 (board SpaceBook): the main key of every step of the sheet is filled with the studio's accent when it chose one; the text is the light ink or, where only that holds AA, the dark one.
+    private string ConfirmClass => string.IsNullOrEmpty(Slot?.AccentHex)
+        ? "bk-confirm-btn"
+        : "bk-confirm-btn bk-confirm-btn--accent" + (Slot?.AccentInkHex == "#181712" ? " bk-confirm-btn--dark-ink" : "");
 
     // #3522 — the studio's address, for the Get-directions link in the slot card. PublicSlotDetail does
     // not carry it, and rather than widen that DTO this reads the same profile the classes page reads,

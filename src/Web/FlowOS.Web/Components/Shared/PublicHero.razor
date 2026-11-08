@@ -97,7 +97,9 @@
             @if (BookHref is not null)
             {
                 @* #5495 — the pill names the session it books, so the pick is visible, not silent. *@
-                <a class="pub-hero-book" href="@BookHref">
+                @* #7439, D52-P4 (board SpacePublic): the main key is filled with the space's accent when it chose one; a profile of a person passes none and keeps the glass. *@
+                <a class="@BookClass" href="@BookHref">
+                    <AccentKeyFill Hex="@AccentHex" />
                     <span class="pub-hero-book-title">@BookTitle</span>
                     <span class="pub-hero-book-when">@BookWhen</span>
                 </a>
@@ -197,6 +199,15 @@
     [Parameter] public string BookTitle { get; set; } = "";
 
     [Parameter] public string BookWhen { get; set; } = "";
+
+    // #7439 — the accent of the space (`#rrggbb`) and the ink its key's text has (`#f8f3ea` or `#181712`, whichever holds AA on it); null = no accent, the glass pill.
+    [Parameter] public string? AccentHex { get; set; }
+
+    [Parameter] public string? AccentInkHex { get; set; }
+
+    private string BookClass => string.IsNullOrEmpty(AccentHex)
+        ? "pub-hero-book"
+        : "pub-hero-book pub-hero-book--accent" + (AccentInkHex == "#181712" ? " pub-hero-book--dark-ink" : "");
 
     [Parameter] public bool ShowFavorite { get; set; }
 
