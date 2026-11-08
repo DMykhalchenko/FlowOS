@@ -138,6 +138,7 @@ else
     {
         ClassRowAlertKind.Paused => string.Format(Localizer["ClassRow.AlertPaused"].Value, StudioTime.ToDisplay(_facts.AlertAt!.Value).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)),
         ClassRowAlertKind.Moved => string.Format(Localizer["ClassRow.AlertMoved"].Value, StudioTime.ToDisplay(_facts.AlertAt!.Value).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)),
+        ClassRowAlertKind.Alarm => Localizer["ClassRow.AlertAlarm"],
         ClassRowAlertKind.MarkAttendance or ClassRowAlertKind.Unpaid or ClassRowAlertKind.RefundOwed => Alert,
         _ => null,
     };

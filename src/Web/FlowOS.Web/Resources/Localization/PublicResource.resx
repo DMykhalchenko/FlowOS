@@ -5679,6 +5679,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="ClassRow.StateNow" xml:space="preserve">
     <value>now</value>
   </data>
+  <data name="ClassRow.StateAlarm" xml:space="preserve">
+    <value>alarm</value>
+  </data>
+  <data name="ClassRow.AlertAlarm" xml:space="preserve">
+    <value>Alarm · we continue after the all-clear</value>
+  </data>
   <data name="ClassRow.StateMovedPending" xml:space="preserve">
     <value>moved</value>
   </data>

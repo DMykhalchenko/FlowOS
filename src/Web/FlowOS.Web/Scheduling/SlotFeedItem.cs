@@ -51,6 +51,7 @@ public sealed record SlotFeedItem(ScheduleSlotDto Slot, string StatusLabel, stri
     bool IEventFeedItem.IsDraft => Slot.Status == nameof(Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Draft);
     DateTimeOffset? IEventFeedItem.OriginalStartUtc => Slot.OriginalStart;
     DateTimeOffset? IEventFeedItem.ResumeAtUtc => Slot.ResumeAtUtc;
+    bool IEventFeedItem.IsInAlarm => Slot.Status == nameof(Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Alarm);
     bool IEventFeedItem.IsMovedPending => Slot.Status == nameof(Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.MovedPending);
 
     int IEventFeedItem.CapacityTotal => Slot.Capacity;
