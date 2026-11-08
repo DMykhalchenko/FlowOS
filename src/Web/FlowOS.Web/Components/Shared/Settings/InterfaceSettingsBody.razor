@@ -1,0 +1,49 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Інтерфейс» (board SettingsInterface, D52-K12): the feel of the interface — one row, «Звук натискань», a switch that is ON by default. The setting is the attribute data-press-sound on <html> (press-sound.js) and the
+   account's claim (UiPreferenceEndpoints); the switch reads and writes both through flowosPressSound. *@
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> Shared
+
+<h2 class="ifs-h">@Shared["InterfaceSettings.Section"]</h2>
+<div class="ifs-row">
+    <span class="ifs-what">
+        <span class="ifs-name">@Shared["InterfaceSettings.PressSound"]</span>
+        <span class="ifs-sub">@Shared["InterfaceSettings.PressSoundHint"]</span>
+    </span>
+    <FlowSwitch Checked="_on" OnToggle="ToggleAsync" aria-label="@Shared["InterfaceSettings.PressSound"].Value" data-testid="press-sound-switch" />
+</div>
+<p class="ifs-note">@Shared["InterfaceSettings.Note"]</p>
+
+@code {
+    // On until the page says otherwise: the first render is the server's, the real value is read from the page after it.
+    private bool _on = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        try
+        {
+            _on = await JS.InvokeAsync<bool>("flowosPressSound.isOn");
+            StateHasChanged();
+        }
+        catch (JSException)
+        {
+            // press-sound.js is not on this page (an embed): the row stays on its default.
+        }
+    }
+
+    private async Task ToggleAsync()
+    {
+        _on = !_on;
+        try
+        {
+            await JS.InvokeAsync<bool>("flowosPressSound.set", _on);
+        }
+        catch (JSException)
+        {
+            _on = !_on;
+        }
+    }
+}
