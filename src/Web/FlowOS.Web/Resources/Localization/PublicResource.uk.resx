@@ -1827,6 +1827,12 @@
   <data name="Feed.GroupMemberships" xml:space="preserve">
     <value>Абонементи</value>
   </data>
+  <data name="Feed.MembershipKinds" xml:space="preserve">
+    <value>Види абонементів</value>
+  </data>
+  <data name="Feed.MembershipKindsIn" xml:space="preserve">
+    <value>у налаштуваннях</value>
+  </data>
   <data name="Feed.MembershipsEmpty" xml:space="preserve">
     <value>За цей період абонементів немає.</value>
   </data>
