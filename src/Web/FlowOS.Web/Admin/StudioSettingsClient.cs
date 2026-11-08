@@ -45,7 +45,9 @@ public sealed record StudioSettingsDto(
     // #5621 — the studio's own booking-cancellation deadline, replacing the 24h literal every booking-
     // cancellation call site used to repeat. Defaulted, like every other field on this DTO after the
     // original eight — a caller that omits it is asking about the DTO's core identity, not this policy.
-    int CancellationWindowHours = Tenant.DefaultCancellationWindowHours);
+    int CancellationWindowHours = Tenant.DefaultCancellationWindowHours,
+    // #7444, DEC-259 — the accent of the space's «Записатися» key as `#rrggbb`; null is «not chosen» (the screen shows the default olive).
+    string? AccentHex = null);
 
 // #5499 — `Network` is the SocialNetwork member NAME, not its ordinal, same reason the stored column is:
 // the canon order this list arrives in may gain a member without renumbering what is already stored.
@@ -81,6 +83,10 @@ public interface IStudioSettingsClient
     // #5447 — null (or blank) clears: a studio that empties the field has written nothing, which is what
     // the public front door renders as no region rather than as an empty one.
     Task SetAboutAsync(TenantId tenantId, string? about, CancellationToken cancellationToken);
+
+    // #7444, DEC-259 — each swatch saves itself (#2648); blank goes back to the default colour. A colour under AA (4.5 : 1) is refused by the domain with its ratio
+    // (`TenantAccentContrastException`); the screen checks the same rule first, so a refusal here is the race, not the path.
+    Task SetAccentAsync(TenantId tenantId, string? hex, CancellationToken cancellationToken);
 
     // #5499 — one network per call: this tab's rows each save on the change that leaves them (#2648), so
     // there is no batch to submit. Null (or blank) clears that network, same convention as SetAboutAsync.
@@ -140,7 +146,15 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         tenant.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList(),
         tenant.Gallery.Select(g => g.Key).ToList(),
         tenant.DefaultGalleryItem?.Key,
-        tenant.CancellationWindowHours);
+        tenant.CancellationWindowHours,
+        tenant.Accent?.Hex);
+
+    public async Task SetAccentAsync(TenantId tenantId, string? hex, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<UpdateTenantAccentHandler>();
+        await handler.HandleAsync(new UpdateTenantAccentCommand(tenantId, hex), cancellationToken).ConfigureAwait(false);
+    }
 
     public async Task SetAboutAsync(TenantId tenantId, string? about, CancellationToken cancellationToken)
     {

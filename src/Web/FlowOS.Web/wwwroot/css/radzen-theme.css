@@ -814,6 +814,10 @@
     --rose-ink: #903d29;
     --paper-3: #f8f2e6;
 
+    /* #7444 (DEC-259): the two inks the text of the space's accent key can have — the light one, or the dark one where only that holds AA. Same values as `TenantAccent.LightInk` / `DarkInk`. */
+    --accent-ink-light: #f8f3ea;
+    --accent-ink-dark: #181712;
+
     /* Shadows — tone-step depth, no dramatic drop shadows */
     --shadow-sm: 1px 1px 2px rgba(42,38,32,.06);
     --shadow-md: 2px 2px 8px rgba(42,38,32,.10);

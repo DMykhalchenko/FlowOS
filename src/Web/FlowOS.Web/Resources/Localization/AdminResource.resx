@@ -8188,4 +8188,43 @@
   <data name="ProposeHostLease.SummaryNobody" xml:space="preserve">
     <value>Choose a practitioner</value>
   </data>
+  <data name="StudioSettings.Accent.Heading" xml:space="preserve">
+    <value>Accent</value>
+  </data>
+  <data name="StudioSettings.Accent.Custom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="StudioSettings.Accent.Contrast" xml:space="preserve">
+    <value>Button contrast</value>
+  </data>
+  <data name="StudioSettings.Accent.Low" xml:space="preserve">
+    <value>too low</value>
+  </data>
+  <data name="StudioSettings.Accent.LowReason" xml:space="preserve">
+    <value>The text on the button is hard to read — pick a darker colour</value>
+  </data>
+  <data name="StudioSettings.Accent.Book" xml:space="preserve">
+    <value>Book</value>
+  </data>
+  <data name="StudioSettings.Accent.PreviewKind" xml:space="preserve">
+    <value>Studio</value>
+  </data>
+  <data name="StudioSettings.Accent.olive" xml:space="preserve">
+    <value>Olive</value>
+  </data>
+  <data name="StudioSettings.Accent.blue" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="StudioSettings.Accent.plum" xml:space="preserve">
+    <value>Plum</value>
+  </data>
+  <data name="StudioSettings.Accent.terracotta" xml:space="preserve">
+    <value>Terracotta</value>
+  </data>
+  <data name="StudioSettings.Accent.teal" xml:space="preserve">
+    <value>Teal</value>
+  </data>
+  <data name="StudioSettings.Accent.graphite" xml:space="preserve">
+    <value>Graphite</value>
+  </data>
 </root>

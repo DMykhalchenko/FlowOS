@@ -69,6 +69,9 @@
             <p class="flow-inline-message flow-inline-message-success" role="status">@_savedMessage</p>
         }
 
+        @* #7444, DEC-259 / D52-P4 (board SpacePage) — the preview of the «Записатися» key and the accent that paints it; each colour saves itself (#2648). *@
+        <SpaceAccentBlock Name="@_settings.Name" Locality="@_settings.AddressLocality" AccentHex="@_settings.AccentHex" OnPick="OnAccentPickedAsync" />
+
         @* #4086 — the studio's brand mark. The trigger IS the mark, which is Profile.razor's avatar
            pattern reused rather than re-derived: this is the one control shape where the image is the
            affordance, and #2933 already paid for its two traps (InputFile's non-working `disabled`, and
@@ -664,6 +667,25 @@
         else
         {
             _socialLinks[change.Network] = previous;
+            _saveError = rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value;
+        }
+    }
+
+    // #7444 — a colour that holds AA is saved on the pick, like every other row of this body (#2648); the block never raises one that does not, and the domain refuses it again.
+    private async Task OnAccentPickedAsync(string hex)
+    {
+        _savedMessage = null;
+        _saveError = null;
+
+        var rejection = await DomainAction.TryAsync(() => SettingsClient.SetAccentAsync(_tenantId!.Value, hex, CancellationToken.None));
+
+        if (rejection is null)
+        {
+            _settings = _settings! with { AccentHex = hex };
+            _savedMessage = Localizer["StudioSettings.Saved"].Value;
+        }
+        else
+        {
             _saveError = rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value;
         }
     }

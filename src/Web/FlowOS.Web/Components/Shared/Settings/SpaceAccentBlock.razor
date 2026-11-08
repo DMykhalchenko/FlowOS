@@ -1,0 +1,103 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #7444, DEC-259 / D23-P1, P2, D52-P4 (boards SpacePage, SpacePageBad): the preview of the space's «Записатися» key and the accent that paints it — six ready colours, «Свій», and the row
+   «Контраст кнопки · 4,8 · AA». The preview follows the choice at once; a colour the text of the key cannot be read on (under AA, 4.5 : 1) shows the red value and the reason and is
+   never handed to the parent to save (the domain refuses it again, `Tenant.SetAccent`). The swatches are `role="radio"` named by the colour (DEC-289, D31-L2). The colour is DATA and an
+   inline style is refused in components (CSP, #602), so a fill is an SVG shape with `fill=` — the way the booking widget paints its key — and the ink is a class. *@
+@using System.Globalization
+@using FlowOS.Modules.Platform.Domain.Tenants
+@inject IStringLocalizer<AdminResource> Localizer
+
+<section class="sab" aria-labelledby="sab-heading">
+    <div class="sab-preview" data-testid="sab-preview">
+        <span class="sab-preview-kind">@Localizer["StudioSettings.Accent.PreviewKind"]@(string.IsNullOrWhiteSpace(Locality) ? "" : " · " + Locality)</span>
+        <span class="sab-preview-name">@Name</span>
+        <span class="@KeyClass" data-testid="sab-key">
+            <svg class="sab-key-fill" aria-hidden="true"><rect width="100%" height="100%" rx="20" fill="@ShownHex" /></svg>
+            <span class="sab-key-text">@Localizer["StudioSettings.Accent.Book"]</span>
+        </span>
+    </div>
+
+    <div class="sab-head"><span id="sab-heading">@Localizer["StudioSettings.Accent.Heading"]</span></div>
+    <div class="sab-swatches" role="radiogroup" aria-labelledby="sab-heading">
+        @foreach (var preset in TenantAccent.Presets)
+        {
+            var selected = string.Equals(ShownHex, preset.Hex, StringComparison.OrdinalIgnoreCase);
+            <button type="button" role="radio" class="@(selected ? "sab-sw sab-sw--on" : "sab-sw")"
+                    aria-checked="@(selected ? "true" : "false")" aria-label="@Localizer["StudioSettings.Accent." + preset.Key]"
+                    data-testid="@("sab-sw-" + preset.Key)" @onclick="() => PickAsync(preset.Hex)">
+                <svg class="sab-sw-fill" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="@preset.Hex" /></svg>
+            </button>
+        }
+        <span class="sab-fill"></span>
+        <label class="@(IsCustomShown ? "sab-custom sab-custom--on" : "sab-custom")">
+            <span>@Localizer["StudioSettings.Accent.Custom"]</span>
+            <input type="color" class="sab-color" value="@ShownHex" aria-label="@Localizer["StudioSettings.Accent.Custom"]" data-testid="sab-custom" @onchange="OnCustomChangedAsync" />
+        </label>
+    </div>
+
+    <div class="sab-contrast" data-testid="sab-contrast">
+        <span class="sab-contrast-label">@Localizer["StudioSettings.Accent.Contrast"]</span>
+        <span class="@(Low ? "sab-contrast-value sab-contrast-value--low" : "sab-contrast-value")" data-testid="sab-ratio">@RatioText</span>
+    </div>
+    @if (Low)
+    {
+        <p class="sab-why" role="alert" data-testid="sab-why">@Localizer["StudioSettings.Accent.LowReason"]</p>
+    }
+</section>
+
+@code {
+    [Parameter] public string Name { get; set; } = string.Empty;
+    [Parameter] public string? Locality { get; set; }
+
+    // The saved colour; null is «not chosen» and reads as the default olive.
+    [Parameter] public string? AccentHex { get; set; }
+
+    // Raised with a colour that holds AA — the parent saves it. Never raised for one that does not.
+    [Parameter] public EventCallback<string> OnPick { get; set; }
+
+    // The colour just chosen and not (yet) the saved one. A custom colour that is too light stays here, shown red, so the person sees what was refused.
+    private string? _draft;
+
+    protected override void OnParametersSet()
+    {
+        // The saved value catching up with the draft ends the draft.
+        if (_draft is not null && string.Equals(_draft, AccentHex, StringComparison.OrdinalIgnoreCase))
+            _draft = null;
+    }
+
+    private string ShownHex => (_draft ?? AccentHex ?? TenantAccent.Default.Hex).ToLowerInvariant();
+
+    private bool Low => TenantAccent.RatioOf(ShownHex) < TenantAccent.MinimumContrast;
+
+    private bool IsCustomShown => TenantAccent.Presets.All(p => p.Hex != ShownHex);
+
+    // The text of the key: the light ink, or the dark one where only that holds AA; a refused colour shows the light ink on a faded key.
+    private string KeyClass
+    {
+        get
+        {
+            var dark = !Low && TenantAccent.Parse(ShownHex).InkHex == TenantAccent.DarkInk;
+            return "sab-key" + (dark ? " sab-key--dark-ink" : " sab-key--light-ink") + (Low ? " sab-key--low" : "");
+        }
+    }
+
+    // Floored to one decimal, never rounded up: a 4.46 must not read «4,5 · AA».
+    private string RatioText
+    {
+        get
+        {
+            var number = (Math.Floor(TenantAccent.RatioOf(ShownHex) * 10) / 10).ToString("0.0", CultureInfo.CurrentCulture);
+            return Low ? $"{number} · {Localizer["StudioSettings.Accent.Low"]}" : $"{number} · AA";
+        }
+    }
+
+    private async Task PickAsync(string hex)
+    {
+        _draft = hex;
+        if (TenantAccent.RatioOf(hex) >= TenantAccent.MinimumContrast)
+            await OnPick.InvokeAsync(hex);
+    }
+
+    private Task OnCustomChangedAsync(ChangeEventArgs e) =>
+        e.Value is string hex && hex.Length == 7 && hex[0] == '#' ? PickAsync(hex.ToLowerInvariant()) : Task.CompletedTask;
+}
