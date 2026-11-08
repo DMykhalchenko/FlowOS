@@ -1890,6 +1890,57 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.MembershipsExtend" xml:space="preserve">
     <value>Extend</value>
   </data>
+  <data name="Membership.Pay.Title" xml:space="preserve">
+    <value>Take payment</value>
+  </data>
+  <data name="Membership.Pay.Sub" xml:space="preserve">
+    <value>Membership · {0} · until {1}</value>
+  </data>
+  <data name="Membership.Pay.Starting" xml:space="preserve">
+    <value>Preparing the link…</value>
+  </data>
+  <data name="Membership.Pay.ProviderLine" xml:space="preserve">
+    <value>{0} · valid until {1}</value>
+  </data>
+  <data name="Membership.Pay.Waiting" xml:space="preserve">
+    <value>Waiting for the payment…</value>
+  </data>
+  <data name="Membership.Pay.Share" xml:space="preserve">
+    <value>Share the link</value>
+  </data>
+  <data name="Membership.Pay.OpenPage" xml:space="preserve">
+    <value>Open the payment page</value>
+  </data>
+  <data name="Membership.Pay.QrAria" xml:space="preserve">
+    <value>Payment QR code {0}</value>
+  </data>
+  <data name="Membership.Pay.Paid" xml:space="preserve">
+    <value>Paid · {0} · {1}</value>
+  </data>
+  <data name="Membership.Pay.PaidLine" xml:space="preserve">
+    <value>{0} · the payment is recorded</value>
+  </data>
+  <data name="Membership.Pay.PaidRow" xml:space="preserve">
+    <value>valid until {0}</value>
+  </data>
+  <data name="Membership.Pay.PaidAmount" xml:space="preserve">
+    <value>paid {0}</value>
+  </data>
+  <data name="Membership.Pay.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Membership.Pay.Failed" xml:space="preserve">
+    <value>The payment link could not be created.</value>
+  </data>
+  <data name="Membership.Pay.Expired" xml:space="preserve">
+    <value>The link no longer works: the payment did not arrive in time.</value>
+  </data>
+  <data name="Membership.Pay.Retry" xml:space="preserve">
+    <value>Create a new one</value>
+  </data>
+  <data name="Membership.Pay.Description" xml:space="preserve">
+    <value>Membership extension · {0}</value>
+  </data>
   <data name="Feed.MembershipsEmpty" xml:space="preserve">
     <value>No memberships in this period.</value>
   </data>

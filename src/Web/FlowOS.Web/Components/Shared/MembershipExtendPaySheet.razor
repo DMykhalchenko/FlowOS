@@ -1,0 +1,190 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Payments.Domain.ValueObjects
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
+@inject IMembershipExtensionPaymentClient Payments
+@inject StudioTime StudioTime
+@inject NavigationManager Nav
+@inject ShellDockState Dock
+@inject IJSRuntime JS
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<MembershipExtendPaySheet> Logger
+@implements IDisposable
+
+@* «Прийняти оплату» for a membership extension (boards MembershipPayQr / MembershipPayQrPaid, D52-M5): the QR of the link for this client, this membership and the amount, then
+   «Оплачено» by itself when the bank confirms. The extension is already saved; this only takes the money for it. *@
+<div class="mxp">
+    <p class="mxp-eyebrow">@Localizer["Membership.Pay.Title"]</p>
+    <h1 class="mxp-name">@Extended.ClientName</h1>
+    <p class="mxp-sub">@string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Pay.Sub"].Value, Extended.PlanName, Extended.NewEnd.ToString("d MMMM yyyy", CultureInfo.CurrentCulture))</p>
+
+    @switch (_phase)
+    {
+        case Phase.Starting:
+            <p class="mxp-line" role="status">@Localizer["Membership.Pay.Starting"]</p>
+            break;
+
+        case Phase.Waiting when _checkout is { Checkout: { } checkout } started:
+            @if (started.Qr is { } qr)
+            {
+                <div class="mxp-qr"><FlowQrCode Code="qr" AriaLabel="@string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Pay.QrAria"].Value, Amount)" /></div>
+            }
+            <p class="mxp-amount">@Amount</p>
+            <p class="mxp-line">@string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Pay.ProviderLine"].Value, ProviderName(checkout.Provider), _validUntil)</p>
+            <p class="mxp-wait" role="status"><span class="mxp-pulse" aria-hidden="true"></span>@Localizer["Membership.Pay.Waiting"]</p>
+            @if (checkout.Provider == PaymentProvider.Monobank)
+            {
+                <button type="button" class="mxp-share" @onclick="ShareAsync">@Localizer["Membership.Pay.Share"]</button>
+            }
+            else
+            {
+                <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8" target="_blank" rel="noopener">
+                    <input type="hidden" name="data" value="@checkout.LiqPayData" />
+                    <input type="hidden" name="signature" value="@checkout.LiqPaySignature" />
+                    <button type="submit" class="mxp-share">@Localizer["Membership.Pay.OpenPage"]</button>
+                </form>
+            }
+            break;
+
+        case Phase.Paid:
+            <div class="mxp-mark" aria-hidden="true"><FlowIcon Name="check" Size="34" /></div>
+            <p class="mxp-paid" role="status">@string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Pay.Paid"].Value, Amount, _paidAt)</p>
+            <p class="mxp-line">@string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Pay.PaidLine"].Value, ProviderName(_checkout?.Checkout?.Provider))</p>
+            <div class="mxp-row">
+                <span class="mxp-row-who"><b>@Extended.ClientName</b><span>@string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Pay.PaidRow"].Value, Extended.NewEnd.ToString("d MMMM yyyy", CultureInfo.CurrentCulture))</span></span>
+                <b>@string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Pay.PaidAmount"].Value, Amount)</b>
+            </div>
+            break;
+
+        default:
+            <p class="mxp-error" role="alert">@Localizer[_failedByBank ? "Membership.Pay.Expired" : "Membership.Pay.Failed"]</p>
+            <button type="button" class="mxp-share" @onclick="StartAsync">@Localizer["Membership.Pay.Retry"]</button>
+            break;
+    }
+</div>
+
+@code {
+    private enum Phase { Starting, Waiting, Paid, Failed }
+
+    // The link lives fifteen minutes (D52-P1); after that the sheet offers a new one.
+    private static readonly TimeSpan LinkLifetime = TimeSpan.FromMinutes(15);
+
+    [Parameter, EditorRequired] public MembershipExtended Extended { get; set; } = default!;
+
+    [Parameter, EditorRequired] public TenantId TenantId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    // How often the payment is asked about while the QR is on screen.
+    [Parameter] public TimeSpan PollInterval { get; set; } = TimeSpan.FromSeconds(3);
+
+    private Phase _phase = Phase.Starting;
+    private MembershipExtensionCheckout? _checkout;
+    private string _validUntil = string.Empty;
+    private string _paidAt = string.Empty;
+    private bool _failedByBank;
+    private CancellationTokenSource? _polling;
+    private int _dockToken;
+
+    private long AmountKopecks => (long)Math.Round((Extended.AmountUah ?? 0m) * 100m, MidpointRounding.AwayFromZero);
+
+    private string Amount => AdminMoneyDisplay.Format(AmountKopecks);
+
+    private static string ProviderName(PaymentProvider? provider) => provider == PaymentProvider.LiqPay ? "LiqPay" : "monobank";
+
+    protected override async Task OnInitializedAsync() => await StartAsync();
+
+    private async Task StartAsync()
+    {
+        _polling?.Cancel();
+        _phase = Phase.Starting;
+        _failedByBank = false;
+        _checkout = await Payments.StartAsync(
+            TenantId, Extended.MembershipId, Extended.ClientId, Extended.ExtensionId, AmountKopecks,
+            string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Pay.Description"].Value, Extended.PlanName),
+            Extended.ClientName, Nav.BaseUri.TrimEnd('/'), CancellationToken.None);
+
+        if (_checkout.Checkout is null)
+        {
+            Logger.LogInformation("The checkout for extension {ExtensionId} was not opened: {Code}", Extended.ExtensionId, _checkout.ErrorCode);
+            _phase = Phase.Failed;
+            RefreshDock();
+            return;
+        }
+
+        _validUntil = StudioTime.ToDisplay(StudioTime.UtcNow.Add(LinkLifetime)).ToString("HH:mm", CultureInfo.CurrentCulture);
+        _phase = Phase.Waiting;
+        RefreshDock();
+        _polling = new CancellationTokenSource();
+        _ = PollAsync(_checkout.Checkout.PaymentId, _polling.Token);
+    }
+
+    // The screen updates itself when the bank confirms — no refresh key (the board): a bounded poll of the payment until it settles or the link is over.
+    private async Task PollAsync(Guid paymentId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(PollInterval);
+            var until = StudioTime.UtcNow.Add(LinkLifetime);
+            while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
+            {
+                var state = await Payments.GetStateAsync(TenantId, paymentId, cancellationToken).ConfigureAwait(false);
+                if (state is MembershipExtensionPaymentState.Paid)
+                {
+                    await InvokeAsync(() =>
+                    {
+                        _paidAt = StudioTime.ToDisplay(StudioTime.UtcNow).ToString("HH:mm", CultureInfo.CurrentCulture);
+                        _phase = Phase.Paid;
+                        RefreshDock();
+                    });
+                    return;
+                }
+
+                if (state is MembershipExtensionPaymentState.Failed || StudioTime.UtcNow > until)
+                {
+                    await InvokeAsync(() =>
+                    {
+                        _failedByBank = true;
+                        _phase = Phase.Failed;
+                        RefreshDock();
+                    });
+                    return;
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    // «Готово» only once it is paid; before that the sheet closes as every sheet does, by swipe, scrim or Esc (D52-E2), and the link stays live for its fifteen minutes.
+    private void RefreshDock()
+    {
+        var keys = _phase == Phase.Paid
+            ? new List<DockKey> { new(Localizer["Membership.Pay.Done"].Value, "check", EventCallback.Factory.Create(this, () => OnClose.InvokeAsync()), DockKeyKind.Primary) }
+            : [];
+
+        _dockToken = Dock.Enter(new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+        StateHasChanged();
+    }
+
+    private async Task ShareAsync()
+    {
+        if (_checkout?.Checkout?.MonobankRedirectUrl is not { } url)
+            return;
+
+        var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        await using (module.ConfigureAwait(false))
+            await module.InvokeAsync<string>("shareOrCopy", url, Extended.ClientName);
+    }
+
+    public void Dispose()
+    {
+        _polling?.Cancel();
+        _polling?.Dispose();
+        Dock.Exit(_dockToken);
+    }
+}
