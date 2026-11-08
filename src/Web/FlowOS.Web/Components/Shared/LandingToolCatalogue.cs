@@ -28,10 +28,10 @@ public static class LandingToolCatalogue
         new(10, "website", false),
         new(11, "guide", false),
         new(12, "import", false),
-        new(13, "shop", true),
+        new(13, "shop", false),
         new(14, "collaboration", true),
-        new(15, "inbox", true),
-        new(16, "dashboard", true),
+        new(15, "inbox", false),
+        new(16, "dashboard", false),
         new(17, "key", true),
         new(18, "import", true),
     ];

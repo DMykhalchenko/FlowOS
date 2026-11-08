@@ -511,13 +511,13 @@
     <value>Розклад, запис, оплата, оренда залів і звʼязок з учнями — в одному місці. Йога чи скрипка, мови чи домедична допомога — для викладачів, просторів і тих, хто шукає своє заняття.</value>
   </data>
   <data name="Home.HeroLedeStrong" xml:space="preserve">
-    <value>FlowOS не бере відсотка з ваших оплат.</value>
+    <value>FlowOS не бере відсотка з вашого доходу.</value>
   </data>
   <data name="Home.HeroLedePhone" xml:space="preserve">
     <value>Розклад, запис, оплата, оренда залів і звʼязок з учнями — для будь-якого вміння.</value>
   </data>
   <data name="Home.HeroLedePhoneStrong" xml:space="preserve">
-    <value>Без відсотка FlowOS з оплат.</value>
+    <value>Без відсотка FlowOS з доходу.</value>
   </data>
   <data name="Home.HeroStart" xml:space="preserve">
     <value>Почати безкоштовно</value>
@@ -6457,7 +6457,7 @@
     <value>Підписка, не відсоток</value>
   </data>
   <data name="Home.Trust5Text" xml:space="preserve">
-    <value>FlowOS — інструмент за підписку. Відсотка з оплат учнів ми не беремо; комісія банку — за тарифом вашого провайдера.</value>
+    <value>FlowOS — інструмент за підписку. Відсотка з вашого доходу ми не беремо; комісія банку — за тарифом вашого провайдера.</value>
   </data>
   <data name="Home.Trust6Name" xml:space="preserve">
     <value>Люди — не товар</value>
@@ -6610,7 +6610,7 @@
     <value>Оплата без відсотка</value>
   </data>
   <data name="Home.SpaceBlock4Text" xml:space="preserve">
-    <value>Приймайте оплату на місці через QR monobank, термінал чи готівкою. Онлайн-оплата через monobank і LiqPay доступна з Pro. FlowOS бере фіксовану підписку, а не відсоток з оплат.</value>
+    <value>Приймайте оплату на місці через QR monobank, термінал чи готівкою. Онлайн-оплата через monobank і LiqPay доступна з Pro. FlowOS бере фіксовану підписку, а не відсоток з доходу.</value>
   </data>
   <data name="Home.SpaceBlock5Title" xml:space="preserve">
     <value>Ведучі й інструктори</value>

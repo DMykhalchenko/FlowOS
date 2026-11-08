@@ -8,11 +8,11 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // #7688 layer 1/4 — «Можливості» (W20-05, boards LandingFeatures / LandingPhoneFeatures): 18 tools from ONE list with a
-// readiness mark. The marks are the boards' (the two boards agree on all seven), and an unbuilt tool is a dashed plate
+// readiness mark. The marks are the boards' (the boards drew seven; the owner took «Магазин», «Розмови», «Огляд і попит» off on 2026-11-08 once their pages shipped), and an unbuilt tool is a dashed plate
 // carrying «незабаром», never a plain one.
 public sealed class LandingToolsTests : FlowOSTestContext
 {
-    private static readonly string[] SoonNumbers = ["9", "13", "14", "15", "16", "17", "18"];
+    private static readonly string[] SoonNumbers = ["9", "14", "17", "18"];
 
     [Fact]
     public void TheSection_ListsEighteenTools_InTheBoardsOrder()
@@ -26,7 +26,7 @@ public sealed class LandingToolsTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ExactlyTheBoardsSevenTools_AreMarkedSoon_AndOnlyThose()
+    public void ExactlyTheFourUnbuiltTools_AreMarkedSoon_AndOnlyThose()
     {
         var cut = Render<LandingTools>();
 
@@ -34,7 +34,7 @@ public sealed class LandingToolsTests : FlowOSTestContext
 
         Assert.Equal(SoonNumbers.Select(n => Localizer($"Home.Tool{n}Name")), soon.Select(t => t.QuerySelector(".lt-name")!.TextContent));
         Assert.All(soon, t => Assert.Single(t.QuerySelectorAll(".lt-soon")));
-        Assert.Equal(7, cut.FindAll(".lt-soon").Count);
+        Assert.Equal(4, cut.FindAll(".lt-soon").Count);
     }
 
     [Fact]
