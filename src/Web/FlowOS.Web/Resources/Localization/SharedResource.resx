@@ -964,6 +964,26 @@
   <data name="Notifications.Type.ConversionLeadCaptured" xml:space="preserve">
     <value>A practitioner asked for FlowOS in their city</value>
   </data>
+  <data name="Notifications.Type.FeedbackHandedOver" xml:space="preserve">
+    <value>The platform passed a feedback message on to your space</value>
+  </data>
+  <data name="Notifications.Type.FeedbackHandedOver.Templated" xml:space="preserve">
+    <value>The platform passed feedback no. {Number} on to your space</value>
+  </data>
+  <data name="Email.platform.feedback_handed_over.Subject" xml:space="preserve">
+    <value>The platform passed a feedback message on to your space</value>
+  </data>
+  <data name="Email.platform.feedback_handed_over.Body" xml:space="preserve">
+    <value>FlowOS passed a feedback message from a person who used your space on to you. The text could not be included in this message.</value>
+  </data>
+  <data name="Email.platform.feedback_handed_over.Body.Templated" xml:space="preserve">
+    <value>FlowOS passed feedback no. {Number} on to your space. The person allowed it; their contact is not passed on.
+
+{Message}
+
+Screen: {Screen}
+TraceId: {TraceId}</value>
+  </data>
   <data name="Notifications.Type.FeedbackSubmissionCaptured" xml:space="preserve">
     <value>Someone sent feedback through the public form</value>
   </data>

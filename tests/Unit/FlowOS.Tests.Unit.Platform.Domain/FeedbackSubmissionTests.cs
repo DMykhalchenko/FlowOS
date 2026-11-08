@@ -229,6 +229,28 @@ public class FeedbackSubmissionTests
         Assert.Null(silent.RepliedAtUtc);
     }
 
+    [Fact]
+    public void Capture_RecordsTheSpaceAndTheTick_AndRefusesATickWithoutASpace()
+    {
+        var space = Guid.NewGuid();
+
+        var withSpace = FeedbackSubmission.Capture(null, "a@example.com", "hello", null, Now, contextSpaceId: space, handOverAllowed: true);
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            FeedbackSubmission.Capture(null, "a@example.com", "hello", null, Now, handOverAllowed: true));
+
+        Assert.Equal(space, withSpace.ContextSpaceId);
+        Assert.True(withSpace.HandOverAllowed);
+        Assert.Equal("feedback.hand_over_needs_context", ex.Message);
+    }
+
+    [Fact]
+    public void Capture_TreatsAnEmptySpaceIdAsNoSpace()
+    {
+        var submission = FeedbackSubmission.Capture(null, "a@example.com", "hello", null, Now, contextSpaceId: Guid.Empty);
+
+        Assert.Null(submission.ContextSpaceId);
+    }
+
     private static FeedbackSubmission NewSubmission() =>
         FeedbackSubmission.Capture("Margaret", "you@example.com", "Something looks broken", null, Now);
 

@@ -60,6 +60,10 @@ public static class FeedbackEndpoints
         [Microsoft.AspNetCore.Mvc.FromForm] string? kind,
         [Microsoft.AspNetCore.Mvc.FromForm] string? screen,
         [Microsoft.AspNetCore.Mvc.FromForm] string? replyChannel,
+        // DEC-322 / DEC-328 K-F2 — the space the form was opened about (a parameter of the page that linked here) and the sender's tick that lets
+        // an operator pass the text on to it. The tick is only meaningful with a space, exactly as the form only offers it with one.
+        [Microsoft.AspNetCore.Mvc.FromForm] string? space,
+        [Microsoft.AspNetCore.Mvc.FromForm] string? handOver,
         CancellationToken ct)
     {
         var returnPage = ResolveReturnPage(returnTo);
@@ -109,6 +113,18 @@ public static class FeedbackEndpoints
         }
         if (screen?.Length > FeedbackSubmission.MaxScreenLength) invalid.Add("screen");
 
+        Guid? contextSpace = null;
+        if (!string.IsNullOrWhiteSpace(space))
+        {
+            if (Guid.TryParse(space, out var parsedSpace) && parsedSpace != Guid.Empty)
+                contextSpace = parsedSpace;
+            else
+                invalid.Add("space");
+        }
+
+        var allowHandOver = !string.IsNullOrEmpty(handOver);
+        if (allowHandOver && contextSpace is null) invalid.Add("handOver");
+
         // #6977 — the opt-in survived the form post; carry it through a validation-error round-trip too. A
         // native checkbox posts nothing when unticked, so without this the error redirect would drop it and
         // the person would re-submit with the opt-in silently lost after fixing their message.
@@ -129,7 +145,8 @@ public static class FeedbackEndpoints
             await handler.HandleAsync(
                 new SubmitFeedbackCommand(
                     name, email, message, AttributionCookie.Resolve(ctx), submittedBy,
-                    parsedKind!.Value, screen, AppVersion, System.Diagnostics.Activity.Current?.TraceId.ToString(), parsedChannel!.Value),
+                    parsedKind!.Value, screen, AppVersion, System.Diagnostics.Activity.Current?.TraceId.ToString(), parsedChannel!.Value,
+                    contextSpace, allowHandOver),
                 ct);
         }
         catch (InvalidOperationException)

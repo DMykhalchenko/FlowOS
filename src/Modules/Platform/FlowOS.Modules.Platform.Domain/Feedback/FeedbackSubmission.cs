@@ -54,6 +54,14 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
     // DEC-328 K-F1 — where the sender asked to be answered. Email needs an address on the message; None and Unspecified need nothing.
     public FeedbackReplyChannel ReplyChannel { get; private set; }
 
+    // DEC-322 / DEC-328 K-F2 — the space the message is about, when the form was opened from one (a page of the space, a booking, a receipt),
+    // and the sender's tick that lets the operator pass the text on to it. A REFERENCE, not ownership: the message stays platform-global, and
+    // the space never reads it back — an operator hands it over (HandOver) and the space is told. The tick without a space makes no sense, so
+    // the aggregate refuses it; the form only offers it when the context came as a parameter.
+    public Guid? ContextSpaceId { get; private set; }
+    public bool HandOverAllowed { get; private set; }
+    public DateTimeOffset? HandedOverAtUtc { get; private set; }
+
     // When an operator last answered the sender through the channel above. The operator's identity lives in the audit trail, not here
     // (this aggregate is platform-global and names no actor beyond the two it already carries); the text of the reply is delivered and
     // not kept — an answer is a message to a person, not triage data.
@@ -110,7 +118,9 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
         string? screen,
         string? appVersion,
         string? traceId,
-        FeedbackReplyChannel replyChannel)
+        FeedbackReplyChannel replyChannel,
+        Guid? contextSpaceId,
+        bool handOverAllowed)
     {
         Id = id;
         Name = name;
@@ -124,6 +134,8 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
         AppVersion = appVersion;
         TraceId = traceId;
         ReplyChannel = replyChannel;
+        ContextSpaceId = contextSpaceId;
+        HandOverAllowed = handOverAllowed;
         Status = FeedbackSubmissionStatus.New;
     }
 
@@ -138,7 +150,9 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
         string? screen = null,
         string? appVersion = null,
         string? traceId = null,
-        FeedbackReplyChannel replyChannel = FeedbackReplyChannel.Unspecified)
+        FeedbackReplyChannel replyChannel = FeedbackReplyChannel.Unspecified,
+        Guid? contextSpaceId = null,
+        bool handOverAllowed = false)
     {
         var trimmedName = name?.Trim();
         if (trimmedName is { Length: 0 })
@@ -169,6 +183,11 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
         if (replyChannel is FeedbackReplyChannel.Email && parsedEmail is null)
             throw new InvalidOperationException("feedback.reply_channel_needs_email");
 
+        if (contextSpaceId == Guid.Empty)
+            contextSpaceId = null;
+        if (handOverAllowed && contextSpaceId is null)
+            throw new InvalidOperationException("feedback.hand_over_needs_context");
+
         var context = new[]
         {
             Trim(screen, MaxScreenLength, "feedback.screen_too_long"),
@@ -178,7 +197,7 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
 
         var submission = new FeedbackSubmission(
             FeedbackSubmissionId.New(), trimmedName, parsedEmail, trimmedMessage, attribution, now, submittedBy,
-            kind, context[0], context[1], context[2], replyChannel);
+            kind, context[0], context[1], context[2], replyChannel, contextSpaceId, handOverAllowed);
 
         submission._domainEvents.Add(new FeedbackSubmissionCaptured(
             submission.Id, trimmedName, parsedEmail, trimmedMessage, now));
@@ -199,6 +218,18 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
             throw new InvalidOperationException("feedback.reply_not_wanted");
 
         RepliedAtUtc = now;
+    }
+
+    // The operator passes the text and the error number to the space the sender named. Only with the sender's tick, and once: a second pass
+    // would tell the space's hosts the same thing twice.
+    public void HandOver(DateTimeOffset now)
+    {
+        if (!HandOverAllowed || ContextSpaceId is null)
+            throw new InvalidOperationException("feedback.hand_over_not_allowed");
+        if (HandedOverAtUtc is not null)
+            throw new InvalidOperationException("feedback.already_handed_over");
+
+        HandedOverAtUtc = now;
     }
 
     private static string? Trim(string? value, int maxLength, string tooLongKey)

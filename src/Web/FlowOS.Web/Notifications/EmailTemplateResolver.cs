@@ -93,6 +93,9 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // way to read it.
         [FeedbackNotificationTemplateKeys.SubmissionCaptured] = ["Name", "Email", "Message", "SubmittedAt"],
 
+        // #7586 — the text and the error number reach the space's hosts; the sender's contact never does (DEC-322).
+        [FeedbackNotificationTemplateKeys.HandedOver] = ["Number", "Message", "Screen", "TraceId"],
+
         // #4631 — only ChargeFailed's templated body names parameters (Price, DunningAttempt); it always
         // supplies both (SubscriptionChargeFailedNotificationHandler re-reads the aggregate for the price).
         // The other three subscription keys have no `.Body.Templated` at all — nothing here for them, same

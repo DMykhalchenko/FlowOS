@@ -964,6 +964,26 @@
   <data name="Notifications.Type.ConversionLeadCaptured" xml:space="preserve">
     <value>Практик просить FlowOS у своєму місті</value>
   </data>
+  <data name="Notifications.Type.FeedbackHandedOver" xml:space="preserve">
+    <value>Платформа передала вашому простору відгук</value>
+  </data>
+  <data name="Notifications.Type.FeedbackHandedOver.Templated" xml:space="preserve">
+    <value>Платформа передала вашому простору відгук № {Number}</value>
+  </data>
+  <data name="Email.platform.feedback_handed_over.Subject" xml:space="preserve">
+    <value>Платформа передала вашому простору відгук</value>
+  </data>
+  <data name="Email.platform.feedback_handed_over.Body" xml:space="preserve">
+    <value>Платформа FlowOS передала вашому простору відгук людини, що користувалася вашим простором. Текст відгуку не вдалося додати до цього листа.</value>
+  </data>
+  <data name="Email.platform.feedback_handed_over.Body.Templated" xml:space="preserve">
+    <value>Платформа FlowOS передала вашому простору відгук № {Number}. Людина дозволила це зробити; її контакт не передається.
+
+{Message}
+
+Екран: {Screen}
+TraceId: {TraceId}</value>
+  </data>
   <data name="Notifications.Type.FeedbackSubmissionCaptured" xml:space="preserve">
     <value>Хтось надіслав відгук через публічну форму</value>
   </data>

@@ -716,6 +716,9 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(f => f.ReplyChannel).HasColumnName("reply_channel").HasConversion<string>().HasMaxLength(32)
              .HasDefaultValue(FeedbackReplyChannel.Unspecified);
             b.Property(f => f.RepliedAtUtc).HasColumnName("replied_at_utc");
+            b.Property(f => f.ContextSpaceId).HasColumnName("context_space_id");
+            b.Property(f => f.HandOverAllowed).HasColumnName("hand_over_allowed").HasDefaultValue(false);
+            b.Property(f => f.HandedOverAtUtc).HasColumnName("handed_over_at_utc");
             b.Ignore(f => f.EffectiveReplyChannel);
             // The number told to the sender: an identity column, so the database hands out the next one and numbers the rows that exist.
             b.Property(f => f.Number).HasColumnName("number").UseIdentityByDefaultColumn().ValueGeneratedOnAdd();
