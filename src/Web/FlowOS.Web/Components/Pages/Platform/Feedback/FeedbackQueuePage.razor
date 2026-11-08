@@ -73,8 +73,20 @@
             {
                 <PlatformSplit Picked="_picked" EmptyHint="@Localizer["FeedbackQueue.PanelEmpty"]">
                     <List>
+                        @* Board PlatformFeedback: the chips narrow the queue by state (Нові, У роботі) and by what the sender called it. *@
+                        <div class="fb-chips" role="group" aria-label="@Localizer["FeedbackQueue.FilterLabel"]">
+                            @foreach (var chip in Chips)
+                            {
+                                var c = chip;
+                                <button type="button" class="fb-chip @(_filter == c.Filter ? "fb-chip-on" : null)"
+                                        aria-pressed="@(_filter == c.Filter ? "true" : "false")"
+                                        @onclick="@(() => SetFilter(c.Filter))">
+                                    @Localizer[c.LabelKey]@(c.Count is { } n ? " " + n : null)
+                                </button>
+                            }
+                        </div>
                         <ul class="fb-rows" role="list">
-                            @foreach (var item in _items)
+                            @foreach (var item in Visible)
                             {
                                 var row = item;
                                 <li class="fb-row-item">
@@ -84,6 +96,10 @@
                                         <span class="fb-main">
                                             <span class="fb-who">@SenderLine(row)</span>
                                             <span class="fb-meta">
+                                                @if (WhatWhere(row) is { } what)
+                                                {
+                                                    <span class="fb-what">@what</span><span class="fb-sep" aria-hidden="true">·</span>
+                                                }
                                                 @AgeText(row)<span class="fb-sep" aria-hidden="true">·</span><span class="@StatusClass(row)">@StatusText(row)</span>
                                             </span>
                                         </span>
@@ -96,14 +112,64 @@
                     <Card>
                         @if (PanelItem is { } row)
                         {
-                            <PlatformCard Eyebrow="@(AgeText(row) + " · " + StatusText(row))" Title="@SenderLine(row)">
+                            <PlatformCard Eyebrow="@CardEyebrow(row)" Title="@Quote(row)">
                                 <Before>
                                     <button type="button" class="fb-panel-back" @onclick="Unpick">
                                         <FlowIcon Name="chevron-left" Size="16" />@Localizer["FeedbackQueue.PanelBack"]
                                     </button>
                                 </Before>
                                 <ChildContent>
-                                    <p class="fb-card-msg">@row.Message</p>
+                                    @if (row.Message.Length > QuoteMaxChars)
+                                    {
+                                        <p class="fb-card-msg">@row.Message</p>
+                                    }
+                                    <dl class="fb-facts">
+                                        <div class="fb-fact">
+                                            <dt>@Localizer["FeedbackQueue.FactFrom"]</dt>
+                                            <dd>@SenderLine(row)</dd>
+                                        </div>
+                                        @if (!string.IsNullOrEmpty(row.Screen))
+                                        {
+                                            <div class="fb-fact">
+                                                <dt>@Localizer["FeedbackQueue.FactScreen"]</dt>
+                                                <dd>@row.Screen@if (!string.IsNullOrEmpty(row.AppVersion)) { <small>@string.Format(CultureInfo.CurrentCulture, Localizer["FeedbackQueue.FactVersion"], ShortVersion(row.AppVersion))</small> }</dd>
+                                            </div>
+                                        }
+                                        @if (!string.IsNullOrEmpty(row.TraceId))
+                                        {
+                                            <div class="fb-fact">
+                                                <dt>@Localizer["FeedbackQueue.FactTraceId"]</dt>
+                                                <dd class="fb-trace">@row.TraceId<small>@Localizer["FeedbackQueue.FactTraceHint"]</small></dd>
+                                            </div>
+                                        }
+                                        @if (row.HasSpace)
+                                        {
+                                            <div class="fb-fact">
+                                                <dt>@Localizer["FeedbackQueue.FactHandOver"]</dt>
+                                                <dd>
+                                                    @Localizer[row.HandedOver ? "FeedbackQueue.HandedOver" : row.HandOverAllowed ? "FeedbackQueue.HandOverAllowed" : "FeedbackQueue.HandOverNotAllowed"]
+                                                    <small>@Localizer["FeedbackQueue.HandOverHint"]</small>
+                                                </dd>
+                                            </div>
+                                        }
+                                    </dl>
+                                    @if (row.ReplyChannel == FeedbackReplyChannel.None)
+                                    {
+                                        <p class="fb-reply-none">@Localizer["FeedbackQueue.ReplyNone"]</p>
+                                    }
+                                    else
+                                    {
+                                        <div class="fb-reply">
+                                            <label class="fb-reply-label" for="fb-reply-@row.Id">@Localizer["FeedbackQueue.ReplyLabel"]</label>
+                                            <textarea id="fb-reply-@row.Id" class="fb-reply-text" rows="4" maxlength="2000"
+                                                      placeholder="@string.Format(CultureInfo.CurrentCulture, Localizer["FeedbackQueue.ReplyPlaceholder"], ChannelName(row))"
+                                                      @bind="_replyDraft" @bind:event="oninput"></textarea>
+                                            @if (row.Replied)
+                                            {
+                                                <p class="fb-reply-done" role="status">@Localizer["FeedbackQueue.ReplyDone"]</p>
+                                            }
+                                        </div>
+                                    }
                                     @if (_editingId == row.Id)
                                     {
                                         <div class="fb-issue">
@@ -134,6 +200,20 @@
                                     }
                                 </ChildContent>
                                 <Actions>
+                                    @if (row.ReplyChannel != FeedbackReplyChannel.None)
+                                    {
+                                        <button type="button" class="fb-act fb-act-primary" disabled="@(IsMutating(row.Id) || string.IsNullOrWhiteSpace(_replyDraft))"
+                                                @onclick="@(() => ReplyAsync(row.Id))">
+                                            @Localizer["FeedbackQueue.ReplySend"]
+                                        </button>
+                                    }
+                                    @if (row.HandOverAllowed && !row.HandedOver)
+                                    {
+                                        <button type="button" class="fb-act" disabled="@IsMutating(row.Id)"
+                                                @onclick="@(() => HandOverAsync(row.Id))">
+                                            @Localizer["FeedbackQueue.HandOverKey"]
+                                        </button>
+                                    }
                                     @if (row.Status == FeedbackSubmissionStatus.New)
                                     {
                                         <button type="button" class="fb-act fb-act-primary" disabled="@IsMutating(row.Id)"
@@ -187,6 +267,9 @@
     private Guid? _editingId;
     private string? _draft;
     private OperatorContext _operatorContext = null!;
+    private string? _replyDraft;
+    private QueueFilter _filter = QueueFilter.All;
+    private const int QuoteMaxChars = 90;
 
     protected override async Task OnInitializedAsync()
     {
@@ -269,6 +352,17 @@
 
     private bool IsMutating(Guid id) => _mutatingId == id;
 
+    private async Task ReplyAsync(Guid id)
+    {
+        var text = _replyDraft;
+        await ActAsync(id, () => FeedbackAdmin.ReplyAsync(id, text, _operatorContext, CancellationToken.None));
+        if (string.IsNullOrWhiteSpace(_message))
+            _replyDraft = null;
+    }
+
+    private Task HandOverAsync(Guid id) =>
+        ActAsync(id, () => FeedbackAdmin.HandOverAsync(id, _operatorContext, CancellationToken.None));
+
     // The issue is always in the product repo; only its number is entered (spec → Issue link).
     private const string IssueUrlBase = "https://github.com/DMykhalchenko/FlowOS/issues/";
 
@@ -317,6 +411,7 @@
     {
         _selectedId = id;
         _picked = true;
+        _replyDraft = null;
         CancelEdit();
     }
 
@@ -327,6 +422,14 @@
         "feedback.invalid_transition" => Localizer["FeedbackQueue.ErrInvalidTransition"],
         "feedback.not_found" => Localizer["FeedbackQueue.ErrNotFound"],
         "feedback.issue_number_invalid" => Localizer["FeedbackQueue.ErrIssueNumber"],
+        "feedback.reply_not_wanted" => Localizer["FeedbackQueue.ErrReplyNotWanted"],
+        "feedback.reply_no_channel" => Localizer["FeedbackQueue.ErrReplyNoChannel"],
+        "feedback.reply_not_delivered" => Localizer["FeedbackQueue.ErrReplyNotDelivered"],
+        "feedback.reply_text_required" => Localizer["FeedbackQueue.ErrReplyText"],
+        "feedback.reply_text_too_long" => Localizer["FeedbackQueue.ErrReplyTooLong"],
+        "feedback.hand_over_not_allowed" => Localizer["FeedbackQueue.ErrHandOverNotAllowed"],
+        "feedback.already_handed_over" => Localizer["FeedbackQueue.ErrAlreadyHandedOver"],
+        "feedback.hand_over_no_recipient" => Localizer["FeedbackQueue.ErrHandOverNoRecipient"],
         _ => Shared["Common.UnexpectedError"],
     };
 
@@ -366,6 +469,87 @@
             FeedbackSubmissionStatus.Planned => "FeedbackQueue.StatusPlanned",
             _ => "FeedbackQueue.StatusInProgress",
         }];
+
+    private enum QueueFilter { All, New, InWork, Bugs, Complaints, Ideas }
+
+    private sealed record Chip(QueueFilter Filter, string LabelKey, int? Count);
+
+    private IEnumerable<Chip> Chips =>
+    [
+        new(QueueFilter.All, "FeedbackQueue.FilterAll", null),
+        new(QueueFilter.New, "FeedbackQueue.FilterNew", _items.Count(i => i.Status == FeedbackSubmissionStatus.New)),
+        new(QueueFilter.InWork, "FeedbackQueue.FilterInWork", _items.Count(i => i.Status is FeedbackSubmissionStatus.InProgress or FeedbackSubmissionStatus.Planned)),
+        new(QueueFilter.Bugs, "FeedbackQueue.FilterBugs", null),
+        new(QueueFilter.Complaints, "FeedbackQueue.FilterComplaints", null),
+        new(QueueFilter.Ideas, "FeedbackQueue.FilterIdeas", null),
+    ];
+
+    private IEnumerable<FeedbackQueueItem> Visible => _items.Where(i => _filter switch
+    {
+        QueueFilter.New => i.Status == FeedbackSubmissionStatus.New,
+        QueueFilter.InWork => i.Status is FeedbackSubmissionStatus.InProgress or FeedbackSubmissionStatus.Planned,
+        QueueFilter.Bugs => i.Kind == FeedbackKind.Bug,
+        QueueFilter.Complaints => i.Kind == FeedbackKind.Complaint,
+        QueueFilter.Ideas => i.Kind == FeedbackKind.Idea,
+        _ => true,
+    });
+
+    private void SetFilter(QueueFilter filter) => _filter = filter;
+
+    // «Помилка · Оплата заняття» — what it is and where; a message from before the type existed names neither.
+    private string? WhatWhere(FeedbackQueueItem row)
+    {
+        var kind = KindText(row.Kind);
+        return (kind, row.Screen) switch
+        {
+            (null, null or "") => null,
+            ({ } k, null or "") => k,
+            (null, { } s) => s,
+            ({ } k, { } s) => $"{k} · {s}",
+        };
+    }
+
+    private string? KindText(FeedbackKind kind) => kind switch
+    {
+        FeedbackKind.Bug => Localizer["FeedbackQueue.KindBug"].Value,
+        FeedbackKind.Complaint => Localizer["FeedbackQueue.KindComplaint"].Value,
+        FeedbackKind.Idea => Localizer["FeedbackQueue.KindIdea"].Value,
+        FeedbackKind.Duplicate => Localizer["FeedbackQueue.KindDuplicate"].Value,
+        _ => null,
+    };
+
+    private string CardEyebrow(FeedbackQueueItem row)
+    {
+        var parts = new List<string>();
+        if (KindText(row.Kind) is { } kind) parts.Add(kind);
+        if (row.Number > 0) parts.Add("№ " + row.Number.ToString(CultureInfo.InvariantCulture));
+        parts.Add(AgeText(row));
+        parts.Add(StatusText(row));
+        return string.Join(" · ", parts);
+    }
+
+    private static string Quote(FeedbackQueueItem row)
+    {
+        var text = row.Message.ReplaceLineEndings(" ");
+        if (text.Length <= QuoteMaxChars)
+            return "«" + text + "»";
+
+        var end = text.LastIndexOf(' ', QuoteMaxChars);
+        return "«" + text[..(end > 0 ? end : QuoteMaxChars)].TrimEnd() + "…»";
+    }
+
+    // «0.5.0+6902912fecc0…» → «0.5.0 · 6902912»: the number and the first seven of the commit are what finds the build.
+    private static string ShortVersion(string version)
+    {
+        var plus = version.IndexOf('+');
+        return plus < 0 ? version : $"{version[..plus]} · {version[(plus + 1)..][..Math.Min(7, version.Length - plus - 1)]}";
+    }
+
+    private string ChannelName(FeedbackQueueItem row) => row.ReplyChannel switch
+    {
+        FeedbackReplyChannel.Telegram => "Telegram",
+        _ => "e-mail",
+    };
 
     private static int AgeInDays(FeedbackQueueItem row) =>
         (int)(DateTimeOffset.UtcNow - row.SubmittedAtUtc).TotalDays;

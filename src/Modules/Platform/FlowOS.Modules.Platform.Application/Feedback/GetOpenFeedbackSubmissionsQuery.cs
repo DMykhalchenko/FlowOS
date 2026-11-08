@@ -15,7 +15,19 @@ public sealed record FeedbackQueueItem(
     string Message,
     FeedbackSubmissionStatus Status,
     DateTimeOffset SubmittedAtUtc,
-    int? LinkedIssueNumber);
+    int? LinkedIssueNumber,
+    // #7586 layer 5 — what the board PlatformFeedback shows beside the text: the number, the type, where and on which build, the TraceId that
+    // finds it in the logs, and the sender's channel and tick. The sender's contact is the name and masked e-mail above, as before.
+    int Number = 0,
+    FeedbackKind Kind = FeedbackKind.Unspecified,
+    string? Screen = null,
+    string? AppVersion = null,
+    string? TraceId = null,
+    FeedbackReplyChannel ReplyChannel = FeedbackReplyChannel.None,
+    bool HasSpace = false,
+    bool HandOverAllowed = false,
+    bool HandedOver = false,
+    bool Replied = false);
 
 public sealed record CountOpenFeedbackSubmissionsQuery;
 
@@ -45,6 +57,8 @@ public sealed class GetOpenFeedbackSubmissionsQueryHandler
         var submissions = await _repository.GetOpenAsync(Limit, cancellationToken).ConfigureAwait(false);
 
         return [.. submissions.Select(s => new FeedbackQueueItem(
-            s.Id.Value, s.Name, s.Email?.Value, s.Message, s.Status, s.SubmittedAtUtc, s.LinkedIssueNumber))];
+            s.Id.Value, s.Name, s.Email?.Value, s.Message, s.Status, s.SubmittedAtUtc, s.LinkedIssueNumber,
+            s.Number, s.Kind, s.Screen, s.AppVersion, s.TraceId, s.EffectiveReplyChannel,
+            s.ContextSpaceId is not null, s.HandOverAllowed, s.HandedOverAtUtc is not null, s.RepliedAtUtc is not null))];
     }
 }

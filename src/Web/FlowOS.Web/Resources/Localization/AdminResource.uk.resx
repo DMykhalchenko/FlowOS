@@ -3568,6 +3568,111 @@
   <data name="FeedbackQueue.StatusNew" xml:space="preserve">
     <value>Нове</value>
   </data>
+  <data name="FeedbackQueue.FilterLabel" xml:space="preserve">
+    <value>Фільтр відгуків</value>
+  </data>
+  <data name="FeedbackQueue.FilterAll" xml:space="preserve">
+    <value>Усі</value>
+  </data>
+  <data name="FeedbackQueue.FilterNew" xml:space="preserve">
+    <value>Нові</value>
+  </data>
+  <data name="FeedbackQueue.FilterInWork" xml:space="preserve">
+    <value>У роботі</value>
+  </data>
+  <data name="FeedbackQueue.FilterBugs" xml:space="preserve">
+    <value>Помилки</value>
+  </data>
+  <data name="FeedbackQueue.FilterComplaints" xml:space="preserve">
+    <value>Скарги</value>
+  </data>
+  <data name="FeedbackQueue.FilterIdeas" xml:space="preserve">
+    <value>Ідеї</value>
+  </data>
+  <data name="FeedbackQueue.KindBug" xml:space="preserve">
+    <value>Помилка</value>
+  </data>
+  <data name="FeedbackQueue.KindComplaint" xml:space="preserve">
+    <value>Скарга</value>
+  </data>
+  <data name="FeedbackQueue.KindIdea" xml:space="preserve">
+    <value>Ідея</value>
+  </data>
+  <data name="FeedbackQueue.KindDuplicate" xml:space="preserve">
+    <value>Дубль</value>
+  </data>
+  <data name="FeedbackQueue.FactFrom" xml:space="preserve">
+    <value>Від кого</value>
+  </data>
+  <data name="FeedbackQueue.FactScreen" xml:space="preserve">
+    <value>Екран</value>
+  </data>
+  <data name="FeedbackQueue.FactVersion" xml:space="preserve">
+    <value>версія {0}</value>
+  </data>
+  <data name="FeedbackQueue.FactTraceId" xml:space="preserve">
+    <value>TraceId</value>
+  </data>
+  <data name="FeedbackQueue.FactTraceHint" xml:space="preserve">
+    <value>знайти в журналі</value>
+  </data>
+  <data name="FeedbackQueue.FactHandOver" xml:space="preserve">
+    <value>Передати простору</value>
+  </data>
+  <data name="FeedbackQueue.HandOverAllowed" xml:space="preserve">
+    <value>дозволено галочкою</value>
+  </data>
+  <data name="FeedbackQueue.HandOverNotAllowed" xml:space="preserve">
+    <value>не дозволено</value>
+  </data>
+  <data name="FeedbackQueue.HandedOver" xml:space="preserve">
+    <value>передано</value>
+  </data>
+  <data name="FeedbackQueue.HandOverHint" xml:space="preserve">
+    <value>простір отримує текст і TraceId, без контакту · в Аудит</value>
+  </data>
+  <data name="FeedbackQueue.HandOverKey" xml:space="preserve">
+    <value>Передати простору</value>
+  </data>
+  <data name="FeedbackQueue.ReplyLabel" xml:space="preserve">
+    <value>Відповідь</value>
+  </data>
+  <data name="FeedbackQueue.ReplyPlaceholder" xml:space="preserve">
+    <value>Відповідь прийде на {0}, як обрала людина.</value>
+  </data>
+  <data name="FeedbackQueue.ReplySend" xml:space="preserve">
+    <value>Відповісти</value>
+  </data>
+  <data name="FeedbackQueue.ReplyDone" xml:space="preserve">
+    <value>Відповідь надіслано.</value>
+  </data>
+  <data name="FeedbackQueue.ReplyNone" xml:space="preserve">
+    <value>Людина попросила не відповідати.</value>
+  </data>
+  <data name="FeedbackQueue.ErrReplyNotWanted" xml:space="preserve">
+    <value>Людина попросила не відповідати.</value>
+  </data>
+  <data name="FeedbackQueue.ErrReplyNoChannel" xml:space="preserve">
+    <value>Немає куди надіслати: адреси чи привʼязаного Telegram.</value>
+  </data>
+  <data name="FeedbackQueue.ErrReplyNotDelivered" xml:space="preserve">
+    <value>Відповідь не вдалося надіслати. Спробуйте ще раз.</value>
+  </data>
+  <data name="FeedbackQueue.ErrReplyText" xml:space="preserve">
+    <value>Напишіть текст відповіді.</value>
+  </data>
+  <data name="FeedbackQueue.ErrReplyTooLong" xml:space="preserve">
+    <value>Відповідь задовга: не більше 2000 символів.</value>
+  </data>
+  <data name="FeedbackQueue.ErrHandOverNotAllowed" xml:space="preserve">
+    <value>Людина не дозволила передавати відгук простору.</value>
+  </data>
+  <data name="FeedbackQueue.ErrAlreadyHandedOver" xml:space="preserve">
+    <value>Відгук уже передано простору.</value>
+  </data>
+  <data name="FeedbackQueue.ErrHandOverNoRecipient" xml:space="preserve">
+    <value>У простору немає власника, якому можна передати.</value>
+  </data>
   <data name="FeedbackQueue.StatusPlanned" xml:space="preserve">
     <value>У плані</value>
   </data>
