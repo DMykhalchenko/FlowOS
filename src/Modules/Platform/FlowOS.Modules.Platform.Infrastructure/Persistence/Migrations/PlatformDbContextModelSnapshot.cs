@@ -432,6 +432,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Number"));
 
+                    b.Property<DateTimeOffset?>("RepliedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("replied_at_utc");
+
                     b.Property<string>("ReplyChannel")
                         .IsRequired()
                         .ValueGeneratedOnAdd()

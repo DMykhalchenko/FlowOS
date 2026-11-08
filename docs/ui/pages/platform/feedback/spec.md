@@ -98,7 +98,8 @@ filter pills, no Inspector, no table.
   but low-volume, the same bound as the lead queue.
 - **Commands** — `LinkFeedbackSubmissionIssueCommand` (set or clear the linked issue number; audited as
   `platform.feedback.link_issue`, no `ResolvedBy`), `StartFeedbackSubmissionCommand` (`New → In progress`) and
-  `ResolveFeedbackSubmissionCommand` (`New | In progress → Resolved`). Only `Resolve` records the acting
+  `ReplyToFeedbackSubmissionCommand` (#7586 layer 3: answers the sender through the channel they chose — their e-mail, or the platform Telegram bot when they are bound; refused when they asked for no reply, audited as `platform.feedback.reply` without the text, the time kept as `RepliedAtUtc`) and
+  `ResolveFeedbackSubmissionCommand` (`New | In progress | Planned → Resolved`). Only `Resolve` records the acting
   operator and the time (`ResolvedBy` — a `PlatformActorId?`, #6022 — / `ResolvedAtUtc`, required); `Start`
   records the status alone — see *Discrepancies / backlog → Who took it*. A transition from a state that does not allow it fails with a typed domain error
   (`feedback.invalid_transition`); a second operator acting on a row the first already changed sees that

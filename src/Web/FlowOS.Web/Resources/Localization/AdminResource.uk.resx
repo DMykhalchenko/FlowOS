@@ -5503,6 +5503,9 @@
   <data name="Audit.Action.platform.feedback.link_issue" xml:space="preserve">
     <value>Прив'язав відгук до задачі</value>
   </data>
+  <data name="Audit.Action.platform.feedback.reply" xml:space="preserve">
+    <value>Відповів на відгук</value>
+  </data>
   <data name="Audit.Action.platform.feedback.resolve" xml:space="preserve">
     <value>Опрацював відгук</value>
   </data>

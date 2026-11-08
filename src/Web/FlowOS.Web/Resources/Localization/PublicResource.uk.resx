@@ -4768,6 +4768,15 @@
   <data name="Notify.Lock.Neutral.Body" xml:space="preserve">
     <value>Ваш акаунт FlowOS тимчасово заблоковано.&#10;&#10;{0}</value>
   </data>
+  <data name="Feedback.Reply.Subject" xml:space="preserve">
+    <value>Відповідь на ваш відгук № {0}</value>
+  </data>
+  <data name="Feedback.Reply.Body" xml:space="preserve">
+    <value>{0}
+
+— FlowOS
+Ваш відгук № {1}</value>
+  </data>
   <data name="Notify.Unlock.Subject" xml:space="preserve">
     <value>Доступ до вашого акаунта FlowOS відновлено</value>
   </data>

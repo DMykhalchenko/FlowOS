@@ -45,6 +45,7 @@ public static class OperatorAuditActions
     public const string FeedbackStart = "platform.feedback.start";
     public const string FeedbackResolve = "platform.feedback.resolve";
     public const string FeedbackLinkIssue = "platform.feedback.link_issue";
+    public const string FeedbackReply = "platform.feedback.reply";
 
     public const string SubscriptionsDiscountGrant = "platform.subscriptions.discount_grant";
     public const string SubscriptionsDiscountRemove = "platform.subscriptions.discount_remove";
