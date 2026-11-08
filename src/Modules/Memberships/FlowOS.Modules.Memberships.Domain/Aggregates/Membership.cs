@@ -258,6 +258,23 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         _events.Add(new MembershipResumed(TenantId, Id, now));
     }
 
+    // #7601 — «Продовжити»: moves the last valid day LATER. Only the end moves: the start, the balance and the
+    // consumed visits are untouched, and the status is too — a suspended membership stays suspended (extending
+    // is how a pause is paid back; ending it is Resume's job). A lapsed one is revived by it, because expiry is
+    // read from ValidUntil and never stored (#8655). A same-or-earlier day is refused rather than ignored: a
+    // «Продовжити» that shortens or does nothing would report success for a change that did not happen.
+    public void Extend(DateTimeOffset newValidUntil, DateTimeOffset now)
+    {
+        newValidUntil = NormaliseToDayBoundary(newValidUntil);
+
+        if (newValidUntil <= ValidUntil)
+            throw new InvalidOperationException("membership.extension_not_later");
+
+        var previous = ValidUntil;
+        ValidUntil = newValidUntil;
+        _events.Add(new MembershipExtended(TenantId, Id, previous, newValidUntil, now));
+    }
+
     /// <summary>
     /// Consumes one visit for a given attendance. Idempotent — the same attendanceId is never consumed twice.
     /// Returns false when the attendance was already consumed (idempotent duplicate); throws on invariant violations.

@@ -781,4 +781,96 @@ public sealed class MembershipTests
     public void Create_CopiesIndividualCoverageFromThePlanTerms() =>
         Assert.True(Membership.Create(
             Tenant, Client, "Monthly", 8, Now.AddDays(-1), Future, coversIndividualSessions: true).CoversIndividualSessions);
+
+    // ── Extend (#7601) ───────────────────────────────────────────────────
+
+    private static readonly DateTimeOffset ExtendedUntil = new(2026, 3, 1, 0, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void Extend_MovesOnlyTheEnd_AndRaisesMembershipExtended()
+    {
+        var m = Fixed(visits: 4);
+
+        m.Extend(ExtendedUntil, ResumedAt);
+
+        Assert.Equal(ExtendedUntil, m.ValidUntil);
+        Assert.Equal(FixedFrom, m.ValidFrom);
+        Assert.Equal(4, m.RemainingVisits);
+        Assert.Equal(MembershipStatus.Active, m.Status);
+        var evt = Assert.Single(m.DomainEvents.OfType<MembershipExtended>());
+        Assert.Equal(FixedUntil, evt.PreviousValidUntil);
+        Assert.Equal(ExtendedUntil, evt.NewValidUntil);
+        Assert.Equal(ResumedAt, evt.OccurredAt);
+    }
+
+    [Fact]
+    public void Extend_NormalisesTheNewEndToTheDayTheCallerChose()
+    {
+        var m = Fixed();
+
+        m.Extend(new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.FromHours(3)), ResumedAt);
+
+        Assert.Equal(new DateOnly(2026, 3, 1), m.ValidUntilDate);
+        Assert.Equal(TimeSpan.Zero, m.ValidUntil.Offset);
+    }
+
+    [Theory]
+    [InlineData(2026, 2, 1)]
+    [InlineData(2026, 1, 20)]
+    public void Extend_SameOrEarlierDay_IsRefused_AndChangesNothing(int y, int mo, int d)
+    {
+        var m = Fixed();
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => m.Extend(new DateTimeOffset(y, mo, d, 0, 0, 0, TimeSpan.Zero), ResumedAt));
+
+        Assert.Equal("membership.extension_not_later", ex.Message);
+        Assert.Equal(FixedUntil, m.ValidUntil);
+        Assert.Empty(m.DomainEvents.OfType<MembershipExtended>());
+    }
+
+    [Fact]
+    public void Extend_Suspended_StaysSuspended_UntilResumed()
+    {
+        var m = FixedSuspended();
+
+        m.Extend(ExtendedUntil, ResumedAt);
+
+        Assert.Equal(MembershipStatus.Suspended, m.Status);
+        Assert.False(m.IsValidOn(InWindow));
+        m.Resume(ResumedAt);
+        Assert.True(m.IsValidOn(new DateOnly(2026, 2, 15)));
+    }
+
+    [Fact]
+    public void Extend_Lapsed_ReadPathsAgree_ItIsUsableAgain()
+    {
+        var m = Fixed();
+        Assert.True(m.HasLapsedOn(AfterWindow));
+        Assert.False(m.IsValidOn(AfterWindow));
+
+        m.Extend(ExtendedUntil, ResumedAt);
+
+        Assert.False(m.HasLapsedOn(AfterWindow));
+        Assert.True(m.IsValidOn(AfterWindow));
+        Assert.True(m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), AfterWindow, ResumedAt));
+    }
+
+    [Fact]
+    public void PauseResumeExtend_ThePausedDaysAreGivenBack_ReadPathsAgreeAtEachStep()
+    {
+        var m = Fixed(visits: 2);
+        var day = new DateOnly(2026, 1, 31);
+
+        m.Suspend("holiday");
+        Assert.False(m.IsValidOn(day));
+        Assert.Throws<InvalidOperationException>(() => m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), day, ResumedAt));
+
+        m.Resume(ResumedAt);
+        m.Extend(FixedUntil.AddDays(14), ResumedAt);
+
+        Assert.True(m.IsValidOn(day));
+        Assert.True(m.IsValidOn(new DateOnly(2026, 2, 10)));
+        Assert.Equal(2, m.RemainingVisits);
+    }
 }

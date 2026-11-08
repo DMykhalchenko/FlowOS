@@ -241,6 +241,52 @@ public sealed class MembershipApplicationTests
         Assert.Empty(m.DomainEvents.OfType<MembershipResumed>());
     }
 
+    // ── ExtendMembershipHandler (#7601) ─────────────────────────────────
+
+    [Fact]
+    public async Task ExtendMembership_Active_MovesTheEnd_AndStampsTheEventWithTheClock()
+    {
+        var repo = new FakeMembershipRepository();
+        var m = await ActiveMembershipAsync(repo);
+        var newEnd = Now.AddMonths(3);
+
+        var dto = await new ExtendMembershipHandler(repo, new FixedClock(ResumeClock)).HandleAsync(
+            new ExtendMembershipCommand(Tenant, m.Id, newEnd), CancellationToken.None);
+
+        Assert.Equal(DateOnly.FromDateTime(newEnd.UtcDateTime), m.ValidUntilDate);
+        Assert.Equal(ResumeClock, Assert.Single(m.DomainEvents.OfType<MembershipExtended>()).OccurredAt);
+        Assert.Equal(m.ValidUntil, dto.ValidUntil);
+    }
+
+    [Fact]
+    public async Task ExtendMembership_NotLater_Throws_AndKeepsTheEnd()
+    {
+        var repo = new FakeMembershipRepository();
+        var m = await ActiveMembershipAsync(repo);
+        var before = m.ValidUntil;
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ExtendMembershipHandler(repo, new FixedClock(ResumeClock)).HandleAsync(
+                new ExtendMembershipCommand(Tenant, m.Id, before), CancellationToken.None));
+
+        Assert.Equal("membership.extension_not_later", ex.Message);
+        Assert.Equal(before, m.ValidUntil);
+    }
+
+    [Fact]
+    public async Task ExtendMembership_WrongTenant_NotFound()
+    {
+        var repo = new FakeMembershipRepository();
+        var m = await ActiveMembershipAsync(repo);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ExtendMembershipHandler(repo, new FixedClock(ResumeClock)).HandleAsync(
+                new ExtendMembershipCommand(TenantId.New(), m.Id, Now.AddMonths(3)), CancellationToken.None));
+
+        Assert.Equal("membership.not_found", ex.Message);
+        Assert.Empty(m.DomainEvents.OfType<MembershipExtended>());
+    }
+
     // ── UpdateMembershipHandler (#1414) ─────────────────────────────────
 
     [Fact]

@@ -281,7 +281,6 @@ public sealed class OrphanedHandlerGuardTests
         ["AcceptSubstitutionHandler"] = "#7432 — the teacher's «Прийняти» in her «Потребує дії» is the first caller; the actor comes from the session, never a request field",
         ["DeclineSubstitutionHandler"] = "#7432 — the teacher's «Відмовитись» in her «Потребує дії» is the first caller; the actor comes from the session, never a request field",
         ["CancelBookingLeaderReplacedHandler"] = "#7432 — the booked person's «Скасувати безкоштовно / Залишитись» (board SubstStudent) is the first caller, the second member of «заняття змінено хостом» beside CancelBookingMovedOnlineHandler",
-        ["ResumeMembershipHandler"] = "#8676 — layer 2/2: POST /memberships/{id}/resume and the «Resume» action in MembershipDetail are the first caller (src/Web/** is board-gated; remove this entry in that change)",
     };
 
     [Fact]

@@ -464,6 +464,8 @@ public sealed class MembershipPagesTests : FlowOSTestContext
             return Task.FromResult(new MembershipDto(CreatedMembershipId.Value, clientId, planName, visits, "Active", validFrom, validUntil));
         }
 
+        public Task<MembershipDto> ResumeMembershipAsync(TenantId tenantId, Guid membershipId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<MembershipDto> ExtendMembershipAsync(TenantId tenantId, Guid membershipId, DateTimeOffset newValidUntil, CancellationToken ct) => throw new NotSupportedException();
         public Task<MembershipDto> SuspendMembershipAsync(
             TenantId tenantId,
             Guid membershipId,

@@ -39,6 +39,8 @@ public interface IMembershipAdminClient
     Task<MembershipDto> CreateMembershipAsync(TenantId tenantId, Guid clientId, string planName, int visits, DateTimeOffset validFrom, DateTimeOffset validUntil, bool isUnlimited, CancellationToken cancellationToken);
     Task<MembershipDto> UpdateMembershipAsync(TenantId tenantId, Guid membershipId, string planName, int visits, bool isUnlimited, DateTimeOffset validFrom, DateTimeOffset validUntil, CancellationToken cancellationToken);
     Task<MembershipDto> SuspendMembershipAsync(TenantId tenantId, Guid membershipId, string reasonCode, CancellationToken cancellationToken);
+    Task<MembershipDto> ResumeMembershipAsync(TenantId tenantId, Guid membershipId, CancellationToken cancellationToken);
+    Task<MembershipDto> ExtendMembershipAsync(TenantId tenantId, Guid membershipId, DateTimeOffset newValidUntil, CancellationToken cancellationToken);
 
     // The «Абонементи» cell's window (#2529): every membership whose validity ends in [from, to], any
     // status, with the client named.
@@ -100,6 +102,14 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
     public Task<MembershipDto> SuspendMembershipAsync(TenantId tenantId, Guid membershipId, string reasonCode, CancellationToken cancellationToken)
         => InScopeAsync<SuspendMembershipHandler, MembershipDto>(
             h => h.HandleAsync(new SuspendMembershipCommand(tenantId, new MembershipId(membershipId), reasonCode), cancellationToken));
+
+    public Task<MembershipDto> ResumeMembershipAsync(TenantId tenantId, Guid membershipId, CancellationToken cancellationToken)
+        => InScopeAsync<ResumeMembershipHandler, MembershipDto>(
+            h => h.HandleAsync(new ResumeMembershipCommand(tenantId, new MembershipId(membershipId)), cancellationToken));
+
+    public Task<MembershipDto> ExtendMembershipAsync(TenantId tenantId, Guid membershipId, DateTimeOffset newValidUntil, CancellationToken cancellationToken)
+        => InScopeAsync<ExtendMembershipHandler, MembershipDto>(
+            h => h.HandleAsync(new ExtendMembershipCommand(tenantId, new MembershipId(membershipId), newValidUntil), cancellationToken));
 
     public async Task<IReadOnlyList<TenantMembershipView>> GetInWindowAsync(
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
