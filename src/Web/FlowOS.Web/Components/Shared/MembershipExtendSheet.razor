@@ -1,0 +1,217 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
+@inject IMembershipAdminClient MembershipClient
+@inject StudioTime StudioTime
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<MembershipExtendSheet> Logger
+@implements IDisposable
+
+@* «Продовжити абонемент» (board MembershipExtendSheet, D52-M4): who and what, how long it runs now, the new term (+30 днів · +3 міс · своя дата), and whether to take
+   payment for it — on by default, the sum the membership was sold for, changeable. «Скасувати» and «Продовжити» are the dock's keys, as on every detail sheet. *@
+<div class="mxs">
+    <header class="mxs-head">
+        <h1 class="mxs-title">@Localizer["Membership.Extend.Title"]</h1>
+        <p class="mxs-who">@Who</p>
+    </header>
+
+    <div class="mxs-row">
+        <span class="mxs-k">@Localizer["Membership.Extend.Now"]</span>
+        <span class="mxs-v">@Format(CurrentEnd)</span>
+    </div>
+
+    <div class="mxs-term">
+        <div class="mxs-k">@Localizer["Membership.Extend.NewTerm"]</div>
+        <div class="mxs-opts" role="radiogroup" aria-label="@Localizer["Membership.Extend.NewTerm"]">
+            @foreach (var option in Options)
+            {
+                <button type="button" role="radio" class="mxs-opt" aria-checked="@(_choice == option.Choice ? "true" : "false")" @onclick="@(() => Pick(option.Choice))">@Localizer[option.Key]</button>
+            }
+        </div>
+        @if (_choice == TermChoice.Custom)
+        {
+            <div class="mxs-pick">
+                <FlowCalendar TItem="IEventFeedItem"
+                              RangeMode="true"
+                              LoadItems="NoItems"
+                              MinDate="@CurrentEnd.AddDays(1)"
+                              RangeFrom="@_pickedFrom"
+                              RangeTo="@_pickedTo"
+                              OnRangeChanged="OnRangeChanged" />
+            </div>
+        }
+        <p class="mxs-result">@Localizer["Membership.Extend.Until"] <b>@(NewEnd is { } end ? Format(end) : Localizer["Membership.Extend.PickADay"].Value)</b></p>
+    </div>
+
+    @if (CanTakePayment)
+    {
+        <div class="mxs-pay">
+            <div class="mxs-pay-text">
+                <div class="mxs-pay-k">
+                    @Localizer["Membership.Extend.TakePayment"] ·
+                    <input class="mxs-amount" inputmode="decimal" aria-label="@Localizer["Membership.Extend.Amount"]" @bind="_amountText" @bind:event="oninput" @bind:after="RefreshDock" />
+                    <span>₴</span>
+                </div>
+                <div class="mxs-pay-v">@Localizer["Membership.Extend.AmountHint"]</div>
+            </div>
+            <button type="button" role="switch" class="mxs-switch" aria-checked="@(_takePayment ? "true" : "false")" aria-label="@Localizer["Membership.Extend.TakePayment"]" @onclick="TogglePayment"><span class="mxs-knob"></span></button>
+        </div>
+    }
+
+    @if (_error is not null)
+    {
+        <p class="mxs-error" role="alert">@_error</p>
+    }
+</div>
+
+@code {
+    private enum TermChoice { Days30, Months3, Custom }
+
+    private static readonly (TermChoice Choice, string Key)[] Options =
+    [
+        (TermChoice.Days30, "Membership.Extend.Days30"),
+        (TermChoice.Months3, "Membership.Extend.Months3"),
+        (TermChoice.Custom, "Membership.Extend.Custom"),
+    ];
+
+    [Parameter, EditorRequired] public TenantMembershipView Membership { get; set; } = default!;
+
+    [Parameter, EditorRequired] public TenantId TenantId { get; set; }
+
+    // What the membership was sold for, in kopecks: the amount the sheet starts from. Null — nothing priced it, the studio types a sum.
+    [Parameter] public long? SalePriceKopecks { get; set; }
+
+    // A payment can be taken only through an online rail the studio has connected; without one the switch is not offered.
+    [Parameter] public bool CanTakePayment { get; set; }
+
+    // Raised after the extension is saved: the new end, and — when the payment switch was on — the sum to charge in UAH.
+    [Parameter] public EventCallback<MembershipExtended> OnExtended { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private TermChoice _choice = TermChoice.Days30;
+    private DateOnly? _pickedFrom;
+    private DateOnly? _pickedTo;
+    private bool _takePayment;
+    private string _amountText = string.Empty;
+    private string? _error;
+    private bool _busy;
+    private int _dockToken;
+    private Guid _loadedId;
+
+    // The membership boundary is a label — a date that was never in any zone — so it is read as it is written (#3066), never converted.
+    private DateOnly CurrentEnd => DateOnly.FromDateTime(Membership.ValidUntil.UtcDateTime);
+
+    // The count starts from the current end while it is still ahead, otherwise from today.
+    private DateOnly Base => CurrentEnd > Today ? CurrentEnd : Today;
+
+    private DateOnly Today => DateOnly.FromDateTime(StudioTime.Today);
+
+    private DateOnly? NewEnd => _choice switch
+    {
+        TermChoice.Days30 => Base.AddDays(30),
+        TermChoice.Months3 => Base.AddMonths(3),
+        _ => _pickedTo ?? _pickedFrom,
+    };
+
+    private string Who
+    {
+        get
+        {
+            var name = string.IsNullOrWhiteSpace(Membership.ClientDisplayName) ? Localizer["Achievement.UnknownClient"].Value : Membership.ClientDisplayName;
+            var left = Membership.IsUnlimited ? Localizer["Membership.Unlimited"].Value : Localizer["Membership.VisitsLeft", Membership.RemainingVisits].Value;
+            return $"{name} · {Membership.PlanName} · {left}";
+        }
+    }
+
+    private bool PaymentOn => CanTakePayment && _takePayment;
+
+    private long? AmountKopecks => AdminMoneyDisplay.TryParsePositiveKopecks(_amountText);
+
+    private bool CanConfirm => !_busy && NewEnd is { } end && end > CurrentEnd && (!PaymentOn || AmountKopecks is not null);
+
+    private static string Format(DateOnly day) => day.ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
+
+    private static Task<IReadOnlyList<IEventFeedItem>> NoItems(DateTimeOffset from, DateTimeOffset to) =>
+        Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
+    protected override void OnParametersSet()
+    {
+        if (_loadedId == Membership.MembershipId)
+            return;
+
+        _loadedId = Membership.MembershipId;
+        _choice = TermChoice.Days30;
+        _pickedFrom = _pickedTo = null;
+        _error = null;
+        _busy = false;
+        _takePayment = CanTakePayment;
+        _amountText = SalePriceKopecks is { } kopecks ? (kopecks / 100m).ToString("0.##", CultureInfo.CurrentCulture) : string.Empty;
+        RefreshDock();
+    }
+
+    private void Pick(TermChoice choice)
+    {
+        _choice = choice;
+        _error = null;
+        RefreshDock();
+    }
+
+    // Two taps on the calendar make a range; the one that matters is the last day, so the later of the two stands.
+    private void OnRangeChanged((DateOnly? From, DateOnly? To) range)
+    {
+        _pickedFrom = range.From;
+        _pickedTo = range.To;
+        _error = null;
+        RefreshDock();
+    }
+
+    private void TogglePayment()
+    {
+        _takePayment = !_takePayment;
+        RefreshDock();
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>
+        {
+            new(Shared["Common.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, () => OnClose.InvokeAsync()), Enabled: !_busy),
+            new(Localizer["Membership.Extend.Confirm"].Value, "check", EventCallback.Factory.Create(this, ExtendAsync), DockKeyKind.Primary, Enabled: CanConfirm),
+        };
+
+        _dockToken = Dock.Enter(new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+        StateHasChanged();
+    }
+
+    private async Task ExtendAsync()
+    {
+        if (!CanConfirm || NewEnd is not { } end)
+            return;
+
+        _busy = true;
+        _error = null;
+        RefreshDock();
+        try
+        {
+            await MembershipClient.ExtendMembershipAsync(TenantId, Membership.MembershipId, new DateTimeOffset(end.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), CancellationToken.None);
+            var amountUah = PaymentOn ? AmountKopecks / 100m : null;
+            await OnExtended.InvokeAsync(new MembershipExtended(Membership.MembershipId, Membership.ClientId, end, amountUah));
+        }
+        catch (InvalidOperationException ex)
+        {
+            Logger.LogInformation(ex, "Extending membership {MembershipId} was refused", Membership.MembershipId);
+            _error = Localizer[ex.Message == "membership.extension_not_later" ? "Membership.Extend.NotLater" : "Membership.Extend.Failed"].Value;
+            _busy = false;
+            RefreshDock();
+        }
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

@@ -21,6 +21,12 @@ public interface IMembershipPurchaseRepository
     Task<MembershipPurchase?> FindLatestForPlanAsync(
         TenantId tenantId, MembershipClientId clientId, MembershipPlanId planId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// #8314 (D52-M4) — what the membership was SOLD for: the price of the completed purchase that issued it, in kopecks; null when it was issued by the
+    /// studio (no purchase) or its purchase never completed. The extension sheet offers it as the default amount, since a membership holds no link to a plan.
+    /// </summary>
+    Task<long?> FindSalePriceKopecksAsync(TenantId tenantId, MembershipId membershipId, CancellationToken cancellationToken);
+
     Task AddAsync(MembershipPurchase purchase, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

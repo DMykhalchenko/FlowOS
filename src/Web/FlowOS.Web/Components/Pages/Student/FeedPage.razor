@@ -40,6 +40,7 @@
 @inject IPractitionerScheduleClient ScheduleClient
 @inject IHostPaymentClient PaymentClient
 @inject FlowOS.Web.Memberships.IMembershipAdminClient MembershipsAdmin
+@inject FlowOS.Web.Memberships.IMembershipSaleClient MembershipSale
 @inject FlowOS.Web.Leasing.IRentChargeClient RentCharges
 @inject IPaymentProviderConnectionsClient PaymentConnections
 @inject INotificationsAdminClient NotificationsClient
@@ -174,7 +175,7 @@
         <RefundSheet Payment="refundItem.Payment" TenantId="@(_tenantId?.Value ?? Guid.Empty)" OnSettled="@(() => RefundSheetSettled(refundItem))" OnClose="CloseRefundSheet" />
     }
 
-    <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null || _addStudentOpen)">
+    <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _extendingMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null || _addStudentOpen)">
         <Master>
     @* #7362 (board MainAlarm, D16-A2) — while a class of the space is in an alarm, the host's «Розклад» opens with the terracotta banner: when it began, what the space does, «Маршрут». *@
     @if (SpaceAlarmSince is { } alarmSince)
@@ -919,7 +920,7 @@
                     }
                     @if (expiring.Count > 0)
                     {
-                        <MembershipsExpiring Rows="expiring" OnOpen="OpenMembership" />
+                        <MembershipsExpiring Rows="expiring" OnOpen="OpenMembership" OnExtend="ExtendMembership" />
                     }
                     @if (rows.Count == 0 && expiring.Count > 0)
                     {
@@ -1571,6 +1572,12 @@
                 <SlotDetail Slot="slotItem.Slot" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                             StatusLabel="@slotItem.StatusLabel" Intent="_selectedSlotIntent"
                             OnChanged="SlotChanged" OnClose="ClearSelection" />
+            }
+            else if (_extendingMembership is { } extending)
+            {
+                @* «Продовжити» on a row of «Закінчуються» (D52-M4): the term and the payment, over the cell. *@
+                <MembershipExtendSheet Membership="extending.Membership" TenantId="@(_tenantId ?? default)" SalePriceKopecks="_extendSalePrice"
+                                       CanTakePayment="_onlineProviderConnected" OnExtended="MembershipExtended" OnClose="ClearSelection" />
             }
             else if (_selectedMembership is { } membershipItem)
             {
@@ -4370,6 +4377,38 @@
 
     private void OpenMembership(MembershipFeedItem item) => _selectedMembership = item;
 
+    // «Продовжити» (D52-M4): the sheet starts from what the membership was sold for.
+    private MembershipFeedItem? _extendingMembership;
+    private long? _extendSalePrice;
+
+    private async Task ExtendMembership(MembershipFeedItem item)
+    {
+        _extendSalePrice = null;
+        if (_tenantId is { } tenant)
+        {
+            try
+            {
+                _extendSalePrice = await MembershipSale.GetSalePriceKopecksAsync(tenant, item.Membership.MembershipId, CancellationToken.None);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Logger.LogWarning(ex, "The sale price of membership {MembershipId} could not be read", item.Membership.MembershipId);
+            }
+        }
+
+        _selectedMembership = null;
+        _extendingMembership = item;
+    }
+
+    // Saved: the cell is read again; when payment was asked for, the studio goes on to the checkout for that client.
+    private async Task MembershipExtended(MembershipExtended extended)
+    {
+        _extendingMembership = null;
+        await LoadActiveAsync();
+        if (extended.AmountUah is { } amount)
+            Nav.NavigateTo($"/admin/payments/checkout?clientId={extended.ClientId}&amount={amount.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}");
+    }
+
     private async Task MembershipSuspended()
     {
         _selectedMembership = null;
@@ -4449,7 +4488,7 @@
         BookingFeedItem b => _selectedBooking == b,
         ClientFeedItem c => _selectedClient == c,
         SlotFeedItem s => _selectedSlotItem == s,
-        MembershipFeedItem m => _selectedMembership == m,
+        MembershipFeedItem m => _selectedMembership == m || _extendingMembership == m,
         OrderFeedItem o => _selectedOrder == o,
         WaitlistRowView w => _selectedWaitlist == w,
         IEventFeedItem g => _selectedSlot == g.Id,
@@ -4463,6 +4502,7 @@
         _selectedBooking = null;
         _selectedSlotItem = null;
         _selectedMembership = null;
+        _extendingMembership = null;
         _selectedOrder = null;
         _selectedWaitlist = null;
         _selectedSlot = null;

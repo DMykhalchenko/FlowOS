@@ -55,6 +55,7 @@ public static class MembershipsInfrastructureExtensions
         services.AddScoped<GetUsableMembershipsForClientsQueryHandler>();
         services.AddScoped<GetTenantMembershipsInWindowQueryHandler>();
         services.AddScoped<GetExpiringMembershipsQueryHandler>();
+        services.AddScoped<GetMembershipSalePriceQueryHandler>();
         services.AddScoped<GetMembershipForEditHandler>();
         services.AddScoped<GetActiveMembershipQueryHandler>();
         // #3741 — the storefront purchase page is the FIRST caller of all three, so all three are registered

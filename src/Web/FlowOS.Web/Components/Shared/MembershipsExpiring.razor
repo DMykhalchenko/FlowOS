@@ -4,7 +4,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 
 @* The group «Закінчуються · N» of the «Абонементи» cell (board Memberships, D52-M3): who is about to run out — the avatar, the name, the visits as dots
-   (taken · left) with what ends it, one row each. A row opens the membership, as every row of the cell does. «Продовжити» joins the row in the next layer. *@
+   (taken · left) with what ends it, one row each. A row opens the membership, as every row of the cell does. «Продовжити» on the right of a row opens the extension sheet. *@
 <div class="mexp">
     <div class="mexp-head">
         <span class="mexp-title">@Localizer["Feed.MembershipsExpiring"]</span>
@@ -43,6 +43,7 @@
                         </span>
                     </span>
                 </button>
+                <button type="button" class="mexp-extend" @onclick="@(() => OnExtend.InvokeAsync(row.Item))">@Localizer["Feed.MembershipsExtend"]</button>
             </div>
         }
     </div>
@@ -55,6 +56,9 @@
     [Parameter, EditorRequired] public IReadOnlyList<MembershipExpiringRow> Rows { get; set; } = [];
 
     [Parameter] public EventCallback<MembershipFeedItem> OnOpen { get; set; }
+
+    // «Продовжити» on the row (D52-M4): opens the extension sheet for that membership.
+    [Parameter] public EventCallback<MembershipFeedItem> OnExtend { get; set; }
 
     // Taken + left, for a count-based membership only: an unlimited one has no total, and a total too large to draw as dots is not drawn.
     private static int? Total(TenantMembershipView view)

@@ -1845,6 +1845,51 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.MembershipsUsedOf" xml:space="preserve">
     <value>{0} of {1} used</value>
   </data>
+  <data name="Membership.Extend.Title" xml:space="preserve">
+    <value>Extend the membership</value>
+  </data>
+  <data name="Membership.Extend.Now" xml:space="preserve">
+    <value>Valid until now</value>
+  </data>
+  <data name="Membership.Extend.NewTerm" xml:space="preserve">
+    <value>New term</value>
+  </data>
+  <data name="Membership.Extend.Days30" xml:space="preserve">
+    <value>+30 days</value>
+  </data>
+  <data name="Membership.Extend.Months3" xml:space="preserve">
+    <value>+3 months</value>
+  </data>
+  <data name="Membership.Extend.Custom" xml:space="preserve">
+    <value>Own date</value>
+  </data>
+  <data name="Membership.Extend.Until" xml:space="preserve">
+    <value>valid until</value>
+  </data>
+  <data name="Membership.Extend.PickADay" xml:space="preserve">
+    <value>pick a day</value>
+  </data>
+  <data name="Membership.Extend.TakePayment" xml:space="preserve">
+    <value>Take payment</value>
+  </data>
+  <data name="Membership.Extend.Amount" xml:space="preserve">
+    <value>Amount, UAH</value>
+  </data>
+  <data name="Membership.Extend.AmountHint" xml:space="preserve">
+    <value>the amount as at the sale, you can change it; a card payment link</value>
+  </data>
+  <data name="Membership.Extend.Confirm" xml:space="preserve">
+    <value>Extend</value>
+  </data>
+  <data name="Membership.Extend.NotLater" xml:space="preserve">
+    <value>The new term must be later than the current one.</value>
+  </data>
+  <data name="Membership.Extend.Failed" xml:space="preserve">
+    <value>The membership could not be extended.</value>
+  </data>
+  <data name="Feed.MembershipsExtend" xml:space="preserve">
+    <value>Extend</value>
+  </data>
   <data name="Feed.MembershipsEmpty" xml:space="preserve">
     <value>No memberships in this period.</value>
   </data>

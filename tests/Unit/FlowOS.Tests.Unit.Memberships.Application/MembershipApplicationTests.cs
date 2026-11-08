@@ -107,6 +107,12 @@ file sealed class FakeMembershipPurchaseRepository : IMembershipPurchaseReposito
             .Where(p => p.TenantId == tenantId && p.ClientId == clientId && p.PlanId == planId)
             .OrderByDescending(p => p.RequestedAt)
             .FirstOrDefault());
+    public Task<long?> FindSalePriceKopecksAsync(TenantId tenantId, MembershipId membershipId, CancellationToken ct)
+        => Task.FromResult(_store
+            .Where(p => p.TenantId == tenantId && p.MembershipId == membershipId && p.Status == MembershipPurchaseStatus.Completed)
+            .OrderByDescending(p => p.RequestedAt)
+            .Select(p => (long?)p.PriceKopecks)
+            .FirstOrDefault());
     public Task AddAsync(MembershipPurchase purchase, CancellationToken ct) { _store.Add(purchase); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
@@ -496,6 +502,23 @@ public sealed class MembershipApplicationTests
         Assert.NotNull(state);
         Assert.False(state!.IsResolved);
         Assert.Equal(plan.PriceKopecks, state.Purchase.PriceKopecks);
+    }
+
+    // #8314 (D52-M4) — the extension sheet starts from what the membership was SOLD for: the price of its completed purchase, nothing else.
+    [Fact]
+    public async Task GetMembershipSalePrice_IsThePriceOfTheCompletedPurchase_AndNullOtherwise()
+    {
+        var plan = ActivePlan();
+        var purchases = new FakeMembershipPurchaseRepository();
+        var completed = MembershipPurchase.Request(plan, Client, Now);
+        var membership = Membership.Create(Tenant, Client, plan.Name, plan.VisitCount, Now, Now.AddDays(30));
+        completed.Complete(membership.Id, Now);
+        await purchases.AddAsync(completed, CancellationToken.None);
+        var handler = new GetMembershipSalePriceQueryHandler(purchases);
+
+        Assert.Equal(plan.PriceKopecks, await handler.HandleAsync(new GetMembershipSalePriceQuery(Tenant, membership.Id), CancellationToken.None));
+        Assert.Null(await handler.HandleAsync(new GetMembershipSalePriceQuery(TenantId.New(), membership.Id), CancellationToken.None));
+        Assert.Null(await handler.HandleAsync(new GetMembershipSalePriceQuery(Tenant, new MembershipId(Guid.NewGuid())), CancellationToken.None));
     }
 
     [Fact]
