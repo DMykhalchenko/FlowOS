@@ -146,6 +146,25 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".cl-row .ar-key"));
     }
 
+    // Board CollaborationSheet: the head is the space's tile (its initials without a logo) beside its name.
+    [Fact]
+    public void TheSheet_HeadsWithTheSpacesTile_BesideItsName()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
+        {
+            Own = [MakeDto(Guid.NewGuid(), "Active", tenantName: "Простір Дихання")],
+        });
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("ПД", cut.Find(".cs-head .cs-tile").TextContent);
+            Assert.Equal("Простір Дихання", cut.Find(".cs-head .cs-title").TextContent);
+        });
+    }
+
     // Owner 04.11: «Сторінка простору ›» is a text link under the rows, not a key of the dock.
     [Fact]
     public void TheSpacesPage_IsATextLinkInTheSheet_NotAKey()

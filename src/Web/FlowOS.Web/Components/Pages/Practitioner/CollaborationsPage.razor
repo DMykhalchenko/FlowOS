@@ -146,7 +146,7 @@ else
         }
         else
         {
-            <span class="cl-avatar" aria-hidden="true">@Initials(name)</span>
+            <span class="cl-avatar" aria-hidden="true">@SpaceInitials.Of(name)</span>
         }
         <span class="cl-body">
             <span class="cl-name">@name</span>
@@ -169,13 +169,6 @@ else
         nameof(CollaborationStatus.Ended) => Localizer["Collaborations.CaptionEnded"].Value,
         _ => Localizer["Collaborations.CaptionActive"].Value,
     };
-
-    // The first letters of the first two words that start with a letter: «Студія «Ясень»» → «СЯ».
-    private static string Initials(string name) =>
-        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Select(word => word.FirstOrDefault(char.IsLetter))
-            .Where(letter => letter != default)
-            .Take(2)).ToUpperInvariant();
 
     protected override async Task OnParametersSetAsync()
     {

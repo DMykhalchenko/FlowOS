@@ -12,6 +12,7 @@
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Web.Localization
 @using FlowOS.Modules.Practitioner.Domain.Collaborations
+@using FlowOS.Web.Practitioner
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResource> Admin
 @inject IDisciplineTaxonomyReader TaxonomyReader
@@ -23,8 +24,20 @@
     @* From 768 px the sheet is a panel beside the list and closes by its ✕ (D52-K1); on a phone it closes by swipe, scrim or Esc. *@
     <button type="button" class="cs-close" aria-label="@Shared["Common.Close"]" name="collaboration-close" @onclick="OnClose"><FlowIcon Name="close" Size="20" Decorative="true" /></button>
     <div class="cs-body">
-        <div class="cs-title">@Name</div>
-        <p class="cs-sub">@Subtitle()</p>
+        <div class="cs-head">
+            @if (!string.IsNullOrEmpty(Collaboration.TenantLogoRef))
+            {
+                <img class="cs-tile" src="@($"/media/{Collaboration.TenantLogoRef}")" alt="" />
+            }
+            else
+            {
+                <span class="cs-tile" aria-hidden="true">@SpaceInitials.Of(Name)</span>
+            }
+            <div class="cs-head-text">
+                <div class="cs-title">@Name</div>
+                <p class="cs-sub">@Subtitle()</p>
+            </div>
+        </div>
 
         @if (Collaboration.TenantDisciplines is { Count: > 0 } disciplines)
         {
@@ -150,7 +163,7 @@
             keys.Add(Key(Admin["Collaborations.Withdraw"].Value, "cancel", OnWithdraw, DockKeyKind.Destructive));
 
         if (IsActive || IsPaused)
-            keys.Add(Key(Admin["Collaborations.Write"].Value, "mail",
+            keys.Add(Key(Admin["Collaborations.Write"].Value, "feedback",
                 EventCallback.Factory.Create(this, () => Navigation.NavigateTo($"/me/messages/c/new?space={Collaboration.TenantId}"))));
 
         if (IsActive)
@@ -160,7 +173,7 @@
             keys.Add(Key(Admin["Collaborations.Resume"].Value, "play", OnResume, DockKeyKind.Primary));
 
         if (IsActive || IsPaused)
-            keys.Add(Key(Admin["Collaborations.End"].Value, "close", OnEnd, DockKeyKind.Destructive));
+            keys.Add(Key(Admin["Collaborations.End"].Value, "minus-circle", OnEnd, DockKeyKind.Destructive));
 
         return keys;
     }
