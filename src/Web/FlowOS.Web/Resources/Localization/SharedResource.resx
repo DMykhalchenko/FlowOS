@@ -3836,6 +3836,24 @@ Submitted: {SubmittedAt}</value>
   <data name="Actual.Soon.Hide" xml:space="preserve">
     <value>Hide</value>
   </data>
+  <data name="Space.Alarm.Title" xml:space="preserve">
+    <value>Alarm · {0}</value>
+  </data>
+  <data name="Space.Alarm.Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Space.Alarm.Continue" xml:space="preserve">
+    <value>Continuing on site</value>
+  </data>
+  <data name="Space.Alarm.Cancel" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Space.Alarm.Shelter" xml:space="preserve">
+    <value>shelter {0} min</value>
+  </data>
+  <data name="Space.Alarm.Route" xml:space="preserve">
+    <value>Route</value>
+  </data>
   <data name="Actual.Alarm.Title" xml:space="preserve">
     <value>Air-raid alert</value>
   </data>

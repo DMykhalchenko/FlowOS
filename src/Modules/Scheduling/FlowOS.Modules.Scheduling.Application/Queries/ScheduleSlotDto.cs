@@ -44,7 +44,9 @@ public sealed record ScheduleSlotDto(
     // #7309 — when a Paused class goes on; null otherwise (D13-R3 «Пауза · продовжимо о …»).
     DateTimeOffset? ResumeAtUtc = null,
     // DEC-229 item 3 (#7345) — the class as parts; a class given none carries the one part its discipline and leader describe, so a reader never has to branch.
-    IReadOnlyList<SlotPartDto>? Parts = null)
+    IReadOnlyList<SlotPartDto>? Parts = null,
+    // #7362 (D16-A2) — when the alarm began, for a slot in Alarm; the space's banner says «Тривога · 12:20» from it.
+    DateTimeOffset? AlarmSinceUtc = null)
 {
     public static ScheduleSlotDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -66,7 +68,8 @@ public sealed record ScheduleSlotDto(
         MovedOnlineAtUtc: slot.MovedOnlineAtUtc,
         OriginalStart: slot.OriginalStart,
         ResumeAtUtc: slot.ResumeAtUtc,
-        Parts: [.. slot.EffectiveParts.Select(p => new SlotPartDto(p.Order, p.Discipline, p.LeaderId?.Value, p.Minutes))]);
+        Parts: [.. slot.EffectiveParts.Select(p => new SlotPartDto(p.Order, p.Discipline, p.LeaderId?.Value, p.Minutes))],
+        AlarmSinceUtc: slot.AlarmSinceUtc);
 }
 
 // One part of a class as the readers see it; the leader is the roster entry's id.

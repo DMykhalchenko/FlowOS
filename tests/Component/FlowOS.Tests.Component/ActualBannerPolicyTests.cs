@@ -1,5 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Online;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Feed;
+using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Tests.Component;
 
@@ -83,5 +85,21 @@ public sealed class ActualBannerPolicyTests
         Assert.Equal("вул. А, 1, Київ", FlowOS.Web.Booking.StudentBookingClient.AddressLine("вул. А, 1", "Київ"));
         Assert.Equal("Київ", FlowOS.Web.Booking.StudentBookingClient.AddressLine(null, " Київ "));
         Assert.Null(FlowOS.Web.Booking.StudentBookingClient.AddressLine(" ", null));
+    }
+
+    // #7362 (board MainAlarm) — the host's banner speaks about the space's class that has been in an alarm longest and has not ended; booking is not a condition.
+    private static SlotFeedItem Slot(string status, DateTimeOffset start, DateTimeOffset? alarmSince = null) =>
+        new(new ScheduleSlotDto(Guid.NewGuid(), "Slot", start, start.AddHours(1), 10, status, AlarmSinceUtc: alarmSince), status);
+
+    [Fact]
+    public void SpaceAlarm_IsTheClassInAlarmLongest_AndIgnoresEndedAndOtherStatuses()
+    {
+        var older = Slot("Alarm", Now.AddMinutes(-10), alarmSince: Now.AddMinutes(-9));
+        var newer = Slot("Alarm", Now.AddMinutes(-30), alarmSince: Now.AddMinutes(-2));
+        var ended = Slot("Alarm", Now.AddHours(-3), alarmSince: Now.AddHours(-3));
+        var open = Slot("BookingOpen", Now.AddMinutes(-5));
+
+        Assert.Same(older, ActualBannerPolicy.SpaceAlarm([newer, ended, open, older], Now));
+        Assert.Null(ActualBannerPolicy.SpaceAlarm([ended, open], Now));
     }
 }

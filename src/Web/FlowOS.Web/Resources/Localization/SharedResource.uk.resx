@@ -3809,6 +3809,24 @@ Email: {Email}
   <data name="Actual.Soon.Hide" xml:space="preserve">
     <value>Сховати</value>
   </data>
+  <data name="Space.Alarm.Title" xml:space="preserve">
+    <value>Тривога · {0}</value>
+  </data>
+  <data name="Space.Alarm.Pause" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="Space.Alarm.Continue" xml:space="preserve">
+    <value>Продовжуємо на місці</value>
+  </data>
+  <data name="Space.Alarm.Cancel" xml:space="preserve">
+    <value>Скасовано</value>
+  </data>
+  <data name="Space.Alarm.Shelter" xml:space="preserve">
+    <value>укриття {0} хв</value>
+  </data>
+  <data name="Space.Alarm.Route" xml:space="preserve">
+    <value>Маршрут</value>
+  </data>
   <data name="Actual.Alarm.Title" xml:space="preserve">
     <value>Повітряна тривога</value>
   </data>

@@ -1,0 +1,30 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The space's alarm banner (board MainAlarm, D16-A2, #7362): terracotta, above the «Розклад» of the space while one of its classes is in an alarm. «Тривога · 12:20», what the space does
+   («Пауза · укриття 3 хв») and «Маршрут». The host's lens; the student's quiet card is ActualAlarmBanner (DEC-266). *@
+<div class="sab" role="alert" data-testid="space-alarm-banner">
+    <span class="sab-mark" aria-hidden="true">!</span>
+    <span class="sab-tx">
+        <span class="sab-title">@Title</span>
+        @if (!string.IsNullOrWhiteSpace(Sub))
+        {
+            <span class="sab-sub">@Sub</span>
+        }
+    </span>
+    @if (RouteUrl is not null)
+    {
+        <a class="sab-route" href="@RouteUrl" target="_blank" rel="noopener noreferrer">@RouteLabel</a>
+    }
+</div>
+
+@code {
+    /// «Тривога · 12:20».
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    /// «Пауза · укриття 3 хв» — the space's own rule; omitted when it declared none.
+    [Parameter] public string? Sub { get; set; }
+
+    /// A way to the shelter, or null when the class has no place to search from (the pill is then not drawn).
+    [Parameter] public string? RouteUrl { get; set; }
+
+    [Parameter, EditorRequired] public string RouteLabel { get; set; } = string.Empty;
+}
