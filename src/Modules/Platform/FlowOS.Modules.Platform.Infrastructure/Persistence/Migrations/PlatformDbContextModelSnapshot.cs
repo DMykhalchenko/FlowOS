@@ -1347,6 +1347,11 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("about");
 
+                    b.Property<string>("Accent")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("accent_hex");
+
                     b.Property<string>("AddressLocality")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")

@@ -186,6 +186,20 @@ public sealed class SetStudioAboutHandler
     }
 }
 
+public sealed class UpdateTenantAccentHandler
+{
+    private readonly ITenantRepository _repository;
+    public UpdateTenantAccentHandler(ITenantRepository repository) => _repository = repository;
+
+    public async Task HandleAsync(UpdateTenantAccentCommand command, CancellationToken cancellationToken)
+    {
+        var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+        tenant.SetAccent(command.Hex);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
+
 public sealed class SetTenantSocialLinkHandler
 {
     private readonly ITenantRepository _repository;
