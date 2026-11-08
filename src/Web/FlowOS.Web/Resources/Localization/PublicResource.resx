@@ -1914,11 +1914,29 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SlotStatus.Paused" xml:space="preserve">
     <value>Paused</value>
   </data>
+  <data name="Detail.Booked.AlarmLine" xml:space="preserve">
+    <value>Alarm · we continue after the all-clear</value>
+  </data>
+  <data name="Detail.Booked.AlarmRoute" xml:space="preserve">
+    <value>Route</value>
+  </data>
+  <data name="Detail.Booked.ShelterQuery" xml:space="preserve">
+    <value>{0} shelter</value>
+  </data>
   <data name="Slot.MovedBanner" xml:space="preserve">
     <value>Moved · the time is to be agreed. The booked have been told; their bookings and payment are kept.</value>
   </data>
   <data name="Slot.MovedHint" xml:space="preserve">
     <value>You can choose the new time, for example a week on, if the hall is free.</value>
+  </data>
+  <data name="SlotStatus.Alarm" xml:space="preserve">
+    <value>alarm</value>
+  </data>
+  <data name="Slot.AlarmTitle" xml:space="preserve">
+    <value>Alarm · since {0}</value>
+  </data>
+  <data name="Slot.AlarmSub" xml:space="preserve">
+    <value>We continue after the all-clear</value>
   </data>
   <data name="SlotStatus.MovedPending" xml:space="preserve">
     <value>moved</value>
