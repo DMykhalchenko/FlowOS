@@ -57,7 +57,8 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
         ]));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/feedback?done=1", response.Headers.Location?.OriginalString);
+        Assert.StartsWith("/feedback?done=1", response.Headers.Location?.OriginalString);
+        Assert.Matches(@"[?&]n=\d+&ch=\w+", response.Headers.Location?.OriginalString);
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
@@ -81,7 +82,7 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
         ]));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/feedback?done=1", response.Headers.Location?.OriginalString);
+        Assert.StartsWith("/feedback?done=1", response.Headers.Location?.OriginalString);
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
@@ -134,7 +135,7 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
         ]));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/me/feedback?done=1", response.Headers.Location?.OriginalString);
+        Assert.StartsWith("/me/feedback?done=1", response.Headers.Location?.OriginalString);
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
@@ -158,7 +159,7 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
             new("replyChannel", "Email"),
         ]));
 
-        Assert.Equal("/feedback?done=1", response.Headers.Location?.OriginalString);
+        Assert.StartsWith("/feedback?done=1", response.Headers.Location?.OriginalString);
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
@@ -211,7 +212,7 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
             new("handOver", "true"),
         ]));
 
-        Assert.Equal("/feedback?done=1", response.Headers.Location?.OriginalString);
+        Assert.StartsWith("/feedback?done=1", response.Headers.Location?.OriginalString);
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
@@ -290,7 +291,7 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
             new("ReturnTo", "/me/feedback"),
         ]));
 
-        Assert.Equal("/me/feedback?done=1", response.Headers.Location?.OriginalString);
+        Assert.StartsWith("/me/feedback?done=1", response.Headers.Location?.OriginalString);
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
@@ -389,7 +390,7 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
             locations.Add(response.Headers.Location?.OriginalString ?? string.Empty);
         }
 
-        Assert.Equal("/feedback?done=1", locations[0]);             // the genuine first submission is never blocked
+        Assert.StartsWith("/feedback?done=1", locations[0]);             // the genuine first submission is never blocked
         Assert.Contains("/error/429", locations[permitLimit]);      // the over-threshold one is rejected, not "done"
 
         using var scope = _factory.Services.CreateScope();
@@ -414,7 +415,7 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
         ]));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/me/feedback?done=1", response.Headers.Location?.OriginalString);
+        Assert.StartsWith("/me/feedback?done=1", response.Headers.Location?.OriginalString);
     }
 
     [Fact]
@@ -452,7 +453,7 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
         ]));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/feedback?done=1", response.Headers.Location?.OriginalString);
+        Assert.StartsWith("/feedback?done=1", response.Headers.Location?.OriginalString);
     }
 
     [Fact]
@@ -472,8 +473,8 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
         var first = await client.PostAsync("/public/feedback", Body());
         var second = await client.PostAsync("/public/feedback", Body());
 
-        Assert.Equal("/feedback?done=1", first.Headers.Location?.OriginalString);
-        Assert.Equal("/feedback?done=1", second.Headers.Location?.OriginalString);
+        Assert.StartsWith("/feedback?done=1", first.Headers.Location?.OriginalString);
+        Assert.StartsWith("/feedback?done=1", second.Headers.Location?.OriginalString);
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
