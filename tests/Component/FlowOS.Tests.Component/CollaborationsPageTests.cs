@@ -52,7 +52,27 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         Assert.DoesNotContain(tenantId.ToString()[..8], cut.Find(".cl-row .cl-name").TextContent);
     }
 
-    // Board Collaborations: the circle carries the first letters of the first two words — «Студія «Ясень»» → «СЯ».
+    // Board Collaborations: a kicker «Викладання» stands over the heading, the same way as on the other pages of the teacher's space.
+    [Fact]
+    public void Heading_HasTheTeachingKickerAboveIt()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
+        {
+            Own = [MakeDto(Guid.NewGuid(), "Active", tenantName: "Студія «Ясень»")],
+        });
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            var head = cut.Find(".flow-list-head");
+            Assert.Equal("P", head.Children[0].TagName);
+            Assert.Contains("cl-kicker", head.Children[0].ClassName);
+            Assert.Equal("H1", head.Children[1].TagName);
+        });
+    }
+
+    // Board Collaborations: the tile carries the first letters of the first two words — «Студія «Ясень»» → «СЯ».
     [Fact]
     public void RowWithoutLogo_DrawsTheInitialsOfTheSpace()
     {
@@ -124,6 +144,25 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
             Assert.Equal(["Write", "Pause", "End"], labels);
         });
         Assert.Empty(cut.FindAll(".cl-row .ar-key"));
+    }
+
+    // Board CollaborationSheet: the head is the space's tile (its initials without a logo) beside its name.
+    [Fact]
+    public void TheSheet_HeadsWithTheSpacesTile_BesideItsName()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
+        {
+            Own = [MakeDto(Guid.NewGuid(), "Active", tenantName: "Простір Дихання")],
+        });
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=collaboration-row]").Click());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("ПД", cut.Find(".cs-head .cs-tile").TextContent);
+            Assert.Equal("Простір Дихання", cut.Find(".cs-head .cs-title").TextContent);
+        });
     }
 
     // Owner 04.11: «Сторінка простору ›» is a text link under the rows, not a key of the dock.

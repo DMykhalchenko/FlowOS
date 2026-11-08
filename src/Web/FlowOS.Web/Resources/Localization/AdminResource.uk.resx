@@ -7675,6 +7675,9 @@
   <data name="Settings.Leaders.Write" xml:space="preserve">
     <value>Написати</value>
   </data>
+  <data name="Collaborations.PageKicker" xml:space="preserve">
+    <value>Викладання</value>
+  </data>
   <data name="Collaborations.PageHeading" xml:space="preserve">
     <value>Співпраця з просторами</value>
   </data>

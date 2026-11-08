@@ -18,7 +18,10 @@
    a row opens the space's sheet (a right panel on a desktop), where the actions are round keys. «Запросити» / «Відкрити студію» are not on the board: the space invites from «Ведучі». *@
 @{ RenderFragment list = @<div class="cl-shell">
     @* #9462 (page-canon §2) — the title stays under the app header and everything below it, the first row included, is the one scroller. *@
-    <h1 class="cl-title flow-list-head">@Localizer["Collaborations.PageHeading"]</h1>
+    <div class="flow-list-head">
+        <p class="cl-kicker">@Localizer["Collaborations.PageKicker"]</p>
+        <h1 class="cl-title">@Localizer["Collaborations.PageHeading"]</h1>
+    </div>
     <div class="cl-scroll flow-list-scroll">
 
     <a class="cl-find" href="/practitioner/find-space" name="collaborations-find-space">
@@ -143,7 +146,7 @@ else
         }
         else
         {
-            <span class="cl-avatar" aria-hidden="true">@Initials(name)</span>
+            <span class="cl-avatar" aria-hidden="true">@SpaceInitials.Of(name)</span>
         }
         <span class="cl-body">
             <span class="cl-name">@name</span>
@@ -166,13 +169,6 @@ else
         nameof(CollaborationStatus.Ended) => Localizer["Collaborations.CaptionEnded"].Value,
         _ => Localizer["Collaborations.CaptionActive"].Value,
     };
-
-    // The first letters of the first two words that start with a letter: «Студія «Ясень»» → «СЯ».
-    private static string Initials(string name) =>
-        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Select(word => word.FirstOrDefault(char.IsLetter))
-            .Where(letter => letter != default)
-            .Take(2)).ToUpperInvariant();
 
     protected override async Task OnParametersSetAsync()
     {
