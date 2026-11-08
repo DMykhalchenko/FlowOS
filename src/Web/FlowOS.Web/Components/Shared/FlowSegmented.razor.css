@@ -35,7 +35,7 @@
     color: var(--sumi-2);
     cursor: pointer;
     white-space: nowrap;
-    transition: color .15s ease;
+    transition: color .15s ease, scale var(--dur-pop-out) var(--ease-pop);
     user-select: none;
 }
 
@@ -152,7 +152,7 @@
     /* --sumi-2, not --sumi-3 (#3493) — same AA fix as the default .seg-item above. */
     color: var(--sumi-2);
     text-shadow: none;
-    transition: color .15s ease, border-color .15s ease, background .15s ease;
+    transition: color .15s ease, border-color .15s ease, background .15s ease, scale var(--dur-pop-out) var(--ease-pop);
 }
 .seg-filled .seg-item.seg-on {
     padding-bottom: 0;
@@ -261,7 +261,7 @@
     display: inline-grid;
     justify-items: center;
     align-items: center;
-    transition: color var(--dur-appear) var(--ease-out), font-weight var(--dur-appear) var(--ease-out);
+    transition: color var(--dur-appear) var(--ease-out), font-weight var(--dur-appear) var(--ease-out), scale var(--dur-pop-out) var(--ease-pop);
 }
 
 .seg:not(.seg-filled):not(.seg-tabs) .seg-item::before {
