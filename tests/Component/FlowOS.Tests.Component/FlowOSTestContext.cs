@@ -213,8 +213,8 @@ public abstract class FlowOSTestContext : BunitContext
 
         // #8762 — FlowSwipeRow imports js/flow-swipe-row.js for the drag of a row's keys; a page that carries swipe rows (the inbox) renders in this suite without asserting on it.
         var swipeRow = JSInterop.SetupModule($"./js/flow-swipe-row.js?v={FlowOS.Web.AssetVersion.Current}");
-        swipeRow.SetupVoid("attach", _ => true);
-        swipeRow.SetupVoid("detach", _ => true);
+        swipeRow.SetupVoid("attach", _ => true).SetVoidResult();
+        swipeRow.SetupVoid("detach", _ => true).SetVoidResult();
 
         // #8762 — FeedPage reads the closed banners (js/banner-dismissed.js) once per circuit; nothing is closed in a fresh test.
         var bannerDismissed = JSInterop.SetupModule($"./js/banner-dismissed.js?v={FlowOS.Web.AssetVersion.Current}");
@@ -487,6 +487,8 @@ public abstract class FlowOSTestContext : BunitContext
         // #2907 — the inbox + «Сповіщення» feed cell resolve a notification's human label through this;
         // the real resolver only needs the localizers (already registered above), so use it as-is.
         Services.AddScoped<FlowOS.Web.Notifications.INotificationLabelResolver, FlowOS.Web.Notifications.NotificationLabelResolver>();
+        // D52-E8 — the detail of an event in «Події» says its full text through the template registry, as the email and the push do.
+        Services.AddScoped<FlowOS.Web.Notifications.IEmailTemplateResolver, FlowOS.Web.Notifications.EmailTemplateResolver>();
 
         // #2876 — MainLayout injects the first-run nudge seeder. The real service is safe under test: it
         // opens its own scope and swallows a missing RequestNotificationHandler, so its EnsureAsync no-ops

@@ -4482,4 +4482,13 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Preview.HowMany" xml:space="preserve">
     <value>How many</value>
   </data>
+  <data name="EventDetail.Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="EventDetail.OpenClass" xml:space="preserve">
+    <value>To the class</value>
+  </data>
+  <data name="EventDetail.Kind" xml:space="preserve">
+    <value>Event</value>
+  </data>
 </root>

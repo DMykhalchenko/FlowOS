@@ -484,6 +484,7 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
 
         var nav = Services.GetRequiredService<NavigationManager>();
         cut.Find("button.mn-card-open").Click();
+        OpenTheTargetByItsKey(cut, nav);
 
         cut.WaitForAssertion(() =>
         {
@@ -517,6 +518,7 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
 
         var nav = Services.GetRequiredService<NavigationManager>();
         cut.Find("button.mn-card-open").Click();
+        OpenTheTargetByItsKey(cut, nav);
 
         cut.WaitForAssertion(() =>
         {
@@ -549,6 +551,7 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
 
         var nav = Services.GetRequiredService<NavigationManager>();
         cut.Find("button.mn-card-open").Click();
+        OpenTheTargetByItsKey(cut, nav);
 
         cut.WaitForAssertion(() =>
         {
@@ -580,6 +583,7 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         var nav = Services.GetRequiredService<NavigationManager>();
         var before = nav.Uri;
         cut.Find("button.mn-card-open").Click();
+        OpenTheTargetByItsKey(cut, nav);
 
         cut.WaitForAssertion(() =>
         {
@@ -629,13 +633,19 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
             var done = cut.Find(".mn-row--closed");
             Assert.Contains("Mat Pilates", done.TextContent);
             Assert.Empty(done.QuerySelectorAll(".mn-pill"));
-            Assert.Empty(done.QuerySelectorAll("button"));
         });
     }
 
-    // A class action opens the class itself, at its own page — the sheets are for the actions that have one.
+    // D52-E8: the tap on a row opens the detail first, and the class page is reached only by its key — a tap that navigated at once is the defect.
+    private static void OpenTheTargetByItsKey(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, NavigationManager nav)
+    {
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=event-detail]")));
+        Assert.DoesNotContain("/me/event/", nav.Uri);
+        cut.FindAll(".fpa-key").Last().Click();
+    }
+
     [Fact]
-    public void TappingALiveClassAction_OpensTheClass()
+    public void TappingALiveClassAction_OpensItsDetail_AndTheClassOnlyByTheKey()
     {
         var actorId = Guid.NewGuid();
         var slot = Guid.NewGuid();
@@ -643,10 +653,66 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
 
         var cut = RenderStudentPage(actorId);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mn-row--action button")));
+        var nav = Services.GetRequiredService<NavigationManager>();
 
         cut.Find(".mn-row--action button").Click();
 
+        cut.WaitForAssertion(() => Assert.Contains("Ранкова хатха", cut.Find("[data-testid=event-detail]").TextContent));
+        Assert.DoesNotContain("/me/event/", nav.Uri);
+
+        cut.FindAll(".fpa-key").Last().Click();
+
+        Assert.EndsWith($"/me/event/{slot}", nav.Uri);
+    }
+
+    [Fact]
+    public void TappingAClosedAction_OpensItsDetail_WithTheFullTextAndTheClassKey()
+    {
+        var actorId = Guid.NewGuid();
+        var slot = Guid.NewGuid();
+        _actions.Closed = [ActionRow(ActionItemType.TakeSeat, "Mat Pilates", slot, closed: true)];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mn-row--closed button")));
+
+        cut.Find(".mn-row--closed button").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var detail = cut.Find("[data-testid=event-detail]");
+            Assert.Contains("Mat Pilates", detail.TextContent);
+        });
+
+        cut.FindAll(".fpa-key").Last().Click();
+
         Assert.EndsWith($"/me/event/{slot}", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public void TappingAnInformationalEvent_OpensItsDetail_WithTheEventsOwnText_AndMarksItRead()
+    {
+        var actorId = Guid.NewGuid();
+        var notificationId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                notificationId, NotificationChannel.Email.ToString(), "booking.confirmed",
+                $"actor:{actorId}", "booking:1", "Requested", new DateTimeOffset(2026, 11, 7, 10, 0, 0, TimeSpan.Zero), IsRead: false,
+                LabelParameters: new Dictionary<string, string> { ["ClassName"] = "Ранкова хатха" })
+        ];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.mn-card-open")));
+
+        cut.Find("button.mn-card-open").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var detail = cut.Find("[data-testid=event-detail]");
+            Assert.Contains("Ранкова хатха", detail.TextContent);
+            Assert.NotEmpty(detail.QuerySelectorAll(".edp-body"));
+            Assert.Contains(notificationId, _notificationsClient.MarkedOneIds);
+        });
     }
 
     // A subject that leads to no class (a payment, a hall request) says what it is and is not a control (#7311 slice 2).

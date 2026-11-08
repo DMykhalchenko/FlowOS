@@ -4455,4 +4455,13 @@ Email: {Email}
   <data name="Wizard.Preview.HowMany" xml:space="preserve">
     <value>Скільки</value>
   </data>
+  <data name="EventDetail.Open" xml:space="preserve">
+    <value>Відкрити</value>
+  </data>
+  <data name="EventDetail.OpenClass" xml:space="preserve">
+    <value>До заняття</value>
+  </data>
+  <data name="EventDetail.Kind" xml:space="preserve">
+    <value>Подія</value>
+  </data>
 </root>
