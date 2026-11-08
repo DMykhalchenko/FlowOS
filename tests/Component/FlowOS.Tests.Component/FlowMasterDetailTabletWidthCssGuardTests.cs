@@ -103,6 +103,20 @@ public sealed class FlowMasterDetailTabletWidthCssGuardTests
         Assert.Matches(@"\.me-feed-head\s*\{[^}]*flex-wrap:\s*wrap;[^}]*container-type:\s*inline-size;", css);
     }
 
+    // D52-E9 (#8301, boards BookedSheet / EventStudentBooked, DeskEventStudentBooked): a phone detail sheet has the family's grab handle and a 20 px side gutter (the foot pulls out by the same 20),
+    // and the booked student's desktop panel draws no ✕ — from 1024 px only, so a tablet keeps its way out.
+    [Fact]
+    public void PhoneDetailSheet_HasTheGrabHandle_AndA20pxGutter_AndTheBookedPanelHasNoDesktopClose()
+    {
+        var css = Read();
+        Assert.Matches(new Regex(@"\.fmd--sheet\.fmd-detail-open > \.fmd-detail \{[^}]*padding:\s*8px 20px calc\(16px \+ var\(--dock-fade-h\)\)"), css);
+        Assert.Matches(new Regex(@"\.fmd--sheet\.fmd-detail-open > \.fmd-detail::before \{[^}]*width:\s*36px;\s*height:\s*4px;"), css);
+        Assert.Matches(new Regex(@"margin:\s*0 -20px;\s*padding:\s*12px 20px calc\(26px"), css);
+        Assert.Matches(new Regex(@"@media \(min-width: 1024px\)\s*\{\s*\.fmd-detail:has\(\.ev-bhead\) > \.fmd-close\s*\{\s*display:\s*none;"), css);
+        // The control: the ✕ is still drawn from 768 px for every other detail.
+        Assert.Matches(new Regex(@"@media \(min-width: 768px\)\s*\{\s*\.fmd-close\s*\{\s*display:\s*flex;"), css);
+    }
+
     private static string Read() => Read("Shared", "FlowMasterDetail.razor.css");
 
     private static string Read(params string[] under)
