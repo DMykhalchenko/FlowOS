@@ -23,6 +23,6 @@ public sealed class GetTenantMembershipsInWindowQueryHandler
             .GetExpiringInWindowAsync(query.TenantId, query.From, query.To, cancellationToken)
             .ConfigureAwait(false);
 
-        return memberships.Select(m => MembershipDto.From(m, query.StudioToday)).ToList();
+        return memberships.Select(m => MembershipDto.From(m, query.StudioToday) with { ConsumedVisits = m.ConsumedVisits.Count }).ToList();
     }
 }

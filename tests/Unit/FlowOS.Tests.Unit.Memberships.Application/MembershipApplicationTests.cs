@@ -734,6 +734,22 @@ public sealed class MembershipApplicationTests
         Assert.Equal(mine.Id.Value, Assert.Single(result).Id);
     }
 
+    // #8314 (D52-M3) — the window read answers the ONE «закінчується» rule for the studio's day and how many visits were taken, so the cell can group and draw them.
+    [Fact]
+    public async Task GetTenantMembershipsInWindow_FlagsTheExpiringOnes_ByTheSingleRule_AndCountsTheConsumedVisits()
+    {
+        var repo = new FakeMembershipRepository();
+        await repo.AddAsync(Membership.Create(Tenant, Client, "Far", 8, Now.AddDays(-1), Now.AddDays(60)), CancellationToken.None);
+        await repo.AddAsync(Membership.Create(Tenant, Client, "OneVisit", 1, Now.AddDays(-1), Now.AddDays(40)), CancellationToken.None);
+        await repo.AddAsync(Membership.Create(Tenant, Client, "FewDays", 5, Now.AddDays(-1), Now.AddDays(3)), CancellationToken.None);
+
+        var result = await new GetTenantMembershipsInWindowQueryHandler(repo).HandleAsync(
+            new GetTenantMembershipsInWindowQuery(Tenant, Now, Now.AddMonths(3), DateOnly.FromDateTime(Now.UtcDateTime)), CancellationToken.None);
+
+        Assert.Equal(["OneVisit", "FewDays"], result.Where(m => m.IsExpiring == true).Select(m => m.PlanName).OrderByDescending(n => n).ToList());
+        Assert.All(result, m => Assert.Equal(0, m.ConsumedVisits));
+    }
+
     // #8655 — expiry is read from ValidUntil, never from Status: nothing stores an Expired status, so a
     // membership past its term reads Active and the query has to say it is not usable.
     [Fact]

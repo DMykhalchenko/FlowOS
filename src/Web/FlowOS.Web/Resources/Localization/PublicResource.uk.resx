@@ -1842,6 +1842,12 @@
   <data name="Feed.MembershipsPaused" xml:space="preserve">
     <value>На паузі</value>
   </data>
+  <data name="Feed.MembershipsOneVisit" xml:space="preserve">
+    <value>1 заняття</value>
+  </data>
+  <data name="Feed.MembershipsUsedOf" xml:space="preserve">
+    <value>використано {0} з {1}</value>
+  </data>
   <data name="Feed.MembershipsEmpty" xml:space="preserve">
     <value>За цей період абонементів немає.</value>
   </data>

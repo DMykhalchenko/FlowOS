@@ -30,7 +30,11 @@ public sealed record TenantMembershipView(
     bool IsUnlimited = false,
     // #8655 — the term is over for the studio's day. Expiry is derived from ValidUntil, never stored, so the
     // row's Status cannot say it.
-    bool HasLapsed = false);
+    bool HasLapsed = false,
+    // #8314 — the one «закінчується» rule (≤ 1 visit or ≤ 7 days, #7332), answered by the aggregate for the studio's day.
+    bool IsExpiring = false,
+    // #8314 — visits already taken, so the row can draw «використано N з M» (M = taken + left). Zero when the read did not load them.
+    int ConsumedVisits = 0);
 
 public interface IMembershipAdminClient
 {
@@ -149,7 +153,7 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
             .Select(m => new TenantMembershipView(
                 m.Id, m.ClientId, namesById.GetValueOrDefault(m.ClientId),
                 m.PlanName, m.Status, m.RemainingVisits, m.ValidFrom, m.ValidUntil,
-                actorIdsById.GetValueOrDefault(m.ClientId), m.IsUnlimited, m.HasLapsed == true))
+                actorIdsById.GetValueOrDefault(m.ClientId), m.IsUnlimited, m.HasLapsed == true, m.IsExpiring == true, m.ConsumedVisits ?? 0))
             .ToList();
     }
 

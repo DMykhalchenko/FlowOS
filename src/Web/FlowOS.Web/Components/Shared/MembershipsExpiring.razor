@@ -1,0 +1,71 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Web.Memberships
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* The group «Закінчуються · N» of the «Абонементи» cell (board Memberships, D52-M3): who is about to run out — the avatar, the name, the visits as dots
+   (taken · left) with what ends it, one row each. A row opens the membership, as every row of the cell does. «Продовжити» joins the row in the next layer. *@
+<div class="mexp">
+    <div class="mexp-head">
+        <span class="mexp-title">@Localizer["Feed.MembershipsExpiring"]</span>
+        <span class="mexp-count">@Rows.Count</span>
+    </div>
+    <div role="list">
+        @foreach (var row in Rows)
+        {
+            var view = row.Item.Membership;
+            var total = Total(view);
+            <div class="mexp-row" role="listitem">
+                <button type="button" class="mexp-open" @onclick="@(() => OnOpen.InvokeAsync(row.Item))">
+                    <span class="mexp-av" aria-hidden="true">
+                        @if (!string.IsNullOrEmpty(row.Item.FaceRef))
+                        {
+                            <img src="@row.Item.FaceRef" alt="" />
+                        }
+                        else
+                        {
+                            @Initial(row.Item)
+                        }
+                    </span>
+                    <span class="mexp-who">
+                        <span class="mexp-name">@(row.Item.ClientName ?? view.ClientDisplayName)</span>
+                        <span class="mexp-meta">
+                            @if (total is { } all)
+                            {
+                                <span class="mexp-dots" role="img" aria-label="@string.Format(CultureInfo.CurrentCulture, Localizer["Feed.MembershipsUsedOf"].Value, view.ConsumedVisits, all)">
+                                    @for (var i = 0; i < all; i++)
+                                    {
+                                        <span class="mexp-dot @(i < view.ConsumedVisits ? "mexp-dot--used" : "mexp-dot--left")"></span>
+                                    }
+                                </span>
+                            }
+                            <span class="mexp-when">@row.When</span>
+                        </span>
+                    </span>
+                </button>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    // More dots than this stop being a glanceable count; the text beside them still says what ends the membership.
+    private const int MaxDots = 12;
+
+    [Parameter, EditorRequired] public IReadOnlyList<MembershipExpiringRow> Rows { get; set; } = [];
+
+    [Parameter] public EventCallback<MembershipFeedItem> OnOpen { get; set; }
+
+    // Taken + left, for a count-based membership only: an unlimited one has no total, and a total too large to draw as dots is not drawn.
+    private static int? Total(TenantMembershipView view)
+    {
+        if (view.IsUnlimited)
+            return null;
+
+        var total = view.ConsumedVisits + view.RemainingVisits;
+        return total is >= 2 and <= MaxDots ? total : null;
+    }
+
+    private static string Initial(MembershipFeedItem item) =>
+        string.IsNullOrWhiteSpace(item.ClientName) ? "?" : item.ClientName.Trim()[..1].ToUpperInvariant();
+}
