@@ -777,8 +777,9 @@
     color: var(--accent-ink-dark);
 }
 
+/* A disabled key is not dimmed by opacity (the disabled-state canon); the fill goes grey instead. */
 .bk-sheet .bk-confirm-btn--accent:disabled {
-    opacity: .6;
+    filter: grayscale(.5);
     color: var(--accent-ink-light);
 }
 
