@@ -228,6 +228,13 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
 
         LinkedIssueNumber = issueNumber;
 
+        // «У плані»: a linked issue is what puts the message in the plan, and taking the link away takes it out — back to the state it
+        // came from, which is in work, since someone had to read it to plan it.
+        if (issueNumber is not null && Status is FeedbackSubmissionStatus.New or FeedbackSubmissionStatus.InProgress)
+            Status = FeedbackSubmissionStatus.Planned;
+        else if (issueNumber is null && Status is FeedbackSubmissionStatus.Planned)
+            Status = FeedbackSubmissionStatus.InProgress;
+
         // #6977 — only the appearance of an issue is news to the submitter; clearing the link (a null
         // number) tells nobody. Re-linking raises the event again, but the notification is correlated on the
         // submission id, so a second in-app copy is deduplicated away rather than re-sent.

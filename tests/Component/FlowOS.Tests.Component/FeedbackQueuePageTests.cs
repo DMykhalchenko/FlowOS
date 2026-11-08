@@ -76,6 +76,21 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
         Assert.Contains("fb-act-primary", cut.Find(".plc .fb-act").ClassName);
     }
 
+    // D37-F1: a message with an issue linked is «у плані» — it is not called «в роботі», and it cannot be taken into work again.
+    [Fact]
+    public void PlannedRow_ReadsAsPlanned_AndOffersOnlyResolve()
+    {
+        _client.Items.Add(Item("on the plan", FeedbackSubmissionStatus.Planned));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
+        Assert.Equal("Planned", cut.Find(".fb-row-item .fb-status-wip").TextContent.Trim());
+        Assert.DoesNotContain("In progress", cut.Find(".fb-row-item").TextContent);
+        // Resolve and the issue link — the «Take into work» key is not offered.
+        Assert.Equal(2, cut.FindAll(".plc .fb-act").Count);
+    }
+
     [Fact]
     public void Start_CallsTheClient_AndTheRowStaysWithItsNewStatus()
     {

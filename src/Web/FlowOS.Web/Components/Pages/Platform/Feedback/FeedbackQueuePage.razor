@@ -360,7 +360,12 @@
         row.Status == FeedbackSubmissionStatus.New ? "fb-status-new" : "fb-status-wip";
 
     private string StatusText(FeedbackQueueItem row) =>
-        Localizer[row.Status == FeedbackSubmissionStatus.New ? "FeedbackQueue.StatusNew" : "FeedbackQueue.StatusInProgress"];
+        Localizer[row.Status switch
+        {
+            FeedbackSubmissionStatus.New => "FeedbackQueue.StatusNew",
+            FeedbackSubmissionStatus.Planned => "FeedbackQueue.StatusPlanned",
+            _ => "FeedbackQueue.StatusInProgress",
+        }];
 
     private static int AgeInDays(FeedbackQueueItem row) =>
         (int)(DateTimeOffset.UtcNow - row.SubmittedAtUtc).TotalDays;

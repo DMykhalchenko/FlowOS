@@ -88,7 +88,7 @@ public class FeedbackQueueHandlerTests
             new LinkFeedbackSubmissionIssueCommand(submission.Id, 6931, TestOperator.Context), CancellationToken.None);
 
         Assert.Equal(6931, submission.LinkedIssueNumber);
-        Assert.Equal(FeedbackSubmissionStatus.New, submission.Status);
+        Assert.Equal(FeedbackSubmissionStatus.Planned, submission.Status);
         Assert.Equal(1, repository.SaveCount);
     }
 

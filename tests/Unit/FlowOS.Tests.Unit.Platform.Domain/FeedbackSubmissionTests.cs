@@ -330,6 +330,44 @@ public class FeedbackSubmissionTests
     }
 
     [Fact]
+    public void LinkIssue_PutsANewOrInWorkMessageInThePlan()
+    {
+        var fresh = OptedInSubmission(PlatformActorId.New());
+        var inWork = OptedInSubmission(PlatformActorId.New());
+        inWork.Start();
+
+        fresh.LinkIssue(4242);
+        inWork.LinkIssue(4242);
+
+        Assert.Equal(FeedbackSubmissionStatus.Planned, fresh.Status);
+        Assert.Equal(FeedbackSubmissionStatus.Planned, inWork.Status);
+    }
+
+    [Fact]
+    public void LinkIssue_ClearingTheLink_TakesAPlannedMessageBackToInWork()
+    {
+        var submission = OptedInSubmission(PlatformActorId.New());
+        submission.LinkIssue(4242);
+
+        submission.LinkIssue(null);
+
+        Assert.Equal(FeedbackSubmissionStatus.InProgress, submission.Status);
+    }
+
+    [Fact]
+    public void Planned_CanBeResolved_ButNotStartedAgain()
+    {
+        var submission = OptedInSubmission(PlatformActorId.New());
+        submission.LinkIssue(4242);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => submission.Start());
+        submission.Resolve(Operator, Now.AddHours(2));
+
+        Assert.Equal("feedback.invalid_transition", ex.Message);
+        Assert.Equal(FeedbackSubmissionStatus.Resolved, submission.Status);
+    }
+
+    [Fact]
     public void LinkIssue_RaisesNothing_WhenClearingTheLink()
     {
         var submission = OptedInSubmission(PlatformActorId.New());
