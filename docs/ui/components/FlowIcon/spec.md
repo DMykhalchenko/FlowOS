@@ -72,3 +72,5 @@ Washi icon system — thin **mono-line** icons, round caps/joins, `stroke: curre
 ## Names added by #8251
 
 `pause` — two bars (`M9 6v12M15 6v12`, stroke 2), the glyph of the «Пауза» / «Призупинити» keys on `SlotPause` and `PauseSheet`; `play` — a plain triangle for «Відновити», the key of a paused class, which no board draws yet (`SlotDetail/spec.md` → *The dock*). `pause_circle` stays the subscription/collaboration state glyph.
+
+**`wallet` (#8301, D52-E9)** — a wallet outline (rect 16 × 12 and a clasp), the glyph of the «Зберегти як» key on the booked class sheet; `wallet-out` stays the glyph of a payout.
