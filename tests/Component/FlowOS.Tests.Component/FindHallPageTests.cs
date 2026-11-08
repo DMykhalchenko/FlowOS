@@ -170,6 +170,50 @@ public sealed class FindHallPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TheQuery_IsThreeSummaryRows_AndNoFieldIsOnThePageUntilASheetIsOpened()
+    {
+        var cut = RenderPage();
+
+        Assert.Equal(3, cut.FindAll(".fh-sum").Count);
+        Assert.Contains(N("Район або адреса", "District or address"), cut.Find("[name='fh-open-where']").TextContent);
+        Assert.Empty(cut.FindAll("#fh-where"));
+        Assert.Empty(cut.FindAll(".fh-seg"));
+        Assert.Empty(cut.FindAll(".fh-sheet"));
+    }
+
+    [Fact]
+    public async Task EachRow_OpensItsOwnSheet_WithTheControlsOfThatRowOnly()
+    {
+        var cut = RenderPage();
+
+        await OpenSheetAsync(cut, "duration");
+        Assert.Single(cut.FindAll(".fh-sheet"));
+        Assert.Equal(6, cut.FindAll("[aria-labelledby='fh-hours-label'] .fh-seg-opt").Count);
+        Assert.Empty(cut.FindAll("#fh-where"));
+
+        await OpenSheetAsync(cut, "where");
+        Assert.Single(cut.FindAll("#fh-where"));
+        Assert.Equal(5, cut.FindAll("[aria-labelledby='fh-radius-label'] .fh-seg-opt").Count);
+        Assert.Empty(cut.FindAll("[aria-labelledby='fh-hours-label']"));
+
+        await OpenSheetAsync(cut, "when");
+        Assert.Empty(cut.FindAll("#fh-where"));
+        Assert.Contains(N("Дата", "Date"), cut.Find(".fh-sheet").TextContent);
+    }
+
+    [Fact]
+    public async Task APickedPlaceAndRadius_AreSummarisedOnTheWhereRow()
+    {
+        _client.Result = [];
+        var cut = RenderPage();
+        await PickPlaceAsync(cut);
+
+        var row = cut.Find("[name='fh-open-where']").TextContent;
+        Assert.Contains("Поділ", row);
+        Assert.Contains(N("до 2 км", "up to 2 km"), row);
+    }
+
+    [Fact]
     public async Task ChangingTheDuration_SearchesAgainWithIt()
     {
         _client.Result = [];
@@ -177,6 +221,7 @@ public sealed class FindHallPageTests : FlowOSTestContext
         await PickPlaceAsync(cut);
         cut.WaitForAssertion(() => Assert.Equal(1, _client.Calls));
 
+        await OpenSheetAsync(cut, "duration");
         await cut.InvokeAsync(() => cut.FindAll(".fh-seg")[0].QuerySelectorAll("button")[2].Click());
 
         cut.WaitForAssertion(() => Assert.Equal(2, _client.Calls));
@@ -218,6 +263,7 @@ public sealed class FindHallPageTests : FlowOSTestContext
         await PickPlaceAsync(cut);
         cut.WaitForAssertion(() => Assert.Equal(1, _client.Calls));
 
+        await OpenSheetAsync(cut, "where");
         await cut.InvokeAsync(() => cut.Find("#fh-where").Input("П"));
         _client.Gate.SetResult();
         await Task.Delay(200);
@@ -234,6 +280,7 @@ public sealed class FindHallPageTests : FlowOSTestContext
         await PickPlaceAsync(cut);
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item")));
 
+        await OpenSheetAsync(cut, "where");
         await cut.InvokeAsync(() => cut.Find("#fh-where").Input("Поділ, Ки"));
 
         Assert.Empty(cut.FindAll(".fh-item"));
@@ -249,6 +296,7 @@ public sealed class FindHallPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item")));
 
         _client.Throws = new InvalidOperationException("hall_search.date_out_of_range");
+        await OpenSheetAsync(cut, "where");
         await cut.InvokeAsync(() => cut.FindAll("[aria-labelledby='fh-radius-label'] .fh-seg-opt")[2].Click());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-field-error")));
@@ -269,6 +317,7 @@ public sealed class FindHallPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(2, _client.Calls));
         Assert.Equal(61, _client.Last!.Take);
 
+        await OpenSheetAsync(cut, "duration");
         await cut.InvokeAsync(() => cut.FindAll("[aria-labelledby='fh-hours-label'] .fh-seg-opt")[1].Click());
         cut.WaitForAssertion(() => Assert.Equal(3, _client.Calls));
         Assert.Equal(31, _client.Last!.Take);
@@ -429,8 +478,13 @@ public sealed class FindHallPageTests : FlowOSTestContext
     private static string N(string uk, string en) =>
         System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk" ? uk : en;
 
+    // The three summary rows each open their own sheet (#8305, boards FindHallWhen / FindHallDuration / FindHallWhere).
+    private static Task OpenSheetAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string which)
+        => cut.InvokeAsync(() => cut.Find($"[name='fh-open-{which}']").Click());
+
     private static async Task PickPlaceAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
+        await OpenSheetAsync(cut, "where");
         await cut.InvokeAsync(() => cut.Find("#fh-where").Input("Поділ"));
         cut.WaitForElement(".fh-opt", TimeSpan.FromSeconds(5));
         await cut.InvokeAsync(() => cut.Find(".fh-opt").Click());

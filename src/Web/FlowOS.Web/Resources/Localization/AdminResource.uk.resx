@@ -7480,6 +7480,18 @@
   <data name="FindHall.Sheet.Confirmed" xml:space="preserve">
     <value>Зал заброньовано.</value>
   </data>
+  <data name="FindHall.Sheet.Date" xml:space="preserve">
+    <value>Дата</value>
+  </data>
+  <data name="FindHall.Sheet.Start" xml:space="preserve">
+    <value>Початок</value>
+  </data>
+  <data name="FindHall.Sheet.WhenHint" xml:space="preserve">
+    <value>Можна обрати день у найближчі 14 днів.</value>
+  </data>
+  <data name="FindHall.Sheet.DurationHint" xml:space="preserve">
+    <value>Від 1 до 8 годин.</value>
+  </data>
   <data name="ClientDetail.InactivateHint" xml:space="preserve">
     <value>зникне зі списків, історія збережеться</value>
   </data>

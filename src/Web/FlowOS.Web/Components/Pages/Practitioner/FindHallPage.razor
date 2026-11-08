@@ -16,9 +16,12 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject TimeProvider Clock
 @inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<FindHallPage> Logger
 @inject NavigationManager Nav
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
+@inject ShellDockState Dock
+@implements IDisposable
 
 <PageTitle>@Localizer["FindHall.PageTitle"] — FlowOS</PageTitle>
 
@@ -30,75 +33,110 @@
 <div class="fh-shell flow-list-page">
     <h1 class="fh-title flow-list-head">@Localizer["FindHall.Title"]</h1>
 
+    @* #8305 — board FindHall: the query is three summary rows, each opening its own short sheet (boards FindHallWhen / FindHallDuration / FindHallWhere). *@
     <div class="fh-params flow-list-head">
-        <div class="fh-row">
-            <label class="fh-label" for="fh-when">@Localizer["FindHall.When"]</label>
-            <div class="fh-when">
-                @* #9605 (owner): no native date / time input — the pair of washi fields every other form uses (a native one paints 12h «AM/PM» by the browser's locale). *@
-                <FlowDateTimeField Name="fh-when-date"
-                                   DateOnlyMode="true"
-                                   Min="@(StudioTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))"
-                                   @bind-Value="When"
-                                   @bind-Value:after="OnWhenChanged" />
-                <FlowDateTimeField Name="fh-when-time"
-                                   TimeOnlyMode="true"
-                                   MinuteStep="60"
-                                   @bind-Value="When"
-                                   @bind-Value:after="OnWhenChanged" />
-            </div>
+        <div class="fh-pair">
+            <button type="button" class="fh-sum" aria-haspopup="dialog" name="fh-open-when" @onclick="() => OpenParamSheet(ParamSheet.When)">
+                <span class="fh-sum-text">
+                    <span class="fh-sum-k">@Localizer["FindHall.When"]</span>
+                    <span class="fh-sum-v">@WhenText</span>
+                </span>
+                <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+            </button>
+            <button type="button" class="fh-sum" aria-haspopup="dialog" name="fh-open-duration" @onclick="() => OpenParamSheet(ParamSheet.Duration)">
+                <span class="fh-sum-text">
+                    <span class="fh-sum-k">@Localizer["FindHall.Duration"]</span>
+                    <span class="fh-sum-v">@HoursText(_hours)</span>
+                </span>
+                <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+            </button>
         </div>
         @if (_dateError is not null)
         {
             <p class="fh-field-error" role="alert">@_dateError</p>
         }
-
-        <div class="fh-row">
-            <span class="fh-label" id="fh-hours-label">@Localizer["FindHall.Duration"]</span>
-            <div class="fh-seg" role="radiogroup" aria-labelledby="fh-hours-label">
-                @foreach (var hours in DurationOptions)
-                {
-                    <button type="button" role="radio" aria-checked="@(hours == _hours)" class="fh-seg-opt @(hours == _hours ? "is-on" : null)"
-                            @onclick="() => SetHoursAsync(hours)">
-                        @string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.Hours"].Value, hours)
-                    </button>
-                }
-            </div>
-        </div>
-
-        <div class="fh-row">
-            <label class="fh-label" for="fh-where">@Localizer["FindHall.Where"]</label>
-            <input id="fh-where" class="fh-input fh-where" type="search" autocomplete="off" value="@_placeText"
-                   placeholder="@Localizer["FindHall.WherePlaceholder"]" @oninput="OnPlaceInput" />
-        </div>
-        @if (_suggestions.Count > 0)
-        {
-            <div class="fh-menu" role="listbox" aria-label="@Localizer["FindHall.WhereSuggestions"]">
-                @foreach (var suggestion in _suggestions)
-                {
-                    <button type="button" role="option" aria-selected="false" class="fh-opt" @onclick="() => PickPlaceAsync(suggestion)">
-                        <span class="fh-opt-main">@suggestion.Main</span>
-                        @if (!string.IsNullOrWhiteSpace(suggestion.Secondary))
-                        {
-                            <span class="fh-opt-sub">@suggestion.Secondary</span>
-                        }
-                    </button>
-                }
-            </div>
-        }
-
-        <div class="fh-row">
-            <span class="fh-label" id="fh-radius-label">@Localizer["FindHall.Radius"]</span>
-            <div class="fh-seg" role="radiogroup" aria-labelledby="fh-radius-label">
-                @foreach (var km in RadiusOptions)
-                {
-                    <button type="button" role="radio" aria-checked="@(km == _radiusKm)" class="fh-seg-opt @(km == _radiusKm ? "is-on" : null)"
-                            @onclick="() => SetRadiusAsync(km)">
-                        @string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.Km"].Value, km)
-                    </button>
-                }
-            </div>
-        </div>
+        <button type="button" class="fh-sum" aria-haspopup="dialog" name="fh-open-where" @onclick="() => OpenParamSheet(ParamSheet.Where)">
+            <span class="fh-sum-text">
+                <span class="fh-sum-k">@Localizer["FindHall.Where"]</span>
+                <span class="fh-sum-v @(_origin is null ? "fh-sum-v--empty" : null)">@WhereText</span>
+            </span>
+            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+        </button>
     </div>
+
+    @if (_paramSheet != ParamSheet.None)
+    {
+        <FlowSheet CssClass="fh-sheet" Label="@ParamSheetLabel" OnClose="CloseParamSheet">
+            <h2 class="fh-sheet-title">@ParamSheetLabel</h2>
+            @if (_paramSheet == ParamSheet.When)
+            {
+                @* #9605 (owner): no native date / time input — the pair of washi fields every other form uses. *@
+                <div class="fh-when">
+                    <FlowDateTimeField Name="fh-when-date"
+                                       Label="@Localizer["FindHall.Sheet.Date"]"
+                                       DateOnlyMode="true"
+                                       Min="@(StudioTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))"
+                                       @bind-Value="When"
+                                       @bind-Value:after="OnWhenChanged" />
+                    <FlowDateTimeField Name="fh-when-time"
+                                       Label="@Localizer["FindHall.Sheet.Start"]"
+                                       TimeOnlyMode="true"
+                                       MinuteStep="60"
+                                       @bind-Value="When"
+                                       @bind-Value:after="OnWhenChanged" />
+                </div>
+                <p class="fh-sheet-hint">@Localizer["FindHall.Sheet.WhenHint"]</p>
+                @if (_dateError is not null)
+                {
+                    <p class="fh-field-error" role="alert">@_dateError</p>
+                }
+            }
+            else if (_paramSheet == ParamSheet.Duration)
+            {
+                <span class="fh-sr" id="fh-hours-label">@Localizer["FindHall.Duration"]</span>
+                <div class="fh-seg" role="radiogroup" aria-labelledby="fh-hours-label">
+                    @foreach (var hours in DurationOptions)
+                    {
+                        <button type="button" role="radio" aria-checked="@(hours == _hours)" class="fh-seg-opt @(hours == _hours ? "is-on" : null)"
+                                @onclick="() => SetHoursAsync(hours)">
+                            @HoursText(hours)
+                        </button>
+                    }
+                </div>
+                <p class="fh-sheet-hint">@Localizer["FindHall.Sheet.DurationHint"]</p>
+            }
+            else
+            {
+                <input id="fh-where" class="fh-input fh-where" type="search" autocomplete="off" value="@_placeText"
+                       aria-label="@Localizer["FindHall.Where"]" placeholder="@Localizer["FindHall.WherePlaceholder"]" @oninput="OnPlaceInput" />
+                @if (_suggestions.Count > 0)
+                {
+                    <div class="fh-menu" role="listbox" aria-label="@Localizer["FindHall.WhereSuggestions"]">
+                        @foreach (var suggestion in _suggestions)
+                        {
+                            <button type="button" role="option" aria-selected="false" class="fh-opt" @onclick="() => PickPlaceAsync(suggestion)">
+                                <span class="fh-opt-main">@suggestion.Main</span>
+                                @if (!string.IsNullOrWhiteSpace(suggestion.Secondary))
+                                {
+                                    <span class="fh-opt-sub">@suggestion.Secondary</span>
+                                }
+                            </button>
+                        }
+                    </div>
+                }
+                <span class="fh-label fh-radius-k" id="fh-radius-label">@Localizer["FindHall.Radius"]</span>
+                <div class="fh-seg" role="radiogroup" aria-labelledby="fh-radius-label">
+                    @foreach (var km in RadiusOptions)
+                    {
+                        <button type="button" role="radio" aria-checked="@(km == _radiusKm)" class="fh-seg-opt @(km == _radiusKm ? "is-on" : null)"
+                                @onclick="() => SetRadiusAsync(km)">
+                            @string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.Km"].Value, km)
+                        </button>
+                    }
+                </div>
+            }
+        </FlowSheet>
+    }
 
     <div class="fh-scroll flow-list-scroll">
     @if (_state == FindHallState.PermissionDenied)
@@ -470,4 +508,52 @@
             : null;
 
     private enum FindHallState { NoArea, Loading, Ready, Error, PermissionDenied, Invalid }
+
+    private enum ParamSheet { None, When, Duration, Where }
+
+    private ParamSheet _paramSheet;
+    private int _dockToken;
+
+    private string ParamSheetLabel => _paramSheet switch
+    {
+        ParamSheet.When => Localizer["FindHall.When"].Value,
+        ParamSheet.Duration => Localizer["FindHall.Duration"].Value,
+        _ => Localizer["FindHall.Where"].Value,
+    };
+
+    private string WhenText => $"{new DateTime(_date, _time).ToString("ddd, d MMM", CultureInfo.CurrentCulture)} · {_time.ToString("HH:mm", CultureInfo.InvariantCulture)}";
+
+    private string HoursText(int hours) => string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.Hours"].Value, hours);
+
+    private string WhereText
+    {
+        get
+        {
+            if (_origin is null)
+                return Localizer["FindHall.WherePlaceholder"].Value;
+            var place = _placeText.Split(',')[0].Trim();
+            return $"{place} · {string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.Km"].Value, _radiusKm)}";
+        }
+    }
+
+    // The sheet's one key is the main key with a label (boards FindHallWhen / Duration / Where): «Готово» closes it, the list already follows each change.
+    private void OpenParamSheet(ParamSheet sheet)
+    {
+        _paramSheet = sheet;
+        var keys = new List<DockKey>
+        {
+            new(Shared["Common.Done"].Value, "check", EventCallback.Factory.Create(this, CloseParamSheet), DockKeyKind.Primary),
+        };
+        Dock.Exit(_dockToken);
+        _dockToken = Dock.Enter(new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private void CloseParamSheet()
+    {
+        _paramSheet = ParamSheet.None;
+        Dock.Exit(_dockToken);
+        _dockToken = 0;
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
 }
