@@ -1911,7 +1911,7 @@ Email: {Email}
     <value>Куди відповісти</value>
   </data>
   <data name="MeFeedback.ReplyAria" xml:space="preserve">
-    <value>Канал відповіді</value>
+    <value>Куди відповісти</value>
   </data>
   <data name="MeFeedback.ReplyTelegram" xml:space="preserve">
     <value>Telegram</value>
