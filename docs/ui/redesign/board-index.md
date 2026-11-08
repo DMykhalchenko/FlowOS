@@ -101,7 +101,7 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 | `/me/settings/profile` | переадресация на `/settings?active=profile` (#6951), своих досок нет — `SignUpName` — режим gate нового аккаунта, он остаётся у `/account/register` и `/account/complete-phone-signup-form` | — | — | — | [spec](../pages/me/settings/profile/spec.md) | страницы нет; открытый пункт дерева — «Профіль» |
 | `/me/feedback` | [`FeedbackForm`](canvas/FeedbackForm.html), [`FeedbackSent`](canvas/FeedbackSent.html) | [`DeskFeedbackForm`](canvas/DeskFeedbackForm.html), [`DeskFeedbackSent`](canvas/DeskFeedbackSent.html) | — | — | [spec](../pages/me/feedback/spec.md) | — |
 | `/feedback` | [`FeedbackForm`](canvas/FeedbackForm.html), [`FeedbackSent`](canvas/FeedbackSent.html) | [`DeskFeedbackForm`](canvas/DeskFeedbackForm.html), [`DeskFeedbackSent`](canvas/DeskFeedbackSent.html) | — | — | [spec](../pages/feedback/spec.md) | — |
-| `/practitioner/find-hall` | [`FindHall`](canvas/FindHall.html), [`BookHall`](canvas/BookHall.html) | — | — | — | [spec](../pages/me/find-hall/spec.md) | страница уже ссылается на доску |
+| `/practitioner/find-hall` | [`FindHall`](canvas/FindHall.html), [`FindHallWhen`](canvas/FindHallWhen.html), [`FindHallDuration`](canvas/FindHallDuration.html), [`FindHallWhere`](canvas/FindHallWhere.html), [`BookHall`](canvas/BookHall.html) | — | — | — | [spec](../pages/me/find-hall/spec.md) | три рядки-зведення «Коли · На скільки · Де» відкривають шторки; шторки намальовано 08.11 (#8305), раніше їх не було на дошках |
 
 ### Викладач / простір
 
