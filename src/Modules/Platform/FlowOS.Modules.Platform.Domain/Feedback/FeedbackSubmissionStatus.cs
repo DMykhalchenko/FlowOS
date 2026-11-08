@@ -9,4 +9,7 @@ public enum FeedbackSubmissionStatus
     New,
     InProgress,
     Resolved,
+    // «У плані» (D37-F1): an operator has linked an issue to the message, so it is going to be done. Comes from LinkIssue, never from a
+    // command of its own — a plan without an issue is only a wish.
+    Planned,
 }

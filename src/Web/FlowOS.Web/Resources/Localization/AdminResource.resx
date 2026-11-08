@@ -3568,6 +3568,9 @@
   <data name="FeedbackQueue.StatusNew" xml:space="preserve">
     <value>New</value>
   </data>
+  <data name="FeedbackQueue.StatusPlanned" xml:space="preserve">
+    <value>Planned</value>
+  </data>
   <data name="FeedbackQueue.StatusInProgress" xml:space="preserve">
     <value>In progress</value>
   </data>
