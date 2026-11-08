@@ -28,6 +28,8 @@ file sealed class OrderedFakeMembershipRepository : IMembershipRepository
             _store.Where(m => m.TenantId == tenantId && m.ClientId == clientId).Skip(skip).Take(take).ToList());
     public Task<IReadOnlyList<Membership>> GetExpiringInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Membership>>([]);
+    public Task<IReadOnlyList<Membership>> GetExpiringCandidatesAsync(TenantId tenantId, DateTimeOffset notBefore, DateTimeOffset endsOnOrBefore, int maxRemainingVisits, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Membership>>(_store.Where(m => m.TenantId == tenantId).ToList());
     public Task<int> CountByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken ct)
         => Task.FromResult(_store.Count(m => m.TenantId == tenantId && m.ClientId == clientId));
     public Task<IReadOnlyList<Membership>> GetByClientsAsync(TenantId tenantId, IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken ct)

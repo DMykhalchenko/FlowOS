@@ -42,6 +42,9 @@ public sealed class MembershipConsumeAdapterTests
         public Task<IReadOnlyList<Membership>> GetByClientsAsync(TenantId tenantId, IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken ct)
             => throw new NotSupportedException();
 
+        public Task<IReadOnlyList<Membership>> GetExpiringCandidatesAsync(TenantId tenantId, DateTimeOffset notBefore, DateTimeOffset endsOnOrBefore, int maxRemainingVisits, CancellationToken ct)
+            => throw new NotSupportedException();
+
         public Task<int> CountByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken ct)
             => throw new NotSupportedException();
 

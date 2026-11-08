@@ -11,6 +11,12 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     /// <summary>The <c>plan_name</c> column's <c>varchar(128)</c>; the persistence mapping and <see cref="EnsurePlanName"/> both read it so they cannot drift.</summary>
     public const int PlanNameMaxLength = 128;
 
+    /// <summary>#7332 (D15-S3, DEC-215) — «закінчується» by visits: a count-based membership with this many visits or fewer left.</summary>
+    public const int ExpiringVisitsThreshold = 1;
+
+    /// <summary>#7332 (D15-S3, DEC-215) — «закінчується» by date: the last valid day is this many days away or fewer.</summary>
+    public const int ExpiringDaysThreshold = 7;
+
     private readonly List<object> _events = [];
     // #3093 — a LIST of a mapped value type, not a HashSet<Guid>. EF maps this to its own table with a
     // composite key (membership, attendance), so the uniqueness lives in the DATABASE. The HashSet it
@@ -326,4 +332,13 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     // ValidUntilDate, whatever its Status says. Readers that must tell a lapsed membership from a spent or
     // suspended one ask this; readers that only need «usable today» ask IsValidOn.
     public bool HasLapsedOn(DateOnly studioDate) => studioDate > ValidUntilDate;
+
+    // #7332 — the ONE rule behind «Закінчується» / «Продовжити» (D15-S3): a membership that can still be used
+    // today and is about to run out, by visits (count-based only — an unlimited one has no balance) or by days.
+    // IsValidOn already refuses a suspended, lapsed, not-yet-started or spent membership, so none of those is
+    // «expiring»: a pause is not an ending, and a lapsed one needs a new purchase or an Extend, not a reminder.
+    public bool IsExpiringOn(DateOnly studioToday) =>
+        IsValidOn(studioToday)
+        && ((!IsUnlimited && RemainingVisits <= ExpiringVisitsThreshold)
+            || ValidUntilDate.DayNumber - studioToday.DayNumber <= ExpiringDaysThreshold);
 }

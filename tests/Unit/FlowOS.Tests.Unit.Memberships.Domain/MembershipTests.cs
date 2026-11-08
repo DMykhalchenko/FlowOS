@@ -782,6 +782,61 @@ public sealed class MembershipTests
         Assert.True(Membership.Create(
             Tenant, Client, "Monthly", 8, Now.AddDays(-1), Future, coversIndividualSessions: true).CoversIndividualSessions);
 
+    // ── IsExpiringOn (#7332) ─────────────────────────────────────────────
+
+    private static readonly DateOnly ExpiryToday = new(2026, 6, 10);
+
+    private static Membership Window(int visits, int daysLeft, bool unlimited = false) =>
+        Membership.Create(Tenant, Client, "Plan", visits, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(ExpiryToday.AddDays(daysLeft).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), unlimited);
+
+    [Fact]
+    public void IsExpiringOn_LastVisitLeft_IsExpiring_EvenWithMonthsToGo()
+        => Assert.True(Window(visits: Membership.ExpiringVisitsThreshold, daysLeft: 90).IsExpiringOn(ExpiryToday));
+
+    [Fact]
+    public void IsExpiringOn_TwoVisitsAndFarEnd_IsNot()
+        => Assert.False(Window(visits: Membership.ExpiringVisitsThreshold + 1, daysLeft: 90).IsExpiringOn(ExpiryToday));
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(7, true)]
+    [InlineData(8, false)]
+    public void IsExpiringOn_ByDays_ThresholdIsInclusive(int daysLeft, bool expected)
+        => Assert.Equal(expected, Window(visits: 20, daysLeft).IsExpiringOn(ExpiryToday));
+
+    [Fact]
+    public void IsExpiringOn_Unlimited_IsJudgedByDaysOnly()
+    {
+        Assert.False(Window(visits: 0, daysLeft: 30, unlimited: true).IsExpiringOn(ExpiryToday));
+        Assert.True(Window(visits: 0, daysLeft: 3, unlimited: true).IsExpiringOn(ExpiryToday));
+    }
+
+    [Fact]
+    public void IsExpiringOn_Lapsed_Suspended_OrSpent_IsNot()
+    {
+        Assert.False(Window(visits: 5, daysLeft: -1).IsExpiringOn(ExpiryToday));
+
+        var paused = Window(visits: 5, daysLeft: 2);
+        paused.Suspend("pause");
+        Assert.False(paused.IsExpiringOn(ExpiryToday));
+
+        var spent = Window(visits: 1, daysLeft: 2);
+        spent.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), ExpiryToday, Now);
+        Assert.False(spent.IsExpiringOn(ExpiryToday));
+    }
+
+    [Fact]
+    public void IsExpiringOn_AfterExtend_NoLongerExpiringByDays()
+    {
+        var m = Window(visits: 20, daysLeft: 2);
+        Assert.True(m.IsExpiringOn(ExpiryToday));
+
+        m.Extend(new DateTimeOffset(ExpiryToday.AddDays(60).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), Now);
+
+        Assert.False(m.IsExpiringOn(ExpiryToday));
+    }
+
     // ── Extend (#7601) ───────────────────────────────────────────────────
 
     private static readonly DateTimeOffset ExtendedUntil = new(2026, 3, 1, 0, 0, 0, TimeSpan.Zero);
