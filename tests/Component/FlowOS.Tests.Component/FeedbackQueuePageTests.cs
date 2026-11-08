@@ -91,6 +91,124 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
         Assert.Equal(2, cut.FindAll(".plc .fb-act").Count);
     }
 
+    // Board PlatformFeedback: the chips narrow the queue by state and by what the sender called the message.
+    [Fact]
+    public void Chips_NarrowTheQueueByStateAndByType()
+    {
+        _client.Items.Add(Item("a bug", FeedbackSubmissionStatus.New, kind: FeedbackKind.Bug));
+        _client.Items.Add(Item("an idea", FeedbackSubmissionStatus.InProgress, kind: FeedbackKind.Idea));
+        _client.Items.Add(Item("a complaint", FeedbackSubmissionStatus.New, kind: FeedbackKind.Complaint));
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fb-row-item").Count));
+
+        Chip(cut, "New").Click();
+        Assert.Equal(2, cut.FindAll(".fb-row-item").Count);
+
+        Chip(cut, "In work").Click();
+        Assert.Single(cut.FindAll(".fb-row-item"));
+
+        Chip(cut, "Bugs").Click();
+        Assert.Contains("a bug", Assert.Single(cut.FindAll(".fb-row-item")).TextContent);
+
+        Chip(cut, "All").Click();
+        Assert.Equal(3, cut.FindAll(".fb-row-item").Count);
+    }
+
+    private static AngleSharp.Dom.IElement Chip(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string label) =>
+        cut.FindAll(".fb-chip").First(c => c.TextContent.Trim().StartsWith(label, StringComparison.Ordinal));
+
+    // The row says what it is and where; the card says it again with the number, the screen and build, and the TraceId that finds it in the log.
+    [Fact]
+    public void ARowWithAContext_ShowsTypeAndScreenInTheList_AndTheFactsInTheCard()
+    {
+        _client.Items.Add(Item("money was taken", FeedbackSubmissionStatus.New, kind: FeedbackKind.Bug, screen: "Payment", traceId: "7f3a91c2"));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("Bug · Payment", cut.Find(".fb-row-item .fb-what").TextContent));
+        Assert.Contains("Bug · № 17", cut.Find(".plc .plc-eyebrow").TextContent);
+        var facts = cut.FindAll(".fb-fact").Select(f => f.TextContent).ToList();
+        Assert.Contains(facts, f => f.Contains("Payment") && f.Contains("0.5.0 · 6902912"));
+        Assert.Contains(facts, f => f.Contains("7f3a91c2"));
+    }
+
+    [Fact]
+    public void AMessageWithoutAContext_ShowsNeitherScreenNorTraceId()
+    {
+        _client.Items.Add(Item("old message", FeedbackSubmissionStatus.New));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
+        Assert.Single(cut.FindAll(".fb-fact"));
+        Assert.Empty(cut.FindAll(".fb-what"));
+    }
+
+    // K-F1: a sender who asked for no reply gets no reply field and no key — the page does not offer what the aggregate would refuse.
+    [Fact]
+    public void ReplyField_IsOfferedByTheSendersChannel_AndNotWhenTheyAskedForNone()
+    {
+        _client.Items.Add(Item("answer me", FeedbackSubmissionStatus.New, channel: FeedbackReplyChannel.Telegram));
+        _client.Items.Add(Item("do not answer", FeedbackSubmissionStatus.New, channel: FeedbackReplyChannel.None));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fb-row-item").Count));
+        Assert.Contains("Telegram", cut.Find(".fb-reply-text").GetAttribute("placeholder"));
+
+        cut.FindAll(".fb-row")[1].Click();
+
+        Assert.Empty(cut.FindAll(".fb-reply-text"));
+        Assert.NotEmpty(cut.FindAll(".fb-reply-none"));
+    }
+
+    [Fact]
+    public void Reply_SendsTheTypedText_AndTheKeyWaitsForText()
+    {
+        var item = Item("answer me", FeedbackSubmissionStatus.New, channel: FeedbackReplyChannel.Email);
+        _client.Items.Add(item);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
+
+        var key = cut.FindAll(".plc .fb-act").First(b => b.TextContent.Trim() == "Reply");
+        Assert.True(key.HasAttribute("disabled"));
+
+        cut.Find(".fb-reply-text").Input("Fixed in the next release");
+        cut.FindAll(".plc .fb-act").First(b => b.TextContent.Trim() == "Reply").Click();
+
+        Assert.Equal((item.Id, "Fixed in the next release"), Assert.Single(_client.Replied));
+    }
+
+    // DEC-328 K-F2: the key is there only when the sender ticked, and gone once it was done.
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    public void HandOverKey_IsOfferedOnlyWithTheTick_AndOnlyOnce(bool allowed, bool alreadyDone, bool expectedKey)
+    {
+        _client.Items.Add(Item("about your space", FeedbackSubmissionStatus.New, hasSpace: true, handOverAllowed: allowed, handedOver: alreadyDone));
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
+
+        var keys = cut.FindAll(".plc .fb-act").Select(b => b.TextContent.Trim()).ToList();
+        Assert.Equal(expectedKey, keys.Contains("Hand over to the space"));
+    }
+
+    [Fact]
+    public void HandOverKey_CallsTheClient_WithTheRow()
+    {
+        var item = Item("about your space", FeedbackSubmissionStatus.New, hasSpace: true, handOverAllowed: true);
+        _client.Items.Add(item);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
+
+        cut.FindAll(".plc .fb-act").First(b => b.TextContent.Trim() == "Hand over to the space").Click();
+
+        Assert.Equal(item.Id, Assert.Single(_client.HandedOver));
+    }
+
     [Fact]
     public void Start_CallsTheClient_AndTheRowStaysWithItsNewStatus()
     {
@@ -202,11 +320,11 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
         _client.Items.Add(Item("second message", FeedbackSubmissionStatus.New));
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fb-row-item").Count));
-        Assert.Equal("first message", cut.Find(".plc .fb-card-msg").TextContent);
+        Assert.Equal("«first message»", cut.Find(".plc .plc-title").TextContent);
 
         cut.FindAll(".fb-row")[1].Click();
 
-        Assert.Equal("second message", cut.Find(".plc .fb-card-msg").TextContent);
+        Assert.Equal("«second message»", cut.Find(".plc .plc-title").TextContent);
         Assert.Contains("fb-row-on", cut.FindAll(".fb-row")[1].ClassName);
         Assert.Contains("pls--picked", cut.Find(".pls").ClassName);
     }
@@ -307,8 +425,11 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
 
     private static FeedbackQueueItem Item(
         string message, FeedbackSubmissionStatus status, string? name = "Margaret", string? email = "you@example.com",
-        int? linkedIssue = null) =>
-        new(Guid.NewGuid(), name, email, message, status, Now.AddDays(-3), linkedIssue);
+        int? linkedIssue = null, FeedbackKind kind = FeedbackKind.Unspecified, string? screen = null, string? traceId = null,
+        FeedbackReplyChannel channel = FeedbackReplyChannel.None, bool hasSpace = false, bool handOverAllowed = false, bool handedOver = false,
+        bool replied = false) =>
+        new(Guid.NewGuid(), name, email, message, status, Now.AddDays(-3), linkedIssue,
+            17, kind, screen, "0.5.0+6902912fecc04eeb", traceId, channel, hasSpace, handOverAllowed, handedOver, replied);
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage() =>
         Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters

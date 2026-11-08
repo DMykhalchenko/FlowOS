@@ -3568,6 +3568,111 @@
   <data name="FeedbackQueue.StatusNew" xml:space="preserve">
     <value>New</value>
   </data>
+  <data name="FeedbackQueue.FilterLabel" xml:space="preserve">
+    <value>Feedback filter</value>
+  </data>
+  <data name="FeedbackQueue.FilterAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="FeedbackQueue.FilterNew" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="FeedbackQueue.FilterInWork" xml:space="preserve">
+    <value>In work</value>
+  </data>
+  <data name="FeedbackQueue.FilterBugs" xml:space="preserve">
+    <value>Bugs</value>
+  </data>
+  <data name="FeedbackQueue.FilterComplaints" xml:space="preserve">
+    <value>Complaints</value>
+  </data>
+  <data name="FeedbackQueue.FilterIdeas" xml:space="preserve">
+    <value>Ideas</value>
+  </data>
+  <data name="FeedbackQueue.KindBug" xml:space="preserve">
+    <value>Bug</value>
+  </data>
+  <data name="FeedbackQueue.KindComplaint" xml:space="preserve">
+    <value>Complaint</value>
+  </data>
+  <data name="FeedbackQueue.KindIdea" xml:space="preserve">
+    <value>Idea</value>
+  </data>
+  <data name="FeedbackQueue.KindDuplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="FeedbackQueue.FactFrom" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="FeedbackQueue.FactScreen" xml:space="preserve">
+    <value>Screen</value>
+  </data>
+  <data name="FeedbackQueue.FactVersion" xml:space="preserve">
+    <value>version {0}</value>
+  </data>
+  <data name="FeedbackQueue.FactTraceId" xml:space="preserve">
+    <value>TraceId</value>
+  </data>
+  <data name="FeedbackQueue.FactTraceHint" xml:space="preserve">
+    <value>find it in the log</value>
+  </data>
+  <data name="FeedbackQueue.FactHandOver" xml:space="preserve">
+    <value>Hand over to the space</value>
+  </data>
+  <data name="FeedbackQueue.HandOverAllowed" xml:space="preserve">
+    <value>allowed by the tick</value>
+  </data>
+  <data name="FeedbackQueue.HandOverNotAllowed" xml:space="preserve">
+    <value>not allowed</value>
+  </data>
+  <data name="FeedbackQueue.HandedOver" xml:space="preserve">
+    <value>handed over</value>
+  </data>
+  <data name="FeedbackQueue.HandOverHint" xml:space="preserve">
+    <value>the space gets the text and the TraceId, no contact · to the Audit</value>
+  </data>
+  <data name="FeedbackQueue.HandOverKey" xml:space="preserve">
+    <value>Hand over to the space</value>
+  </data>
+  <data name="FeedbackQueue.ReplyLabel" xml:space="preserve">
+    <value>Reply</value>
+  </data>
+  <data name="FeedbackQueue.ReplyPlaceholder" xml:space="preserve">
+    <value>The reply goes to {0}, as the person chose.</value>
+  </data>
+  <data name="FeedbackQueue.ReplySend" xml:space="preserve">
+    <value>Reply</value>
+  </data>
+  <data name="FeedbackQueue.ReplyDone" xml:space="preserve">
+    <value>Reply sent.</value>
+  </data>
+  <data name="FeedbackQueue.ReplyNone" xml:space="preserve">
+    <value>The person asked not to be answered.</value>
+  </data>
+  <data name="FeedbackQueue.ErrReplyNotWanted" xml:space="preserve">
+    <value>The person asked not to be answered.</value>
+  </data>
+  <data name="FeedbackQueue.ErrReplyNoChannel" xml:space="preserve">
+    <value>Nowhere to send it: no address and no bound Telegram.</value>
+  </data>
+  <data name="FeedbackQueue.ErrReplyNotDelivered" xml:space="preserve">
+    <value>The reply could not be sent. Try again.</value>
+  </data>
+  <data name="FeedbackQueue.ErrReplyText" xml:space="preserve">
+    <value>Write the reply text.</value>
+  </data>
+  <data name="FeedbackQueue.ErrReplyTooLong" xml:space="preserve">
+    <value>The reply is too long: 2000 characters at most.</value>
+  </data>
+  <data name="FeedbackQueue.ErrHandOverNotAllowed" xml:space="preserve">
+    <value>The person did not allow the message to be passed to the space.</value>
+  </data>
+  <data name="FeedbackQueue.ErrAlreadyHandedOver" xml:space="preserve">
+    <value>The message was already handed over to the space.</value>
+  </data>
+  <data name="FeedbackQueue.ErrHandOverNoRecipient" xml:space="preserve">
+    <value>The space has no host to hand it over to.</value>
+  </data>
   <data name="FeedbackQueue.StatusPlanned" xml:space="preserve">
     <value>Planned</value>
   </data>
