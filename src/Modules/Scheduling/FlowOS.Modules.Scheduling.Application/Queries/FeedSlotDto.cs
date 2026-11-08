@@ -40,4 +40,6 @@ public sealed record FeedSlotDto(
     DateTimeOffset? ResumeAtUtc = null,
     // #8134 — the slot's ScheduleSlotStatus name (a string, like Format), so a feed row can say «скасовано» / «чернетка» (the one-line class row, D13-R3). Null = a producer
     // that does not say, which reads as neither cancelled nor draft — never as «booking open», a claim nobody made.
-    string? Status = null);
+    string? Status = null,
+    // #7362 (D16-A2) — when the alarm began, for a slot in Alarm; null otherwise. The space's alarm banner says «Тривога · 12:20» from it.
+    DateTimeOffset? AlarmSinceUtc = null);

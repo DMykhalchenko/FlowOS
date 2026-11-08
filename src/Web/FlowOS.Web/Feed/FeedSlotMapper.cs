@@ -97,6 +97,7 @@ internal static class FeedSlotMapper
                     Draft: s.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Draft),
                     MovedPending: s.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.MovedPending),
                     InAlarm: s.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Alarm),
+                    AlarmSince: s.AlarmSinceUtc,
                     IsIndividual: s.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual));
             })
             .ToList();
