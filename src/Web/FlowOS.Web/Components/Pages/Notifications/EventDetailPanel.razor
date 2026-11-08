@@ -1,0 +1,63 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Components
+@implements IDisposable
+@inject ShellDockState Dock
+@inject IStringLocalizer<SharedResource> Shared
+
+@* D52-E8 (board EventDetailSheet): the detail of one row of «Події» — a sheet on the phone, the panel on the right from 768 px (the page's FlowMasterDetail). The type mark, the title «хто — що», «Подія · коли»,
+   the FULL text and the fact rows in hairline lines. The keys are «Сховати» (only for an event that can be hidden) and the main «До заняття» / «Відкрити», drawn only when the event has a subject. *@
+<div class="edp" role="region" aria-label="@Model.Title" data-testid="event-detail">
+    <div class="edp-head">
+        <span class="edp-mark" aria-hidden="true">@Model.Mark</span>
+        <h2 class="edp-title">@Model.Title</h2>
+    </div>
+    <p class="edp-when">@Model.When</p>
+    @if (!string.IsNullOrWhiteSpace(Model.Body))
+    {
+        <p class="edp-body">@Model.Body</p>
+    }
+    @if (Model.Facts.Count > 0)
+    {
+        <dl class="edp-facts">
+            @foreach (var fact in Model.Facts)
+            {
+                <div class="edp-row"><dt>@fact.Label</dt><dd>@fact.Value</dd></div>
+            }
+        </dl>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EventDetailModel Model { get; set; } = default!;
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    [Parameter] public EventCallback OnHide { get; set; }
+
+    [Parameter] public EventCallback<string> OnOpenTarget { get; set; }
+
+    private int _dockToken;
+
+    protected override void OnParametersSet() => RefreshDock();
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>();
+        if (Model.HideNotificationId is not null)
+            keys.Add(new(Shared["Swipe.Hide"].Value, "close", EventCallback.Factory.Create(this, () => OnHide.InvokeAsync())));
+        else
+            keys.Add(new(Shared["Common.Close"].Value, "close", EventCallback.Factory.Create(this, () => OnClose.InvokeAsync())));
+
+        if (Model.TargetHref is { } href)
+            keys.Add(new(Model.TargetLabel ?? Shared["EventDetail.Open"].Value, "chevron-right", EventCallback.Factory.Create(this, () => OnOpenTarget.InvokeAsync(href)), DockKeyKind.Primary));
+
+        // The panel host draws the keys at the foot of the panel from 768 px; the phone shows them in the dock.
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.Enter(context);
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

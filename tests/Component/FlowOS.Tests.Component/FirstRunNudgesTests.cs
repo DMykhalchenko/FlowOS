@@ -85,14 +85,24 @@ public sealed class FirstRunNudgesTests : FlowOSTestContext
             Assert.DoesNotContain("nudge.student", cut.Markup);
         });
 
+        // The detail opens as a sheet over the list (D52-E8): its swipe and focus modules complete here (the shared declaration leaves them hanging).
+        foreach (var module in new[] { "sheet-swipe", "sheet-focus" })
+        {
+            var sheet = JSInterop.SetupModule($"./js/{module}.js?v={FlowOS.Web.AssetVersion.Current}");
+            sheet.SetupVoid("attach", _ => true).SetVoidResult();
+            sheet.SetupVoid("detach", _ => true).SetVoidResult();
+        }
+
         var nav = Services.GetRequiredService<NavigationManager>();
         cut.Find("button.mn-card-open").Click();
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains(notificationId, _notificationsClient.MarkedOneIds);
-            Assert.EndsWith("/me/feed", nav.Uri);
-        });
+        cut.WaitForAssertion(() => Assert.Contains(notificationId, _notificationsClient.MarkedOneIds));
+        Assert.DoesNotContain("/me/feed", nav.Uri);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=event-detail]")));
+
+        cut.FindAll(".fpa-key").Last().Click();
+
+        Assert.EndsWith("/me/feed", nav.Uri);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderStudentPage(Guid actorId)

@@ -19,6 +19,7 @@
 @inject ILogger<NotificationsPage> Logger
 @inject IStringLocalizer<SharedResource> Localizer
 @inject INotificationLabelResolver LabelResolver
+@inject IEmailTemplateResolver Templates
 @inject NavigationManager Nav
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject ShellActionsState DockActions
@@ -31,7 +32,7 @@
 @* #9462 (page-canon §2) — the page root is the list page and holds the master-detail (app.css `.flow-list-page > .fmd`); the master is the column: the title and «Прочитати все» stay under the app header,
    the days and their rows are the one scroller. *@
 <div class="mn-shell flow-list-page">
-<FlowMasterDetail Sheet="true" OnDismiss="CloseDetail" DetailOpen="@(_selectedClassPlace is not null)">
+<FlowMasterDetail Sheet="true" OnDismiss="CloseDetail" DetailOpen="@(_selectedClassPlace is not null || _eventDetail is not null)">
     <Master>
 <div class="mn-col">
     <header class="mn-header flow-list-head">
@@ -100,7 +101,12 @@
 </div>
     </Master>
     <Detail>
-        @if (_selectedClassPlace is not null && _actorId is { } placeActor)
+        @if (_eventDetail is not null)
+        {
+            @* D52-E8 (board EventDetailSheet): a tap on ANY row opens this first; the class page is reached only by its key. *@
+            <EventDetailPanel Model="_eventDetail" OnClose="CloseDetail" OnHide="HideFromDetail" OnOpenTarget="OpenDetailTarget" />
+        }
+        else if (_selectedClassPlace is not null && _actorId is { } placeActor)
         {
             @* #8950 — «Додайте адресу заняття» (boards ActionClassPlace / DeskActionClassPlace): the detail of the same host. *@
             <ActionItemSheetHost Row="_selectedClassPlace" Pane="ActionItemSheetPane.Detail" Actor="new PlatformActorId(placeActor)" OnClose="CloseDetail" OnResolved="ActionResolved" />
@@ -129,6 +135,8 @@
     // was answered; the detail's selection is the only field `DetailOpen` consults.
     private ActionItemRow? _openAction;
     private ActionItemRow? _selectedClassPlace;
+    private EventDetailModel? _eventDetail;
+    private NotificationDto? _detailNotification;
 
     // #2673 — THE TENANT CLAIM IS NOT ASKED FOR ANY MORE, and that is the whole bug.
     //
@@ -259,11 +267,73 @@
     {
         await MarkReadInternalAsync(n);
 
-        // #4139 — the stored destination first: for the host-addressed booking keys the template key alone
+        // D52-E8: the detail first; the destination is behind its main key. #4139 — the stored destination first: for the host-addressed booking keys the template key alone
         // cannot say where this recipient sees the slot, and dispatch already decided it.
         var target = NotificationTarget.Resolve(n.TemplateKey, n.TargetRoute);
-        if (target is not null)
-            Nav.NavigateTo(target);
+        var facts = new List<EventDetailFact>();
+        if (n.LabelParameters is { } parameters && parameters.TryGetValue("ClassName", out var className) && !string.IsNullOrWhiteSpace(className))
+            facts.Add(new EventDetailFact(Localizer["UnpaidBooking.What"].Value, className));
+
+        var body = BodyOf(n);
+        _detailNotification = n;
+        _selectedClassPlace = null;
+        _eventDetail = new EventDetailModel(
+            GlyphOf(n.TemplateKey),
+            LabelResolver.Label(n.TemplateKey, n.LabelParameters),
+            $"{Localizer["EventDetail.Kind"]} · {StudioTime.ToDisplay(n.RequestedAtUtc).ToString("ddd, d MMM · HH:mm", CultureInfo.CurrentCulture)}",
+            body,
+            facts,
+            target,
+            target is not null && target.StartsWith("/me/event/", StringComparison.Ordinal) ? Localizer["EventDetail.OpenClass"].Value : Localizer["EventDetail.Open"].Value,
+            n.Id);
+    }
+
+    // The template registry says what the email and the push say; a key that has no email template (a first-run nudge, a studio-side key) throws notification.email_template_missing — the detail then
+    // has no body and shows the headline alone, rather than the page failing on a tap.
+    private string? BodyOf(NotificationDto n)
+    {
+        try
+        {
+            return Templates.Resolve(n.TemplateKey, n.LabelParameters).Body;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private void OpenDetailTarget(string href)
+    {
+        CloseDetail();
+        Nav.NavigateTo(href);
+    }
+
+    private Task HideFromDetail()
+    {
+        var n = _detailNotification;
+        CloseDetail();
+        return n is null ? Task.CompletedTask : HideFromRow(n);
+    }
+
+    // The detail of an action row (a class action with no sheet of its own, an informational «зроблено»): the same panel, the class only by its key.
+    private void OpenActionDetail(ActionItemRow row, bool done)
+    {
+        _selectedClassPlace = null;
+        _detailNotification = null;
+        var local = StudioTime.ToDisplay(row.Item.ClosedAtUtc ?? row.Item.ClassStartsAtUtc ?? row.Item.VisibleFromUtc);
+        var facts = new List<EventDetailFact>();
+        if (!string.IsNullOrWhiteSpace(row.Title))
+            facts.Add(new EventDetailFact(Localizer["UnpaidBooking.What"].Value, row.Title));
+
+        _eventDetail = new EventDetailModel(
+            "✓",
+            string.IsNullOrWhiteSpace(row.Title) ? Localizer["EventDetail.Kind"].Value : row.Title,
+            $"{Localizer["EventDetail.Kind"]} · {local.ToString("ddd, d MMM · HH:mm", CultureInfo.CurrentCulture)}",
+            done ? Localizer["MyNotifications.Action.Done"].Value : null,
+            facts,
+            row.SlotId is { } slot ? NotificationTarget.ForEvent(slot) : null,
+            Localizer["EventDetail.OpenClass"].Value,
+            null);
     }
 
     // D15-W6 (boards SwipeInbox, #8762): an unread event row swipes to «Прочитано» — the only way to read one without opening it, now that the dot is the row's mark and not a control of its own —
@@ -358,8 +428,8 @@
             case ActionItemSheetKind.UnpaidBooking or ActionItemSheetKind.ClassInvitation or ActionItemSheetKind.HostingRequest:
                 _openAction = row;
                 break;
-            case ActionItemSheetKind.Class when row.SlotId is { } slotId:
-                Nav.NavigateTo($"/me/event/{slotId}");
+            case ActionItemSheetKind.Class:
+                OpenActionDetail(row, done: false);
                 break;
         }
 
@@ -368,7 +438,12 @@
 
     private void CloseOpenAction() => _openAction = null;
 
-    private void CloseDetail() => _selectedClassPlace = null;
+    private void CloseDetail()
+    {
+        _selectedClassPlace = null;
+        _eventDetail = null;
+        _detailNotification = null;
+    }
 
     // The item closes through the outbox a moment AFTER the answer, so a re-read now would bring the row back; it is taken off the list here, and the live signal reads the list again once the
     // item is closed. A hosting request is told apart by its request, not its item.
@@ -498,7 +573,7 @@
     // A closed action is an informational row (D14-H8): it happened, nothing is left to do — no pill, the time of its closing on the right.
     private RenderFragment ClosedActionRow(ActionItemRow row) =>@<text>
         <div class="mn-row mn-row--closed" data-action-type="@row.Item.Type">
-            <div class="mn-row-open">
+            <button type="button" class="mn-row-open" @onclick="() => OpenActionDetail(row, done: true)">
                 <span class="mn-mark mn-mark--neutral" aria-hidden="true"><FlowIcon Name="check" Size="18" /></span>
                 <span class="mn-what">
                     @if (!string.IsNullOrEmpty(row.Title))
@@ -508,7 +583,7 @@
                     <span class="mn-name">@Localizer["MyNotifications.Action.Done"]</span>
                 </span>
                 <span class="mn-time">@StudioTime.ToDisplay(row.Item.ClosedAtUtc ?? row.Item.VisibleFromUtc).ToString("t", CultureInfo.CurrentCulture)</span>
-            </div>
+            </button>
         </div>
     </text>;
 
