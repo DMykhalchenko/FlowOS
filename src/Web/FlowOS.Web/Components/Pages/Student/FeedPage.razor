@@ -904,6 +904,10 @@
                    Tap a row → MembershipDetail: «Призупинити» (danger, Active-only, reason-code first) and
                    «Редагувати» are dock keys there, never row buttons. *@
                 <div class="fd-ct">
+                    @if (_membershipCounts is { } counts)
+                    {
+                        <MembershipsStrip Counts="counts" />
+                    }
                     @* D52-K4/K5a: «Новий абонемент» is a round key in the head from 1024 px and a row of the dock's «Дії» column below it — never a row on top of the list. *@
                     @{ var rows = Visible.OfType<MembershipFeedItem>().Cast<IEventFeedItem>().ToList(); }
                     @if (rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
@@ -3162,6 +3166,24 @@
 
     // «Види абонементів · N» at the foot of the «Абонементи» cell (D52-M3). A failed read leaves the row without a number rather than costing the cell.
     private int? _membershipKinds;
+    private FlowOS.Web.Memberships.MembershipCounts? _membershipCounts;
+
+    // The strip at the head of the cell: a failed read leaves the cell without it, the rows still show.
+    private async Task<FlowOS.Web.Memberships.MembershipCounts?> ReadMembershipCountsAsync()
+    {
+        if (_tenantId is not { } tenant)
+            return null;
+
+        try
+        {
+            return await FlowOS.Web.Memberships.MembershipCounts.ReadAsync(MembershipsAdmin, tenant, Clock.GetUtcNow(), CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The membership counts for the memberships cell could not be read");
+            return null;
+        }
+    }
 
     private async Task<int?> ReadMembershipKindsAsync()
     {
@@ -3216,7 +3238,10 @@
             if (generation != _loadGeneration)
                 return;
             if (_active.Role == FeedRole.Memberships)
+            {
                 _membershipKinds = await ReadMembershipKindsAsync();
+                _membershipCounts = await ReadMembershipCountsAsync();
+            }
             if (generation != _loadGeneration)
                 return;
             // #6833 — Актуальне is nearest-first (owner ruling): what is running or pending a reflection, then

@@ -1833,6 +1833,15 @@
   <data name="Feed.MembershipKindsIn" xml:space="preserve">
     <value>у налаштуваннях</value>
   </data>
+  <data name="Feed.MembershipsActive" xml:space="preserve">
+    <value>Активні</value>
+  </data>
+  <data name="Feed.MembershipsExpiring" xml:space="preserve">
+    <value>Закінчуються</value>
+  </data>
+  <data name="Feed.MembershipsPaused" xml:space="preserve">
+    <value>На паузі</value>
+  </data>
   <data name="Feed.MembershipsEmpty" xml:space="preserve">
     <value>За цей період абонементів немає.</value>
   </data>

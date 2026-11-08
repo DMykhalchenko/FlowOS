@@ -1,0 +1,31 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board Memberships: three figures on one baseline — a 12px label over a 34px Cormorant number — under a strong rule. */
+.mstrip {
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+    margin: 0 16px;
+    padding: 16px 0 12px;
+    border-bottom: 1px solid var(--sumi-3);
+}
+
+.mstrip-k {
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.mstrip-n {
+    font-family: var(--display);
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--sumi);
+}
+
+.mstrip-n--due {
+    color: var(--rose-ink);
+}
+
+.mstrip-n--quiet {
+    color: var(--sumi-2);
+}

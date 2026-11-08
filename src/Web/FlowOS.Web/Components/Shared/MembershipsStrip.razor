@@ -1,0 +1,22 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* The head of the «Абонементи» cell (board Memberships): three figures — who runs, who is about to run out, who is paused. *@
+<div class="mstrip" role="group" aria-label="@Localizer["Feed.GroupMemberships"]">
+    <div class="mstrip-fig">
+        <div class="mstrip-k">@Localizer["Feed.MembershipsActive"]</div>
+        <div class="mstrip-n">@Counts.Active</div>
+    </div>
+    <div class="mstrip-fig">
+        <div class="mstrip-k">@Localizer["Feed.MembershipsExpiring"]</div>
+        <div class="mstrip-n mstrip-n--due">@Counts.Expiring</div>
+    </div>
+    <div class="mstrip-fig">
+        <div class="mstrip-k">@Localizer["Feed.MembershipsPaused"]</div>
+        <div class="mstrip-n mstrip-n--quiet">@Counts.Paused</div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FlowOS.Web.Memberships.MembershipCounts Counts { get; set; } = new(0, 0, 0);
+}
