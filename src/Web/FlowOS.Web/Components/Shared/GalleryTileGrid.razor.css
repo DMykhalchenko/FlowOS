@@ -96,7 +96,7 @@
 /* The tile being dragged follows the pointer (inline transform from the script) and lifts; the rest of the grid stays put until the drop. */
 .gre-tile.gre-dragging {
     cursor: grabbing;
-    box-shadow: 0 10px 24px color-mix(in srgb, var(--sumi) 28%, transparent);
+    box-shadow: 8px 10px 24px color-mix(in srgb, var(--sumi) 28%, transparent);
     transition: none;
 }
 

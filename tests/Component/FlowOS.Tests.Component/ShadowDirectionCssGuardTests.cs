@@ -38,6 +38,7 @@ public sealed class ShadowDirectionCssGuardTests
         Assert.False(IsOffAxisShadow("0 0 0 1px rgba(42,38,32,.12)"));                  // an outline
         Assert.False(IsOffAxisShadow("0 0 12px var(--take-glow)"));                     // a glow
         Assert.False(IsOffAxisShadow("0 4px 8px rgba(0,0,0,0)"));                       // transparent
+        Assert.True(IsOffAxisShadow("0 12px 32px color-mix(in srgb, var(--sumi) 16%, transparent)"));   // a mix that FADES to transparent is still a shadow
     }
 
     private static Regex ShadowDeclaration() => new(@"(box-shadow|--shadow-[a-z0-9-]+|--glass-shadow|--[a-z-]*shadow[a-z-]*)\s*:\s*([^;{}]*);", RegexOptions.Compiled);
@@ -85,8 +86,8 @@ public sealed class ShadowDirectionCssGuardTests
 
     private static bool IsTransparent(string color)
     {
-        if (color.Contains("transparent", StringComparison.Ordinal))
-            return true;
+        if (color.Trim().Equals("transparent", StringComparison.Ordinal))
+            return true;   // exactly transparent — a color-mix(…, transparent) is a colour that fades, not an invisible shadow
         var rgba = Regex.Match(color, @"rgba?\(([^)]*)\)");
         if (!rgba.Success)
             return false;

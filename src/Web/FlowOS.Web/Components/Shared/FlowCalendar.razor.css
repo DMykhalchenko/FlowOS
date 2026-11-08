@@ -1602,36 +1602,44 @@
 @media (min-width: 768px) {
     .fcal-hours-wrap { display: block; position: relative; grid-column: 6; grid-row: 1; }
 
+    /* D52-K10f (board DeskCalWeekHours): a raised pill 40 like «Сьогодні» (K10c) — the page's face, the key raise, no outline, 13/700, optically centred; pressed in with the K11 line while its popover is open. */
     .fcal-hours {
         display: inline-flex;
         align-items: center;
-        height: 36px;
-        padding: 0 14px;
-        border: 1px solid var(--line-1);
-        border-radius: 18px;
-        background: transparent;
+        box-sizing: border-box;
+        height: 40px;
+        padding: 2px 16px 0;
+        border: 0;
+        border-radius: 999px;
+        background: var(--key-face-fill);
+        box-shadow: var(--key-raise);
         color: var(--sumi);
-        font: 600 13px/1 var(--sans);
+        font: 700 13px/1 var(--sans);
         white-space: nowrap;
         cursor: pointer;
     }
 
+    .fcal-hours:active,
+    .fcal-hours[aria-expanded="true"] { box-shadow: var(--glyph-sunk); }
+
     .fcal-hours:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 
-    .fcal-hours-scrim { position: fixed; inset: 0; z-index: 29; }
+    /* D52-K10f: the header's popovers lie in one layer above the filter row and the grid. The filter row's own parts (the «Скинути» link, its line) carry z-index up to 31 inside the same pinned header, and the popover at 30
+       was under them — measured: 9 of 728 points over the popover belonged to the reset link and the row. */
+    .fcal-hours-scrim { position: fixed; inset: 0; z-index: 49; }
 
     .fcal-hours-pop {
         position: absolute;
         top: calc(100% + 8px);
         left: 0;
-        z-index: 30;
+        z-index: 50;
         width: 340px;
         box-sizing: border-box;
         padding: 14px 16px 12px;
         border: 1px solid var(--line-1);
         border-radius: 18px;
         background: linear-gradient(var(--paper), var(--paper-2, var(--paper)));
-        box-shadow: 0 12px 32px color-mix(in srgb, var(--sumi) 16%, transparent);
+        box-shadow: 9px 12px 32px color-mix(in srgb, var(--sumi) 16%, transparent);   /* K6d: down-right */
         color: var(--sumi);
     }
 

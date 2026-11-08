@@ -262,7 +262,7 @@
     border: 1px solid var(--take-glass-border);
     backdrop-filter: var(--take-glass-blur) saturate(1.2);
     -webkit-backdrop-filter: var(--take-glass-blur) saturate(1.2);
-    box-shadow: 0 8px 22px color-mix(in srgb, var(--cover-dark) 35%, transparent);
+    box-shadow: 6px 8px 22px color-mix(in srgb, var(--cover-dark) 35%, transparent);
     color: var(--cover-ink);
     text-decoration: none;
     display: flex;

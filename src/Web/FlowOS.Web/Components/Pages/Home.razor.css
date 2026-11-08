@@ -167,7 +167,7 @@ p { margin: 0; }
     border: 8px solid var(--sumi);
     border-radius: 34px;
     background: var(--sheet-grad);
-    box-shadow: 0 20px 50px color-mix(in srgb, var(--sumi) 22%, transparent);
+    box-shadow: 15px 20px 50px color-mix(in srgb, var(--sumi) 22%, transparent);
     box-sizing: border-box;
     overflow: hidden;
 }
