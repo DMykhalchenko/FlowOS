@@ -2485,3 +2485,20 @@ html.lp-menu-open { overflow: hidden; }
         display: none;
     }
 }
+
+/* D52-K12 (owner 07.11): the keys, the K7/K10 pills, the switch and the stepper are springy to the touch — a press takes them to .94 in 70 ms and a release lets them spring back past their size (--ease-pop, 220 ms).
+   The `scale` property, never `transform`: it composes with the transform a component already has (a key that is lifted, a pill that glides) and moves no neighbour. The components that already carry a transition
+   list (the action row, the dock, the switch, the pill) name `scale` in it themselves; the rule below is for the ones that carry none. A disabled key does not give. */
+:where(.fha-cell .fha-key, .dka-key, .flow-stepper__key) {
+    transition: scale var(--dur-pop-out) var(--ease-pop);
+}
+:where(.ar-key:not(:disabled):active .ar-circle, .dk-key:not(:disabled):active .dk-circle, .fha-cell:active .fha-key, .dka-key:not(:disabled):active, .flow-stepper__key:not(:disabled):active, .seg-item:not(:disabled):active, .flow-switch:active .flow-switch__track) {
+    scale: .94;
+    transition-duration: var(--dur-pop-in);
+    transition-timing-function: var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+    :where(.fha-cell .fha-key, .dka-key, .flow-stepper__key) { transition: none; }
+    /* the press stays, instantly; the spring back is gone */
+    :where(.ar-circle, .dk-circle, .flow-switch__track, .seg-item) { transition: none; }
+}

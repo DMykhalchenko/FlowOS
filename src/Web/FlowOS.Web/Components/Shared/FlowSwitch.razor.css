@@ -27,7 +27,7 @@
     border: 1px solid var(--sumi-3);
     background: var(--key-face-fill);
     box-shadow: var(--key-press);
-    transition: background var(--dur-settle) var(--ease-std), border-color var(--dur-settle) var(--ease-std);
+    transition: background var(--dur-settle) var(--ease-std), border-color var(--dur-settle) var(--ease-std), scale var(--dur-pop-out) var(--ease-pop);
 }
 
 .flow-switch__thumb {

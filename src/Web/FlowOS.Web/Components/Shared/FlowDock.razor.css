@@ -111,7 +111,7 @@
     background: var(--key-face-fill-dock, var(--key-face-fill));
     box-shadow: var(--glyph-raise);
     color: var(--sumi);
-    transition: box-shadow var(--dur-hover), color var(--dur-hover);
+    transition: box-shadow var(--dur-hover), color var(--dur-hover), scale var(--dur-pop-out) var(--ease-pop);
 }
 
 .dk-key.is-on {

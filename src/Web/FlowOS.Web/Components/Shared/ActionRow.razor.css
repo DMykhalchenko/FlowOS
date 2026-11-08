@@ -43,7 +43,7 @@
     border: 0;
     color: var(--sumi);
     box-shadow: var(--glyph-raise);
-    transition: box-shadow var(--dur-hover), background var(--dur-hover), color var(--dur-hover);
+    transition: box-shadow var(--dur-hover), background var(--dur-hover), color var(--dur-hover), scale var(--dur-pop-out) var(--ease-pop);
 }
 
 .ar--foot .ar-circle {
