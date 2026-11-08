@@ -9,15 +9,14 @@ public sealed class MembershipsStripTests : FlowOSTestContext
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 8, 12, 0, 0, TimeSpan.Zero);
 
-    private static TenantMembershipView View(string status, bool lapsed = false) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), "Client", "Plan", status, 4, Now.AddDays(-30), Now.AddDays(30), HasLapsed: lapsed);
+    private static TenantMembershipView View(string status, bool lapsed = false, bool expiring = false) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), "Client", "Plan", status, 4, Now.AddDays(-30), Now.AddDays(30), HasLapsed: lapsed, IsExpiring: expiring);
 
     [Fact]
     public void Counts_TakeTheStatuses_AndLeaveALapsedMembershipOut()
     {
         var counts = MembershipCounts.From(
-            [View("Active"), View("Active"), View("Active", lapsed: true), View("Suspended"), View("Suspended", lapsed: true), View("Expired")],
-            expiring: 1);
+            [View("Active"), View("Active", expiring: true), View("Active", lapsed: true), View("Suspended"), View("Suspended", lapsed: true), View("Expired")]);
 
         Assert.Equal(new MembershipCounts(2, 1, 1), counts);
     }
@@ -25,7 +24,7 @@ public sealed class MembershipsStripTests : FlowOSTestContext
     [Fact]
     public void NothingRunning_IsThreeZeros()
     {
-        Assert.Equal(new MembershipCounts(0, 0, 0), MembershipCounts.From([], expiring: 0));
+        Assert.Equal(new MembershipCounts(0, 0, 0), MembershipCounts.From([]));
     }
 
     [Fact]

@@ -909,8 +909,23 @@
                         <MembershipsStrip Counts="counts" />
                     }
                     @* D52-K4/K5a: «Новий абонемент» is a round key in the head from 1024 px and a row of the dock's «Дії» column below it — never a row on top of the list. *@
-                    @{ var rows = Visible.OfType<MembershipFeedItem>().Cast<IEventFeedItem>().ToList(); }
-                    @if (rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
+                    @{
+                        // The group «Закінчуються» (board Memberships, D52-M3) takes the rows the one rule names; the timeline below lists the rest, so no row stands twice.
+                        var expiring = Visible.OfType<MembershipFeedItem>().Where(m => m.Membership.IsExpiring)
+                            .OrderBy(m => m.Membership.ValidUntil)
+                            .Select(m => MembershipExpiringRow.For(m, StudioTime.ToDisplay, DateOnly.FromDateTime(StudioTime.Today), Localizer["Feed.MembershipsOneVisit"].Value, System.Globalization.CultureInfo.CurrentCulture))
+                            .ToList();
+                        var rows = Visible.OfType<MembershipFeedItem>().Where(m => !m.Membership.IsExpiring).Cast<IEventFeedItem>().ToList();
+                    }
+                    @if (expiring.Count > 0)
+                    {
+                        <MembershipsExpiring Rows="expiring" OnOpen="OpenMembership" />
+                    }
+                    @if (rows.Count == 0 && expiring.Count > 0)
+                    {
+                        @* Everything the window holds is in the group above: no second list, no «нічого немає». *@
+                    }
+                    else if (rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
                     {
                         @* #6388 — same gap as «Розклад»'s (see the Slots branch): a period that emptied this
                            sub-view cell rendered an empty list and never named the narrowing. *@

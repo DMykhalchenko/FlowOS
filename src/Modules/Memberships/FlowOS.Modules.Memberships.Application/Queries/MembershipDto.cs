@@ -21,7 +21,11 @@ public sealed record MembershipDto(
     // from «its term is over» cannot read Status. Both are answered by the aggregate for the studio's day the
     // query was given; null means no day was given, which is not a claim either way.
     bool? IsValidToday = null,
-    bool? HasLapsed = null)
+    bool? HasLapsed = null,
+    // #8314 (D52-M3) — «закінчується» by the ONE rule (Membership.IsExpiringOn), answered for the same studio's day; null when no day was given.
+    bool? IsExpiring = null,
+    // #8314 — how many visits the membership has already taken; set by the window read only, which loads them (null elsewhere is not «none»).
+    int? ConsumedVisits = null)
 {
     public static MembershipDto From(Membership m) => new(
         m.Id.Value, m.ClientId.Value, m.PlanName,
@@ -29,5 +33,5 @@ public sealed record MembershipDto(
         m.ValidFrom, m.ValidUntil, m.IsUnlimited, m.CoversIndividualSessions);
 
     public static MembershipDto From(Membership m, DateOnly studioToday) =>
-        From(m) with { IsValidToday = m.IsValidOn(studioToday), HasLapsed = m.HasLapsedOn(studioToday) };
+        From(m) with { IsValidToday = m.IsValidOn(studioToday), HasLapsed = m.HasLapsedOn(studioToday), IsExpiring = m.IsExpiringOn(studioToday) };
 }

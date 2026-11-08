@@ -1839,6 +1839,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.MembershipsPaused" xml:space="preserve">
     <value>Paused</value>
   </data>
+  <data name="Feed.MembershipsOneVisit" xml:space="preserve">
+    <value>1 visit</value>
+  </data>
+  <data name="Feed.MembershipsUsedOf" xml:space="preserve">
+    <value>{0} of {1} used</value>
+  </data>
   <data name="Feed.MembershipsEmpty" xml:space="preserve">
     <value>No memberships in this period.</value>
   </data>

@@ -21,6 +21,7 @@ public sealed class MembershipRepository : IMembershipRepository
     public async Task<IReadOnlyList<Membership>> GetExpiringInWindowAsync(
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         => await _db.Memberships
+            .Include(m => m.ConsumedVisits)
             .Where(m => m.TenantId == tenantId && m.ValidUntil >= from && m.ValidUntil <= to)
             .OrderBy(m => m.ValidUntil)
             .ToListAsync(cancellationToken);
