@@ -476,6 +476,7 @@ public abstract class FlowOSTestContext : BunitContext
 
         // FeedPage reads the number of membership kinds for the foot row of the «Абонементи» cell (D52-M3); a test that cares registers its own after this.
         Services.TryAddSingleton(_ => NSubstitute.Substitute.For<FlowOS.Web.Memberships.IMembershipAdminClient>());
+        Services.TryAddSingleton(_ => NSubstitute.Substitute.For<FlowOS.Web.Memberships.IMembershipSaleClient>());
 
         // MainLayout injects IPersonalNotificationsClient for the unread badge (#1964); register a
         // no-op stub so any test that renders MainLayout doesn't require the full notifications stack.

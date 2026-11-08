@@ -122,3 +122,23 @@
 .mexp-when--urgent {
     color: var(--rose-ink);
 }
+
+/* Board Memberships: the key of a row — a 36px pill, the green wash and border of a chosen chip, 13/700. */
+.mexp-extend {
+    flex: none;
+    height: 36px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    border-radius: 18px;
+    border: 1px solid var(--take);
+    background: var(--take-lo);
+    color: var(--take-ink);
+    font: 700 13px var(--sans);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.mexp-extend:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

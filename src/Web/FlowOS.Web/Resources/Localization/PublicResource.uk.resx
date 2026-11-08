@@ -1848,6 +1848,51 @@
   <data name="Feed.MembershipsUsedOf" xml:space="preserve">
     <value>використано {0} з {1}</value>
   </data>
+  <data name="Membership.Extend.Title" xml:space="preserve">
+    <value>Продовжити абонемент</value>
+  </data>
+  <data name="Membership.Extend.Now" xml:space="preserve">
+    <value>Зараз чинний до</value>
+  </data>
+  <data name="Membership.Extend.NewTerm" xml:space="preserve">
+    <value>Новий термін</value>
+  </data>
+  <data name="Membership.Extend.Days30" xml:space="preserve">
+    <value>+30 днів</value>
+  </data>
+  <data name="Membership.Extend.Months3" xml:space="preserve">
+    <value>+3 міс</value>
+  </data>
+  <data name="Membership.Extend.Custom" xml:space="preserve">
+    <value>Своя дата</value>
+  </data>
+  <data name="Membership.Extend.Until" xml:space="preserve">
+    <value>чинний до</value>
+  </data>
+  <data name="Membership.Extend.PickADay" xml:space="preserve">
+    <value>оберіть день</value>
+  </data>
+  <data name="Membership.Extend.TakePayment" xml:space="preserve">
+    <value>Взяти оплату</value>
+  </data>
+  <data name="Membership.Extend.Amount" xml:space="preserve">
+    <value>Сума, грн</value>
+  </data>
+  <data name="Membership.Extend.AmountHint" xml:space="preserve">
+    <value>сума — як під час оформлення, можна змінити; посилання на оплату картою</value>
+  </data>
+  <data name="Membership.Extend.Confirm" xml:space="preserve">
+    <value>Продовжити</value>
+  </data>
+  <data name="Membership.Extend.NotLater" xml:space="preserve">
+    <value>Новий термін має бути пізніше за поточний.</value>
+  </data>
+  <data name="Membership.Extend.Failed" xml:space="preserve">
+    <value>Не вдалося продовжити абонемент.</value>
+  </data>
+  <data name="Feed.MembershipsExtend" xml:space="preserve">
+    <value>Продовжити</value>
+  </data>
   <data name="Feed.MembershipsEmpty" xml:space="preserve">
     <value>За цей період абонементів немає.</value>
   </data>

@@ -1,0 +1,156 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board MembershipExtendSheet: a 28px Cormorant title, hairline-separated rows, an underlined three-way choice, a payment row with a switch. */
+.mxs-title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.mxs-who {
+    margin: 4px 0 14px;
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.mxs-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 13px 0;
+    border-top: 1px solid var(--line);
+    font-size: 15px;
+}
+
+.mxs-k {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.mxs-v {
+    font-weight: 600;
+}
+
+.mxs-term {
+    padding: 12px 0 14px;
+    border-top: 1px solid var(--line);
+}
+
+.mxs-term > .mxs-k {
+    margin-bottom: 10px;
+}
+
+.mxs-opts {
+    display: flex;
+    align-items: flex-end;
+}
+
+.mxs-opt {
+    flex: 1;
+    padding: 8px 0 9px;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    font: 600 14px var(--sans);
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+.mxs-opt[aria-checked="true"] {
+    border-bottom: 2px solid var(--take-ink);
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.mxs-opt:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.mxs-pick {
+    margin-top: 10px;
+}
+
+.mxs-result {
+    margin: 10px 0 0;
+    font-size: 15px;
+}
+
+.mxs-pay {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+
+.mxs-pay-text {
+    flex: 1;
+}
+
+.mxs-pay-k {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.mxs-amount {
+    width: 5.5em;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px dashed var(--sumi-3);
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    text-align: end;
+}
+
+.mxs-amount:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.mxs-pay-v {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.mxs-switch {
+    flex: none;
+    width: 46px;
+    height: 28px;
+    padding: 3px;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    background: var(--line-1);
+    cursor: pointer;
+}
+
+.mxs-switch[aria-checked="true"] {
+    justify-content: flex-end;
+    background: var(--take-ink);
+}
+
+.mxs-switch:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.mxs-knob {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--paper-3);
+}
+
+.mxs-error {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: var(--rose-ink);
+}
