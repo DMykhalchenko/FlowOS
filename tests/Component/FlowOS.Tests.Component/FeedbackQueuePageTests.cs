@@ -353,6 +353,14 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
             return Task.FromResult(StartResult);
         }
 
+        public List<(Guid Id, string? Text)> Replied { get; } = [];
+
+        public Task<FeedbackResult> ReplyAsync(Guid submissionId, string? text, OperatorContext @operator, CancellationToken cancellationToken)
+        {
+            Replied.Add((submissionId, text));
+            return Task.FromResult(FeedbackResult.Ok());
+        }
+
         public Task<FeedbackResult> LinkIssueAsync(
             Guid submissionId, int? issueNumber, OperatorContext @operator, CancellationToken cancellationToken)
         {

@@ -303,6 +303,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.CountOpenFeedbackSubmissionsQueryHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.StartFeedbackSubmissionHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.ResolveFeedbackSubmissionHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.ReplyToFeedbackSubmissionHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Releases.IReleasePublicationRepository,
             FlowOS.Modules.Platform.Infrastructure.Releases.ReleasePublicationRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Releases.PublishReleaseWindowsHandler>();

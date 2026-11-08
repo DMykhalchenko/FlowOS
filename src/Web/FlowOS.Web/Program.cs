@@ -1000,6 +1000,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackSubm
 // in-app as their feedback is addressed. The received handler shares FeedbackSubmissionCaptured with the
 // admin handler directly above — the drainer dispatches a committed event to every subscriber for its type.
 builder.Services.AddScoped<FlowOS.Web.Platform.FeedbackSubmitterNotifier>();
+builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.IFeedbackReplyDelivery, FlowOS.Web.Platform.FeedbackReplySender>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackReceivedSubmitterNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackStartedSubmitterNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackIssueLinkedSubmitterNotificationHandler>();

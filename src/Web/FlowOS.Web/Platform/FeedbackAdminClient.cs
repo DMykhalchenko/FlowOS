@@ -19,6 +19,10 @@ public interface IFeedbackAdminClient
 
     Task<FeedbackResult> LinkIssueAsync(
         Guid submissionId, int? issueNumber, OperatorContext @operator, CancellationToken cancellationToken);
+
+    // #7586 layer 3 — answers the sender through the channel they chose; the error code says why nothing was sent.
+    Task<FeedbackResult> ReplyAsync(
+        Guid submissionId, string? text, OperatorContext @operator, CancellationToken cancellationToken);
 }
 
 public sealed record FeedbackResult(bool Success, string? ErrorCode)
@@ -74,6 +78,24 @@ public sealed class FeedbackAdminClient : IFeedbackAdminClient
                 .HandleAsync(
                     new ResolveFeedbackSubmissionCommand(new FeedbackSubmissionId(submissionId), @operator),
                     cancellationToken)
+                .ConfigureAwait(false);
+            return FeedbackResult.Ok();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return FeedbackResult.Fail(ex.Message);
+        }
+    }
+
+    public async Task<FeedbackResult> ReplyAsync(
+        Guid submissionId, string? text, OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ReplyToFeedbackSubmissionHandler>();
+        try
+        {
+            await handler
+                .HandleAsync(new ReplyToFeedbackSubmissionCommand(new FeedbackSubmissionId(submissionId), text, @operator), cancellationToken)
                 .ConfigureAwait(false);
             return FeedbackResult.Ok();
         }

@@ -195,6 +195,34 @@ public sealed class FeedbackEndpointTests(FeedbackWebFactory factory) : IClassFi
         Assert.Equal(0, await db.FeedbackSubmissions.CountAsync());
     }
 
+    // K-F1 — Telegram is offered only where the person is bound to the platform bot: a signed-in person with no binding is refused
+    // rather than promised a reply nobody can send.
+    [Fact]
+    public async Task Post_Authenticated_ChoosingTelegram_WithoutABinding_RedirectsToError_AndPersistsNothing()
+    {
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        client.DefaultRequestHeaders.Add("CF-Connecting-IP", _sourceIp);
+        client.DefaultRequestHeaders.Add(OptionalTestAuthHandler.AuthenticatedHeader, "1");
+
+        var response = await client.PostAsync("/public/feedback", new FormUrlEncodedContent(
+        [
+            new("Name", ""),
+            new("Email", ""),
+            new("Message", "Answer me on Telegram"),
+            new("replyChannel", "Telegram"),
+            new("ReturnTo", "/me/feedback"),
+        ]));
+
+        var location = response.Headers.Location?.OriginalString ?? string.Empty;
+        Assert.StartsWith("/me/feedback?error=", location);
+        Assert.Contains("replyChannel", location);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(0, await db.FeedbackSubmissions.CountAsync());
+    }
+
     // K-F1 — «Не треба» is offered to a signed-in person: they have an account to be reached by, an anonymous visitor does not.
     [Fact]
     public async Task Post_Authenticated_MayChooseNoReply()

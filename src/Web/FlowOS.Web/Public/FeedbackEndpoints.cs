@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Feedback;
 using FlowOS.Modules.Platform.Domain.Feedback;
+using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Web.Account;
 using FlowOS.Web.Components;
 
@@ -42,6 +43,7 @@ public static class FeedbackEndpoints
     private static async Task<IResult> HandleFeedback(
         HttpContext ctx,
         SubmitFeedbackHandler handler,
+        IPlatformTelegramBindingRepository telegramBindings,
         [Microsoft.AspNetCore.Mvc.FromForm] FeedbackSubmissionRequest request,
         // A separate scalar parameter, NOT a member of FeedbackSubmissionRequest: minimal API's
         // [FromForm] complex-type binder requires every constructor parameter's key to be present in
@@ -89,12 +91,22 @@ public static class FeedbackEndpoints
 
         // DEC-328 — an absent value is Unspecified (the pages that do not ask yet); a value that is not one of the sender's own
         // choices is a refusal, never a silent fallback. Duplicate is the operator's. «Не треба» is for a signed-in person only
-        // (K-F1: an anonymous report with no way back is unanswerable, #5604). Telegram waits for the check that it is bound (a later
-        // layer of #7586), so it is refused rather than stored as a promise nobody can keep.
+        // (K-F1: an anonymous report with no way back is unanswerable, #5604). Telegram is for a signed-in person whose account has an
+        // active platform Telegram binding — checked below, so it is never a promise nobody can keep.
         var parsedKind = ParseKind(kind);
         if (parsedKind is null) invalid.Add("kind");
         var parsedChannel = ParseReplyChannel(replyChannel, isAuthenticated);
         if (parsedChannel is null) invalid.Add("replyChannel");
+
+        // The reach-back id: kept for «notify me» (#6977) and for a Telegram reply, which can only find the person through it.
+        var wantsTelegram = parsedChannel is FeedbackReplyChannel.Telegram;
+        Guid? signedInActor = Guid.TryParse(ctx.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var signedIn) ? signedIn : null;
+        if (wantsTelegram
+            && (signedInActor is null
+                || !await telegramBindings.HasActiveBindingAsync(new PlatformActorId(signedInActor.Value), ct)))
+        {
+            invalid.Add("replyChannel");
+        }
         if (screen?.Length > FeedbackSubmission.MaxScreenLength) invalid.Add("screen");
 
         // #6977 — the opt-in survived the form post; carry it through a validation-error round-trip too. A
@@ -109,12 +121,8 @@ public static class FeedbackEndpoints
         // has no actor to resolve (their channel would be email, a separate open question), so SubmittedBy
         // stays null and the submission is captured actor-less exactly as before.
         PlatformActorId? submittedBy = null;
-        if (isAuthenticated
-            && optedIn
-            && Guid.TryParse(ctx.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actorId))
-        {
+        if (isAuthenticated && (optedIn || wantsTelegram) && signedInActor is { } actorId)
             submittedBy = new PlatformActorId(actorId);
-        }
 
         try
         {
@@ -159,6 +167,7 @@ public static class FeedbackEndpoints
         return channel switch
         {
             FeedbackReplyChannel.Email => channel,
+            FeedbackReplyChannel.Telegram when isAuthenticated => channel,
             FeedbackReplyChannel.None when isAuthenticated => channel,
             _ => null,
         };

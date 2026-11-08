@@ -33,6 +33,7 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
     public const int MaxScreenLength = 200;
     public const int MaxAppVersionLength = 64;
     public const int MaxTraceIdLength = 64;
+    public const int MaxReplyLength = 2000;
 
     private readonly List<object> _domainEvents = [];
 
@@ -52,6 +53,11 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
 
     // DEC-328 K-F1 — where the sender asked to be answered. Email needs an address on the message; None and Unspecified need nothing.
     public FeedbackReplyChannel ReplyChannel { get; private set; }
+
+    // When an operator last answered the sender through the channel above. The operator's identity lives in the audit trail, not here
+    // (this aggregate is platform-global and names no actor beyond the two it already carries); the text of the reply is delivered and
+    // not kept — an answer is a message to a person, not triage data.
+    public DateTimeOffset? RepliedAtUtc { get; private set; }
 
     // The number the sender is told on «Відгук надіслано» (D38-F2) and quotes when they write again. Assigned by the database
     // (an identity column), never by the aggregate: two submissions racing for the next number is the database's job to settle.
@@ -177,6 +183,22 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
         submission._domainEvents.Add(new FeedbackSubmissionCaptured(
             submission.Id, trimmedName, parsedEmail, trimmedMessage, now));
         return submission;
+    }
+
+    // Where an answer goes. A message from before the choice existed (Unspecified) is answered at the address it carries, if it has one.
+    public FeedbackReplyChannel EffectiveReplyChannel => ReplyChannel switch
+    {
+        FeedbackReplyChannel.Unspecified => Email is null ? FeedbackReplyChannel.None : FeedbackReplyChannel.Email,
+        var chosen => chosen,
+    };
+
+    // «Не треба» is a promise to the sender; an operator who answers anyway breaks it, so the aggregate refuses.
+    public void MarkReplied(DateTimeOffset now)
+    {
+        if (EffectiveReplyChannel is FeedbackReplyChannel.None)
+            throw new InvalidOperationException("feedback.reply_not_wanted");
+
+        RepliedAtUtc = now;
     }
 
     private static string? Trim(string? value, int maxLength, string tooLongKey)

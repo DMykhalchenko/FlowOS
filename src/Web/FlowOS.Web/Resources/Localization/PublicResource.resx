@@ -4765,6 +4765,15 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Notify.Lock.Neutral.Body" xml:space="preserve">
     <value>Your FlowOS account has been temporarily locked.&#10;&#10;{0}</value>
   </data>
+  <data name="Feedback.Reply.Subject" xml:space="preserve">
+    <value>Reply to your FlowOS feedback no. {0}</value>
+  </data>
+  <data name="Feedback.Reply.Body" xml:space="preserve">
+    <value>{0}
+
+— FlowOS
+Your feedback no. {1}</value>
+  </data>
   <data name="Notify.Unlock.Subject" xml:space="preserve">
     <value>Access to your FlowOS account has been restored</value>
   </data>

@@ -205,6 +205,30 @@ public class FeedbackSubmissionTests
         Assert.Equal(key, ex.Message);
     }
 
+    [Fact]
+    public void EffectiveReplyChannel_ForAPreChoiceMessage_IsEmailWhenItHasAnAddress_AndNoneWhenItDoesNot()
+    {
+        var withAddress = FeedbackSubmission.Capture(null, "a@example.com", "hello", null, Now);
+        var without = FeedbackSubmission.Capture(null, null, "hello", null, Now);
+
+        Assert.Equal(FeedbackReplyChannel.Email, withAddress.EffectiveReplyChannel);
+        Assert.Equal(FeedbackReplyChannel.None, without.EffectiveReplyChannel);
+    }
+
+    [Fact]
+    public void MarkReplied_RecordsWhen_AndIsRefusedForASenderWhoAskedForNoReply()
+    {
+        var answerable = FeedbackSubmission.Capture(null, "a@example.com", "hello", null, Now, replyChannel: FeedbackReplyChannel.Email);
+        var silent = FeedbackSubmission.Capture(null, null, "hello", null, Now, replyChannel: FeedbackReplyChannel.None);
+
+        answerable.MarkReplied(Now.AddHours(1));
+        var ex = Assert.Throws<InvalidOperationException>(() => silent.MarkReplied(Now.AddHours(1)));
+
+        Assert.Equal(Now.AddHours(1), answerable.RepliedAtUtc);
+        Assert.Equal("feedback.reply_not_wanted", ex.Message);
+        Assert.Null(silent.RepliedAtUtc);
+    }
+
     private static FeedbackSubmission NewSubmission() =>
         FeedbackSubmission.Capture("Margaret", "you@example.com", "Something looks broken", null, Now);
 

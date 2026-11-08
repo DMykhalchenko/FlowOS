@@ -715,6 +715,8 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(f => f.TraceId).HasColumnName("trace_id").HasMaxLength(FeedbackSubmission.MaxTraceIdLength);
             b.Property(f => f.ReplyChannel).HasColumnName("reply_channel").HasConversion<string>().HasMaxLength(32)
              .HasDefaultValue(FeedbackReplyChannel.Unspecified);
+            b.Property(f => f.RepliedAtUtc).HasColumnName("replied_at_utc");
+            b.Ignore(f => f.EffectiveReplyChannel);
             // The number told to the sender: an identity column, so the database hands out the next one and numbers the rows that exist.
             b.Property(f => f.Number).HasColumnName("number").UseIdentityByDefaultColumn().ValueGeneratedOnAdd();
             b.HasIndex(f => f.Number).IsUnique();
