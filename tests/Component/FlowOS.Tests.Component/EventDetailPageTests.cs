@@ -6430,7 +6430,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     public void BookedClass_Today_HasNoDateLine_AndTheDeskLineSaysToday_AndSaveAsIsAWallet()
     {
         var id = Guid.NewGuid();
-        var start = Upcoming.AddDays(-7).AddMinutes(45);   // Upcoming is "now + 7 days" taken once, so this is a class 45 minutes ahead without a new wall-clock read
+        // Upcoming is "now + 7 days" taken once, so this is a class a minute ahead without a new wall-clock read. Within the last minute of the studio's day that class is already
+        // tomorrow's and the rule under test (the date line is for a day that is not today) says so by itself; the test then has nothing to assert about «today» and stops.
+        var now = Upcoming.AddDays(-7);
+        var start = now.AddMinutes(1);
+        var studioTime = StudioClock;
+        if (studioTime.ToDisplay(start).Date != studioTime.ToDisplay(now).Date)
+            return;
+
         var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", start, start.AddMinutes(75), "Простір Дихання", Guid.NewGuid(), "Марія Бондар", Guid.NewGuid(), 12, 9, "BookingOpen", null, null,
             CancellationWindow: TimeSpan.FromHours(4)));
 
