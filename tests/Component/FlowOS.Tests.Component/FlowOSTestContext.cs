@@ -452,6 +452,8 @@ public abstract class FlowOSTestContext : BunitContext
             Task.FromResult(new FlowOS.Web.Student.ContactSharingDto(false, false, false)));
         Services.AddSingleton(sharing);
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Admin.IStudioSettingsClient>());
+        // #7362 — FeedPage reads the space's alarm rule for the host's banner; a test with no alarm never asks, one that does sets it.
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Scheduling.ISpaceAlarmClient>());
         // #4468 — PractitionerDetail's invite-time picker injects this to load the roster's unlinked
         // placeholders. Default: empty roster, matching the rest of this file's convention — a test
         // about the picker itself registers its own fake.

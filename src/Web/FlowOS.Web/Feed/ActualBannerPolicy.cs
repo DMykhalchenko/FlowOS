@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Feed;
 
@@ -26,6 +27,14 @@ public static class ActualBannerPolicy
     public static DateTimeOffset JoinOpensAt(FeedEventItemDto item) => item.StartUtc - ScheduleSlot.MeetingLinkUnlockLead;
 
     public static bool JoinIsOpen(FeedEventItemDto item, DateTimeOffset now) => IsOnline(item) && now >= JoinOpensAt(item);
+
+    // #7362 (board MainAlarm) — the space's alarm, from the host's side: the class of the space that has been in an alarm the longest and has not ended. Not hidden per class and not
+    // limited to a booking — the host answers for every class of the space.
+    public static SlotFeedItem? SpaceAlarm(IEnumerable<IFeedItem> items, DateTimeOffset now) =>
+        items.OfType<SlotFeedItem>()
+            .Where(i => i.Slot.Status == nameof(ScheduleSlotStatus.Alarm) && i.Slot.EndUtc > now)
+            .OrderBy(i => i.Slot.AlarmSinceUtc ?? i.Slot.StartUtc)
+            .FirstOrDefault();
 
     // A booked class that is in an alarm and has not ended: a slot left in `Alarm` after the class was over says nothing about now.
     public static FeedEventItemDto? Alarm(IEnumerable<IFeedItem> items, DateTimeOffset now, IReadOnlySet<Guid> hiddenSlots) =>
