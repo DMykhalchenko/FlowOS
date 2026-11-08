@@ -2054,23 +2054,29 @@ Submitted: {SubmittedAt}</value>
   <data name="WhatsNew.Heading" xml:space="preserve">
     <value>What's new</value>
   </data>
-  <data name="WhatsNew.Subtitle" xml:space="preserve">
-    <value>Changes you may notice</value>
+  <data name="WhatsNew.TabMine" xml:space="preserve">
+    <value>For me</value>
+  </data>
+  <data name="WhatsNew.TabAll" xml:space="preserve">
+    <value>Everything</value>
+  </data>
+  <data name="WhatsNew.TagAll" xml:space="preserve">
+    <value>all</value>
+  </data>
+  <data name="WhatsNew.TagStudio" xml:space="preserve">
+    <value>host</value>
+  </data>
+  <data name="WhatsNew.TagPractitioner" xml:space="preserve">
+    <value>teacher</value>
+  </data>
+  <data name="WhatsNew.TagClient" xml:space="preserve">
+    <value>student</value>
+  </data>
+  <data name="WhatsNew.New" xml:space="preserve">
+    <value>new</value>
   </data>
   <data name="WhatsNew.FilterLabel" xml:space="preserve">
     <value>Who it is for</value>
-  </data>
-  <data name="WhatsNew.FilterAll" xml:space="preserve">
-    <value>All</value>
-  </data>
-  <data name="WhatsNew.FilterPractitioner" xml:space="preserve">
-    <value>Practitioners</value>
-  </data>
-  <data name="WhatsNew.FilterStudio" xml:space="preserve">
-    <value>Studios</value>
-  </data>
-  <data name="WhatsNew.FilterClient" xml:space="preserve">
-    <value>Clients</value>
   </data>
   <data name="WhatsNew.EmptyNoneHeading" xml:space="preserve">
     <value>No updates yet</value>
