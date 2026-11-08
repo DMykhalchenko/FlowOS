@@ -76,6 +76,16 @@
             @* #9123 — board ImportSchedTemplate: one template, the parser's column order plus one example row. *@
             <a class="flow-btn-link imp-template imp-howto" href="@TemplateHref" download="@ScheduleImportTemplate.FileName">@Localizer["ImportSchedule.DownloadTemplate"]</a>
 
+            @* Board ImportSchedTemplate: two tabs, «Вставити» and «Файл CSV». The file only fills the field — after it is read the page returns to «Вставити», so the host sees what will be parsed. *@
+            <div class="imp-tabs" role="tablist">
+                <button type="button" role="tab" class="imp-tab @(_inputTab == InputTab.Paste ? "is-on" : null)" aria-selected="@(_inputTab == InputTab.Paste)" name="import-tab-paste"
+                        @onclick="() => _inputTab = InputTab.Paste">@Localizer["ImportSchedule.TabPaste"]</button>
+                <button type="button" role="tab" class="imp-tab @(_inputTab == InputTab.File ? "is-on" : null)" aria-selected="@(_inputTab == InputTab.File)" name="import-tab-file"
+                        @onclick="() => _inputTab = InputTab.File">@Localizer["ImportSchedule.TabFile"]</button>
+            </div>
+
+            @if (_inputTab == InputTab.Paste)
+            {
             @* D52-M1: from 1024 px the field stretches to the foot of the column (minimum 12 rows), app.css `.imp-field`. *@
             <div class="imp-field">
                 <FlowTextarea Label="@Localizer["ImportSchedule.RawLabel"]"
@@ -86,6 +96,9 @@
                               @key="_rawRevision" />
             </div>
 
+            }
+            else
+            {
             @* The file only FILLS the textarea — the host then sees and can edit exactly what will be
                parsed. One source of truth, no hidden second input. FlowUpload rather than a raw InputFile:
                it is THE upload control, and a hand-rolled one re-derives #2487's disabled trap and #2658's
@@ -98,6 +111,7 @@
                             OnUpload="OnCsvPickedAsync"
                             OnTooLarge="OnCsvTooLarge" />
             </div>
+            }
         }
         else
         {
@@ -131,6 +145,66 @@
                 </button>
             }
 
+            @if (_step == ImportStep.Review && _rows.Count > 0)
+            {
+                @* Board ImportSched: «Вставлено з таблиці · N рядків», then «Пропущено · k» with «Виправити» and «Готово · n» in compact rows. *@
+                <div class="imp-pasted">
+                    <span>@Localizer["ImportSchedule.PastedFrom"]</span>
+                    <b>@ProfileMetaFormatter.Plural(Localizer, "ImportSchedule.PastedRows", _rows.Count)</b>
+                </div>
+
+                @if (_rows.Any(NeedsAttention))
+                {
+                    <div class="imp-grp imp-grp--skipped"><span>@Localizer["ImportSchedule.GroupSkipped"]</span><span class="imp-grp-n">@_rows.Count(NeedsAttention)</span></div>
+                    @foreach (var row in _rows.Where(NeedsAttention))
+                    {
+                        <div class="imp-row imp-row--skipped @RowClass(row)" @key="row.RowNumber">
+                            <div class="imp-crow">
+                                <span class="imp-when">@(row.Draft is { } d ? WhenOf(d) : Localizer["ImportSchedule.RowN", row.RowNumber].Value)</span>
+                                <span class="imp-ctext">
+                                    <span class="imp-ctitle">@(row.Draft?.Title ?? row.RawText)</span>
+                                    <span class="imp-warn">@ReasonOf(row)</span>
+                                </span>
+                                <button type="button" class="imp-fix" name="@($"import-fix-{row.RowNumber}")" aria-expanded="@(_fixRow == row.RowNumber)"
+                                        @onclick="() => ToggleFix(row)">@Localizer["ImportSchedule.Fix"]</button>
+                            </div>
+                            @if (_fixRow == row.RowNumber)
+                            {
+                                @RowPickers(row)
+                            }
+                        </div>
+                    }
+                }
+
+                @if (_rows.Any(IsConfirmable))
+                {
+                    <div class="imp-grp"><span>@Localizer["ImportSchedule.GroupReady"]</span><span class="imp-grp-n">@_rows.Count(IsConfirmable)</span></div>
+                    @foreach (var row in _rows.Where(IsConfirmable).Take(_showAllReady ? int.MaxValue : ReadyShown))
+                    {
+                        <div class="imp-row imp-row--ready" @key="row.RowNumber">
+                            <button type="button" class="imp-crow imp-crow--btn" name="@($"import-edit-{row.RowNumber}")" aria-expanded="@(_fixRow == row.RowNumber)" @onclick="() => ToggleFix(row)">
+                                <span class="imp-when">@WhenOf(row.Draft!)</span>
+                                <span class="imp-ctext">
+                                    <span class="imp-ctitle">@row.Draft!.Title <span class="imp-cteacher">@InstructorName(row.InstructorId)</span></span>
+                                </span>
+                                <span class="imp-cdur">@DurationOf(row.Draft!)</span>
+                            </button>
+                            @if (_fixRow == row.RowNumber)
+                            {
+                                @RowPickers(row)
+                            }
+                        </div>
+                    }
+                    @if (!_showAllReady && _rows.Count(IsConfirmable) > ReadyShown)
+                    {
+                        <button type="button" class="flow-btn-link imp-more" name="import-more" @onclick="() => _showAllReady = true">
+                            @ProfileMetaFormatter.Plural(Localizer, "ImportSchedule.MoreClasses", _rows.Count(IsConfirmable) - ReadyShown)
+                        </button>
+                    }
+                }
+            }
+            else
+            {
             <div class="imp-sec">@Localizer["ImportSchedule.RowsSection"]</div>
 
             @if (_rows.Count == 0)
@@ -220,6 +294,8 @@
                 </div>
             }
 
+            }
+
             @if (_step == ImportStep.Review && AttentionCount > 0)
             {
                 <p class="imp-note" role="status">@Localizer["ImportSchedule.AttentionNote", AttentionCount, _rows.Count]</p>
@@ -251,6 +327,49 @@
 
     private enum ImportStep { Paste, Review, Result }
 
+    private enum InputTab { Paste, File }
+
+    private InputTab _inputTab = InputTab.Paste;
+    private int? _fixRow;
+    private bool _showAllReady;
+    private const int ReadyShown = 5;
+
+    // A row the host has to look at: it did not parse, it was a header the heuristic skipped, or it parsed but still lacks a hall or a teacher.
+    private static bool NeedsAttention(ImportRowView row) => !IsConfirmable(row) && !row.Created;
+
+    private void ToggleFix(ImportRowView row) => _fixRow = _fixRow == row.RowNumber ? null : row.RowNumber;
+
+    private string WhenOf(ScheduleImportDraftSlot draft)
+        => $"{draft.Date.ToDateTime(draft.StartTime).ToString("ddd", CultureInfo.CurrentUICulture)} {draft.StartTime.ToString("HH:mm", CultureInfo.InvariantCulture)}";
+
+    private string DurationOf(ScheduleImportDraftSlot draft)
+        => string.Format(CultureInfo.CurrentUICulture, Localizer["ImportSchedule.Minutes"].Value, (int)(draft.EndTime - draft.StartTime).TotalMinutes);
+
+    private string ReasonOf(ImportRowView row)
+        => row.ParseError is { } error ? Localize(error)
+            : row.SkippedHeader ? Localizer["ImportSchedule.SkippedHeader"].Value
+            : row.UnmatchedHallName is { } hall && row.HallId is null ? Localizer["ImportSchedule.HallNotFound", hall].Value
+            : row.UnmatchedInstructorName is { } name && row.InstructorId is null ? Localizer["ImportSchedule.InstructorNotFound", name].Value
+            : row.HallId is null ? Localizer["ImportSchedule.ChooseHall"].Value
+            : Localizer["ImportSchedule.ChooseInstructor"].Value;
+
+    // The row's own two pickers — every parsed row can still be corrected (a wrong pick must never be a dead end).
+    private RenderFragment RowPickers(ImportRowView row) => __builder =>
+    {
+        <div class="op-row imp-picks">
+            <OptionPicker TValue="string"
+                          Options="@_hallOptions"
+                          Placeholder="@Localizer["ImportSchedule.ChooseHall"]"
+                          Value="@(row.HallId?.ToString())"
+                          ValueChanged="@(v => SetRowHall(row, v))" />
+            <OptionPicker TValue="string"
+                          Options="@_instructorOptions"
+                          Placeholder="@Localizer["ImportSchedule.ChooseInstructor"]"
+                          Value="@(row.InstructorId?.ToString())"
+                          ValueChanged="@(v => SetRowInstructor(row, v))" />
+        </div>
+    };
+
     private string TemplateHref => ScheduleImportTemplate.ToDataUri(ScheduleImportTemplate.Build(
         Localizer["ImportSchedule.FormatRequired"], Localizer["ImportSchedule.FormatOptional"], Localizer["ImportSchedule.FormatExample"]));
 
@@ -279,7 +398,8 @@
 
     private string PanelTitle => _step switch
     {
-        ImportStep.Review => Localizer["ImportSchedule.ReviewTitle", _rows.Count],
+        // Board ImportSched keeps the title of the entry on the review: the row count is in «Вставлено з таблиці · N рядків» below it.
+        ImportStep.Review => Localizer["ImportSchedule.Title"],
         ImportStep.Result => Localizer["ImportSchedule.ResultTitle", _createdCount, _confirmedCount],
         _ => Localizer["ImportSchedule.Title"]
     };
@@ -430,6 +550,7 @@
                 detectEncodingFromByteOrderMarks: true);
 
             _rawInput = await reader.ReadToEndAsync();
+            _inputTab = InputTab.Paste;
 
             // FlowTextarea renders its value as the textarea's CHILD TEXT, and once the host has typed
             // into it the element is dirty: a later child-text update changes only `defaultValue`, so the

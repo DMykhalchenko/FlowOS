@@ -219,3 +219,56 @@
         align-self: flex-start;
     }
 }
+
+/* #8327 layer 1 — board ImportSchedTemplate / ImportSched: two tabs over the input, and the review as groups of compact rows. */
+.imp-tabs { display: flex; margin-top: 8px; border-bottom: 1px solid var(--line); }
+
+.imp-tab {
+    flex: 1 1 0;
+    min-height: 44px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sumi-3);
+    cursor: pointer;
+}
+
+.imp-tab.is-on { color: var(--take-ink); border-bottom-color: var(--take); }
+.imp-tab:focus-visible { outline: 2px solid var(--ouchre-ink); outline-offset: -2px; }
+
+.imp-pasted { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--sumi); }
+
+.imp-grp { display: flex; justify-content: space-between; align-items: baseline; margin-top: 16px; padding-bottom: 6px; border-bottom: 1px solid var(--sumi-3); font-size: 13px; font-weight: 700; color: var(--sumi); }
+.imp-grp--skipped { color: var(--rose-ink); }
+.imp-grp-n { font-weight: 400; font-size: 12px; color: var(--sumi-3); }
+
+.imp-row--skipped, .imp-row--ready { display: block; padding: 0; border-bottom: 1px solid var(--line); }
+
+.imp-crow { display: flex; align-items: center; gap: 12px; min-height: 52px; width: 100%; padding: 6px 0; box-sizing: border-box; }
+.imp-crow--btn { border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.imp-crow--btn:focus-visible { outline: 2px solid var(--ouchre-ink); outline-offset: -2px; }
+
+.imp-when { flex: none; min-width: 64px; font-size: 14px; color: var(--sumi-3); font-variant-numeric: tabular-nums; }
+.imp-ctext { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.imp-ctitle { font-size: 16px; color: var(--sumi); }
+.imp-cteacher { margin-left: 6px; font-size: 13px; color: var(--sumi-3); }
+.imp-cdur { flex: none; font-size: 14px; color: var(--sumi-3); font-variant-numeric: tabular-nums; }
+
+.imp-fix {
+    flex: none;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--take);
+    border-radius: 18px;
+    background: var(--take-lo);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.imp-more { display: block; margin: 12px 0 0; padding: 0; }

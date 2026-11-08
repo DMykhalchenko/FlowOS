@@ -3910,6 +3910,45 @@
   <data name="ImportSchedule.FileUnreadable" xml:space="preserve">
     <value>That file could not be read. Try again, or paste the rows above.</value>
   </data>
+  <data name="ImportSchedule.TabPaste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="ImportSchedule.TabFile" xml:space="preserve">
+    <value>CSV file</value>
+  </data>
+  <data name="ImportSchedule.PastedFrom" xml:space="preserve">
+    <value>Pasted from a table</value>
+  </data>
+  <data name="ImportSchedule.PastedRows.One" xml:space="preserve">
+    <value>{0} row</value>
+  </data>
+  <data name="ImportSchedule.PastedRows.Few" xml:space="preserve">
+    <value>{0} rows</value>
+  </data>
+  <data name="ImportSchedule.PastedRows.Many" xml:space="preserve">
+    <value>{0} rows</value>
+  </data>
+  <data name="ImportSchedule.GroupSkipped" xml:space="preserve">
+    <value>Skipped</value>
+  </data>
+  <data name="ImportSchedule.GroupReady" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="ImportSchedule.Fix" xml:space="preserve">
+    <value>Fix</value>
+  </data>
+  <data name="ImportSchedule.MoreClasses.One" xml:space="preserve">
+    <value>{0} more class</value>
+  </data>
+  <data name="ImportSchedule.MoreClasses.Few" xml:space="preserve">
+    <value>{0} more classes</value>
+  </data>
+  <data name="ImportSchedule.MoreClasses.Many" xml:space="preserve">
+    <value>{0} more classes</value>
+  </data>
+  <data name="ImportSchedule.Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
   <data name="SubscriptionLedger.Heading" xml:space="preserve">
     <value>Subscriptions</value>
   </data>

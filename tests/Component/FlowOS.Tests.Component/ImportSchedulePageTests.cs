@@ -346,6 +346,60 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void PasteStep_HasTwoTabs_AndTheCsvUploadIsOnlyOnTheSecond()
+    {
+        var cut = RenderPage();
+
+        Assert.Equal(2, cut.FindAll(".imp-tab").Count);
+        Assert.Single(cut.FindAll("textarea[name=import-raw]"));
+        Assert.Empty(cut.FindAll(".imp-file"));
+
+        cut.Find("[name=import-tab-file]").Click();
+
+        Assert.Single(cut.FindAll(".imp-file"));
+        Assert.Empty(cut.FindAll("textarea[name=import-raw]"));
+    }
+
+    [Fact]
+    public void Review_GroupsTheRows_SkippedWithAFixKeyAndReadyInCompactRows()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+        [
+            ScheduleImportRowResult.Success(new ScheduleImportRow(1, "a"), Draft(instructor: InstructorId)),
+            ScheduleImportRowResult.Success(new ScheduleImportRow(2, "b"), Draft()),   // no instructor — needs the host
+        ]);
+
+        var cut = RenderPage();
+        Parse(cut);
+
+        Assert.Single(cut.FindAll(".imp-pasted"));
+        Assert.Single(cut.FindAll(".imp-grp--skipped"));
+        Assert.Single(cut.FindAll(".imp-row--skipped"));
+        Assert.Single(cut.FindAll(".imp-row--ready"));
+        Assert.Single(cut.FindAll(".imp-fix"));
+        Assert.Empty(cut.FindAll(".imp-picks"));
+
+        cut.Find(".imp-fix").Click();
+
+        Assert.Single(cut.FindAll(".imp-picks"));
+    }
+
+    [Fact]
+    public void Review_ShowsFiveReadyRows_ThenAMoreLineThatShowsTheRest()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+            [.. Enumerable.Range(1, 8).Select(i => ScheduleImportRowResult.Success(new ScheduleImportRow(i, "r"), Draft(instructor: InstructorId)))]);
+
+        var cut = RenderPage();
+        Parse(cut);
+
+        Assert.Equal(5, cut.FindAll(".imp-row--ready").Count);
+        cut.Find("[name=import-more]").Click();
+        Assert.Equal(8, cut.FindAll(".imp-row--ready").Count);
+        Assert.Empty(cut.FindAll("[name=import-more]"));
+    }
+
+    [Fact]
     public void Review_DefaultHall_NeverTouchesARowWhoseTableNamedAHallWeCouldNotMatch()
     {
         _schedule.ParseResult = new ScheduleImportResult(
@@ -370,6 +424,8 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
         // The pickers used to disappear the moment a row was filled, so a wrong batch default — or a
         // fuzzy match that landed on the wrong room — could never be undone: re-picking the default is a
         // no-op once no row is empty, and the row's own control was gone.
+        Assert.Empty(cut.FindAll(".imp-picks"));
+        _ = RowOpField(cut, 0, hall: true);
         Assert.Equal(2, cut.FindAll(".imp-row")[0].QuerySelectorAll(".imp-picks .op-field").Count);
 
         PickChip(RowOpField(cut, 0, hall: true), "Bamboo hall");
@@ -459,8 +515,13 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
     // Row-level pickers carry no Label (OptionPicker's Name is reserved, never rendered to the DOM — see
     // its spec), so they are located positionally within their row's own .imp-picks: hall first,
     // instructor second, exactly the markup order ImportSchedulePage.razor renders them in.
-    private static IElement RowOpField(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, int rowIndex, bool hall) =>
-        cut.FindAll(".imp-row")[rowIndex].QuerySelectorAll(".imp-picks .op-field")[hall ? 0 : 1];
+    private static IElement RowOpField(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, int rowIndex, bool hall)
+    {
+        // The review rows are compact (board ImportSched); a tap on a ready row, or «Виправити» on a skipped one, opens its two pickers.
+        if (cut.FindAll(".imp-row")[rowIndex].QuerySelector(".imp-picks") is null)
+            cut.FindAll(".imp-row")[rowIndex].QuerySelector(".imp-crow--btn, .imp-fix")!.Click();
+        return cut.FindAll(".imp-row")[rowIndex].QuerySelectorAll(".imp-picks .op-field")[hall ? 0 : 1];
+    }
 
     private static void PickChip(IElement opField, string optionText) =>
         opField.QuerySelectorAll(".opt-chip").First(c => c.TextContent.Contains(optionText)).Click();
