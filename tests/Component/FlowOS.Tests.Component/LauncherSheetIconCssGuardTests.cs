@@ -47,6 +47,21 @@ public sealed class LauncherSheetIconCssGuardTests
             "injected icon. Use `.ws-sq ::deep svg` instead (#5347).");
     }
 
+    // #8298 (board MeStudent): a <button> does not inherit the page font, so the person card's language key «UA» was drawn in the browser's own sans; the email line is 13/500.
+    [Fact]
+    public void PersonCard_LanguageKeyUsesTheSansFont_AndTheEmailIs500()
+    {
+        var css = Regex.Replace(ReadLauncherCss(), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+
+        var ctl = Regex.Match(css, @"\.dp-btn--ctl ::deep button,\s*\.dp-btn--ctl ::deep \.flow-lang-cycle\s*\{(?<body>[^}]*)\}", RegexOptions.Singleline);
+        Assert.True(ctl.Success);
+        Assert.Contains("font-family: var(--sans)", ctl.Groups["body"].Value);
+
+        var mail = Regex.Match(css, @"\.dp-mail\s*\{(?<body>[^}]*)\}", RegexOptions.Singleline);
+        Assert.True(mail.Success);
+        Assert.Contains("font-weight: 500", mail.Groups["body"].Value);
+    }
+
     private static string ReadLauncherCss()
     {
         var path = Path.Combine(
