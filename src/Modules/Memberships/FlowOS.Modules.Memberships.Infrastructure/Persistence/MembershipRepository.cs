@@ -25,6 +25,16 @@ public sealed class MembershipRepository : IMembershipRepository
             .OrderBy(m => m.ValidUntil)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Membership>> GetExpiringCandidatesAsync(
+        TenantId tenantId, DateTimeOffset notBefore, DateTimeOffset endsOnOrBefore, int maxRemainingVisits, CancellationToken cancellationToken)
+        => await _db.Memberships
+            .Where(m => m.TenantId == tenantId
+                && m.Status == MembershipStatus.Active
+                && m.ValidUntil >= notBefore
+                && (m.ValidUntil <= endsOnOrBefore || (!m.IsUnlimited && m.RemainingVisits <= maxRemainingVisits)))
+            .OrderBy(m => m.ValidUntil)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Membership>> GetByClientsAsync(TenantId tenantId, IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken cancellationToken)
         => clientIds.Count == 0
             ? []

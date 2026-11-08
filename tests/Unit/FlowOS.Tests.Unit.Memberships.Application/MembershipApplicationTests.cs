@@ -27,6 +27,8 @@ file sealed class FakeMembershipRepository : IMembershipRepository
 
     public Task<IReadOnlyList<Membership>> GetByClientAsync(TenantId tenantId, MembershipClientId clientId, int skip, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Membership>>(_store.Where(m => m.TenantId == tenantId && m.ClientId == clientId).Skip(skip).Take(take).ToList());
+    public Task<IReadOnlyList<Membership>> GetExpiringCandidatesAsync(TenantId tenantId, DateTimeOffset notBefore, DateTimeOffset endsOnOrBefore, int maxRemainingVisits, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Membership>>(_store.Where(m => m.TenantId == tenantId).ToList());
     public Task<int> CountByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken ct)
         => Task.FromResult(_store.Count(m => m.TenantId == tenantId && m.ClientId == clientId));
     public Task<IReadOnlyList<Membership>> GetByClientsAsync(TenantId tenantId, IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken ct)
@@ -239,6 +241,33 @@ public sealed class MembershipApplicationTests
         Assert.Equal("membership.not_found", ex.Message);
         Assert.Equal(MembershipStatus.Suspended, m.Status);
         Assert.Empty(m.DomainEvents.OfType<MembershipResumed>());
+    }
+
+    // ── GetExpiringMembershipsQueryHandler (#7332) ──────────────────────
+
+    [Fact]
+    public async Task GetExpiring_ReturnsOnlyExpiringOnes_SoonestFirst_AndOnlyOfTheTenant()
+    {
+        var repo = new FakeMembershipRepository();
+        var today = DateOnly.FromDateTime(Now.UtcDateTime);
+        DateTimeOffset At(int days) => new(today.AddDays(days).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        var from = At(-10);
+
+        var in5 = Membership.Create(Tenant, Client, "in5", 9, from, At(5));
+        var in2 = Membership.Create(Tenant, Client, "in2", 9, from, At(2));
+        var lastVisit = Membership.Create(Tenant, Client, "last", 1, from, At(60));
+        var far = Membership.Create(Tenant, Client, "far", 9, from, At(60));
+        var lapsed = Membership.Create(Tenant, Client, "lapsed", 9, from, At(-1));
+        var paused = Membership.Create(Tenant, Client, "paused", 9, from, At(3));
+        paused.Suspend("pause");
+        var otherTenant = Membership.Create(TenantId.New(), Client, "other", 9, from, At(2));
+        foreach (var m in new[] { in5, far, lapsed, paused, lastVisit, in2, otherTenant })
+            await repo.AddAsync(m, CancellationToken.None);
+
+        var result = await new GetExpiringMembershipsQueryHandler(repo).HandleAsync(
+            new GetExpiringMembershipsQuery(Tenant, today), CancellationToken.None);
+
+        Assert.Equal(["in2", "in5", "last"], result.Select(r => r.PlanName));
     }
 
     // ── ExtendMembershipHandler (#7601) ─────────────────────────────────

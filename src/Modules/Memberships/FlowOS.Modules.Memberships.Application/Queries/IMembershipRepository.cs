@@ -14,6 +14,11 @@ public interface IMembershipRepository
     // so status must not be filtered: it places the row, it does not select it.
     Task<IReadOnlyList<Membership>> GetExpiringInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
+    // #7332 — the candidates for the «закінчується» rule: Active, tenant-scoped, not past their last day, and either
+    // ending by `endsOnOrBefore` or count-based with at most `maxRemainingVisits` left. A coarse SQL cut; the
+    // aggregate (Membership.IsExpiringOn) is the rule, so a caller re-asks it rather than trusting this filter.
+    Task<IReadOnlyList<Membership>> GetExpiringCandidatesAsync(TenantId tenantId, DateTimeOffset notBefore, DateTimeOffset endsOnOrBefore, int maxRemainingVisits, CancellationToken cancellationToken);
+
     // One round trip for a whole page of clients (#7058): the «Люди» list needs each row's membership and a
     // per-row GetByClientAsync would be an N+1. Tenant-scoped like every other read here.
     Task<IReadOnlyList<Membership>> GetByClientsAsync(TenantId tenantId, IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken cancellationToken);
