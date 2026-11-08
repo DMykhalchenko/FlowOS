@@ -116,5 +116,9 @@
 .mexp-when {
     font-size: 11px;
     line-height: 7px;
+    color: var(--sumi-2);
+}
+
+.mexp-when--urgent {
     color: var(--rose-ink);
 }

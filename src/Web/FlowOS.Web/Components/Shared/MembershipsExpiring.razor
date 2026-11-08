@@ -39,7 +39,7 @@
                                     }
                                 </span>
                             }
-                            <span class="mexp-when">@row.When</span>
+                            <span class="mexp-when @(row.Urgent ? "mexp-when--urgent" : null)">@row.When</span>
                         </span>
                     </span>
                 </button>
