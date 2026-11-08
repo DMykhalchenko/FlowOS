@@ -31,6 +31,10 @@ public sealed record SetBillingContactEmailCommand(TenantId TenantId, string? Em
 // the field has written nothing, and the front door renders no region rather than an empty one.
 public sealed record SetStudioAboutCommand(TenantId TenantId, string? About);
 
+// #7439, DEC-259 — the accent of the space's «Записатися» key as `#rrggbb`; blank goes back to the default colour. A colour the key's text cannot be read on (AA, 4.5 : 1)
+// is refused with `TenantAccentContrastException`, which carries the ratio the screen shows.
+public sealed record UpdateTenantAccentCommand(TenantId TenantId, string? Hex);
+
 // #5499 — one network per commit, not a batch: this tab's rows each save on the change that leaves them
 // (#2648), unlike the practitioner editor's dock-batch form. Blank clears (same convention as the other
 // optional Tenant fields above).

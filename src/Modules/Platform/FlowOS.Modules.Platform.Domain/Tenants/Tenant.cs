@@ -130,6 +130,10 @@ public sealed class Tenant : IHasDomainEvents
     // photo the moment another one is removed.
     public MediaRef? DefaultGalleryItem { get; private set; }
 
+    // #7439, DEC-259 — the colour of the space's «Записатися» key (a ready colour or a custom one, never under AA). Null is «not chosen»: every reader falls back to
+    // `TenantAccent.Default`, so a tenant created before this existed needs no backfill.
+    public TenantAccent? Accent { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
 
@@ -303,6 +307,13 @@ public sealed class Tenant : IHasDomainEvents
     }
 
     public void ClearAbout() => About = null;
+
+    // Blank clears it (back to the default colour). A colour that is not one, or that the text of the key cannot be read on (AA, 4.5 : 1), is refused with its own key —
+    // the same refusal the screen shows before it is asked. No domain event, the posture SetAbout takes: the readers ask for the colour, nothing is told it changed.
+    public void SetAccent(string? hex)
+    {
+        Accent = string.IsNullOrWhiteSpace(hex) ? null : TenantAccent.Parse(hex);
+    }
 
     // #5499 — no domain event, the same posture SetAbout/SetBillingContactEmail/SetLogo already take on
     // this aggregate: nothing downstream consumes "a studio's link changed", so nothing is raised for it.
