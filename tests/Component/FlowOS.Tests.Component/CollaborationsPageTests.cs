@@ -52,7 +52,27 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         Assert.DoesNotContain(tenantId.ToString()[..8], cut.Find(".cl-row .cl-name").TextContent);
     }
 
-    // Board Collaborations: the circle carries the first letters of the first two words — «Студія «Ясень»» → «СЯ».
+    // Board Collaborations: a kicker «Викладання» stands over the heading, the same way as on the other pages of the teacher's space.
+    [Fact]
+    public void Heading_HasTheTeachingKickerAboveIt()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
+        {
+            Own = [MakeDto(Guid.NewGuid(), "Active", tenantName: "Студія «Ясень»")],
+        });
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            var head = cut.Find(".flow-list-head");
+            Assert.Equal("P", head.Children[0].TagName);
+            Assert.Contains("cl-kicker", head.Children[0].ClassName);
+            Assert.Equal("H1", head.Children[1].TagName);
+        });
+    }
+
+    // Board Collaborations: the tile carries the first letters of the first two words — «Студія «Ясень»» → «СЯ».
     [Fact]
     public void RowWithoutLogo_DrawsTheInitialsOfTheSpace()
     {

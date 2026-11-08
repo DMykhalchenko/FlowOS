@@ -18,7 +18,10 @@
    a row opens the space's sheet (a right panel on a desktop), where the actions are round keys. «Запросити» / «Відкрити студію» are not on the board: the space invites from «Ведучі». *@
 @{ RenderFragment list = @<div class="cl-shell">
     @* #9462 (page-canon §2) — the title stays under the app header and everything below it, the first row included, is the one scroller. *@
-    <h1 class="cl-title flow-list-head">@Localizer["Collaborations.PageHeading"]</h1>
+    <div class="flow-list-head">
+        <p class="cl-kicker">@Localizer["Collaborations.PageKicker"]</p>
+        <h1 class="cl-title">@Localizer["Collaborations.PageHeading"]</h1>
+    </div>
     <div class="cl-scroll flow-list-scroll">
 
     <a class="cl-find" href="/practitioner/find-space" name="collaborations-find-space">
