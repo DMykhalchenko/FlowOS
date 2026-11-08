@@ -264,6 +264,14 @@ public sealed class PlatformDbContext : IdentityDbContext<
                  raw => string.IsNullOrEmpty(raw) ? (StudioAbout?)null : new StudioAbout(raw))
              .HasColumnName("about")
              .HasMaxLength(StudioAbout.MaxLength);
+            // #7439, DEC-259 — the accent as its `#rrggbb` text; the ink and the ratio are derived, never stored. Every stored value passed the aggregate's AA check on the way in,
+            // so reading it back parses what is already known to be readable. Null = not chosen (the default colour), so the column is additive and needs no backfill.
+            b.Property(t => t.Accent)
+             .HasConversion(
+                 accent => accent == null ? null : accent.Value.Hex,
+                 raw => string.IsNullOrEmpty(raw) ? (TenantAccent?)null : TenantAccent.Parse(raw))
+             .HasColumnName("accent_hex")
+             .HasMaxLength(7);
             // #5499 — the studio's own accounts elsewhere, same jsonb shape as PractitionerProfile's
             // SocialLinks column (#5514). The network is written BY NAME, never by ordinal: a name
             // survives a member being inserted into SocialNetwork's canon order, an ordinal would
