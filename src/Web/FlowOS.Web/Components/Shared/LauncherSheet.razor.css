@@ -548,6 +548,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    /* #8298 (board MeStudent): a <button> does not inherit the page font, so «UA» was drawn in the browser's own sans (Arial) instead of Golos Text. */
+    font-family: var(--sans);
     font-size: 13px;
     font-weight: 700;
 }
@@ -639,6 +641,7 @@
     display: flex;
     align-items: center;
     font-size: 13px;
+    font-weight: 500;
     color: var(--sumi-2);
     overflow-wrap: anywhere;
 }
