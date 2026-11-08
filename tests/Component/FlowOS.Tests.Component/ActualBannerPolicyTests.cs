@@ -92,14 +92,16 @@ public sealed class ActualBannerPolicyTests
         new(new ScheduleSlotDto(Guid.NewGuid(), "Slot", start, start.AddHours(1), 10, status, AlarmSinceUtc: alarmSince), status);
 
     [Fact]
-    public void SpaceAlarm_IsTheClassInAlarmLongest_AndIgnoresEndedAndOtherStatuses()
+    public void SpaceAlarm_IsTheMomentTheLongestRunningAlarmBegan_FromEitherProjection_AndIgnoresEndedAndOtherStatuses()
     {
         var older = Slot("Alarm", Now.AddMinutes(-10), alarmSince: Now.AddMinutes(-9));
         var newer = Slot("Alarm", Now.AddMinutes(-30), alarmSince: Now.AddMinutes(-2));
         var ended = Slot("Alarm", Now.AddHours(-3), alarmSince: Now.AddHours(-3));
         var open = Slot("BookingOpen", Now.AddMinutes(-5));
+        var row = new FeedEventItemDto(Guid.NewGuid(), "Row", Now.AddMinutes(-20), Now.AddMinutes(40), "Студія", "Teacher", InAlarm: true, AlarmSince: Now.AddMinutes(-15));
 
-        Assert.Same(older, ActualBannerPolicy.SpaceAlarm([newer, ended, open, older], Now));
+        Assert.Equal(Now.AddMinutes(-15), ActualBannerPolicy.SpaceAlarm([newer, ended, open, older, row], Now));
+        Assert.Equal(Now.AddMinutes(-9), ActualBannerPolicy.SpaceAlarm([newer, ended, open, older], Now));
         Assert.Null(ActualBannerPolicy.SpaceAlarm([ended, open], Now));
     }
 }

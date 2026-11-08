@@ -71,7 +71,8 @@ public sealed class GetHostFeedHandler
                     s.Format.ToString(),
                     s.OriginalStart,
                     s.ResumeAtUtc,
-                    s.Status.ToString());
+                    s.Status.ToString(),
+                    s.AlarmSinceUtc);
             })
             .OrderBy(s => s.StartUtc)
             .ToList();

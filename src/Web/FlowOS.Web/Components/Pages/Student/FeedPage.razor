@@ -176,9 +176,9 @@
     <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null || _addStudentOpen)">
         <Master>
     @* #7362 (board MainAlarm, D16-A2) — while a class of the space is in an alarm, the host's «Розклад» opens with the terracotta banner: when it began, what the space does, «Маршрут». *@
-    @if (_activeId == FeedGroupPolicy.StudioId && SpaceAlarmClass is { } alarmedSlot)
+    @if (SpaceAlarmSince is { } alarmSince)
     {
-        <SpaceAlarmBanner Title="@SpaceAlarmTitle(alarmedSlot)" Sub="@SpaceAlarmSub()" RouteUrl="@SpaceAlarmRoute()" RouteLabel="@Shared["Space.Alarm.Route"]" />
+        <SpaceAlarmBanner Title="@SpaceAlarmTitle(alarmSince)" Sub="@SpaceAlarmSub()" RouteUrl="@SpaceAlarmRoute()" RouteLabel="@Shared["Space.Alarm.Route"]" />
     }
     @* #7311 (D14-H1) — «Потребує дії · N» tops «Актуальне», above the feed of all roles; it is not a feed cell of its own. *@
     @if (_actorId is not null && _activeId == FeedGroupPolicy.ActualId)
@@ -2216,13 +2216,18 @@
 
 
     // #7362 — the space's alarm banner (the host's «Розклад»). The facts of the space's rule are read once per tenant, after a render that has an alarm to speak about.
-    private SlotFeedItem? SpaceAlarmClass => ActualBannerPolicy.SpaceAlarm(_items, Clock.GetUtcNow());
+    // The banner belongs to the space's «Розклад» (the cell is the Host's StudioId, or ScheduleId for a person who holds only that one) and, like the student's card, is dark with
+    // Release.Feed.SoonBanner until it is verified on staging.
+    private DateTimeOffset? SpaceAlarmSince => (_activeId == FeedGroupPolicy.StudioId || _activeId == FeedGroupPolicy.ScheduleId)
+        && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedSoonBanner)
+        ? ActualBannerPolicy.SpaceAlarm(_items, Clock.GetUtcNow())
+        : null;
     private FlowOS.Web.Scheduling.SpaceAlarmFacts? _spaceAlarmFacts;
     private TenantId? _spaceAlarmFactsFor;
 
     private async Task LoadSpaceAlarmFactsAsync()
     {
-        if (_activeId != FeedGroupPolicy.StudioId || _tenantId is not { } tenant || SpaceAlarmClass is null || _spaceAlarmFactsFor == tenant)
+        if (_tenantId is not { } tenant || SpaceAlarmSince is null || _spaceAlarmFactsFor == tenant)
             return;
 
         _spaceAlarmFactsFor = tenant;
@@ -2230,9 +2235,9 @@
         await InvokeAsync(StateHasChanged);
     }
 
-    private string SpaceAlarmTitle(SlotFeedItem alarmed) =>
+    private string SpaceAlarmTitle(DateTimeOffset since) =>
         string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Space.Alarm.Title"].Value,
-            StudioTime.ToDisplay(alarmed.Slot.AlarmSinceUtc ?? alarmed.Slot.StartUtc).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture));
+            StudioTime.ToDisplay(since).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture));
 
     // «Пауза · укриття 3 хв» — the space's own rule (DEC-359); a space that declared none shows the title alone.
     private string? SpaceAlarmSub()

@@ -28,13 +28,20 @@ public static class ActualBannerPolicy
 
     public static bool JoinIsOpen(FeedEventItemDto item, DateTimeOffset now) => IsOnline(item) && now >= JoinOpensAt(item);
 
-    // #7362 (board MainAlarm) — the space's alarm, from the host's side: the class of the space that has been in an alarm the longest and has not ended. Not hidden per class and not
-    // limited to a booking — the host answers for every class of the space.
-    public static SlotFeedItem? SpaceAlarm(IEnumerable<IFeedItem> items, DateTimeOffset now) =>
-        items.OfType<SlotFeedItem>()
+    // #7362 (board MainAlarm) — the space's alarm, from the host's side: WHEN the longest-running alarm among the space's classes began, or null when none is running. A class that has ended
+    // says nothing about now. Not hidden per class and not limited to a booking — the host answers for every class of the space. The studio cell holds either projection of a class
+    // (the feed row of the class-row flag, or the slot row), so both are read.
+    public static DateTimeOffset? SpaceAlarm(IEnumerable<IFeedItem> items, DateTimeOffset now)
+    {
+        var fromRows = items.OfType<FeedEventItemDto>()
+            .Where(i => i.InAlarm && i.EndUtc > now)
+            .Select(i => i.AlarmSince ?? i.StartUtc);
+        var fromSlots = items.OfType<SlotFeedItem>()
             .Where(i => i.Slot.Status == nameof(ScheduleSlotStatus.Alarm) && i.Slot.EndUtc > now)
-            .OrderBy(i => i.Slot.AlarmSinceUtc ?? i.Slot.StartUtc)
-            .FirstOrDefault();
+            .Select(i => i.Slot.AlarmSinceUtc ?? i.Slot.StartUtc);
+        var all = fromRows.Concat(fromSlots).ToList();
+        return all.Count == 0 ? null : all.Min();
+    }
 
     // A booked class that is in an alarm and has not ended: a slot left in `Alarm` after the class was over says nothing about now.
     public static FeedEventItemDto? Alarm(IEnumerable<IFeedItem> items, DateTimeOffset now, IReadOnlySet<Guid> hiddenSlots) =>
