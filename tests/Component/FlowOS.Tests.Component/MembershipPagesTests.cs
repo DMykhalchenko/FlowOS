@@ -466,6 +466,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
 
         public Task<MembershipDto> ResumeMembershipAsync(TenantId tenantId, Guid membershipId, CancellationToken ct) => throw new NotSupportedException();
         public Task<MembershipDto> ExtendMembershipAsync(TenantId tenantId, Guid membershipId, DateTimeOffset newValidUntil, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<MembershipDto>> GetExpiringAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
         public Task<MembershipDto> SuspendMembershipAsync(
             TenantId tenantId,
             Guid membershipId,
