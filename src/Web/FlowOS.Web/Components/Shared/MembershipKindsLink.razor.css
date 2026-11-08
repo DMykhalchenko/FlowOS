@@ -1,0 +1,34 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board Memberships (D52-M3): 52px, a strong rule above and a hairline below, label · count on the left, «у налаштуваннях» and the chevron on the right. */
+.mkl {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    margin: 16px 16px 0;
+    border-top: 1px solid var(--sumi-3);
+    border-bottom: 1px solid var(--line);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.mkl-k {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.mkl-n {
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.mkl-where {
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.mkl:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

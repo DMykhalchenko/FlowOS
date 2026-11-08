@@ -39,6 +39,7 @@
 @inject ILogger<FeedPage> Logger
 @inject IPractitionerScheduleClient ScheduleClient
 @inject IHostPaymentClient PaymentClient
+@inject FlowOS.Web.Memberships.IMembershipAdminClient MembershipsAdmin
 @inject FlowOS.Web.Leasing.IRentChargeClient RentCharges
 @inject IPaymentProviderConnectionsClient PaymentConnections
 @inject INotificationsAdminClient NotificationsClient
@@ -941,6 +942,7 @@
                             @PeriodLineAt(rows, end: true)
                         </div>
                     }
+                    <MembershipKindsLink Count="_membershipKinds" />
                 </div>
             }
             else if (_active?.Role == FeedRole.Slots)
@@ -3158,6 +3160,25 @@
         _actionRows = [.. _actionRows.Where(r => answered.RequestId is { } request ? r.RequestId != request : r.Item.Id != answered.Item.Id)];
     }
 
+    // «Види абонементів · N» at the foot of the «Абонементи» cell (D52-M3). A failed read leaves the row without a number rather than costing the cell.
+    private int? _membershipKinds;
+
+    private async Task<int?> ReadMembershipKindsAsync()
+    {
+        if (_tenantId is not { } tenant)
+            return null;
+
+        try
+        {
+            return (await MembershipsAdmin.GetPlansAsync(tenant, activeOnly: false, CancellationToken.None)).Count;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The membership kinds count for the memberships cell could not be read");
+            return null;
+        }
+    }
+
     private async Task LoadActiveAsync()
     {
         var generation = ++_loadGeneration;
@@ -3192,6 +3213,10 @@
             // reason that everything in it is already behind «зараз».
             OpenRequestedClientIfAny(items);
             await OpenRequestedItemIfAnyAsync(items);
+            if (generation != _loadGeneration)
+                return;
+            if (_active.Role == FeedRole.Memberships)
+                _membershipKinds = await ReadMembershipKindsAsync();
             if (generation != _loadGeneration)
                 return;
             // #6833 — Актуальне is nearest-first (owner ruling): what is running or pending a reflection, then

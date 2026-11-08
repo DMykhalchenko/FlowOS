@@ -1,0 +1,20 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Settings
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* The last row of the «Абонементи» cell (board Memberships, D52-M3): the catalogue of membership kinds lives in the settings tree (#6955), so the cell only
+   points at it — «Види абонементів · N › у налаштуваннях». *@
+<a class="mkl" href="@SettingsDeepLinks.MembershipPlansRoute">
+    <span class="mkl-k">@Localizer["Feed.MembershipKinds"]</span>
+    @if (Count is { } count)
+    {
+        <span class="mkl-n">· @count</span>
+    }
+    <span class="mkl-where">@Localizer["Feed.MembershipKindsIn"]</span>
+    <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+</a>
+
+@code {
+    // Null while the count is not known (the read failed): the row still leads to the settings, it just does not claim a number.
+    [Parameter] public int? Count { get; set; }
+}
