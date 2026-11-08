@@ -1,0 +1,130 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards MembershipPayQr / MembershipPayQrPaid: an 11px eyebrow, a 24px Cormorant name, the QR centred, the amount 30/700, a pulsing dot, the share line; paid: a 72px mark and the row. */
+.mxp-eyebrow {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.mxp-name {
+    margin: 6px 0 0;
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.mxp-sub {
+    margin: 0;
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.mxp-qr {
+    display: flex;
+    justify-content: center;
+    margin-top: 16px;
+}
+
+.mxp-amount {
+    margin: 12px 0 0;
+    text-align: center;
+    font-size: 30px;
+    font-weight: 700;
+}
+
+.mxp-line {
+    margin: 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.mxp-wait {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 12px 0 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.mxp-pulse {
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--take-ink);
+    box-shadow: 0 0 0 4px var(--take-lo);
+}
+
+.mxp-share {
+    display: block;
+    margin: 10px auto 0;
+    min-height: 44px;
+    padding: 0 12px;
+    background: transparent;
+    border: 0;
+    font: 700 14px var(--sans);
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.mxp-share:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.mxp-mark {
+    width: 72px;
+    height: 72px;
+    margin: 18px auto 0;
+    border-radius: 50%;
+    background: var(--take-lo);
+    border: 1.5px solid var(--take);
+    color: var(--take-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mxp-paid {
+    margin: 12px 0 0;
+    text-align: center;
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.mxp-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    margin-top: 18px;
+    border-bottom: 1px solid var(--line);
+}
+
+.mxp-row-who {
+    flex: 1;
+    min-width: 0;
+}
+
+.mxp-row-who b {
+    display: block;
+    font-size: 15px;
+}
+
+.mxp-row-who span {
+    display: block;
+    font-size: 12.5px;
+    color: var(--sumi-2);
+}
+
+.mxp-error {
+    margin: 16px 0 0;
+    font-size: 14px;
+    color: var(--rose-ink);
+}

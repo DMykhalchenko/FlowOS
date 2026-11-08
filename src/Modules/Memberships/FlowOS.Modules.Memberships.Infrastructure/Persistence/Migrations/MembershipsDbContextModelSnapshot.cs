@@ -69,6 +69,12 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<bool>("WasRequeued")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("was_requeued");
+
                     b.HasKey("Sequence");
 
                     b.HasIndex("Id")
@@ -77,6 +83,120 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                     b.HasIndex("HandledAtUtc", "Sequence");
 
                     b.ToTable("outbox_messages", "flowos", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
+            modelBuilder.Entity("FlowOS.BuildingBlocks.Infrastructure.Privacy.PersonalDataErasure", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at_utc");
+
+                    b.Property<int>("RemovedRecords")
+                        .HasColumnType("integer")
+                        .HasColumnName("removed_records");
+
+                    b.Property<DateTimeOffset>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at_utc");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<string>("SubjectKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subject_kind");
+
+                    b.Property<Guid?>("SubjectTenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestedAtUtc")
+                        .HasDatabaseName("ix_personal_data_erasures_pending")
+                        .HasFilter("completed_at_utc IS NULL");
+
+                    b.ToTable("personal_data_erasures", "flowos", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
+            modelBuilder.Entity("FlowOS.BuildingBlocks.Infrastructure.Privacy.PersonalDataRecord", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid?>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<DateTimeOffset?>("ActorResolutionAttemptedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actor_resolution_attempted_at_utc");
+
+                    b.Property<string>("Fields")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("fields");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at_utc");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("origin");
+
+                    b.Property<string>("Section")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("section");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<string>("SubjectKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subject_kind");
+
+                    b.Property<Guid?>("SubjectTenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId", "OccurredAtUtc")
+                        .HasDatabaseName("ix_personal_data_records_actor_occurred");
+
+                    b.HasIndex("ActorResolutionAttemptedAtUtc", "SubjectTenantId", "SubjectId")
+                        .HasDatabaseName("ix_personal_data_records_unresolved")
+                        .HasFilter("actor_id IS NULL");
+
+                    b.ToTable("personal_data_records", "flowos", t =>
                         {
                             t.ExcludeFromMigrations();
                         });
@@ -149,6 +269,42 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_memberships_tenant_client");
 
                     b.ToTable("memberships", "memberships");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Memberships.Domain.Aggregates.MembershipExtensionPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("AmountKopecks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount_kopecks");
+
+                    b.Property<Guid>("MembershipId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("membership_id");
+
+                    b.Property<DateTimeOffset>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "MembershipId")
+                        .HasDatabaseName("ix_membership_extension_payments_tenant_membership");
+
+                    b.ToTable("membership_extension_payments", "memberships");
                 });
 
             modelBuilder.Entity("FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPlan", b =>

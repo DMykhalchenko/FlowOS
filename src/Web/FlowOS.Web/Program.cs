@@ -430,6 +430,7 @@ builder.Services.AddScoped<FlowOS.Web.Booking.ActorSlotBooker>();
 builder.Services.AddScoped<FlowOS.Web.Payments.SelfServiceBookingCheckout>();
 builder.Services.AddScoped<IMembershipAdminClient, MembershipAdminClient>();
 builder.Services.AddScoped<IMembershipSaleClient, MembershipSaleClient>();
+builder.Services.AddScoped<FlowOS.Web.Payments.IMembershipExtensionPaymentClient, FlowOS.Web.Payments.MembershipExtensionPaymentClient>();
 // #3741 — the storefront membership-purchase surface (/s/{Slug}/buy/{PlanId}). Composes Platform, Memberships,
 // CRM and Payments for one page; every operation runs in its own child scope (ADR-0014).
 builder.Services.AddScoped<IMembershipPurchaseClient, MembershipPurchaseClient>();
@@ -1234,6 +1235,11 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOn
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnMonobankPaymentCompletedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnPaymentAcceptedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnPosChargeCompletedHandler>();
+// #9826 (D52-M5) — the payment of a membership EXTENSION: four registrations for the same reason as the four above (a settlement transition without a line here is the bug again).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipExtensionPaidOnLiqPayHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipExtensionPaidOnMonobankHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipExtensionPaidOnAcceptedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipExtensionPaidOnPosChargeHandler>();
 // DEC-148 rule 2 (#6362) — a walk-in's own provider-settled payment stamps their part. THREE registrations, not
 // four: PaymentAccepted is the desk marker (cash/comp), the conductor's word, and never wakes a walk-in.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.WalkInOwnPaymentOnPaymentCompletedHandler>();

@@ -39,6 +39,16 @@ file sealed class FakeMembershipRepository : IMembershipRepository
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 
+file sealed class FakeMembershipExtensionPaymentRepository : IMembershipExtensionPaymentRepository
+{
+    private readonly List<MembershipExtensionPayment> _store = [];
+    public int Count => _store.Count;
+    public Task<MembershipExtensionPayment?> FindAsync(MembershipExtensionId id, TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
+    public Task AddAsync(MembershipExtensionPayment payment, CancellationToken ct) { _store.Add(payment); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
 file sealed class FakeBookingRepository : IBookingRepository
 {
     private readonly List<BookingAggregate> _store = [];
@@ -502,6 +512,37 @@ public sealed class MembershipApplicationTests
         Assert.NotNull(state);
         Assert.False(state!.IsResolved);
         Assert.Equal(plan.PriceKopecks, state.Purchase.PriceKopecks);
+    }
+
+    // #9826 (D52-M5) — the bank confirmed the payment of an extension: recorded once, however many times the settlement is delivered, and only for this tenant's membership.
+    [Fact]
+    public async Task RecordMembershipExtensionPayment_IsIdempotentOnTheExtensionId()
+    {
+        var memberships = new FakeMembershipRepository();
+        var membership = await ActiveMembershipAsync(memberships);
+        var payments = new FakeMembershipExtensionPaymentRepository();
+        var handler = new RecordMembershipExtensionPaymentHandler(memberships, payments);
+        var extension = MembershipExtensionId.New();
+        var command = new RecordMembershipExtensionPaymentCommand(Tenant, membership.Id, extension, 160_000, Now);
+
+        Assert.True(await handler.HandleAsync(command, CancellationToken.None));
+        Assert.False(await handler.HandleAsync(command, CancellationToken.None));
+
+        Assert.Equal(1, payments.Count);
+    }
+
+    [Fact]
+    public async Task RecordMembershipExtensionPayment_IgnoresAMembershipOfAnotherTenant()
+    {
+        var memberships = new FakeMembershipRepository();
+        var membership = await ActiveMembershipAsync(memberships);
+        var payments = new FakeMembershipExtensionPaymentRepository();
+
+        var recorded = await new RecordMembershipExtensionPaymentHandler(memberships, payments).HandleAsync(
+            new RecordMembershipExtensionPaymentCommand(TenantId.New(), membership.Id, MembershipExtensionId.New(), 160_000, Now), CancellationToken.None);
+
+        Assert.False(recorded);
+        Assert.Equal(0, payments.Count);
     }
 
     // #8314 (D52-M4) — the extension sheet starts from what the membership was SOLD for: the price of its completed purchase, nothing else.

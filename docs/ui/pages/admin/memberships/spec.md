@@ -51,3 +51,10 @@ the same cell, same row shape, alongside a manually-created one.
 ## Discrepancies / backlog
 
 - Anything else about the memberships surface belongs in [`pages/me/feed/spec.md`](../../me/feed/spec.md).
+
+## «Продовжити» and its payment (D52-M4, D52-M5, #8314, #9826)
+
+A row of the group «Закінчуються» carries «Продовжити», which opens the sheet of the board `MembershipExtendSheet`: the new term (+30 днів · +3 міс · своя дата, counted from the current end while it is ahead, otherwise from today), and the switch «Взяти оплату · сума» (on by default, the sum the membership was sold for, changeable; offered only when the studio has a connected online rail). The key saves the extension (`ExtendMembershipAsync`) **first**; with the switch on, the sheet then turns to `MembershipPayQr` — the QR of a monobank link (a card form for LiqPay) for this client, membership and amount, expiring in 15 minutes — and to `MembershipPayQrPaid` by itself when the bank confirms (a bounded poll of the payment).
+
+The payment is bound to the extension, not to a booking: its order carries `membership-extension-{membershipId}-{extensionId}` (`MembershipExtensionOrderId`), and a settlement (`PaymentCompleted`, `MonobankPaymentCompleted`, `PaymentAccepted`, `PosChargeCompleted`) records `MembershipExtensionPayment`, keyed by the extension id — one record per extension however many times the bank confirms (the primary key is the backstop), raising `MembershipExtensionPaid`. `/admin/payments/checkout` is not part of this path. Not drawn and not built: cash and terminal for a membership.
+

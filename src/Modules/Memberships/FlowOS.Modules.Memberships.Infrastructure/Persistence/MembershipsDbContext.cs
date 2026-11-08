@@ -14,6 +14,7 @@ public sealed class MembershipsDbContext : DbContext
     public DbSet<Membership> Memberships => Set<Membership>();
     public DbSet<MembershipPlan> MembershipPlans => Set<MembershipPlan>();
     public DbSet<MembershipPurchase> MembershipPurchases => Set<MembershipPurchase>();
+    public DbSet<MembershipExtensionPayment> MembershipExtensionPayments => Set<MembershipExtensionPayment>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -180,6 +181,29 @@ public sealed class MembershipsDbContext : DbContext
             // #3741's "resume my unfinished purchase" reads exactly this: the tenant's outstanding attempts.
             b.HasIndex(nameof(MembershipPurchase.TenantId), nameof(MembershipPurchase.Status))
              .HasDatabaseName("ix_membership_purchases_tenant_status");
+        });
+
+        // #9826 — one row per paid extension, keyed by the extension id: the primary key is what makes a second confirmation of the same payment a no-op.
+        builder.Entity<MembershipExtensionPayment>(b =>
+        {
+            b.ToTable("membership_extension_payments", "memberships");
+            b.HasKey(p => p.Id);
+            b.Property(p => p.Id)
+             .HasConversion(id => id.Value, raw => new MembershipExtensionId(raw))
+             .HasColumnName("id");
+            b.Property(p => p.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(p => p.MembershipId)
+             .HasConversion(id => id.Value, raw => new MembershipId(raw))
+             .HasColumnName("membership_id");
+            b.Property(p => p.AmountKopecks).HasColumnName("amount_kopecks");
+            b.Property(p => p.PaidAt).HasColumnName("paid_at");
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.Ignore(p => p.DomainEvents);
+
+            b.HasIndex(nameof(MembershipExtensionPayment.TenantId), nameof(MembershipExtensionPayment.MembershipId))
+             .HasDatabaseName("ix_membership_extension_payments_tenant_membership");
         });
     }
 }

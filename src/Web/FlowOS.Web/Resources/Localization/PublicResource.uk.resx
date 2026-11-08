@@ -1893,6 +1893,57 @@
   <data name="Feed.MembershipsExtend" xml:space="preserve">
     <value>Продовжити</value>
   </data>
+  <data name="Membership.Pay.Title" xml:space="preserve">
+    <value>Прийняти оплату</value>
+  </data>
+  <data name="Membership.Pay.Sub" xml:space="preserve">
+    <value>Абонемент · {0} · до {1}</value>
+  </data>
+  <data name="Membership.Pay.Starting" xml:space="preserve">
+    <value>Готуємо посилання…</value>
+  </data>
+  <data name="Membership.Pay.ProviderLine" xml:space="preserve">
+    <value>{0} · діє до {1}</value>
+  </data>
+  <data name="Membership.Pay.Waiting" xml:space="preserve">
+    <value>Чекаємо оплату…</value>
+  </data>
+  <data name="Membership.Pay.Share" xml:space="preserve">
+    <value>Поділитися посиланням</value>
+  </data>
+  <data name="Membership.Pay.OpenPage" xml:space="preserve">
+    <value>Відкрити сторінку оплати</value>
+  </data>
+  <data name="Membership.Pay.QrAria" xml:space="preserve">
+    <value>QR-код оплати {0}</value>
+  </data>
+  <data name="Membership.Pay.Paid" xml:space="preserve">
+    <value>Оплачено · {0} · {1}</value>
+  </data>
+  <data name="Membership.Pay.PaidLine" xml:space="preserve">
+    <value>{0} · оплату записано</value>
+  </data>
+  <data name="Membership.Pay.PaidRow" xml:space="preserve">
+    <value>чинний до {0}</value>
+  </data>
+  <data name="Membership.Pay.PaidAmount" xml:space="preserve">
+    <value>оплачено {0}</value>
+  </data>
+  <data name="Membership.Pay.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Membership.Pay.Failed" xml:space="preserve">
+    <value>Не вдалося створити посилання на оплату.</value>
+  </data>
+  <data name="Membership.Pay.Expired" xml:space="preserve">
+    <value>Посилання більше не діє: оплата не надійшла вчасно.</value>
+  </data>
+  <data name="Membership.Pay.Retry" xml:space="preserve">
+    <value>Створити новий</value>
+  </data>
+  <data name="Membership.Pay.Description" xml:space="preserve">
+    <value>Продовження абонемента · {0}</value>
+  </data>
   <data name="Feed.MembershipsEmpty" xml:space="preserve">
     <value>За цей період абонементів немає.</value>
   </data>

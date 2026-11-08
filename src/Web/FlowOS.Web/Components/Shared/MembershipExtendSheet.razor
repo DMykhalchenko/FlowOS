@@ -202,7 +202,8 @@
         {
             await MembershipClient.ExtendMembershipAsync(TenantId, Membership.MembershipId, new DateTimeOffset(end.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), CancellationToken.None);
             var amountUah = PaymentOn ? AmountKopecks / 100m : null;
-            await OnExtended.InvokeAsync(new MembershipExtended(Membership.MembershipId, Membership.ClientId, end, amountUah));
+            await OnExtended.InvokeAsync(new MembershipExtended(
+                Membership.MembershipId, Membership.ClientId, end, amountUah, Guid.NewGuid(), Membership.ClientDisplayName ?? string.Empty, Membership.PlanName));
         }
         catch (InvalidOperationException ex)
         {
