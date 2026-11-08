@@ -1,6 +1,6 @@
 # What's new (`/me/whats-new`) — page spec
 
-> **D23 (DEC-261, owner 2026-10-13):** the segment «Для мене / Усе», groups by the release window, role tags in capitals, a dot for unread; the entry shows «N нових».
+> **D23 (DEC-261, owner 2026-10-13), board ratified via PR #9418:** the tabs «Для мене / Усе», groups by the release day, role tags in capitals, a dot for unread; the entry shows «N нових».
 
 | field | value |
 |---|---|
@@ -34,25 +34,24 @@ Canon vocabulary (`component-canon.md`): **Header** · one **Segment** filter (`
 implementation of the Segment/Tabs rows in §2) · **flat divided rows** grouped under a window heading. No cards,
 no `flow-panel`, no dock, no Plate, no table.
 
-- **Header** — «Що нового» (serif title) + a muted one-line subtitle.
-- **Filter** — one `FlowSegmented`, four items: «Усі» · «Практикам» · «Студіям» · «Клієнтам». Single choice,
-  applies on tap, **no Apply key**. Measured on the mockup at the 390px frame: four equal columns of 89px, no label overflows, 44px high. If
-  the real component ever wraps them, the fallback is `OptionPicker` chips (§0a — from the fourth option it is
-  chips), not a smaller font.
-- **Window heading** — the window as a date range («29 вер – 5 жов 2026»), newest first. A window with no rows for
-  the chosen audience is **omitted**, never shown as an empty heading.
-- **Row** — the sentence, then a quiet trailing `#N` link to that issue. When «Усі» is chosen each row carries a
-  small plain-text audience label; under a single audience the label is omitted (it would repeat the filter).
-  Hairline `--line` divider between rows, no card border, ≥44px hit area on the link.
+- **Header** — «Що нового» (Cormorant 600, 24px at 390). No subtitle.
+- **Tabs** — two, «Для мене» (default) | «Усе», a radiogroup of equal columns, 44px, 15px/600, the active one on a 2px
+  `--take` line. «Для мене» is what is addressed to the person's roles (`ReleaseAudienceMapping`, the same mapping the
+  release notification uses); «Усе» is the whole changelog. An account with no product audience (platform-only) opens on
+  «Усе».
+- **Day heading** — small caps 11px/700, the day the window closes («11 жовтня»), newest first. The changelog carries a
+  window, not a day, so one heading per window. A window with nothing for the tab is omitted.
+- **Row** — one anchor to the issue (new tab), min 60px: an 8px dot when the window closed after the person last opened
+  the page (a blank 8px slot otherwise), the sentence at 16px, under it a small-caps audience tag (ХОСТ · ВИКЛАДАЧ ·
+  УЧЕНЬ, «УСІ» for all three), a chevron on the right. A sentence repeated in several changelog sections is one row.
+- The navigation dock stays (D52-K1); there is no action row.
 
 ## Behaviour
 
 - **Data** — the changelog files embedded in the web image (`docs/changelog/<YYYY>-W<WW>.md`). No GitHub call at
   runtime: the page shows exactly what shipped in the running image.
-- **Default filter** — «Усі». The person picks a role with the filter (owner, 2026-10-05); `?for=` pre-selects it, so
-  the notification in #6976 can open the right audience. An unknown `for` value falls back to «Усі». Defaulting to
-  the active facet was specified first and dropped from v1: with several roles per person the guess is wrong as
-  often as right, and the filter is one tap.
+- **Default tab** — «Для мене». `?for=all` opens «Усе»; `?for=practitioner|studio|client` (the release notification,
+  #6976) opens «Для мене» narrowed to that one audience; an unknown value is the bare «Для мене».
 - **Selection** is a query parameter, so the choice survives a reload and is shareable; it is not stored per user.
 - **Pagination** — none. The newest N windows are shown (N = 12) with a «Показати давніші» row at the end if more
   exist. No infinite scroll.
@@ -79,8 +78,8 @@ via the shared tokens.
 
 ## What this page deliberately does not add
 
-Search · "mark as read" or any per-user unread state (belongs to #6976) · reactions, comments, share, RSS · a
-feedback call to action (`/me/feedback` exists) · cards, tabs or a dock · multi-select audience.
+Search · reactions, comments, share, RSS · a
+feedback call to action (`/me/feedback` exists) · cards · multi-select audience.
 
 ## Entry point
 

@@ -3,6 +3,8 @@
 @attribute [Authorize]
 @using System.Globalization
 @using FlowOS.Web.WhatsNew
+@using FlowOS.Modules.Platform.Domain.Releases
+@using FlowOS.Web.Platform
 @inject IChangelogSource Changelog
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
@@ -17,7 +19,6 @@
 <section class="wn-shell" aria-labelledby="wn-title">
     <header class="wn-head">
         <h1 id="wn-title" class="wn-title">@Localizer["WhatsNew.Heading"]</h1>
-        <p class="wn-sub">@Localizer["WhatsNew.Subtitle"]</p>
     </header>
 
     @if (_releases.Count == 0 && _failed.Count == 0)
@@ -29,8 +30,10 @@
     }
     else
     {
-        <FlowSegmented Items="@_items" ActiveIndex="@ActiveIndex" ActiveIndexChanged="OnFilterChanged"
-                       AriaLabel="@Localizer["WhatsNew.FilterLabel"]" />
+        <div class="wn-tabs" role="radiogroup" aria-label="@Localizer["WhatsNew.FilterLabel"]">
+            <button type="button" class="wn-tab" role="radio" aria-checked="@((!ShowingAll).ToString().ToLowerInvariant())" @onclick="@(() => Pick(false))">@Localizer["WhatsNew.TabMine"]</button>
+            <button type="button" class="wn-tab" role="radio" aria-checked="@(ShowingAll.ToString().ToLowerInvariant())" @onclick="@(() => Pick(true))">@Localizer["WhatsNew.TabAll"]</button>
+        </div>
 
         @foreach (var failed in _failed)
         {
@@ -44,25 +47,32 @@
         {
             <div class="wn-state" role="status">
                 <b>@Localizer["WhatsNew.EmptyAudienceHeading"]</b>
-                <button type="button" class="wn-link" @onclick="@(() => Select(null))">@Localizer["WhatsNew.ShowAll"]</button>
+                <button type="button" class="wn-link" @onclick="@(() => Pick(true))">@Localizer["WhatsNew.ShowAll"]</button>
             </div>
         }
 
         @foreach (var release in Visible())
         {
-            <h2 class="wn-win">@Range(release)</h2>
+            <h2 class="wn-win">@Day(release)</h2>
             <ul class="wn-list" role="list">
-                @foreach (var entry in release.Entries.Where(e => _audience is null || e.Audience == _audience))
+                @foreach (var row in Rows(release))
                 {
-                    <li class="wn-row">
-                        <span class="wn-text">
-                            @if (_audience is null)
+                    <li>
+                        <a class="wn-row" href="@IssueUrl(row.IssueNumber)" target="_blank" rel="noopener noreferrer">
+                            @if (IsNew(release))
                             {
-                                <span class="wn-tag">@AudienceLabel(entry.Audience)</span>
+                                <span class="wn-dot" role="img" aria-label="@Localizer["WhatsNew.New"]" data-new="true"></span>
                             }
-                            @entry.Text
-                        </span>
-                        <a class="wn-ref" href="@IssueUrl(entry.IssueNumber)" target="_blank" rel="noopener noreferrer">#@entry.IssueNumber</a>
+                            else
+                            {
+                                <span class="wn-dot" aria-hidden="true" data-new="false"></span>
+                            }
+                            <span class="wn-text">
+                                <span class="wn-line">@row.Text</span>
+                                <span class="wn-tag">@TagFor(row.Audiences)</span>
+                            </span>
+                            <svg class="wn-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+                        </a>
                     </li>
                 }
             </ul>
@@ -77,48 +87,47 @@
 
 @code {
     private const int MaxWindows = 12;
+    private const string AllValue = "all";
     private const string IssueUrlBase = "https://github.com/DMykhalchenko/FlowOS/issues/";
-
-    // The segment order is the filter order: «Усі» first, then the three audiences.
-    private static readonly ChangelogAudience?[] Order =
-        [null, ChangelogAudience.Practitioner, ChangelogAudience.Studio, ChangelogAudience.Client];
 
     [SupplyParameterFromQuery(Name = "for")]
     public string? For { get; set; }
 
     private IReadOnlyList<ChangelogRelease> _releases = [];
     private IReadOnlyList<string> _failed = [];
-    private string[] _items = [];
     private ChangelogAudience? _audience;
+    private IReadOnlySet<ChangelogAudience> _mine = new HashSet<ChangelogAudience>();
+    private DateOnly? _viewedOn;
     private bool _showAll;
 
-    private int ActiveIndex => Array.IndexOf(Order, _audience);
+    // «Усе» is the whole changelog; «Для мене» (the default) is what is addressed to this person's roles, or one audience when the
+    // release notification deep-links with ?for=<audience> (#6976). An account with no product audience (platform-only) has nothing
+    // of its own, so it opens on «Усе».
+    private bool ShowingAll => string.Equals(For, AllValue, StringComparison.Ordinal) || (_audience is null && _mine.Count == 0);
 
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
-    // Opening the page is what clears «N нових» on /me/account (#8764). A refused write must not cost the person the page.
+    // Opening the page is what clears «N нових» on /me/account (#8764). The previous date is read first: it decides which rows
+    // wear the «нове» dot on this very visit. A refused write must not cost the person the page.
     protected override async Task OnInitializedAsync()
     {
-        if (AuthState is null || Services.GetService<IWhatsNewViewClient>() is not { } views)
+        Reload();
+
+        if (AuthState is null)
             return;
 
         var principal = (await AuthState).User;
-        if (!Guid.TryParse(principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var userId))
+        _mine = ReleaseAudienceMapping.AudiencesFor([.. principal.FindAll(System.Security.Claims.ClaimTypes.Role).Select(c => c.Value)])
+            .Select(ToAudience).ToHashSet();
+
+        if (Services.GetService<IWhatsNewViewClient>() is not { } views
+            || !Guid.TryParse(principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var userId))
             return;
 
-        await FlowOS.Web.Errors.DomainAction.TryAsync(() => views.MarkViewedAsync(userId, CancellationToken.None));
-    }
+        if (await views.LastViewedAsync(userId, CancellationToken.None) is { } viewedAt)
+            _viewedOn = DateOnly.FromDateTime(viewedAt.UtcDateTime);
 
-    protected override void OnInitialized()
-    {
-        _items =
-        [
-            Localizer["WhatsNew.FilterAll"],
-            Localizer["WhatsNew.FilterPractitioner"],
-            Localizer["WhatsNew.FilterStudio"],
-            Localizer["WhatsNew.FilterClient"],
-        ];
-        Reload();
+        await FlowOS.Web.Errors.DomainAction.TryAsync(() => views.MarkViewedAsync(userId, CancellationToken.None));
     }
 
     protected override void OnParametersSet() => _audience = ParseAudience(For);
@@ -132,12 +141,11 @@
         _ => null,
     };
 
-    private static string? ToQuery(ChangelogAudience? audience) => audience switch
+    private static ChangelogAudience ToAudience(string audience) => audience switch
     {
-        ChangelogAudience.Practitioner => "practitioner",
-        ChangelogAudience.Studio => "studio",
-        ChangelogAudience.Client => "client",
-        _ => null,
+        ReleaseAudiences.Practitioner => ChangelogAudience.Practitioner,
+        ReleaseAudiences.Studio => ChangelogAudience.Studio,
+        _ => ChangelogAudience.Client,
     };
 
     private void Reload()
@@ -147,32 +155,47 @@
         _failed = result.FailedWindows;
     }
 
-    private Task OnFilterChanged(int index)
-    {
-        Select(Order[index]);
-        return Task.CompletedTask;
-    }
+    // The choice lives in the URL, so a reload keeps it. «Для мене» is the bare route.
+    private void Pick(bool all) =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("for", all ? AllValue : null), replace: true);
 
-    // The choice lives in the URL, so a reload keeps it and the release notification (#6976) can pre-select it.
-    private void Select(ChangelogAudience? audience)
-    {
-        _audience = audience;
-        Nav.NavigateTo(Nav.GetUriWithQueryParameter("for", ToQuery(audience)), replace: true);
-    }
+    private bool Matches(ChangelogEntry entry) =>
+        _audience is { } one ? entry.Audience == one
+        : ShowingAll || _mine.Contains(entry.Audience);
 
     private IReadOnlyList<ChangelogRelease> Visible() => [.. _releases
-        .Where(r => _audience is null || r.Entries.Any(e => e.Audience == _audience))
+        .Where(r => r.Entries.Any(Matches))
         .Take(_showAll ? int.MaxValue : MaxWindows)];
 
-    private string AudienceLabel(ChangelogAudience audience) => Localizer[audience switch
-    {
-        ChangelogAudience.Practitioner => "WhatsNew.FilterPractitioner",
-        ChangelogAudience.Studio => "WhatsNew.FilterStudio",
-        _ => "WhatsNew.FilterClient",
-    }];
+    // The changelog repeats a sentence in each section it concerns; the board draws it once, with all its audiences in the tag.
+    private IReadOnlyList<WhatsNewRow> Rows(ChangelogRelease release) => [.. release.Entries
+        .Where(Matches)
+        .GroupBy(e => (e.Text, e.IssueNumber))
+        .Select(g => new WhatsNewRow(g.Key.Text, g.Key.IssueNumber, [.. g.Select(e => e.Audience).Distinct()]))];
 
-    private static string Range(ChangelogRelease release) =>
-        string.Create(CultureInfo.CurrentCulture, $"{release.From:d MMM} – {release.To:d MMM yyyy}");
+    private bool IsNew(ChangelogRelease release) => _viewedOn is { } viewed && release.To > viewed;
+
+    // «хост» / «викладач» / «учень» in the order of the board's «хост · викладач»; all three read «усі».
+    private string TagFor(IReadOnlyList<ChangelogAudience> audiences)
+    {
+        if (audiences.Count == Enum.GetValues<ChangelogAudience>().Length)
+            return Localizer["WhatsNew.TagAll"];
+
+        return string.Join(" · ", new[] { ChangelogAudience.Studio, ChangelogAudience.Practitioner, ChangelogAudience.Client }
+            .Where(audiences.Contains)
+            .Select(a => (string)Localizer[a switch
+            {
+                ChangelogAudience.Studio => "WhatsNew.TagStudio",
+                ChangelogAudience.Practitioner => "WhatsNew.TagPractitioner",
+                _ => "WhatsNew.TagClient",
+            }]));
+    }
+
+    // The changelog carries a window, not a day; a release is dated by the day its window closes, as «N нових» counts it.
+    private static string Day(ChangelogRelease release) =>
+        string.Create(CultureInfo.CurrentCulture, $"{release.To:d MMMM}");
+
+    private sealed record WhatsNewRow(string Text, int IssueNumber, IReadOnlyList<ChangelogAudience> Audiences);
 
     private static string IssueUrl(int number) => IssueUrlBase + number.ToString(CultureInfo.InvariantCulture);
 }

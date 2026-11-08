@@ -1917,11 +1917,29 @@
   <data name="SlotStatus.Paused" xml:space="preserve">
     <value>Пауза</value>
   </data>
+  <data name="Detail.Booked.AlarmLine" xml:space="preserve">
+    <value>Тривога · продовжимо після відбою</value>
+  </data>
+  <data name="Detail.Booked.AlarmRoute" xml:space="preserve">
+    <value>Маршрут</value>
+  </data>
+  <data name="Detail.Booked.ShelterQuery" xml:space="preserve">
+    <value>{0} укриття</value>
+  </data>
   <data name="Slot.MovedBanner" xml:space="preserve">
     <value>Перенесено · час уточнюється. Записані отримали сповіщення, записи й оплата збережені.</value>
   </data>
   <data name="Slot.MovedHint" xml:space="preserve">
     <value>Обрати новий час можна, наприклад, через тиждень, якщо зал вільний.</value>
+  </data>
+  <data name="SlotStatus.Alarm" xml:space="preserve">
+    <value>тривога</value>
+  </data>
+  <data name="Slot.AlarmTitle" xml:space="preserve">
+    <value>Тривога · з {0}</value>
+  </data>
+  <data name="Slot.AlarmSub" xml:space="preserve">
+    <value>Продовжимо після відбою</value>
   </data>
   <data name="SlotStatus.MovedPending" xml:space="preserve">
     <value>перенесено</value>

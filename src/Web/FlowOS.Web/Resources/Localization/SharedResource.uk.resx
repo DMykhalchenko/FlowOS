@@ -2099,23 +2099,29 @@ Email: {Email}
   <data name="WhatsNew.Heading" xml:space="preserve">
     <value>Що нового</value>
   </data>
-  <data name="WhatsNew.Subtitle" xml:space="preserve">
-    <value>Зміни, які ви можете помітити</value>
+  <data name="WhatsNew.TabMine" xml:space="preserve">
+    <value>Для мене</value>
+  </data>
+  <data name="WhatsNew.TabAll" xml:space="preserve">
+    <value>Усе</value>
+  </data>
+  <data name="WhatsNew.TagAll" xml:space="preserve">
+    <value>усі</value>
+  </data>
+  <data name="WhatsNew.TagStudio" xml:space="preserve">
+    <value>хост</value>
+  </data>
+  <data name="WhatsNew.TagPractitioner" xml:space="preserve">
+    <value>викладач</value>
+  </data>
+  <data name="WhatsNew.TagClient" xml:space="preserve">
+    <value>учень</value>
+  </data>
+  <data name="WhatsNew.New" xml:space="preserve">
+    <value>нове</value>
   </data>
   <data name="WhatsNew.FilterLabel" xml:space="preserve">
-    <value>Для кого</value>
-  </data>
-  <data name="WhatsNew.FilterAll" xml:space="preserve">
-    <value>Усі</value>
-  </data>
-  <data name="WhatsNew.FilterPractitioner" xml:space="preserve">
-    <value>Практикам</value>
-  </data>
-  <data name="WhatsNew.FilterStudio" xml:space="preserve">
-    <value>Для власників</value>
-  </data>
-  <data name="WhatsNew.FilterClient" xml:space="preserve">
-    <value>Клієнтам</value>
+    <value>Показати</value>
   </data>
   <data name="WhatsNew.EmptyNoneHeading" xml:space="preserve">
     <value>Поки що немає оновлень</value>
