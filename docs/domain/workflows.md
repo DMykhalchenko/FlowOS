@@ -339,6 +339,7 @@ Manage entitlement lifecycle and consumption.
 - MembershipActivated
 - MembershipSuspended
 - MembershipResumed
+- MembershipExtended
 - VisitConsumed
 
 ### External Integrations Involved

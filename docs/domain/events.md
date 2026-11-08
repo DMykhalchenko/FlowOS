@@ -745,6 +745,15 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: a repeated resume is a no-op, so the event is raised once per Suspended → Active transition
 
+### MembershipExtended
+- Classification: Domain Event
+- Description: The last valid day of a membership was moved later (`Membership.Extend`, #7601). Raised in any status; the status, the start and the visit balance are untouched. An extension to the same or an earlier day is refused with `membership.extension_not_later` and raises nothing.
+- Producer Context: Memberships
+- Consumer Contexts: none yet
+- Required Data: TenantId, MembershipId, PreviousValidUntil, NewValidUntil, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: a repeat of the same date is refused, so the event is raised once per actual move
+
 ### MembershipPurchaseRequested
 - Classification: Domain Event
 - Description: A client asked to buy a `MembershipPlan` online (#3733). The purchase attempt exists; no membership does yet.

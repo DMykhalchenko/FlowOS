@@ -40,6 +40,7 @@ public static class MembershipsInfrastructureExtensions
         services.AddScoped<UpdateMembershipHandler>();
         services.AddScoped<SuspendMembershipHandler>();
         services.AddScoped<ResumeMembershipHandler>();
+        services.AddScoped<ExtendMembershipHandler>();
         services.AddScoped<ConsumeVisitHandler>();
         services.AddScoped<GetClientMembershipsQueryHandler>();
         // #3096 — registered in the SAME commit as its caller (`UsableMembershipLookup`), never before.

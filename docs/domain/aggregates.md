@@ -381,6 +381,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - MembershipActivated
   - MembershipSuspended
   - MembershipResumed
+  - MembershipExtended
   - VisitConsumed
 - Status transitions (#8676; the code raises `MembershipSuspended` / `MembershipResumed`; there is no Expired status or event — expiry is derived from `ValidUntil`, DEC-382, #8655):
 
@@ -389,13 +390,15 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   | Active → `Suspend(reason)` | Suspended | `MembershipSuspended` |
   | Suspended → `Suspend` | no-op (idempotent) | — |
   | Suspended → `Resume(now)` | Active | `MembershipResumed` |
+  | any status → `Extend(newValidUntil, now)`, new day later than `ValidUntil` | same status, `ValidUntil` moved | `MembershipExtended` |
+  | any status → `Extend`, same or earlier day | refused, nothing changes | `membership.extension_not_later` |
   | Active → `Resume` | no-op (idempotent) | — |
   | Suspended → `TryConsumeVisit` | refused | `membership.frozen` |
   | Suspended → `UpdateDetails` | allowed, stays Suspended | — |
   | Suspended → `IsValidOn` | false; selectable again after `Resume` | — |
   | any status, day after `ValidUntil` → `IsValidOn` / `HasLapsedOn` | false / true | — |
 
-  Expiry keeps running while suspended: suspension does not move `ValidUntil` and `Resume` does not extend it, so a membership resumed after its last valid day is Active by status and unusable by `IsValidOn`. Neither transition touches `RemainingVisits` or the consumed visits.
+  Expiry keeps running while suspended: suspension does not move `ValidUntil` and `Resume` does not extend it, so a membership resumed after its last valid day is Active by status and unusable by `IsValidOn`. `Extend` (#7601, «Продовжити») is how paused or spent days are given back: it moves only the end, keeps the status (a suspended membership stays suspended until `Resume`) and revives a lapsed one, since expiry is read from `ValidUntil`. Neither transition touches `RemainingVisits` or the consumed visits.
 
 ### Aggregate: MembershipPlan
 - Purpose: the reusable, priced, sellable catalog entry a `Membership` is issued from — a template, not a live parent (implemented #3729; supersedes the never-implemented `MembershipType` sketch this entry described).

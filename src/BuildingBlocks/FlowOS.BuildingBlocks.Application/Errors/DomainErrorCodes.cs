@@ -445,6 +445,7 @@ public static class DomainErrorCodes
         public const string Expired = "membership.expired";
         public const string NotYetValid = "membership.not_yet_valid";
         public const string Frozen = "membership.frozen";
+        public const string ExtensionNotLater = "membership.extension_not_later";
         public const string NotFound = "membership.not_found";
         public const string DoesNotCoverIndividualSession = "membership.does_not_cover_individual_session";
 
