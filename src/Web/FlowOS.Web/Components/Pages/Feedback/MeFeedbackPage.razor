@@ -5,12 +5,14 @@
 @using FlowOS.Web.CRM
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Student
+@using System.Globalization
 @inject ShellDockState Dock
 @inject IStringLocalizer<SharedResource> Localizer
 @inject IJSRuntime Js
 @inject NavigationManager Nav
 @inject IStudentClient Students
 @inject IPractitionerClient Practitioners
+@inject IServiceScopeFactory Scopes
 @implements IDisposable
 
 @* Authenticated Feedback page (#5404) — docs/ui/pages/me/feedback/{spec.md,mockup.html}. Reached
@@ -31,14 +33,13 @@
     @* Boards FeedbackForm / DeskFeedbackForm (#9371): «Назад» stands at the top left on every width; a key that only closes is not in the foot. *@
     <button type="button" class="mf-back" @onclick="GoBack">
         <FlowIcon Name="back-arrow" Size="16" />
-        <span>@Localizer["MeFeedback.Close"]</span>
+        <span>@Localizer[Done ? "MeFeedback.BackToFeed" : "MeFeedback.Close"]</span>
     </button>
     @if (!Done)
     {
         <div class="mf-head">
             <p class="mf-eyebrow">@Localizer["MeFeedback.Eyebrow"]</p>
             <h1 class="mf-title">@Localizer["MeFeedback.Title"]</h1>
-            <p class="mf-sub">@Localizer["MeFeedback.Subtitle"]</p>
         </div>
     }
     @* From 768 px the form stands in a glass panel and its one key is the bar at the panel's foot (D52-L2, #9340 layer 6). *@
@@ -47,10 +48,33 @@
     {
         <div class="mf-done" role="status">
             <div class="mf-done-mark" aria-hidden="true">
-                <FlowIcon Name="check" Size="24" />
+                <FlowIcon Name="check" Size="26" />
             </div>
             <h1 class="mf-done-title">@Localizer["MeFeedback.DoneTitle"]</h1>
-            <p class="mf-done-body">@Localizer["MeFeedback.DoneBody"]</p>
+            <p class="mf-done-body">@Localizer[DoneBodyKey]</p>
+            <div class="mf-facts">
+                @if (Number is { } number)
+                {
+                    <div class="mf-fact">
+                        <span class="mf-fact-mark"><FlowIcon Name="check" Size="18" Decorative="true" /></span>
+                        <span><span class="mf-fact-k">@Localizer["MeFeedback.FactNumber"]</span><span class="mf-fact-v">F-@number · @Localizer["MeFeedback.FactNumberHint"]</span></span>
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(ShortTrace))
+                {
+                    <div class="mf-fact">
+                        <span class="mf-fact-mark"><FlowIcon Name="check" Size="18" Decorative="true" /></span>
+                        <span><span class="mf-fact-k">@Localizer["MeFeedback.FactTrace"]</span><span class="mf-fact-v">@ShortTrace · @Localizer["MeFeedback.FactTraceHint"]</span></span>
+                    </div>
+                }
+                @if (Handed)
+                {
+                    <div class="mf-fact">
+                        <span class="mf-fact-mark"><FlowIcon Name="check" Size="18" Decorative="true" /></span>
+                        <span><span class="mf-fact-k">@Localizer["MeFeedback.FactSpace"]</span><span class="mf-fact-v">@Localizer["MeFeedback.FactSpaceHint"]</span></span>
+                    </div>
+                }
+            </div>
         </div>
     }
     else
@@ -58,15 +82,25 @@
         <form id="mf-form" method="post" action="/public/feedback" class="mf-form">
             <input type="hidden" name="ReturnTo" value="/me/feedback" />
 
-            @* #5604 — name/email are NEVER a visible field on this page: they travel as hidden
-               inputs, resolved once from the account (OnInitializedAsync below) rather than asked
-               for. The reply-context hint stays so a person knows a reply is possible at all. *@
+            @* #5604 — name/email are NEVER a visible field on this page: they travel as hidden inputs, resolved once from the account (OnInitializedAsync below). *@
             <input type="hidden" name="Name" value="@Name" />
             <input type="hidden" name="Email" value="@Email" />
-            <p class="mf-hint">@Localizer["MeFeedback.EmailHint"]</p>
+            <input type="hidden" name="screen" value="@Screen" />
+            <input type="hidden" name="space" value="@Space" />
+
+            @* Board FeedbackForm (#8303, DEC-328 D38-F1): the type first, the text, the context that is added by itself, where to answer, the hand-over. *@
+            <div class="mf-chips" role="radiogroup" aria-label="@Localizer["MeFeedback.KindLabel"]">
+                @foreach (var (value, key) in Kinds)
+                {
+                    <label class="mf-chip">
+                        <input type="radio" name="kind" value="@value" checked="@(value == SelectedKind)" />
+                        <span>@Localizer[key]</span>
+                    </label>
+                }
+            </div>
 
             <div class="mf-field @(Failed("message") ? "err" : null)">
-                <label for="mf-message">@Localizer["MeFeedback.MessageLabel"]</label>
+                <label for="mf-message" class="mf-sr">@Localizer["MeFeedback.MessageLabel"]</label>
                 <textarea id="mf-message" name="Message" required maxlength="4000" rows="4"
                           placeholder="@Localizer["MeFeedback.MessagePlaceholder"]"
                           aria-describedby="@(Failed("message") ? "mf-message-err" : null)">@Message</textarea>
@@ -76,14 +110,34 @@
                 }
             </div>
 
-            @* #6977 — the opt-in reach-back. Unchecked by default; when ticked, the endpoint records the
-               account's PlatformActorId in FeedbackSubmission.SubmittedBy so the submitter is told in-app as
-               the feedback progresses (docs/ui/pages/me/feedback/spec.md → Status notifications). A native
-               checkbox posts "notifyMe=true" only when ticked, so no hidden field is needed for the off case. *@
-            <label class="mf-optin">
-                <input type="checkbox" name="notifyMe" value="true" checked="@NotifyMe" />
-                <span>@Localizer["MeFeedback.NotifyLabel"]</span>
-            </label>
+            @if (ContextLine is { } context)
+            {
+                <p class="mf-context">@context</p>
+            }
+
+            <p class="mf-section">@Localizer["MeFeedback.ReplyLabel"]</p>
+            <div class="mf-chips" role="radiogroup" aria-label="@Localizer["MeFeedback.ReplyAria"]">
+                @foreach (var (value, key) in ReplyChoices)
+                {
+                    <label class="mf-chip">
+                        <input type="radio" name="replyChannel" value="@value" checked="@(value == SelectedReply)" />
+                        <span>@Localizer[key]</span>
+                    </label>
+                }
+            </div>
+
+            @if (!string.IsNullOrEmpty(Space))
+            {
+                <label class="mf-handover">
+                    <input type="checkbox" name="handOver" value="true" checked="@(HandOverFlag is not null)" />
+                    <span>
+                        <span class="mf-handover-k">@(string.IsNullOrWhiteSpace(SpaceName) ? Localizer["MeFeedback.HandOverPlain"] : string.Format(CultureInfo.CurrentCulture, Localizer["MeFeedback.HandOverNamed"].Value, SpaceName))</span>
+                        <span class="mf-handover-v">@Localizer["MeFeedback.HandOverHint"]</span>
+                    </span>
+                </label>
+            }
+
+            <p class="mf-note">@Localizer["MeFeedback.Note"]</p>
         </form>
 
         @* The confirm key is NOT drawn here — it is entered into ShellDockState below, the same
@@ -101,16 +155,75 @@
     [SupplyParameterFromQuery(Name = "name")] private string? Name { get; set; }
     [SupplyParameterFromQuery(Name = "email")] private string? Email { get; set; }
     [SupplyParameterFromQuery(Name = "message")] private string? Message { get; set; }
-    // #6977 — the opt-in survives a validation-error round-trip (FeedbackEndpoints re-emits notifyMe), so
-    // the box stays ticked when the message is corrected rather than silently losing the person's choice.
-    [SupplyParameterFromQuery(Name = "notifyMe")] private string? NotifyMeFlag { get; set; }
+    // The context the page that linked here carries (D38-K-F2): the screen, the space and its name. The tick to hand the text over exists only
+    // when a space came, and the space name is for the label only — the endpoint takes the id.
+    [SupplyParameterFromQuery(Name = "screen")] private string? Screen { get; set; }
+    [SupplyParameterFromQuery(Name = "space")] private string? Space { get; set; }
+    [SupplyParameterFromQuery(Name = "spaceName")] private string? SpaceName { get; set; }
+    [SupplyParameterFromQuery(Name = "kind")] private string? KindFlag { get; set; }
+    [SupplyParameterFromQuery(Name = "replyChannel")] private string? ReplyFlag { get; set; }
+    [SupplyParameterFromQuery(Name = "handOver")] private string? HandOverFlag { get; set; }
+
+    // The sent screen: what the endpoint put on the redirect.
+    [SupplyParameterFromQuery(Name = "n")] private int? Number { get; set; }
+    [SupplyParameterFromQuery(Name = "trace")] private string? Trace { get; set; }
+    [SupplyParameterFromQuery(Name = "ch")] private string? Channel { get; set; }
+    [SupplyParameterFromQuery(Name = "handed")] private string? HandedFlag { get; set; }
+
+    private static readonly (string Value, string Key)[] Kinds =
+    [
+        ("Bug", "MeFeedback.KindBug"), ("Complaint", "MeFeedback.KindComplaint"), ("Idea", "MeFeedback.KindIdea"),
+    ];
+
+    private bool _telegramBound;
+
+    private string SelectedKind => Kinds.Any(k => k.Value == KindFlag) ? KindFlag! : "Bug";
+
+    // Telegram only for an account with a platform binding, E-mail only when the account has an address, «Не треба» always (the sender is signed in).
+    private IEnumerable<(string Value, string Key)> ReplyChoices
+    {
+        get
+        {
+            if (_telegramBound) yield return ("Telegram", "MeFeedback.ReplyTelegram");
+            if (!string.IsNullOrEmpty(Email)) yield return ("Email", "MeFeedback.ReplyEmail");
+            yield return ("None", "MeFeedback.ReplyNone");
+        }
+    }
+
+    private string SelectedReply => ReplyChoices.Any(c => c.Value == ReplyFlag) ? ReplyFlag! : ReplyChoices.First().Value;
+
+    private string? ContextLine
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(Screen))
+                parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer["MeFeedback.ContextScreen"].Value, Screen));
+            if (!string.IsNullOrEmpty(Space))
+                parts.Add(string.IsNullOrWhiteSpace(SpaceName)
+                    ? Localizer["MeFeedback.ContextSpacePlain"].Value
+                    : string.Format(CultureInfo.CurrentCulture, Localizer["MeFeedback.ContextSpace"].Value, SpaceName));
+
+            return parts.Count == 0 ? null : string.Join(" · ", parts) + " — " + Localizer["MeFeedback.ContextAuto"].Value;
+        }
+    }
+
+    private bool Handed => HandedFlag == "1";
+
+    // «7f3a-91c2»: the first eight characters of the trace id, as the board draws it.
+    private string? ShortTrace => Trace is { Length: >= 8 } t ? $"{t[..4]}-{t[4..8]}" : null;
+
+    private string DoneBodyKey => Channel switch
+    {
+        "Telegram" => "MeFeedback.DoneBodyTelegram",
+        "Email" => "MeFeedback.DoneBodyEmail",
+        _ => "MeFeedback.DoneBodyNone",
+    };
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 
     private bool Done => DoneFlag == "1";
-
-    private bool NotifyMe => NotifyMeFlag == "true";
 
     private HashSet<string>? _failedFields;
 
@@ -141,12 +254,34 @@
             }
         }
 
+        // A refused send comes back with the values in the query, so this read cannot ride on the first-load branch above.
+        if (!Done && AuthState is not null
+            && Guid.TryParse((await AuthState).User.FindFirst("platform_actor_id")?.Value, out var actor))
+        {
+            await LoadTelegramBindingAsync(new PlatformActorId(actor));
+        }
+
         // One key, as on the boards: «Надіслати» before sending, «До «Актуальне»» after. «Назад» is the page's own link, not a dock key.
         var key = Done
             ? new DockKey(Localizer["MeFeedback.DoneAction"], "check", EventCallback.Factory.Create(this, GoBack), DockKeyKind.Primary)
             : new DockKey(Localizer["MeFeedback.Submit"], "check", EventCallback.Factory.Create(this, SubmitAsync), DockKeyKind.Primary);
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: [key]));
+    }
+
+    // Its own scope: the circuit's DbContext is shared by every component on screen. A failed read only means no Telegram chip.
+    private async Task LoadTelegramBindingAsync(PlatformActorId actor)
+    {
+        try
+        {
+            await using var scope = Scopes.CreateAsyncScope();
+            if (scope.ServiceProvider.GetService<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>() is { } telegram)
+                _telegramBound = await telegram.HasActiveBindingAsync(actor, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _telegramBound = false;
+        }
     }
 
     private void GoBack() => Nav.NavigateTo("/calendar");

@@ -1866,40 +1866,112 @@ Email: {Email}
     <value>Зворотний зв’язок</value>
   </data>
   <data name="MeFeedback.Eyebrow" xml:space="preserve">
-    <value>FlowOS</value>
+    <value>Відгук про FlowOS</value>
   </data>
   <data name="MeFeedback.Title" xml:space="preserve">
-    <value>Зворотний зв’язок</value>
-  </data>
-  <data name="MeFeedback.Subtitle" xml:space="preserve">
-    <value>FlowOS прагне ставати кращим і щиро вітає ваш зворотний зв’язок. Помітили щось не так або маєте ідею? Напишіть нам — ми читаємо кожне повідомлення.</value>
-  </data>
-  <data name="MeFeedback.NotifyLabel" xml:space="preserve">
-    <value>Сповістити мене тут, коли ми це розглянемо</value>
-  </data>
-  <data name="MeFeedback.EmailHint" xml:space="preserve">
-    <value>Ми відповімо на ім’я та email вашого акаунта — вводити їх ще раз не потрібно.</value>
+    <value>Що сталося?</value>
   </data>
   <data name="MeFeedback.MessageLabel" xml:space="preserve">
     <value>Повідомлення</value>
   </data>
   <data name="MeFeedback.MessagePlaceholder" xml:space="preserve">
-    <value>Розкажіть, що сталося або що можна покращити</value>
+    <value>Розкажіть, що сталося</value>
   </data>
   <data name="MeFeedback.Submit" xml:space="preserve">
     <value>Надіслати</value>
   </data>
   <data name="MeFeedback.DoneAction" xml:space="preserve">
-    <value>До «Актуальне»</value>
+    <value>Готово</value>
   </data>
   <data name="MeFeedback.Close" xml:space="preserve">
     <value>Назад</value>
   </data>
   <data name="MeFeedback.DoneTitle" xml:space="preserve">
-    <value>Дякуємо</value>
+    <value>Дякуємо, що написали</value>
   </data>
   <data name="MeFeedback.DoneBody" xml:space="preserve">
     <value>Ми отримали ваше повідомлення. Відповімо на email вашого акаунта.</value>
+  </data>
+  <data name="MeFeedback.BackToFeed" xml:space="preserve">
+    <value>Актуальне</value>
+  </data>
+  <data name="MeFeedback.KindLabel" xml:space="preserve">
+    <value>Тип відгуку</value>
+  </data>
+  <data name="MeFeedback.KindBug" xml:space="preserve">
+    <value>Помилка</value>
+  </data>
+  <data name="MeFeedback.KindComplaint" xml:space="preserve">
+    <value>Скарга</value>
+  </data>
+  <data name="MeFeedback.KindIdea" xml:space="preserve">
+    <value>Ідея</value>
+  </data>
+  <data name="MeFeedback.ReplyLabel" xml:space="preserve">
+    <value>Куди відповісти</value>
+  </data>
+  <data name="MeFeedback.ReplyAria" xml:space="preserve">
+    <value>Канал відповіді</value>
+  </data>
+  <data name="MeFeedback.ReplyTelegram" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="MeFeedback.ReplyEmail" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="MeFeedback.ReplyNone" xml:space="preserve">
+    <value>Не треба</value>
+  </data>
+  <data name="MeFeedback.ContextScreen" xml:space="preserve">
+    <value>Екран: {0}</value>
+  </data>
+  <data name="MeFeedback.ContextSpace" xml:space="preserve">
+    <value>простір «{0}»</value>
+  </data>
+  <data name="MeFeedback.ContextSpacePlain" xml:space="preserve">
+    <value>простір</value>
+  </data>
+  <data name="MeFeedback.ContextAuto" xml:space="preserve">
+    <value>додамо самі</value>
+  </data>
+  <data name="MeFeedback.HandOverNamed" xml:space="preserve">
+    <value>Передати простору «{0}»</value>
+  </data>
+  <data name="MeFeedback.HandOverPlain" xml:space="preserve">
+    <value>Передати простору</value>
+  </data>
+  <data name="MeFeedback.HandOverHint" xml:space="preserve">
+    <value>простір отримає текст і номер помилки, без вашого контакту</value>
+  </data>
+  <data name="MeFeedback.Note" xml:space="preserve">
+    <value>«Не треба» — лише коли ви ввійшли; без входу потрібен e-mail. Разом із відгуком надішлемо технічний номер помилки (TraceId) — так знайдемо, що сталося. Ваших записів і оплат FlowOS не відкриває.</value>
+  </data>
+  <data name="MeFeedback.DoneBodyTelegram" xml:space="preserve">
+    <value>Відповімо в Telegram у робочий час.</value>
+  </data>
+  <data name="MeFeedback.DoneBodyEmail" xml:space="preserve">
+    <value>Відповімо на e-mail у робочий час.</value>
+  </data>
+  <data name="MeFeedback.DoneBodyNone" xml:space="preserve">
+    <value>Ми прочитаємо ваш текст, але не відповідатимемо — як ви й просили.</value>
+  </data>
+  <data name="MeFeedback.FactNumber" xml:space="preserve">
+    <value>Номер відгуку</value>
+  </data>
+  <data name="MeFeedback.FactNumberHint" xml:space="preserve">
+    <value>згадайте його, якщо напишете ще раз</value>
+  </data>
+  <data name="MeFeedback.FactTrace" xml:space="preserve">
+    <value>Номер помилки</value>
+  </data>
+  <data name="MeFeedback.FactTraceHint" xml:space="preserve">
+    <value>додано автоматично</value>
+  </data>
+  <data name="MeFeedback.FactSpace" xml:space="preserve">
+    <value>Передамо простору</value>
+  </data>
+  <data name="MeFeedback.FactSpaceHint" xml:space="preserve">
+    <value>без вашого контакту</value>
   </data>
   <data name="MeFeedback.ErrorMessage" xml:space="preserve">
     <value>Будь ласка, введіть повідомлення.</value>

@@ -29,7 +29,8 @@ public sealed class SubmitFeedbackHandler
 
     public SubmitFeedbackHandler(IFeedbackSubmissionRepository repository) => _repository = repository;
 
-    public async Task HandleAsync(SubmitFeedbackCommand command, CancellationToken cancellationToken)
+    // Answers the number the sender is told on the sent screen; the database assigns it on the insert.
+    public async Task<int> HandleAsync(SubmitFeedbackCommand command, CancellationToken cancellationToken)
     {
         // No dedupe: unlike ConversionLead, feedback has no natural key (email is optional and not
         // unique-worthy) — two genuine messages are two rows, not a collision.
@@ -40,5 +41,6 @@ public sealed class SubmitFeedbackHandler
 
         await _repository.AddAsync(submission, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return submission.Number;
     }
 }

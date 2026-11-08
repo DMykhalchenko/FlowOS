@@ -1893,40 +1893,112 @@ Submitted: {SubmittedAt}</value>
     <value>Feedback</value>
   </data>
   <data name="MeFeedback.Eyebrow" xml:space="preserve">
-    <value>FlowOS</value>
+    <value>Feedback about FlowOS</value>
   </data>
   <data name="MeFeedback.Title" xml:space="preserve">
-    <value>Feedback</value>
-  </data>
-  <data name="MeFeedback.Subtitle" xml:space="preserve">
-    <value>Noticed something wrong, or have an idea? Write to us — we read every message.</value>
-  </data>
-  <data name="MeFeedback.NotifyLabel" xml:space="preserve">
-    <value>Notify me here when we've looked at this</value>
-  </data>
-  <data name="MeFeedback.EmailHint" xml:space="preserve">
-    <value>We'll reply using your account's name and email — no need to enter them again.</value>
+    <value>What happened?</value>
   </data>
   <data name="MeFeedback.MessageLabel" xml:space="preserve">
     <value>Message</value>
   </data>
   <data name="MeFeedback.MessagePlaceholder" xml:space="preserve">
-    <value>Tell us what happened, or what could be better</value>
+    <value>Tell us what happened</value>
   </data>
   <data name="MeFeedback.Submit" xml:space="preserve">
     <value>Send</value>
   </data>
   <data name="MeFeedback.DoneAction" xml:space="preserve">
-    <value>To Actual</value>
+    <value>Done</value>
   </data>
   <data name="MeFeedback.Close" xml:space="preserve">
     <value>Back</value>
   </data>
   <data name="MeFeedback.DoneTitle" xml:space="preserve">
-    <value>Thank you</value>
+    <value>Thank you for writing</value>
   </data>
   <data name="MeFeedback.DoneBody" xml:space="preserve">
     <value>We've received your message. We'll reply to your account's email.</value>
+  </data>
+  <data name="MeFeedback.BackToFeed" xml:space="preserve">
+    <value>Now</value>
+  </data>
+  <data name="MeFeedback.KindLabel" xml:space="preserve">
+    <value>Type of feedback</value>
+  </data>
+  <data name="MeFeedback.KindBug" xml:space="preserve">
+    <value>Bug</value>
+  </data>
+  <data name="MeFeedback.KindComplaint" xml:space="preserve">
+    <value>Complaint</value>
+  </data>
+  <data name="MeFeedback.KindIdea" xml:space="preserve">
+    <value>Idea</value>
+  </data>
+  <data name="MeFeedback.ReplyLabel" xml:space="preserve">
+    <value>Where to reply</value>
+  </data>
+  <data name="MeFeedback.ReplyAria" xml:space="preserve">
+    <value>Reply channel</value>
+  </data>
+  <data name="MeFeedback.ReplyTelegram" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="MeFeedback.ReplyEmail" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="MeFeedback.ReplyNone" xml:space="preserve">
+    <value>No need</value>
+  </data>
+  <data name="MeFeedback.ContextScreen" xml:space="preserve">
+    <value>Screen: {0}</value>
+  </data>
+  <data name="MeFeedback.ContextSpace" xml:space="preserve">
+    <value>space “{0}”</value>
+  </data>
+  <data name="MeFeedback.ContextSpacePlain" xml:space="preserve">
+    <value>space</value>
+  </data>
+  <data name="MeFeedback.ContextAuto" xml:space="preserve">
+    <value>we add it ourselves</value>
+  </data>
+  <data name="MeFeedback.HandOverNamed" xml:space="preserve">
+    <value>Pass it to the space “{0}”</value>
+  </data>
+  <data name="MeFeedback.HandOverPlain" xml:space="preserve">
+    <value>Pass it to the space</value>
+  </data>
+  <data name="MeFeedback.HandOverHint" xml:space="preserve">
+    <value>the space gets the text and the error number, not your contact</value>
+  </data>
+  <data name="MeFeedback.Note" xml:space="preserve">
+    <value>“No need” is only for signed-in people; without signing in an e-mail is required. With the feedback we send a technical error number (TraceId) so we can find what happened. FlowOS does not open your bookings or payments.</value>
+  </data>
+  <data name="MeFeedback.DoneBodyTelegram" xml:space="preserve">
+    <value>We will reply in Telegram during working hours.</value>
+  </data>
+  <data name="MeFeedback.DoneBodyEmail" xml:space="preserve">
+    <value>We will reply by e-mail during working hours.</value>
+  </data>
+  <data name="MeFeedback.DoneBodyNone" xml:space="preserve">
+    <value>We will read it but will not reply, as you asked.</value>
+  </data>
+  <data name="MeFeedback.FactNumber" xml:space="preserve">
+    <value>Feedback number</value>
+  </data>
+  <data name="MeFeedback.FactNumberHint" xml:space="preserve">
+    <value>quote it if you write again</value>
+  </data>
+  <data name="MeFeedback.FactTrace" xml:space="preserve">
+    <value>Error number</value>
+  </data>
+  <data name="MeFeedback.FactTraceHint" xml:space="preserve">
+    <value>added automatically</value>
+  </data>
+  <data name="MeFeedback.FactSpace" xml:space="preserve">
+    <value>We will pass it to the space</value>
+  </data>
+  <data name="MeFeedback.FactSpaceHint" xml:space="preserve">
+    <value>without your contact</value>
   </data>
   <data name="MeFeedback.ErrorMessage" xml:space="preserve">
     <value>Please enter a message.</value>
