@@ -706,6 +706,18 @@ public sealed class PlatformDbContext : IdentityDbContext<
                  v => v == null ? null : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
                  v => string.IsNullOrEmpty(v) ? (AttributionInfo?)null : System.Text.Json.JsonSerializer.Deserialize<AttributionInfo?>(v, (System.Text.Json.JsonSerializerOptions?)null));
             b.Property(f => f.SubmittedAtUtc).HasColumnName("submitted_at_utc");
+            // DEC-328 — the type, the context the system adds and the reply channel. Both enums are stored by NAME (like Status), and
+            // a row from before they existed reads back as Unspecified through the column default.
+            b.Property(f => f.Kind).HasColumnName("kind").HasConversion<string>().HasMaxLength(32)
+             .HasDefaultValue(FeedbackKind.Unspecified);
+            b.Property(f => f.Screen).HasColumnName("screen").HasMaxLength(FeedbackSubmission.MaxScreenLength);
+            b.Property(f => f.AppVersion).HasColumnName("app_version").HasMaxLength(FeedbackSubmission.MaxAppVersionLength);
+            b.Property(f => f.TraceId).HasColumnName("trace_id").HasMaxLength(FeedbackSubmission.MaxTraceIdLength);
+            b.Property(f => f.ReplyChannel).HasColumnName("reply_channel").HasConversion<string>().HasMaxLength(32)
+             .HasDefaultValue(FeedbackReplyChannel.Unspecified);
+            // The number told to the sender: an identity column, so the database hands out the next one and numbers the rows that exist.
+            b.Property(f => f.Number).HasColumnName("number").UseIdentityByDefaultColumn().ValueGeneratedOnAdd();
+            b.HasIndex(f => f.Number).IsUnique();
             // #6975 / DEC-160 — the opt-in submitter reach-back id (see FeedbackSubmission.SubmittedBy). Same
             // PlatformActorId<->Guid? conversion as ResolvedBy below; a plain nullable column, no FK to any
             // identity table — this names who to notify (#6977), it does not own the row.
