@@ -91,8 +91,21 @@
         border-top: 1px solid var(--line-1);
         border-radius: var(--r-xl) var(--r-xl) 0 0;
         /* The sheet holds resting form content, so it reserves the dock AND the fade ramp (#3315). */
-        padding: 8px 16px calc(16px + var(--dock-fade-h));
+        padding: 8px 20px calc(16px + var(--dock-fade-h));
         animation: fmd-sheet-in .28s var(--ease-out) backwards;
+    }
+
+    /* D52-E9 (#8301), boards BookedSheet / EventStudentBooked: every detail sheet has the grab handle of the sheet family (36 × 4, as FlowSheet's) and a 20 px side gutter. */
+    .fmd--sheet.fmd-detail-open > .fmd-detail::before {
+        content: "";
+        display: block;
+        flex: none;
+        width: 36px;
+        height: 4px;
+        margin: 0 auto 8px;
+        border-radius: 2px;
+        background: var(--sumi-4);
+        opacity: .6;
     }
 }
 
@@ -130,9 +143,9 @@
     .fmd--foot.fmd-detail-open > .fmd-detail ::deep > .fpa:not([class*="fpa--"]) {
         display: block;
         flex: none;
-        /* The sheet pads its sides by 16 px; the foot runs across the whole sheet, over the safe area. */
-        margin: 0 -16px;
-        padding: 12px 16px calc(26px + env(safe-area-inset-bottom, 0px));
+        /* The sheet pads its sides by 20 px (D52-E9); the foot runs across the whole sheet, over the safe area. */
+        margin: 0 -20px;
+        padding: 12px 20px calc(26px + env(safe-area-inset-bottom, 0px));
     }
 }
 
@@ -277,6 +290,17 @@
 
     .fmd-detail:has(> .fmd-close) > .fmd-detail-body {
         padding-right: 40px;
+    }
+}
+
+/* D52-E9 (#8301, boards DeskEventStudentBooked / DeskBooked): the booked student's panel has no ✕ on the desktop — it closes by Esc or a click outside; a tablet (768–1023 px) keeps its way out. */
+@media (min-width: 1024px) {
+    .fmd-detail:has(.ev-bhead) > .fmd-close {
+        display: none;
+    }
+
+    .fmd-detail:has(.ev-bhead) > .fmd-detail-body {
+        padding-right: 0;
     }
 }
 

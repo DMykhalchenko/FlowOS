@@ -1720,11 +1720,12 @@ else if (payOptions.Length == 1)
         string.Join(" · ", new[] { Localizer["Detail.Booked.Booked"].Value, BookedTeacherName, string.IsNullOrWhiteSpace(_model!.StudioName) ? null : _model.StudioName }
             .Where(part => !string.IsNullOrWhiteSpace(part)));
 
+    // D52-E9 (#8301): «сьогодні» stays in the panel's one line; any other day is said in words under the time, on both widths, never in the head.
     private string BookedDeskSubline =>
-        string.Join(" · ", new[] { BookedTeacherName, string.IsNullOrWhiteSpace(_model!.StudioName) ? null : _model.StudioName, $"{BookedDeskDay} {BookedTimeRange}" }
+        string.Join(" · ", new[] { BookedTeacherName, string.IsNullOrWhiteSpace(_model!.StudioName) ? null : _model.StudioName, BookedDateLine is null ? $"{BookedDeskDay} {BookedTimeRange}" : BookedTimeRange }
             .Where(part => !string.IsNullOrWhiteSpace(part)));
 
-    private string BookedDeskDay => BookedDateLine ?? Localizer["EventStudent.Today"].Value.ToLower(System.Globalization.CultureInfo.CurrentCulture);
+    private string BookedDeskDay => Localizer["EventStudent.Today"].Value.ToLower(System.Globalization.CultureInfo.CurrentCulture);
 
     private string BookedTimeRange =>
         $"{StudioTime.ToDisplay(_model!.StartUtc):HH:mm} – {StudioTime.ToDisplay(_model.EndUtc):HH:mm}";
@@ -1814,7 +1815,7 @@ else if (payOptions.Length == 1)
     private void ShowWalletRefusal() => _walletRefused = true;
 
     // #9239 — one key for the two things that save the booking elsewhere and do not change it; the dock's order is Зберегти як · Скасувати запис (BookedSheet, BookedSheetLate).
-    private DockKey SaveAsKey() => new(Localizer["Detail.Booked.SaveAs"].Value, "download", EventCallback.Factory.Create(this, OpenSaveAs));
+    private DockKey SaveAsKey() => new(Localizer["Detail.Booked.SaveAs"].Value, "wallet", EventCallback.Factory.Create(this, OpenSaveAs));
 
     private string GoogleCalendarHref
     {

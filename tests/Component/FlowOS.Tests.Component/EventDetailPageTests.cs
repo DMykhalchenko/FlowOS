@@ -6419,9 +6419,27 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var deskSub = head.QuerySelector(".ev-bhead-sub--desk")!.TextContent.Trim();
         Assert.StartsWith("Марія Бондар · Простір Дихання · ", deskSub);
         Assert.Matches(@"\d\d:\d\d – \d\d:\d\d$", deskSub);
+        Assert.DoesNotContain(head.QuerySelector(".ev-bhead-date")!.TextContent.Trim(), deskSub);   // D52-E9: a day that is not today is said under the time, never in the panel's head line
         Assert.Empty(cut.FindAll(".ev-status-pill--ok"));            // the board draws no «Ви записані» pill
         Assert.Empty(cut.FindAll(".ev-signup-row"));                 // nor the «Ви» block
         Assert.Empty(cut.FindAll(".ev-hero"));                       // the teacher is not the head any more
+    }
+
+    // D52-E9 (#8301): a class that is today has no date line, and the desktop's one line keeps «сьогодні» before the time; the «Зберегти як» key wears the board's wallet glyph.
+    [Fact]
+    public void BookedClass_Today_HasNoDateLine_AndTheDeskLineSaysToday_AndSaveAsIsAWallet()
+    {
+        var id = Guid.NewGuid();
+        var start = Upcoming.AddDays(-7).AddMinutes(45);   // Upcoming is "now + 7 days" taken once, so this is a class 45 minutes ahead without a new wall-clock read
+        var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", start, start.AddMinutes(75), "Простір Дихання", Guid.NewGuid(), "Марія Бондар", Guid.NewGuid(), 12, 9, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(4)));
+
+        var head = cut.Find("[data-testid='ev-booked-head']");
+        Assert.Empty(head.QuerySelectorAll(".ev-bhead-date"));
+        Assert.Matches(@"Простір Дихання · today \d\d:\d\d – \d\d:\d\d$", head.QuerySelector(".ev-bhead-sub--desk")!.TextContent.Trim());
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Save as"));
+        Assert.Equal("wallet", dock.AllKeys().Single(k => k.Label == "Save as").IconName);
     }
 
     [Fact]
