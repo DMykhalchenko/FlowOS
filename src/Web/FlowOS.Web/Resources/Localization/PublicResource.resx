@@ -511,13 +511,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Schedule, booking, payment, hall rental and a line to your students — in one place. Yoga or violin, languages or first aid — for teachers, spaces and those looking for a class.</value>
   </data>
   <data name="Home.HeroLedeStrong" xml:space="preserve">
-    <value>FlowOS takes no cut of your payments.</value>
+    <value>FlowOS takes no cut of your income.</value>
   </data>
   <data name="Home.HeroLedePhone" xml:space="preserve">
     <value>Schedule, booking, payment, hall rental and a line to your students — for any skill.</value>
   </data>
   <data name="Home.HeroLedePhoneStrong" xml:space="preserve">
-    <value>No FlowOS cut of payments.</value>
+    <value>No FlowOS cut of your income.</value>
   </data>
   <data name="Home.HeroStart" xml:space="preserve">
     <value>Start for free</value>
@@ -6454,7 +6454,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>A subscription, not a percentage</value>
   </data>
   <data name="Home.Trust5Text" xml:space="preserve">
-    <value>FlowOS is a tool you subscribe to. We take no percentage of student payments; the bank’s fee is by your provider’s tariff.</value>
+    <value>FlowOS is a tool you subscribe to. We take no percentage of your income; the bank’s fee is by your provider’s tariff.</value>
   </data>
   <data name="Home.Trust6Name" xml:space="preserve">
     <value>People are not a product</value>
@@ -6607,7 +6607,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Payment without a cut</value>
   </data>
   <data name="Home.SpaceBlock4Text" xml:space="preserve">
-    <value>Take payment on the spot by monobank QR, terminal or cash. Online payment through monobank and LiqPay is available with Pro. FlowOS charges a fixed subscription, not a percentage of payments.</value>
+    <value>Take payment on the spot by monobank QR, terminal or cash. Online payment through monobank and LiqPay is available with Pro. FlowOS charges a fixed subscription, not a percentage of income.</value>
   </data>
   <data name="Home.SpaceBlock5Title" xml:space="preserve">
     <value>Teachers and instructors</value>
