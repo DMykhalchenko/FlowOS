@@ -52,6 +52,9 @@ public static class SettingsTree
     public const string Privacy = "privacy";
     public const string Notifications = "notifications";
 
+    // D52-K12 (board SettingsInterface): the feel of the interface — for now one row, «Звук натискань».
+    public const string Interface = "interface";
+
     public const string Disciplines = "disciplines";
     public const string PaymentMethods = "payment-methods";
     // «Викладачі» (#6950, renamed from «Люди» by #7118) — the student lens: teachers with an open channel, with the
@@ -117,6 +120,7 @@ public static class SettingsTree
         new(Security, SettingsSection.Account, AdminSecurity),
         new(Privacy, SettingsSection.Account, "SecuritySettings.SectionPrivacy"),
         new(Notifications, SettingsSection.Account, "Settings.Section.Notifications"),
+        new(Interface, SettingsSection.Account, "Settings.Section.Interface"),
 
         new(Disciplines, SettingsSection.Student, "Disciplines.SectionDisciplines"),
         new(PaymentMethods, SettingsSection.Student, "Settings.Section.PaymentMethods"),

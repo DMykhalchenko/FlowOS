@@ -1782,6 +1782,7 @@ app.MapFeedbackEndpoints();
 app.MapInvitationEndpoints();
 app.MapBookingReturnEndpoints();
 app.MapCultureEndpoints();
+app.MapUiPreferenceEndpoints();
 app.MapTenantIntegrationAdminEndpoints();
 app.MapIntegrationsGoogleConnectEndpoints();
 app.MapTenantAdminEndpoints();

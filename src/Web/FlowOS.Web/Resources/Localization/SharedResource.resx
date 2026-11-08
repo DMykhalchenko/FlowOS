@@ -4491,4 +4491,19 @@ Submitted: {SubmittedAt}</value>
   <data name="EventDetail.Kind" xml:space="preserve">
     <value>Event</value>
   </data>
+  <data name="Settings.Section.Interface" xml:space="preserve">
+    <value>Interface</value>
+  </data>
+  <data name="InterfaceSettings.Section" xml:space="preserve">
+    <value>Feel</value>
+  </data>
+  <data name="InterfaceSettings.PressSound" xml:space="preserve">
+    <value>Click sound</value>
+  </data>
+  <data name="InterfaceSettings.PressSoundHint" xml:space="preserve">
+    <value>a quiet click when you press a key or a switch</value>
+  </data>
+  <data name="InterfaceSettings.Note" xml:space="preserve">
+    <value>Kept in your profile and applies on all your devices.</value>
+  </data>
 </root>

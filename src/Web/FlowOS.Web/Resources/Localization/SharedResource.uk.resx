@@ -4464,4 +4464,19 @@ Email: {Email}
   <data name="EventDetail.Kind" xml:space="preserve">
     <value>Подія</value>
   </data>
+  <data name="Settings.Section.Interface" xml:space="preserve">
+    <value>Інтерфейс</value>
+  </data>
+  <data name="InterfaceSettings.Section" xml:space="preserve">
+    <value>Відчуття</value>
+  </data>
+  <data name="InterfaceSettings.PressSound" xml:space="preserve">
+    <value>Звук натискань</value>
+  </data>
+  <data name="InterfaceSettings.PressSoundHint" xml:space="preserve">
+    <value>тихий клік, коли натискаєте клавішу чи перемикач</value>
+  </data>
+  <data name="InterfaceSettings.Note" xml:space="preserve">
+    <value>Зберігається в профілі й діє на всіх ваших пристроях.</value>
+  </data>
 </root>

@@ -3,7 +3,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IHostEnvironment HostEnvironment
 <!DOCTYPE html>
-<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" data-theme="@Theme">
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" data-theme="@Theme" data-press-sound="@PressSound">
 <head>
     <meta charset="utf-8" />
     @* interactive-widget=resizes-content (#2803): when the on-screen keyboard opens, the browser
@@ -106,6 +106,8 @@
         @* #7239 — reports each reconnect episode (outcome, foreground wait, banner shown) as a metric. *@
         <script src="js/circuit-telemetry.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         <script src="js/theme.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* D52-K12 — the quiet pop of a key; reads data-press-sound on <html>. *@
+        <script src="js/press-sound.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         <script src="js/attribution.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         <script src="js/consent.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         @* After consent.js — reads window.flowosConsent to gate GTM behind analytics consent (#2636). *@
@@ -190,6 +192,9 @@
 
     // A framed page cannot read the theme cookie (ADR-0024 §6): its theme is the frame URL's `theme`
     // parameter, which the loader sets from the host page; anything else is light.
+    // D52-K12 — «Звук натискань» is on unless the account says off (UiPreferenceClaims); an embed never plays one.
+    private string PressSound => !IsEmbed && HttpContext?.User is { } user && !FlowOS.Web.Localization.UiPreferenceClaims.PressSoundIsOff(user) ? "on" : "off";
+
     private string Theme => IsEmbed
         ? (HttpContext?.Request.Query["theme"].ToString() == FlowOS.Web.ThemeCookie.Dark ? FlowOS.Web.ThemeCookie.Dark : FlowOS.Web.ThemeCookie.Light)
         : FlowOS.Web.ThemeCookie.Resolve(HttpContext);
