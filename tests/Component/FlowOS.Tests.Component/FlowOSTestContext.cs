@@ -453,7 +453,10 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddSingleton(sharing);
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Admin.IStudioSettingsClient>());
         // #7362 — FeedPage reads the space's alarm rule for the host's banner; a test with no alarm never asks, one that does sets it.
-        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Scheduling.ISpaceAlarmClient>());
+        var spaceAlarm = NSubstitute.Substitute.For<FlowOS.Web.Scheduling.ISpaceAlarmClient>();
+        NSubstitute.SubstituteExtensions.Returns(spaceAlarm.GetAsync(NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId>(), NSubstitute.Arg.Any<CancellationToken>()),
+            Task.FromResult(new FlowOS.Web.Scheduling.SpaceAlarmFacts(null, null, "вул. Сагайдачного, 12")));
+        Services.AddSingleton(spaceAlarm);
         // #4468 — PractitionerDetail's invite-time picker injects this to load the roster's unlinked
         // placeholders. Default: empty roster, matching the rest of this file's convention — a test
         // about the picker itself registers its own fake.

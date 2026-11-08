@@ -34,6 +34,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<SlotDetail> Logger
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject FlowOS.Web.Scheduling.ISpaceAlarmClient SpaceAlarm
 @implements IDisposable
 
 @if (_confirming)
@@ -135,6 +136,11 @@ else
         }
         @* #7347 (boards SlotMovedPending, DeskSlotMovedPending; DEC-385) — the class was moved after an alarm and waits for its host to choose the new time: its
            bookings and payment are kept, the booked have been told, and the hint says when a hall that is free could take it. *@
+        @* #7362 (board SlotAlarm, D16-A2) — a class held by an air alarm: the terracotta banner, apart from a pause. The alarm ends by itself at the all-clear, so the dock has no «Відновити». *@
+        @if (IsInAlarm)
+        {
+            <SpaceAlarmBanner Title="@AlarmTitle" Sub="@Localizer["Slot.AlarmSub"].Value" RouteUrl="@AlarmRoute" RouteLabel="@Shared["Space.Alarm.Route"]" />
+        }
         @if (IsMovedPending)
         {
             <div class="sld-moved" role="status">
@@ -321,6 +327,18 @@ else
     private bool IsDraft => Slot.Status == nameof(ScheduleSlotStatus.Draft);
     private bool IsCancelled => Slot.Status == nameof(ScheduleSlotStatus.Cancelled);
     private bool IsPaused => Slot.Status == nameof(ScheduleSlotStatus.Paused);
+    private bool IsInAlarm => Slot.Status == nameof(ScheduleSlotStatus.Alarm) && !Ended;
+
+    private string AlarmTitle => string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Slot.AlarmTitle"].Value,
+        StudioTime.ToDisplay(Slot.AlarmSinceUtc ?? Slot.StartUtc).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture));
+
+    // A search for a shelter near the space's address (DEC-359) — read once, with the sheet.
+    private string? _alarmAddress;
+
+    private string? AlarmRoute => string.IsNullOrWhiteSpace(_alarmAddress)
+        ? null
+        : FlowOS.Web.Scheduling.StudioDirections.BuildAddressUrl(string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Alarm.ShelterQuery"].Value, _alarmAddress));
+
     private bool IsMovedPending => Slot.Status == nameof(ScheduleSlotStatus.MovedPending);
 
     // #6721 — the badge row's time-state, and the terminal rule (DetailSheet/spec.md → sheet grammar §6): a sheet
@@ -331,7 +349,7 @@ else
     private bool TimeStateShown => !IsCancelled && (Ended || InProgress);
     private bool Terminal => IsCancelled || Ended;
     private string TimeStateTone => Ended ? "ended" : "ok";
-    private string RecordStateTone => IsCancelled ? "term" : Ended ? "grey" : IsDraft ? "neutral" : "ok";
+    private string RecordStateTone => IsCancelled || IsInAlarm ? "term" : Ended ? "grey" : IsDraft ? "neutral" : "ok";
 
     // #3230 — ScheduleSlot.Cancel refuses a class that has already begun (schedule.slot_already_started), so
     // «Скасувати заняття» is offered only while the class is still ahead. Detail-sheet law: keys = the guards
@@ -345,6 +363,9 @@ else
             return;
 
         _loadedId = Slot.Id;
+        _alarmAddress = null;
+        if (Slot.Status == nameof(ScheduleSlotStatus.Alarm))
+            _alarmAddress = (await SpaceAlarm.GetAsync(new TenantId(TenantId), CancellationToken.None)).Address;
         _notice = null;
         _busy = false;
         _confirming = false;
@@ -456,6 +477,11 @@ else
             keys.Add(new DockKey(Localizer["Moved.NewTime.Key"].Value, "swap", EventCallback.Factory.Create(this, OpenNewTime), DockKeyKind.Primary, Enabled: !_busy));
             if (!IsCancelled)
                 keys.Add(CancelOpenerKey());
+        }
+        else if (IsInAlarm)
+        {
+            // Board SlotAlarm: «Змінити» only — «Пауза» would stop a class an alarm has already held, and nothing resumes it by hand.
+            keys.Add(EditKey());
         }
         else if (IsPaused)
         {

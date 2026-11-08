@@ -857,4 +857,37 @@ public sealed class SlotDetailTests : FlowOSTestContext
             Assert.DoesNotContain("Resume", labels);
         });
     }
+
+    // #7362 (board SlotAlarm, D16-A2) — a class held by an air alarm shows the terracotta banner with a shelter route, and its dock is «Edit» only: no pause, no resume.
+    [Fact]
+    public void AClassInAnAlarm_ShowsTheAlarmBanner_AndOffersOnlyEdit()
+    {
+        UseRecordingClient();
+        var inAlarm = new ScheduleSlotDto(Guid.NewGuid(), "Mobility", Start, Start.AddHours(1), 8, "Alarm", AlarmSinceUtc: Start.AddMinutes(-3));
+        var cut = Render<SlotDetail>(ps => ps.Add(p => p.Slot, inAlarm).Add(p => p.TenantId, Guid.NewGuid()).Add(p => p.StatusLabel, "alarm"));
+
+        var banner = cut.Find("[data-testid=space-alarm-banner]");
+        Assert.Contains("We continue after the all-clear", banner.TextContent);
+        Assert.Contains("maps", cut.Find(".sab-route").GetAttribute("href"));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() =>
+        {
+            var labels = dock.AllKeys().Select(k => k.Label).ToList();
+            Assert.Contains("Edit", labels);
+            Assert.DoesNotContain("Resume", labels);
+            Assert.DoesNotContain("Pause", labels);
+        });
+    }
+
+    [Theory]
+    [InlineData("BookingOpen")]
+    [InlineData("Paused")]
+    public void AnyOtherState_ShowsNoAlarmBanner(string status)
+    {
+        UseRecordingClient();
+        var cut = RenderSlot(Slot(status, includeInPublicFeed: true));
+
+        Assert.Empty(cut.FindAll("[data-testid=space-alarm-banner]"));
+    }
 }
