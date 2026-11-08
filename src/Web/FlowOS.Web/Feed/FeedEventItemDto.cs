@@ -75,6 +75,7 @@ public sealed record FeedEventItemDto(
     FlowOS.BuildingBlocks.Domain.Online.ClassFormat IEventFeedItem.ClassFormat => Format;
     DateTimeOffset? IEventFeedItem.OriginalStartUtc => OriginalStart;
     DateTimeOffset? IEventFeedItem.ResumeAtUtc => ResumeAt;
+    bool IEventFeedItem.IsInAlarm => InAlarm;
     bool IEventFeedItem.IsMovedPending => MovedPending;
     bool IEventFeedItem.IsCancelled => Cancelled;
     bool IEventFeedItem.IsDraft => Draft;

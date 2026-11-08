@@ -5682,6 +5682,12 @@
   <data name="ClassRow.StateNow" xml:space="preserve">
     <value>зараз</value>
   </data>
+  <data name="ClassRow.StateAlarm" xml:space="preserve">
+    <value>тривога</value>
+  </data>
+  <data name="ClassRow.AlertAlarm" xml:space="preserve">
+    <value>Тривога · продовжимо після відбою</value>
+  </data>
   <data name="ClassRow.StateMovedPending" xml:space="preserve">
     <value>перенесено</value>
   </data>

@@ -160,6 +160,8 @@ public interface IEventFeedItem : IFeedItem
     DateTimeOffset? ResumeAtUtc => null;
     //   • IsMovedPending — the class was moved after an alarm and waits for its host to choose the new time (#7347, DEC-385): the row says «перенесено» and stays where it was.
     bool IsMovedPending => false;
+    //   • IsInAlarm — a running class held by an air alarm (#7362, D16-A2, slot status Alarm): the row says «тривога» and «Тривога · продовжимо після відбою» — a state of its own, not «пауза».
+    bool IsInAlarm => false;
     //   • QueueCount — how many people wait for a place on this class (#8141, D13-R4 «+N»); null = not read, 0 = nobody waits. Read in one batch by the host / teacher cells.
     int? QueueCount => null;
 

@@ -343,6 +343,41 @@ public sealed class ClassRowPolicyTests
         Assert.False(facts.TimeStruck);
     }
 
+    // #7362 / D16-A2 (board MainAlarm) — a running class held by an alarm says «тривога» with its own line, which is not the pause's «продовжимо о …».
+    [Fact]
+    public void AClassInAnAlarm_SaysAlarm_WithItsOwnLine_NotAPause()
+    {
+        var start = Now - TimeSpan.FromMinutes(20);
+        var item = new FeedEventItemDto(Guid.NewGuid(), "Вечірня віньяса", start, start.AddHours(1), "Студія", "Марія Бондар", InAlarm: true);
+
+        var facts = Facts(item);
+
+        Assert.Equal(ClassRowStateKind.Alarm, facts.State);
+        Assert.Equal(ClassRowAlertKind.Alarm, facts.Alert);
+        Assert.False(facts.Muted);
+    }
+
+    [Fact]
+    public void AnAlarmSlotThatHasAlreadyEnded_IsJustEnded()
+    {
+        var start = Now - TimeSpan.FromHours(3);
+        var item = new FeedEventItemDto(Guid.NewGuid(), "Вечірня віньяса", start, start.AddHours(1), "Студія", "Марія Бондар", InAlarm: true);
+
+        var facts = Facts(item);
+
+        Assert.Equal(ClassRowStateKind.Ended, facts.State);
+        Assert.Equal(ClassRowAlertKind.None, facts.Alert);
+    }
+
+    [Fact]
+    public void ACancelledClassInAnAlarm_StaysCancelled()
+    {
+        var start = Now - TimeSpan.FromMinutes(20);
+        var item = new FeedEventItemDto(Guid.NewGuid(), "Вечірня віньяса", start, start.AddHours(1), "Студія", "Марія Бондар", Cancelled: true, InAlarm: true);
+
+        Assert.Equal(ClassRowStateKind.Cancelled, Facts(item).State);
+    }
+
     [Fact]
     public void AClassThatMerelyEnded_IsStillEnded_AndMuted()
     {

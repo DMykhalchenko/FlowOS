@@ -23,6 +23,8 @@ public enum ClassRowStateKind
     Ended,
     // #7347 — a class moved after an alarm, waiting for its host to choose the new time (DEC-385).
     MovedPending,
+    // #7362 (D16-A2) — a running class held by an air alarm; its own state, not a pause.
+    Alarm,
 }
 
 public enum ClassRowMark
@@ -41,6 +43,7 @@ public enum ClassRowAlertKind
     MarkAttendance,
     Unpaid,
     RefundOwed,
+    Alarm,
 }
 
 public sealed record ClassRowFacts(
@@ -86,23 +89,25 @@ public static class ClassRowPolicy
 
         var alert = ClassRowAlertKind.None;
         DateTimeOffset? alertAt = null;
-        // The «продовжимо о …» line is a promise about a future time; once that time has passed the class is still paused (the host has not resumed it), and
-        // the state says so, but the line would read a time in the past.
-        if (state == ClassRowStateKind.Paused && item.ResumeAtUtc is { } resume && resume > now)
-        {
-            alert = ClassRowAlertKind.Paused;
-            alertAt = resume;
-        }
-        // A move is news until the class begins; after that the row speaks of the class, not of where it went.
-        else if (item.StartUtc > now && !item.IsCancelled && item.OriginalStartUtc is { } original && original != item.StartUtc)
-        {
-            alert = ClassRowAlertKind.Moved;
-            alertAt = item.StartUtc;
-        }
-        else if (hasExternalAlert)
-        {
-            alert = externalKind;
-        }
+        if (state == ClassRowStateKind.Alarm)
+            alert = ClassRowAlertKind.Alarm;
+        else         // The «продовжимо о …» line is a promise about a future time; once that time has passed the class is still paused (the host has not resumed it), and
+                     // the state says so, but the line would read a time in the past.
+            if (state == ClassRowStateKind.Paused && item.ResumeAtUtc is { } resume && resume > now)
+            {
+                alert = ClassRowAlertKind.Paused;
+                alertAt = resume;
+            }
+            // A move is news until the class begins; after that the row speaks of the class, not of where it went.
+            else if (item.StartUtc > now && !item.IsCancelled && item.OriginalStartUtc is { } original && original != item.StartUtc)
+            {
+                alert = ClassRowAlertKind.Moved;
+                alertAt = item.StartUtc;
+            }
+            else if (hasExternalAlert)
+            {
+                alert = externalKind;
+            }
 
         var moved = alert == ClassRowAlertKind.Moved;
         var cancelled = state == ClassRowStateKind.Cancelled;
@@ -133,6 +138,10 @@ public static class ClassRowPolicy
         // The time it had is behind it, yet it did not end: it is waiting for a new one (board ActualMovedPending, DEC-385).
         if (item.IsMovedPending)
             return (ClassRowStateKind.MovedPending, 0, 0);
+
+        // A slot left in Alarm after the class was over says nothing about now (the alarm banner reads it the same way).
+        if (item.IsInAlarm && !ended)
+            return (ClassRowStateKind.Alarm, 0, 0);
 
         if (ended)
         {

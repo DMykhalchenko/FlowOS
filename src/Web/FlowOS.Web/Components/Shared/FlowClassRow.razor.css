@@ -125,6 +125,11 @@
     color: var(--ouchre-ink);
 }
 
+/* #7362 (board MainAlarm) — the alarm is terracotta, apart from the amber of a pause. */
+.cr-s--alarm {
+    color: var(--key-rose);
+}
+
 .cr-mk {
     display: inline-flex;
     align-items: center;
