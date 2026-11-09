@@ -9,7 +9,7 @@
 | **Archetype** | Public reading page |
 | **Boards** | [`HelpArticle`](../../redesign/canvas/HelpArticle.html) (390), [`DeskHelpArticle`](../../redesign/canvas/DeskHelpArticle.html) (1440), [`HelpSheet`](../../redesign/canvas/HelpSheet.html) (390, the «?» sheet — layer 2) — via [`board-index.md`](../../redesign/board-index.md) |
 | **Decision** | D52-H3 — [`decisions-D52-owner-chat.md`](../../redesign/decisions-D52-owner-chat.md) |
-| **Status** | pages: #9893 layer 1 (merged) · the «?» key and the sheet: layer 2 · the first 10 articles: layer 3 (this) · screenshots + checks: layer 4 |
+| **Status** | pages: #9893 layer 1 (merged) · the «?» key and the sheet: layer 2 · the first 10 articles: layer 3 (merged or open, see #9893) · screenshots + checks: layer 4 (the capture run, `help-check.ps1`, the rule) — the pictures themselves wait for the first staging run (`docs/help/README.md`) |
 
 ## Purpose
 
@@ -40,7 +40,9 @@ A file that does not parse is not published and is listed in `IHelpCatalogue.Fai
 
 ### The pictures
 
-Step pictures are **screenshots of the real screen, not drawn**: the staging E2E run (`tests/UI/`, layer 4) takes them per release window, 390 and 1440 px, light and dark, walking the steps by their `selector`s. The run writes `wwwroot/help/shots/manifest.json` — for each picture its file, size, and the **rectangle of the marked control in that picture, measured in the same run**. The page places the marker from that rectangle (`HelpShotFigure`): a green 26-px dot with a white halo in a 46-px ring, centred on the control. A marker is never placed by hand. Until a run has produced the pictures a step is shown without one — the text still reads.
+Step pictures are **screenshots of the real screen, not drawn**: the staging E2E run (`tests/UI/`, layer 4) takes them per release window, 390 and 1440 px, light and dark, walking the steps by their `selector`s. The run writes `wwwroot/help/shots/manifest.json` — for each picture its file, size, and the **rectangle of the marked control in that picture, measured in the same run**. The page places the marker from that rectangle (`HelpShotFigure`): a green 26-px dot with a white halo in a 46-px ring, centred on the control. A marker is never placed by hand. Until a run has produced the pictures a step is shown without one — the text still reads. How to run it, what it needs and what it checks: [`docs/help/README.md`](../../../help/README.md).
+
+**Staleness.** The manifest names the `commit` of the stand it photographed. `scripts/tooling/help-check.ps1 -Staleness` asks git whether a page an article describes changed after that commit — the page changed and the picture did not is a finding, not a silent decay; `-Changed` is the same pairing for the text (a page changed, its article did not).
 
 ## The «?» key and the sheet «Довідка» (board HelpSheet)
 

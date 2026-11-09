@@ -1,0 +1,34 @@
+# Help centre — articles and screenshots
+
+Trace ID: TRC-UI-HELP-001
+
+The help centre (`/help`, `/help/{slug}`, the «?» sheet) is described by [`docs/ui/pages/help/spec.md`](../ui/pages/help/spec.md); the decision is D52-H3 in [`docs/ui/redesign/decisions-D52-owner-chat.md`](../ui/redesign/decisions-D52-owner-chat.md). This file is the author's page: how an article is written, how its pictures are taken, and what is checked.
+
+## Write or change an article
+
+One file per article: `docs/help/articles/<slug>.md` — the slug is the file name. The frontmatter format and every key are in the spec (*The source of an article*); the parser (`src/Web/FlowOS.Web/Help/HelpArticleParser.cs`) is strict and names the line it does not understand. A guard (`HelpArticleFilesGuardTests`) reads every file: it parses, the slug is the file name, «Далі» names existing articles, every route is a page the product has.
+
+**A change that changes a user path updates the article of that path in the same PR** (Definition of Done, `AGENTS.md`). `pwsh scripts/tooling/help-check.ps1 -Changed` names the articles whose pages your change touched and whose files it did not; a change that does not alter the path says so with a line `Help: none - <reason>` in the PR body. Move `updated:` with every edit of the text.
+
+## Take the pictures
+
+The pictures are screenshots of the real screen, not drawn: the E2E capture run (`tests/UI/FlowOS.UI.E2E.Tests/Scenarios/HelpArticleCaptureTests.cs`) walks every step of every article at 390 and 1440 px in the light and the dark theme, finds the step's `selector`, measures that element, photographs the square around it, and writes `src/Web/FlowOS.Web/wwwroot/help/shots/manifest.json` with the element's rectangle **in that picture** — the page places the number marker from it, never by hand. One run per release window, on the staging stand:
+
+```bash
+FLOWOS_E2E_BASE_URL=<staging url> \
+FLOWOS_E2E_EMAIL=<a host who can reach every page> FLOWOS_E2E_PASSWORD=<…> \
+FLOWOS_E2E_STUDENT_EMAIL=<a student, optional> FLOWOS_E2E_STUDENT_PASSWORD=<…> \
+FLOWOS_E2E_BOOKING_TOKEN=<the token of a booking that owes money — for «Як оплатити за посиланням»> \
+FLOWOS_E2E_BUILD_SHA=<the commit the stand runs> \
+dotnet test tests/UI/FlowOS.UI.E2E.Tests --filter "FullyQualifiedName~HelpArticleCaptureTests"
+```
+
+`FLOWOS_HELP_ARTICLE=<slug>` limits the run to one article (the other articles' pictures stay in the manifest); `FLOWOS_E2E_CHROMIUM_PATH` points at a Chromium already on the host; `FLOWOS_HELP_SHOTS_DIR` writes somewhere else. Commit the manifest and the pictures it names.
+
+A step whose selector is not on its page is a **finding**: the page changed and the article did not. The run still writes what it could take and then fails once, naming every such step.
+
+## What is checked
+
+* `pwsh scripts/tooling/help-check.ps1 -Staleness` — for each article, the pages its routes name are compared with the manifest's `commit` (the build the pictures were taken on) through git: a page changed after it is a finding, an article without pictures is a finding, a commit this checkout does not have is «cannot tell». Report mode; `-Strict` makes findings exit 2.
+* `pwsh tests/Scripts/Test-HelpCheck.ps1` — the script's own test, including the cases where it must say «no».
+* `HelpCaptureGeometryTests` (tests/UI, no browser) — the clip and the marker arithmetic and the manifest the run writes being the one the page reads.
