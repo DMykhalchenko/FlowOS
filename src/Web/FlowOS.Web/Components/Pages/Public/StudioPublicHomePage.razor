@@ -163,40 +163,43 @@ else
                                  Alt="@Localizer["StudioHome.GalleryPhotoAlt", _home.Name]" />
                     </div>
                 }
-                @if (!string.IsNullOrWhiteSpace(_home.GoogleBusinessProfileUrl) || !string.IsNullOrWhiteSpace(_home.Telephone))
+                @if (!string.IsNullOrWhiteSpace(_home.GoogleBusinessProfileUrl) || !string.IsNullOrWhiteSpace(_home.Telephone) || _home.SocialLinksOrEmpty.Count > 0)
                 {
-                    <div class="sh-actions" role="group" aria-label="@Localizer["StudioHome.ActionsAria"]">
+                    @* #9879 (D52-K14 B6, board DeskSpacePublicAbout): the contacts are rows, in the order address · phone · networks, each only when there is something to show. *@
+                    <div class="sh-contacts" role="group" aria-label="@Localizer["StudioHome.ContactsAria"]">
                         @if (!string.IsNullOrWhiteSpace(_home.GoogleBusinessProfileUrl))
                         {
-                            <a class="sh-act-key sh-map" href="@_home.GoogleBusinessProfileUrl" target="_blank" rel="noopener noreferrer"
+                            <a class="sh-contact sh-map" href="@_home.GoogleBusinessProfileUrl" target="_blank" rel="noopener noreferrer"
                                aria-label="@Localizer["StudioClasses.MapLabel"]">
-                                <FlowIcon Name="location-pin" Size="18" Decorative="true" />
-                                <span class="fkr-cap">@Localizer["StudioHome.MapKey"]</span>
+                                <span class="sh-contact-text">
+                                    <span class="sh-contact-label">@Localizer["StudioHome.AddressLabel"]</span>
+                                    <span class="sh-contact-value">@(string.IsNullOrWhiteSpace(AddressLine) ? _home.Name : AddressLine)</span>
+                                </span>
+                                <span class="sh-contact-go">@Localizer["StudioHome.MapKey"]</span>
                             </a>
                         }
                         @if (!string.IsNullOrWhiteSpace(_home.Telephone))
                         {
-                            <a class="sh-act-key sh-tel" href="tel:@_home.Telephone" title="@_home.Telephone"
-                               aria-label="@Localizer["StudioHome.CallLabel"] @_home.Telephone">
-                                <FlowIcon Name="phone" Size="18" Decorative="true" />
-                                <span class="fkr-cap">@Localizer["StudioHome.CallLabel"]</span>
+                            <a class="sh-contact sh-tel" href="tel:@_home.Telephone" aria-label="@Localizer["StudioHome.CallLabel"] @_home.Telephone">
+                                <span class="sh-contact-text">
+                                    <span class="sh-contact-label">@Localizer["StudioHome.PhoneLabel"]</span>
+                                    <span class="sh-contact-value">@_home.Telephone</span>
+                                </span>
+                                <span class="sh-contact-go">@Localizer["StudioHome.CallLabel"]</span>
                             </a>
                         }
-                    </div>
-                }
-                @if (_home.SocialLinksOrEmpty.Count > 0)
-                {
-                    <div class="sh-social" id="sh-social-keys" role="group" aria-label="@Localizer["StudioHome.SocialAria"]" data-key-row>
                         @foreach (var social in _home.SocialLinksOrEmpty)
                         {
                             var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
-                            <a class="sh-social-key" data-key href="@social.Url" target="_blank" rel="me noopener noreferrer"
+                            <a class="sh-contact sh-social-row" href="@social.Url" target="_blank" rel="me noopener noreferrer"
                                aria-label="@Localizer["StudioHome.SocialLinkAria", _home.Name, networkLabel]">
-                                <FlowIcon Name="@social.Network.ToLowerInvariant()" Size="18" Decorative="true" />
-                                <span class="fkr-cap">@networkLabel</span>
+                                <span class="sh-contact-text">
+                                    <span class="sh-contact-label">@networkLabel</span>
+                                    <span class="sh-contact-value">@ContactValue(social.Url)</span>
+                                </span>
+                                <span class="sh-contact-go">@Localizer["StudioHome.OpenKey"]</span>
                             </a>
                         }
-                        <FlowKeyRowToggle ControlsId="sh-social-keys" />
                     </div>
                 }
                 @if (_home.Conditions is { } deskConditions)
@@ -528,6 +531,16 @@ else
 
     // #5444 — FlowAvatar's FirstLetter, per teacher. A single initial, same rule the component's own
     // NebulaCacheKey relies on (a display name would collide the cache across different people).
+
+    // The address a person reads on a link row: the host and the path without the scheme, «www.» and the trailing slash — «instagram.com/prostir», not a 60-character URL.
+    private static string ContactValue(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            return url;
+
+        var host = uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? uri.Host[4..] : uri.Host;
+        return (host + uri.AbsolutePath).TrimEnd('/');
+    }
 
     private string AddressLine =>
         string.Join(", ", new[] { _home?.StreetAddress, _home?.AddressLocality }
