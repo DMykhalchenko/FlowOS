@@ -1,0 +1,31 @@
+---
+slug: create-class
+title: Як створити заняття
+role: teaching
+section: Розклад
+route: /admin/schedule/new
+minutes: 3
+updated: 2026-11-09
+related: [create-series, invite-student, accept-payment]
+steps:
+  - title: Розкажіть, що за заняття
+    text: "Оберіть тип, дисципліну й назву. Опис і «що взяти з собою» можна додати пізніше."
+    selector: ".wzt"
+    route: /admin/schedule/new
+  - title: Оберіть дні й час
+    text: "Одне заняття — один день у календарі. Кілька днів тижня — серія, про неї окрема стаття."
+    selector: ".wzdy-cal"
+    route: /admin/schedule/new
+    do: "fill input[name='wzt-title'] = Ранкова практика ;; click .op-sheet-trigger:has-text('Оберіть дисципліну') ;; ?click .op-sheet-opt button ;; ?click .op-pop-opt ;; click .ar-key--main"
+  - title: Вкажіть, де заняття
+    text: "Офлайн у залі, онлайн за посиланням або те й інше разом."
+    selector: ".wzd"
+    route: /admin/schedule/new
+    do: "fill input[name='wzt-title'] = Ранкова практика ;; click .op-sheet-trigger:has-text('Оберіть дисципліну') ;; ?click .op-sheet-opt button ;; ?click .op-pop-opt ;; click .ar-key--main ;; click .ar-key--main"
+  - title: Задайте місця й ціну
+    text: "Скільки місць, скільки коштує заняття і як платять: наперед чи на місці."
+    selector: ".wzo"
+    route: /admin/schedule/new
+    do: "fill input[name='wzt-title'] = Ранкова практика ;; click .op-sheet-trigger:has-text('Оберіть дисципліну') ;; ?click .op-sheet-opt button ;; ?click .op-pop-opt ;; click .ar-key--main ;; click .ar-key--main ;; click .ar-key--main"
+---
+Створення заняття — майстер із п’яти кроків: що, коли, де, хто й скільки, перевірка. «Чернетка» зберігає заняття без публікації; «Створити заняття» на останньому кроці одразу ставить його в розклад.

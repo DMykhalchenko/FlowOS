@@ -98,7 +98,9 @@ public static class HelpArticleParser
                 Required(s, "title"),
                 Required(s, "text"),
                 Required(s, "selector"),
-                s.TryGetValue("route", out var stepRoute) ? ParseRoute(stepRoute) : null))],
+                s.TryGetValue("route", out var stepRoute) ? ParseRoute(stepRoute) : null,
+                s.TryGetValue("at", out var stepAt) ? ParseRoute(stepAt) : null,
+                s.TryGetValue("do", out var stepDo) ? stepDo : null))],
             intro);
     }
 

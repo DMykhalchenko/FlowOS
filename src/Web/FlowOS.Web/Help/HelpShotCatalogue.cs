@@ -1,15 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Microsoft.Extensions.FileProviders;
 
 namespace FlowOS.Web.Help;
-
-/// <summary>The rectangle of the marked control inside the image, in image pixels — read from the SAME capture run as the image (tests/UI), never placed by hand.</summary>
-public sealed record HelpShotMarker(int X, int Y, int Width, int Height);
-
-/// <summary>One screenshot of one step: <see cref="File"/> is relative to wwwroot/help/shots/. <see cref="Width"/> is the viewport the run used (390 or 1440), <see cref="Theme"/> is "light" or "dark".</summary>
-public sealed record HelpShot(string Slug, int Step, int Width, string Theme, string File, int ImageWidth, int ImageHeight, HelpShotMarker Marker);
 
 public interface IHelpShotCatalogue
 {
@@ -24,11 +17,6 @@ public interface IHelpShotCatalogue
 public sealed class WebRootHelpShotCatalogue(IFileProvider webRoot) : IHelpShotCatalogue
 {
     public const string ManifestPath = "help/shots/manifest.json";
-
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
-    {
-        Converters = { new JsonStringEnumConverter() },
-    };
 
     private readonly object _gate = new();
     private DateTimeOffset _loadedFrom = DateTimeOffset.MinValue;
@@ -60,7 +48,7 @@ public sealed class WebRootHelpShotCatalogue(IFileProvider webRoot) : IHelpShotC
         try
         {
             using var stream = file.CreateReadStream();
-            var manifest = JsonSerializer.Deserialize<ManifestFile>(stream, Json);
+            var manifest = JsonSerializer.Deserialize<HelpShotManifest>(stream, HelpShotManifest.Json);
             if (manifest is null)
                 return Loaded.Empty;
 
@@ -74,8 +62,6 @@ public sealed class WebRootHelpShotCatalogue(IFileProvider webRoot) : IHelpShotC
             return Loaded.Empty;
         }
     }
-
-    private sealed record ManifestFile(string? Window, List<HelpShot> Shots);
 
     private sealed record Loaded(string? Window, IReadOnlyDictionary<(string Slug, int Step), IReadOnlyList<HelpShot>> Shots)
     {

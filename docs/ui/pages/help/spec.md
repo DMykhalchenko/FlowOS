@@ -9,7 +9,7 @@
 | **Archetype** | Public reading page |
 | **Boards** | [`HelpArticle`](../../redesign/canvas/HelpArticle.html) (390), [`DeskHelpArticle`](../../redesign/canvas/DeskHelpArticle.html) (1440), [`HelpSheet`](../../redesign/canvas/HelpSheet.html) (390, the «?» sheet — layer 2) — via [`board-index.md`](../../redesign/board-index.md) |
 | **Decision** | D52-H3 — [`decisions-D52-owner-chat.md`](../../redesign/decisions-D52-owner-chat.md) |
-| **Status** | pages: #9893 layer 1 (merged) · the «?» key and the sheet: layer 2 · the first 10 articles: layer 3 · screenshots + checks: layer 4 |
+| **Status** | pages: #9893 layer 1 (merged) · the «?» key and the sheet: layer 2 · the first 10 articles: layer 3 (this) · screenshots + checks: layer 4 |
 
 ## Purpose
 
@@ -32,7 +32,7 @@ A markdown file `docs/help/articles/<slug>.md`, embedded in the web image (`Flow
 | `route` | the app path the article belongs to — the «?» key on that page opens this article (layer 2) |
 | `minutes`, `updated` | the meta line; `updated` is `yyyy-MM-dd` and moves with every edit of the text |
 | `related` | `[slug, slug]` — the «Далі» list, at most three shown |
-| `steps` | 3–6 items: `title`, `text`, `selector` (the control the marker sits on), optional `route` (the page of this step when it differs from the article's) |
+| `steps` | 3–6 items: `title`, `text`, `selector` (the control the marker sits on), optional `route` (the page of this step when it differs from the article's; a template like `/s/{slug}/classes` is allowed, `{x}` standing for one segment) `at` (the concrete path the capture run opens for a templated route) and `do` (what the capture run does first, for a step whose screen is reached by a tap, not an address: actions separated by ` ;; ` — `click SEL`, `?click SEL` (only if the control is there), `fill SEL = text`) |
 
 The body after the second `---` is an optional markdown intro, shown under the meta line.
 
@@ -45,7 +45,7 @@ Step pictures are **screenshots of the real screen, not drawn**: the staging E2E
 ## The «?» key and the sheet «Довідка» (board HelpSheet)
 
 * **The key** — `FlowHelpKey` in the app header's action row (`MainLayout`, authenticated shell): a round 44-px key with a «?», the header's own key style (D52-K2: raised glyph; pressed in while the sheet is open), accessible name «Довідка про цю сторінку». It is drawn **only on a page an article speaks of** (below) — a key that opens nothing would be a dead key.
-* **Which article** — `IHelpCatalogue.ForRoute(path)`: the article whose own `route` is the page's path (query, fragment, trailing slash and case ignored); otherwise the first article one of whose **steps** is on that page (`route:` of a step — the series wizard at `/admin/schedule/new` belongs to «Як створити серію занять» whose article route is `/calendar`). Ties go to the file order. No article → no key.
+* **Which article** — `IHelpCatalogue.ForRoute(path)`: the article whose own `route` is the page's path (query, fragment, trailing slash and case ignored); otherwise the first article one of whose **steps** is on that page (`route:` of a step — an app path, a template such as `/s/{slug}/classes` allowed, `at:` is the concrete path the capture opens — the series wizard at `/admin/schedule/new` belongs to «Як створити серію занять» whose article route is `/calendar`). Ties go to the file order. No article → no key.
 * **The sheet** — `HelpSheet` in the shell root, a `FlowSheet` (scrim, Escape, swipe down close it): the eyebrow «ДОВІДКА» on the left and «Відкрити повністю ›» (→ `/help/{slug}`) on the right, then the article's title and steps (`HelpArticleView` with `Compact`: no eyebrow, meta line, vote or «Далі»). A navigation closes it (`HelpSheetState`).
 * **From 1024 px with the desktop rail** the header is not drawn (the rail replaces it), so the key is not shown there — the rail's own board has no place for it either. Open for the owner (below).
 

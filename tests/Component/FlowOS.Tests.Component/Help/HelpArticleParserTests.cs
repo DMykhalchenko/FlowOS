@@ -61,6 +61,15 @@ public sealed class HelpArticleParserTests
     }
 
     [Fact]
+    public void Parse_ReadsATemplatedStepRouteAndItsConcretePath()
+    {
+        var article = HelpArticleParser.Parse(Valid.Replace("    route: /pay/abc\n", "    route: /s/{slug}/classes\n    at: /s/demo-stand/classes\n", StringComparison.Ordinal));
+
+        Assert.Equal("/s/{slug}/classes", article.Steps[1].Route);
+        Assert.Equal("/s/demo-stand/classes", article.Steps[1].At);
+    }
+
+    [Fact]
     public void Parse_AcceptsLfAndCrlf()
     {
         var article = HelpArticleParser.Parse(Valid.Replace("\n", "\r\n", StringComparison.Ordinal));
