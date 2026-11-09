@@ -314,3 +314,23 @@ public sealed class UpdateStudioSettingsHandler
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }
+
+public sealed class SetStudioAddressNoteHandler
+{
+    private readonly ITenantRepository _repository;
+    private readonly TimeProvider _time;
+
+    public SetStudioAddressNoteHandler(ITenantRepository repository, TimeProvider time)
+    {
+        _repository = repository;
+        _time = time;
+    }
+
+    public async Task HandleAsync(SetStudioAddressNoteCommand command, CancellationToken cancellationToken)
+    {
+        var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+        tenant.SetAddressNote(command.Actor, command.Note, _time.GetUtcNow());
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}

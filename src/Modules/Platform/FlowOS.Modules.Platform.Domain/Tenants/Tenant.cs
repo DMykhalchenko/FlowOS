@@ -49,6 +49,12 @@ public sealed class Tenant : IHasDomainEvents
     public string TimeZoneId { get; private set; } = DefaultTimeZoneId;
     public string? StreetAddress { get; private set; }
     public string? AddressLocality { get; private set; }
+
+    // D52-P8 (#7444): the clarification that follows the street on every public line that names the space's address — floor, yard, entrance
+    // («вул. Сагайдачного, 12 · 2 поверх»). Optional; blank is none; at most MaxAddressNoteLength characters.
+    public const int MaxAddressNoteLength = 60;
+
+    public string? AddressNote { get; private set; }
     public GeoCoordinates? Coordinates { get; private set; }
     public string? Telephone { get; private set; }
     public string? GoogleBusinessProfileUrl { get; private set; }
@@ -279,6 +285,18 @@ public sealed class Tenant : IHasDomainEvents
         GoogleBusinessProfileUrl = NullIfBlank(googleBusinessProfileUrl);
         TimeZoneId = timeZoneId;
 
+        _events.Add(new StudioSettingsUpdated(Id, actor, now));
+    }
+
+    // Its own method, not a parameter of UpdateStudioSettings: that one is called from a dozen places that would otherwise wipe a stored note by
+    // omitting it (the reason Coordinates is required there). The note is plain text, so blank clears it and nothing else is checked but the length.
+    public void SetAddressNote(string actor, string? note, DateTimeOffset now)
+    {
+        var normalized = NullIfBlank(note);
+        if (normalized is not null && normalized.Length > MaxAddressNoteLength)
+            throw new InvalidOperationException("tenant.address_note_too_long");
+
+        AddressNote = normalized;
         _events.Add(new StudioSettingsUpdated(Id, actor, now));
     }
 
