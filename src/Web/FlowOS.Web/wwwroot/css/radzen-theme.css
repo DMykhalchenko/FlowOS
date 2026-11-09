@@ -725,6 +725,8 @@
     /* D52-K6f — a pinned band (the head of a list in a sheet or panel) is painted as the surface it sits on, and bleeds over that surface's side gutters. The HOST sets these on its own scroller
        (FlowSheet, FlowMasterDetail); the values here are the phone sheet's, for a band whose host sets none. */
     --sticky-face:      var(--sheet-top);
+    --sticky-face-image: var(--sheet-grad);  /* the same face as an image, for a head that paints the host's gradient in the host's coordinates (js/slf-face.js sets --slf-host-h) */
+    --slf-host-h:       9999px;
     --sticky-bleed-l:   16px;
     --sticky-bleed-r:   16px;
     --sticky-pad-top:   0px;

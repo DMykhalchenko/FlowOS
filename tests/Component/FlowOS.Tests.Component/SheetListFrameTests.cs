@@ -1,24 +1,42 @@
-// SPDX-License-Identifier: Apache-2.0
+using Bunit;
 using FlowOS.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
+using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// D52-H2: the head (title, search) and the list are two slots, so the head can be pinned and only the list scroll.
+// D52-K6f (#9923) — the head of a list in a sheet is painted with the host's own gradient in the host's coordinates; the browser reports the host's height (js/slf-face.js) and the head's CSS sizes its copy of the
+// gradient with it. The component's part is to hand its head to the module when it appears and to let it go when it is disposed — the circuit must not keep an observer on a box that is gone.
 public sealed class SheetListFrameTests : FlowOSTestContext
 {
     [Fact]
-    public void TheHeadAndTheListAreTwoSlots_TheHeadFirst()
+    public async Task TheHeadIsHandedToTheModule_WhenItAppears_AndReleasedWhenTheFrameIsDisposed()
     {
-        var cut = Render<SheetListFrame>(p => p
-            .Add(c => c.Head, (RenderFragment)(b => b.AddMarkupContent(0, "<h2 id=\"t\">Title</h2><input id=\"q\" type=\"search\" />")))
-            .Add(c => c.ChildContent, (RenderFragment)(b => b.AddMarkupContent(0, "<ul id=\"l\"><li>one</li></ul>"))));
+        var module = JSInterop.SetupModule($"./js/slf-face.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.SetupVoid("attach", _ => true).SetVoidResult();
+        module.SetupVoid("detach", _ => true).SetVoidResult();
 
-        var head = cut.Find(".slf-head");
-        Assert.NotNull(head.QuerySelector("#t"));
-        Assert.NotNull(head.QuerySelector("#q"));
-        Assert.Null(head.QuerySelector("#l"));
-        Assert.NotNull(cut.Find(".slf-list #l"));
-        Assert.True(cut.Markup.IndexOf("slf-head", StringComparison.Ordinal) < cut.Markup.IndexOf("slf-list", StringComparison.Ordinal));
+        var cut = Render<SheetListFrame>(p => p
+            .Add(c => c.Head, (RenderFragment)(b => b.AddContent(0, "Запросити викладача")))
+            .AddChildContent("rows"));
+
+        Assert.Single(cut.FindAll(".slf-head"));
+        module.VerifyInvoke("attach");
+
+        await cut.Instance.DisposeAsync();
+
+        module.VerifyInvoke("detach");
+    }
+
+    [Fact]
+    public async Task WithoutTheModule_TheFrameStillRenders_AndDisposesQuietly()
+    {
+        JSInterop.SetupModule($"./js/slf-face.js?v={FlowOS.Web.AssetVersion.Current}")
+            .Mode = JSRuntimeMode.Loose;
+
+        var cut = Render<SheetListFrame>(p => p.Add(c => c.Head, (RenderFragment)(b => b.AddContent(0, "head"))));
+
+        Assert.Single(cut.FindAll(".slf-list"));
+        await cut.Instance.DisposeAsync();
     }
 }
