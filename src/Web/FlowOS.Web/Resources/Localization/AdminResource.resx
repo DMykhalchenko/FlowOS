@@ -4588,6 +4588,24 @@
   <data name="ProposeHostLease.PeriodPlaceholder" xml:space="preserve">
     <value>Choose a period</value>
   </data>
+  <data name="ProposeHostLease.Price" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="ProposeHostLease.PricePerHour" xml:space="preserve">
+    <value>{0} UAH/h</value>
+  </data>
+  <data name="ProposeHostLease.PriceUnset" xml:space="preserve">
+    <value>Choose a price</value>
+  </data>
+  <data name="ProposeHostLease.PriceHallRate" xml:space="preserve">
+    <value>{0} — the hall rate</value>
+  </data>
+  <data name="ProposeHostLease.PriceFree" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="ProposeHostLease.PriceRequired" xml:space="preserve">
+    <value>Choose a price.</value>
+  </data>
   <data name="ProposeHostLease.Eyebrow" xml:space="preserve">
     <value>{0} · rent</value>
   </data>
@@ -4603,12 +4621,6 @@
   <data name="ProposeHostLease.DaysMany" xml:space="preserve">
     <value>{0} days</value>
   </data>
-  <data name="ProposeHostLease.RateUah" xml:space="preserve">
-    <value>Price, UAH</value>
-  </data>
-  <data name="ProposeHostLease.RateHint" xml:space="preserve">
-    <value>0 means the space is hosted for free.</value>
-  </data>
   <data name="ProposeHostLease.Loading" xml:space="preserve">
     <value>loading…</value>
   </data>
@@ -4617,9 +4629,6 @@
   </data>
   <data name="ProposeHostLease.WindowRequired" xml:space="preserve">
     <value>Set both dates.</value>
-  </data>
-  <data name="ProposeHostLease.RateInvalid" xml:space="preserve">
-    <value>Enter a price of 0 or more.</value>
   </data>
   <data name="ProposeHostLease.FixFields" xml:space="preserve">
     <value>Fill in the highlighted fields.</value>
@@ -8231,10 +8240,10 @@
     <value>create their own classes</value>
   </data>
   <data name="ProposeHostLease.SummaryNote" xml:space="preserve">
-    <value>{0} will get the proposal in «Events» and accept or decline it. You agree the rate and the settlements in the rental after it is accepted.</value>
+    <value>{0} will get the proposal in «Events» and accept or decline it.</value>
   </data>
   <data name="ProposeHostLease.SummaryNoteNobody" xml:space="preserve">
-    <value>The practitioner will get the proposal in «Events» and accept or decline it. You agree the rate and the settlements in the rental after it is accepted.</value>
+    <value>The practitioner will get the proposal in «Events» and accept or decline it.</value>
   </data>
   <data name="ProposeHostLease.SummaryNobody" xml:space="preserve">
     <value>Choose a practitioner</value>
