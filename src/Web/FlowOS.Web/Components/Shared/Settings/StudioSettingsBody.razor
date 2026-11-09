@@ -14,6 +14,7 @@
    #7060 — and the subtitles that replaced the dock's «Довідка» are gone too (page-canon §5b rule 2): a row's
    control is its own explanation, and a refusal explains itself inline. *@
 
+@using FlowOS.Web.Profile
 @using FlowOS.Web.Settings
 @using FlowOS.BuildingBlocks.Domain.Contact
 @using FlowOS.BuildingBlocks.Domain.Geo
@@ -102,6 +103,15 @@
             </AfterPreview>
         </SpaceAccentBlock>
 
+        @* Board SpacePage: «Галерея  5 з 12 ›» under the accent — one row, one sheet (SpaceEditGallery); there is no row «Обкладинка» (D52-P7(3)). *@
+        <div class="ssb-gallery-row">
+            <button type="button" class="ssb-prof-row" @onclick="OpenGallerySheet" data-testid="gallery-row">
+                <span class="ssb-prof-text"><span class="ssb-prof-title">@Localizer["StudioSettings.GalleryHeading"]</span></span>
+                <span class="ssb-prof-val">@GalleryRowValue</span>
+                <span class="ssb-prof-chev" aria-hidden="true"><FlowIcon Name="chevron-right" Size="17" /></span>
+            </button>
+        </div>
+
         @* #4086 — the studio's brand mark. The trigger IS the mark, which is Profile.razor's avatar
            pattern reused rather than re-derived: this is the one control shape where the image is the
            affordance, and #2933 already paid for its two traps (InputFile's non-working `disabled`, and
@@ -187,52 +197,6 @@
             </button>
         </div>
 
-        @* #5501 — the studio's own curated front-door photos, additive to the per-hall photos the
-           public page already composes (spec → Gallery). Same shared drum, own-mode, as the
-           practitioner's ProfileGalleryEditBody: this body already owns file-upload UX (the logo row
-           above), so the gallery gets its own section here rather than a second settings category. *@
-        <section class="ssb-grp ssb-gallery" aria-label="@Localizer["StudioSettings.GalleryHeading"]">
-            <div class="ssb-grp-head">
-                <span class="lbl">@Localizer["StudioSettings.GalleryHeading"]</span>
-            </div>
-
-            @if (_galleryMessage is not null)
-            {
-                <p class="@GalleryMessageClass" role="@(_galleryMessageIsError ? "alert" : "status")">@_galleryMessage</p>
-            }
-
-            @if (_galleryRefs.Count == 0 && !_galleryUploading)
-            {
-                <p class="ssb-empty">@Localizer["MediaLibrary.Empty"]</p>
-            }
-
-            <Gallery Items="GalleryImageSrcs"
-                     Label="@Localizer["StudioSettings.GalleryHeading"].Value"
-                     Alt="@Localizer["StudioSettings.GalleryHeading"].Value"
-                     Editable="true"
-                     OnRemove="RemoveGalleryItemAsync"
-                     Removing="@_galleryRemoving"
-                     FocusRef="@_defaultGalleryRef"
-                     OnSetDefault="ToggleGalleryDefaultAsync"
-                     SettingDefault="@_gallerySettingDefault"
-                     Uploading="_galleryUploading"
-                     OnUpload="UploadGalleryItemAsync"
-                     OnCropped="UploadGalleryCroppedAsync"
-                     OnUnsupported="ShowGalleryUnsupported"
-                     OnTooLarge="ShowGalleryTooLarge"
-                     MaxBytes="MaxGalleryFileBytes"
-                     CanAddMore="_galleryRefs.Count < MaxGalleryItems"
-                     RemoveLabel="@Localizer["MediaLibrary.Remove"].Value"
-                     RemovingLabel="@Localizer["MediaLibrary.Removing"].Value"
-                     UploadingLabel="@Localizer["MediaLibrary.Uploading"].Value"
-                     AddLabel="@Localizer["MediaLibrary.AddPhoto"].Value"
-                     MaxReachedLabel="@Localizer["MediaLibrary.MaxReached"].Value"
-                     SetDefaultLabel="@Localizer["MediaLibrary.SetDefault"].Value"
-                     ShortDefaultLabel="@Localizer["MediaLibrary.DefaultShort"].Value"
-                     SettingDefaultLabel="@Localizer["MediaLibrary.SettingDefault"].Value"
-                     DefaultBadgeLabel="@Localizer["MediaLibrary.DefaultBadge"].Value" />
-        </section>
-
         @if (_googleConfigured || _facebookConfigured)
         {
             <section class="ssb-grp" aria-label="@Localizer["StudioSettings.SocialHeading"]">
@@ -268,6 +232,9 @@
                         <p class="ssb-msg" role="alert">@_sheetError</p>
                     }
                 </SpaceFieldSheet>
+                break;
+            case SpaceSheet.Gallery when _tenantId is { } galleryTenant:
+                <SpaceGallerySheet Tenant="galleryTenant" Refs="_galleryRefs" OnChanged="OnGalleryChanged" OnClose="CloseSheetAsync" />
                 break;
             case SpaceSheet.Logo:
                 <SpaceFieldSheet Title="@Localizer["StudioSettings.LogoRow"].Value" OnSave="CloseSheetAsync" OnClose="CloseSheet" Immediate="true">
@@ -428,7 +395,7 @@
     private string _about = string.Empty;
 
     // D52-P6: which row's sheet is open, and what the sheet holds before «Зберегти» (the drafts are never the saved value).
-    private enum SpaceSheet { None, Name, Logo, About, Contacts }
+    private enum SpaceSheet { None, Name, Logo, About, Contacts, Gallery }
     private SpaceSheet _sheet = SpaceSheet.None;
     private string _nameDraft = string.Empty;
     private string _aboutDraft = string.Empty;
@@ -463,24 +430,9 @@
     private bool _logoBusy;
     private string? _logoError;
 
-    // #5501 — the studio's own curated gallery. Same shape as ProfileGalleryEditBody's own fields,
-    // but reporting through this body's own `.ssb-msg`/«Збережено» vocabulary rather than a standalone
-    // page banner — this is a section of Студія, not its own route.
-    private const int MaxGalleryItems = 12;
-    private const long MaxGalleryFileBytes = 10 * 1024 * 1024;
+    // #5501 — the studio's own curated gallery: the refs in order, the FIRST is the cover (D52-P7(3)). It is edited in SpaceGallerySheet (#7444, board SpaceEditGallery);
+    // the page keeps the list for the row's count and hands it to the sheet.
     private List<string> _galleryRefs = [];
-    private string? _defaultGalleryRef;
-    private bool _galleryUploading;
-    private string? _galleryRemoving;
-    private string? _gallerySettingDefault;
-    private string? _galleryMessage;
-    private bool _galleryMessageIsError;
-
-    private IReadOnlyList<string> GalleryImageSrcs => _galleryRefs.Select(r => $"/media/{r}").ToList();
-
-    private string GalleryMessageClass => _galleryMessageIsError
-        ? "flow-inline-message flow-inline-message-warning"
-        : "flow-inline-message flow-inline-message-success";
 
     // #3519 — captured from a Places selection, never typed. The owner sees an address; the coordinate
     // pair is a side effect of choosing one, and is shown nowhere.
@@ -680,7 +632,6 @@
                     _socialLinks[network] = link.Url;
             }
             _galleryRefs = _settings.GalleryRefs?.ToList() ?? [];
-            _defaultGalleryRef = _settings.GalleryRefs?.FirstOrDefault();
         }
     }
 
@@ -1184,127 +1135,16 @@
     private void OnLogoUnsupported() =>
         _logoError = Localizer["StudioSettings.LogoUnsupported"].Value;
 
-    // #5501 — same guard shape as ProfileGalleryEditBody: only one gallery mutation in flight at a time.
-    private bool IsGalleryBusy => _galleryUploading || _galleryRemoving is not null || _gallerySettingDefault is not null;
+    // Board SpacePage: «Галерея  12 фото ›».
+    private string GalleryRowValue => ProfileMetaFormatter.Plural(Localizer, "StudioSettings.GalleryRowPhotos", _galleryRefs.Count);
 
-    private void ShowGalleryTooLarge(long _) =>
-        ShowGalleryMessage(Localizer["MediaLibrary.TooLarge"].Value, isError: true);
+    private void OpenGallerySheet() => _sheet = SpaceSheet.Gallery;
 
-    private void ShowGalleryUnsupported() =>
-        ShowGalleryMessage(Localizer["MediaLibrary.InvalidType"].Value, isError: true);
-
-    // Unreachable in practice — Gallery.razor sets CropShape.Free on its inner FlowUpload, which always
-    // routes a pick through OnCropped instead (see FlowUpload's own CropShape contract). Wired anyway,
-    // matching ProfileGalleryEditBody, so a future CropShape change here does not silently drop uploads.
-    private Task UploadGalleryItemAsync(InputFileChangeEventArgs e)
-    {
-        if (IsGalleryBusy) return Task.CompletedTask;
-        var file = e.File;
-        return file.Size > MaxGalleryFileBytes
-            ? Task.CompletedTask
-            : CommitGalleryUploadAsync(file.ContentType, file.OpenReadStream(maxAllowedSize: MaxGalleryFileBytes), file.Size);
-    }
-
-    private Task UploadGalleryCroppedAsync(CroppedImage image)
-    {
-        if (IsGalleryBusy) return Task.CompletedTask;
-        return CommitGalleryUploadAsync(image.ContentType, new MemoryStream(image.Bytes), image.Bytes.LongLength);
-    }
-
-    private async Task CommitGalleryUploadAsync(string contentType, Stream stream, long size)
-    {
-        if (_tenantId is null) return;
-
-        _galleryUploading = true;
-        ClearGalleryMessage();
-        try
-        {
-            var (settings, rejection) = await DomainAction.TryAsync(
-                () => SettingsClient.AddGalleryItemAsync(_tenantId.Value, contentType, stream, size, CancellationToken.None));
-
-            if (rejection is not null)
-            {
-                ShowGalleryMessage(rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value, isError: true);
-                return;
-            }
-
-            ApplyGallery(settings!);
-            ShowGalleryMessage(Localizer["StudioSettings.Saved"].Value, isError: false);
-        }
-        finally
-        {
-            await stream.DisposeAsync();
-            _galleryUploading = false;
-        }
-    }
-
-    private async Task RemoveGalleryItemAsync(string itemRef)
-    {
-        if (_tenantId is null || IsGalleryBusy) return;
-
-        _galleryRemoving = itemRef;
-        ClearGalleryMessage();
-        try
-        {
-            var (settings, rejection) = await DomainAction.TryAsync(
-                () => SettingsClient.RemoveGalleryItemAsync(_tenantId.Value, itemRef, CancellationToken.None));
-
-            if (rejection is not null)
-            {
-                ShowGalleryMessage(rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value, isError: true);
-                return;
-            }
-
-            ApplyGallery(settings!);
-            ShowGalleryMessage(Localizer["StudioSettings.Saved"].Value, isError: false);
-        }
-        finally
-        {
-            _galleryRemoving = null;
-        }
-    }
-
-    // D52-P7(3): the cover is the FIRST photo, so the ★ key moves the pressed photo to the front. Pressing the photo that is already first changes
-    // nothing — there is no un-designating, because there is no separate designation to remove.
-    private async Task ToggleGalleryDefaultAsync(string itemRef)
-    {
-        if (_tenantId is null || IsGalleryBusy || _galleryRefs.FirstOrDefault() == itemRef) return;
-
-        _gallerySettingDefault = itemRef;
-        ClearGalleryMessage();
-        try
-        {
-            var order = _galleryRefs.Where(r => r != itemRef).Prepend(itemRef).ToList();
-            var (settings, rejection) = await DomainAction.TryAsync(
-                () => SettingsClient.ReorderGalleryAsync(_tenantId.Value, order, CancellationToken.None));
-
-            if (rejection is not null)
-            {
-                ShowGalleryMessage(rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value, isError: true);
-                return;
-            }
-
-            ApplyGallery(settings!);
-            ShowGalleryMessage(Localizer["StudioSettings.Saved"].Value, isError: false);
-        }
-        finally
-        {
-            _gallerySettingDefault = null;
-        }
-    }
-
-    private void ApplyGallery(StudioSettingsDto settings)
+    // The sheet writes to the server itself (a new photo at once, the order on «Зберегти») and reports what the server now holds.
+    private void OnGalleryChanged(StudioSettingsDto settings)
     {
         _galleryRefs = settings.GalleryRefs?.ToList() ?? [];
-        _defaultGalleryRef = _galleryRefs.FirstOrDefault();
-    }
-
-    private void ClearGalleryMessage() => _galleryMessage = null;
-
-    private void ShowGalleryMessage(string message, bool isError)
-    {
-        _galleryMessage = message;
-        _galleryMessageIsError = isError;
+        StateHasChanged();
     }
 
     private async Task SaveInfoAsync()
