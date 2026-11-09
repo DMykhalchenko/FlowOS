@@ -22,6 +22,26 @@ public sealed class HelpCaptureGeometryTests
     }
 
     [Fact]
+    public void ClipAround_AControlWiderThanTheClipIsWholeInThePicture()
+    {
+        var element = new Box(120, 326, 1200, 110);
+
+        var clip = HelpCaptureGeometry.ClipAround(element, 1440, 900);
+
+        Assert.True(clip.X <= element.X && clip.Right >= element.Right);
+        Assert.True(clip.Y <= element.Y && clip.Bottom >= element.Bottom);
+        Assert.Equal(390, clip.Height);
+    }
+
+    [Theory]
+    [InlineData(390, 390, 2)]
+    [InlineData(400, 300, 2)]
+    [InlineData(401, 300, 1)]
+    [InlineData(1232, 390, 1)]
+    public void ScaleFor_KeepsALargePictureAtOnePixelPerCssPixel(int width, int height, int expected) =>
+        Assert.Equal(expected, HelpCaptureGeometry.ScaleFor(new Box(0, 0, width, height), deviceScale: 2));
+
+    [Fact]
     public void ClipAround_NeverExceedsAPhoneViewport()
     {
         var clip = HelpCaptureGeometry.ClipAround(new Box(300, 70, 44, 44), 390, 844);

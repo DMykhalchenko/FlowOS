@@ -5,7 +5,7 @@ role: teaching
 section: Зали
 route: /practitioner/find-hall
 minutes: 2
-updated: 2026-11-09
+updated: 2026-11-10
 related: [rent-your-hall, create-class]
 steps:
   - title: Вкажіть, коли
@@ -24,6 +24,6 @@ steps:
     text: "Праворуч від залу — ціна за годину. Якщо власник підтверджує вручну, ви побачите «Запит надіслано»; якщо автоматично — «Зал заброньовано»."
     selector: "button.fh-item-btn"
     route: /practitioner/find-hall
-    do: "click button[name='fh-open-where'] ;; fill input#fh-where = Київ"
+    do: "click button[name='fh-open-where'] ;; fill input#fh-where = Київ ;; click .fh-opt ;; click input#fh-where ;; key Escape ;; click .fh-summary"
 ---
 Шукати зал можуть викладачі з профілем. Оплата залу — напряму його власнику, не через FlowOS.

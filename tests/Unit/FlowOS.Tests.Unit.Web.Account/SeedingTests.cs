@@ -51,12 +51,14 @@ public class SeedingTests
     [InlineData("demo", "demo-solo-teacher")]
     [InlineData("demo", "demo-teacher-students")]
     [InlineData("demo", "demo-studio-clients")]
+    [InlineData("demo", "demo-help-articles")]
     [InlineData("dev-rich", "demo-collaboration")]
     [InlineData("dev-rich", "demo-hoteling")]
     [InlineData("dev-rich", "demo-learning-plans")]
     [InlineData("dev-rich", "demo-solo-teacher")]
     [InlineData("dev-rich", "demo-teacher-students")]
     [InlineData("dev-rich", "demo-studio-clients")]
+    [InlineData("dev-rich", "demo-help-articles")]
     public void SeedProfile_DemoProfiles_IncludePractitionerPlatformScenarios(string profile, string scenario)
         => Assert.Contains(scenario, SeedProfile.ScenariosFor(profile));
 
@@ -83,8 +85,21 @@ public class SeedingTests
     [InlineData("demo-solo-teacher")]
     [InlineData("demo-teacher-students")]
     [InlineData("demo-studio-clients")]
+    [InlineData("demo-help-articles")]
     public void SeedProfile_ReferenceProfile_IncludesPractitionerPlatformScenarios(string scenario)
         => Assert.Contains(scenario, SeedProfile.ScenariosFor("reference"));
+
+    // demo-help-articles gives demo-collab a hall for rent: run before demo-collaboration there is no tenant to give it to and it seeds nothing, silently.
+    [Theory]
+    [InlineData("demo")]
+    [InlineData("dev-rich")]
+    [InlineData("reference")]
+    public void SeedProfile_HelpArticlesRunsAfterCollaboration(string profile)
+    {
+        var scenarios = SeedProfile.ScenariosFor(profile).ToList();
+        Assert.True(scenarios.IndexOf("demo-collaboration") >= 0);
+        Assert.True(scenarios.IndexOf("demo-help-articles") > scenarios.IndexOf("demo-collaboration"));
+    }
 
     // demo-teacher-students reads the studio-less teacher that demo-solo-teacher creates; run before it,
     // it throws seed.solo_teacher_missing and seeds nothing.
