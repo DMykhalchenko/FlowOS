@@ -8287,4 +8287,94 @@
   <data name="StudioSettings.Accent.graphite" xml:space="preserve">
     <value>Graphite</value>
   </data>
+  <data name="ImportSchedule.DraftsCreated.One" xml:space="preserve">
+    <value>{0} draft created</value>
+  </data>
+  <data name="ImportSchedule.DraftsCreated.Few" xml:space="preserve">
+    <value>{0} drafts created</value>
+  </data>
+  <data name="ImportSchedule.DraftsCreated.Many" xml:space="preserve">
+    <value>{0} drafts created</value>
+  </data>
+  <data name="ImportSchedule.PublishedCount.One" xml:space="preserve">
+    <value>{0} class published</value>
+  </data>
+  <data name="ImportSchedule.PublishedCount.Few" xml:space="preserve">
+    <value>{0} classes published</value>
+  </data>
+  <data name="ImportSchedule.PublishedCount.Many" xml:space="preserve">
+    <value>{0} classes published</value>
+  </data>
+  <data name="ImportSchedule.DraftNoteLead" xml:space="preserve">
+    <value>Students do not see them yet.</value>
+  </data>
+  <data name="ImportSchedule.DraftNoteBody" xml:space="preserve">
+    <value>Check the schedule and publish — booking opens straight away.</value>
+  </data>
+  <data name="ImportSchedule.PublishAllN" xml:space="preserve">
+    <value>Publish all {0}</value>
+  </data>
+  <data name="ImportSchedule.GroupDrafts" xml:space="preserve">
+    <value>Drafts</value>
+  </data>
+  <data name="ImportSchedule.GroupPublished" xml:space="preserve">
+    <value>Published</value>
+  </data>
+  <data name="ImportSchedule.PublishedAll" xml:space="preserve">
+    <value>{0} published — students can book now.</value>
+  </data>
+  <data name="ImportSchedule.PublishedPartial" xml:space="preserve">
+    <value>{0} of {1} published. The rest stay drafts — the reason is beside each class.</value>
+  </data>
+  <data name="ImportSchedule.ToCalendar" xml:space="preserve">
+    <value>In the calendar</value>
+  </data>
+  <data name="ImportSchedule.SheetRowOf" xml:space="preserve">
+    <value>Row {0} of {1}</value>
+  </data>
+  <data name="ImportSchedule.SheetProgress" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="ImportSchedule.Skip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="ImportSchedule.AddInstructor" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="ImportSchedule.PickFromList" xml:space="preserve">
+    <value>Choose from the list</value>
+  </data>
+  <data name="ImportSchedule.InstructorNotInSpace" xml:space="preserve">
+    <value>Not among the space's teachers and instructors</value>
+  </data>
+  <data name="ImportSchedule.InstructorNameRequired" xml:space="preserve">
+    <value>Write the name of who leads it</value>
+  </data>
+  <data name="ImportSchedule.Field.Title" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="ImportSchedule.Field.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="ImportSchedule.Field.Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="ImportSchedule.Field.End" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="ImportSchedule.Field.Capacity" xml:space="preserve">
+    <value>Capacity</value>
+  </data>
+  <data name="ImportSchedule.Field.Discipline" xml:space="preserve">
+    <value>Discipline</value>
+  </data>
+  <data name="ImportSchedule.Field.Price" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="ImportSchedule.Field.Line" xml:space="preserve">
+    <value>Table row</value>
+  </data>
+  <data name="ImportSchedule.Field.Leads" xml:space="preserve">
+    <value>Leads</value>
+  </data>
 </root>

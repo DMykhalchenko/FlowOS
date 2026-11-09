@@ -230,8 +230,27 @@ silently succeeded. It now reports any non-cancellation failure as that row's ow
 (`schedule.import.row_not_created`). Cancellation still propagates: that is the caller giving up,
 not a row failing.
 
-**Created classes are open for booking**, matching the manual form's default since #3659. An
-import that produced fourteen invisible drafts would repeat, in bulk, the exact defect #3659 fixed.
+**The import creates DRAFTS and says so** (owner ruling 2026-11-08, D52-M5, #8327; board
+`ImportSchedDone`). This paragraph used to say the opposite — classes open at once, so that a batch
+of invisible drafts never repeated #3659's defect. The defect was never that they were drafts; it
+was that nobody was told. So the Result step now carries the whole telling: the subtitle «створено N
+чернеток», the notice «Учні їх ще не бачать. Перевірте розклад і опублікуйте…», the groups
+«Пропущено» (a row the create did not make, with «Виправити», which goes back to the review) and
+«Чернетки», and the main key **«Опублікувати всі N»**. It opens each draft with the existing
+`OpenSlotForBookingHandler`, one command per draft: one that cannot open (a hall taken meanwhile, a
+plan quota) stays a draft with its reason beside it and the rest still open. The result is said in
+words — «Опубліковано N — учні вже можуть записатися» or «Опубліковано N з M…». After it the key
+reads «Готово»; the left key is «У календарі».
+
+**The row sheet** (boards `ImportAsk`, `ImportAskName`; #8327 layer 3). «Виправити» on a skipped row
+opens a sheet «Рядок N з M» for the two shapes a pick cannot settle: a cell that did not parse
+(one field, named by the parser's error — «Час», «Дата», «Кінець»…; the fix rebuilds that one cell
+of the line and re-parses just that line) and a teacher the space does not know («Веде», the name
+from the table, «Немає серед викладачів та інструкторів простору»; «Додати» makes them a studio
+instructor and every row that named the same person takes it; «Обрати зі списку» picks an existing
+one). «Пропустити» sets the row aside — it is no longer a problem and is not created — and the sheet
+steps on to the next such row; «Готово · k з M» counts rows that are ready or set aside. A row that
+only lacks a hall or a teacher keeps its two pickers.
 
 ## Time zone
 
@@ -287,7 +306,7 @@ picked and confirmed — then read back out of the database, which is what actua
 | a row with no instructor is not created | the hall-less/teacher-less rows counted out until picked; then **«Створити 4»** |
 | wall-clock becomes the right instant | 08:00 Kyiv → `2026-09-02 05:00:00+00` in `scheduling.schedule_slots` (+3, summer) |
 | price parses to kopecks | `350` → `35000` |
-| classes are open for booking | `status = 1` (BookingOpen), not Draft |
+| the import creates drafts, publish opens them | after «Створити»: 3 rows in Draft; after «Опублікувати всі 3»: `status = 1` (BookingOpen) — checked live 2026-11-09 |
 | a confirm-time failure is per-row | a re-run of the same table returned «Створено 0 з 4» with `schedule.hall_unavailable` on each row — the #3352 overlap guard firing per row, siblings unaffected |
 
 Screenshots at 390 × 844 and 1440 × 900, both themes, across all three steps.
