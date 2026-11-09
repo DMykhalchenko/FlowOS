@@ -6,10 +6,14 @@
 @inject ShellDockState Dock
 @inject IStringLocalizer<SharedResource> Shared
 
-<FlowSheet Label="@Title" OnClose="OnClose">
+<FlowSheet Label="@Title" OnClose="OnClose" CssClass="fsh-sheet--aside">
     <div class="sfs">
         <h2 class="sfs-title">@Title</h2>
         @ChildContent
+        @* From 1024px the sheet is a side panel (fsh-sheet--aside) lying over the page's own foot, so the keys are drawn at the panel's foot (boards DeskSpaceEdit*) and the contextual dock steps aside there (DockContext.HiddenOnDesktop). *@
+        <div class="sfs-foot">
+            <ActionRow Keys="_keys" Variant="foot" Label="@Shared["Panel.Actions"]" />
+        </div>
     </div>
 </FlowSheet>
 
@@ -29,6 +33,7 @@
     [Parameter] public bool Immediate { get; set; }
 
     private int _token;
+    private IReadOnlyList<DockKey> _keys = [];
     private bool _lastCanSave;
 
     protected override void OnParametersSet()
@@ -40,14 +45,14 @@
         var close = Shared["Common.Cancel"].Value;
         var save = Shared["Common.Save"].Value;
         var done = Shared["Common.Done"].Value;
-        var keys = Immediate
+        _keys = Immediate
             ? new List<DockKey> { new(done, "check", EventCallback.Factory.Create(this, () => OnSave.InvokeAsync()), DockKeyKind.Primary) }
             : new List<DockKey>
             {
                 new(close, "close", EventCallback.Factory.Create(this, () => OnClose.InvokeAsync())),
                 new(save, "check", EventCallback.Factory.Create(this, () => OnSave.InvokeAsync()), DockKeyKind.Primary, Enabled: CanSave),
             };
-        var context = new DockContext(OnSave: OnSave, SaveLabel: save, OnClose: () => { }, CloseLabel: close, Keys: keys);
+        var context = new DockContext(OnSave: OnSave, SaveLabel: save, OnClose: () => { }, CloseLabel: close, Keys: _keys, HiddenOnDesktop: true);
         if (_token == 0)
             _token = Dock.Enter(context);
         else

@@ -112,3 +112,39 @@
 .fsh-scrim:has(+ .fsh-sheet--full) {
     background: var(--paper);
 }
+
+/* D52-P7 / D52-P8, boards DeskSpaceEdit* (the panel of the detail kind, E9): from 1024px a sheet that edits ONE thing of the page behind it is a side panel — 12px from the top, right and bottom, 440px
+   wide — instead of the centred dialog, and the page stays in sight (no blur; a tap outside still closes). Below 1024px it is the same bottom sheet / dialog as every other. The foot keys are the
+   dock's own, so the panel leaves their footprint clear. */
+@media (min-width: 1024px) {
+    .fsh-sheet--aside {
+        inset: 12px 12px 12px auto;
+        margin: 0;
+        width: 440px;
+        height: auto;
+        max-height: none;
+        border-radius: 28px;
+        padding: 26px 28px 0;
+        --sticky-bleed-l: 28px;
+        --sticky-bleed-r: 28px;
+        --sticky-pad-top: 26px;
+        animation: fsh-aside-in var(--dur-panel) var(--ease-out) backwards;
+    }
+
+    .fsh-scrim:has(+ .fsh-sheet--aside) {
+        background: transparent;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+@keyframes fsh-aside-in {
+    from { opacity: 0; transform: translateX(16px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fsh-sheet--aside {
+        animation: none;
+    }
+}
