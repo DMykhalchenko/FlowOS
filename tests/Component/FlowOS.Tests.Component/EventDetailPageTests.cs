@@ -3178,6 +3178,177 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.True(_signUpClient!.Calls >= 1);
     }
 
+    // ── D52-E10 (#9904) — the leader of a class in a space they do not host adds people from their own list or by phone.
+    private static FlowOS.Web.Booking.LeaderAddStudent Own(string name, bool booked = false, int classes = 4) => new(Guid.NewGuid(), name, null, classes, new DateTimeOffset(2026, 4, 12, 9, 0, 0, TimeSpan.Zero), booked);
+
+    private (Guid SlotId, FakeLeaderAddClient Fake, IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut) RenderAsLeader(FakeLeaderAddClient fake, bool asHostOfTheSpace = false)
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var leader = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", tenantId, "Олена", leader, 10, 7, "BookingOpen", null, null));
+        UseSignUps(Person("Анна Мороз"));
+        Services.AddScoped<FlowOS.Web.Booking.ILeaderAddClient>(_ => fake);
+        JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("bringIntoView", _ => true).SetVoidResult();
+
+        if (asHostOfTheSpace)
+            ActivateHostFacet();
+        var user = asHostOfTheSpace
+            ? HostUser(leader, tenantId)
+            : new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowClaimTypes.PlatformActorId, leader.ToString())], "test"));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+        return (id, fake, cut);
+    }
+
+    [Fact]
+    public void TheLeaderOfAnotherSpacesClass_SeesTheAddKey_InTheSignUpsHeader()
+    {
+        var (_, fake, cut) = RenderAsLeader(new FakeLeaderAddClient(students: [Own("Олена Коваль")]));
+
+        cut.WaitForAssertion(() => Assert.False(cut.Find("button.ev-signup-add").HasAttribute("disabled")));
+        Assert.True(fake.RefusalCalls >= 1);
+        Assert.Empty(cut.FindAll("#ev-leader-add-reason"));
+    }
+
+    [Theory]
+    [InlineData("leader_add.class_started", "The class has already started")]
+    [InlineData("booking.class_is_full", "The class is full.")]
+    [InlineData("leader_add.class_cancelled", "The class is cancelled")]
+    public void WhenAddingIsImpossible_TheKeyStaysDisabled_AndSaysWhy(string code, string reason)
+    {
+        var (_, _, cut) = RenderAsLeader(new FakeLeaderAddClient(refusal: code));
+
+        cut.WaitForAssertion(() => Assert.True(cut.Find("button.ev-signup-add").HasAttribute("disabled")));
+        Assert.Contains(reason, cut.Find("#ev-leader-add-reason").TextContent);
+        Assert.Equal("ev-leader-add-reason", cut.Find("button.ev-signup-add").GetAttribute("aria-describedby"));
+    }
+
+    [Fact]
+    public void TheHostOfTheSpace_KeepsTheirOwnAddDoor_AndTheLeaderDoorIsNeverAsked()
+    {
+        var (_, fake, cut) = RenderAsLeader(new FakeLeaderAddClient(), asHostOfTheSpace: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-signup-add")));
+        Assert.Equal(0, fake.RefusalCalls);
+    }
+
+    [Fact]
+    public void AStudentWhoDoesNotLeadTheClass_IsOfferedNoLeaderKey_AndTheServerIsNotAsked()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Олена", Guid.NewGuid(), 10, 7, "BookingOpen", null, null));
+        var fake = new FakeLeaderAddClient();
+        Services.AddScoped<FlowOS.Web.Booking.ILeaderAddClient>(_ => fake);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero, .ffd, h1")));
+        Assert.Empty(cut.FindAll("button.ev-signup-add"));
+        Assert.Equal(0, fake.RefusalCalls);
+    }
+
+    [Fact]
+    public async Task TheLeadersStep_ListsOnlyTheirOwnPeople_MarksTheBooked_AndTheDockBooksTheTicked()
+    {
+        var olena = Own("Олена Коваль");
+        var daryna = Own("Дарина Савчук", classes: 12);
+        var anna = Own("Анна Мороз", booked: true);
+        var fake = new FakeLeaderAddClient(students: [olena, daryna, anna]);
+        var (_, _, cut) = RenderAsLeader(fake);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-signup-add")));
+        cut.Find("button.ev-signup-add").Click();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".la-row").Count));
+
+        // The board: the space's name in the foot, «записана» with no box for the booked, a count of seats.
+        Assert.Contains("Простір Дихання", cut.Find(".la-foot").TextContent);
+        Assert.Contains("You do not see the space's client base", cut.Find(".la-foot").TextContent);
+        var bookedRow = cut.FindAll(".la-row").Single(r => r.TextContent.Contains("Анна Мороз"));
+        Assert.Contains("booked", bookedRow.TextContent);
+        Assert.Empty(bookedRow.QuerySelectorAll("button"));
+        Assert.Equal("3 seats", cut.Find(".la-seats").TextContent);
+
+        // Nothing ticked: the key says what it would do and is off.
+        Assert.False(dock.AllKeys().First(k => k.Label.StartsWith("Add")).Enabled);
+
+        cut.FindAll(".la-pick").Single(r => r.TextContent.Contains("Олена")).Click();
+        cut.FindAll(".la-pick").Single(r => r.TextContent.Contains("Дарина")).Click();
+        cut.WaitForAssertion(() => Assert.True(dock.AllKeys().First(k => k.Label == "Add 2").Enabled));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Add 2").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, fake.AddedStudents.Count));
+        Assert.Equivalent(new[] { olena.ActorId, daryna.ActorId }, fake.AddedStudents);
+        Assert.DoesNotContain(anna.ActorId, fake.AddedStudents);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".la")));
+    }
+
+    [Fact]
+    public void TheLeadersSearch_NarrowsTheirOwnList_ByName()
+    {
+        var fake = new FakeLeaderAddClient(students: [Own("Олена Коваль"), Own("Дарина Савчук")]);
+        var (_, _, cut) = RenderAsLeader(fake);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-signup-add")));
+        cut.Find("button.ev-signup-add").Click();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".la-row").Count));
+
+        cut.Find(".la-search").Input("дар");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".la-row")));
+        Assert.Contains("Дарина Савчук", cut.Find(".la-row").TextContent);
+    }
+
+    [Fact]
+    public async Task ByPhone_TheDockBooksTheNameAndNumber_AndIsOffUntilBothAreGiven()
+    {
+        var fake = new FakeLeaderAddClient(students: [Own("Олена Коваль")]);
+        var (_, _, cut) = RenderAsLeader(fake);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-signup-add")));
+        cut.Find("button.ev-signup-add").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".seg-item")));
+        cut.FindAll(".seg-item")[1].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Add", dock.AllKeys().First(k => k.Label.StartsWith("Add")).Label));
+        Assert.False(dock.AllKeys().First(k => k.Label == "Add").Enabled);
+        Assert.Contains("already in the space", cut.Find(".la-hint").TextContent);
+
+        cut.Find("input[name=la-name]").Change("Марта");
+        cut.Find("input[name=la-phone]").Change("+380671234567");
+        cut.WaitForAssertion(() => Assert.True(dock.AllKeys().First(k => k.Label == "Add").Enabled));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Add").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal(("Марта", "+380671234567"), fake.AddedByPhone));
+    }
+
+    [Fact]
+    public async Task ARefusalOfTheBooking_IsShownAsAReason_AndTheStepStaysOpen()
+    {
+        var olena = Own("Марта Ткач");
+        var fake = new FakeLeaderAddClient(students: [olena]) { StudentLines = [new FlowOS.Web.Booking.LeaderAddLine(olena.ActorId, olena.Name, false, ErrorCode: "booking.class_is_full")] };
+        var (_, _, cut) = RenderAsLeader(fake);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-signup-add")));
+        cut.Find("button.ev-signup-add").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".la-pick")));
+        cut.Find(".la-pick").Click();
+        cut.WaitForAssertion(() => Assert.True(dock.AllKeys().First(k => k.Label == "Add 1").Enabled));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Add 1").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains("The class is full.", cut.Find(".la-failures").TextContent));
+        Assert.NotEmpty(cut.FindAll(".la"));
+    }
+
     [Fact]
     public void SignUps_AStudent_SeesNothing_AndTriggersNoLoad()
     {
