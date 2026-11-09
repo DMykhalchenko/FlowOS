@@ -7857,4 +7857,28 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventStudent.CancelFreeUntil" xml:space="preserve">
     <value>Cancel free of charge until {0}</value>
   </data>
+  <data name="SpaceDisc.Title" xml:space="preserve">
+    <value>Space disciplines</value>
+  </data>
+  <data name="SpaceDisc.Intro" xml:space="preserve">
+    <value>What is taught here or what the premises suit. Shown on /s and in the spaces catalogue.</value>
+  </data>
+  <data name="SpaceDisc.Search" xml:space="preserve">
+    <value>Find a discipline</value>
+  </data>
+  <data name="SpaceDisc.Chosen" xml:space="preserve">
+    <value>Chosen by you</value>
+  </data>
+  <data name="SpaceDisc.ChosenNote" xml:space="preserve">
+    <value>from the system list</value>
+  </data>
+  <data name="SpaceDisc.Directions" xml:space="preserve">
+    <value>Directions</value>
+  </data>
+  <data name="SpaceDisc.ChosenCount" xml:space="preserve">
+    <value>{0} chosen</value>
+  </data>
+  <data name="SpaceDisc.Empty" xml:space="preserve">
+    <value>Nothing found</value>
+  </data>
 </root>

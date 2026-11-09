@@ -164,26 +164,38 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
     [Fact]
     public void DeepLink_ActiveDisciplines_OutsideHardGate_TogglingSavesInline_WithNoDock()
     {
-        var studioClient = new SpyStudioSettingsClient(disciplinesWelcomed: ["Yoga"]);
+        var studioClient = new SpyStudioSettingsClient(disciplinesWelcomed: ["Hatha"]);
         Services.RemoveAll<IStudioSettingsClient>();
         Services.AddSingleton<IStudioSettingsClient>(studioClient);
+        // The board SpaceDisc (#8317) offers what the catalogue holds and the taxonomy accepts — the real document, as in production.
+        var document = File.ReadAllText(RepoFile("config", "disciplines", "taxonomy.json"));
         Services.RemoveAll<IDisciplineTaxonomyReader>();
-        Services.AddSingleton<IDisciplineTaxonomyReader>(new OneEntryTaxonomyReader());
+        Services.AddSingleton<IDisciplineTaxonomyReader>(FlowOS.Modules.Practitioner.Application.Taxonomy.JsonDisciplineTaxonomyReader.FromJson(document));
+        Services.RemoveAll<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>();
+        Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson([document]));
 
         var cut = RenderPage(activeQuery: "space-disciplines");
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-row")), Liveness);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[name=space-disc-chosen-Hatha]")), Liveness);
 
         // Not gated (disciplines already welcomed) — the shell dock must not be wired for this category.
         var dock = Services.GetRequiredService<ShellDockState>();
         Assert.False(dock.ContextActive);
         Assert.Empty(cut.FindAll(".settings-save-row"));
 
-        cut.Find(".dms-row input[type=checkbox]").Change(false);
+        cut.Find("[name=space-disc-chosen-Hatha]").Click();
 
         cut.WaitForAssertion(() => Assert.True(studioClient.SetDisciplinesCalled), Liveness);
         Assert.Contains("flow-inline-message-success", cut.Markup);
         // Still on the disciplines category — an inline save never navigates away.
-        Assert.Single(cut.FindAll(".dms-row"));
+        Assert.NotEmpty(cut.FindAll(".sdb-fold"));
+    }
+
+    private static string RepoFile(params string[] parts)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine([dir.FullName, .. parts])))
+            dir = dir.Parent;
+        return Path.Combine([dir!.FullName, .. parts]);
     }
 
     // #1313 — the new «Інтеграції» tab: one group per provider, a health row per capability, and a
