@@ -140,8 +140,8 @@
     // The owner's own words for the alarm — the space's declaration, drawn muted under the rule (owner 2026-10-24).
     private string? AlarmNote => Shelter?.ShelterNote is { } note && !string.IsNullOrWhiteSpace(note) ? note.Trim() : null;
 
-    // The locality only: the board's «· 2 поверх» needs a floor field of the address itself, not the lift's (#8443).
-    private string? AddressSecondLine => string.IsNullOrWhiteSpace(Home.AddressLocality) ? null : Home.AddressLocality;
+    // The board's «Поділ · 2 поверх»: the locality, then the address's own «Уточнення» (D52-P8) — not the lift's (#8443).
+    private string? AddressSecondLine => FlowOS.Web.Geo.SpaceAddress.SecondLine(Home.AddressLocality, Home.AddressNote);
 
     private string? RouteUrl => StudioDirections.BuildAddressUrl(
         string.IsNullOrWhiteSpace(Home.AddressLocality) ? Home.StreetAddress : $"{Home.StreetAddress}, {Home.AddressLocality}");

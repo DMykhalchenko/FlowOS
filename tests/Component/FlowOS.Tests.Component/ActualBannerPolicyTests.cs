@@ -85,6 +85,8 @@ public sealed class ActualBannerPolicyTests
         Assert.Equal("вул. А, 1, Київ", FlowOS.Web.Booking.StudentBookingClient.AddressLine("вул. А, 1", "Київ"));
         Assert.Equal("Київ", FlowOS.Web.Booking.StudentBookingClient.AddressLine(null, " Київ "));
         Assert.Null(FlowOS.Web.Booking.StudentBookingClient.AddressLine(" ", null));
+        // D52-P8: the space's «Уточнення» follows the address.
+        Assert.Equal("вул. А, 1, Київ · 2 поверх", FlowOS.Web.Booking.StudentBookingClient.AddressLine("вул. А, 1", "Київ", "2 поверх"));
     }
 
     // #7362 (board MainAlarm) — the host's banner speaks about the space's class that has been in an alarm longest and has not ended; booking is not a condition.
