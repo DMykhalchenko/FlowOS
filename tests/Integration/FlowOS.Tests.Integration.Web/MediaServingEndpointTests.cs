@@ -150,6 +150,43 @@ public sealed class MediaServingEndpointTests(MediaServingWebFactory factory) : 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    [Fact]
+    public async Task PlatformMedia_IsServedImmutableAndShareable()
+    {
+        var reference = await SeedAsync(MediaScope.ForPlatform(new PlatformActorId(Guid.NewGuid())));
+
+        using var client = _factory.CreateClient();
+        var response = await client.SendAsync(Request(reference, tenant: null));
+
+        Assert.Equal("public, max-age=31536000, immutable", response.Headers.CacheControl?.ToString());
+    }
+
+    [Fact]
+    public async Task PublicTenantMedia_IsServedImmutableAndShareable()
+    {
+        var tenant = TenantId.New();
+        var reference = await SeedAsync(MediaScope.ForPublicTenant(tenant));
+
+        using var client = _factory.CreateClient();
+        var response = await client.SendAsync(Request(reference, tenant: null));
+
+        Assert.Equal("public, max-age=31536000, immutable", response.Headers.CacheControl?.ToString());
+    }
+
+    [Fact]
+    public async Task TenantMedia_IsNeverCacheableBySharedCaches()
+    {
+        var tenant = TenantId.New();
+        var reference = await SeedAsync(MediaScope.ForTenant(tenant));
+
+        using var client = _factory.CreateClient();
+        var response = await client.SendAsync(Request(reference, tenant));
+
+        Assert.True(response.Headers.CacheControl?.Private);
+        Assert.False(response.Headers.CacheControl?.Public);
+        Assert.Equal(TimeSpan.FromDays(1), response.Headers.CacheControl?.MaxAge);
+    }
+
     private static HttpRequestMessage Request(MediaRef reference, TenantId? tenant, string? variant = null)
     {
         var path = $"/media/{reference.Key}";

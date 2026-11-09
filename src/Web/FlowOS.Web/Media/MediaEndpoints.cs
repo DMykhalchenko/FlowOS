@@ -27,6 +27,7 @@ internal static class MediaEndpoints
             string reference,
             string? variant,
             ClaimsPrincipal user,
+            HttpContext http,
             IMediaStore store,
             CancellationToken ct) =>
         {
@@ -40,13 +41,24 @@ internal static class MediaEndpoints
                 return Results.NotFound();
 
             var content = await store.GetAsync(MediaRef.From(reference), mediaVariant, ct);
-            return content is null
-                ? Results.NotFound()
-                : Results.File(content.Bytes, content.ContentType);
+            if (content is null)
+                return Results.NotFound();
+
+            http.Response.Headers.CacheControl = CacheControlFor(owner.Kind);
+            return Results.File(content.Bytes, content.ContentType);
         });
 
         return app;
     }
+
+    // A key is minted fresh per upload and never reused, so the bytes behind one never change:
+    // a public asset is immutable for a year and the CDN may keep it. A Tenant-scoped asset is
+    // readable only with a matching tenant claim, so a shared cache must never hold it.
+    internal const string PublicCacheControl = "public, max-age=31536000, immutable";
+    internal const string PrivateCacheControl = "private, max-age=86400";
+
+    internal static string CacheControlFor(MediaOwnerKind kind) =>
+        kind is MediaOwnerKind.Tenant ? PrivateCacheControl : PublicCacheControl;
 
     private static TenantId? CurrentTenant(ClaimsPrincipal user)
     {
