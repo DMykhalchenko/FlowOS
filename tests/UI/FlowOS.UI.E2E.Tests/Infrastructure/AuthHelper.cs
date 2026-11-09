@@ -22,13 +22,18 @@ public static class AuthHelper
     public static async Task<IBrowserContext> NewAuthenticatedContextAsync(
         PlaywrightFixture fixture,
         BrowserProfile profile,
-        Theme theme = Theme.Light)
+        Theme theme = Theme.Light,
+        Action<BrowserNewContextOptions>? configure = null,
+        (string Email, string Password)? credentials = null)
     {
-        var (email, password) = E2ECredentials.RequireOrSkip();
+        // `configure` adjusts the profile's options (a viewport or a scale the profiles do not name — the help-centre capture takes 390 and 1440 px in one engine);
+        // `credentials` signs in as another person than the suite's default (the help capture photographs a student's flow as a student).
+        var (email, password) = credentials ?? E2ECredentials.RequireOrSkip();
 
         var statePath = await GetOrCreateStorageStateAsync(fixture, profile, email, password);
 
         var opts = BrowserProfiles.ForProfile(profile, theme);
+        configure?.Invoke(opts);
         opts.StorageStatePath = statePath;
 
         return await fixture.BrowserFor(profile).NewContextAsync(opts);
@@ -58,13 +63,12 @@ public static class AuthHelper
 
             await DismissCookieConsentAsync(page);
 
-            // Selectors track the current sign-in surface (SignInPage.razor): the auth form is
-            // `#af`, submitted by the nav-dock confirm key, which lives OUTSIDE the form and is
-            // bound to it by `form="af"`. A bare `button[type=submit]` matches three dock keys and
-            // fails Playwright strict mode — which is how this helper could never sign anyone in.
-            await page.FillAsync("#af input[name=Email]", email);
-            await page.FillAsync("#af input[name=Password]", password);
-            await page.Locator("button.adk-confirm[form=af]").ClickAsync();
+            // Selectors track the current sign-in surface: the door offers ways in, the email row opens the form `#af-email` inside the auth sheet, and the form is submitted by Enter in
+            // the password field (the nav-dock confirm key it used to need is not drawn on the door any more — the stale selector is how this helper stopped being able to sign anyone in, #5281).
+            await page.Locator(".auth-ways [data-way=email]").ClickAsync();
+            await page.FillAsync(".auth-sheet #af-email input[name=Email]", email);
+            await page.FillAsync(".auth-sheet #af-email input[name=Password]", password);
+            await page.PressAsync(".auth-sheet #af-email input[name=Password]", "Enter");
 
             await page.WaitForURLAsync(
                 url => !url.Contains("/account/sign-in"),

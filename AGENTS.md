@@ -574,6 +574,10 @@ substitute). Minimum gate:
 8. **Every item of the issue's definition of done is met in the PR that closes it, or sits in a
    named layer that is its own PR** — no «not done» / «not measured» paragraph standing in for it
    (→ *A task is finished by its PR, or by layers decided up front*).
+9. **A change to a user path updates the help article of that path in the same PR** (D52-H3, #9893):
+   `docs/help/articles/<slug>.md`, found by `pwsh scripts/tooling/help-check.ps1` — or the PR body
+   carries `Help: none - <reason>`. The article's screenshots come from the staging E2E run of the
+   release window (`tests/UI` `HelpArticleCaptureTests`), never by hand.
 
 ## Forbidden Without Explicit Approval
 

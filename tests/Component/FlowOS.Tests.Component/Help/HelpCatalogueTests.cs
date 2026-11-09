@@ -28,6 +28,7 @@ public sealed class HelpCatalogueTests
         Assert.Contains(Catalogue.Search("СЕРІЮ"), a => a.Slug == "create-series");
         Assert.Contains(Catalogue.Search("розклад серію"), a => a.Slug == "create-series");
         Assert.Contains(Catalogue.Search("дні тижня"), a => a.Slug == "create-series");
+        Assert.Contains(Catalogue.Search("telegram"), a => a.Slug == "connect-telegram");
         Assert.DoesNotContain(Catalogue.Search("серію nonexistentword"), a => a.Slug == "create-series");
     }
 

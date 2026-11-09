@@ -1,0 +1,29 @@
+---
+slug: find-hall
+title: Як знайти зал на годину
+role: teaching
+section: Зали
+route: /practitioner/find-hall
+minutes: 2
+updated: 2026-11-09
+related: [rent-your-hall, create-class]
+steps:
+  - title: Вкажіть, коли
+    text: "Дата (до 14 днів уперед) і час початку."
+    selector: "button[name='fh-open-when']"
+    route: /practitioner/find-hall
+  - title: Вкажіть, на скільки
+    text: "Від 1 до 8 годин."
+    selector: "button[name='fh-open-duration']"
+    route: /practitioner/find-hall
+  - title: Вкажіть, де
+    text: "Район чи адреса й відстань. Доки не обрано район, зали не показуються."
+    selector: "button[name='fh-open-where']"
+    route: /practitioner/find-hall
+  - title: Оберіть зал і торкніться «Забронювати»
+    text: "Праворуч від залу — ціна за годину. Якщо власник підтверджує вручну, ви побачите «Запит надіслано»; якщо автоматично — «Зал заброньовано»."
+    selector: "button.fh-item-btn"
+    route: /practitioner/find-hall
+    do: "click button[name='fh-open-where'] ;; fill input#fh-where = Київ"
+---
+Шукати зал можуть викладачі з профілем. Оплата залу — напряму його власнику, не через FlowOS.

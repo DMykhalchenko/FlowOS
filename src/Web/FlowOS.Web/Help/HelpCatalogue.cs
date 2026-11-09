@@ -16,7 +16,7 @@ public interface IHelpCatalogue
     IReadOnlyList<HelpArticle> OfRole(HelpRole role);
 
     /// <summary>
-    /// The article of the page at <paramref name="path"/> (an app path; a query, a fragment and a trailing slash are ignored) — what the «?» key opens.
+    /// The article of the page at <paramref name="path"/> (an app path with its query; a fragment, a trailing slash and case are ignored) — what the «?» key opens.
     /// An article whose own <c>route</c> is the path wins; otherwise the first article one of whose steps is on that path (a step on another page: the wizard of a series).
     /// Ties go to the file order. Null when no article speaks of the page — and then there is no key.
     /// </summary>
@@ -71,19 +71,47 @@ public sealed class EmbeddedHelpCatalogue : IHelpCatalogue
 
     public HelpArticle? ForRoute(string path)
     {
-        var normal = NormalisePath(path);
-        if (normal.Length == 0)
+        var actual = Split(path);
+        if (actual.Path.Length == 0)
             return null;
 
-        return _all.FirstOrDefault(a => NormalisePath(a.Route) == normal)
-            ?? _all.FirstOrDefault(a => a.Steps.Any(s => s.Route is not null && NormalisePath(s.Route) == normal));
+        return _all.FirstOrDefault(a => Matches(a.Route, actual))
+            ?? _all.FirstOrDefault(a => a.Steps.Any(s => s.Route is not null && Matches(s.Route, actual)));
     }
 
-    internal static string NormalisePath(string path)
+    // A route written in an article may be a template — «{slug}» stands for any one segment — and may carry a query: then the page must carry every pair of it
+    // (/me/feed?group=payments is the payments tab of the feed, not the feed). The page's own extra query pairs are ignored.
+    internal static bool Matches(string route, string path) => Matches(route, Split(path));
+
+    private static bool Matches(string route, (string Path, Dictionary<string, string> Query) actual)
     {
-        var end = path.IndexOfAny(['?', '#']);
-        var bare = (end < 0 ? path : path[..end]).TrimEnd('/');
-        return bare.ToLowerInvariant();
+        var wanted = Split(route);
+        var template = wanted.Path.Split('/');
+        var segments = actual.Path.Split('/');
+        return template.Length == segments.Length
+            && template.Zip(segments).All(pair => (pair.First.StartsWith('{') && pair.First.EndsWith('}') && pair.Second.Length != 0) || pair.First == pair.Second)
+            && wanted.Query.All(pair => actual.Query.TryGetValue(pair.Key, out var value) && value == pair.Value);
+    }
+
+    internal static string NormalisePath(string path) => Split(path).Path;
+
+    private static (string Path, Dictionary<string, string> Query) Split(string value)
+    {
+        var hash = value.IndexOf('#');
+        var bare = hash < 0 ? value : value[..hash];
+        var mark = bare.IndexOf('?');
+        var path = (mark < 0 ? bare : bare[..mark]).TrimEnd('/').ToLowerInvariant();
+        var query = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (mark >= 0)
+        {
+            foreach (var pair in bare[(mark + 1)..].Split('&', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var eq = pair.IndexOf('=');
+                query[eq < 0 ? pair : pair[..eq]] = eq < 0 ? string.Empty : Uri.UnescapeDataString(pair[(eq + 1)..]);
+            }
+        }
+
+        return (path, query);
     }
 
     public IReadOnlyList<HelpArticle> Search(string query)

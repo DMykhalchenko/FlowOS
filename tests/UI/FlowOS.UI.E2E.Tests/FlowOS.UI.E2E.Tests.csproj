@@ -39,6 +39,13 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <!-- The help centre's article format and capture manifest (D52-H3, #9893) are compiled into this project from the Web sources, not copied: the capture run reads the articles with the page's own parser
+         and writes the manifest with the page's own type, so the run and the pages cannot drift apart. Records and a parser only — no Web dependency comes with them. -->
+    <Compile Include="..\..\..\src\Web\FlowOS.Web\Help\HelpArticle.cs" Link="Infrastructure\Help\Linked\HelpArticle.cs" />
+    <Compile Include="..\..\..\src\Web\FlowOS.Web\Help\HelpArticleParser.cs" Link="Infrastructure\Help\Linked\HelpArticleParser.cs" />
+    <Compile Include="..\..\..\src\Web\FlowOS.Web\Help\HelpShotManifest.cs" Link="Infrastructure\Help\Linked\HelpShotManifest.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="baselines\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

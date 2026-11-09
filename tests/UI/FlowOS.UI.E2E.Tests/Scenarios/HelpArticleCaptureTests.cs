@@ -1,0 +1,205 @@
+using FlowOS.UI.E2E.Tests.Infrastructure.Help;
+using FlowOS.Web.Help;
+
+namespace FlowOS.UI.E2E.Tests.Scenarios;
+
+/// <summary>
+/// The help centre's screenshots (D52-H3, #9893) — taken by walking each article's steps on the stand, not drawn. For every article, every step, at 390 and 1440 px, in the light and the dark theme: open the step's page,
+/// press the step's <c>click</c> control if it has one, find the step's <c>selector</c>, measure the element, photograph the square around it, and record the element's rectangle IN THAT PICTURE in the manifest.
+///
+/// A step whose selector is not on its page is a FINDING, not a skipped picture: the page changed and the article did not (spec.md → «The pictures»). The run collects every finding, still writes what it could take, and fails once at the end naming each.
+///
+/// Environment: FLOWOS_E2E_BASE_URL (the stand), FLOWOS_E2E_EMAIL / FLOWOS_E2E_PASSWORD (a host who can reach every page), FLOWOS_E2E_BUILD_SHA (the commit the stand runs — the staleness check measures from it),
+/// FLOWOS_HELP_SHOTS_DIR (default: src/Web/FlowOS.Web/wwwroot/help/shots), FLOWOS_HELP_ARTICLE (limit the run to one slug), FLOWOS_E2E_CHROMIUM_PATH (a Chromium already on the host).
+/// </summary>
+[Trait("Category", "RequiresE2E")]
+public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
+{
+    private const int Scale = 2;
+
+    private static readonly (int Width, int Height)[] Viewports = [(390, 844), (1440, 900)];
+    private static readonly Theme[] Themes = [Theme.Light, Theme.Dark];
+
+    private readonly PlaywrightFixture _pw;
+
+    public HelpArticleCaptureTests(PlaywrightFixture pw) => _pw = pw;
+
+    [SkippableFact]
+    public async Task EveryStepOfEveryArticle_IsPhotographed_OrIsAFinding()
+    {
+        E2ECredentials.RequireOrSkip();
+
+        var shotsDir = Environment.GetEnvironmentVariable("FLOWOS_HELP_SHOTS_DIR")
+            ?? Path.Combine(HelpArticleFiles.RepositoryRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "help", "shots");
+        var articles = HelpArticleFiles.ReadAll(Environment.GetEnvironmentVariable("FLOWOS_HELP_ARTICLE"));
+        Skip.If(articles.Count == 0, "no article to photograph");
+
+        var taken = new List<HelpShot>();
+        var findings = new List<string>();
+
+        foreach (var (width, height) in Viewports)
+        {
+            foreach (var theme in Themes)
+            {
+                foreach (var group in articles.GroupBy(a => a.Role == HelpRole.Learning))
+                {
+                    await using var context = await NewContextAsync(width, height, theme, group.Key ? HelpRole.Learning : HelpRole.Teaching);
+                    var page = await context.NewPageAsync();
+
+                    foreach (var article in group)
+                    {
+                        foreach (var step in article.Steps)
+                        {
+                            var result = await PhotographAsync(page, article, step, width, height, theme, shotsDir);
+                            if (result.Shot is not null)
+                                taken.Add(result.Shot);
+                            else
+                                findings.Add(result.Finding!);
+                        }
+                    }
+                }
+            }
+        }
+
+        var window = Environment.GetEnvironmentVariable("FLOWOS_HELP_WINDOW") ?? HelpCaptureWindow.Label(DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime));
+        var manifest = HelpManifestWriter.Merge(
+            HelpManifestWriter.Read(shotsDir),
+            window,
+            Environment.GetEnvironmentVariable("FLOWOS_E2E_BUILD_SHA"),
+            TimeProvider.System.GetUtcNow(),
+            taken);
+        HelpManifestWriter.Write(shotsDir, manifest);
+
+        Assert.True(findings.Count == 0, "the page changed and the article did not — these steps could not be photographed:\n" + string.Join("\n", findings));
+    }
+
+    private async Task<IBrowserContext> NewContextAsync(int width, int height, Theme theme, HelpRole role)
+    {
+        // Chromium for both widths: the help pictures are the same screen at two widths, and Chromium is the engine every host here can launch.
+        // A student's article is photographed as a student when FLOWOS_E2E_STUDENT_EMAIL / _PASSWORD are set (the host who teaches a class cannot book it); everything else as the suite's default person.
+        var student = Environment.GetEnvironmentVariable("FLOWOS_E2E_STUDENT_EMAIL");
+        var studentPassword = Environment.GetEnvironmentVariable("FLOWOS_E2E_STUDENT_PASSWORD");
+        (string, string)? credentials = role == HelpRole.Learning && !string.IsNullOrWhiteSpace(student) && !string.IsNullOrWhiteSpace(studentPassword)
+            ? (student, studentPassword)
+            : null;
+
+        var context = await AuthHelper.NewAuthenticatedContextAsync(
+            _pw,
+            BrowserProfile.DesktopWide,
+            theme,
+            options =>
+            {
+                options.ViewportSize = new() { Width = width, Height = height };
+                options.DeviceScaleFactor = Scale;
+                options.IsMobile = width < 768;
+                options.HasTouch = width < 768;
+            },
+            credentials);
+
+        await BrowserProfiles.ApplyPublicSurfaceThemeAsync(context, _pw.BaseUrl, theme);
+        return context;
+    }
+
+    private async Task<(HelpShot? Shot, string? Finding)> PhotographAsync(IPage page, HelpArticle article, HelpStep step, int width, int height, Theme theme, string shotsDir)
+    {
+        var label = $"{article.Slug} step {step.Number} ({width}px, {theme})";
+        var path = ResolvePath(step.At ?? step.Route ?? article.Route, out var missingVariable);
+        if (missingVariable is not null)
+            return (null, $"{label}: needs the environment variable {missingVariable} (a concrete value for {step.At})");
+
+        await page.GotoAsync($"{_pw.BaseUrl}{path}");
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+
+        if (step.Do is not null)
+        {
+            var failed = await RunActionsAsync(page, step.Do);
+            if (failed is not null)
+                return (null, $"{label}: {failed} on {path}");
+        }
+
+        var target = page.Locator(step.Selector).Locator("visible=true").First;
+        if (await target.CountAsync() == 0)
+            return (null, $"{label}: selector {step.Selector} is not on {path}");
+
+        await target.ScrollIntoViewIfNeededAsync();
+        var rect = await target.BoundingBoxAsync();
+        if (rect is null)
+            return (null, $"{label}: selector {step.Selector} has no box on {path}");
+
+        var element = new Box(rect.X, rect.Y, rect.Width, rect.Height);
+        var clip = HelpCaptureGeometry.ClipAround(element, width, height);
+        var themeName = theme == Theme.Dark ? "dark" : "light";
+        var file = $"{article.Slug}/{step.Number}-{width}-{themeName}.jpg";
+        var full = Path.Combine(shotsDir, file);
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+
+        await page.ScreenshotAsync(new()
+        {
+            Path = full,
+            Type = ScreenshotType.Jpeg,
+            Quality = 82,
+            Clip = new() { X = (float)clip.X, Y = (float)clip.Y, Width = (float)clip.Width, Height = (float)clip.Height },
+        });
+
+        var shot = new HelpShot(article.Slug, step.Number, width, themeName, file, (int)(clip.Width * Scale), (int)(clip.Height * Scale), HelpCaptureGeometry.MarkerIn(element, clip, Scale));
+        return (shot, null);
+    }
+
+    // «{env:NAME}» in a path is a value the stand knows and the repository must not (a booking token). Returns the name that is missing, if any.
+    private static string ResolvePath(string path, out string? missing)
+    {
+        missing = null;
+        var result = path;
+        foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(path, @"\{env:(?<name>[A-Z0-9_]+)\}"))
+        {
+            var value = Environment.GetEnvironmentVariable(match.Groups["name"].Value);
+            if (string.IsNullOrWhiteSpace(value))
+                missing ??= match.Groups["name"].Value;
+            else
+                result = result.Replace(match.Value, value, StringComparison.Ordinal);
+        }
+
+        return result;
+    }
+
+    // `click SEL` · `?click SEL` (only when a visible control is there) · `fill SEL = text`, separated by « ;; ». Returns a description of the action that could not be done, or null.
+    private static async Task<string?> RunActionsAsync(IPage page, string actions)
+    {
+        foreach (var raw in actions.Split(" ;; ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var optional = raw.StartsWith('?');
+            var action = optional ? raw[1..] : raw;
+
+            if (action.StartsWith("click ", StringComparison.Ordinal))
+            {
+                var selector = action["click ".Length..];
+                var control = page.Locator(selector).Locator("visible=true").First;
+                if (await control.CountAsync() == 0)
+                {
+                    if (optional)
+                        continue;
+                    return $"the control to press ({selector}) is not there";
+                }
+
+                await control.ClickAsync();
+            }
+            else if (action.StartsWith("fill ", StringComparison.Ordinal))
+            {
+                var parts = action["fill ".Length..].Split(" = ", 2);
+                var field = page.Locator(parts[0]).Locator("visible=true").First;
+                if (parts.Length != 2 || await field.CountAsync() == 0)
+                    return $"the field to fill ({parts[0]}) is not there";
+                await field.FillAsync(parts[1]);
+            }
+            else
+            {
+                return $"an action this run does not know ({raw})";
+            }
+
+            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+            await page.WaitForTimeoutAsync(500);
+        }
+
+        return null;
+    }
+}

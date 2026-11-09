@@ -58,7 +58,9 @@ public sealed class PlaywrightFixture : IAsyncLifetime
     {
         try
         {
-            return (await type.LaunchAsync(new() { Headless = true }), null);
+            // FLOWOS_E2E_CHROMIUM_PATH: a Chromium the host already has, for a host where the bundled one cannot launch (CLAUDE.md → UI Development). Chromium only; WebKit has no such escape.
+            var executable = type.Name == "chromium" ? Environment.GetEnvironmentVariable("FLOWOS_E2E_CHROMIUM_PATH") : null;
+            return (await type.LaunchAsync(new() { Headless = true, ExecutablePath = string.IsNullOrWhiteSpace(executable) ? null : executable }), null);
         }
         catch (PlaywrightException ex)
         {
