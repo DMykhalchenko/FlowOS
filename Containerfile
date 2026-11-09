@@ -85,6 +85,10 @@ COPY docs/ui/icon-registry.solar.reference.json ./docs/ui/icon-registry.solar.re
 # glob matches nothing and the page silently shows "no updates yet" — the build still succeeds. The COPY
 # itself fails when docs/changelog is absent from the context (.containerignore re-includes it).
 COPY docs/changelog/ ./docs/changelog/
+# Help-centre articles (#9893): FlowOS.Web.csproj embeds docs/help/articles/*.md for /help. Without this COPY the glob matches
+# nothing and /help silently shows no articles — the build still succeeds (staging 09.11: «Нічого не знайдено»). The COPY itself
+# fails when docs/help/articles is absent from the context (.containerignore re-includes it).
+COPY docs/help/articles/ ./docs/help/articles/
 
 # The `test -f` is the guard for the paragraph above, and it is part of THIS RUN deliberately: it must
 # fail the build, and a separate RUN would both weaken that and re-introduce DL3059. If the property
