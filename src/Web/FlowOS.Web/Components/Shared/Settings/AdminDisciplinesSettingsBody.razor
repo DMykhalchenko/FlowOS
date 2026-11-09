@@ -63,10 +63,18 @@ else
             <p class="flow-inline-message flow-inline-message-success" role="status">@_savedMessage</p>
         }
     }
-    <DisciplineMultiSelect Entries="_all" Selected="_selected" OnToggle="Toggle" OnToggleAll="ToggleAll"
-                            Mode="DisciplineMultiSelectMode.Inline"
-                            Label="@Localizer["Disciplines.SectionDisciplines"]"
-                            Error="@(_hardGateActive ? _error : null)" />
+    @if (_hardGateActive)
+    {
+        <DisciplineMultiSelect Entries="_all" Selected="_selected" OnToggle="Toggle" OnToggleAll="ToggleAll"
+                                Mode="DisciplineMultiSelectMode.Inline"
+                                Label="@Localizer["Disciplines.SectionDisciplines"]"
+                                Error="@(_hardGateActive ? _error : null)" />
+    }
+    else
+    {
+        @* Board SpaceDisc (#8317). The hard gate keeps the flat list until its own layer. *@
+        <SpaceDisciplinesBoard Selected="_selected" OnToggle="Toggle" />
+    }
 }
 
 @code {
