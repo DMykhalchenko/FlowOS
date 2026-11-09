@@ -1,7 +1,7 @@
 {
   "window": "2026-W46",
-  "commit": "cc996aee932446d22c44902e13aa945b3c8939a3",
-  "capturedAt": "2026-11-09T22:38:42.5244118+00:00",
+  "commit": "13d9544a11fe517001deb2bda8a1b096cc794d46",
+  "capturedAt": "2026-11-09T23:05:56.9957216+00:00",
   "shots": [
     {
       "slug": "accept-payment",
@@ -159,13 +159,13 @@
       "width": 1440,
       "theme": "dark",
       "file": "accept-payment/3-1440-dark.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 456,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 206,
-        "width": 780,
-        "height": 368
+        "x": 16,
+        "y": 103,
+        "width": 424,
+        "height": 184
       }
     },
     {
@@ -174,13 +174,13 @@
       "width": 1440,
       "theme": "light",
       "file": "accept-payment/3-1440-light.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 456,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 206,
-        "width": 780,
-        "height": 368
+        "x": 16,
+        "y": 103,
+        "width": 424,
+        "height": 184
       }
     },
     {
@@ -339,13 +339,13 @@
       "width": 1440,
       "theme": "dark",
       "file": "book-a-class/2-1440-dark.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 422,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 221,
-        "width": 780,
-        "height": 338
+        "x": 16,
+        "y": 110,
+        "width": 390,
+        "height": 169
       }
     },
     {
@@ -354,13 +354,13 @@
       "width": 1440,
       "theme": "light",
       "file": "book-a-class/2-1440-light.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 422,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 221,
-        "width": 780,
-        "height": 338
+        "x": 16,
+        "y": 110,
+        "width": 390,
+        "height": 169
       }
     },
     {
@@ -399,13 +399,13 @@
       "width": 1440,
       "theme": "dark",
       "file": "book-a-class/3-1440-dark.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 422,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 594,
-        "width": 780,
-        "height": 104
+        "x": 16,
+        "y": 297,
+        "width": 390,
+        "height": 52
       }
     },
     {
@@ -414,13 +414,13 @@
       "width": 1440,
       "theme": "light",
       "file": "book-a-class/3-1440-light.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 422,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 594,
-        "width": 780,
-        "height": 104
+        "x": 16,
+        "y": 297,
+        "width": 390,
+        "height": 52
       }
     },
     {
@@ -459,13 +459,13 @@
       "width": 1440,
       "theme": "dark",
       "file": "connect-telegram/1-1440-dark.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 730,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 340,
-        "width": 780,
-        "height": 100
+        "x": 16,
+        "y": 170,
+        "width": 698,
+        "height": 50
       }
     },
     {
@@ -474,13 +474,13 @@
       "width": 1440,
       "theme": "light",
       "file": "connect-telegram/1-1440-light.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 730,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 340,
-        "width": 780,
-        "height": 100
+        "x": 16,
+        "y": 170,
+        "width": 698,
+        "height": 50
       }
     },
     {
@@ -579,13 +579,13 @@
       "width": 1440,
       "theme": "dark",
       "file": "connect-telegram/3-1440-dark.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 542,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 347,
-        "width": 780,
-        "height": 88
+        "x": 16,
+        "y": 173,
+        "width": 510,
+        "height": 44
       }
     },
     {
@@ -594,13 +594,13 @@
       "width": 1440,
       "theme": "light",
       "file": "connect-telegram/3-1440-light.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 542,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 347,
-        "width": 780,
-        "height": 88
+        "x": 16,
+        "y": 173,
+        "width": 510,
+        "height": 44
       }
     },
     {
@@ -669,13 +669,13 @@
       "width": 390,
       "theme": "dark",
       "file": "create-class/1-390-dark.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 390,
+      "imageHeight": 632,
       "marker": {
-        "x": 40,
-        "y": 0,
-        "width": 700,
-        "height": 780
+        "x": 20,
+        "y": 16,
+        "width": 350,
+        "height": 600
       }
     },
     {
@@ -684,13 +684,13 @@
       "width": 390,
       "theme": "light",
       "file": "create-class/1-390-light.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 390,
+      "imageHeight": 632,
       "marker": {
-        "x": 40,
-        "y": 0,
-        "width": 700,
-        "height": 780
+        "x": 20,
+        "y": 16,
+        "width": 350,
+        "height": 600
       }
     },
     {
@@ -699,13 +699,13 @@
       "width": 1440,
       "theme": "dark",
       "file": "create-class/1-1440-dark.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 574,
+      "imageHeight": 607,
       "marker": {
-        "x": 0,
-        "y": 0,
-        "width": 780,
-        "height": 780
+        "x": 16,
+        "y": 16,
+        "width": 542,
+        "height": 574
       }
     },
     {
@@ -714,13 +714,13 @@
       "width": 1440,
       "theme": "light",
       "file": "create-class/1-1440-light.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 574,
+      "imageHeight": 607,
       "marker": {
-        "x": 0,
-        "y": 0,
-        "width": 780,
-        "height": 780
+        "x": 16,
+        "y": 16,
+        "width": 542,
+        "height": 574
       }
     },
     {
@@ -730,10 +730,10 @@
       "theme": "dark",
       "file": "create-class/2-390-dark.jpg",
       "imageWidth": 780,
-      "imageHeight": 780,
+      "imageHeight": 796,
       "marker": {
         "x": 40,
-        "y": 25,
+        "y": 33,
         "width": 700,
         "height": 732
       }
@@ -745,10 +745,10 @@
       "theme": "light",
       "file": "create-class/2-390-light.jpg",
       "imageWidth": 780,
-      "imageHeight": 780,
+      "imageHeight": 796,
       "marker": {
         "x": 40,
-        "y": 25,
+        "y": 33,
         "width": 700,
         "height": 732
       }
@@ -759,13 +759,13 @@
       "width": 1440,
       "theme": "dark",
       "file": "create-class/2-1440-dark.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 574,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 73,
-        "width": 780,
-        "height": 636
+        "x": 16,
+        "y": 37,
+        "width": 542,
+        "height": 318
       }
     },
     {
@@ -774,13 +774,13 @@
       "width": 1440,
       "theme": "light",
       "file": "create-class/2-1440-light.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 574,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 73,
-        "width": 780,
-        "height": 636
+        "x": 16,
+        "y": 37,
+        "width": 542,
+        "height": 318
       }
     },
     {
@@ -819,13 +819,13 @@
       "width": 1440,
       "theme": "dark",
       "file": "create-class/3-1440-dark.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 574,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 142,
-        "width": 780,
-        "height": 495
+        "x": 16,
+        "y": 71,
+        "width": 542,
+        "height": 248
       }
     },
     {
@@ -834,13 +834,13 @@
       "width": 1440,
       "theme": "light",
       "file": "create-class/3-1440-light.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 574,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 142,
-        "width": 780,
-        "height": 495
+        "x": 16,
+        "y": 71,
+        "width": 542,
+        "height": 248
       }
     },
     {
@@ -879,13 +879,13 @@
       "width": 1440,
       "theme": "dark",
       "file": "create-class/4-1440-dark.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 574,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 136,
-        "width": 780,
-        "height": 509
+        "x": 16,
+        "y": 68,
+        "width": 542,
+        "height": 255
       }
     },
     {
@@ -894,13 +894,13 @@
       "width": 1440,
       "theme": "light",
       "file": "create-class/4-1440-light.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 574,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 136,
-        "width": 780,
-        "height": 509
+        "x": 16,
+        "y": 68,
+        "width": 542,
+        "height": 255
       }
     },
     {
@@ -999,13 +999,13 @@
       "width": 1440,
       "theme": "dark",
       "file": "create-series/2-1440-dark.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 574,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 232,
-        "width": 780,
-        "height": 72
+        "x": 16,
+        "y": 116,
+        "width": 542,
+        "height": 36
       }
     },
     {
@@ -1014,13 +1014,13 @@
       "width": 1440,
       "theme": "light",
       "file": "create-series/2-1440-light.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 574,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 232,
-        "width": 780,
-        "height": 72
+        "x": 16,
+        "y": 116,
+        "width": 542,
+        "height": 36
       }
     },
     {
@@ -1030,10 +1030,10 @@
       "theme": "dark",
       "file": "create-series/3-390-dark.jpg",
       "imageWidth": 780,
-      "imageHeight": 780,
+      "imageHeight": 796,
       "marker": {
         "x": 40,
-        "y": 25,
+        "y": 33,
         "width": 700,
         "height": 732
       }
@@ -1045,10 +1045,10 @@
       "theme": "light",
       "file": "create-series/3-390-light.jpg",
       "imageWidth": 780,
-      "imageHeight": 780,
+      "imageHeight": 796,
       "marker": {
         "x": 40,
-        "y": 25,
+        "y": 33,
         "width": 700,
         "height": 732
       }
@@ -1059,13 +1059,13 @@
       "width": 1440,
       "theme": "dark",
       "file": "create-series/3-1440-dark.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 574,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 73,
-        "width": 780,
-        "height": 636
+        "x": 16,
+        "y": 37,
+        "width": 542,
+        "height": 318
       }
     },
     {
@@ -1074,13 +1074,13 @@
       "width": 1440,
       "theme": "light",
       "file": "create-series/3-1440-light.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 574,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 73,
-        "width": 780,
-        "height": 636
+        "x": 16,
+        "y": 37,
+        "width": 542,
+        "height": 318
       }
     },
     {
@@ -1179,13 +1179,13 @@
       "width": 1440,
       "theme": "dark",
       "file": "find-hall/1-1440-dark.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 802,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 187,
-        "width": 780,
-        "height": 112
+        "x": 16,
+        "y": 94,
+        "width": 769,
+        "height": 56
       }
     },
     {
@@ -1194,13 +1194,13 @@
       "width": 1440,
       "theme": "light",
       "file": "find-hall/1-1440-light.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 802,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 187,
-        "width": 780,
-        "height": 112
+        "x": 16,
+        "y": 94,
+        "width": 769,
+        "height": 56
       }
     },
     {
@@ -1239,13 +1239,13 @@
       "width": 1440,
       "theme": "dark",
       "file": "find-hall/2-1440-dark.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 485,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 187,
-        "width": 780,
-        "height": 112
+        "x": 16,
+        "y": 94,
+        "width": 453,
+        "height": 56
       }
     },
     {
@@ -1254,13 +1254,13 @@
       "width": 1440,
       "theme": "light",
       "file": "find-hall/2-1440-light.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 485,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 187,
-        "width": 780,
-        "height": 112
+        "x": 16,
+        "y": 94,
+        "width": 453,
+        "height": 56
       }
     },
     {
@@ -1299,13 +1299,13 @@
       "width": 1440,
       "theme": "dark",
       "file": "find-hall/3-1440-dark.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 1266,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 299,
-        "width": 780,
-        "height": 112
+        "x": 16,
+        "y": 150,
+        "width": 1234,
+        "height": 56
       }
     },
     {
@@ -1314,13 +1314,73 @@
       "width": 1440,
       "theme": "light",
       "file": "find-hall/3-1440-light.jpg",
+      "imageWidth": 1266,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 150,
+        "width": 1234,
+        "height": 56
+      }
+    },
+    {
+      "slug": "find-hall",
+      "step": 4,
+      "width": 390,
+      "theme": "dark",
+      "file": "find-hall/4-390-dark.jpg",
       "imageWidth": 780,
       "imageHeight": 780,
       "marker": {
-        "x": 0,
-        "y": 299,
-        "width": 780,
-        "height": 112
+        "x": 64,
+        "y": 326,
+        "width": 652,
+        "height": 128
+      }
+    },
+    {
+      "slug": "find-hall",
+      "step": 4,
+      "width": 390,
+      "theme": "light",
+      "file": "find-hall/4-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 64,
+        "y": 326,
+        "width": 652,
+        "height": 128
+      }
+    },
+    {
+      "slug": "find-hall",
+      "step": 4,
+      "width": 1440,
+      "theme": "dark",
+      "file": "find-hall/4-1440-dark.jpg",
+      "imageWidth": 1266,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 163,
+        "width": 1234,
+        "height": 64
+      }
+    },
+    {
+      "slug": "find-hall",
+      "step": 4,
+      "width": 1440,
+      "theme": "light",
+      "file": "find-hall/4-1440-light.jpg",
+      "imageWidth": 1266,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 163,
+        "width": 1234,
+        "height": 64
       }
     },
     {
@@ -1419,13 +1479,13 @@
       "width": 1440,
       "theme": "dark",
       "file": "invite-student/2-1440-dark.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 456,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 328,
-        "width": 780,
-        "height": 88
+        "x": 16,
+        "y": 164,
+        "width": 424,
+        "height": 44
       }
     },
     {
@@ -1434,13 +1494,13 @@
       "width": 1440,
       "theme": "light",
       "file": "invite-student/2-1440-light.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 456,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 328,
-        "width": 780,
-        "height": 88
+        "x": 16,
+        "y": 164,
+        "width": 424,
+        "height": 44
       }
     },
     {
@@ -1564,6 +1624,246 @@
       }
     },
     {
+      "slug": "rent-your-hall",
+      "step": 2,
+      "width": 390,
+      "theme": "dark",
+      "file": "rent-your-hall/2-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 333,
+        "width": 716,
+        "height": 112
+      }
+    },
+    {
+      "slug": "rent-your-hall",
+      "step": 2,
+      "width": 390,
+      "theme": "light",
+      "file": "rent-your-hall/2-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 333,
+        "width": 716,
+        "height": 112
+      }
+    },
+    {
+      "slug": "rent-your-hall",
+      "step": 2,
+      "width": 1440,
+      "theme": "dark",
+      "file": "rent-your-hall/2-1440-dark.jpg",
+      "imageWidth": 1298,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 167,
+        "width": 1266,
+        "height": 56
+      }
+    },
+    {
+      "slug": "rent-your-hall",
+      "step": 2,
+      "width": 1440,
+      "theme": "light",
+      "file": "rent-your-hall/2-1440-light.jpg",
+      "imageWidth": 1298,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 167,
+        "width": 1266,
+        "height": 56
+      }
+    },
+    {
+      "slug": "rent-your-hall",
+      "step": 3,
+      "width": 390,
+      "theme": "dark",
+      "file": "rent-your-hall/3-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 335,
+        "width": 342,
+        "height": 112
+      }
+    },
+    {
+      "slug": "rent-your-hall",
+      "step": 3,
+      "width": 390,
+      "theme": "light",
+      "file": "rent-your-hall/3-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 32,
+        "y": 335,
+        "width": 342,
+        "height": 112
+      }
+    },
+    {
+      "slug": "rent-your-hall",
+      "step": 3,
+      "width": 1440,
+      "theme": "dark",
+      "file": "rent-your-hall/3-1440-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 142,
+        "y": 333,
+        "width": 494,
+        "height": 112
+      }
+    },
+    {
+      "slug": "rent-your-hall",
+      "step": 3,
+      "width": 1440,
+      "theme": "light",
+      "file": "rent-your-hall/3-1440-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 142,
+        "y": 333,
+        "width": 494,
+        "height": 112
+      }
+    },
+    {
+      "slug": "rent-your-hall",
+      "step": 4,
+      "width": 390,
+      "theme": "dark",
+      "file": "rent-your-hall/4-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 406,
+        "y": 335,
+        "width": 342,
+        "height": 112
+      }
+    },
+    {
+      "slug": "rent-your-hall",
+      "step": 4,
+      "width": 390,
+      "theme": "light",
+      "file": "rent-your-hall/4-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 406,
+        "y": 335,
+        "width": 342,
+        "height": 112
+      }
+    },
+    {
+      "slug": "rent-your-hall",
+      "step": 4,
+      "width": 1440,
+      "theme": "dark",
+      "file": "rent-your-hall/4-1440-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 144,
+        "y": 333,
+        "width": 494,
+        "height": 112
+      }
+    },
+    {
+      "slug": "rent-your-hall",
+      "step": 4,
+      "width": 1440,
+      "theme": "light",
+      "file": "rent-your-hall/4-1440-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 144,
+        "y": 333,
+        "width": 494,
+        "height": 112
+      }
+    },
+    {
+      "slug": "rent-your-hall",
+      "step": 5,
+      "width": 390,
+      "theme": "dark",
+      "file": "rent-your-hall/5-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 400,
+        "y": 346,
+        "width": 348,
+        "height": 88
+      }
+    },
+    {
+      "slug": "rent-your-hall",
+      "step": 5,
+      "width": 390,
+      "theme": "light",
+      "file": "rent-your-hall/5-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 400,
+        "y": 346,
+        "width": 348,
+        "height": 88
+      }
+    },
+    {
+      "slug": "rent-your-hall",
+      "step": 5,
+      "width": 1440,
+      "theme": "dark",
+      "file": "rent-your-hall/5-1440-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 140,
+        "y": 346,
+        "width": 500,
+        "height": 88
+      }
+    },
+    {
+      "slug": "rent-your-hall",
+      "step": 5,
+      "width": 1440,
+      "theme": "light",
+      "file": "rent-your-hall/5-1440-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 140,
+        "y": 346,
+        "width": 500,
+        "height": 88
+      }
+    },
+    {
       "slug": "sell-membership",
       "step": 1,
       "width": 390,
@@ -1659,13 +1959,13 @@
       "width": 1440,
       "theme": "dark",
       "file": "sell-membership/2-1440-dark.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 618,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 135,
-        "width": 780,
-        "height": 88
+        "x": 16,
+        "y": 68,
+        "width": 585,
+        "height": 44
       }
     },
     {
@@ -1674,13 +1974,13 @@
       "width": 1440,
       "theme": "light",
       "file": "sell-membership/2-1440-light.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 618,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 135,
-        "width": 780,
-        "height": 88
+        "x": 16,
+        "y": 68,
+        "width": 585,
+        "height": 44
       }
     },
     {
@@ -1719,13 +2019,13 @@
       "width": 1440,
       "theme": "dark",
       "file": "sell-membership/3-1440-dark.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 730,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 303,
-        "width": 780,
-        "height": 88
+        "x": 16,
+        "y": 152,
+        "width": 698,
+        "height": 44
       }
     },
     {
@@ -1734,13 +2034,13 @@
       "width": 1440,
       "theme": "light",
       "file": "sell-membership/3-1440-light.jpg",
-      "imageWidth": 780,
-      "imageHeight": 780,
+      "imageWidth": 730,
+      "imageHeight": 390,
       "marker": {
-        "x": 0,
-        "y": 303,
-        "width": 780,
-        "height": 88
+        "x": 16,
+        "y": 152,
+        "width": 698,
+        "height": 44
       }
     },
     {

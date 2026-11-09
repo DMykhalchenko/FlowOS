@@ -31,6 +31,9 @@ internal static class SeedProfile
         "demo-solo-teacher",
         "demo-teacher-students",
         "demo-studio-clients",
+        // D52-H3 (#9893): the rules row of demo-s7 and the hall demo-collab offers for rent — what the help capture run needs. Reads two tenants the scenarios above
+        // (and demo-host-activation) made, and skips whichever is absent.
+        "demo-help-articles",
         // Last: confirms the synthetic phone of every account the scenarios above (and the older ones) made.
         "demo-synthetic-phones",
     ];

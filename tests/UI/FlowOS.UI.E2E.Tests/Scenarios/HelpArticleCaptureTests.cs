@@ -133,15 +133,17 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
         var full = Path.Combine(shotsDir, file);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
 
+        var scale = HelpCaptureGeometry.ScaleFor(clip, Scale);
         await page.ScreenshotAsync(new()
         {
             Path = full,
+            Scale = scale == Scale ? ScreenshotScale.Device : ScreenshotScale.Css,
             Type = ScreenshotType.Jpeg,
             Quality = 82,
             Clip = new() { X = (float)clip.X, Y = (float)clip.Y, Width = (float)clip.Width, Height = (float)clip.Height },
         });
 
-        var shot = new HelpShot(article.Slug, step.Number, width, themeName, file, (int)(clip.Width * Scale), (int)(clip.Height * Scale), HelpCaptureGeometry.MarkerIn(element, clip, Scale));
+        var shot = new HelpShot(article.Slug, step.Number, width, themeName, file, (int)(clip.Width * scale), (int)(clip.Height * scale), HelpCaptureGeometry.MarkerIn(element, clip, scale));
         return (shot, null);
     }
 
@@ -162,7 +164,7 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
         return result;
     }
 
-    // `click SEL` · `?click SEL` (only when a visible control is there) · `fill SEL = text`, separated by « ;; ». Returns a description of the action that could not be done, or null.
+    // `click SEL` · `?click SEL` (only when a visible control is there) · `fill SEL = text` · `key NAME` (a key pressed on the page, e.g. Escape closes a sheet), separated by « ;; ». Returns a description of the action that could not be done, or null.
     private static async Task<string?> RunActionsAsync(IPage page, string actions)
     {
         foreach (var raw in actions.Split(" ;; ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -190,6 +192,10 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
                 if (parts.Length != 2 || await field.CountAsync() == 0)
                     return $"the field to fill ({parts[0]}) is not there";
                 await field.FillAsync(parts[1]);
+            }
+            else if (action.StartsWith("key ", StringComparison.Ordinal))
+            {
+                await page.Keyboard.PressAsync(action["key ".Length..]);
             }
             else
             {
