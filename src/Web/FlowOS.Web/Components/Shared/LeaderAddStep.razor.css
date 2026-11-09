@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* D52-E10 (boards EventLeaderAdd / EventLeaderAddPhone / DeskEventLeaderAdd): eyebrow, serif title with the seats at the right, underlined tabs, a pill search, hairline rows, a foot note. */
+.la { display: flex; flex-direction: column; gap: 0; }
+.la-eyebrow { margin: 0; font: 700 11px/1.2 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--sumi-3); }
+.la-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 14px; }
+.la-title { margin: 0; font-family: var(--display); font-size: 28px; font-weight: 600; line-height: 1.15; color: var(--sumi); }
+.la-seats { font: 400 13px var(--sans); color: var(--sumi-3); white-space: nowrap; }
+
+.la-search {
+    width: 100%; height: 44px; margin: 12px 0 6px; padding: 0 16px; box-sizing: border-box;
+    border: 0; border-radius: 22px; background: var(--paper-2); color: var(--sumi);
+    -webkit-appearance: none; appearance: none;
+    box-shadow: var(--glyph-sunk);
+    font: 400 15px var(--sans);
+}
+.la-search::placeholder { color: var(--sumi-3); }
+.la-search:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+
+.la-list { list-style: none; margin: 0; padding: 0; }
+.la-row { display: flex; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--line); }
+.la-row:last-child { border-bottom: 0; }
+.la-pick {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 0;
+    background: none; border: 0; text-align: left; cursor: pointer; color: inherit; font: inherit;
+}
+.la-pick:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+.la-pick:disabled { cursor: default; }
+.la-face { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; display: flex; border: 1.5px solid var(--sumi-4); }
+.la-body { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.la-name { font: 400 15px var(--sans); color: var(--sumi); }
+.la-meta { font: 400 12px var(--sans); color: var(--sumi-3); }
+.la-booked { font: 400 12px var(--sans); color: var(--sumi-3); }
+
+.la-box {
+    flex: 0 0 auto; width: 22px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
+    background: var(--paper-2); color: var(--ink-on-take);
+    box-shadow: var(--glyph-sunk);
+}
+.la-box--on { background: var(--take); }
+
+.la-phone { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+.la-hint, .la-foot, .la-empty { margin: 0; font: 400 12px/1.45 var(--sans); color: var(--sumi-3); }
+.la-hint { margin-top: -4px; }
+.la-empty { margin-top: 14px; }
+.la-foot { margin-top: 12px; }
+.la-reason, .la-failures { margin: 14px 0 0; font: 400 13px/1.4 var(--sans); color: var(--sumi); }
+.la-failures { padding-left: 18px; }

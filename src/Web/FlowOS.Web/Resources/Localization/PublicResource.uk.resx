@@ -7908,4 +7908,85 @@
   <data name="PersonalInfo.AvatarFormats" xml:space="preserve">
     <value>JPEG, PNG, WebP · до 10 МБ</value>
   </data>
+  <data name="Detail.LeaderAdd.Aria" xml:space="preserve">
+    <value>Додати запис ведучим</value>
+  </data>
+  <data name="Detail.LeaderAdd.Title" xml:space="preserve">
+    <value>Додати запис</value>
+  </data>
+  <data name="Detail.LeaderAdd.Seats.One" xml:space="preserve">
+    <value>{0} місце</value>
+  </data>
+  <data name="Detail.LeaderAdd.Seats.Few" xml:space="preserve">
+    <value>{0} місця</value>
+  </data>
+  <data name="Detail.LeaderAdd.Seats.Many" xml:space="preserve">
+    <value>{0} місць</value>
+  </data>
+  <data name="Detail.LeaderAdd.TabStudents" xml:space="preserve">
+    <value>Мої учні</value>
+  </data>
+  <data name="Detail.LeaderAdd.TabPhone" xml:space="preserve">
+    <value>За телефоном</value>
+  </data>
+  <data name="Detail.LeaderAdd.SearchLabel" xml:space="preserve">
+    <value>Ім’я учня</value>
+  </data>
+  <data name="Detail.LeaderAdd.Booked" xml:space="preserve">
+    <value>записана</value>
+  </data>
+  <data name="Detail.LeaderAdd.Classes.One" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="Detail.LeaderAdd.Classes.Few" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="Detail.LeaderAdd.Classes.Many" xml:space="preserve">
+    <value>{0} занять</value>
+  </data>
+  <data name="Detail.LeaderAdd.Since" xml:space="preserve">
+    <value>ходить з {0}</value>
+  </data>
+  <data name="Detail.LeaderAdd.Empty" xml:space="preserve">
+    <value>У вашому списку поки нікого. Запишіть людину за телефоном.</value>
+  </data>
+  <data name="Detail.LeaderAdd.NoMatch" xml:space="preserve">
+    <value>За таким ім’ям у вашому списку нікого немає.</value>
+  </data>
+  <data name="Detail.LeaderAdd.NameLabel" xml:space="preserve">
+    <value>Ім’я</value>
+  </data>
+  <data name="Detail.LeaderAdd.PhoneLabel" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="Detail.LeaderAdd.PhoneHint" xml:space="preserve">
+    <value>Якщо людина вже є в просторі — запис ляже на неї; повідомлення про запис прийде їй на цей номер.</value>
+  </data>
+  <data name="Detail.LeaderAdd.Footnote" xml:space="preserve">
+    <value>Запис — у «{0}»: ціна, оплата й абонемент — за його правилами. Базу клієнтів простору ви не бачите.</value>
+  </data>
+  <data name="Detail.LeaderAdd.Failed" xml:space="preserve">
+    <value>Не вдалося записати — спробуйте ще раз.</value>
+  </data>
+  <data name="Detail.LeaderAdd.Add.One" xml:space="preserve">
+    <value>Записати {0}</value>
+  </data>
+  <data name="Detail.LeaderAdd.Add.Few" xml:space="preserve">
+    <value>Записати {0}</value>
+  </data>
+  <data name="Detail.LeaderAdd.Add.Many" xml:space="preserve">
+    <value>Записати {0}</value>
+  </data>
+  <data name="Detail.LeaderAdd.AddPhone" xml:space="preserve">
+    <value>Записати</value>
+  </data>
+  <data name="Detail.LeaderAdd.Done.One" xml:space="preserve">
+    <value>Записано {0}</value>
+  </data>
+  <data name="Detail.LeaderAdd.Done.Few" xml:space="preserve">
+    <value>Записано {0}</value>
+  </data>
+  <data name="Detail.LeaderAdd.Done.Many" xml:space="preserve">
+    <value>Записано {0}</value>
+  </data>
 </root>
