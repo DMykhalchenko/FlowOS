@@ -119,6 +119,10 @@ public sealed class EmptinessProbeRegistryCoverageTests
     // there is no more "not yet probed; follow-up" work outstanding as of #6078.
     private static readonly Dictionary<string, string> Excluded = new(StringComparer.Ordinal)
     {
+        // #9975, DEC-139 — a module-local copy of Platform.SubjectHiding's effective level, built from its outbox event. The person's data is the source row, covered by the Platform.SubjectHiding
+        // probe above; this projection holds nothing of their own and is rebuilt by replay.
+        ["FlowOS.Modules.Practitioner.Domain.Hiding.HiddenActor"] =
+            "a projection of Platform.SubjectHiding (covered there), rebuilt from the outbox log — not the person's own data",
         // Attendance — TrustSubjectRef-carrying rows ARE probed by AttendanceOccurrenceEmptinessProbe
         // (occurrence_parts.subject, occurrence_issued_signals.signaller/subject,
         // occurrence_composed_ledger_edges.from_subject/to_subject); invisible to THIS scan because the

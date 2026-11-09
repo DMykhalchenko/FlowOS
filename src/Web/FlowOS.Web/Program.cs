@@ -309,6 +309,10 @@ builder.Services.AddScoped<FlowOS.Web.Gamification.GamificationTriggerService>()
 // #6533 — LearningPaths' points triggers, moved out of LearningPaths.Infrastructure's deleted
 // GamificationPointsAdapter/IPointsPort indirection: the outbox already drains StudentEnrolled/
 // StepCompleted/EnrollmentCompleted universally, so Gamification just needs a consumer for each.
+// #9975, DEC-139 — the Practitioner module's consumer of SubjectHidingChanged (feeds its local hidden-actors projection) and the replay that seeds it.
+builder.Services.AddScoped<FlowOS.Web.Hiding.SubjectHidingChangedPractitionerHandler>();
+builder.Services.AddScoped<IOutboxEventHandler>(sp => sp.GetRequiredService<FlowOS.Web.Hiding.SubjectHidingChangedPractitionerHandler>());
+builder.Services.AddScoped<FlowOS.Web.Hiding.PractitionerHidingProjectionSeeder>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnStudentEnrolledHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnStepCompletedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnEnrollmentCompletedHandler>();
@@ -1459,7 +1463,8 @@ builder.Services.AddHealthChecks()
     .AddCheck<FlowOS.Modules.Telegram.Infrastructure.TelegramWebhookHealthCheck>("telegram-webhook", tags: ["deep"])
     .AddCheck<FlowOS.Modules.Telegram.Infrastructure.PlatformTelegramWebhookHealthCheck>(
         FlowOS.Modules.Telegram.Infrastructure.PlatformTelegramWebhookHealthCheck.CheckName, tags: ["deep"])
-    .AddCheck<FlowOS.Web.Legal.LegalDocumentPublicationHealthCheck>("legal-document-publication", tags: ["deep"]);
+    .AddCheck<FlowOS.Web.Legal.LegalDocumentPublicationHealthCheck>("legal-document-publication", tags: ["deep"])
+    .AddCheck<FlowOS.Web.Hiding.HidingProjectionHealthCheck>("hiding-projections", tags: ["deep"]);
 
 var app = builder.Build();
 // #8027 — one line about who this host may write to, so a mis-set switch shows in the log of the first start and not in somebody's inbox.
@@ -1615,6 +1620,21 @@ if (applyMigrations)
         builder.Configuration["Scheduling:OccurrenceRelations:Rebuild"],
         sp.GetRequiredService<FlowOS.Web.Scheduling.OccurrenceRelationRebuilder>(),
         sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.Scheduling.OccurrenceRelationRebuildJob"));
+}
+
+// #9975, DEC-139 item 7 — seed the hiding projection by replaying the outbox log. OUTSIDE the applyMigrations block for the same reason as the platform-administrator grant below: that switch is
+// false on a restart outside the deploy path, and «the projection was never seeded» is exactly the state that empties the public catalogue. A failure is logged and leaves it not ready (fail
+// closed, visible in the «hiding-projections» health check); the next start tries again.
+{
+    await using var hidingScope = app.Services.CreateAsyncScope();
+    try
+    {
+        await hidingScope.ServiceProvider.GetRequiredService<FlowOS.Web.Hiding.PractitionerHidingProjectionSeeder>().SeedAsync(CancellationToken.None);
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "Hiding projection (Practitioner) could not be seeded; public lists stay empty until it is (DEC-139 item 8)");
+    }
 }
 
 // Platform administrators (#3567) — OUTSIDE the applyMigrations block, for the same reason as the
