@@ -1592,11 +1592,10 @@
             @foreach (var (timing, label) in payOptions)
             {
                 var choice = timing;
-                <label class="ev-pay-opt">
-                    <input type="radio" name="ev-pay-@SlotId" checked="@(selectedTiming == choice)"
-                           @onchange="@(() => SelectTiming(choice))" />
+                <FlowRadio Class="ev-pay-opt" name="@($"ev-pay-{SlotId}")" Checked="@(selectedTiming == choice)"
+                           OnSelect="@(() => SelectTiming(choice))">
                     <span>@label</span>
-                </label>
+                </FlowRadio>
             }
         </div>
     </fieldset>

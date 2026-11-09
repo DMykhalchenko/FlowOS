@@ -536,6 +536,7 @@
     /* D52-K6 (owner 05.11 22:02, board KeyGlare — the softest of the three): the raised key and the pressed-in key. --glyph-* stay as aliases of the one pair so a key written before K6 follows it. */
     --key-raise: 3px 4px 9px rgba(140,120,90,.34), -2px -2px 6px rgba(255,255,255,.4);
     --key-press: inset 3px 3px 7px rgba(140,120,90,.36), inset -2px -2px 5px rgba(255,255,255,.35);
+    --key-raise-dot: 1px 2px 3px rgba(60,80,30,.45), -1px -1px 2px rgba(255,255,255,.35);   /* D52-K15: the raised dot (and tick) in a radio's / checkbox's well */
     --key-raise-on-media: 2px 3px 10px rgba(0,0,0,.35);
     --glyph-raise: var(--key-raise);
     /* D52-K11 (owner 07.11): a pressed or chosen round key has a thin neutral 1px line, drawn with the shadow so the size does not change; a raised key has none. */
@@ -992,6 +993,7 @@ body:has(.flow-bottom-bar) {
     --state-press: rgba(236,228,212,.13);
     --key-raise: 5px 5px 11px rgba(0,0,0,.55), -5px -5px 11px rgba(255,255,255,.05);
     --key-press: inset 3px 3px 7px rgba(0,0,0,.55), inset -3px -3px 7px rgba(255,255,255,.05);
+    --key-raise-dot: 1px 2px 3px rgba(0,0,0,.6), -1px -1px 2px rgba(255,255,255,.06);
     --key-raise-on-media: 2px 3px 10px rgba(0,0,0,.35);
     --glyph-raise: var(--key-raise);
     --key-press-line: rgba(255,255,255,.08);

@@ -129,7 +129,7 @@
             @if (!string.IsNullOrEmpty(Space))
             {
                 <label class="mf-handover">
-                    <input type="checkbox" name="handOver" value="true" checked="@(HandOverFlag is not null)" />
+                    <input type="checkbox" class="flow-well flow-well--checkbox" name="handOver" value="true" checked="@(HandOverFlag is not null)" />
                     <span>
                         <span class="mf-handover-k">@(string.IsNullOrWhiteSpace(SpaceName) ? Localizer["MeFeedback.HandOverPlain"] : string.Format(CultureInfo.CurrentCulture, Localizer["MeFeedback.HandOverNamed"].Value, SpaceName))</span>
                         <span class="mf-handover-v">@Localizer["MeFeedback.HandOverHint"]</span>

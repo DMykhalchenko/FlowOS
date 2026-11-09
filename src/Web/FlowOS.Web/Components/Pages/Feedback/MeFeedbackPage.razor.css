@@ -153,19 +153,6 @@
     cursor: pointer;
 }
 
-.mf-handover input {
-    flex: none;
-    width: 22px;
-    height: 22px;
-    margin: 0;
-    accent-color: var(--take);
-}
-
-.mf-handover input:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-}
-
 .mf-handover-k {
     display: block;
     font-size: 15px;

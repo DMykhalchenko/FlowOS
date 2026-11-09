@@ -1156,37 +1156,152 @@ a {
     display: none;
 }
 
-/* ── Checkbox ── */
-.flow-checkbox {
+/* ── Radio and checkbox (D52-K15 / K16, board NeuControls) ──
+   One skin for the native input of each kind: a pressed well 22 px (--key-press, the face of the page, K6c), and the chosen
+   one carries a raised --take dot (radio, 10 px) or tick (checkbox) with a soft shadow, light from the top left (K6d); no outline.
+   Chips and fields stay flat (K10, K10d). A radio ROW that is a button (role="radio") draws the same dot with .flow-radio-mark
+   (below). Press = the K12 spring on the dot, the click is press-sound.js. Unavailable = a dashed edge, no shadow, muted ink
+   (D41-S4) — never opacity. */
+.flow-checkbox,
+.flow-radio {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
     cursor: pointer;
 }
 
-.flow-checkbox input[type="checkbox"] {
-    width: 18px;
-    height: 18px;
-    /* Tint the native check to the washi take green; theme-aware via the token. */
-    accent-color: var(--take);
+.flow-well {
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    flex: none;
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    background: var(--key-face-fill);
+    box-shadow: var(--key-press);
     cursor: pointer;
 }
 
-.flow-checkbox input[type="checkbox"]:focus-visible {
+.flow-well--radio {
+    border-radius: 50%;
+}
+
+.flow-well--checkbox {
+    border-radius: 6px;
+}
+
+.flow-well::before,
+.flow-well::after,
+.flow-radio-mark::after {
+    content: "";
+    position: absolute;
+    scale: 0;
+    transition: scale var(--dur-pop-out) var(--ease-pop);
+}
+
+.flow-well--radio::after,
+.flow-radio-mark::after {
+    inset: 6px;
+    border-radius: 50%;
+    background: var(--take);
+    box-shadow: var(--key-raise-dot);
+}
+
+/* The tick: a bent border, and a copy of it under it as the soft shadow (the input has two pseudo-elements and no children). */
+.flow-well--checkbox::before,
+.flow-well--checkbox::after {
+    left: 8px;
+    top: 3px;
+    width: 5px;
+    height: 11px;
+    border: solid var(--take);
+    border-width: 0 3.4px 3.4px 0;
+    border-radius: 1px;
+    rotate: 45deg;
+}
+
+.flow-well--checkbox::before {
+    border-color: color-mix(in srgb, var(--sumi) 28%, transparent);
+    translate: 1px 1px;
+}
+
+.flow-well:checked::before,
+.flow-well:checked::after,
+.flow-well--checkbox:indeterminate::after,
+[role="radio"][aria-checked="true"] > .flow-radio-mark::after {
+    scale: 1;
+}
+
+/* A part-selected «select all»: a bar instead of the tick. */
+.flow-well--checkbox:indeterminate::before {
+    scale: 0;
+}
+
+.flow-well--checkbox:indeterminate::after {
+    left: 5px;
+    top: 9px;
+    width: 12px;
+    height: 0;
+    border-width: 0 0 3.4px;
+    rotate: 0deg;
+}
+
+.flow-well:active::after,
+[role="radio"]:active > .flow-radio-mark::after {
+    scale: .8;
+}
+
+.flow-well:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
 
-.flow-checkbox-disabled {
+.flow-checkbox-disabled,
+.flow-radio-disabled {
     color: var(--sumi-3);
     cursor: default;
 }
 
-/* FlowOS#4238: flagged against the higher-specificity `.flow-checkbox input[type="checkbox"]:focus-visible`
-   above (L949) — no cascade risk, that rule only sets outline, disjoint from the cursor here. */
-/* stylelint-disable-next-line no-descending-specificity */
-.flow-checkbox-disabled input[type="checkbox"] {
+.flow-well:disabled {
+    border: 1px dashed var(--sumi-3);
+    box-shadow: none;
     cursor: default;
+}
+
+.flow-well:disabled::after {
+    border-color: var(--sumi-3);
+    background: var(--sumi-3);
+    box-shadow: none;
+}
+
+.flow-well--checkbox:disabled::after {
+    background: transparent;
+}
+
+.flow-well--checkbox:disabled::before {
+    scale: 0;
+}
+
+/* The mark of a radio ROW that is a button: the same well and dot, driven by aria-checked of the row (the row owns the state). */
+.flow-radio-mark {
+    position: relative;
+    flex: none;
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--key-face-fill);
+    box-shadow: var(--key-press);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flow-well::before,
+    .flow-well::after,
+    .flow-radio-mark::after {
+        transition: none;
+    }
 }
 
 /* ── Status badges ── */

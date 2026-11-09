@@ -1,0 +1,28 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D52-K15 radio (board NeuControls): a label-wrapped native radio in the pressed well with a raised dot (skin `.flow-well` in app.css).
+   The one component of its kind — a row that is a button (role="radio") draws the same dot with `.flow-radio-mark`; chips and
+   segments are not radios and stay flat (K10). Plain Checked/OnSelect, the group is the caller's `name`. Anything else (name,
+   value, id, aria-*) goes to the input; `Class` goes to the label so a page can lay its row out. ChildContent is the text. *@
+
+<label class="@RootClass">
+    <input type="radio"
+           class="flow-well flow-well--radio"
+           checked="@Checked"
+           disabled="@Disabled"
+           @onchange="OnChangeAsync"
+           @attributes="AdditionalAttributes" />
+    @ChildContent
+</label>
+
+@code {
+    [Parameter] public bool Checked { get; set; }
+    [Parameter] public EventCallback OnSelect { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string RootClass => string.Join(' ', new[] { "flow-radio", Disabled ? "flow-radio-disabled" : null, Class }.Where(c => !string.IsNullOrEmpty(c)));
+
+    private Task OnChangeAsync(ChangeEventArgs e) => OnSelect.InvokeAsync();
+}

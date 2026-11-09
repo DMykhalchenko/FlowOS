@@ -9,7 +9,7 @@
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-done |
 
-Washi checkbox (#939): a label-wrapped **native** `<input type="checkbox">` tinted to `--take` via `accent-color` — one consistent control across admin surfaces, **no custom box chrome** (§2). Plain `Value`/`ValueChanged` (not `InputBase`), so it works in a matrix of cells with no per-cell backing field.
+Washi checkbox (#939; **D52-K16**, board [`NeuControls`](../../redesign/canvas/NeuControls.html)): a label-wrapped **native** `<input type="checkbox">` skinned by `.flow-well` (app.css) — a pressed well 22 px, radius 6, `--key-press` on the page's own face; the ticked one carries a raised `--take` tick with a soft shadow (K6d), no outline. Unavailable = a dashed edge, no shadow. Press = the K12 spring on the tick, the click is `press-sound.js`. The same skin is on the raw checkboxes of SSR forms (`MeFeedback` hand-over) and the select-all of `DisciplineMultiSelect` (its part-selected state is a bar).
 
 ## API
 
@@ -24,7 +24,7 @@ Washi checkbox (#939): a label-wrapped **native** `<input type="checkbox">` tint
 
 ## States
 
-`unchecked` · `checked` (`accent-color:--take`) · `disabled` · with `ChildContent` (spinner/error beside the box). Native focus ring; ≥ 44px hit-area via the label wrap.
+`unchecked` · `checked` (raised `--take` tick in the well) · `indeterminate` (a bar; select-all only) · `disabled` (dashed edge) · with `ChildContent` (spinner/error beside the box). Native focus ring; ≥ 44px hit-area via the label wrap.
 
 ## Composition
 
