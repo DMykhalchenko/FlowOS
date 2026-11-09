@@ -8,85 +8,17 @@
 .tsb-grp {
     padding: 6px 0;
 }
-
-.tsb-grp-head {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    padding: 16px 0 8px;
-}
-
-.tsb-grp-head .lbl {
-    font-family: var(--display);
-    font-size: 13px;
-    color: var(--sumi-2);
-    letter-spacing: .02em;
-    white-space: nowrap;
-}
-
-.tsb-grp-head .rule {
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(90deg, var(--line-1) 0%, var(--line-1) 70%, transparent);
-}
-
 .tsb-loading {
     padding: 8px 0;
     font-size: 13px;
     color: var(--sumi-3);
 }
-
-/* ── Status readout — key/value line-rows separated by hairlines (no definition-list box) ── */
-.tsb-rows {
-    display: flex;
-    flex-direction: column;
-}
-
-.tsb-row {
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
-    padding: 11px 0;
-    min-height: 44px;
-}
-
-.tsb-row + .tsb-row {
-    border-top: 1px solid var(--line);
-}
-
-.tsb-row .k {
-    flex: 0 0 auto;
-    min-width: 92px;
-    font-size: 12px;
-    color: var(--sumi-3);
-}
-
-.tsb-row .v {
-    flex: 1 1 auto;
-    min-width: 0;
-    font-size: 15px;
-    color: var(--sumi);
-    word-break: break-word;
-}
-
-.tsb-row .v code {
-    font-size: 13px;
-    color: var(--sumi-2);
-}
-
 .tsb-intro {
     margin: 4px 0 8px;
     font-size: 12px;
     color: var(--sumi-3);
     line-height: 1.5;
 }
-
-/* Inline connect/disconnect action — left-aligned, not full-width (§4). */
-.tsb-actions {
-    display: flex;
-    padding: 14px 0 4px;
-}
-
 /* ── Announcement channels (#4529) ── */
 
 .tsb-empty {
@@ -94,7 +26,6 @@
     font-size: 13px;
     color: var(--sumi-3);
 }
-
 /* Generated code — inline, stays on screen to be copied (never a toast). */
 .tsb-code {
     margin: 8px 0 4px;
@@ -102,19 +33,16 @@
     border-radius: 8px;
     background: var(--paper-2);
 }
-
 .tsb-code p {
     margin: 0 0 6px;
     font-size: 12px;
     color: var(--sumi-3);
 }
-
 .tsb-code .row {
     display: flex;
     align-items: center;
     gap: 8px;
 }
-
 .tsb-code code {
     font-family: var(--num), monospace;
     font-size: 13px;
@@ -124,7 +52,6 @@
     border-radius: 4px;
     overflow-wrap: anywhere;
 }
-
 .tsb-copy {
     flex: none;
     width: 44px;
@@ -139,24 +66,20 @@
     border-radius: 8px;
     font-size: 15px;
 }
-
 @media (hover: hover) {
     .tsb-copy:hover {
         background: var(--state-hover);
         color: var(--sumi);
     }
 }
-
 .tsb-copy:active {
     background: var(--paper-1);
     color: var(--sumi);
 }
-
 .tsb-copy:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
-
 /* Per-row destructive action — the twin of PublicCalendarFeedSettingsBody's .pcf-row-action. */
 .tsb-row-action {
     border-radius: var(--r-sm);
@@ -168,74 +91,161 @@
     font: 600 13px var(--sans);
     cursor: pointer;
 }
-
 @media (hover: hover) {
     .tsb-row-action:hover:not(:disabled) {
         background: var(--state-hover);
         color: var(--sumi);
     }
 }
-
 .tsb-row-action:active:not(:disabled) {
     color: var(--sumi);
 }
-
 .tsb-row-action:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
-
 .tsb-row-action.destructive {
     color: var(--rose-ink);
 }
-
 .tsb-row-action:disabled {
     color: var(--sumi-4);
     cursor: default;
 }
-
-/* Revoke confirm — a FlowSheet (component-canon §4d, #6831): the shell is the shared sheet's; only the content
-   is styled here. Names the resource (title) and the consequence (body), never window.confirm. */
-.tsb-confirm h3 {
-    margin: 0 0 8px;
-    font-family: var(--display);
-    font-size: 16px;
-    font-weight: 400;
+/* Boards Integrations / IntegrationsTelegram* (#8318): the row of the block «Канали простору» and the sheets over it. */
+.tsb-eyebrow {
+    margin: 20px 0 2px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
 }
-
-.tsb-confirm p {
-    margin: 0 0 18px;
+.tsb-eyebrow--group {
+    margin-top: 18px;
+}
+.tsb-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 56px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    font: inherit;
+    color: var(--sumi);
+    text-align: left;
+}
+.tsb-line-body {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.tsb-line-name {
+    font-size: 16px;
+    white-space: nowrap;
+}
+.tsb-line-sub {
     font-size: 13px;
     color: var(--sumi-2);
-    line-height: 1.5;
 }
-
-.tsb-confirm-acts {
-    display: flex;
-    justify-content: flex-end;
-    gap: 18px;
-}
-
-.tsb-confirm-acts button {
-    min-height: 44px;
-    padding: 8px 6px;
-    border: none;
-    background: none;
-    font: 600 14px var(--sans);
-    cursor: pointer;
+.tsb-line-state {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: right;
+    font-size: 13px;
     color: var(--sumi-2);
 }
-
-.tsb-confirm-acts button.destructive {
+.tsb-line-state b {
+    font-weight: 700;
+    color: var(--take-ink);
+}
+.tsb-line-state b.tsb-bad,
+.tsb-sheet-state.tsb-bad {
     color: var(--rose-ink);
 }
-
-.tsb-confirm-acts button:disabled {
-    color: var(--sumi-4);
-    cursor: default;
-}
-
-.tsb-confirm-acts button:focus-visible {
+button.tsb-line:focus-visible,
+.tsb-pill:focus-visible,
+.tsb-link:focus-visible,
+.tsb-danger:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
+}
+.tsb-pill {
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
+    border-radius: 22px;
+    background: var(--take-lo);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+.tsb-sheet-title {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 26px;
+    line-height: 1.1;
+    color: var(--sumi);
+}
+.tsb-sheet-sub {
+    margin-top: 6px;
+    font-size: 15px;
+    color: var(--sumi-2);
+}
+.tsb-sheet-state {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+.tsb-link,
+.tsb-danger {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--take-ink);
+}
+.tsb-danger {
+    margin-top: 14px;
+    font-weight: 700;
+    color: var(--rose-ink);
+}
+.tsb-link:disabled {
+    color: var(--sumi-3);
+    cursor: default;
+}
+.tsb-support {
+    padding: 6px 0 10px;
+    font-size: 12px;
+    color: var(--sumi-2);
+    word-break: break-all;
+}
+.tsb-steps {
+    margin: 10px 0 0;
+    padding-left: 22px;
+    font-size: 15px;
+    line-height: 1.5;
+}
+.tsb-steps li {
+    padding: 8px 0;
+}
+.tsb-confirm-body {
+    margin: 10px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sumi-2);
 }
