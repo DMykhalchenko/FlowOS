@@ -258,6 +258,9 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         Assert.Contains("flow-round-key--media", cut.Find(".pub-hero-share").ClassName);
         Assert.DoesNotContain("flow-round-key--media", cut.Find(".pub-desk-share").ClassName);
         Assert.Contains("flow-round-key", cut.Find(".pub-desk-share").ClassName);
+        // The desktop «‹» lies on the panel with the share (not on the photo), so it takes the panel's shadow, not the photo's.
+        Assert.Contains("flow-round-key", cut.Find(".pub-desk-back").ClassName);
+        Assert.DoesNotContain("flow-round-key--media", cut.Find(".pub-desk-back").ClassName);
         foreach (var fav in cut.FindAll(".pub-hero-fav, .pub-desk-fav"))
         {
             Assert.Contains("flow-round-key--lg", fav.ClassName);
