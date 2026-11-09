@@ -26,7 +26,6 @@
 @using Microsoft.AspNetCore.Authentication
 @using FlowOS.Web.Account
 @inject IStudioSettingsClient SettingsClient
-@inject FlowOS.Web.Geo.PhotonGeoSuggestionProvider PhotonReverse
 @inject IAuthenticationSchemeProvider SchemeProvider
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
@@ -37,7 +36,6 @@
 @inject IJSRuntime JS
 @inject ShellActionsState DockActions
 @inject NavigationManager Nav
-@inject IConfiguration Configuration
 @inject ILogger<StudioSettingsBody> Logger
 @implements IAsyncDisposable
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
@@ -143,50 +141,10 @@
            Address and timezone are still ONE atomic commit (§5b rule 4) although they no longer share a group:
            each commit reads the other's current value. *@
         <div class="ssb-top">
-            <div class="ssb-top-addr">
-            <div class="ssb-ac" @ref="_streetFieldRef">
-                <FlowLineField Label="@Localizer["StudioSettings.Address"]"
-                               Name="street-address"
-                               Autocomplete="street-address"
-                               Value="@AddressLine"
-                               OnValueChange="OnAddressLineChanged">
-                    <Trailing>
-                        <AddressMapPicker IconOnly="true" Value="MapPoint" ValueChanged="OnMapPickedAsync" />
-                    </Trailing>
-                </FlowLineField>
-                @* Gated on the provider too, not only on having rows: a disabled provider must be
-                   unable to render a menu at all, even if suggestions reached the component some
-                   other way. Without this the "off" state depended on the JS module failing to
-                   start — an absence produced by a failure rather than by the switch. *@
-                @if (AutocompleteEnabled && _suggestions.Count > 0)
-                {
-                    <button type="button" class="ssb-sel-backdrop" aria-hidden="true" @onclick="ClearSuggestions"></button>
-                    <div class="ssb-menu" role="listbox" aria-label="@Localizer["StudioSettings.AddressSuggestions"]">
-                        @foreach (var suggestion in _suggestions)
-                        {
-                            <button type="button"
-                                    role="option"
-                                    aria-selected="false"
-                                    class="ssb-opt ssb-opt--sug"
-                                    @onclick="@(() => SelectSuggestionAsync(suggestion.PlaceId))">
-                                <span class="ssb-opt-main">@suggestion.Main</span>
-                                @if (!string.IsNullOrWhiteSpace(suggestion.Secondary))
-                                {
-                                    <span class="ssb-opt-sub">@suggestion.Secondary</span>
-                                }
-                            </button>
-                        }
-                        @* Google's Places policy requires the credit whenever predictions are shown
-                           outside a Google map. Not decorative — a term of use of the data above it. *@
-                        <p class="ssb-menu-attr">@AttributionText</p>
-                    </div>
-                }
-            </div>
-            @if (_pinNote is not null)
-            {
-                <p class="ssb-msg ssb-msg--note" role="status">@_pinNote</p>
-            }
-            </div>
+            <button type="button" class="ssb-prof-row" @onclick="OpenAddressSheet" data-testid="address-row">
+                <span class="ssb-prof-text"><span class="ssb-prof-title">@Localizer["StudioSettings.Address"]</span>@if (AddressSummary.Length > 0){<span class="ssb-prof-sub">@AddressSummary</span>}</span>
+                <span class="ssb-prof-chev" aria-hidden="true"><FlowIcon Name="chevron-right" Size="17" /></span>
+            </button>
         </div>
 
         @* D52-P6 (board SpacePage): «Контакти і соцмережі» — the phone, the Google Business link and the social links, one row, one sheet (SpaceEditSocial). *@
@@ -232,6 +190,9 @@
                         <p class="ssb-msg" role="alert">@_sheetError</p>
                     }
                 </SpaceFieldSheet>
+                break;
+            case SpaceSheet.Address when _tenantId is { } addressTenant && _settings is not null:
+                <SpaceAddressSheet Tenant="addressTenant" Settings="_settings" OnChanged="OnAddressChangedAsync" OnClose="CloseSheetAsync" />
                 break;
             case SpaceSheet.Gallery when _tenantId is { } galleryTenant:
                 <SpaceGallerySheet Tenant="galleryTenant" Refs="_galleryRefs" OnChanged="OnGalleryChanged" OnClose="CloseSheetAsync" />
@@ -395,7 +356,7 @@
     private string _about = string.Empty;
 
     // D52-P6: which row's sheet is open, and what the sheet holds before «Зберегти» (the drafts are never the saved value).
-    private enum SpaceSheet { None, Name, Logo, About, Contacts, Gallery }
+    private enum SpaceSheet { None, Name, Logo, About, Contacts, Gallery, Address }
     private SpaceSheet _sheet = SpaceSheet.None;
     private string _nameDraft = string.Empty;
     private string _aboutDraft = string.Empty;
@@ -414,12 +375,6 @@
     private string? _tzError;
     private string? _phoneError;
     private string? _aboutError;
-    // #7060 — shown when a pin was confirmed but no address could be resolved or typed: INV-TEN-005 forbids
-    // coordinates without a street, so nothing is saved and the owner is told what completes it.
-    private string? _pinNote;
-    // True while the address text came from a suggestion or a map pick rather than from the owner's own
-    // keystrokes — only then may a later pick replace it (typed text is never overwritten).
-    private bool _addressFromPick;
     private string? _saveError;
     private string? _savedMessage;
     private bool _tzMenuOpen;
@@ -439,7 +394,6 @@
     private double? _latitude;
     private double? _longitude;
 
-    private ElementReference _streetFieldRef;
     // #7160 — the public-page link row. The slug is the first segment of every public URL the studio owns
     // (#2510); a studio that has none yet has nothing to link to, so the row is simply not rendered.
     private string? _publicSlug;
@@ -450,60 +404,6 @@
     private string? PublicUrl => string.IsNullOrWhiteSpace(_publicSlug)
         ? null
         : $"{PublicSite.Origin(Nav.BaseUri)}/s/{_publicSlug}";
-
-    private IJSObjectReference? _placesModule;
-    private IJSObjectReference? _placesHandle;
-    // #3583 — the real re-entrancy latch: set before the import is awaited, so a re-render arriving
-    // mid-import cannot start the module a second time. See OnAfterRenderAsync.
-    private bool _placesStarting;
-    private DotNetObjectReference<StudioSettingsBody>? _selfRef;
-    private List<PlaceSuggestion> _suggestions = [];
-
-    // The same platform-owned, referrer-restricted browser key the public embedded map uses (#3518).
-    // Empty in appsettings.json, so the menu is off everywhere until ops sets it — and with no key this
-    // row is exactly the pre-#3519 line-field, announcing nothing.
-    private string? MapsApiKey => Configuration["GoogleMaps:BrowserApiKey"];
-
-    // #3529 — which service answers the suggestions. Photon (komoot's open-source geocoder over
-    // OpenStreetMap) is the default because it needs no key, no account and no billing card, so the
-    // feature works out of the box; Google is one option behind this switch rather than the only path.
-    // The component knows nothing about either beyond the module it imports and the credit it renders.
-    private const string PhotonProvider = "photon";
-    private const string GoogleProvider = "google";
-
-    private string SuggestionProvider =>
-        Configuration["Geo:SuggestionProvider"] is { Length: > 0 } configured ? configured : PhotonProvider;
-
-    // #3537 — the base URL is a SERVER concern now: PhotonGeoSuggestionProvider makes the call, and this
-    // component no longer needs to know (or tell the browser) which geocoder answers. Kept only as the
-    // enabled-check below, so an operator who blanks it still turns the feature off deliberately.
-    private string PhotonBaseUrl =>
-        Configuration["Geo:Photon:BaseUrl"] is { Length: > 0 } configured ? configured : "https://photon.komoot.io";
-
-    private bool AutocompleteEnabled => SuggestionProvider switch
-    {
-        PhotonProvider => !string.IsNullOrWhiteSpace(PhotonBaseUrl),
-        GoogleProvider => !string.IsNullOrWhiteSpace(MapsApiKey),
-        // An unrecognised value turns the menu OFF rather than silently falling back to a provider the
-        // operator did not name — a typo must not send every keystroke to a service nobody chose.
-        _ => false
-    };
-
-    // #3537 — the default path now goes through OUR endpoint (./js/geo-suggest.js → /geo/suggest), so the
-    // browser makes no request to a third-party geocoder at all. Google is unchanged: its module loads the
-    // Maps JS SDK, which calls Places itself and therefore cannot be proxied without switching to the
-    // server-side Places REST API and the server key DEC-074 declined to buy (owner ruling on #3537).
-    private string SuggestionModulePath => SuggestionProvider == GoogleProvider
-        ? "./js/places-autocomplete.js"
-        : "./js/geo-suggest.js";
-
-    // The credit belongs to whoever actually answered — showing Google's on OpenStreetMap data (or the
-    // reverse) is a licensing misstatement, not a cosmetic slip.
-    private string AttributionText => SuggestionProvider == GoogleProvider
-        ? Localizer["StudioSettings.PoweredByGoogle"].Value
-        : Localizer["StudioSettings.OpenStreetMapCredit"].Value;
-
-    public sealed record PlaceSuggestion(string PlaceId, string Main, string Secondary);
 
     private static readonly IReadOnlyList<TimeZoneInfo> TimeZones =
         TimeZoneInfo.GetSystemTimeZones().OrderBy(tz => tz.Id, StringComparer.Ordinal).ToList();
@@ -527,42 +427,6 @@
             if (_facebookConfigured)
                 yield return new ProviderRow("Facebook", _settings.IsFacebookSignInEnabled, ToggleFacebookAsync);
         }
-    }
-
-    protected override void OnInitialized()
-    {
-        WarnUnrecognisedSuggestionProviderOnce();
-    }
-
-    // #3534 — the switch below turns the address menu OFF for a value it does not recognise, which is the
-    // right behaviour (a typo must not send every keystroke to a service nobody chose) and an invisible
-    // one: a mistyped provider is indistinguishable from a deliberate switch-off, on a surface that shows
-    // a plain, perfectly working line-field either way. Nothing here changes for the OWNER; this is the
-    // line a diagnostician gets. It names the value read, so the typo is self-diagnosing.
-    //
-    // Once per distinct VALUE, process-wide — not once per circuit, and not a single global latch. Per
-    // circuit would repeat the same line for every owner who opens «Студія»; a single latch would stay
-    // silent after the first typo, so a config corrected to a SECOND wrong value would look fixed.
-    // Keyed by the value, the log answers "which value is in force" every time that answer changes.
-    //
-    // A blank base URL / missing key is NOT logged — that is the documented way to turn the feature off
-    // deliberately, and warning about it would train the reader to skim the message that matters.
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> WarnedProviders =
-        new(StringComparer.Ordinal);
-
-    private void WarnUnrecognisedSuggestionProviderOnce()
-    {
-        var provider = SuggestionProvider;
-        if (provider is PhotonProvider or GoogleProvider)
-            return;
-
-        if (!WarnedProviders.TryAdd(provider, 0))
-            return;
-
-        Logger.LogWarning(
-            "Geo:SuggestionProvider is {Provider}, which is not a provider this build knows ('{Photon}' or '{Google}'). " +
-            "Address suggestions are disabled; the address field still saves what is typed.",
-            provider, PhotonProvider, GoogleProvider);
     }
 
     // Defence in depth for #2453: the page-level fix serialises the gate query against this body's load,
@@ -688,200 +552,16 @@
         }
     }
 
-    // #7060 — the one address line: the stored street and city, shown as «вулиця, місто».
-    private string AddressLine =>
-        (_streetAddress, _addressLocality) switch
-        {
-            ({ Length: > 0 } street, { Length: > 0 } city) => $"{street}, {city}",
-            ({ Length: > 0 } street, _) => street,
-            (_, var city) => city,
-        };
+    // D52-P8 (board SpacePage): the row's second line — the street, then the clarification, «вул. Сагайдачного, 12 · 2 поверх». The city is in the sheet.
+    private string AddressSummary =>
+        string.Join(" · ", new[] { _streetAddress, _settings?.AddressNote ?? string.Empty }.Where(part => part.Length > 0));
 
-    // The point the map sheet opens on: the stored pair, if any (the picker centres on Kyiv otherwise).
-    private GeoCoordinates? MapPoint =>
-        _latitude is { } lat && _longitude is { } lng ? GeoCoordinates.Create(lat, lng) : null;
+    private void OpenAddressSheet() => _sheet = SpaceSheet.Address;
 
-    // Splits the typed line back into the stored pair. A comma ends the street only when what follows it has
-    // no digit: a city has none and a house number always does, so «вул. Сумська, 12» stays a street while
-    // «вул. Сумська, 12, Харків» and «вул. Сумська, Харків» split. Text without such a comma replaces the
-    // street and KEEPS the stored city — the common edit is a street inside the same city, and clearing the
-    // city there would silently drop the NAP «Місто» signal. A blanked line clears both.
-    internal static (string Street, string? City) SplitAddressLine(string line)
+    private async Task OnAddressChangedAsync()
     {
-        var text = line.Trim();
-        var comma = text.LastIndexOf(',');
-        if (comma >= 0)
-        {
-            var tail = text[(comma + 1)..].Trim();
-            if (tail.Length == 0)
-                return (text[..comma].Trim(), null);
-            if (!tail.Any(char.IsDigit))
-                return (text[..comma].Trim(), tail);
-        }
-
-        return (text, null);
-    }
-
-    // #3519 — editing the address BY HAND drops the coordinates the previous choice captured. Once the
-    // text no longer describes the place that pin was taken for, stale coordinates are worse than none:
-    // they put the map and near-me search at an address the studio has stopped claiming, silently and
-    // with nothing on screen to reveal it. Free text stores no coordinates rather than guessing.
-    private async Task OnAddressLineChanged(ChangeEventArgs e)
-    {
-        var line = e.Value?.ToString() ?? string.Empty;
-        var (street, city) = SplitAddressLine(line);
-
-        _streetAddress = street;
-        if (street.Length == 0)
-            _addressLocality = string.Empty;
-        else if (city is not null)
-            _addressLocality = city;
-
-        _latitude = null;
-        _longitude = null;
-        _addressFromPick = false;
-        await SaveInfoAsync();
-    }
-
-    // #7060 — the map pin is an accelerator, never a gate: opening it saves nothing, and cancelling it
-    // fires nothing. A confirmed point stores its coordinates together with an address (INV-TEN-005): the
-    // text is proposed from the point only when the line is empty or still holds an earlier suggestion or
-    // pick — what the owner typed is never overwritten. When no address can be had at all the point is not
-    // kept, and the note under the group says what completes it.
-    private async Task OnMapPickedAsync(GeoCoordinates point)
-    {
-        _pinNote = null;
-
-        if (string.IsNullOrWhiteSpace(_streetAddress) || _addressFromPick)
-        {
-            // Only the keyless Photon provider has a reverse lookup; with another provider the line is left
-            // as it is and the point is kept only if an address is already there.
-            var place = SuggestionProvider == PhotonProvider
-                ? await PhotonReverse.ReverseAsync(point.Latitude, point.Longitude, CancellationToken.None)
-                : null;
-
-            if (place is not null && !string.IsNullOrWhiteSpace(place.Street))
-            {
-                // The street came from the new point, so a stored city the lookup did not repeat is no longer
-                // this address's city — blank beats a Київ left standing over a pin in Lviv.
-                _streetAddress = place.Street;
-                _addressLocality = place.Locality ?? string.Empty;
-                _addressFromPick = true;
-                await SetStreetInputValueAsync();
-            }
-        }
-
-        if (string.IsNullOrWhiteSpace(_streetAddress))
-        {
-            _pinNote = Localizer["StudioSettings.AddressPinUnresolved"].Value;
-            return;
-        }
-
-        _latitude = point.Latitude;
-        _longitude = point.Longitude;
-        await SaveInfoAsync();
-    }
-
-    private async Task SetStreetInputValueAsync()
-    {
-        if (_placesModule is not null)
-            await _placesModule.InvokeVoidAsync("setInputValue", _streetFieldRef, AddressLine);
-    }
-
-    // Invoked from the JS module after its own debounce — the typed value never round-trips per keystroke
-    // (FlowLineField commits on change on purpose), only the prediction list does.
-    [JSInvokable]
-    public async Task OnSuggestions(PlaceSuggestion[] suggestions)
-    {
-        _suggestions = [.. suggestions];
-        await InvokeAsync(StateHasChanged);
-    }
-
-    private void ClearSuggestions() => _suggestions = [];
-
-    private async Task SelectSuggestionAsync(string placeId)
-    {
-        _suggestions = [];
-
-        // #3886 — resolve() lives on the per-instance HANDLE `start()` returned, not on the shared module
-        // namespace object: this module is now also imported by the city row's PlaceSuggestField, and a
-        // module-level resolve() would read whichever field queried most recently — see geo-suggest.js.
-        // `_placesHandle` is only ever assigned after a successful `_placesModule` import (OnAfterRenderAsync
-        // below), so a non-null handle guarantees a non-null module too.
-        if (_placesHandle is null || _placesModule is null)
-            return;
-
-        var resolved = await _placesHandle.InvokeAsync<ResolvedPlace?>("resolve", placeId, MapsApiKey);
-
-        // The provider could not resolve the choice: keep what was typed and capture no coordinates. That is
-        // the free-text path, not an error the owner has to act on.
-        if (resolved is null)
-            return;
-
-        if (!string.IsNullOrWhiteSpace(resolved.Street))
-            _streetAddress = resolved.Street;
-
-        if (!string.IsNullOrWhiteSpace(resolved.Locality))
-            _addressLocality = resolved.Locality;
-
-        _addressFromPick = true;
-        await SetStreetInputValueAsync();
-
-        _latitude = resolved.Latitude;
-        _longitude = resolved.Longitude;
-
-        await SaveInfoAsync();
-    }
-
-    public sealed record ResolvedPlace(string? Street, string? Locality, double? Latitude, double? Longitude);
-
-    // Not gated on firstRender: the address field does not exist until the tenant's settings have loaded,
-    // and on a forbidden tenant it never does — so binding to it on the first render would hand JS an
-    // element reference to markup that was not written. `_placesModule` is the once-only latch instead.
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        // #3583 — _placesModule alone is NOT a latch: it is assigned after the awaited import, and Blazor
-        // does not wait for an incomplete OnAfterRenderAsync before rendering again. So a second pass
-        // arriving while the import is in flight passed this check too, imported the module a second time
-        // and attached a SECOND input listener to the same element — one keystroke, two /geo/suggest
-        // requests (measured live: one .ssb-ac container, one component, geoFetches: 2). That doubles the
-        // per-keystroke disclosure #3537 exists to limit and halves the effective rate limit.
-        //
-        // _placesStarting closes the window because it is set BEFORE the first await, with no await
-        // between the check and the set. It is reset on failure, so a genuinely failed import still
-        // retries on a later render exactly as it did before.
-        if (_placesStarting || _placesModule is not null || !AutocompleteEnabled || _forbidden || _settings is null)
-            return;
-
-        _placesStarting = true;
-        _selfRef = DotNetObjectReference.Create(this);
-
-        // #3529 — an accelerator that cannot start must not take the settings surface with it. Before
-        // this, a failed import (a CSP that was never told about the provider, a 404 on the module, a
-        // dropped circuit) escaped OnAfterRenderAsync and killed the page — and it was reachable for
-        // EVERY tenant, because suggestions now default to on. Losing the menu costs the owner a
-        // convenience; losing the circuit costs them the whole «Студія» tab, including the plain text
-        // field that never needed JavaScript at all.
-        try
-        {
-            _placesModule = await JS.InvokeAsync<IJSObjectReference>("import", SuggestionModulePath);
-            // Both modules keep the same four-argument signature; geo-suggest.js ignores the last two,
-            // because a key and a geocoder URL are no longer the browser's business.
-            _placesHandle = await _placesModule.InvokeAsync<IJSObjectReference?>(
-                "start", _selfRef, _streetFieldRef, MapsApiKey, PhotonBaseUrl);
-        }
-        // The type list is deliberately NOT enumerated. A failed import surfaces as JSException in the
-        // browser, as JSDisconnectedException on a circuit that has gone, and as other types again under
-        // a test renderer — and naming three of them is exactly the mistake that killed this page once
-        // before (#2708: the save caught two domain codes, the third took the circuit down). What
-        // matters is not which type arrived but that NOTHING here is worth losing the surface over.
-        catch (Exception)
-        {
-            _placesModule = null;
-            // Reset, so an import that failed for a transient reason (a dropped circuit mid-load) can
-            // still start on a later render — the behaviour before #3583, unchanged.
-            _placesStarting = false;
-        }
+        await LoadAsync();
+        _savedMessage = Localizer["StudioSettings.Saved"].Value;
     }
 
     // D52-P4 / P6 (board SpacePage): «Переглянути» — the public page of the space, as the page's one action in the phone dock's «Дії» column.
@@ -901,20 +581,10 @@
         // throw — teardown must not be the thing that surfaces that.
         await JsInteropTeardown.DisposeQuietlyAsync(async () =>
         {
-            if (_placesHandle is not null)
-            {
-                await _placesHandle.InvokeVoidAsync("dispose");
-                await _placesHandle.DisposeAsync();
-            }
-
-            if (_placesModule is not null)
-                await _placesModule.DisposeAsync();
-
             if (_socialModule is not null)
                 await _socialModule.DisposeAsync();
         });
 
-        _selfRef?.Dispose();
     }
 
     private async Task CopyPublicUrlAsync()
@@ -1155,7 +825,6 @@
         _tzError = null;
         _phoneError = null;
         _aboutError = null;
-        _pinNote = null;
         _saveError = null;
         _savedMessage = null;
 

@@ -8506,4 +8506,16 @@
   <data name="GalleryEdit.AddHintCount" xml:space="preserve">
     <value>до {0} фото</value>
   </data>
+  <data name="StudioSettings.AddressStreetLabel" xml:space="preserve">
+    <value>Вулиця і будинок</value>
+  </data>
+  <data name="StudioSettings.AddressNoteLabel" xml:space="preserve">
+    <value>Уточнення</value>
+  </data>
+  <data name="StudioSettings.AddressNoteHint" xml:space="preserve">
+    <value>Поверх, двір, вхід.</value>
+  </data>
+  <data name="StudioSettings.AddressCityLabel" xml:space="preserve">
+    <value>Місто, район</value>
+  </data>
 </root>

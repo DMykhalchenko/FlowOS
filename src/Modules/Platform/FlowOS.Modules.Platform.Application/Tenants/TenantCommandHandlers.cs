@@ -310,22 +310,28 @@ public sealed class UpdateStudioSettingsHandler
     }
 }
 
-public sealed class SetStudioAddressNoteHandler
+public sealed class ChangeStudioAddressHandler
 {
     private readonly ITenantRepository _repository;
     private readonly TimeProvider _time;
 
-    public SetStudioAddressNoteHandler(ITenantRepository repository, TimeProvider time)
+    public ChangeStudioAddressHandler(ITenantRepository repository, TimeProvider time)
     {
         _repository = repository;
         _time = time;
     }
 
-    public async Task HandleAsync(SetStudioAddressNoteCommand command, CancellationToken cancellationToken)
+    public async Task HandleAsync(ChangeStudioAddressCommand command, CancellationToken cancellationToken)
     {
         var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("tenant.not_found");
-        tenant.SetAddressNote(command.Actor, command.Note, _time.GetUtcNow());
+        tenant.ChangeAddress(
+            command.Actor,
+            command.StreetAddress,
+            command.AddressLocality,
+            command.AddressNote,
+            command.Coordinates,
+            _time.GetUtcNow());
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

@@ -1,0 +1,372 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #7444, D52-P8 (boards SpaceEditAddress): the address of the space in ONE sheet — «Вулиця і будинок» (with the suggestions and the map pin that used to live inline
+   in StudioSettingsBody, #3519 / #7060), «Уточнення» (floor, yard, entrance — at most Tenant.MaxAddressNoteLength characters, shown after the street on the public lines)
+   and «Місто, район». The address is ONE value (owner 09.11 20:00): the three fields and the pin are staged and written by «Зберегти» in a single
+   ChangeAddressAsync — there is never a state with a new street over an old clarification. A suggestion or a pin only FILLS the fields (an accelerator, never a gate);
+   typing the street by hand drops the pin the earlier choice captured, because stale coordinates are worse than none (#3519). *@
+@using FlowOS.BuildingBlocks.Domain.Geo
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Components
+@using FlowOS.Web.Errors
+@using Microsoft.AspNetCore.Components.Authorization
+@implements IAsyncDisposable
+@inject IStudioSettingsClient SettingsClient
+@inject FlowOS.Web.Geo.PhotonGeoSuggestionProvider PhotonReverse
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IJSRuntime JS
+@inject IConfiguration Configuration
+@inject ILogger<SpaceAddressSheet> Logger
+
+<SpaceFieldSheet Title="@Localizer["StudioSettings.Address"].Value" OnSave="SaveAsync" OnClose="OnClose" CanSave="CanSave">
+    <div class="sas">
+        <div class="sas-ac" @ref="_streetFieldRef">
+            <FlowLineField Label="@Localizer["StudioSettings.AddressStreetLabel"]"
+                           Name="street-address"
+                           Autocomplete="street-address"
+                           Value="@_street"
+                           OnValueChange="OnStreetChanged">
+                <Trailing>
+                    <AddressMapPicker IconOnly="true" Value="MapPoint" ValueChanged="OnMapPickedAsync" />
+                </Trailing>
+            </FlowLineField>
+            @* Gated on the provider too, not only on having rows: a disabled provider must be unable to render a menu at all. *@
+            @if (AutocompleteEnabled && _suggestions.Count > 0)
+            {
+                <button type="button" class="sas-backdrop" aria-hidden="true" @onclick="ClearSuggestions"></button>
+                <div class="sas-menu" role="listbox" aria-label="@Localizer["StudioSettings.AddressSuggestions"]">
+                    @foreach (var suggestion in _suggestions)
+                    {
+                        <button type="button"
+                                role="option"
+                                aria-selected="false"
+                                class="sas-opt"
+                                @onclick="@(() => SelectSuggestionAsync(suggestion.PlaceId))">
+                            <span class="sas-opt-main">@suggestion.Main</span>
+                            @if (!string.IsNullOrWhiteSpace(suggestion.Secondary))
+                            {
+                                <span class="sas-opt-sub">@suggestion.Secondary</span>
+                            }
+                        </button>
+                    }
+                    @* Google's Places policy requires the credit whenever predictions are shown outside a Google map. *@
+                    <p class="sas-attr">@AttributionText</p>
+                </div>
+            }
+        </div>
+        @if (_pinNote is not null)
+        {
+            <p class="sas-msg sas-msg--note" role="status">@_pinNote</p>
+        }
+
+        <FlowLineField Label="@Localizer["StudioSettings.AddressNoteLabel"]"
+                       Name="address-note"
+                       Value="@_note"
+                       MaxLength="NoteMaxLength"
+                       OnValueChange="@(e => { _note = e.Value?.ToString() ?? string.Empty; })" />
+        <p class="sas-hint">@Localizer["StudioSettings.AddressNoteHint"]</p>
+
+        <PlaceSuggestField Label="@Localizer["StudioSettings.AddressCityLabel"]"
+                           Name="address-locality"
+                           Value="@_city"
+                           ValueChanged="@(v => { _city = v; return Task.CompletedTask; })" />
+
+        @if (_error is not null)
+        {
+            <p class="sas-msg" role="alert">@_error</p>
+        }
+    </div>
+</SpaceFieldSheet>
+
+@code {
+    public sealed record PlaceSuggestion(string PlaceId, string Main, string Secondary);
+
+    public sealed record ResolvedPlace(string? Street, string? Locality, double? Latitude, double? Longitude);
+
+    [Parameter, EditorRequired] public TenantId Tenant { get; set; }
+
+    [Parameter, EditorRequired] public StudioSettingsDto Settings { get; set; } = default!;
+
+    /// <summary>Raised after the address was written — the host reloads its settings.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private const int NoteMaxLength = FlowOS.Modules.Platform.Domain.Tenants.Tenant.MaxAddressNoteLength;
+    private const string PhotonProvider = "photon";
+    private const string GoogleProvider = "google";
+
+    private string _street = string.Empty;
+    private string _note = string.Empty;
+    private string _city = string.Empty;
+    private double? _latitude;
+    private double? _longitude;
+    // True while the street came from a suggestion or a map pick rather than from the owner's own keystrokes — only then may a later pick replace it.
+    private bool _fromPick;
+    private string? _pinNote;
+    private string? _error;
+    private bool _saving;
+    private bool _loaded;
+
+    private ElementReference _streetFieldRef;
+    private IJSObjectReference? _placesModule;
+    private IJSObjectReference? _placesHandle;
+    // #3583 — the real re-entrancy latch: set before the import is awaited, so a re-render arriving mid-import cannot start the module a second time.
+    private bool _placesStarting;
+    private DotNetObjectReference<SpaceAddressSheet>? _selfRef;
+    private List<PlaceSuggestion> _suggestions = [];
+
+    private string? MapsApiKey => Configuration["GoogleMaps:BrowserApiKey"];
+
+    private string SuggestionProvider =>
+        Configuration["Geo:SuggestionProvider"] is { Length: > 0 } configured ? configured : PhotonProvider;
+
+    private string PhotonBaseUrl =>
+        Configuration["Geo:Photon:BaseUrl"] is { Length: > 0 } configured ? configured : "https://photon.komoot.io";
+
+    private bool AutocompleteEnabled => SuggestionProvider switch
+    {
+        PhotonProvider => !string.IsNullOrWhiteSpace(PhotonBaseUrl),
+        GoogleProvider => !string.IsNullOrWhiteSpace(MapsApiKey),
+        // An unrecognised value turns the menu OFF rather than silently falling back to a provider the operator did not name.
+        _ => false
+    };
+
+    private string SuggestionModulePath => SuggestionProvider == GoogleProvider
+        ? "./js/places-autocomplete.js"
+        : "./js/geo-suggest.js";
+
+    // The credit belongs to whoever actually answered.
+    private string AttributionText => SuggestionProvider == GoogleProvider
+        ? Localizer["StudioSettings.PoweredByGoogle"].Value
+        : Localizer["StudioSettings.OpenStreetMapCredit"].Value;
+
+    private GeoCoordinates? MapPoint =>
+        _latitude is { } lat && _longitude is { } lng ? GeoCoordinates.Create(lat, lng) : null;
+
+    private bool CanSave => !_saving
+        && (Trimmed(_street) != Trimmed(Settings.StreetAddress)
+            || Trimmed(_note) != Trimmed(Settings.AddressNote)
+            || Trimmed(_city) != Trimmed(Settings.AddressLocality)
+            || _latitude != Settings.Latitude
+            || _longitude != Settings.Longitude);
+
+    private static string Trimmed(string? value) => value?.Trim() ?? string.Empty;
+
+    protected override void OnInitialized()
+    {
+        _street = Settings.StreetAddress ?? string.Empty;
+        _note = Settings.AddressNote ?? string.Empty;
+        _city = Settings.AddressLocality ?? string.Empty;
+        _latitude = Settings.Latitude;
+        _longitude = Settings.Longitude;
+        _loaded = true;
+        WarnUnrecognisedSuggestionProviderOnce();
+    }
+
+    // #3534 — the switch above turns the street menu OFF for a value it does not recognise, which is right (a typo must not send every keystroke to a service
+    // nobody chose) and invisible: a mistyped provider is indistinguishable from a deliberate switch-off, on a sheet that shows a plain, working field either
+    // way. This is the line a diagnostician gets; it names the value read. Once per distinct VALUE, process-wide — not once per circuit (it would repeat for
+    // every owner who opens the sheet) and not a single global latch (a config corrected to a SECOND wrong value would look fixed). A blank base URL or a
+    // missing key is NOT logged — that is the documented way to turn the feature off deliberately.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> WarnedProviders = new(StringComparer.Ordinal);
+
+    private void WarnUnrecognisedSuggestionProviderOnce()
+    {
+        var provider = SuggestionProvider;
+        if (provider is PhotonProvider or GoogleProvider)
+            return;
+
+        if (!WarnedProviders.TryAdd(provider, 0))
+            return;
+
+        Logger.LogWarning(
+            "Geo:SuggestionProvider is {Provider}, which is not a provider this build knows ('{Photon}' or '{Google}'). " +
+            "Address suggestions are disabled; the address field still saves what is typed.",
+            provider, PhotonProvider, GoogleProvider);
+    }
+
+    // #3519 — editing the street BY HAND drops the coordinates the previous choice captured: once the text no longer describes the place that pin
+    // was taken for, stale coordinates put the map and near-me search at an address the studio has stopped claiming. Free text stores no coordinates.
+    private void OnStreetChanged(ChangeEventArgs e)
+    {
+        _street = e.Value?.ToString() ?? string.Empty;
+        _latitude = null;
+        _longitude = null;
+        _fromPick = false;
+        _pinNote = null;
+        if (string.IsNullOrWhiteSpace(_street))
+            _city = string.Empty;
+    }
+
+    // #7060 — the map pin is an accelerator, never a gate: opening it fills nothing, and cancelling it fires nothing. A confirmed point is kept together with
+    // a street (INV-TEN-005): the street is proposed from the point only when the field is empty or still holds an earlier suggestion or pick — what the owner
+    // typed is never overwritten. When no street can be had at all the point is not kept, and the note says what completes it.
+    private async Task OnMapPickedAsync(GeoCoordinates point)
+    {
+        _pinNote = null;
+
+        if (string.IsNullOrWhiteSpace(_street) || _fromPick)
+        {
+            // Only the keyless Photon provider has a reverse lookup; with another provider the field is left as it is.
+            var place = SuggestionProvider == PhotonProvider
+                ? await PhotonReverse.ReverseAsync(point.Latitude, point.Longitude, CancellationToken.None)
+                : null;
+
+            if (place is not null && !string.IsNullOrWhiteSpace(place.Street))
+            {
+                // The street came from the new point, so a stored city the lookup did not repeat is no longer this address's city.
+                _street = place.Street;
+                _city = place.Locality ?? string.Empty;
+                _fromPick = true;
+                await SetStreetInputValueAsync();
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(_street))
+        {
+            _pinNote = Localizer["StudioSettings.AddressPinUnresolved"].Value;
+            return;
+        }
+
+        _latitude = point.Latitude;
+        _longitude = point.Longitude;
+    }
+
+    private async Task SetStreetInputValueAsync()
+    {
+        if (_placesModule is not null)
+            await _placesModule.InvokeVoidAsync("setInputValue", _streetFieldRef, _street);
+    }
+
+    // Invoked from the JS module after its own debounce — the typed value never round-trips per keystroke, only the prediction list does.
+    [JSInvokable]
+    public async Task OnSuggestions(PlaceSuggestion[] suggestions)
+    {
+        _suggestions = [.. suggestions];
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void ClearSuggestions() => _suggestions = [];
+
+    private async Task SelectSuggestionAsync(string placeId)
+    {
+        _suggestions = [];
+
+        // #3886 — resolve() lives on the per-instance HANDLE `start()` returned, not on the shared module namespace object.
+        if (_placesHandle is null || _placesModule is null)
+            return;
+
+        var resolved = await _placesHandle.InvokeAsync<ResolvedPlace?>("resolve", placeId, MapsApiKey);
+
+        // The provider could not resolve the choice: keep what was typed and capture no coordinates — the free-text path, not an error.
+        if (resolved is null)
+            return;
+
+        if (!string.IsNullOrWhiteSpace(resolved.Street))
+            _street = resolved.Street;
+
+        if (!string.IsNullOrWhiteSpace(resolved.Locality))
+            _city = resolved.Locality;
+
+        _fromPick = true;
+        _pinNote = null;
+        await SetStreetInputValueAsync();
+
+        _latitude = resolved.Latitude;
+        _longitude = resolved.Longitude;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // #3583 — _placesModule alone is NOT a latch (it is assigned after the awaited import); _placesStarting closes the window because it is set
+        // BEFORE the first await. It is reset on failure, so a genuinely failed import still retries on a later render.
+        if (_placesStarting || _placesModule is not null || !AutocompleteEnabled || !_loaded)
+            return;
+
+        _placesStarting = true;
+        _selfRef = DotNetObjectReference.Create(this);
+
+        // #3529 — an accelerator that cannot start must not take the sheet with it: the street stays a plain field that saves what is typed.
+        try
+        {
+            _placesModule = await JS.InvokeAsync<IJSObjectReference>("import", SuggestionModulePath);
+            _placesHandle = await _placesModule.InvokeAsync<IJSObjectReference?>(
+                "start", _selfRef, _streetFieldRef, MapsApiKey, PhotonBaseUrl);
+        }
+        // The type list is deliberately NOT enumerated (#2708): a failed import surfaces as JSException, JSDisconnectedException or other types under a
+        // test renderer, and nothing here is worth losing the sheet over.
+        catch (Exception)
+        {
+            _placesModule = null;
+            _placesStarting = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!CanSave)
+            return;
+
+        _saving = true;
+        _error = null;
+        try
+        {
+            var actor = await ResolveActorAsync();
+            var rejection = await DomainAction.TryAsync(async () =>
+            {
+                await SettingsClient.ChangeAddressAsync(
+                    Tenant,
+                    actor,
+                    NullIfBlank(_street),
+                    NullIfBlank(_city),
+                    NullIfBlank(_note),
+                    _latitude,
+                    _longitude,
+                    CancellationToken.None);
+            });
+
+            if (rejection is not null)
+            {
+                _error = rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value;
+                return;
+            }
+
+            await OnChanged.InvokeAsync();
+            await OnClose.InvokeAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private async Task<string> ResolveActorAsync()
+    {
+        if (AuthenticationStateTask is null) return "admin";
+        var state = await AuthenticationStateTask;
+        return state.User.Identity?.Name ?? "admin";
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        // A circuit that has already gone makes every interop call throw — teardown must not be the thing that surfaces that.
+        await JsInteropTeardown.DisposeQuietlyAsync(async () =>
+        {
+            if (_placesHandle is not null)
+            {
+                await _placesHandle.InvokeVoidAsync("dispose");
+                await _placesHandle.DisposeAsync();
+            }
+
+            if (_placesModule is not null)
+                await _placesModule.DisposeAsync();
+        });
+
+        _selfRef?.Dispose();
+    }
+}

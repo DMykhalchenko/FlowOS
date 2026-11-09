@@ -8506,4 +8506,16 @@
   <data name="GalleryEdit.AddHintCount" xml:space="preserve">
     <value>up to {0} photos</value>
   </data>
+  <data name="StudioSettings.AddressStreetLabel" xml:space="preserve">
+    <value>Street and number</value>
+  </data>
+  <data name="StudioSettings.AddressNoteLabel" xml:space="preserve">
+    <value>Clarification</value>
+  </data>
+  <data name="StudioSettings.AddressNoteHint" xml:space="preserve">
+    <value>Floor, yard, entrance.</value>
+  </data>
+  <data name="StudioSettings.AddressCityLabel" xml:space="preserve">
+    <value>City, district</value>
+  </data>
 </root>

@@ -64,5 +64,11 @@ public sealed record UpdateStudioSettingsCommand(
     // gets one of these.
     GeoCoordinates? Coordinates);
 
-// D52-P8 (#7444): the clarification after the street of the space's address; blank clears it.
-public sealed record SetStudioAddressNoteCommand(TenantId TenantId, string Actor, string? Note);
+// D52-P8 (#7444): the address of the space as ONE value — street, city, the clarification after the street (blank clears it) and the pin.
+public sealed record ChangeStudioAddressCommand(
+    TenantId TenantId,
+    string Actor,
+    string? StreetAddress,
+    string? AddressLocality,
+    string? AddressNote,
+    GeoCoordinates? Coordinates);
