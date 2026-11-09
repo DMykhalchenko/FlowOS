@@ -9,7 +9,7 @@
 | **Archetype** | Public reading page |
 | **Boards** | [`HelpArticle`](../../redesign/canvas/HelpArticle.html) (390), [`DeskHelpArticle`](../../redesign/canvas/DeskHelpArticle.html) (1440), [`HelpSheet`](../../redesign/canvas/HelpSheet.html) (390, the «?» sheet — layer 2) — via [`board-index.md`](../../redesign/board-index.md) |
 | **Decision** | D52-H3 — [`decisions-D52-owner-chat.md`](../../redesign/decisions-D52-owner-chat.md) |
-| **Status** | pages: #9893 layer 1 · the «?» sheet: layer 2 · the first 10 articles: layer 3 · screenshots + checks: layer 4 |
+| **Status** | pages: #9893 layer 1 (merged) · the «?» key and the sheet: layer 2 · the first 10 articles: layer 3 · screenshots + checks: layer 4 |
 
 ## Purpose
 
@@ -42,6 +42,13 @@ A file that does not parse is not published and is listed in `IHelpCatalogue.Fai
 
 Step pictures are **screenshots of the real screen, not drawn**: the staging E2E run (`tests/UI/`, layer 4) takes them per release window, 390 and 1440 px, light and dark, walking the steps by their `selector`s. The run writes `wwwroot/help/shots/manifest.json` — for each picture its file, size, and the **rectangle of the marked control in that picture, measured in the same run**. The page places the marker from that rectangle (`HelpShotFigure`): a green 26-px dot with a white halo in a 46-px ring, centred on the control. A marker is never placed by hand. Until a run has produced the pictures a step is shown without one — the text still reads.
 
+## The «?» key and the sheet «Довідка» (board HelpSheet)
+
+* **The key** — `FlowHelpKey` in the app header's action row (`MainLayout`, authenticated shell): a round 44-px key with a «?», the header's own key style (D52-K2: raised glyph; pressed in while the sheet is open), accessible name «Довідка про цю сторінку». It is drawn **only on a page an article speaks of** (below) — a key that opens nothing would be a dead key.
+* **Which article** — `IHelpCatalogue.ForRoute(path)`: the article whose own `route` is the page's path (query, fragment, trailing slash and case ignored); otherwise the first article one of whose **steps** is on that page (`route:` of a step — the series wizard at `/admin/schedule/new` belongs to «Як створити серію занять» whose article route is `/calendar`). Ties go to the file order. No article → no key.
+* **The sheet** — `HelpSheet` in the shell root, a `FlowSheet` (scrim, Escape, swipe down close it): the eyebrow «ДОВІДКА» on the left and «Відкрити повністю ›» (→ `/help/{slug}`) on the right, then the article's title and steps (`HelpArticleView` with `Compact`: no eyebrow, meta line, vote or «Далі»). A navigation closes it (`HelpSheetState`).
+* **From 1024 px with the desktop rail** the header is not drawn (the rail replaces it), so the key is not shown there — the rail's own board has no place for it either. Open for the owner (below).
+
 ## Layout
 
 * **390:** `/help` is the list — the title «Довідка», a search field, the articles grouped by role. An article is its own page with «‹ Довідка» above it; one column, 16 px side padding; the picture is 300 px wide, centred.
@@ -57,4 +64,4 @@ Step pictures are **screenshots of the real screen, not drawn**: the staging E2E
 ## Open questions for the owner (no board)
 
 * `/help` on the phone and its empty main column from 1024 are not drawn — the list column of `DeskHelpArticle` is used full-width on the phone, and on 1440 the main column holds the line «Оберіть статтю ліворуч.»
-* Where the «?» key sits on a page is not drawn — see layer 2.
+* Where the «?» key sits is not drawn on any board: this layer puts it in the header's action row (the board HelpSheet shows only the sheet and says «a «?» key in the head of a complex sheet/screen»). A key in the head of each screen or sheet, and a place for it in the desktop rail, are the alternatives.

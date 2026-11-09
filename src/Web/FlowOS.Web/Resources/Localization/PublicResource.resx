@@ -8082,4 +8082,13 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Help.ListLabel" xml:space="preserve">
     <value>Help articles</value>
   </data>
+  <data name="Help.Key.Aria" xml:space="preserve">
+    <value>Help about this page</value>
+  </data>
+  <data name="Help.Sheet.Eyebrow" xml:space="preserve">
+    <value>HELP</value>
+  </data>
+  <data name="Help.Sheet.OpenFull" xml:space="preserve">
+    <value>Open in full ›</value>
+  </data>
 </root>
