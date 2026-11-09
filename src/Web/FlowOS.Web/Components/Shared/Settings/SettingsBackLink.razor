@@ -1,0 +1,11 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Settings
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* «‹ Налаштування» above the head of a page of the settings tree (D52-N15, boards Leaders*, SettingsMessenger): leads to the tree of the same place, never «back in history». *@
+<a class="sbl" href="@SettingsRouteTable.Parent(Place)" data-testid="settings-back"><span aria-hidden="true">‹ </span>@Localizer["Settings.Title"]</a>
+
+@code {
+    [Parameter]
+    public SettingsPlace? Place { get; set; }
+}

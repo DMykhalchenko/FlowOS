@@ -172,6 +172,35 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         await orders.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    // #9902 — a signed-in door resolves the membership AND the trial independently, so a newcomer who holds a membership reaches this handler with
+    // MembershipId set and IsDiscountedTrial set. The membership covers the visit, so the booking owes ZERO: only a booking with no membership may owe
+    // the discounted price. The control is the same booking without the membership, which MUST still owe 15000 — else the fix would pass by never billing.
+    [Fact]
+    public async Task MembershipCoveredBooking_ThatAlsoClaimedADiscountedTrial_StillOwesZero()
+    {
+        var orders = OrderRepository();
+        var trialPolicies = TrialPolicyRepository(enabled: true, TrialPricingMode.Discounted, discountedPriceKopecks: 15000);
+
+        await Handler(orders, PricedSlot(35000), trialPolicies: trialPolicies)
+            .HandleAsync(Message(membershipId: Guid.NewGuid(), isTrial: true, isDiscountedTrial: true), CancellationToken.None);
+
+        var order = Captured(orders);
+        Assert.Equal(0, order.AmountDueKopecks);
+        Assert.True(order.IsSettled([]));
+    }
+
+    [Fact]
+    public async Task DiscountedTrialBooking_WithoutAMembership_StillOwesTheDiscountedPrice()
+    {
+        var orders = OrderRepository();
+        var trialPolicies = TrialPolicyRepository(enabled: true, TrialPricingMode.Discounted, discountedPriceKopecks: 15000);
+
+        await Handler(orders, PricedSlot(35000), trialPolicies: trialPolicies)
+            .HandleAsync(Message(isTrial: true, isDiscountedTrial: true), CancellationToken.None);
+
+        Assert.Equal(15000, Captured(orders).AmountDueKopecks);
+    }
+
     // #3674 — a free trial owes nothing either, and the two commented guards above this handler (membership,
     // zero price) said nothing about it: IsTrial was not even in the event, so a trial on a priced class
     // passed both and got billed the slot's full price. The control is the same class, same price, without
