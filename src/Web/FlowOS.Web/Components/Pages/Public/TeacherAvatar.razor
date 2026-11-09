@@ -1,0 +1,19 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #9878 (D52-K14 B5, board SpaceTeachers): the avatar of a teacher in the studio's public list — the photo when there is one, otherwise a SOLID sage disc with the initials. FlowAvatar's no-photo core fades to the paper at its edge, so on a paper page the
+   row showed a bare letter; changing FlowAvatar would move every avatar in the app (it is the §7 «identical everywhere» component), so the public teacher list owns this one. The sheet and the desktop tab use it alike. *@
+@if (!string.IsNullOrEmpty(AvatarUrl))
+{
+    <FlowAvatar FirstLetter="@NameInitials.Of(DisplayName)" ImageSrc="@AvatarUrl" Size="Size" />
+}
+else
+{
+    <span class="@(Size <= 34 ? "ta-disc ta-disc--small" : "ta-disc")" aria-hidden="true">@NameInitials.Of(DisplayName)</span>
+}
+
+@code {
+    [Parameter, EditorRequired] public string DisplayName { get; set; } = string.Empty;
+
+    [Parameter] public string? AvatarUrl { get; set; }
+
+    [Parameter] public int Size { get; set; } = 36;
+}

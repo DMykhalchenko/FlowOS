@@ -8,6 +8,8 @@ using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.ContentHub;
 using FlowOS.Web.Components.Pages.Public;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Presentation;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -252,6 +254,25 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
+    // #9878 (D52-K14 B5, board SpaceTeachers) — a teacher with no photo is a SOLID disc with the initials, linked or not; a teacher with a photo keeps the photo avatar and no disc. FlowAvatar's no-photo core fades to
+    // the paper at its edge, so on a paper page the row showed a bare letter.
+    [Fact]
+    public void ATeacherWithoutAPhoto_IsASolidDisc_LinkedOrNot_AndAPhotoStaysAPhoto()
+    {
+        var linked = new StudioPublicTeacher(Guid.NewGuid(), "Мирослава Б.", Guid.NewGuid(), null, "myroslava");
+        var unlinked = new StudioPublicTeacher(Guid.NewGuid(), "Олена", null, null, null);
+        var photo = new StudioPublicTeacher(Guid.NewGuid(), "Анна Шевчук", Guid.NewGuid(), "/media/p.abc.def", "anna");
+
+        var cut = RenderPage(teachers: [linked, unlinked, photo]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var discs = cut.FindAll(".sh-teacher .ta-disc").Select(d => d.TextContent.Trim()).ToList();
+            Assert.Equal([NameInitials.Of("Мирослава Б."), NameInitials.Of("Олена")], discs);
+            Assert.Single(cut.FindAll(".sh-teacher image, .sh-teacher img"), _ => true);
+        });
+    }
+
     // #3728 — a teacher with a Slug is offered as a link to `/p/{slug}`; one without stays plain text.
     // Both rows in the same render so "no link" cannot be explained by a fixture with no teacher at all.
     [Fact]
@@ -317,7 +338,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
             var initialSlot = rows[1];
             Assert.Null(initialSlot.QuerySelector("image"));
-            Assert.Equal("О", initialSlot.QuerySelector("text")!.TextContent);
+            Assert.Equal("О", initialSlot.QuerySelector(".ta-disc")!.TextContent.Trim());
         });
     }
 
