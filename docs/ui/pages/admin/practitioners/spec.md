@@ -1,15 +1,17 @@
-# Practitioners (`/admin/practitioners` → «Викладачі» feed cell) — page spec
+# Practitioners (`/admin/practitioners` → «Ведучі» of the settings tree) — page spec
 
-Board: `canvas/Leaders.html`, `canvas/Access.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+Board: `canvas/Leaders.html`, `canvas/LeaderSheet.html`, `canvas/LeaderRemove.html` (and `canvas/Access.html` for the tree item «Доступи», not built yet) — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
+> **Since #8328 (owner ruling 2026-10-22) the route is a redirect to the settings tree's «Ведучі»** (`/practitioner/instructors`), with no screen and no board of its own. Everything below describes the feed cell «Викладачі» the route used to lead to — a feed of the practitioners a studio might work with. The cell still exists (the recommendations open it, `CollaborationRecommendationRoutes`); whether it stays or is retired is the owner's call (his 21c leaves the space three cells «Оплати · Розклад · Абонементи»).
 
 | field | value |
 |---|---|
-| **Route** | `/admin/practitioners` — **redirect only** |
+| **Route** | `/admin/practitioners` — **redirect only**, to `/practitioner/instructors` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/PractitionerBrowsePage.razor` (a redirect) |
-| **Cell** | «Викладачі» (`FeedGroupPolicy.PractitionersId`), host facet |
+| **Cell** | «Викладачі» (`FeedGroupPolicy.PractitionersId`), host facet — reached by the recommendations, not by this route |
 | **Detail** | `PractitionerDetail` (shared with the student's Discover — component-canon §6b) |
 | **Archetype** | Feed cell (relationship feed) — page-canon §6, §6c A |
-| **Status** | folded (#2543, epic #2473) |
+| **Status** | redirect to the tree (#8328); folded earlier (#2543, epic #2473) |
 
 ## Purpose
 

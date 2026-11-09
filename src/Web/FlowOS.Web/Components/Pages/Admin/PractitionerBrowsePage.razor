@@ -1,33 +1,13 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/admin/practitioners"
-@using FlowOS.Web.Feed
+@using FlowOS.Web.Settings
 @inject NavigationManager Nav
 
-@* /admin/practitioners is no longer a screen (#2543, epic #2473 — the /admin/* exception is retired).
-   The practitioners a studio might work with are a FEED CELL: «Практики» in the Стрічка ring, scoped by
-   the STUDIO's welcomed disciplines (a host asking "who fits my studio", not "who fits me"). It is a
-   relationship feed of PEOPLE — the studio's own Discover — so it carries no «зараз» and no time axis:
-   a practitioner is not an event (page-canon §6c A).
-
-   What the retired screen could do, and where it went:
-     · the row list        → the drum (FlowCard rows, tap → PractitionerDetail)
-     · the discipline chips→ GONE, and deliberately: they filtered the studio's OWN welcomed disciplines
-                             down to a subset. That is not a filter, it is a second declaration — the
-                             studio already said which practices it welcomes, in settings. Re-asking on
-                             every visit made the declaration look provisional.
-     · the link to /p/{slug}→ the detail sheet. The public page is what an ANONYMOUS visitor sees; a host
-                             deciding whom to invite is not anonymous and should not be sent outside the
-                             app to decide.
-     · nothing else        → because there WAS nothing else. The page offered no action at all: a host
-                             looked at exactly the people they might work with and could do nothing about
-                             it. The invite existed (InviteCollaborationCommand) on a route with ZERO
-                             inbound links. The cell gives the row its move — «Запросити» on the dock —
-                             and the domain now refuses a duplicate invite, which it did not before.
-
-   This route survives only as a redirect so existing links and bookmarks land on the cell, exactly as
-   /admin/{payments,attendance,…} already do. *@
+@* /admin/practitioners is not a screen (owner 2026-10-22, #8328). The space's people — the teachers and the instructors — are an item of the
+   settings tree, «Ведучі» (boards Leaders, LeaderSheet, LeaderRemove), so the route is only a redirect to it, with no board of its own.
+   (Until #8328 the route led to the feed cell «Викладачі» — a feed of practitioners the studio might work with, a different screen; the
+   cell stays where the recommendations open it.) *@
 
 @code {
-    protected override void OnInitialized()
-        => Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.PractitionersId}", replace: true);
+    protected override void OnInitialized() => Nav.NavigateTo(SettingsDeepLinks.LeadersRoute, replace: true);
 }
