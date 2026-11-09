@@ -3910,6 +3910,45 @@
   <data name="ImportSchedule.FileUnreadable" xml:space="preserve">
     <value>Не вдалося прочитати файл. Спробуйте ще раз або вставте рядки вище.</value>
   </data>
+  <data name="ImportSchedule.TabPaste" xml:space="preserve">
+    <value>Вставити</value>
+  </data>
+  <data name="ImportSchedule.TabFile" xml:space="preserve">
+    <value>Файл CSV</value>
+  </data>
+  <data name="ImportSchedule.PastedFrom" xml:space="preserve">
+    <value>Вставлено з таблиці</value>
+  </data>
+  <data name="ImportSchedule.PastedRows.One" xml:space="preserve">
+    <value>{0} рядок</value>
+  </data>
+  <data name="ImportSchedule.PastedRows.Few" xml:space="preserve">
+    <value>{0} рядки</value>
+  </data>
+  <data name="ImportSchedule.PastedRows.Many" xml:space="preserve">
+    <value>{0} рядків</value>
+  </data>
+  <data name="ImportSchedule.GroupSkipped" xml:space="preserve">
+    <value>Пропущено</value>
+  </data>
+  <data name="ImportSchedule.GroupReady" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="ImportSchedule.Fix" xml:space="preserve">
+    <value>Виправити</value>
+  </data>
+  <data name="ImportSchedule.MoreClasses.One" xml:space="preserve">
+    <value>ще {0} заняття</value>
+  </data>
+  <data name="ImportSchedule.MoreClasses.Few" xml:space="preserve">
+    <value>ще {0} заняття</value>
+  </data>
+  <data name="ImportSchedule.MoreClasses.Many" xml:space="preserve">
+    <value>ще {0} занять</value>
+  </data>
+  <data name="ImportSchedule.Minutes" xml:space="preserve">
+    <value>{0} хв</value>
+  </data>
   <data name="SubscriptionLedger.Heading" xml:space="preserve">
     <value>Підписки</value>
   </data>
