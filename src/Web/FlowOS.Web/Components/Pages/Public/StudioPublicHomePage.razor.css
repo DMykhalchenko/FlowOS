@@ -20,96 +20,6 @@
     text-align: center;
 }
 
-/* #5499 — Соцмережі. Same visual law `/p/{slug}`'s pub-plate social keys ratified (#5514, owner ruling
-   2026-09-10): every key the same shape (glyph over label, equal width), a hairline BETWEEN keys and
-   none around the row, wraps rather than squeezing or scrolling. Centred rather than toolbar-anchored
-   because this page has no Follow/Share cluster to join — it sits in the identity cluster on its own,
-   directly under the hero. */
-.sh-social {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    /* #6926 — the row is centred by its own alignment, not by a text-align of a parent: without this a row narrower than the page sat flush left,
-       which is exactly what a studio with ONE network showed. */
-    align-self: center;
-    width: 100%;
-    max-width: 300px;
-    margin-top: 0.25rem;
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-}
-
-@media (min-width: 420px) {
-    .sh-social { max-width: 420px; }
-}
-
-/* #6926 — one network is one key, not a 300px rule with a lone glyph floating in the middle: the row shrinks to the
-   key's own width and the centring above puts it under the hero. Two or more keys keep the equal-width row. */
-.sh-social:not(:has(.sh-social-key + .sh-social-key)) {
-    width: auto;
-    min-width: 96px;
-}
-
-.sh-social-key,
-.sh-act-key {
-    flex: 1 1 0;
-    min-width: 64px;
-    /* 44px is the FLOOR, not a target — layout-ergonomics.md's touch minimum, same reasoning
-       `/p/{slug}`'s own social keys carry (#5514). */
-    min-height: 44px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    padding: 4px 6px;
-    color: var(--sumi-2);
-    font: 600 10px/1 var(--sans);
-    text-decoration: none;
-    transition: background .1s ease;
-}
-
-@media (hover: hover) {
-    .sh-social-key:hover,
-    .sh-act-key:hover { background: var(--take-lo); }
-}
-.sh-social-key:focus-visible,
-.sh-act-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
-
-/* «розділені лініями» — a hairline BETWEEN keys, never around the row: `+` so the first key has none,
-   `border-left` rather than a gap so the divider is the boundary itself. Same accepted trade the
-   practitioner page's own rule takes for a wrapped second row's first key. */
-.sh-social-key + .sh-social-key,
-.sh-act-key + .sh-act-key {
-    border-left: 1px solid var(--line);
-}
-
-/* #6926 — the hero's action group: map · call · the primary CTA, one row of keys in the Соцмережі row's visual law
-   (glyph over caption, equal width, hairline between, none around). The CTA key is the page's one primary action, so it
-   alone takes the take ink (component-canon §3, NORMAL weight, no fill) — the map and the call stay the muted key tone.
-   Centred and bounded: a three-key row at hero width, never a full-width bar (§4). The captions are the sentence-length
-   «Записатися на заняття», so a key may wrap its caption to two lines instead of clipping it. */
-.sh-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-self: center;
-    width: 100%;
-    max-width: 420px;
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-}
-
-.sh-act-key {
-    min-width: 96px;
-    /* top-aligned, not centred: a caption that wraps to two lines must not push its glyph off the others' line. */
-    justify-content: flex-start;
-    padding: 9px 8px 8px;
-    text-align: center;
-    line-height: 1.15;
-    font-size: 11px;
-}
-
 .sh-section {
     display: flex;
     flex-direction: column;
@@ -427,8 +337,56 @@ a.sh-teacher:focus-visible {
     margin-top: 1.25rem;
 }
 
-.sh-desk-stack .sh-actions,
-.sh-desk-stack .sh-social {
-    justify-content: flex-start;
-    align-self: flex-start;
+/* #9879 (D52-K14 B6, board DeskSpacePublicAbout) — the contacts of the space on the «Про простір» tab are ROWS in the Contacts board pattern (DeskPublicContact): the label, the value, one action on the right.
+   They replace two groups of keys (the map and the call, the networks) that wrapped «2 + 1». The whole row is the tap target; a row may be as tall as its text needs, never shorter than 54 px. */
+.sh-contacts {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 666px;
+}
+
+.sh-contact {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 54px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.sh-contact-text {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.sh-contact-label {
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.sh-contact-value {
+    overflow-wrap: anywhere;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.sh-contact-go {
+    flex-shrink: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+@media (hover: hover) {
+    .sh-contact:hover .sh-contact-go { text-decoration: underline; }
+}
+
+.sh-contact:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }

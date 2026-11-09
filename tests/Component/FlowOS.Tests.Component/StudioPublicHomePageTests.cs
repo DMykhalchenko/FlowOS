@@ -34,10 +34,10 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
         StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
         StudioPublicConditions? conditions = null, string? navigateTo = null, StudioPublicHall[]? halls = null,
-        params AvailableSlotDto[] slots)
+        StudioPublicSocialLink[]? socials = null, params AvailableSlotDto[] slots)
     {
         Services.AddSingleton<IStudioPublicHomeClient>(
-            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl, conditions, halls));
+            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl, conditions, halls, socials));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
         if (navigateTo is not null)
             Services.GetRequiredService<NavigationManager>().NavigateTo(navigateTo);
@@ -767,28 +767,53 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
     // ── #6926 — the map and the phone, in the desktop frame's «Про простір» tab ──
 
+    // #9879 (D52-K14 B6, board DeskSpacePublicAbout) — the contacts are ONE group of rows, in the order address · phone · networks, instead of two groups of keys that wrapped «2 + 1»:
+    // each row carries a label, a value and one action, and a row is a link.
     [Fact]
-    public void MapAndCall_AreOneGroupOfKeys_InThatOrder_InTheAboutTab()
+    public void TheContacts_AreOneGroupOfRows_AddressPhoneThenNetworks_InTheAboutTab()
     {
-        var cut = RenderPage(navigateTo: $"/s/{Slug}?tab=about", telephone: "+380671857885", mapUrl: "https://maps.example/studio", slots: [Slot(Guid.NewGuid())]);
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?tab=about", telephone: "+380671857885", mapUrl: "https://maps.example/studio",
+            socials: [new StudioPublicSocialLink("Instagram", "https://www.instagram.com/prostir/"), new StudioPublicSocialLink("Telegram", "https://t.me/prostir_dykhannia")],
+            slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() =>
         {
-            var keys = cut.FindAll(".pub-desk-panel .sh-actions > a.sh-act-key");
-            Assert.Equal(2, keys.Count);
-            Assert.Equal("https://maps.example/studio", keys[0].GetAttribute("href"));
-            Assert.Equal("tel:+380671857885", keys[1].GetAttribute("href"));
+            var group = Assert.Single(cut.FindAll(".pub-desk-panel .sh-contacts"));
+            var rows = group.QuerySelectorAll("a.sh-contact").ToList();
+            Assert.Equal(4, rows.Count);
+
+            Assert.Equal("https://maps.example/studio", rows[0].GetAttribute("href"));
+            Assert.Equal("вул. Прикладна, 1, Київ", rows[0].QuerySelector(".sh-contact-value")!.TextContent);
+            Assert.Equal("tel:+380671857885", rows[1].GetAttribute("href"));
+            Assert.Equal("+380671857885", rows[1].QuerySelector(".sh-contact-value")!.TextContent);
+            Assert.Equal("https://www.instagram.com/prostir/", rows[2].GetAttribute("href"));
+            Assert.Equal("instagram.com/prostir", rows[2].QuerySelector(".sh-contact-value")!.TextContent);
+            Assert.Equal("t.me/prostir_dykhannia", rows[3].QuerySelector(".sh-contact-value")!.TextContent);
+            Assert.All(rows, row => Assert.NotEmpty(row.QuerySelector(".sh-contact-go")!.TextContent));
         });
     }
 
     [Fact]
-    public void WithNeitherMapNorPhone_ThereIsNoGroup_AndNoAboutTab()
+    public void WithNothingToContact_ThereIsNoGroup_AndNoAboutTab()
     {
         var cut = RenderPage(slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-desk-tab")));
-        Assert.Empty(cut.FindAll(".sh-actions, a.sh-map, a.sh-tel"));
+        Assert.Empty(cut.FindAll(".sh-contacts, a.sh-map, a.sh-tel"));
         Assert.Empty(cut.FindAll(".pub-desk-tab[href$='tab=about']"));
+    }
+
+    // Only the networks, no map and no phone: the group still renders (the old «Про простір» tab had no tab at all when only networks existed).
+    [Fact]
+    public void OnlyNetworks_StillRenderTheGroup()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?tab=about", socials: [new StudioPublicSocialLink("Instagram", "https://instagram.com/prostir")], slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".pub-desk-panel .sh-contacts a.sh-contact"));
+            Assert.Empty(cut.FindAll(".sh-map, .sh-tel"));
+        });
     }
 
     [Fact]
@@ -1179,13 +1204,13 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         AvailableSlotDto[] slots, StudioPublicTeacher[] teachers, MembershipPlanDto[] plans, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc,
         string? logoRef = null, TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
         StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
-        StudioPublicConditions? conditions = null, StudioPublicHall[]? halls = null) : IStudioPublicHomeClient
+        StudioPublicConditions? conditions = null, StudioPublicHall[]? halls = null, StudioPublicSocialLink[]? socials = null) : IStudioPublicHomeClient
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
                 "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", telephone, mapUrl,
                 slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages,
-                RentingTeachers: rentingTeachers, Conditions: conditions, Halls: halls));
+                RentingTeachers: rentingTeachers, Conditions: conditions, Halls: halls, SocialLinks: socials));
     }
 
     private sealed class FakePublicContentClient : IPublicContentClient
