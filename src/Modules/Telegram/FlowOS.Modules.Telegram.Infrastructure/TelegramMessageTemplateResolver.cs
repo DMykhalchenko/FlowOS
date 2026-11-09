@@ -14,6 +14,9 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.BookingHostCancelled] = ["Name", "ClassName"],
         [TelegramTemplateKeys.BookingHostSeatReleased] = ["Name", "ClassName"],
         [TelegramTemplateKeys.BookingParticipantCancelled] = ["ClassName"],
+        // D52-P8 — «Де» (hall · address · clarification) is part of the message when the notification carries it; without it the static text below is what is sent.
+        [TelegramTemplateKeys.BookingConfirmed] = ["ClassName", "When", "Where"],
+        [TelegramTemplateKeys.BookingReminderUpcoming] = ["ClassName", "When", "Where"],
         [TelegramTemplateKeys.ClassMovedOnline] = ["ClassName", "When"],
         [TelegramTemplateKeys.LeaderReplaced] = ["ClassName", "When", "Leader", "PreviousLeader"],
         [TelegramTemplateKeys.AttendanceHostRegisteredParticipant] = ["Name", "ClassName"],
@@ -116,6 +119,14 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["en"] = "Your booking is confirmed!",
             ["uk"] = "Ваш запис підтверджено!",
             ["uk-UA"] = "Ваш запис підтверджено!",
+        },
+        // #5623 — the static fallback of the reminder: true without any parameter. Until D52-P8 this key had NO Telegram text at all, so a reminder requested on
+        // Telegram was refused here («No Telegram template registered») and never sent.
+        [TelegramTemplateKeys.BookingReminderUpcoming] = new()
+        {
+            ["en"] = "You have a class coming up soon. See the details in FlowOS.",
+            ["uk"] = "Скоро ваше заняття. Деталі — у FlowOS.",
+            ["uk-UA"] = "Скоро ваше заняття. Деталі — у FlowOS.",
         },
         // #6336 — static fallbacks for the two checkout replies: never a raw {PayUrl}, and still true
         // without the link, since the same checkout is reachable from the class page in FlowOS.
@@ -290,6 +301,18 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["en"] = "A held place in {ClassName} for {Name} was not paid for in time and is available again.",
             ["uk"] = "Запис на заняття «{ClassName}» не оплачено вчасно — місце знову вільне. Учасник: {Name}.",
             ["uk-UA"] = "Запис на заняття «{ClassName}» не оплачено вчасно — місце знову вільне. Учасник: {Name}.",
+        },
+        [TelegramTemplateKeys.BookingConfirmed] = new()
+        {
+            ["en"] = "Your booking is confirmed: {ClassName}, {When}. Where: {Where}.",
+            ["uk"] = "Ваш запис підтверджено: «{ClassName}», {When}. Де: {Where}.",
+            ["uk-UA"] = "Ваш запис підтверджено: «{ClassName}», {When}. Де: {Where}.",
+        },
+        [TelegramTemplateKeys.BookingReminderUpcoming] = new()
+        {
+            ["en"] = "{ClassName} starts {When}. Where: {Where}. See you there.",
+            ["uk"] = "«{ClassName}» починається {When}. Де: {Where}. До зустрічі.",
+            ["uk-UA"] = "«{ClassName}» починається {When}. Де: {Where}. До зустрічі.",
         },
         [TelegramTemplateKeys.BookingParticipantCancelled] = new()
         {

@@ -277,6 +277,14 @@ context (e.g. a plain read receipt with nothing to link to). `TargetRoute` is ne
 text — it is consumed directly by `NotificationTarget.Resolve` — so it never appears in
 `RequiredParameters`.
 
+**«Де» of a class (D52-P8, owner 09.11 22:09).** `Where` is the one text for every channel — `ClassWhereLine`: for an in-person class
+«hall · the space's address · its «Уточнення»» («Зал 1 · вул. Сагайдачного, 12, Київ · 2 поверх»; a part that is empty is not added), for a class with
+no hall «онлайн». It is carried by `booking.confirmed` (required there, as above) and by the reminder before the class (`booking.reminder.upcoming`, 24 h and
+2 h) — where it is **not** a required parameter: the email has a second templated variant (`Email.booking.reminder.upcoming.Body.TemplatedWhere`) used only when the
+request carries `Where`, so a class whose place did not resolve is still reminded of exactly as before. The Telegram texts of both carry it the same way (`telegram.booking.confirmed`,
+`telegram.booking.reminder.upcoming` — the latter did not exist before and a reminder requested on Telegram was refused as «No Telegram template registered»). `booking.participant_cancelled`
+keeps the hall name only: nobody goes to a cancelled class.
+
 ---
 
 ## 12. Read Models and Projections

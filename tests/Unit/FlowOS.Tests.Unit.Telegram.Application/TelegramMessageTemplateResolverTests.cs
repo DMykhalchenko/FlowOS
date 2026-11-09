@@ -26,6 +26,34 @@ public sealed class TelegramMessageTemplateResolverTests
 
     // The control. Without it, "the key resolves" would also pass for a resolver that returns a template
     // for anything — and the sender's "no template registered" warning would be a shape nothing produces.
+    // D52-P8 — the reminder had NO Telegram text until now (the control above: the confirmation key resolves, so this absence was real, not a lookup that never ran).
+    [Fact]
+    public void TheReminderKey_Resolves_UnderBothSpellings()
+    {
+        Assert.NotNull(_resolver.Resolve("booking.reminder.upcoming", "uk"));
+        Assert.Equal(_resolver.Resolve("booking.reminder.upcoming", "uk"), _resolver.Resolve(TelegramTemplateKeys.BookingReminderUpcoming, "uk"));
+    }
+
+    // «Де» — hall · address · its clarification — reaches the message of the confirmation and of the reminder; without it the static text is sent, never a raw {Where}.
+    [Theory]
+    [InlineData("booking.confirmed")]
+    [InlineData("booking.reminder.upcoming")]
+    public void WhereLine_IsPartOfTheMessage_WhenCarried_AndTheStaticTextIsSentWhenNot(string key)
+    {
+        var with = _resolver.Resolve(key, "uk", new Dictionary<string, string>
+        {
+            ["ClassName"] = "Вечірня віньяса",
+            ["When"] = "13 листопада, 18:00",
+            ["Where"] = "Зал 1 · вул. Сагайдачного, 12, Київ · 2 поверх",
+        });
+        Assert.Contains("Де: Зал 1 · вул. Сагайдачного, 12, Київ · 2 поверх", with);
+        Assert.DoesNotContain("{", with);
+
+        var without = _resolver.Resolve(key, "uk", new Dictionary<string, string> { ["ClassName"] = "Вечірня віньяса", ["When"] = "13 листопада, 18:00" });
+        Assert.DoesNotContain("Де:", without);
+        Assert.DoesNotContain("{", without);
+    }
+
     [Fact]
     public void AnUnknownKey_StillResolvesToNothing()
         => Assert.Null(_resolver.Resolve("booking.invented", "uk"));

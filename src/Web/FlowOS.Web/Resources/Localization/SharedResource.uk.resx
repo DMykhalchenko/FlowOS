@@ -1245,6 +1245,9 @@ TraceId: {TraceId}</value>
   <data name="Email.booking.reminder.upcoming.Body.Templated" xml:space="preserve">
     <value>«{ClassName}» починається {When}. До зустрічі.</value>
   </data>
+  <data name="Email.booking.reminder.upcoming.Body.TemplatedWhere" xml:space="preserve">
+    <value>«{ClassName}» починається {When}. Де: {Where}. До зустрічі.</value>
+  </data>
   <data name="Email.booking.participant_cancelled.Subject" xml:space="preserve">
     <value>Ваш запис скасовано</value>
   </data>

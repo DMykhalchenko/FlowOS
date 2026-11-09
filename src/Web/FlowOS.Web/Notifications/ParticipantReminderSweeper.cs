@@ -71,6 +71,7 @@ internal sealed class ParticipantReminderSweeper
     private readonly HostChannelReachability _reachability;
     private readonly RequestNotificationHandler _requestNotification;
     private readonly StudioTime _studioTime;
+    private readonly ClassWhereLine _where;
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly ILogger<ParticipantReminderSweeper> _logger;
 
@@ -81,6 +82,7 @@ internal sealed class ParticipantReminderSweeper
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
         StudioTime studioTime,
+        ClassWhereLine where,
         IStringLocalizer<SharedResource> localizer,
         ILogger<ParticipantReminderSweeper> logger)
     {
@@ -90,6 +92,7 @@ internal sealed class ParticipantReminderSweeper
         _reachability = reachability;
         _requestNotification = requestNotification;
         _studioTime = studioTime;
+        _where = where;
         _localizer = localizer;
         _logger = logger;
     }
@@ -168,6 +171,9 @@ internal sealed class ParticipantReminderSweeper
             ["When"] = WhenText(slot),
             ["HoursBefore"] = stage == Stage24h ? "24" : "2",
         };
+        // D52-P8 (owner 09.11 22:09): the person is about to leave, so the reminder says WHERE — hall · address · its «Уточнення»; absent when nothing resolves, and the letter then reads as before.
+        if (await _where.ResolveAsync(slot, tenantId, cancellationToken).ConfigureAwait(false) is { } where)
+            parameters["Where"] = where;
 
         var sent = 0;
         foreach (var booking in allConfirmed.Where(b => b.SubjectKind == BookingSubjectKind.PlatformActor))
