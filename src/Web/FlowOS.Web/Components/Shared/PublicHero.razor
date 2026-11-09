@@ -6,7 +6,7 @@
    styled here, once, so a change to the board is made once.
 
    Not here (no board for the state): the photo pager, the guest sign-in sheet, the 1440 px layout. *@
-<section class="pub-hero-screen@(SectionsLayout == PublicHeroSectionsLayout.Row ? " pub-hero-screen--tiles" : "")" aria-label="@Title">
+<section class="@RootClass" aria-label="@Title">
     @if (CurrentPhoto is { } photo)
     {
         <img class="pub-hero-photo" src="@photo" alt="" />
@@ -28,9 +28,12 @@
 
     <header class="pub-hero-bar">
         <PublicBackButton Class="pub-hero-back" />
-        <button type="button" class="pub-hero-share" @onclick="OnShare" aria-label="@ShareLabel">
-            <FlowIcon Name="@ShareIcon" Size="21" Decorative="true" />
-        </button>
+        @if (ShowShare)
+        {
+            <button type="button" class="pub-hero-share" @onclick="OnShare" aria-label="@ShareLabel">
+                <FlowIcon Name="@ShareIcon" Size="21" Decorative="true" />
+            </button>
+        }
     </header>
 
     <nav class="pub-hero-sections" aria-label="@SectionsLabel">
@@ -96,6 +99,11 @@
         }
     </div>
 
+    @if (FootNote is not null)
+    {
+        @* D52-P10 (boards PublicProfileOwnDraft, PublicProfileOwnSuspended): the owner's own view of a profile that is not public carries a dashed note at the foot, in place of the actions. *@
+        <div class="pub-hero-foot-note">@FootNote</div>
+    }
     @if (BookHref is not null || ShowFavorite)
     {
         <div class="pub-hero-actions">
@@ -127,6 +135,10 @@
 </section>
 
 @code {
+    private string RootClass => "pub-hero-screen"
+        + (SectionsLayout == PublicHeroSectionsLayout.Row ? " pub-hero-screen--tiles" : "")
+        + (FootNote is null ? "" : " pub-hero-screen--note");
+
     private int _photo;
 
     private string? _firstPhoto;
@@ -167,6 +179,12 @@
 
     // A media URL ("/media/{key}"); null renders the board's empty-photo state.
     [Parameter] public string? PhotoSrc { get; set; }
+
+    // D52-P10 — false on the owner's own view of a profile that has no public page: there is nothing to share.
+    [Parameter] public bool ShowShare { get; set; } = true;
+
+    // D52-P10 — the note at the foot of the owner's view of a draft / suspended profile (replaces the actions).
+    [Parameter] public RenderFragment? FootNote { get; set; }
 
     // D52-P9 — set only for the owner viewing their own page: the photo opens the gallery editor.
     [Parameter] public string? PhotoEditHref { get; set; }

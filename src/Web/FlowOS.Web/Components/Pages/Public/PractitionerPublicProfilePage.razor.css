@@ -546,3 +546,37 @@
     color: var(--sumi-2);
     text-align: right;
 }
+
+/* D52-P10 (boards PublicProfileOwnDraft / PublicProfileOwnSuspended and the Desk pair): the dashed note at the foot of the owner's view of a profile
+   that is not public, the publish key inside it, right-aligned — one row, one pill. On the photo of the phone page it is light on dark. */
+.pub-own-note {
+    padding: 12px 14px;
+    border: 1.5px dashed var(--line-1);
+    border-radius: 16px;
+    font: var(--text-sm)/1.4 var(--sans);
+    color: var(--sumi);
+}
+
+.pub-own-note p {
+    margin: 0;
+}
+
+.pub-hero-foot-note .pub-own-note {
+    border-color: color-mix(in srgb, var(--cover-ink) 45%, transparent);
+    color: var(--cover-ink);
+}
+
+.pub-own-note .flow-btn-publish {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 12px 0 0 auto;
+    height: 44px;
+    padding: 0 22px;
+    border-radius: 22px;
+    font-size: 15px;
+    font-weight: 700;
+    background-color: var(--take-lo) !important;
+    border: 1px solid var(--take) !important;
+    color: var(--take-ink) !important;
+}

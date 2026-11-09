@@ -403,3 +403,11 @@
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-inset);
 }
+
+/* D52-P10 — the owner's note at the foot of a profile that is not public: where «Записатися» would stand. */
+.pub-desk-foot-note {
+    position: sticky;
+    bottom: 24px;
+    margin-bottom: 24px;
+    padding-top: 12px;
+}
