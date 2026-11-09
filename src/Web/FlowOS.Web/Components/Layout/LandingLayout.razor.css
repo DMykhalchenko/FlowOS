@@ -282,6 +282,13 @@
    LandingFooterLinksWrapCssGuardTests. */
 .lp-footer { border-top: 1px solid var(--line-1); padding: 28px 0 40px; }
 
+/* D52-K14 B3 (#9876, board DeskSpaceBookNeu «the panel ends above the footer»): a booking panel stands fixed at the right edge from 64rem and the
+   page narrows beside it (`.pub-desk--panel { margin-right: 456px }` in PublicDeskFrame) — the footer, which lives in this layout, steps aside by
+   the same 456px, or its right-hand column is lost under the panel when the page is scrolled to the end. */
+@media (min-width: 64rem) {
+    .lp-root:has(.pub-desk--panel) .lp-footer { margin-right: 456px; }
+}
+
 /* #8387 — /p/{slug} opens on a full-screen photo whose own transparent header carries «Поділитися» (D13-P2,
    D19-S5); the layout's sticky banner would sit between the photo and the top of the screen, so it steps
    aside for a page that renders that hero. The page, not the route, decides: the hook is its element.
