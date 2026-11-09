@@ -2,6 +2,8 @@
 @page "/practitioner/profile"
 @layout PractitionerGateLayout
 @attribute [Authorize(Policy = AuthorizationPolicies.PractitionerOrHost)]
+@using FlowOS.Web.Components.Shared.Settings
+@using FlowOS.Web.Settings
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @using FlowOS.BuildingBlocks.Application.Errors
@@ -27,6 +29,8 @@
    (/p/{slug}) is the separate Content-Hub surface (§6). *@
 
 <PageTitle>@(_hero?.DisplayName ?? Localizer["ProfileSocial.PageTitle"].Value) — FlowOS</PageTitle>
+
+<SettingsBackLink Place="SettingsPlace.Teach" />
 
 @if (_loading)
 {

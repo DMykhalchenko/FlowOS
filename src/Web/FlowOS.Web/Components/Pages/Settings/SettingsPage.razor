@@ -94,7 +94,7 @@ else
 
     private string BackHref => BackToSecurity ? "/settings?active=" + SettingsTree.Security : _place is { } placed ? SettingsPlaces.Href(placed) : FromMenu ? FacetRoutes.Feed + "?menu=1" : "/settings";
 
-    private string BackLabel => BackToSecurity ? Localizer["Disciplines.SectionSecurity"].Value : Localizer["Detail.Back"].Value;
+    private string BackLabel => BackToSecurity ? Localizer["Disciplines.SectionSecurity"].Value : Localizer["Settings.Title"].Value;
 
     // One category's body. A list row that merges several (board «Інтеграції») renders them stacked, in the row's order.
     private RenderFragment CategoryBody(string id) => @<text>

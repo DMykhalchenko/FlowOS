@@ -1,5 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/admin/settings/billing/plans"
+@using FlowOS.Web.Components.Shared.Settings
+@using FlowOS.Web.Settings
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Tenancy
@@ -30,9 +32,10 @@
 
 <PageTitle>@Localizer["Plans.PageTitle"] — FlowOS</PageTitle>
 
+<SettingsBackLink Place="SettingsPlace.Space" />
+
 <section class="pc" aria-labelledby="pc-title">
     <header class="pc-head">
-        <a class="pc-back" href="/admin/settings">@Shared["Common.Back"]</a>
         <h1 id="pc-title" class="pc-title">@Localizer["Plans.Title"]</h1>
         <p class="pc-lead">@Localizer["Plans.Lead"]</p>
     </header>
