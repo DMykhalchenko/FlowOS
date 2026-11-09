@@ -15,6 +15,7 @@
 @using FlowOS.Web.Scheduling
 @inject IHostLeaseClient HostLeases
 @inject IHostCalendarClient HostCalendar
+@inject IRentalTermsClient RentalTerms
 @inject IStudioSettingsClient StudioSettings
 @inject StudioTime StudioTime
 @inject NavigationManager Navigation
@@ -45,6 +46,7 @@
         <h2 class="phl-sum-title">@(GranteeName ?? Localizer["ProposeHostLease.SummaryNobody"].Value)</h2>
         <dl class="phl-sum-rows">
             <div class="phl-sum-row"><dt>@Localizer["ProposeHostLease.SummaryHall"]</dt><dd>@(HallName ?? Localizer["ProposeHostLease.AllHalls"].Value)</dd></div>
+            <div class="phl-sum-row"><dt>@Localizer["ProposeHostLease.Price"]</dt><dd>@(PriceText ?? "—")</dd></div>
             <div class="phl-sum-row"><dt>@Localizer["ProposeHostLease.SummaryPeriod"]</dt><dd>@(PeriodSummaryWithDays ?? "—")</dd></div>
             <div class="phl-sum-row"><dt>@Localizer["ProposeHostLease.SummaryCan"]</dt><dd>@Localizer["ProposeHostLease.SummaryCanValue"]</dd></div>
         </dl>
@@ -104,13 +106,13 @@
                     <div class="phl-chips" role="radiogroup" aria-label="@Localizer["ProposeHostLease.Hall"]">
                         <button type="button" role="radio" class="phl-chip @(_model.HallId is null ? "phl-chip--sel" : "")"
                                 aria-checked="@(_model.HallId is null ? "true" : "false")" disabled="@_loading"
-                                @onclick="() => _model.HallId = null">@Localizer["ProposeHostLease.AllHalls"]</button>
+                                @onclick="() => OnHallChosenAsync(null)">@Localizer["ProposeHostLease.AllHalls"]</button>
                         @foreach (var hall in _halls)
                         {
                             var id = hall.Id.ToString();
                             <button type="button" role="radio" class="phl-chip @(_model.HallId == id ? "phl-chip--sel" : "")"
                                     aria-checked="@(_model.HallId == id ? "true" : "false")" disabled="@_loading"
-                                    @onclick="() => _model.HallId = id">@hall.Name</button>
+                                    @onclick="() => OnHallChosenAsync(id)">@hall.Name</button>
                         }
                     </div>
                 </div>
@@ -118,6 +120,35 @@
                 @if (!_loading && _candidates.Count == 0)
                 {
                     <p class="flow-inline-message" role="status">@Localizer["ProposeHostLease.NoCandidates"]</p>
+                }
+
+                @* Board RentOffer / RentOfferPrice (D52-R7, #8388): «Ціна · 450 ₴/год · Змінити», filled with the hall's own
+                   hourly rate (RentalTerms), or «Безкоштовно». «Змінити» opens the two choices under the row; with no rate
+                   stated yet the choices are open and nothing is chosen for the studio — a silent free offer is not a default. *@
+                <div class="phl-who phl-price">
+                    <div class="phl-who-text">
+                        <span class="phl-who-label">@Localizer["ProposeHostLease.Price"]</span>
+                        <span class="phl-who-value @(PriceText is null ? "phl-who-value--empty" : "")">@(PriceText ?? Localizer["ProposeHostLease.PriceUnset"].Value)</span>
+                    </div>
+                    @if (_rateKopecks is not null)
+                    {
+                        <button type="button" class="phl-who-change" aria-expanded="@(_pickingPrice ? "true" : "false")"
+                                @onclick="() => _pickingPrice = !_pickingPrice">@Shared["Common.Change"]</button>
+                    }
+                </div>
+                @if (_pickingPrice || (_rateKopecks is null && !_priceFree))
+                {
+                    <div class="phl-chips phl-chips--price" role="radiogroup" aria-label="@Localizer["ProposeHostLease.Price"]">
+                        @if (_rateKopecks is { } rate)
+                        {
+                            <button type="button" role="radio" class="phl-chip @(!_priceFree ? "phl-chip--sel" : "")"
+                                    aria-checked="@(!_priceFree ? "true" : "false")"
+                                    @onclick="() => ChoosePrice(false)">@string.Format(CultureInfo.CurrentCulture, Localizer["ProposeHostLease.PriceHallRate"].Value, FormatRate(rate))</button>
+                        }
+                        <button type="button" role="radio" class="phl-chip @(_priceFree ? "phl-chip--sel" : "")"
+                                aria-checked="@(_priceFree ? "true" : "false")"
+                                @onclick="() => ChoosePrice(true)">@Localizer["ProposeHostLease.PriceFree"]</button>
+                    </div>
                 }
 
                 @* The window is ONE range picker (#6843): FlowCalendar in its range-pick mode, replacing the
@@ -140,16 +171,6 @@
                 </div>
                 <p class="phl-note">@SummaryNoteText</p>
 
-                <FlowLineField Label="@Localizer["ProposeHostLease.RateUah"]"
-                               Name="lease-rate"
-                               Type="number"
-                               @bind-Value="_model.RateText" />
-                @* A field hint, in this page's own scoped stylesheet. It was `.flow-inline-message`
-                   first, which is a bordered MESSAGE box — seen live, a quiet "0 means free" read as an
-                   alert about the field above it, and §4a's form language has no bordered boxes in it.
-                   The hint is here at all because a zero rate is a real term (DEC-098) and a studio must
-                   not have to discover that an empty field and a free hall are different things. *@
-                <p class="phl-hint">@Localizer["ProposeHostLease.RateHint"]</p>
             </EditForm>
         </section>
     }
@@ -167,6 +188,9 @@
     private bool _loading = true;
     private bool _busy;
     private bool _pickingGrantee;
+    private bool _pickingPrice;
+    private bool _priceFree;
+    private long? _rateKopecks;
     private string? _message;
     private string? _studioName;
 
@@ -222,6 +246,39 @@
         return string.Format(CultureInfo.CurrentCulture, Localizer[key].Value, days);
     }
 
+    private string? PriceText => _priceFree
+        ? Localizer["ProposeHostLease.PriceFree"].Value
+        : _rateKopecks is { } rate ? FormatRate(rate) : null;
+
+    private string FormatRate(long kopecks) =>
+        string.Format(CultureInfo.CurrentCulture, Localizer["ProposeHostLease.PricePerHour"].Value, (kopecks / 100m).ToString("0.##", CultureInfo.CurrentCulture));
+
+    private void ChoosePrice(bool free)
+    {
+        _priceFree = free;
+        _pickingPrice = false;
+    }
+
+    // The hall's own rate, else the studio's default row; nothing when the studio never stated one. A change of hall
+    // starts over from the rate — «Безкоштовно» is chosen per offer, never carried along.
+    private async Task OnHallChosenAsync(string? hallId)
+    {
+        _model.HallId = hallId;
+        _priceFree = false;
+        _pickingPrice = false;
+        await LoadRateAsync();
+    }
+
+    private async Task LoadRateAsync()
+    {
+        if (_tenantId is not { } tenant)
+            return;
+
+        var hall = Guid.TryParse(_model.HallId, out var parsed) ? parsed : (Guid?)null;
+        var terms = await RentalTerms.GetAsync(new TenantId(tenant), hall, CancellationToken.None);
+        _rateKopecks = terms?.HourPriceKopecks;
+    }
+
     private void OnGranteeChosen(string? value)
     {
         _model.GranteeActorId = value;
@@ -258,6 +315,7 @@
 
         _candidates = await HostLeases.GetLeaseCandidatesAsync(new TenantId(_tenantId.Value), CancellationToken.None);
         _halls = await HostCalendar.GetHallsAsync(_tenantId.Value, CancellationToken.None);
+        await LoadRateAsync();
         _studioName ??= (await StudioSettings.GetAsync(new TenantId(_tenantId.Value), CancellationToken.None))?.Name;
         _loading = false;
         _pickingGrantee = _pickingGrantee || _model.GranteeActorId is null;
@@ -310,11 +368,10 @@
         var fromUtc = StudioTime.StartOfDay(fromDay.ToDateTime(TimeOnly.MinValue));
         var toUtc = StudioTime.StartOfDay(toDay.AddDays(1).ToDateTime(TimeOnly.MinValue));
 
-        if (!decimal.TryParse(_model.RateText, NumberStyles.Number, CultureInfo.InvariantCulture, out var rateUah)
-            || rateUah < 0)
+        var rateKopecks = _priceFree ? 0L : _rateKopecks;
+        if (rateKopecks is null)
         {
-            // Zero is valid and means the venue hosts for free (DEC-098) — the floor is `< 0`, never `<= 0`.
-            _message = Localizer["ProposeHostLease.RateInvalid"];
+            _message = Localizer["ProposeHostLease.PriceRequired"];
             return;
         }
 
@@ -331,7 +388,7 @@
                 hallId,
                 fromUtc,
                 toUtc,
-                Money.FromUah(rateUah).Kopecks,
+                rateKopecks.Value,
                 CancellationToken.None);
 
             Navigation.NavigateTo(CreatedItem.WithCreated(LeasesCellHref, leaseId.Value));
@@ -360,7 +417,5 @@
         public DateOnly? FromDate { get; set; }
 
         public DateOnly? ToDate { get; set; }
-
-        [Required] public string? RateText { get; set; }
     }
 }
