@@ -8278,4 +8278,46 @@
   <data name="StudioSettings.Accent.graphite" xml:space="preserve">
     <value>Графітовий</value>
   </data>
+  <data name="ImportSchedule.DraftsCreated.One" xml:space="preserve">
+    <value>створено {0} чернетку</value>
+  </data>
+  <data name="ImportSchedule.DraftsCreated.Few" xml:space="preserve">
+    <value>створено {0} чернетки</value>
+  </data>
+  <data name="ImportSchedule.DraftsCreated.Many" xml:space="preserve">
+    <value>створено {0} чернеток</value>
+  </data>
+  <data name="ImportSchedule.PublishedCount.One" xml:space="preserve">
+    <value>опубліковано {0} заняття</value>
+  </data>
+  <data name="ImportSchedule.PublishedCount.Few" xml:space="preserve">
+    <value>опубліковано {0} заняття</value>
+  </data>
+  <data name="ImportSchedule.PublishedCount.Many" xml:space="preserve">
+    <value>опубліковано {0} занять</value>
+  </data>
+  <data name="ImportSchedule.DraftNoteLead" xml:space="preserve">
+    <value>Учні їх ще не бачать.</value>
+  </data>
+  <data name="ImportSchedule.DraftNoteBody" xml:space="preserve">
+    <value>Перевірте розклад і опублікуйте — записатися можна буде одразу.</value>
+  </data>
+  <data name="ImportSchedule.PublishAllN" xml:space="preserve">
+    <value>Опублікувати всі {0}</value>
+  </data>
+  <data name="ImportSchedule.GroupDrafts" xml:space="preserve">
+    <value>Чернетки</value>
+  </data>
+  <data name="ImportSchedule.GroupPublished" xml:space="preserve">
+    <value>Опубліковано</value>
+  </data>
+  <data name="ImportSchedule.PublishedAll" xml:space="preserve">
+    <value>Опубліковано {0} — учні вже можуть записатися.</value>
+  </data>
+  <data name="ImportSchedule.PublishedPartial" xml:space="preserve">
+    <value>Опубліковано {0} з {1}. Решта лишилась чернетками — причина біля кожного заняття.</value>
+  </data>
+  <data name="ImportSchedule.ToCalendar" xml:space="preserve">
+    <value>У календарі</value>
+  </data>
 </root>
