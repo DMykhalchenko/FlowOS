@@ -1153,7 +1153,7 @@
     <value>Назад на головну</value>
   </data>
   <data name="PractitionerPublic.Gallery" xml:space="preserve">
-    <value>Портфоліо</value>
+    <value>Галерея</value>
   </data>
   <data name="PractitionerPublic.GalleryPhotoAlt" xml:space="preserve">
     <value>Фото портфоліо {0}</value>

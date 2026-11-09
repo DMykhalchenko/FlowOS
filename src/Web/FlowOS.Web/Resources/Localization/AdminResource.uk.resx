@@ -2558,7 +2558,7 @@
     <value>Головне фото</value>
   </data>
   <data name="MediaLibrary.Remove" xml:space="preserve">
-    <value>Видалити</value>
+    <value>Прибрати</value>
   </data>
   <data name="MediaLibrary.Removing" xml:space="preserve">
     <value>Видалення…</value>

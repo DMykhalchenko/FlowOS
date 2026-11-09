@@ -50,14 +50,14 @@ else
         <GalleryTileGrid Refs="_order" CanAdd="@(_order.Count < MaxItems)" OnMove="MoveAsync" OnRemove="RemoveItem">
             <AddContent>
                 <FlowUpload Label="@Localizer["MediaLibrary.AddPhoto"].Value"
-                            CropShape="CropShape.Portrait"
+                            CropShape="@(IsCoverNext ? CropShape.Portrait : CropShape.Free)"
                             OnCropped="UploadCroppedAsync"
                             OnUnsupported="ShowUnsupported"
                             OnTooLarge="ShowTooLarge"
                             MaxBytes="MaxFileBytes"
                             Disabled="@(_uploading || _saving)"
-                            CropLabel="@Localizer["GalleryEdit.CropTitle"].Value"
-                            CropHint="@Localizer["GalleryEdit.CropHint"].Value"
+                            CropLabel="@(IsCoverNext ? Localizer["GalleryEdit.CropTitle"].Value : null)"
+                            CropHint="@(IsCoverNext ? Localizer["GalleryEdit.CropHint"].Value : null)"
                             ConfirmLabel="@Public["ProfileGalleryEdit.Done"].Value"
                             TriggerClass="pge-add"
                             TriggerContent="AddTrigger" />
@@ -76,6 +76,10 @@ else
     private RenderFragment AddTrigger => @<span class="pge-add-body"><FlowIcon Name="plus" Size="22" /><span>@Localizer["GalleryEdit.Add"]</span></span>;
 
     private int _dockToken;
+
+    // D52-P7 (4): the first photo is the cover and is framed by its hero (profile 3:4, board GalleryEditCrop); every other photo of the gallery is framed freely.
+    private bool IsCoverNext => _order.Count == 0;
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
