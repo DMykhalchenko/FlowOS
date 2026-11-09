@@ -1,0 +1,271 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D52-E10 (#9904) — «Додати запис» for the LEADER of a class held in a space where they are not the host (boards EventLeaderAdd, EventLeaderAddPhone, DeskEventLeaderAdd).
+   Two sources under two tabs: «Мої учні» — the leader's OWN people, a name search, several at once, those already on the class shown as «записана» with no box — and «За телефоном» —
+   a name and a phone, like a walk-in. The person booked becomes a client of the CLASS's space on the server; this body never shows, searches or receives the space's client base.
+   The dock owns «Записати N» (a step's confirm lives on the dock, component-canon §6b): EventDetail asks this component to submit through `SubmitAsync` and hears `OnReadyChanged`.
+   Everything is read and written through ILeaderAddClient, which checks on the server that the caller leads this class — so this body can show nothing to anyone else. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Booking
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Presentation
+@using FlowOS.Web.Profile
+@inject ILeaderAddClient Client
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<LeaderAddStep> Logger
+
+<div class="la" aria-busy="@(_state == StepState.Loading ? "true" : "false")">
+    <p class="la-eyebrow">@Eyebrow</p>
+    <div class="la-head">
+        <h2 class="la-title">@Localizer["Detail.LeaderAdd.Title"]</h2>
+        @if (_options is { RefusalCode: null } opened)
+        {
+            <span class="la-seats">@ProfileMetaFormatter.Plural(Localizer, "Detail.LeaderAdd.Seats", opened.SeatsLeft)</span>
+        }
+    </div>
+
+    @if (_state == StepState.Loading)
+    {
+        <FlowSkeleton Lines="4" />
+    }
+    else if (_state == StepState.Error)
+    {
+        <FlowErrorState Title="@Shared["MyNotifications.ErrorTitle"]" Body="@Shared["MyNotifications.ErrorBody"]" OnRetry="LoadAsync" />
+    }
+    else if (_options is { RefusalCode: { } refusal })
+    {
+        @* A refusal is a reason, never an empty sheet (D52-E8). *@
+        <p class="la-reason" role="alert">@DomainErrorLocalizer.Localize(refusal)</p>
+    }
+    else if (_options is { } options)
+    {
+        <FlowSegmented Tabs="true" Items="@(new[] { Localizer["Detail.LeaderAdd.TabStudents"].Value, Localizer["Detail.LeaderAdd.TabPhone"].Value })"
+                       ActiveIndex="@(_tab == Tab.Students ? 0 : 1)" ActiveIndexChanged="OnTabChanged"
+                       AriaLabel="@Localizer["Detail.LeaderAdd.Title"]" />
+
+        @if (_tab == Tab.Students)
+        {
+            <input type="search" class="la-search" autocomplete="off" placeholder="@Localizer["Detail.LeaderAdd.SearchLabel"]"
+                   aria-label="@Localizer["Detail.LeaderAdd.SearchLabel"]" @oninput="OnSearch" />
+            @if (options.StudentList.Count == 0)
+            {
+                <p class="la-empty">@Localizer["Detail.LeaderAdd.Empty"]</p>
+            }
+            else if (Visible.Count == 0)
+            {
+                <p class="la-empty">@Localizer["Detail.LeaderAdd.NoMatch"]</p>
+            }
+            else
+            {
+                <ul class="la-list">
+                    @foreach (var student in Visible)
+                    {
+                        var id = student.ActorId;
+                        var on = _selected.Contains(id);
+                        <li class="la-row">
+                            @if (student.AlreadyBooked)
+                            {
+                                <span class="la-face"><FlowAvatar FirstLetter="@NameInitials.Of(student.Name)" ImageSrc="@student.AvatarUrl" Size="36" /></span>
+                                <span class="la-body">
+                                    <span class="la-name">@student.Name</span>
+                                </span>
+                                <span class="la-booked">@Localizer["Detail.LeaderAdd.Booked"]</span>
+                            }
+                            else
+                            {
+                                <button type="button" class="la-pick" role="checkbox" aria-checked="@(on ? "true" : "false")" disabled="@_submitting" @onclick="() => Toggle(id)">
+                                    <span class="la-face"><FlowAvatar FirstLetter="@NameInitials.Of(student.Name)" ImageSrc="@student.AvatarUrl" Size="36" /></span>
+                                    <span class="la-body">
+                                        <span class="la-name">@student.Name</span>
+                                        <span class="la-meta">@MetaOf(student)</span>
+                                    </span>
+                                    <span class="la-box @(on ? "la-box--on" : "")" aria-hidden="true">
+                                        @if (on)
+                                        {
+                                            <FlowIcon Name="check" Size="12" />
+                                        }
+                                    </span>
+                                </button>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        }
+        else
+        {
+            <div class="la-phone">
+                <FlowLineField Label="@Localizer["Detail.LeaderAdd.NameLabel"]" Name="la-name" Autocomplete="off"
+                               @bind-Value="_name" @bind-Value:after="NotifyReadyAsync" Disabled="_submitting" />
+                <FlowLineField Label="@Localizer["Detail.LeaderAdd.PhoneLabel"]" Name="la-phone" Type="tel" Autocomplete="off"
+                               @bind-Value="_phone" @bind-Value:after="NotifyReadyAsync" Disabled="_submitting" />
+                <p class="la-hint">@Localizer["Detail.LeaderAdd.PhoneHint"]</p>
+            </div>
+        }
+
+        @if (_failures.Count > 0)
+        {
+            <ul class="la-failures" role="alert">
+                @foreach (var failure in _failures)
+                {
+                    <li>@(string.IsNullOrWhiteSpace(failure.Name) ? string.Empty : failure.Name + " — ")@DomainErrorLocalizer.Localize(failure.ErrorCode!)</li>
+                }
+            </ul>
+        }
+        else if (_failed)
+        {
+            <p class="la-reason" role="alert">@Localizer["Detail.LeaderAdd.Failed"]</p>
+        }
+        else if (_refusal is { } submitRefusal)
+        {
+            <p class="la-reason" role="alert">@DomainErrorLocalizer.Localize(submitRefusal)</p>
+        }
+
+        <p class="la-foot">@string.Format(Localizer["Detail.LeaderAdd.Footnote"].Value, options.SpaceName)</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid SlotId { get; set; }
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    // «ВЕЧІРНЯ ВІНЬЯСА · ПТ 16 ЖОВТ · 19:00» — drawn by the sheet that knows the class.
+    [Parameter] public string Eyebrow { get; set; } = string.Empty;
+
+    // Raised whenever the dock's confirm should turn on or off, with the number its label shows.
+    [Parameter] public EventCallback<int> OnReadyChanged { get; set; }
+
+    // Raised once people were booked, with how many; the sheet reloads the class and leaves the step.
+    [Parameter] public EventCallback<int> OnAdded { get; set; }
+
+    private enum StepState { Loading, Ready, Error }
+    private enum Tab { Students, Phone }
+
+    private StepState _state = StepState.Loading;
+    private LeaderAddOptions? _options;
+    private Tab _tab = Tab.Students;
+    private readonly HashSet<Guid> _selected = [];
+    private string _search = string.Empty;
+    private string? _name;
+    private string? _phone;
+    private bool _submitting;
+    private bool _failed;
+    private string? _refusal;
+    private List<LeaderAddLine> _failures = [];
+
+    private IReadOnlyList<LeaderAddStudent> Visible => _options is null
+        ? []
+        : [.. _options.StudentList.Where(s => string.IsNullOrWhiteSpace(_search) || s.Name.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase))];
+
+    // What the dock key counts: the people ticked, or the one person typed in; 0 turns the key off (nothing chosen, in flight).
+    public int ReadyCount => _submitting || _options is not { RefusalCode: null }
+        ? 0
+        : _tab == Tab.Students ? _selected.Count : !string.IsNullOrWhiteSpace(_name) && !string.IsNullOrWhiteSpace(_phone) ? 1 : 0;
+
+    public bool IsPhoneTab => _tab == Tab.Phone;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _state = StepState.Loading;
+        try
+        {
+            _options = await Client.GetOptionsAsync(SlotId, new PlatformActorId(ActorId), null, CancellationToken.None);
+            _selected.RemoveWhere(id => !_options.StudentList.Any(s => s.ActorId == id && !s.AlreadyBooked));
+            _state = StepState.Ready;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Leader add: the options of slot {SlotId} could not be read", SlotId);
+            _state = StepState.Error;
+        }
+
+        await NotifyReadyAsync();
+    }
+
+    private Task NotifyReadyAsync() => OnReadyChanged.InvokeAsync(ReadyCount);
+
+    private Task OnTabChanged(int index)
+    {
+        _tab = index == 0 ? Tab.Students : Tab.Phone;
+        ClearOutcome();
+        return NotifyReadyAsync();
+    }
+
+    private void OnSearch(ChangeEventArgs e) => _search = e.Value?.ToString() ?? string.Empty;
+
+    private Task Toggle(Guid id)
+    {
+        if (!_selected.Remove(id))
+            _selected.Add(id);
+        ClearOutcome();
+        return NotifyReadyAsync();
+    }
+
+    private void ClearOutcome()
+    {
+        _failures = [];
+        _failed = false;
+        _refusal = null;
+    }
+
+    // «ходить з квітня» and «12 занять», from the two facts the leader's own list carries; the board's disciplines are not on that read.
+    private string MetaOf(LeaderAddStudent student)
+    {
+        var parts = new List<string>();
+        if (student.ActCount > 0)
+            parts.Add(ProfileMetaFormatter.Plural(Localizer, "Detail.LeaderAdd.Classes", student.ActCount));
+        if (student.Since is { } since)
+        {
+            var month = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.MonthGenitiveNames[since.Month - 1];
+            parts.Add(string.Format(Localizer["Detail.LeaderAdd.Since"].Value, month));
+        }
+
+        return string.Join(" · ", parts);
+    }
+
+    public async Task SubmitAsync()
+    {
+        if (ReadyCount == 0)
+            return;
+
+        ClearOutcome();
+        _submitting = true;
+        await NotifyReadyAsync();
+        // Called by the sheet's dock, not by an event of this component: nothing re-renders it unless it asks.
+        StateHasChanged();
+        try
+        {
+            var actor = new PlatformActorId(ActorId);
+            var result = _tab == Tab.Students
+                ? await Client.AddStudentsAsync(SlotId, actor, [.. _selected], CancellationToken.None)
+                : await Client.AddByPhoneAsync(SlotId, actor, _name, _phone, CancellationToken.None);
+
+            _refusal = result.RefusalCode;
+            _failures = [.. result.Lines.Where(l => !l.Added && l.ErrorCode is not null)];
+            foreach (var added in result.Lines.Where(l => l.Added && l.ActorId is { } id))
+                _selected.Remove(added.ActorId!.Value);
+
+            if (result.AddedCount > 0)
+            {
+                _submitting = false;
+                await OnAdded.InvokeAsync(result.AddedCount);
+                if (_failures.Count == 0)
+                    return;
+
+                await LoadAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Leader add: the booking for slot {SlotId} failed", SlotId);
+            _failed = true;
+        }
+
+        _submitting = false;
+        await NotifyReadyAsync();
+        StateHasChanged();
+    }
+}

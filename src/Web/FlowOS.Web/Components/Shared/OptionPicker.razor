@@ -241,21 +241,25 @@
             @if (_sheetOpen)
             {
                 <FlowSheet CssClass="op-sheet" HidesDock="true" Label="@(Label ?? Placeholder ?? string.Empty)" OnClose="CloseSheetAsync">
-                    @if (Multiple)
-                    {
-                        @* The phone's multiple choice is a DRAFT: «Готово» (top right) applies it, «Скасувати» and a swipe leave the value as it was (PickerRules). *@
-                        <div class="op-sheet-bar">
-                            <button type="button" class="flow-btn-link" @onclick="CloseSheetAsync">@Shared["Common.Cancel"]</button>
-                            <span class="op-sheet-title">@(Label ?? Placeholder)</span>
-                            <button type="button" class="flow-btn-link op-sheet-done" @onclick="ApplyDraftAsync">@Shared["Common.Done"]</button>
-                        </div>
-                    }
-                    <div class="op-sheet-head">
-                        <input class="op-sheet-search flow-input" type="search"
-                               placeholder="@Shared["Common.Search"]"
-                               value="@_query"
-                               @oninput="OnQueryChanged" />
-                    </div>
+                    <SheetListFrame>
+                        <Head>
+                            @if (Multiple)
+                            {
+                                @* The phone's multiple choice is a DRAFT: «Готово» (top right) applies it, «Скасувати» and a swipe leave the value as it was (PickerRules). *@
+                                <div class="op-sheet-bar">
+                                    <button type="button" class="flow-btn-link" @onclick="CloseSheetAsync">@Shared["Common.Cancel"]</button>
+                                    <span class="op-sheet-title">@(Label ?? Placeholder)</span>
+                                    <button type="button" class="flow-btn-link op-sheet-done" @onclick="ApplyDraftAsync">@Shared["Common.Done"]</button>
+                                </div>
+                            }
+                            <div class="op-sheet-head">
+                                <input class="op-sheet-search flow-input" type="search"
+                                       placeholder="@Shared["Common.Search"]"
+                                       value="@_query"
+                                       @oninput="OnQueryChanged" />
+                            </div>
+                        </Head>
+                        <ChildContent>
                     <ul class="op-sheet-list" role="listbox" aria-labelledby="@_labelId" aria-multiselectable="@(Multiple ? "true" : null)">
                         @foreach (var o in FilteredOptions)
                         {
@@ -310,6 +314,8 @@
                             }
                         </div>
                     }
+                        </ChildContent>
+                    </SheetListFrame>
                 </FlowSheet>
             }
             break;

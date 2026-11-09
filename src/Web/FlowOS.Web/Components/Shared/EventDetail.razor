@@ -49,6 +49,7 @@
 @inject FlowOS.Web.Scheduling.IEventAccessClient EventAccessClient
 @inject FlowOS.Web.Student.IFollowClient Follows
 @inject FlowOS.Web.Booking.IClassRosterClient RosterClient
+@inject FlowOS.Web.Booking.ILeaderAddClient LeaderAdd
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject FlowOS.Web.Scheduling.ISignUpListClient SignUps
 @inject FlowOS.Web.Profile.IPastClassClient PastClass
@@ -1008,7 +1009,7 @@
                    Reuses «Хто записався» (Detail.SignUps) — the retired key's own label. *@
                 @* #8251 (EventOwnerAdd, the D15-S5 pattern) — «+ Додати» sits in the section header, where «Додати запис» (#6125) used to be a dock key. The header is drawn for an EMPTY list too when the host can add:
                    the board shows the filled list only, and an empty class is exactly where the first booking has to be added. *@
-                @if (!SignUpsKnownEmpty || CanAddParticipant)
+                @if (!SignUpsKnownEmpty || CanAddParticipant || LeaderAddShown)
                 {
                     <div class="ev-signup-head">
                         <h2 class="ev-signup-heading">@Localizer["Detail.SignUps"]</h2>
@@ -1016,7 +1017,17 @@
                         {
                             <button type="button" class="ev-signup-add" disabled="@_busy" @onclick="OpenAddParticipantFromDock">@Localizer["Detail.AddShort"]</button>
                         }
+                        else if (LeaderAddShown)
+                        {
+                            @* D52-E10 — the leader's own key. When adding is impossible the key stays and says why underneath (D52-E8): a key that vanishes is a feature that looks broken. *@
+                            <button type="button" class="ev-signup-add" disabled="@(_busy || _leaderAddRefusal is not null)" aria-describedby="@(_leaderAddRefusal is null ? null : "ev-leader-add-reason")"
+                                    @onclick="OpenLeaderAdd">@Localizer["Detail.AddShort"]</button>
+                        }
                     </div>
+                    @if (LeaderAddShown && _leaderAddRefusal is { } leaderAddReason)
+                    {
+                        <p id="ev-leader-add-reason" class="ev-step-hint">@DomainErrorLocalizer.Localize(leaderAddReason)</p>
+                    }
                 }
                 @if (!_signUpsLoaded)
                 {
@@ -1210,6 +1221,16 @@
                                    About="@(new FlowOS.Web.Conversations.ClassCard(SlotId, _model.Title, _model.StartUtc, _model.EndUtc, null, false))"
                                    SpaceName="@_model.StudioName"
                                    WhenOf="@(start => StudioTime.ToDisplay(start).ToString("ddd, d MMM · HH:mm"))" />
+            </div>
+        }
+
+        @* D52-E10 (#9904) — the leader of a class in a space they do not host adds people from their own list or by phone. A step like the others (§6b): the body is the sheet of the boards
+           EventLeaderAdd / EventLeaderAddPhone, the dock is «Записати N». Every read and write goes through ILeaderAddClient, which checks on the server that the viewer leads this class. *@
+        @if (_step == Step.LeaderAdd && _model is not null && _actor is { } leaderAddActor)
+        {
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.LeaderAdd.Aria"]" @ref="_stepRef">
+                <LeaderAddStep @ref="_leaderAddStep" SlotId="SlotId" ActorId="leaderAddActor.Value" OnReadyChanged="OnLeaderAddReady" OnAdded="OnLeaderAdded"
+                               Eyebrow="@($"{_model.Title} · {StudioTime.ToDisplay(_model.StartUtc):ddd d MMM · HH:mm}")" />
             </div>
         }
 
@@ -1875,7 +1896,7 @@ else if (payOptions.Length == 1)
 
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
-    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked, Join, CancelClass, TakeSeat }
+    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked, Join, CancelClass, TakeSeat, LeaderAdd }
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
 
@@ -2401,6 +2422,12 @@ else if (payOptions.Length == 1)
 
             RecomputeIdentityDerived(model);
 
+            // D52-E10 (#9904) — the leader of a class in a space they do not host is offered «+ Додати» (their own students, or a name and a phone). The class of a practitioner's own route
+            // has its own door, so it is not asked. The answer is a reason or null: a key that can't act stays with the reason under it, it does not vanish.
+            _leaderAddEligible = model is { TenantId: not null, OwnerActorId: null } && !_canEdit && _actor is { } leaderViewer && model.InstructorActorId == leaderViewer.Value;
+            _leaderAddRefusal = _leaderAddEligible ? await LeaderAdd.GetRefusalAsync(SlotId, _actor!.Value, CancellationToken.None) : null;
+            if (gen != _gen) return; // a newer load superseded this one
+
             // EventOwnerLeads / EventOwnerBooked: asked only of a host whose Host facet is ACTIVE (the same gate the roster of the old body keeps, #3111) who either leads this class or owns the
             // space it is held in and holds a booking on it. The roster client answers LeaderAndSpace / Space for exactly that viewer and null for anyone else, so a refusal leaves the old body.
             var ownerBooked = ownsSpaceNotLeading && bookingId is not null;
@@ -2620,6 +2647,12 @@ else if (payOptions.Length == 1)
                 // the key is off with an empty text, with nobody to reach, while it is in flight and once it has landed.
                 keys.Add(new DockKey(FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "Detail.WriteToBooked.Send", _writeToBookedReady), "send", EventCallback.Factory.Create(this, SendToBookedFromDock),
                     DockKeyKind.Primary, Enabled: _writeToBookedReady > 0 && !_busy));
+            }
+            else if (_step == Step.LeaderAdd)
+            {
+                // D52-E10 — «Записати N» (the people ticked) or «Записати» (the one typed in by phone, or nobody ticked yet); off while nothing is chosen and while it is in flight.
+                keys.Add(new DockKey(_leaderAddPhoneTab || _leaderAddReady == 0 ? Localizer["Detail.LeaderAdd.AddPhone"].Value : FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "Detail.LeaderAdd.Add", _leaderAddReady), "check",
+                    EventCallback.Factory.Create(this, SubmitLeaderAddFromDock), DockKeyKind.Primary, Enabled: _leaderAddReady > 0 && !_busy));
             }
             else if (_step == Step.Transfer)
             {
@@ -3172,6 +3205,48 @@ else if (payOptions.Length == 1)
         }
 
         return Task.CompletedTask;
+    }
+
+    // D52-E10 (#9904) — the leader of this class, who is not the host of its space: the viewer the boards EventLeaderAdd / EventLeaderAddPhone are drawn for. The server checks it again on every call.
+    private LeaderAddStep? _leaderAddStep;
+    private int _leaderAddReady;
+    private bool _leaderAddPhoneTab;
+    private string? _leaderAddRefusal;
+    private bool _leaderAddEligible;
+
+    private bool LeaderAddShown => _leaderAddEligible && _step == Step.None && !IsDraftClass;
+
+    private Task OpenLeaderAdd()
+    {
+        if (_busy || _model is null || !_leaderAddEligible || _leaderAddRefusal is not null)
+            return Task.CompletedTask;
+        _leaderAddReady = 0;
+        _leaderAddPhoneTab = false;
+        EnterStep(Step.LeaderAdd);
+        return Task.CompletedTask;
+    }
+
+    private Task OnLeaderAddReady(int count)
+    {
+        var phoneTab = _leaderAddStep?.IsPhoneTab ?? false;
+        if (_leaderAddReady != count || _leaderAddPhoneTab != phoneTab)
+        {
+            _leaderAddReady = count;
+            _leaderAddPhoneTab = phoneTab;
+            RefreshDock();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task SubmitLeaderAddFromDock() => _leaderAddStep is { } step ? step.SubmitAsync() : Task.CompletedTask;
+
+    private async Task OnLeaderAdded(int added)
+    {
+        _step = Step.None;
+        _notice = FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "Detail.LeaderAdd.Done", added);
+        await LoadAsync();
+        await OnBookingChanged.InvokeAsync();
     }
 
     private Task SendToBookedFromDock() => _writeToBooked is { } step ? step.SendAsync() : Task.CompletedTask;

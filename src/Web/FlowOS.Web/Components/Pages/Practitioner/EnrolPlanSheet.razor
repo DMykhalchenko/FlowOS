@@ -8,13 +8,16 @@
 @* «Записати на план» (boards StudentEnrolPlan / StudentEnrolPlanEmpty / DeskStudentEnrolPlan, #9279): a picker sheet over the card of a teacher's student. «Скасувати» and the title are its own head; the dock is not
    shown (HidesDock). A pick enrols at once (picker template SelectPhone) — the plan the person is already on stays in the list, muted, with its reason, never hidden. *@
 <FlowSheet CssClass="eps" HidesDock="true" Label="@Shared["EnrolPlan.Title"].Value" OnClose="OnClose">
-    <div class="eps-bar">
-        <button type="button" class="eps-cancel" @onclick="OnClose">@Shared["EnrolPlan.Cancel"]</button>
-        <span class="eps-title">@Shared["EnrolPlan.Title"]</span>
-        <span class="eps-spacer" aria-hidden="true"></span>
-    </div>
-    <div class="eps-who">@StudentName</div>
-
+    <SheetListFrame>
+        <Head>
+            <div class="eps-bar">
+                <button type="button" class="eps-cancel" @onclick="OnClose">@Shared["EnrolPlan.Cancel"]</button>
+                <span class="eps-title">@Shared["EnrolPlan.Title"]</span>
+                <span class="eps-spacer" aria-hidden="true"></span>
+            </div>
+            <div class="eps-who">@StudentName</div>
+        </Head>
+        <ChildContent>
     @if (Failed)
     {
         <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="enrol-plan-error">@Shared["Common.UnexpectedError"]</p>
@@ -55,6 +58,8 @@
             }
         </ul>
     }
+        </ChildContent>
+    </SheetListFrame>
 </FlowSheet>
 
 @code {

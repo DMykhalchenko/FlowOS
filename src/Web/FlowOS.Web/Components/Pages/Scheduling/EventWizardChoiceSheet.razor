@@ -12,36 +12,42 @@
    mark, the name, the role on the right, a tick on the chosen one), an optional action at the foot, and the dock «Назад · Обрати». A tap on a line marks it; nothing changes
    until «Обрати». (The generic single-choice template SelectPhone closes at once; these two boards carry the confirm key, and the board of the screen is the one followed.) *@
 <FlowSheet OnClose="CloseAsync" Label="@Title">
-    <div class="wzc">
-        <p class="wzc-title">@Title</p>
-        @if (Choices.Count == 0)
-        {
-            <p class="wzc-empty">@EmptyText</p>
-        }
-        else
-        {
-            <ul class="wzc-list">
-                @foreach (var choice in Choices)
+    <SheetListFrame>
+        <Head>
+            <p class="wzc-title">@Title</p>
+        </Head>
+        <ChildContent>
+            <div class="wzc">
+                @if (Choices.Count == 0)
                 {
-                    var current = choice;
-                    var on = current.Id == _pending;
-                    <li>
-                        <button type="button" class="@("wzc-item" + (on ? " wzc-item--on" : string.Empty))" aria-current="@(on ? "true" : null)" @onclick="@(() => Mark(current.Id))">
-                            <EventWizardAvatar Kind="current.Avatar" Name="@current.Name" ImageUrl="@current.ImageUrl" />
-                            <span class="wzc-name">@current.Name</span>
-                            <span class="wzc-role">@current.Role</span>
-                            <span class="wzc-tick" aria-hidden="true">@(on ? "✓" : string.Empty)</span>
-                        </button>
-                    </li>
+                    <p class="wzc-empty">@EmptyText</p>
                 }
-            </ul>
-        }
+                else
+                {
+                    <ul class="wzc-list">
+                        @foreach (var choice in Choices)
+                        {
+                            var current = choice;
+                            var on = current.Id == _pending;
+                            <li>
+                                <button type="button" class="@("wzc-item" + (on ? " wzc-item--on" : string.Empty))" aria-current="@(on ? "true" : null)" @onclick="@(() => Mark(current.Id))">
+                                    <EventWizardAvatar Kind="current.Avatar" Name="@current.Name" ImageUrl="@current.ImageUrl" />
+                                    <span class="wzc-name">@current.Name</span>
+                                    <span class="wzc-role">@current.Role</span>
+                                    <span class="wzc-tick" aria-hidden="true">@(on ? "✓" : string.Empty)</span>
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                }
 
-        @if (FooterAction.HasDelegate && !string.IsNullOrEmpty(FooterText))
-        {
-            <button type="button" class="wzc-add" @onclick="FooterAsync">@FooterText</button>
-        }
-    </div>
+                @if (FooterAction.HasDelegate && !string.IsNullOrEmpty(FooterText))
+                {
+                    <button type="button" class="wzc-add" @onclick="FooterAsync">@FooterText</button>
+                }
+            </div>
+        </ChildContent>
+    </SheetListFrame>
 </FlowSheet>
 
 @code {
