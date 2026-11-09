@@ -7,6 +7,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Admin;
+using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FlowOS.Web.Payments;
@@ -15,7 +16,7 @@ internal static class PaymentEndpoints
 {
     internal static IEndpointRouteBuilder MapPaymentEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/payments").RequireAuthorization();
+        var group = app.MapGroup("/payments").RequireAuthorization(AuthorizationPolicies.StudioStaff);
 
         group.MapGet("/", async (
             [FromQuery] string? status,
