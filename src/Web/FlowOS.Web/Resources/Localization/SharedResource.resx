@@ -1003,7 +1003,16 @@ TraceId: {TraceId}</value>
     <value>An update for your feedback has shipped</value>
   </data>
   <data name="Notifications.Type.ReleasePublished" xml:space="preserve">
-    <value>See what's new in FlowOS</value>
+    <value>What's new</value>
+  </data>
+  <data name="Notifications.Type.ReleasePublished.Templated" xml:space="preserve">
+    <value>What's new · changes: {Count}</value>
+  </data>
+  <data name="Notifications.WhatsNew.Hint" xml:space="preserve">
+    <value>changes to FlowOS after updates</value>
+  </data>
+  <data name="EventDetail.AllChanges" xml:space="preserve">
+    <value>All changes</value>
   </data>
   <data name="Notifications.Type.SlotHostingConfirmed" xml:space="preserve">
     <value>Your class was confirmed by the studio</value>

@@ -25,7 +25,14 @@ public sealed class ReleaseNotePublishedNotificationHandlerTests
 {
     private sealed record Attempt(
         string RecipientRef, string TemplateKey, string CorrelationKey,
-        NotificationChannel Channel, TenantId TenantId, string? TargetRoute);
+        NotificationChannel Channel, TenantId TenantId, string? TargetRoute,
+        IReadOnlyDictionary<string, string>? Parameters = null);
+
+    private sealed class StubChangelog(params FlowOS.Web.WhatsNew.ChangelogEntry[] entries) : FlowOS.Web.WhatsNew.IChangelogSource
+    {
+        public FlowOS.Web.WhatsNew.ChangelogLoadResult Load() => new(
+            [new FlowOS.Web.WhatsNew.ChangelogRelease("2026-w46", new DateOnly(2026, 11, 9), new DateOnly(2026, 11, 15), entries)], []);
+    }
 
     private sealed class StubFlagGate(bool on) : IReleaseFlagGate
     {
@@ -41,7 +48,10 @@ public sealed class ReleaseNotePublishedNotificationHandlerTests
     }
 
     private static (List<Attempt> Attempted, ReleaseNotePublishedNotificationHandler Handler) Build(
-        bool flagOn, params ReleaseAudienceRecipient[] recipients)
+        bool flagOn, params ReleaseAudienceRecipient[] recipients) => Build(flagOn, null, recipients);
+
+    private static (List<Attempt> Attempted, ReleaseNotePublishedNotificationHandler Handler) Build(
+        bool flagOn, FlowOS.Web.WhatsNew.IChangelogSource? changelog, params ReleaseAudienceRecipient[] recipients)
     {
         var attempted = new List<Attempt>();
         var existing = new HashSet<string>(StringComparer.Ordinal);
@@ -55,7 +65,8 @@ public sealed class ReleaseNotePublishedNotificationHandlerTests
                 if (accepted)
                     attempted.Add(new Attempt(
                         n.RecipientRef, n.TemplateKey, n.CorrelationKey, n.Channel, n.TenantId,
-                        n.Parameters.TryGetValue(NotificationParameterKeys.TargetRoute, out var route) ? route : null));
+                        n.Parameters.TryGetValue(NotificationParameterKeys.TargetRoute, out var route) ? route : null,
+                        n.Parameters));
                 return Task.FromResult(accepted);
             });
 
@@ -72,6 +83,7 @@ public sealed class ReleaseNotePublishedNotificationHandlerTests
             new StubFlagGate(flagOn),
             new StubRecipientResolver(recipients),
             requestNotification,
+            changelog ?? new StubChangelog(),
             NullLogger<ReleaseNotePublishedNotificationHandler>.Instance);
 
         return (attempted, handler);
@@ -93,6 +105,23 @@ public sealed class ReleaseNotePublishedNotificationHandlerTests
 
     private static ReleaseAudienceRecipient Recipient(Guid id, params string[] matched) =>
         new(new PlatformActorId(id), matched);
+
+    // D52-N13: the row says how many changes of the window are for this person, and the sheet lists them.
+    [Fact]
+    public async Task TheNotificationCarriesTheChangesOfTheWindowForThePerson()
+    {
+        var changelog = new StubChangelog(
+            new FlowOS.Web.WhatsNew.ChangelogEntry(FlowOS.Web.WhatsNew.ChangelogAudience.Studio, "Імпорт розкладу", 1),
+            new FlowOS.Web.WhatsNew.ChangelogEntry(FlowOS.Web.WhatsNew.ChangelogAudience.Client, "«Як пройшло?»", 2),
+            new FlowOS.Web.WhatsNew.ChangelogEntry(FlowOS.Web.WhatsNew.ChangelogAudience.Practitioner, "Для викладача", 3));
+        var (attempted, handler) = Build(flagOn: true, changelog, Recipient(Guid.NewGuid(), ReleaseAudiences.Client));
+
+        await handler.HandleAsync(Message("2026-w46", ReleaseAudiences.Client), CancellationToken.None);
+
+        var parameters = Assert.Single(attempted).Parameters!;
+        Assert.Equal("1", parameters[ReleaseNotePublishedNotificationHandler.CountKey]);
+        Assert.Equal("client\t«Як пройшло?»", parameters[ReleaseNotePublishedNotificationHandler.ChangesKey]);
+    }
 
     [Fact]
     public async Task FlagOff_NotifiesNobody()

@@ -1003,7 +1003,16 @@ TraceId: {TraceId}</value>
     <value>За вашим відгуком випущено оновлення</value>
   </data>
   <data name="Notifications.Type.ReleasePublished" xml:space="preserve">
-    <value>Перегляньте, що нового у FlowOS</value>
+    <value>Що нового</value>
+  </data>
+  <data name="Notifications.Type.ReleasePublished.Templated" xml:space="preserve">
+    <value>Що нового · змін: {Count}</value>
+  </data>
+  <data name="Notifications.WhatsNew.Hint" xml:space="preserve">
+    <value>зміни у FlowOS після оновлень</value>
+  </data>
+  <data name="EventDetail.AllChanges" xml:space="preserve">
+    <value>Усі зміни</value>
   </data>
   <data name="Notifications.Type.SlotHostingConfirmed" xml:space="preserve">
     <value>Студія підтвердила ваше заняття</value>

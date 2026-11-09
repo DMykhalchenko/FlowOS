@@ -194,6 +194,8 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // exactly why the "—" sentinel below is checked rather than mere presence: an anonymous
             // submission must still read as the generic label, not "— sent feedback".
             [FeedbackNotificationTemplateKeys.SubmissionCaptured] = ["Name"],
+            // D52-N13 — «Що нового · змін: N»: the number of changes of the window for this person.
+            [ReleaseNotificationTemplateKeys.ReleasePublished] = ["Count"],
             [FeedbackNotificationTemplateKeys.HandedOver] = ["Number"],
         };
 

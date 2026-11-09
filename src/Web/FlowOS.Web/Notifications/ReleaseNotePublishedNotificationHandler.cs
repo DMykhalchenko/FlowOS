@@ -10,6 +10,7 @@ using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Domain.Releases;
 using FlowOS.Web.Platform;
+using FlowOS.Web.WhatsNew;
 
 namespace FlowOS.Web.Notifications;
 
@@ -41,20 +42,27 @@ internal sealed class ReleaseNotePublishedNotificationHandler : IOutboxEventHand
 
     private const string WhatsNewRoute = "/me/whats-new";
 
+    // The two label-parameter keys of the row and its sheet (read by the personal «Події» page).
+    public const string CountKey = "Count";
+    public const string ChangesKey = "Changes";
+
     private readonly IReleaseFlagGate _flags;
     private readonly IReleaseAudienceRecipientResolver _recipients;
     private readonly RequestNotificationHandler _requestNotification;
+    private readonly IChangelogSource _changelog;
     private readonly ILogger<ReleaseNotePublishedNotificationHandler> _logger;
 
     public ReleaseNotePublishedNotificationHandler(
         IReleaseFlagGate flags,
         IReleaseAudienceRecipientResolver recipients,
         RequestNotificationHandler requestNotification,
+        IChangelogSource changelog,
         ILogger<ReleaseNotePublishedNotificationHandler> logger)
     {
         _flags = flags;
         _recipients = recipients;
         _requestNotification = requestNotification;
+        _changelog = changelog;
         _logger = logger;
     }
 
@@ -98,6 +106,16 @@ internal sealed class ReleaseNotePublishedNotificationHandler : IOutboxEventHand
             var parameters = ImmutableDictionary<string, string>.Empty
                 .Add(NotificationParameterKeys.TargetRoute, route);
 
+            // D52-N13: the row says how many changes the window holds FOR THIS PERSON and the sheet lists them, so both ride on the
+            // notification — one «audience⇥text» line per change. A window the changelog does not carry adds nothing and the row keeps its plain label.
+            var entries = ChangesFor(payload.WindowId, recipient.MatchedAudiences);
+            if (entries.Count > 0)
+            {
+                parameters = parameters
+                    .Add(CountKey, entries.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                    .Add(ChangesKey, string.Join('\n', entries.Select(e => $"{AudienceKey(e.Audience)}\t{e.Text}")));
+            }
+
             try
             {
                 await _requestNotification.HandleAsync(
@@ -128,6 +146,19 @@ internal sealed class ReleaseNotePublishedNotificationHandler : IOutboxEventHand
             }
         }
     }
+
+    private List<ChangelogEntry> ChangesFor(string windowId, IReadOnlyList<string> matchedAudiences) =>
+        [.. _changelog.Load().Releases
+            .Where(r => r.WindowId == windowId)
+            .SelectMany(r => r.Entries)
+            .Where(e => matchedAudiences.Contains(AudienceKey(e.Audience), StringComparer.Ordinal))];
+
+    private static string AudienceKey(ChangelogAudience audience) => audience switch
+    {
+        ChangelogAudience.Practitioner => ReleaseAudiences.Practitioner,
+        ChangelogAudience.Studio => ReleaseAudiences.Studio,
+        _ => ReleaseAudiences.Client,
+    };
 
     // The slice of ReleaseNotePublished this handler reads. The event carries more (PublicationId,
     // IssueNumbers, PublishedAtUtc) that the #6977 "released" leg uses; System.Text.Json ignores the rest.

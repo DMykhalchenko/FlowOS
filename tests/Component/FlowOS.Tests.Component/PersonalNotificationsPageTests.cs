@@ -493,6 +493,35 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         });
     }
 
+    // D52-N13 (boards InboxWhatsNew, WhatsNewSheet): a release note is a row with the sign ✦ and «Що нового · змін: N»; its sheet lists the changes.
+    [Fact]
+    public void AReleaseNote_IsARowWithTheSign_AndItsSheetListsTheChanges()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.InApp.ToString(), "platform.release_published",
+                $"actor:{actorId}", "2026-w46", "Requested", new DateTimeOffset(2026, 11, 9, 8, 0, 0, TimeSpan.Zero), IsRead: false,
+                TargetRoute: "/me/whats-new",
+                LabelParameters: new Dictionary<string, string> { ["Count"] = "2", ["Changes"] = "studio\tImport of the schedule\nclient\tHow did it go?" })
+        ];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.mn-card-open")));
+
+        Assert.Equal("✦", cut.Find(".mn-glyph").TextContent.Trim());
+        Assert.Contains("2", cut.Find(".mn-template").TextContent);
+
+        cut.Find("button.mn-card-open").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(2, cut.FindAll(".edp-row").Count);
+            Assert.Contains("Import of the schedule", cut.Find(".edp-facts").TextContent);
+        });
+    }
+
     // #4135 — the same tap on a HOST-addressed card. NotificationTargetTests proves the resolver returns
     // the group route; this proves the page actually navigates there, which is a different claim: before
     // #4135 the resolver returned null for every host key and this tap did nothing at all, and no test

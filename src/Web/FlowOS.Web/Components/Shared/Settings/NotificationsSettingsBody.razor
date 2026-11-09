@@ -118,6 +118,11 @@ else
                 </Trailing>
             </AssistRow>
         </div>
+
+        @* D52-N13 (board NotifSettings, #8319): the second way into «Що нового» — a row of the personal settings, next to the entry in «Події». *@
+        <div class="ns-list ns-whats-new">
+            <AssistRow Variant="Settings" Icon="guide" Title="@Shared["WhatsNew.PageTitle"].Value" Detail="@Shared["Notifications.WhatsNew.Hint"].Value" Href="/me/whats-new" />
+        </div>
     }
 
     @* #7117 — WHERE a notification goes, above WHICH notifications you get (#2570), and now ONE block shape
