@@ -330,7 +330,7 @@
     flex-shrink: 0;
     position: sticky;
     bottom: 0;
-    background: var(--paper);
+    background: var(--sheet-bottom); /* D52-K6f: the bottom of the sheet's own gradient — the surface beneath a bar pinned there */
     padding-bottom: max(var(--space-3), env(safe-area-inset-bottom, 0px));
 }
 

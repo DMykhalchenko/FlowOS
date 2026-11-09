@@ -722,6 +722,11 @@
     --lp-close-card:    #f4eee4;
     --lp-close-line:    rgba(42,38,32,.12);
     --sheet-grad:       linear-gradient(to bottom, var(--sheet-top), var(--sheet-bottom));
+    /* D52-K6f — a pinned band (the head of a list in a sheet or panel) is painted as the surface it sits on, and bleeds over that surface's side gutters. The HOST sets these on its own scroller
+       (FlowSheet, FlowMasterDetail); the values here are the phone sheet's, for a band whose host sets none. */
+    --sticky-face:      var(--sheet-top);
+    --sticky-bleed-l:   16px;
+    --sticky-bleed-r:   16px;
     /* D13-L5d (owner 2026-10-22) — the SIDE panel on the desktop has no fill of its own: the page shows through it. The phone's sheets stay on --sheet-grad (D13-L5). */
     --panel-glass:        rgba(255,255,255,.22);
     --panel-glass-border: rgba(42,38,32,.08);

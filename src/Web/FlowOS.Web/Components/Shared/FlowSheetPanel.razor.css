@@ -24,6 +24,10 @@
     overflow-x: hidden;
     overscroll-behavior: contain;
     background: var(--sheet-grad);
+    /* D52-K6f: what a pinned band inside this sheet is painted with, and the sheet's side gutters it bleeds over. */
+    --sticky-face: var(--sheet-top);
+    --sticky-bleed-l: 16px;
+    --sticky-bleed-r: 16px;
     border-top: 1px solid var(--glass-border);
     box-shadow: var(--glass-shadow);
     border-radius: var(--r-xl) var(--r-xl) 0 0;
@@ -67,6 +71,8 @@
         border: 1px solid var(--glass-border);
         border-radius: var(--r-xl);
         padding: 20px 24px;
+        --sticky-bleed-l: 24px;
+        --sticky-bleed-r: 24px;
         animation: fsh-window-in .2s var(--ease-out) backwards;
     }
 
