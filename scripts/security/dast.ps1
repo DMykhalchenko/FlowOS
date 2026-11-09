@@ -16,7 +16,7 @@
   Hard limits, enforced here and not left to the caller:
     - only an allow-listed host is scanned (staging, loopback). Production is refused with exit 3, passively or actively.
     - paths in dast-exclusions.txt are never requested (SMS, email, payments, webhooks).
-    - ZAP runs at 2 threads per host with a 200 ms delay; Nuclei at 25 requests per second, High and Critical templates only, so staging is not brought down.
+    - ZAP runs at 2 threads per host with a 200 ms delay and an active scan of at most 45 minutes (5 per rule); Nuclei at 25 requests per second, High and Critical templates only, so staging is not brought down.
   FLOWOS_DAST_HEADERS (one «Name: value» per line) is the credential: the Cloudflare Access service token and the session cookie. It is written to a file in -OutDir for the containers (mode 0644, because the ZAP
   user is not the node user) and deleted when the run ends; it is never put on a command line.
 
@@ -126,6 +126,8 @@ if ($env:FLOWOS_DAST_HEADERS) { $headers = @($env:FLOWOS_DAST_HEADERS -split "`n
 $excludes = @(Get-Content $ExclusionsFile | Where-Object { $_.Trim() -and -not $_.TrimStart().StartsWith('#') } | ForEach-Object { $_.Trim() })
 
 $props = @('scanner.threadPerHost=2', 'scanner.delayInMs=200', 'spider.maxDuration=5')
+# zap-full-scan's -m bounds only the spider; without these the attack phase has no time limit (measured: 53 minutes and running, 2026-11-10).
+if ($Mode -eq 'active') { $props += 'scanner.maxScanDurationInMins=45'; $props += 'scanner.maxRuleDurationInMins=5' }
 for ($i = 0; $i -lt $excludes.Count; $i++) { $props += "globalexcludeurl.url_list.url($i).regex=https?://[^/]+/.*$($excludes[$i]).*" }
 for ($i = 0; $i -lt $headers.Count; $i++) {
     $name, $value = $headers[$i] -split ':\s*', 2
