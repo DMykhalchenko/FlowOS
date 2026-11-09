@@ -4604,4 +4604,13 @@ Email: {Email}
   <data name="InterfaceSettings.Note" xml:space="preserve">
     <value>Зберігається в профілі й діє на всіх ваших пристроях.</value>
   </data>
+  <data name="Menu.D.TileMyTeachers" xml:space="preserve">
+    <value>Мої викладачі</value>
+  </data>
+  <data name="Menu.D.TilePlans" xml:space="preserve">
+    <value>Плани</value>
+  </data>
+  <data name="Menu.D.TileVenues" xml:space="preserve">
+    <value>Майданчики</value>
+  </data>
 </root>

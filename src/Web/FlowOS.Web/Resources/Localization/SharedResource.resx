@@ -4631,4 +4631,13 @@ Submitted: {SubmittedAt}</value>
   <data name="InterfaceSettings.Note" xml:space="preserve">
     <value>Kept in your profile and applies on all your devices.</value>
   </data>
+  <data name="Menu.D.TileMyTeachers" xml:space="preserve">
+    <value>My teachers</value>
+  </data>
+  <data name="Menu.D.TilePlans" xml:space="preserve">
+    <value>Plans</value>
+  </data>
+  <data name="Menu.D.TileVenues" xml:space="preserve">
+    <value>Venues</value>
+  </data>
 </root>
