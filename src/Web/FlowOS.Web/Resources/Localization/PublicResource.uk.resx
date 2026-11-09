@@ -7860,4 +7860,34 @@
   <data name="EventStudent.CancelFreeUntil" xml:space="preserve">
     <value>Скасування без втрат — до {0}</value>
   </data>
+  <data name="SpaceDisc.Title" xml:space="preserve">
+    <value>Дисципліни простору</value>
+  </data>
+  <data name="SpaceDisc.Intro" xml:space="preserve">
+    <value>Що у вас проходить або для чого підходить приміщення. Видно на /s і в каталозі просторів.</value>
+  </data>
+  <data name="SpaceDisc.Search" xml:space="preserve">
+    <value>Знайти дисципліну</value>
+  </data>
+  <data name="SpaceDisc.Chosen" xml:space="preserve">
+    <value>Обрані вами</value>
+  </data>
+  <data name="SpaceDisc.ChosenNote" xml:space="preserve">
+    <value>з системного списку</value>
+  </data>
+  <data name="SpaceDisc.Directions" xml:space="preserve">
+    <value>Напрями</value>
+  </data>
+  <data name="SpaceDisc.ChosenCount" xml:space="preserve">
+    <value>{0} обрано</value>
+  </data>
+  <data name="SpaceDisc.Empty" xml:space="preserve">
+    <value>Нічого не знайдено</value>
+  </data>
+  <data name="SpaceDisc.Taught" xml:space="preserve">
+    <value>Із ваших занять</value>
+  </data>
+  <data name="SpaceDisc.TaughtNote" xml:space="preserve">
+    <value>додаються самі</value>
+  </data>
 </root>

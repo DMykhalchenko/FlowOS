@@ -1,0 +1,231 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board: SpaceDisc (phone; there is no 1440 board — the column is the settings body's own, the chips wrap) — #8317.
+   Chips are the board's 44 px pills; a chosen one is the green wash with its -ink label; «Своя» is dashed. */
+.sdb {
+    display: flex;
+    flex-direction: column;
+}
+
+.sdb-intro {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
+.sdb-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    margin-top: 12px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--sumi) 6%, transparent);
+    color: var(--sumi-2);
+}
+
+.sdb-search-input {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 1 1 0;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    color: var(--sumi);
+}
+
+.sdb-search-input:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.sdb-block {
+    margin-top: 16px;
+}
+
+.sdb-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.sdb-head--section {
+    margin-top: 16px;
+}
+
+.sdb-head-name {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.sdb-head-note {
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.sdb-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.sdb-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 14px 0 12px;
+    border: 1px solid var(--line-1);
+    border-radius: 22px;
+    background: transparent;
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--sumi-2);
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.sdb-chip:disabled {
+    cursor: default;
+}
+
+.sdb-chip--on {
+    background: var(--take-lo);
+    border-color: color-mix(in srgb, var(--take) 60%, transparent);
+    color: var(--take-ink);
+    font-weight: 700;
+}
+
+.sdb-chip--own {
+    border-style: dashed;
+}
+
+.sdb-chip--more {
+    border: 1.5px dashed var(--take);
+    padding: 0 14px;
+    color: var(--take-ink);
+    font-weight: 700;
+}
+
+.sdb-chip--soon {
+    border-style: dashed;
+    color: var(--sumi-3);
+}
+
+.sdb-chip--small {
+    min-height: 34px;
+    border-radius: 17px;
+    font-size: 13.5px;
+}
+
+.sdb-chip:focus-visible,
+.sdb-fold:focus-visible,
+.sdb-sheet-remove:focus-visible,
+.sdb-sheet-done:focus-visible,
+.sdb-field:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.sdb-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.sdb-dot--own {
+    background: var(--sumi-3);
+}
+
+.sdb-star {
+    font-size: 12px;
+}
+
+.sdb-since {
+    font-weight: 500;
+}
+
+.sdb-fold {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    font: inherit;
+    color: var(--sumi);
+    text-align: left;
+    cursor: pointer;
+}
+
+.sdb-fold-body {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.sdb-fold-name {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.sdb-fold-sub {
+    display: block;
+    font-size: 12px;
+    color: var(--sumi-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sdb-fold-count {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.sdb-family {
+    margin: 12px 0 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--sumi-2);
+}
+
+.sdb-empty {
+    margin: 14px 0 0;
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.sdb-title {
+    margin: 0 0 4px;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 26px;
+    line-height: 1.1;
+    color: var(--sumi);
+}
+
+/* «Із ваших занять»: the same pills, but nothing to tap — the space has them already. */
+.sdb-taught {
+    margin-bottom: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sdb-chip--static {
+    background: color-mix(in srgb, var(--sumi) 6%, transparent);
+    border-color: transparent;
+    cursor: default;
+}

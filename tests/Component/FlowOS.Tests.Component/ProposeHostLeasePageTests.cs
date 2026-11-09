@@ -111,7 +111,7 @@ public sealed class ProposeHostLeasePageTests : FlowOSTestContext
         Assert.DoesNotContain("phl-window-value--empty", cut.Find(".phl-window-value").ClassName);
 
         // The card says how long the lease is: one tapped day is a one-day span.
-        Assert.EndsWith("1 day", cut.FindAll(".phl-sum-row dd")[1].TextContent.Trim());
+        Assert.EndsWith("1 day", cut.FindAll(".phl-sum-row dd")[2].TextContent.Trim());
 
         // A past day does nothing: the span still starts at today.
         var first = cut.FindAll(".fcal-cell--range-end");
@@ -148,15 +148,54 @@ public sealed class ProposeHostLeasePageTests : FlowOSTestContext
         Assert.EndsWith("1 day", text);
     }
 
+    // Board RentOffer / RentOfferPrice (D52-R7, #8388): the price row is filled with the hall's rate; «Змінити» offers the rate or free.
+    [Fact]
+    public void ThePriceRowIsFilledWithTheHallRate_AndChangeOffersFree()
+    {
+        var cut = RenderPage(halls: [], hourRateKopecks: 45000);
+
+        cut.WaitForAssertion(() => Assert.Contains("450", cut.Find(".phl-price .phl-who-value").TextContent));
+        Assert.Empty(cut.FindAll(".phl-price + .phl-chips"));
+
+        cut.Find(".phl-price .phl-who-change").Click();
+        var chips = cut.FindAll(".phl-price + .phl-chips .phl-chip");
+        Assert.Equal(2, chips.Count);
+        chips[1].Click();
+
+        Assert.Equal("Free", cut.Find(".phl-price .phl-who-value").TextContent.Trim());
+    }
+
+    [Fact]
+    public void WithNoRateStated_NothingIsChosenForTheStudio_AndFreeIsOneTap()
+    {
+        var cut = RenderPage(halls: []);
+
+        cut.WaitForAssertion(() => Assert.Contains("phl-who-value--empty", cut.Find(".phl-price .phl-who-value").ClassName));
+        var chips = cut.FindAll(".phl-price + .phl-chips .phl-chip");
+        Assert.Single(chips);
+
+        chips[0].Click();
+        Assert.Equal("Free", cut.Find(".phl-price .phl-who-value").TextContent.Trim());
+    }
+
     private static IReadOnlyList<IElement> RoomChips(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".phl-rooms .phl-chip")));
         return cut.FindAll(".phl-rooms .phl-chip");
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(IReadOnlyList<HallView> halls)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(IReadOnlyList<HallView> halls, long? hourRateKopecks = null)
     {
-        Services.AddSingleton<IHostLeaseClient>(new StubHostLeaseClient());
+        Services.AddSingleton<IHostLeaseClient>(_leases);
+        if (hourRateKopecks is { } rate)
+        {
+            Services.AddSingleton<FlowOS.Web.Leasing.IRentalTermsClient>(new PremisesWizardHostTests.FakeRentalTermsClient
+            {
+                StudioRow = new FlowOS.Modules.Leasing.Application.Queries.RentalTermsDto(
+                    null, true, rate, rate, new TimeOnly(18, 0), 22 * 60, false, "Auto", 24, [], [], true),
+            });
+        }
+
         Services.AddSingleton<IHostCalendarClient>(new StubHostCalendarClient(halls));
         Services.AddSingleton(TimeProvider.System);
 
@@ -172,8 +211,12 @@ public sealed class ProposeHostLeasePageTests : FlowOSTestContext
             .AddChildContent<ProposeHostLeasePage>());
     }
 
+    private readonly StubHostLeaseClient _leases = new();
+
     private sealed class StubHostLeaseClient : IHostLeaseClient
     {
+        public long? LastRateKopecks { get; private set; }
+
         public Task<IReadOnlyList<FlowOS.Web.Leasing.LeaseClassDto>> GetClassesAsync(FlowOS.Web.Leasing.HostLeaseDto lease, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.LeaseClassDto>>([]);
 
@@ -193,7 +236,10 @@ public sealed class ProposeHostLeasePageTests : FlowOSTestContext
             TenantId studioTenantId, PlatformActorId granteeActorId, Guid? hallId,
             DateTimeOffset effectiveFromUtc, DateTimeOffset effectiveToUtc, long rateKopecks,
             CancellationToken cancellationToken)
-            => Task.FromResult(ProposedId);
+        {
+            LastRateKopecks = rateKopecks;
+            return Task.FromResult(ProposedId);
+        }
 
         public Task<HostLeaseDto> AcceptAsync(
             TenantId studioTenantId, HostLeaseId id, PlatformActorId granteeActorId, CancellationToken cancellationToken)
