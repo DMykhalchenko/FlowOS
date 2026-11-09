@@ -62,7 +62,7 @@
     width: 26px;
     height: 26px;
     border-radius: 50%;
-    background: var(--key-face);
+    background: var(--key-face-fill);
     box-shadow: var(--key-raise);
     font-size: var(--text-sm);
     font-weight: 700;
@@ -126,13 +126,13 @@
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: var(--key-face);
+    background: var(--key-face-fill);
     box-shadow: var(--key-raise);
     font-size: 18px;
 }
 
 .hv-vote-key:active .hv-vote-disc {
-    box-shadow: var(--key-press);
+    box-shadow: var(--glyph-press);
 }
 
 .hv-vote-key:focus-visible {

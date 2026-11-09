@@ -8076,4 +8076,13 @@
   <data name="Help.ListLabel" xml:space="preserve">
     <value>Статті довідки</value>
   </data>
+  <data name="Help.Key.Aria" xml:space="preserve">
+    <value>Довідка про цю сторінку</value>
+  </data>
+  <data name="Help.Sheet.Eyebrow" xml:space="preserve">
+    <value>ДОВІДКА</value>
+  </data>
+  <data name="Help.Sheet.OpenFull" xml:space="preserve">
+    <value>Відкрити повністю ›</value>
+  </data>
 </root>

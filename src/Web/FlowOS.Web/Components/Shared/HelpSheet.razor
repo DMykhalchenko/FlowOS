@@ -1,0 +1,39 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The sheet «Довідка» (board HelpSheet, D52-H3): over the page it explains — the eyebrow, «Відкрити повністю ›» to /help/{slug}, the article's title and its steps. It closes the way
+   every FlowSheet does (scrim, Escape, swipe down) and when the page changes (HelpSheetState). Mounted once in the shell root. *@
+@using FlowOS.Web.Components.Pages.Help
+@using FlowOS.Web.Help
+@using FlowOS.Web.Localization
+@implements IDisposable
+@inject HelpSheetState State
+@inject IHelpCatalogue Catalogue
+@inject IStringLocalizer<PublicResource> Localizer
+
+@if (Article is { } article)
+{
+    <FlowSheet Label="@Localizer["Help.Sheet.Eyebrow"]" OnClose="CloseAsync" CssClass="hsh">
+        <div class="hsh-body">
+            <div class="hsh-head">
+                <span class="hsh-eyebrow">@Localizer["Help.Sheet.Eyebrow"]</span>
+                <a class="hsh-full" href="/help/@article.Slug">@Localizer["Help.Sheet.OpenFull"]</a>
+            </div>
+            <HelpArticleView Article="article" Compact="true" />
+        </div>
+    </FlowSheet>
+}
+
+@code {
+    private HelpArticle? Article => State.OpenSlug is { } slug ? Catalogue.Find(slug) : null;
+
+    protected override void OnInitialized() => State.Changed += OnChanged;
+
+    private Task CloseAsync()
+    {
+        State.Close();
+        return Task.CompletedTask;
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => State.Changed -= OnChanged;
+}
