@@ -78,15 +78,6 @@
     position: absolute;
     top: 20px;
     right: clamp(24px, 3.9vw, 56px);
-    width: 44px;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 0;
-    background: transparent;
-    color: var(--sumi);
-    cursor: pointer;
 }
 
 /* #8850 (boards DeskPublicBack, DeskSpacePublicBack, DeskSpaceClassesBack) — «‹» at the left end of the column's top row, mirroring the share
@@ -94,16 +85,7 @@
 .pub-desk-main ::deep .pub-desk-back {
     position: absolute;
     top: 20px;
-    left: 6px;
-    width: 44px;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 0;
-    background: transparent;
-    color: var(--sumi);
-    cursor: pointer;
+    left: 20px;
 }
 
 .pub-desk-main ::deep .pub-desk-back[hidden] { display: none; }
@@ -294,31 +276,6 @@
     font-size: 12px;
     font-weight: 400;
     color: var(--sumi-2);
-}
-
-.pub-desk-fav {
-    height: 48px;
-    align-self: center;
-    padding: 0 16px;
-    box-sizing: border-box;
-    border-radius: 24px;
-    background: transparent;
-    border: 1px solid var(--line-1);
-    color: var(--sumi);
-    font: 700 14px/1 var(--sans);
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.pub-desk-fav[aria-pressed="true"] {
-    background: var(--take-lo);
-    color: var(--take-ink);
-}
-
-.pub-desk-fav:disabled {
-    border: var(--disabled-border);
-    color: var(--sumi-3);
-    cursor: default;
 }
 
 .pub-desk-name-link {

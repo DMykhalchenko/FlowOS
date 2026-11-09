@@ -30,7 +30,7 @@
         <PublicBackButton Class="pub-hero-back" />
         @if (ShowShare)
         {
-            <button type="button" class="pub-hero-share" @onclick="OnShare" aria-label="@ShareLabel">
+            <button type="button" class="pub-hero-share flow-round-key flow-round-key--media" @onclick="OnShare" aria-label="@ShareLabel">
                 <FlowIcon Name="@ShareIcon" Size="21" Decorative="true" />
             </button>
         }
@@ -119,8 +119,10 @@
             }
             @if (ShowFavorite)
             {
-                <button type="button" class="pub-hero-fav" disabled="@FavoriteBusy" @onclick="OnFavorite"
-                        aria-pressed="@(Favorited ? "true" : "false")">@FavoriteLabel</button>
+                <button type="button" class="pub-hero-fav flow-round-key flow-round-key--lg flow-round-key--media" disabled="@FavoriteBusy" @onclick="OnFavorite"
+                        aria-label="@FavoriteLabel" aria-pressed="@(Favorited ? "true" : "false")">
+                    <FlowIcon Name="heart" Size="22" Decorative="true" />
+                </button>
             }
         </div>
     }

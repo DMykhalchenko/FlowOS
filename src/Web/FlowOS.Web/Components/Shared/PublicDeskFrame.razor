@@ -25,10 +25,10 @@
     </div>
 
     <div class="pub-desk-main">
-        <PublicBackButton Class="pub-desk-back" />
+        <PublicBackButton Class="pub-desk-back flow-round-key flow-round-key--media" />
         @if (ShowShare)
         {
-            <button type="button" class="pub-desk-share" @onclick="OnShare" aria-label="@ShareLabel">
+            <button type="button" class="pub-desk-share flow-round-key" @onclick="OnShare" aria-label="@ShareLabel">
                 <FlowIcon Name="@ShareIcon" Size="21" Decorative="true" />
             </button>
         }
@@ -124,8 +124,10 @@
                 }
                 @if (ShowFavorite)
                 {
-                    <button type="button" class="pub-desk-fav" disabled="@FavoriteBusy" @onclick="OnFavorite"
-                            aria-pressed="@(Favorited ? "true" : "false")">@FavoriteLabel</button>
+                    <button type="button" class="pub-desk-fav flow-round-key flow-round-key--lg" disabled="@FavoriteBusy" @onclick="OnFavorite"
+                            aria-label="@FavoriteLabel" aria-pressed="@(Favorited ? "true" : "false")">
+                        <FlowIcon Name="heart" Size="22" Decorative="true" />
+                    </button>
                 }
             </div>
         }
