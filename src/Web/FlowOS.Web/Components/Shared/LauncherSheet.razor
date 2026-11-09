@@ -104,15 +104,11 @@ else if (MenuBoard)
                                             }
                                         </div>
                                     }
-                                    @if (_menu.HoldsFavorites)
-                                    {
-                                        <a class="dp-tile" href="@Group(FeedGroupPolicy.FavoritesId)" @onclick="NavigateAsync"><span class="dp-i dp-i--soft"><FlowIcon Name="heart" Size="24" Decorative="true" /></span><span class="dp-t-name">@Localizer["Feed.GroupFavorites"]</span></a>
-                                    }
-                                    <a class="dp-tile" href="/practitioners" @onclick="NavigateAsync"><span class="dp-i dp-i--take"><FlowIcon Name="compass" Size="24" Decorative="true" /></span><span class="dp-t-name">@Shared["Menu.D.FindClasses"]</span></a>
+                                    @PlaceTiles(MenuPlaceKind.Learning)
                                 </div>
                                 <div class="dp-pills">
-                                    <a class="dp-pill" href="@($"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.PaymentMethods}")" @onclick="NavigateAsync"><FlowIcon Name="hryvnia" Size="18" Decorative="true" />@Shared["Menu.D.MyPayments"]</a>
                                     @AllAbout("Menu.D.AllAboutLearning")
+                                    <a class="dp-pill" href="@SettingsPlaces.Href(SettingsPlace.Learn)" @onclick="NavigateAsync"><FlowIcon Name="gear-rays" Size="18" Decorative="true" />@Shared["Nav.Settings"]</a>
                                 </div>
                             </section>
                         }
@@ -134,21 +130,9 @@ else if (MenuBoard)
                                             <span class="dp-t-title">@Shared["Menu.D.NoClassesToday"]</span>
                                         }
                                     </a>
-                                    <a class="dp-tile" href="@FlowOS.Web.Feed.EventCreateRoute.Venueless" @onclick="NavigateAsync"><FlowIcon Name="add" Size="24" Decorative="true" /><span class="dp-t-name">@Shared["Menu.D.CreateClass"]</span></a>
-                                    @if (facts.Rents)
-                                    {
-                                        <a class="dp-tile" href="@($"{Group(FeedGroupPolicy.StudioRelationsId)}&view={FeedGroupPolicy.ViewLeases}")" @onclick="NavigateAsync">
-                                            <FlowIcon Name="key-rental" Size="22" Decorative="true" />@if (facts.RentDue > 0){<span class="dp-t-n">@facts.RentDue</span>}
-                                            <span class="dp-t-name">@Shared["Menu.D.Rent"]</span>
-                                        </a>
-                                    }
-                                    <a class="dp-tile" href="/practitioner/payments" @onclick="NavigateAsync"><FlowIcon Name="wallet-out" Size="24" Decorative="true" /><span class="dp-t-name">@Shared["Menu.Payouts"]</span></a>
+                                    @PlaceTiles(MenuPlaceKind.Teaching)
                                 </div>
                                 <div class="dp-pills">
-                                    @if (facts.Rents && _menu.CanFindHall)
-                                    {
-                                        <a class="dp-pill" href="@LauncherAccountTiles.FindHallHref" @onclick="NavigateAsync"><FlowIcon Name="hall-door" Size="18" Decorative="true" />@Shared["Nav.FindHall"]</a>
-                                    }
                                     @AllAbout("Menu.D.AllAboutTeaching")
                                     <a class="dp-pill" href="@SettingsPlaces.Href(SettingsPlace.Teach)" @onclick="NavigateAsync"><FlowIcon Name="gear-rays" Size="18" Decorative="true" />@Shared["Nav.Settings"]</a>
                                 </div>
@@ -178,18 +162,7 @@ else if (MenuBoard)
                                             <span class="dp-t-title">@Shared["Menu.D.NoClassesToday"]</span>
                                         }
                                     </a>
-                                    <a class="dp-tile" href="@Group(FeedGroupPolicy.PaymentsId)" @onclick="NavigateAsync">
-                                        <FlowIcon Name="hryvnia" Size="24" Decorative="true" />@if (payments is > 0){<span class="dp-t-n">@string.Format(Shared["Menu.D.Waiting"].Value, payments)</span>}
-                                        <span class="dp-t-name">@Shared["Menu.Payments"]</span>
-                                    </a>
-                                    @if (facts.LetsHalls)
-                                    {
-                                        <a class="dp-tile" href="@Group(FeedGroupPolicy.HostLeasesId)" @onclick="NavigateAsync">
-                                            <FlowIcon Name="key-rental" Size="22" Decorative="true" />@if (facts.RentalRequests > 0){<span class="dp-t-n">@facts.RentalRequests</span>}
-                                            <span class="dp-t-name">@Shared["Menu.D.RentRequests"]</span>
-                                        </a>
-                                    }
-                                    <a class="dp-tile" href="/admin/schedule/new" @onclick="NavigateAsync"><FlowIcon Name="add" Size="24" Decorative="true" /><span class="dp-t-name">@Shared["Menu.D.CreateClass"]</span></a>
+                                    @PlaceTiles(MenuPlaceKind.Space)
                                 </div>
                                 <div class="dp-pills">
                                     @AllAbout("Menu.D.AllAboutSpace")
@@ -435,6 +408,72 @@ else
     private void CloseAll() => _showAll = false;
 
     private RenderFragment AllAbout(string labelKey) => @<button type="button" class="dp-pill" @onclick="OpenAll"><FlowIcon Name="dots" Size="18" Decorative="true" />@Shared[labelKey]</button>;
+
+    // D52-N14: the six tiles of a place — the priority list by availability (the same sources as the rows of «Усе про …», no second copy of the rules), then the rows of «Усе про …» as the fallback.
+    private RenderFragment PlaceTiles(MenuPlaceKind place) => @<text>
+        @foreach (var tile in MenuTileRules.Pick(TileCandidates(place), TileFallback(place)))
+        {
+            <a class="dp-tile" href="@tile.Href" @onclick="NavigateAsync"><FlowIcon Name="@tile.Icon" Size="24" Decorative="true" />@if (tile.Badge is not null){<span class="dp-t-n">@tile.Badge</span>}<span class="dp-t-name">@tile.Label</span></a>
+        }
+    </text>;
+
+    private MenuAll? AllOf(MenuPlaceKind place) => place switch
+    {
+        MenuPlaceKind.Learning => _menu.Learning,
+        MenuPlaceKind.Teaching => _menu.Teaching,
+        MenuPlaceKind.Space => _menu.Space?.All,
+        _ => null,
+    };
+
+    private IReadOnlyList<MenuTileCandidate> TileCandidates(MenuPlaceKind place)
+    {
+        var all = AllOf(place);
+        var facts = _menu.Facts;
+        bool Has(string href) => all is not null && all.Groups.Any(g => g.Rows.Any(r => r.Href == href));
+        static string Group(string id) => $"/me/feed?group={id}";
+        static string Setting(string id) => $"{FacetRoutes.Settings}?active={id}";
+        string? Count(int? n) => n is > 0 ? n.Value.ToString(System.Globalization.CultureInfo.CurrentCulture) : null;
+
+        switch (place)
+        {
+            case MenuPlaceKind.Learning:
+                return
+                [
+                    new("favorites", Localizer["Feed.GroupFavorites"].Value, Group(FeedGroupPolicy.FavoritesId), "heart", _menu.HoldsFavorites),
+                    new("find-classes", Shared["Menu.D.FindClasses"].Value, "/practitioners", "compass"),
+                    new("my-teachers", Shared["Menu.D.TileMyTeachers"].Value, Setting(FlowOS.Web.Settings.SettingsTree.StudentPeople), "collaboration", Has(Setting(FlowOS.Web.Settings.SettingsTree.StudentPeople))),
+                    new("my-spaces", Shared["Menu.Spaces"].Value, Group(FeedGroupPolicy.SpacesId), "building", Has(Group(FeedGroupPolicy.SpacesId))),
+                    new("my-payments", Shared["Menu.D.MyPayments"].Value, Setting(FlowOS.Web.Settings.SettingsTree.PaymentMethods), "wallet"),
+                    new("plans", Shared["Menu.D.TilePlans"].Value, Group(FeedGroupPolicy.EnrollmentsId), "route", facts.Plans.Count > 0),
+                ];
+            case MenuPlaceKind.Teaching:
+                return
+                [
+                    new("my-schedule", Shared["Menu.D.MySchedule"].Value, "/practitioner/schedule", "schedule"),
+                    new("my-students", Shared["Menu.MyStudents"].Value, "/practitioner/students", "clients"),
+                    new("rent", Shared["Menu.D.Rent"].Value, $"{Group(FeedGroupPolicy.StudioRelationsId)}&view={FeedGroupPolicy.ViewLeases}", "key-rental", facts.Rents, Count(facts.RentDue)),
+                    new("payouts", Shared["Menu.Payouts"].Value, "/practitioner/payments", "wallet-out"),
+                    new("find-hall", Shared["Nav.FindHall"].Value, LauncherAccountTiles.FindHallHref, "hall-door", _menu.CanFindHall),
+                    new("venues", Shared["Menu.D.TileVenues"].Value, "/practitioner/venues", "door"),
+                ];
+            default:
+                var payments = _menu.Space?.PaymentsWaiting ?? 0;
+                return
+                [
+                    new("payments", Shared["Menu.Payments"].Value, Group(FeedGroupPolicy.PaymentsId), "hryvnia", Has(Group(FeedGroupPolicy.PaymentsId)), payments > 0 ? string.Format(Shared["Menu.D.Waiting"].Value, payments) : null),
+                    new("students", Shared["Rail.Students"].Value, Group(FeedGroupPolicy.ClientsId), "clients", Has(Group(FeedGroupPolicy.ClientsId))),
+                    new("memberships", Shared["Menu.Memberships"].Value, Group(FeedGroupPolicy.MembershipsId), "membership", Has(Group(FeedGroupPolicy.MembershipsId))),
+                    new("rent-requests", Shared["Menu.D.RentRequests"].Value, Group(FeedGroupPolicy.HostLeasesId), "key-rental", facts.LetsHalls, Count(facts.RentalRequests)),
+                    new("leaders", Localizer["Settings.List.Facilitators"].Value, SettingsDeepLinks.LeadersRoute, "teacher-profile", Has(SettingsDeepLinks.LeadersRoute)),
+                    new("demand", Shared["Menu.D.Demand"].Value, "/admin/demand", "search", Has("/admin/demand")),
+                ];
+        }
+    }
+
+    private IReadOnlyList<MenuTileCandidate> TileFallback(MenuPlaceKind place) =>
+        AllOf(place) is { } all
+            ? [.. all.Groups.SelectMany(g => g.Rows).Select(r => new MenuTileCandidate("row:" + r.Href, r.Label, r.Href, "feed"))]
+            : [];
 
     private MenuAll? CurrentAll => Place switch
     {
