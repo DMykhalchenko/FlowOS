@@ -69,6 +69,50 @@ public sealed class ParticipantReminderSweeperTests
         Assert.Equal($"/me/event/{slot.Id.Value}", only.Parameters[NotificationParameterKeys.TargetRoute]);
     }
 
+    // D52-P8 (owner 09.11 22:09): the reminder says WHERE — hall · the space's address · its «Уточнення» — because the person is about to leave; absent when nothing resolves.
+    [Fact]
+    public async Task Reminder_CarriesWhere_AsHallThenAddressThenClarification()
+    {
+        var tenantId = TenantId.New();
+        var actorId = PlatformActorId.New();
+        var slotStart = Now + ParticipantReminderSweeper.Stage24hOffset + TimeSpan.FromMinutes(5);
+        var hall = FlowOS.Modules.Scheduling.Domain.Entities.Hall.Create(tenantId, "Зал 1", capacity: 20);
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(slotStart, slotStart.AddHours(1)), 10, "yoga", hall.Id);
+        var client = Client.CreateLinked(tenantId, actorId, "student@example.com", "Student");
+        var booking = ConfirmedBooking(tenantId, client.Id, slot.Id, slotStart);
+        var tenant = FlowOS.Modules.Platform.Domain.Tenants.Tenant.Create(tenantId, "Простір", "prostir");
+        tenant.ChangeAddress("owner", "вул. Сагайдачного, 12", "Київ", "2 поверх", null, Now);
+
+        var h = new Harness([slot], [booking], [client], tenant, hall);
+        h.HasTelegramBinding(tenantId, actorId);
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        var only = Assert.Single(h.Attempted);
+        Assert.Equal("Зал 1 · вул. Сагайдачного, 12, Київ · 2 поверх", only.Parameters["Where"]);
+    }
+
+    // The control: nothing resolves (the hall and the tenant are unknown) — no «Де» is sent, and the reminder is still requested as before.
+    [Fact]
+    public async Task Reminder_WithNoPlaceToName_CarriesNoWhere_AndIsStillRequested()
+    {
+        var tenantId = TenantId.New();
+        var actorId = PlatformActorId.New();
+        var slotStart = Now + ParticipantReminderSweeper.Stage24hOffset + TimeSpan.FromMinutes(5);
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(slotStart, slotStart.AddHours(1)), 10, "yoga", HallId.New());
+        var client = Client.CreateLinked(tenantId, actorId, "student@example.com", "Student");
+        var booking = ConfirmedBooking(tenantId, client.Id, slot.Id, slotStart);
+
+        var h = new Harness([slot], [booking], [client]);
+        h.HasTelegramBinding(tenantId, actorId);
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        var only = Assert.Single(h.Attempted);
+        Assert.False(only.Parameters.ContainsKey("Where"));
+        Assert.Equal("Yoga", only.Parameters["ClassName"]);
+    }
+
     [Fact]
     public async Task LinkedParticipantWithNoTelegramBinding_FallsBackToEmail()
     {
@@ -340,13 +384,18 @@ public sealed class ParticipantReminderSweeperTests
         public ParticipantReminderSweeper Sweeper { get; }
         public Action<string, string> MarkDelivered { get; private set; } = (_, _) => { };
 
-        public Harness(IReadOnlyList<ScheduleSlot> slots, IReadOnlyList<BookingAggregate> bookings, IReadOnlyList<Client> clients)
+        public Harness(IReadOnlyList<ScheduleSlot> slots, IReadOnlyList<BookingAggregate> bookings, IReadOnlyList<Client> clients, FlowOS.Modules.Platform.Domain.Tenants.Tenant? tenant = null, FlowOS.Modules.Scheduling.Domain.Entities.Hall? hall = null)
         {
             _slots = [.. slots];
             _bookings = [.. bookings];
             _clients = [.. clients];
 
             var slotRepo = Substitute.For<IScheduleSlotRepository>();
+            var hallRepo = Substitute.For<FlowOS.Modules.Scheduling.Application.Queries.IHallRepository>();
+            hallRepo.FindAsync(Arg.Any<HallId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(hall));
+            var tenantRepo = Substitute.For<FlowOS.Modules.Platform.Application.Tenants.ITenantRepository>();
+            tenantRepo.FindAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(tenant));
+
             slotRepo.GetAllBookingOpenByDateRangeAsync(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
                 .Returns(ci =>
                 {
@@ -443,6 +492,9 @@ public sealed class ParticipantReminderSweeperTests
 
             Sweeper = new ParticipantReminderSweeper(
                 slotRepo, bookingRepo, clientRepo, reachability, request, studioTime,
+                new ClassWhereLine(hallRepo, tenantRepo, new StringLocalizer<SharedResource>(new ResourceManagerStringLocalizerFactory(
+                    Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }),
+                    NullLoggerFactory.Instance))),
                 new StringLocalizer<SharedResource>(new ResourceManagerStringLocalizerFactory(
                     Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }),
                     NullLoggerFactory.Instance)),

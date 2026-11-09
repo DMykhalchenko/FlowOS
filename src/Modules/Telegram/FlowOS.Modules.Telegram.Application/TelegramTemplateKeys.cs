@@ -26,6 +26,8 @@ public static class TelegramTemplateKeys
     public const string ScheduleNoSlots = "telegram.schedule.no_slots";
 
     public const string BookingConfirmed = "telegram.booking.confirmed";
+    // #5623 / D52-P8 — the reminder 24 and 2 hours before a class, carrying «Де» (hall · address · its clarification) where it is known.
+    public const string BookingReminderUpcoming = "telegram.booking.reminder.upcoming";
     // #6336 — the same confirmation carrying the online checkout link, split by the studio's policy:
     // Required (prepay) versus Optional (pay now or at the studio).
     public const string BookingPaymentRequired = "telegram.booking.payment_required";

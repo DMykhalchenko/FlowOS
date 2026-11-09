@@ -154,8 +154,21 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // because it is exactly what the branch above falls back to.
         var templatedBody = _localizer[$"Email.{templateKey}.Body.Templated"];
         var bodyText = templatedBody.ResourceNotFound ? body.Value : templatedBody.Value;
+        IReadOnlyList<string> bodyKeys = required;
 
-        return (Substitute(subject.Value, required, parameters!), Substitute(bodyText, required, parameters!));
+        // D52-P8 — «Де» that is NOT required: a letter that can say where (the reminder before a class) has a second templated variant carrying it, used only when the
+        // request carries it; without it the plain templated body above is what is sent, so a class whose place did not resolve is still reminded of, as before.
+        if (!required.Contains("Where") && parameters!.ContainsKey("Where"))
+        {
+            var withWhere = _localizer[$"Email.{templateKey}.Body.TemplatedWhere"];
+            if (!withWhere.ResourceNotFound)
+            {
+                bodyText = withWhere.Value;
+                bodyKeys = [.. required, "Where"];
+            }
+        }
+
+        return (Substitute(subject.Value, required, parameters!), Substitute(bodyText, bodyKeys, parameters!));
     }
 
     private static string Substitute(string text, IReadOnlyList<string> keys, IReadOnlyDictionary<string, string> parameters)
