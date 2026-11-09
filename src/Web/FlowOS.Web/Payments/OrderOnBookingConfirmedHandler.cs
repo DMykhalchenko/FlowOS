@@ -127,7 +127,9 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
                 description = slot.Title;
             }
         }
-        else if (payload.IsTrial && payload.IsDiscountedTrial)
+        // #9902 — a membership covers the visit even when the same booking also claimed a discounted trial (a signed-in door resolves the membership and the
+        // trial independently), so only a booking with NO membership may owe the discounted price; with one, the zero-debt default above stands.
+        else if (payload.MembershipId is null && payload.IsTrial && payload.IsDiscountedTrial)
         {
             // The discounted price is read HERE, fresh, at confirmation — never carried on the event —
             // exactly as the non-trial branch above reads the slot's price at confirmation rather than
