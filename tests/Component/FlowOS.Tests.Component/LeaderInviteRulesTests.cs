@@ -35,6 +35,9 @@ public sealed class LeaderInviteRulesTests
     [InlineData("хатха", "Київ", "хатха · Київ")]
     [InlineData("хатха, йога-нідра", "Львів", "хатха, йога-нідра · Львів")]
     [InlineData("хатха", null, "хатха")]
+    // D52-H2: a row does not grow with its data — two disciplines, then «+N».
+    [InlineData("Hatha, Iyengar, Vinyasa, Yin", "Київ", "Hatha, Iyengar · +2 · Київ")]
+    [InlineData("a, b, c, d, e, f, g, h, i, j, k, l, m, n", null, "a, b · +12")]
     [InlineData(null, "Київ", "Київ")]
     [InlineData(null, null, "")]
     public void TheCaption_IsTheDisciplinesAndTheCity_AndNothingElse(string? disciplines, string? city, string expected)

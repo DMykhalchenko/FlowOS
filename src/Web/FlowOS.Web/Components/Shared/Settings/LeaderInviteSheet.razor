@@ -16,15 +16,18 @@
 
 <LeaderDetailFrame OnClose="OnClose">
     <div class="lis">
-        <div class="lis-title">@Admin["Settings.Leaders.InviteTeacherTitle"]</div>
-        <p class="lis-sub">@Admin["Settings.Leaders.InviteTeacherSub"]</p>
+      <SheetListFrame>
+        <Head>
+            <div class="lis-title">@Admin["Settings.Leaders.InviteTeacherTitle"]</div>
+            <p class="lis-sub">@Admin["Settings.Leaders.InviteTeacherSub"]</p>
 
-        <label class="lis-field">
-            <span class="lis-label">@Admin["Settings.Leaders.InviteSearch"]</span>
-            <input class="lis-input" name="leader-invite-search" type="search" autocomplete="off" placeholder="@Admin["Settings.Leaders.InviteSearchHint"]"
-                   value="@_query" @oninput="OnInput" />
-        </label>
-
+            <label class="lis-field">
+                <span class="lis-label">@Admin["Settings.Leaders.InviteSearch"]</span>
+                <input class="lis-input" name="leader-invite-search" type="search" autocomplete="off" placeholder="@Admin["Settings.Leaders.InviteSearchHint"]"
+                       value="@_query" @oninput="OnInput" />
+            </label>
+        </Head>
+        <ChildContent>
         @if (_loading && _rows.Count == 0)
         {
             <div aria-busy="true"><FlowSkeleton Lines="3" /></div>
@@ -72,6 +75,8 @@
         {
             <p class="lis-message" role="alert">@_message</p>
         }
+        </ChildContent>
+      </SheetListFrame>
     </div>
 </LeaderDetailFrame>
 

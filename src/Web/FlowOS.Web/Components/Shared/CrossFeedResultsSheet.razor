@@ -14,7 +14,11 @@
 @inject ILogger<CrossFeedResultsSheet> Logger
 
 <FlowSheet Label="@Localizer["Filter.Category.Search"]" OnClose="OnClose" CssClass="cfr-sheet">
-    <h2 class="cfr-title">@Localizer["Filter.Category.Search"] · «@Query»</h2>
+  <SheetListFrame>
+    <Head>
+        <h2 class="cfr-title">@Localizer["Filter.Category.Search"] · «@Query»</h2>
+    </Head>
+    <ChildContent>
     <div class="cfr" aria-live="polite">
         @switch (_state)
         {
@@ -52,6 +56,8 @@
                 break;
         }
     </div>
+    </ChildContent>
+  </SheetListFrame>
 </FlowSheet>
 
 @code {
