@@ -142,7 +142,7 @@ public sealed class FindFreeHallsHandler
                 amenities ??= await _amenities.HandleAsync(new GetPlaceAmenitiesQuery(tenant.Id), cancellationToken).ConfigureAwait(false);
                 found.Add(new FoundHall(
                     tenant.Id.Value, hall.HallId, entity.Name, tenant.Name, tenant.Slug,
-                    AddressOf(tenant.StreetAddress, tenant.AddressLocality), entity.PhotoUrl, tenant.DefaultGalleryItem?.Key, distanceKm,
+                    AddressOf(tenant.StreetAddress, tenant.AddressLocality), entity.PhotoUrl, tenant.Gallery.Select(g => g.Key).FirstOrDefault(), distanceKm,
                     hall.HourPriceKopecks, hall.EveningPriceKopecks, hall.EveningFrom, hall.Confirmation, hall.FreeForSearcher,
                     [.. amenities.Amenities.Select(a => a.Key)], starts));
             }

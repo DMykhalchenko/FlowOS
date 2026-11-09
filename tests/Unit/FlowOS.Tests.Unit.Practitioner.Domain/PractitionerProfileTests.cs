@@ -437,33 +437,9 @@ public sealed class PractitionerProfileTests
         Assert.Equal("practitioner.gallery_item_not_found", ex.Message);
     }
 
+    // D52-P7 (DEC-177): the order is the cover — there is no second «default» that could disagree with it.
     [Fact]
-    public void SetDefaultGalleryItem_DesignatesTheItem()
-    {
-        var profile = PractitionerProfile.Create(ActorId, "Olena");
-        var item = MediaRef.From("p.aaaabbbbccccdddd.eeeeffffgggghhhh");
-        profile.AddGalleryItem(item);
-
-        profile.SetDefaultGalleryItem(item);
-
-        Assert.Equal(item.Key, profile.DefaultGalleryItem?.Key);
-    }
-
-    [Fact]
-    public void SetDefaultGalleryItem_ItemNotInGallery_Throws()
-    {
-        var profile = PractitionerProfile.Create(ActorId, "Olena");
-        profile.AddGalleryItem(MediaRef.From("p.aaaabbbbccccdddd.eeeeffffgggghhhh"));
-
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            profile.SetDefaultGalleryItem(MediaRef.From("p.1111222233334444.5555666677778888")));
-
-        Assert.Equal("practitioner.gallery_item_not_found", ex.Message);
-        Assert.Null(profile.DefaultGalleryItem);
-    }
-
-    [Fact]
-    public void SetDefaultGalleryItem_ReplacesThePreviousChoice()
+    public void ReorderGallery_PutsAPhotoFirst_AndThatIsTheCover()
     {
         var profile = PractitionerProfile.Create(ActorId, "Olena");
         var first = MediaRef.From("p.aaaabbbbccccdddd.eeeeffffgggghhhh");
@@ -471,64 +447,35 @@ public sealed class PractitionerProfileTests
         profile.AddGalleryItem(first);
         profile.AddGalleryItem(second);
 
-        profile.SetDefaultGalleryItem(first);
-        profile.SetDefaultGalleryItem(second);
+        profile.ReorderGallery([second, first]);
 
-        Assert.Equal(second.Key, profile.DefaultGalleryItem?.Key);
+        Assert.Equal(second.Key, profile.Gallery.First().Key);
     }
 
     [Fact]
-    public void ClearDefaultGalleryItem_RemovesTheDesignation()
+    public void RemoveGalleryItem_RemovingTheFirst_MakesTheNextOneTheCover()
     {
         var profile = PractitionerProfile.Create(ActorId, "Olena");
-        var item = MediaRef.From("p.aaaabbbbccccdddd.eeeeffffgggghhhh");
-        profile.AddGalleryItem(item);
-        profile.SetDefaultGalleryItem(item);
+        var first = MediaRef.From("p.aaaabbbbccccdddd.eeeeffffgggghhhh");
+        var second = MediaRef.From("p.1111222233334444.5555666677778888");
+        profile.AddGalleryItem(first);
+        profile.AddGalleryItem(second);
 
-        profile.ClearDefaultGalleryItem();
+        profile.RemoveGalleryItem(first);
 
-        Assert.Null(profile.DefaultGalleryItem);
+        Assert.Equal(second.Key, profile.Gallery.First().Key);
     }
 
     [Fact]
-    public void RemoveGalleryItem_RemovingTheDefault_ClearsTheDesignation()
+    public void AddGalleryItem_DoesNotChangeTheCover()
     {
         var profile = PractitionerProfile.Create(ActorId, "Olena");
-        var item = MediaRef.From("p.aaaabbbbccccdddd.eeeeffffgggghhhh");
-        profile.AddGalleryItem(item);
-        profile.SetDefaultGalleryItem(item);
-
-        profile.RemoveGalleryItem(item);
-
-        Assert.Null(profile.DefaultGalleryItem);
-    }
-
-    [Fact]
-    public void RemoveGalleryItem_RemovingAnotherPhoto_KeepsTheDefault()
-    {
-        var profile = PractitionerProfile.Create(ActorId, "Olena");
-        var chosen = MediaRef.From("p.aaaabbbbccccdddd.eeeeffffgggghhhh");
-        var other = MediaRef.From("p.1111222233334444.5555666677778888");
-        profile.AddGalleryItem(chosen);
-        profile.AddGalleryItem(other);
-        profile.SetDefaultGalleryItem(chosen);
-
-        profile.RemoveGalleryItem(other);
-
-        Assert.Equal(chosen.Key, profile.DefaultGalleryItem?.Key);
-    }
-
-    [Fact]
-    public void AddGalleryItem_DoesNotDisturbTheDefault()
-    {
-        var profile = PractitionerProfile.Create(ActorId, "Olena");
-        var chosen = MediaRef.From("p.aaaabbbbccccdddd.eeeeffffgggghhhh");
-        profile.AddGalleryItem(chosen);
-        profile.SetDefaultGalleryItem(chosen);
+        var cover = MediaRef.From("p.aaaabbbbccccdddd.eeeeffffgggghhhh");
+        profile.AddGalleryItem(cover);
 
         profile.AddGalleryItem(MediaRef.From("p.1111222233334444.5555666677778888"));
 
-        Assert.Equal(chosen.Key, profile.DefaultGalleryItem?.Key);
+        Assert.Equal(cover.Key, profile.Gallery.First().Key);
     }
 
     private static PractitionerProfile CreateActiveProfile()

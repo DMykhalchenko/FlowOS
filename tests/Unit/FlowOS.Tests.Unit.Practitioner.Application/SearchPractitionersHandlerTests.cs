@@ -28,30 +28,30 @@ public sealed class SearchPractitionersHandlerTests
         return profileId;
     }
 
-    // #9108 — the catalog card's cover photo is the one the /p hero shows: the default gallery photo while it is still in
-    // the gallery, else the first one, else none (the cover is then the discipline aura).
+    // #9108 — the catalog card's cover photo is the one the /p hero shows: the FIRST photo of the gallery (D52-P7: the order is
+    // the cover), else none (the cover is then the discipline aura).
     [Fact]
-    public async Task MainPhotoRef_IsTheDefaultGalleryPhoto_ElseTheFirst_ElseNull()
+    public async Task MainPhotoRef_IsTheFirstGalleryPhoto_ElseNull()
     {
         var repo = new FakePractitionerProfileRepository();
         var none = await CreateActiveProfileAsync(repo, "None");
         var first = await CreateActiveProfileAsync(repo, "First");
-        var chosen = await CreateActiveProfileAsync(repo, "Chosen");
+        var reordered = await CreateActiveProfileAsync(repo, "Reordered");
 
         var withFirst = (await repo.FindAsync(first, CancellationToken.None))!;
         withFirst.AddGalleryItem(MediaRef.From("a.1"));
         withFirst.AddGalleryItem(MediaRef.From("a.2"));
-        var withChosen = (await repo.FindAsync(chosen, CancellationToken.None))!;
-        withChosen.AddGalleryItem(MediaRef.From("b.1"));
-        withChosen.AddGalleryItem(MediaRef.From("b.2"));
-        withChosen.SetDefaultGalleryItem(MediaRef.From("b.2"));
+        var withReordered = (await repo.FindAsync(reordered, CancellationToken.None))!;
+        withReordered.AddGalleryItem(MediaRef.From("b.1"));
+        withReordered.AddGalleryItem(MediaRef.From("b.2"));
+        withReordered.ReorderGallery([MediaRef.From("b.2"), MediaRef.From("b.1")]);
 
         var results = await new SearchPractitionersHandler(repo)
             .HandleAsync(new SearchPractitionersQuery(null, null), CancellationToken.None);
 
         Assert.Null(results.Single(r => r.DisplayName == "None").MainPhotoRef);
         Assert.Equal("a.1", results.Single(r => r.DisplayName == "First").MainPhotoRef);
-        Assert.Equal("b.2", results.Single(r => r.DisplayName == "Chosen").MainPhotoRef);
+        Assert.Equal("b.2", results.Single(r => r.DisplayName == "Reordered").MainPhotoRef);
     }
 
     // D49-D7 (#9311) — an own discipline is on /p only: the directory row never lists it.

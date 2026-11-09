@@ -1357,6 +1357,11 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("address_locality");
 
+                    b.Property<string>("AddressNote")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("address_note");
+
                     b.Property<string>("BillingContactEmail")
                         .HasMaxLength(320)
                         .HasColumnType("character varying(320)")
@@ -1375,11 +1380,6 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasColumnName("default_class_format");
-
-                    b.Property<string>("DefaultGalleryItem")
-                        .HasMaxLength(512)
-                        .HasColumnType("character varying(512)")
-                        .HasColumnName("default_gallery_ref");
 
                     b.Property<string>("DefaultMeetingLink")
                         .HasMaxLength(2048)

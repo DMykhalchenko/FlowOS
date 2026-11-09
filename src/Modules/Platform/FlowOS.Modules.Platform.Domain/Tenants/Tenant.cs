@@ -49,6 +49,12 @@ public sealed class Tenant : IHasDomainEvents
     public string TimeZoneId { get; private set; } = DefaultTimeZoneId;
     public string? StreetAddress { get; private set; }
     public string? AddressLocality { get; private set; }
+
+    // D52-P8 (#7444): the clarification that follows the street on every public line that names the space's address — floor, yard, entrance
+    // («вул. Сагайдачного, 12 · 2 поверх»). Optional; blank is none; at most MaxAddressNoteLength characters.
+    public const int MaxAddressNoteLength = 60;
+
+    public string? AddressNote { get; private set; }
     public GeoCoordinates? Coordinates { get; private set; }
     public string? Telephone { get; private set; }
     public string? GoogleBusinessProfileUrl { get; private set; }
@@ -125,10 +131,9 @@ public sealed class Tenant : IHasDomainEvents
     // rooms loses nothing; it gains a curation the room count no longer bounds.
     public IReadOnlyCollection<MediaRef> Gallery => _gallery.AsReadOnly();
 
-    // Same "which tile the drum opens on" designation as PractitionerProfile.DefaultGalleryItem, held as
-    // the ref rather than an index for the same reason: an index would silently point at a different
-    // photo the moment another one is removed.
-    public MediaRef? DefaultGalleryItem { get; private set; }
+    // D52-P7(3), DEC-177: the gallery is an ORDERED list and its FIRST photo is the cover — the hero of the front door. There is no second designation:
+    // the former DefaultGalleryItem was another source of the same truth and is gone (its photo was moved to the front by the migration).
+    // Dragging a photo to the first place is how a photo becomes the cover.
 
     // #7439, DEC-259 — the colour of the space's «Записатися» key (a ready colour or a custom one, never under AA). Null is «not chosen»: every reader falls back to
     // `TenantAccent.Default`, so a tenant created before this existed needs no backfill.
@@ -282,6 +287,18 @@ public sealed class Tenant : IHasDomainEvents
         _events.Add(new StudioSettingsUpdated(Id, actor, now));
     }
 
+    // Its own method, not a parameter of UpdateStudioSettings: that one is called from a dozen places that would otherwise wipe a stored note by
+    // omitting it (the reason Coordinates is required there). The note is plain text, so blank clears it and nothing else is checked but the length.
+    public void SetAddressNote(string actor, string? note, DateTimeOffset now)
+    {
+        var normalized = NullIfBlank(note);
+        if (normalized is not null && normalized.Length > MaxAddressNoteLength)
+            throw new InvalidOperationException("tenant.address_note_too_long");
+
+        AddressNote = normalized;
+        _events.Add(new StudioSettingsUpdated(Id, actor, now));
+    }
+
     // Blank clears it (same convention as ChangeSlug's siblings that accept optional text): a studio
     // that stops using a billing contact goes back to "no emailed receipt yet", not an invalid state.
     public void SetBillingContactEmail(string? email)
@@ -412,24 +429,21 @@ public sealed class Tenant : IHasDomainEvents
             throw new InvalidOperationException("tenant.gallery_item_not_found");
 
         _gallery.Remove(existing);
-
-        // Removing the designated default drops the designation with it, same reasoning as
-        // PractitionerProfile.RemoveGalleryItem — otherwise the drum would keep pointing at a photo that
-        // no longer exists instead of falling back to the middle tile.
-        if (DefaultGalleryItem?.Key == existing.Key)
-            DefaultGalleryItem = null;
     }
 
-    // One designated default per studio, enforced by holding a single ref rather than a flag per item.
-    public void SetDefaultGalleryItem(MediaRef item)
+    // The same rule as PractitionerProfile.ReorderGallery: the new order is a permutation of the stored photos — nothing added, nothing dropped,
+    // nothing twice. The first element is the cover.
+    public void ReorderGallery(IReadOnlyList<MediaRef> order)
     {
-        if (!_gallery.Any(g => g.Key == item.Key))
-            throw new InvalidOperationException("tenant.gallery_item_not_found");
+        if (order.Count != _gallery.Count
+            || order.Select(o => o.Key).Distinct(StringComparer.Ordinal).Count() != order.Count
+            || order.Any(o => _gallery.All(g => g.Key != o.Key)))
+            throw new InvalidOperationException("tenant.gallery_order_invalid");
 
-        DefaultGalleryItem = item;
+        var byKey = _gallery.ToDictionary(g => g.Key, StringComparer.Ordinal);
+        _gallery.Clear();
+        _gallery.AddRange(order.Select(o => byKey[o.Key]));
     }
-
-    public void ClearDefaultGalleryItem() => DefaultGalleryItem = null;
 
     // The single check every booking path (public storefront, direct URL, HTTP API, Telegram, waitlist)
     // must call before it lets a visitor take an action — never re-derive this from BookingOpensAtUtc at

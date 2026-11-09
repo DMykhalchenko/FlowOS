@@ -29,9 +29,6 @@ public sealed record PublicPractitionerProfileDto(
     string? City = null,
     int? PracticeSinceYear = null,
     int FollowerCount = 0,
-    // #8387 (D13-P1) — the photo the practitioner chose as the main one; the hero of /p opens on it.
-    // Null falls back to the first gallery photo, then to no photo at all.
-    string? DefaultGalleryRef = null,
     // «Для кого» (D49-D6, #9311): catalogue keys of the audiences, as the teacher set them (only the neutral ones can be stored).
     IReadOnlyList<string>? Audiences = null)
 {
@@ -54,6 +51,5 @@ public sealed record PublicPractitionerProfileDto(
         profile.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList(),
         profile.Location?.City,
         profile.PracticeSince?.Year,
-        DefaultGalleryRef: profile.DefaultGalleryItem?.Key,
         Audiences: profile.Audiences.ToList());
 }

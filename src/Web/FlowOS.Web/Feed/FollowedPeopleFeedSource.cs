@@ -185,7 +185,6 @@ internal sealed class FollowedPeopleFeedSource
                     Bio: p.Bio,
                     SocialLinks: p.SocialLinks,
                     GalleryRefs: p.GalleryRefs,
-                    DefaultGalleryRef: p.DefaultGalleryRef,
                     Studios: studios);
             })
             .ToList();

@@ -144,7 +144,6 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             AttendedEvents: [],
             TaughtEvents: taughtEvents,
             Halls: halls,
-            DefaultGalleryRef: profile?.DefaultGalleryRef,
             HasPractitionerProfile: profile is not null,
             IsPublic: profile is not null && profile.Status == nameof(PractitionerStatus.Active),
             ProfileStatus: profile?.Status);

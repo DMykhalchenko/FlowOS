@@ -40,8 +40,8 @@ public sealed record StudioSettingsDto(
     // #5501 — the studio's own curated gallery, same shape as PractitionerProfileDto.GalleryRefs: bare
     // media keys, resolved to `/media/{ref}` at the render boundary. Trailing and defaulted for the
     // same reason as LogoRef/About above.
+    // D52-P7(3): in order — the FIRST photo is the cover; there is no separate default ref any more.
     IReadOnlyList<string>? GalleryRefs = null,
-    string? DefaultGalleryRef = null,
     // #5621 — the studio's own booking-cancellation deadline, replacing the 24h literal every booking-
     // cancellation call site used to repeat. Defaulted, like every other field on this DTO after the
     // original eight — a caller that omits it is asking about the DTO's core identity, not this policy.
@@ -102,8 +102,8 @@ public interface IStudioSettingsClient
     Task<StudioSettingsDto> AddGalleryItemAsync(TenantId tenantId, string contentType, Stream stream, long size, CancellationToken cancellationToken);
     Task<StudioSettingsDto> RemoveGalleryItemAsync(TenantId tenantId, string itemRef, CancellationToken cancellationToken);
 
-    // Null itemRef un-designates, same convention as SetLogoAsync's null ref.
-    Task<StudioSettingsDto> SetDefaultGalleryItemAsync(TenantId tenantId, string? itemRef, CancellationToken cancellationToken);
+    // D52-P7(3): the whole new order of the gallery (a permutation of what is stored); the first photo is the cover.
+    Task<StudioSettingsDto> ReorderGalleryAsync(TenantId tenantId, IReadOnlyList<string> order, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handlers/repository from a fresh DI child scope instead of
@@ -149,7 +149,6 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         tenant.About?.Text,
         tenant.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList(),
         tenant.Gallery.Select(g => g.Key).ToList(),
-        tenant.DefaultGalleryItem?.Key,
         tenant.CancellationWindowHours,
         tenant.Accent?.Hex);
 
@@ -232,11 +231,11 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         return await ReloadAsync(scope.ServiceProvider, tenantId, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<StudioSettingsDto> SetDefaultGalleryItemAsync(TenantId tenantId, string? itemRef, CancellationToken cancellationToken)
+    public async Task<StudioSettingsDto> ReorderGalleryAsync(TenantId tenantId, IReadOnlyList<string> order, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetRequiredService<SetDefaultTenantGalleryItemHandler>();
-        await handler.HandleAsync(new SetDefaultTenantGalleryItemCommand(tenantId, itemRef), cancellationToken).ConfigureAwait(false);
+        var handler = scope.ServiceProvider.GetRequiredService<ReorderTenantGalleryHandler>();
+        await handler.HandleAsync(new ReorderTenantGalleryCommand(tenantId, order), cancellationToken).ConfigureAwait(false);
 
         return await ReloadAsync(scope.ServiceProvider, tenantId, cancellationToken).ConfigureAwait(false);
     }

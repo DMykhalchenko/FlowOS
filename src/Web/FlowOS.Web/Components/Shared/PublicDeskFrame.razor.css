@@ -211,14 +211,32 @@
     margin: 0 0 8px;
 }
 
-/* The foot stays in view while the panel scrolls under it; the page's own ground keeps the rows beneath it readable. */
+/* D52-K6g (owner 09.11 18:24): the foot is the key alone — no flat plate and no margins wider than the key under it. It hangs over the page with its own
+   shadow (K6d). Where text scrolls under it, readability comes from a soft 24px fade above the key: the text beneath is blurred out toward the key through a
+   mask, so the fade paints NOTHING of its own — the page's gradient (drawn on html over the whole document, so no overlay can match it at every scroll
+   position) stays the only surface, and nothing has an edge. The key is as wide as the content column; the fade is exactly that wide. */
 .pub-desk-actions {
     position: sticky;
-    bottom: 0;
+    bottom: 24px;
     display: flex;
     gap: 12px;
-    padding: 12px 0 24px;
-    background: linear-gradient(to bottom, transparent, var(--bg-bottom) 18px); /* D52-K6f: the page's gradient ends in --bg-bottom, where this foot is pinned */
+    margin-bottom: 24px;
+    padding-top: 12px;
+}
+
+.pub-desk-actions::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 24px;
+    margin-bottom: -12px;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, black);
+    mask-image: linear-gradient(to bottom, transparent, black);
+    pointer-events: none;
 }
 
 .pub-desk-book {
@@ -234,6 +252,7 @@
     border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
     color: var(--take-ink);
     text-decoration: none;
+    box-shadow: var(--key-raise); /* D52-K6g / K6d: the key hangs over the page on its own shadow, not on a plate */
 }
 
 /* #7439, D52-P4 (board DeskSpacePublic): the space's accent fills the pill; the sub-line takes the key's own ink, not the page's grey. */

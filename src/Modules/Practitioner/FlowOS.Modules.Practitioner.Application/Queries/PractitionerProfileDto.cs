@@ -17,9 +17,6 @@ public sealed record PractitionerProfileDto(
     DateTimeOffset CreatedAtUtc,
     // #2818 — trailing + defaulted so the many positional test fakes need no change; From sets it.
     int? PracticeSinceYear = null,
-    // #3310 — which gallery ref the practitioner designated as their default (null = undesignated, the
-    // drum then opens on its middle tile). Same trailing-and-defaulted reason as PracticeSinceYear.
-    string? DefaultGalleryRef = null,
     // #5514 — what the «Соцмережі» category pre-fills its seven rows from. Same trailing-and-defaulted
     // reason as the two fields above.
     IReadOnlyList<SocialLinkDto>? SocialLinks = null,
@@ -41,7 +38,6 @@ public sealed record PractitionerProfileDto(
         profile.Bio?.Text,
         profile.CreatedAtUtc,
         profile.PracticeSince?.Year,
-        profile.DefaultGalleryItem?.Key,
         profile.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList(),
         profile.CancellationWindowHours,
         profile.Audiences.ToList());

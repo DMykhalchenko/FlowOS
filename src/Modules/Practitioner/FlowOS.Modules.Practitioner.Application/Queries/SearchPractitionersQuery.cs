@@ -73,7 +73,5 @@ public sealed class SearchPractitionersHandler
     }
 
     private static string? MainPhotoOf(PractitionerProfile profile)
-        => profile.DefaultGalleryItem is { } chosen && profile.Gallery.Any(g => g.Key == chosen.Key)
-            ? chosen.Key
-            : profile.Gallery.FirstOrDefault().Key;
+        => profile.Gallery.FirstOrDefault().Key;
 }

@@ -159,7 +159,7 @@ public sealed class HostOwnProfileNoTeacherRouteTests : FlowOSTestContext
         ShowPracticeTime: true, ShowGallery: hasPractitionerProfile, GalleryRefs: [], AvatarRef: null,
         DisciplineNames: [], PrimaryElement: "wood", AuraWeights: new Dictionary<string, double>(),
         IsHost: true, Slug: null, AttendedEvents: [], TaughtEvents: [], Halls: [],
-        DefaultGalleryRef: null, HasPractitionerProfile: hasPractitionerProfile);
+        HasPractitionerProfile: hasPractitionerProfile);
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(bool isTeacher)
     {

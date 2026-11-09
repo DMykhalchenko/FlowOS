@@ -71,12 +71,6 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     // Discover hero that is now the owner-declared PracticeSince ABOVE (#2818). Set once at creation.
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
-    // The gallery photo the practitioner designated as their default — the tile their profile drum opens
-    // centred on (#3310, canon: docs/ui/components/Gallery/spec.md §6a resting focus). Null = undesignated,
-    // and the drum falls back to the middle tile. Held as the ref rather than an index because an index
-    // would silently point at a DIFFERENT photo the moment another one is removed.
-    public MediaRef? DefaultGalleryItem { get; private set; }
-
     public IReadOnlyCollection<PractitionerDiscipline> Disciplines => _disciplines.AsReadOnly();
     public IReadOnlyCollection<MediaRef> Gallery => _gallery.AsReadOnly();
 
@@ -470,15 +464,9 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
             throw new InvalidOperationException("practitioner.gallery_item_not_found");
 
         _gallery.Remove(existing);
-
-        // Removing the designated default drops the designation with it — otherwise the profile would keep
-        // pointing at a photo that no longer exists, and the drum would silently lose its focus tile
-        // instead of falling back to the middle one (#3310).
-        if (DefaultGalleryItem?.Key == existing.Key)
-            DefaultGalleryItem = null;
     }
 
-    // #9377, DEC-177 — the gallery is an ordered list whose FIRST photo is the cover of the profile hero. Reordering takes the whole new
+    // #9377, DEC-177, D52-P7 — the gallery is an ordered list whose FIRST photo is the cover of the profile hero and the tile the drum opens on; there is no second «default» to keep in step with it. Reordering takes the whole new
     // order and accepts only a permutation of the current photos: it can neither add nor drop one, so «reorder» cannot be used to smuggle
     // an upload past MaxGalleryItems or to delete behind a remove's back.
     public void ReorderGallery(IReadOnlyList<MediaRef> order)
@@ -493,26 +481,6 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
         var byKey = _gallery.ToDictionary(g => g.Key, StringComparer.Ordinal);
         _gallery.Clear();
         _gallery.AddRange(order.Select(o => byKey[o.Key]));
-    }
-
-    // #3310 — one designated default per profile, enforced by holding a single ref rather than a flag per
-    // item: "at most one" is then structural, not an invariant something has to remember to re-check.
-    public void SetDefaultGalleryItem(MediaRef item)
-    {
-        EnsureNotDeleted();
-
-        if (!_gallery.Any(g => g.Key == item.Key))
-            throw new InvalidOperationException("practitioner.gallery_item_not_found");
-
-        DefaultGalleryItem = item;
-    }
-
-    // Paired with the setter, like every other optional field on this aggregate (Location, Bio,
-    // PracticeSince) — the practitioner un-designates a photo without having to delete it.
-    public void ClearDefaultGalleryItem()
-    {
-        EnsureNotDeleted();
-        DefaultGalleryItem = null;
     }
 
     // #6090, DEC-137 §4/§6 — this module's step of an operator-initiated account merge: the retired

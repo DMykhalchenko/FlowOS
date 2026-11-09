@@ -22,14 +22,13 @@ public sealed class PractitionerDetailContentTests : FlowOSTestContext
         string? bio = null,
         IReadOnlyList<SocialLinkDto>? socialLinks = null,
         IReadOnlyList<string>? galleryRefs = null,
-        string? defaultGalleryRef = null,
         string slug = "",
         IReadOnlyList<PractitionerStudioDto>? studios = null,
         IReadOnlyList<PractitionerClassDto>? classes = null) => new(
             Guid.NewGuid(), "Олена", AvatarRef: null, Disciplines: ["Hatha"], Element: "Wood",
             City: "Київ", Classes: classes ?? [], ProfileCreatedUtc: DateTimeOffset.UtcNow.AddDays(-30),
             SubLine: classes is { Count: > 0 } ? null : "Поки без занять",
-            Bio: bio, SocialLinks: socialLinks, GalleryRefs: galleryRefs, DefaultGalleryRef: defaultGalleryRef,
+            Bio: bio, SocialLinks: socialLinks, GalleryRefs: galleryRefs,
             Slug: slug, Studios: studios);
 
     [Fact]
@@ -155,7 +154,7 @@ public sealed class PractitionerDetailContentTests : FlowOSTestContext
     public void Gallery_Present_IsNotRenderedInTheSheet()
     {
         var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner,
-            Row(galleryRefs: ["g1", "g2"], defaultGalleryRef: "g1")));
+            Row(galleryRefs: ["g1", "g2"])));
 
         Assert.Empty(cut.FindAll(".prd-gallery"));
         Assert.Empty(cut.FindAll("img[src='/media/g1']"));

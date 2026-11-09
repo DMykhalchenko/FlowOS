@@ -680,7 +680,7 @@
                     _socialLinks[network] = link.Url;
             }
             _galleryRefs = _settings.GalleryRefs?.ToList() ?? [];
-            _defaultGalleryRef = _settings.DefaultGalleryRef;
+            _defaultGalleryRef = _settings.GalleryRefs?.FirstOrDefault();
         }
     }
 
@@ -1264,19 +1264,19 @@
         }
     }
 
-    // One key, two meanings, same as ProfileGalleryEditBody: pressing the CURRENT default un-designates
-    // it, pressing any other tile designates that one.
+    // D52-P7(3): the cover is the FIRST photo, so the ★ key moves the pressed photo to the front. Pressing the photo that is already first changes
+    // nothing — there is no un-designating, because there is no separate designation to remove.
     private async Task ToggleGalleryDefaultAsync(string itemRef)
     {
-        if (_tenantId is null || IsGalleryBusy) return;
+        if (_tenantId is null || IsGalleryBusy || _galleryRefs.FirstOrDefault() == itemRef) return;
 
         _gallerySettingDefault = itemRef;
         ClearGalleryMessage();
         try
         {
-            var next = _defaultGalleryRef == itemRef ? null : itemRef;
+            var order = _galleryRefs.Where(r => r != itemRef).Prepend(itemRef).ToList();
             var (settings, rejection) = await DomainAction.TryAsync(
-                () => SettingsClient.SetDefaultGalleryItemAsync(_tenantId.Value, next, CancellationToken.None));
+                () => SettingsClient.ReorderGalleryAsync(_tenantId.Value, order, CancellationToken.None));
 
             if (rejection is not null)
             {
@@ -1296,7 +1296,7 @@
     private void ApplyGallery(StudioSettingsDto settings)
     {
         _galleryRefs = settings.GalleryRefs?.ToList() ?? [];
-        _defaultGalleryRef = settings.DefaultGalleryRef;
+        _defaultGalleryRef = _galleryRefs.FirstOrDefault();
     }
 
     private void ClearGalleryMessage() => _galleryMessage = null;

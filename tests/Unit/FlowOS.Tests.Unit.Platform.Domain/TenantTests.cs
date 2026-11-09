@@ -222,6 +222,55 @@ public sealed class TenantTests
         Assert.Single(tenant.DomainEvents.OfType<StudioSettingsUpdated>());
     }
 
+    // D52-P8 (#7444) — «Уточнення» of the address: floor, yard, entrance, after the street on every public line that names the address.
+    [Fact]
+    public void SetAddressNote_StoresTheTrimmedNote_AndRaisesTheSettingsEvent()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        tenant.SetAddressNote("owner@studio.com", "  2 поверх  ", Now);
+
+        Assert.Equal("2 поверх", tenant.AddressNote);
+        Assert.Single(tenant.DomainEvents.OfType<StudioSettingsUpdated>());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void SetAddressNote_Blank_ClearsTheNote(string? blank)
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+        tenant.SetAddressNote("owner@studio.com", "2 поверх", Now);
+
+        tenant.SetAddressNote("owner@studio.com", blank, Now);
+
+        Assert.Null(tenant.AddressNote);
+    }
+
+    [Fact]
+    public void SetAddressNote_AtTheLimit_IsAccepted_AndOneOverIsRefused()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        tenant.SetAddressNote("owner@studio.com", new string('x', Tenant.MaxAddressNoteLength), Now);
+        var ex = Assert.Throws<InvalidOperationException>(() => tenant.SetAddressNote("owner@studio.com", new string('x', Tenant.MaxAddressNoteLength + 1), Now));
+
+        Assert.Equal(Tenant.MaxAddressNoteLength, tenant.AddressNote!.Length);
+        Assert.Equal("tenant.address_note_too_long", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateStudioSettings_DoesNotWipeTheAddressNote()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+        tenant.SetAddressNote("owner@studio.com", "2 поверх", Now);
+
+        tenant.UpdateStudioSettings("owner@studio.com", "вул. Сагайдачного, 12", "Київ", null, null, Tenant.DefaultTimeZoneId, null, Now);
+
+        Assert.Equal("2 поверх", tenant.AddressNote);
+    }
+
     [Fact]
     public void UpdateStudioSettings_MapsAppGooGlUrl_IsAccepted()
     {
@@ -804,70 +853,53 @@ public sealed class TenantTests
         Assert.Equal("tenant.gallery_item_not_found", ex.Message);
     }
 
+    // D52-P7(3), DEC-177: the gallery is ordered and its first photo is the cover — there is no separate default.
     [Fact]
-    public void SetDefaultGalleryItem_DesignatesTheItem()
+    public void ReorderGallery_SetsTheOrder_AndTheFirstPhotoIsTheCover()
     {
         var tenant = Tenant.Create(Id, "Синтез", "syntez");
-        var item = MediaRef.From("t.aaaabbbbccccdddd.eeeeffffgggghhhh");
-        tenant.AddGalleryItem(item);
+        var a = MediaRef.From("t.aaaabbbbccccdddd.eeeeffffgggghhhh");
+        var b = MediaRef.From("t.1111222233334444.5555666677778888");
+        var c = MediaRef.From("t.9999aaaabbbbcccc.ddddeeeeffff0000");
+        tenant.AddGalleryItem(a);
+        tenant.AddGalleryItem(b);
+        tenant.AddGalleryItem(c);
 
-        tenant.SetDefaultGalleryItem(item);
+        tenant.ReorderGallery([c, a, b]);
 
-        Assert.Equal(item.Key, tenant.DefaultGalleryItem?.Key);
+        Assert.Equal([c.Key, a.Key, b.Key], tenant.Gallery.Select(g => g.Key).ToList());
     }
 
     [Fact]
-    public void SetDefaultGalleryItem_ItemNotInGallery_Throws()
+    public void ReorderGallery_NotAPermutation_Throws_AndKeepsTheOrder()
     {
         var tenant = Tenant.Create(Id, "Синтез", "syntez");
-        tenant.AddGalleryItem(MediaRef.From("t.aaaabbbbccccdddd.eeeeffffgggghhhh"));
+        var a = MediaRef.From("t.aaaabbbbccccdddd.eeeeffffgggghhhh");
+        var b = MediaRef.From("t.1111222233334444.5555666677778888");
+        tenant.AddGalleryItem(a);
+        tenant.AddGalleryItem(b);
 
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            tenant.SetDefaultGalleryItem(MediaRef.From("t.1111222233334444.5555666677778888")));
+        foreach (var wrong in new[] { new[] { a }, new[] { a, a }, new[] { a, MediaRef.From("t.9999aaaabbbbcccc.ddddeeeeffff0000") }, new[] { a, b, b } })
+        {
+            var ex = Assert.Throws<InvalidOperationException>(() => tenant.ReorderGallery(wrong));
+            Assert.Equal("tenant.gallery_order_invalid", ex.Message);
+        }
 
-        Assert.Equal("tenant.gallery_item_not_found", ex.Message);
-        Assert.Null(tenant.DefaultGalleryItem);
+        Assert.Equal([a.Key, b.Key], tenant.Gallery.Select(g => g.Key).ToList());
     }
 
     [Fact]
-    public void ClearDefaultGalleryItem_RemovesTheDesignation()
+    public void RemoveGalleryItem_OfTheCover_MakesTheNextPhotoTheCover()
     {
         var tenant = Tenant.Create(Id, "Синтез", "syntez");
-        var item = MediaRef.From("t.aaaabbbbccccdddd.eeeeffffgggghhhh");
-        tenant.AddGalleryItem(item);
-        tenant.SetDefaultGalleryItem(item);
+        var a = MediaRef.From("t.aaaabbbbccccdddd.eeeeffffgggghhhh");
+        var b = MediaRef.From("t.1111222233334444.5555666677778888");
+        tenant.AddGalleryItem(a);
+        tenant.AddGalleryItem(b);
 
-        tenant.ClearDefaultGalleryItem();
+        tenant.RemoveGalleryItem(a);
 
-        Assert.Null(tenant.DefaultGalleryItem);
-    }
-
-    [Fact]
-    public void RemoveGalleryItem_RemovingTheDefault_ClearsTheDesignation()
-    {
-        var tenant = Tenant.Create(Id, "Синтез", "syntez");
-        var item = MediaRef.From("t.aaaabbbbccccdddd.eeeeffffgggghhhh");
-        tenant.AddGalleryItem(item);
-        tenant.SetDefaultGalleryItem(item);
-
-        tenant.RemoveGalleryItem(item);
-
-        Assert.Null(tenant.DefaultGalleryItem);
-    }
-
-    [Fact]
-    public void RemoveGalleryItem_RemovingAnotherPhoto_KeepsTheDefault()
-    {
-        var tenant = Tenant.Create(Id, "Синтез", "syntez");
-        var chosen = MediaRef.From("t.aaaabbbbccccdddd.eeeeffffgggghhhh");
-        var other = MediaRef.From("t.1111222233334444.5555666677778888");
-        tenant.AddGalleryItem(chosen);
-        tenant.AddGalleryItem(other);
-        tenant.SetDefaultGalleryItem(chosen);
-
-        tenant.RemoveGalleryItem(other);
-
-        Assert.Equal(chosen.Key, tenant.DefaultGalleryItem?.Key);
+        Assert.Equal(b.Key, tenant.Gallery.First().Key);
     }
 
     [Fact]

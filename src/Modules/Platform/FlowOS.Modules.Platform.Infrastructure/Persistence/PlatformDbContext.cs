@@ -215,6 +215,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
              .HasDefaultValue(Tenant.DefaultTimeZoneId);
             b.Property(t => t.StreetAddress).HasColumnName("street_address").HasMaxLength(500);
             b.Property(t => t.AddressLocality).HasColumnName("address_locality").HasMaxLength(200);
+            b.Property(t => t.AddressNote).HasColumnName("address_note").HasMaxLength(Tenant.MaxAddressNoteLength);
             // A complex property, not an owned entity or a JSON document: the pair stays two plain
             // columns, so promoting it to a value object (#3532) is a change in the domain only and
             // the #3519 migration still describes this table exactly.
@@ -302,14 +303,6 @@ public sealed class PlatformDbContext : IdentityDbContext<
                 (a, c) => a != null && c != null && a.SequenceEqual(c),
                 v => v.Aggregate(0, (h, g) => HashCode.Combine(h, g.GetHashCode())),
                 v => (IReadOnlyCollection<MediaRef>)v.ToList()));
-            // Same "bare key, plain column" shape as PractitionerProfileConfiguration.DefaultGalleryItem —
-            // kept out of the gallery jsonb so "at most one default" stays structural.
-            b.Property(t => t.DefaultGalleryItem)
-             .HasConversion(
-                 item => item.HasValue ? item.Value.Key : null,
-                 raw => string.IsNullOrWhiteSpace(raw) ? null : (MediaRef?)MediaRef.From(raw))
-             .HasColumnName("default_gallery_ref")
-             .HasMaxLength(512);
             b.Ignore(t => t.DomainEvents);
             b.HasIndex(t => t.Slug).IsUnique().HasDatabaseName("ix_tenants_slug");
         });
