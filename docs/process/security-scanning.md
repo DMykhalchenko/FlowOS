@@ -1,4 +1,4 @@
-# Automated Security Scanning — SAST / SCA (#2395)
+# Automated Security Scanning — SAST / SCA / image / DAST (#2395, #4210, #9892)
 
 Trace ID: TRC-PROC-QUALITY-001
 
@@ -206,6 +206,75 @@ surface lives in that repo, same split as the `audit` step (#4209/flowos-ops#128
 verbatim), exempt from the `NodeStepSupport.CanRunSteps` fleet-declaration mechanism that
 `CiSteps.Default` steps (`lint`, `secrets`, `audit`) need.
 
+## DAST on staging — adopted (#9892)
+
+Everything above reads code, packages or an image. None of it sends a request to the running site, so
+none of it sees what only a running site shows: a missing header, an exposed file, a weak TLS
+configuration, an endpoint that answers when it should refuse. Owner decision 2026-11-09 (pentest, task
+B): staging may be scanned actively, and a Cloudflare exception for the scanner is allowed.
+
+**What runs** — one script, `scripts/security/dast.ps1`, three scanners in pinned containers:
+
+| Scanner | Image | `passive` | `active` |
+|---|---|---|---|
+| OWASP ZAP | `ghcr.io/zaproxy/zaproxy:2.16.1` | `zap-baseline.py` — spider and passive rules, nothing is attacked | `zap-full-scan.py` — attacks the site, authenticated |
+| Nuclei | `projectdiscovery/nuclei:v3.11.1` | High and Critical templates | the same |
+| testssl.sh | `drwetter/testssl.sh:3.2` | TLS configuration of the host | the same |
+
+**When** — `passive` after every staging deploy, never blocking the deploy; `active` on a schedule
+(weekly, off hours). The scheduler, the chat report and the Cloudflare exception are in flowos-ops
+(`docs/runbooks/dast-staging.md`), the same split as the image scan.
+
+**Threshold, as for Trivy: the report is always visible, only a confirmed High or Critical fails.**
+
+| Scanner | Confirmed High/Critical means |
+|---|---|
+| ZAP | risk High **and** confidence High or Confirmed. A High at Medium or Low confidence is printed as `visible`, not blocking |
+| Nuclei | severity high or critical — a template reports only what its own matcher matched |
+| testssl.sh | severity HIGH or CRITICAL |
+
+Exit codes: `0` nothing confirmed, `1` a confirmed High/Critical, `2` bad arguments, `3` refused target,
+`4` a scanner left no report. **Exit 4 is not a clean run**: a scanner that crashed, timed out or could not
+reach the host must not read as «no findings» (AGENTS.md → *Evidence*). The first run of this script on a
+clean control returned exit 4 for exactly that reason — ZAP could not read its config — and the gate said
+so instead of printing a green.
+
+**Limits, enforced in the script and not left to whoever runs it:**
+
+- **Production is never scanned, passively or actively.** The target must be on an allow-list
+  (`staging.mykhalchenko.org`, loopback for the controls); anything else — `flowos.in.ua`, `app.…`,
+  `grafana.…`, a typo — is exit 3 before a container starts. An allow-list, not a deny-list, because a
+  deny-list is wrong for the host nobody thought to write down.
+- **No SMS, no email, no payments.** `scripts/security/dast-exclusions.txt` lists the path patterns ZAP
+  never requests: phone and login-code routes, password reset, email change, invites, feedback, checkout,
+  payment callbacks, inbound webhooks, sign-up and deletion. A route that can send a message is added
+  the day it exists; none is removed to make a scan «complete».
+- **Staging stays up.** ZAP runs two threads per host with a 200 ms delay, Nuclei at 25 requests a
+  second, High and Critical templates only (all templates ran for over ten minutes against a one-line page).
+- **Personal data stays out of reports.** The summary carries a scanner, a severity, a rule name and a
+  path — no query string, no response body. A confirmed finding becomes an issue **without exploitation
+  steps in the title**; details go to the owner, not the issue or the chat.
+- **The credential is not on a command line.** `FLOWOS_DAST_HEADERS` (the Cloudflare Access service
+  token and the session cookie, one `Name: value` per line) is written to a file for the containers and
+  deleted when the run ends.
+
+**Refusal observed**, both directions, passive mode, against a local control (2026-11-09):
+
+| target | scanner result | exit |
+|---|---|---|
+| a static page | ZAP: info 1, low 5, medium 2 · Nuclei: none | 0 |
+| the same page plus `/.env` and `/.git/config` | Nuclei: high 3 (`.env` file discovery ×3) | 1 |
+| `https://flowos.in.ua`, passive or active | `REFUSED` | 3 |
+| a scanner with no report (ZAP could not read its config) | `NO REPORT from: zap` | 4 |
+
+`tests/Scripts/Test-Dast.ps1` pins the threshold (a High at Medium confidence does not block; a Medium at
+High confidence does not block), exit 4 for a missing and for an unreadable report, and the refusal of
+three production hostnames in both modes.
+
+**Not covered by a scanner, by design** — the manual runbook, `docs/process/pentest-runbook.md`:
+Burp, the SignalR circuit, ASVS L2, the paywall, webhook forgery. A scanner does not understand that
+swapping an id in a circuit message is the attack.
+
 ## Net posture after #2395
 
 - Vulnerable dependencies: scanned continuously (Dependabot), **gated per-PR** (CI `audit`, #4209) and
@@ -217,6 +286,7 @@ verbatim), exempt from the `NodeStepSupport.CanRunSteps` fleet-declaration mecha
   exceptions with their reasons in `.editorconfig`; neither is disabled globally.
 - Container image OS layer: scanned on the staging-deploy path (not per-PR), **gated on CRITICAL**
   (0 as of 2026-08-19), HIGH visible but non-blocking (#4210, flowos-ops#1283/#1284).
+- Running site: scanned by ZAP, Nuclei and testssl.sh on staging (#9892) — report always visible, a confirmed High/Critical fails; production is refused by the script.
 - Documented gaps/follow-ups: free CodeQL-class SAST unavailable on the private repo; xunit v2 deprecation;
   optional deeper SAST (Semgrep/SecurityCodeScan) if the baseline proves thin; a HIGH threshold for the
   image scan needs its own triage pass before it can gate.

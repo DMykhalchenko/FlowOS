@@ -1,0 +1,30 @@
+# Paths a DAST run must never request (FlowOS#9892). One regular expression per line, matched against the
+# URL path and query. A line is added the moment a route can send an SMS or an email, take a payment or
+# call an outside service; none is removed to make a scan "complete". `#` starts a comment.
+#
+# SMS and login codes
+phone
+sign-in/code
+/account/verify
+resend
+# Email sending
+forgot-password
+reset-password
+change-email
+confirm-email
+invite
+feedback
+# Money
+checkout
+/payments/
+liqpay
+mono
+# Inbound webhooks (forging them is the manual runbook, not the scanner)
+webhook
+/api/telegram/
+# Account creation and destruction
+sign-up
+register
+erasure
+deletion
+deauthorize
