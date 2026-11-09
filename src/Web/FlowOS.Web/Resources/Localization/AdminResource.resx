@@ -8479,4 +8479,13 @@
   <data name="PublicCalendarFeed.DisableShort" xml:space="preserve">
     <value>Turn off</value>
   </data>
+  <data name="MessengerSettings.RowName" xml:space="preserve">
+    <value>Messenger</value>
+  </data>
+  <data name="MessengerSettings.RowSub" xml:space="preserve">
+    <value>Facebook / Instagram page</value>
+  </data>
+  <data name="IntegrationsSettings.OthersBlock" xml:space="preserve">
+    <value>Other connections</value>
+  </data>
 </root>

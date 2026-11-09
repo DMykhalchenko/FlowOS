@@ -229,6 +229,26 @@ public sealed class MessengerSettingsBodyTests : FlowOSTestContext
         return localizer[key];
     }
 
+    [Fact]
+    public async Task TheBodyIsOneRow_AndTheSurfacesAreInItsSheet_ClosedWithTheDoneKey()
+    {
+        var cut = RenderWith(new FakeMessengerAdminClient(
+        [
+            new MessengerPageStatusDto(MessengerSurface.Facebook, "NotConnected", null),
+            new MessengerPageStatusDto(MessengerSurface.Instagram, "NotConnected", null),
+        ]));
+
+        // RenderWith opened the sheet: both surfaces are in it, and the page itself carries one row.
+        Assert.Equal(2, cut.FindAll(".msb-sheet section.msb-grp").Count);
+        var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
+        Assert.Equal("Done", Assert.Single(dock.Current!.Keys!).Label);
+
+        await cut.InvokeAsync(() => dock.Current!.Keys![0].OnClick.InvokeAsync());
+
+        Assert.Empty(cut.FindAll(".msb-sheet"));
+        Assert.Single(cut.FindAll("[name=messenger-row]"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(
         FakeMessengerAdminClient client,
         string metaAppId = "test-meta-app-id",
@@ -251,9 +271,15 @@ public sealed class MessengerSettingsBodyTests : FlowOSTestContext
         // the moment any service is first resolved.
         navigateBeforeRender?.Invoke(Services.GetRequiredService<NavigationManager>());
 
-        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
             .AddChildContent<MessengerSettingsBody>());
+
+        // Board Integrations (#8318, layer 4): the body is ONE row «Messenger ›» and the two surfaces live in its sheet — open it (a connect round-trip opens it by itself).
+        cut.WaitForAssertion(() => Assert.True(cut.FindAll("[name=messenger-row]").Count == 1 || cut.FindAll("section.flow-state-panel").Count == 1));
+        if (cut.FindAll(".msb-sheet").Count == 0 && cut.FindAll("[name=messenger-row]").Count == 1)
+            cut.Find("[name=messenger-row]").Click();
+        return cut;
     }
 
     private sealed class FakeMessengerAdminClient(IReadOnlyList<MessengerPageStatusDto> statuses) : IMessengerAdminClient

@@ -51,6 +51,25 @@ public sealed class IntegrationsSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // Board Integrations (#8318, layer 4; Danylo): «Інші підключення» — rows «назва · провайдер · стан»; a row opens its sheet only when the sheet has something to do.
+    [Fact]
+    public void OtherConnections_ListsTheRows_AndOnlyAnActionableRowOpensASheetWithItsAction()
+    {
+        var social = new TenantIntegrationAdminItem("Google", "SocialLogin", "Active", null, null, true, true, true, false);
+        var ads = new TenantIntegrationAdminItem("Meta", "AdsConversions", "Inactive", null, null, false, false, false, false);
+        var cut = RenderWith(new FakeIntegrationsAdminClient([social, ads]), part: IntegrationsSettingsBody.IntegrationsPart.Others);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[name^=other-]").Count));
+        Assert.Equal("Other connections", cut.Find(".isb-grp .isb-eyebrow").TextContent);
+        Assert.Empty(cut.FindAll(".isb-sheet"));
+        var openable = Assert.Single(cut.FindAll(".isb-line-open[name^=other-]"));
+
+        openable.Click();
+
+        Assert.Single(cut.FindAll(".isb-sheet"));
+        Assert.Contains(cut.FindAll(".isb-sheet button"), b => b.TextContent.Contains("Disconnect", StringComparison.OrdinalIgnoreCase));
+    }
+
     [Fact]
     public void ConnectedGoogleCalendarSync_ShowsRevoke_NoConnectLink()
     {
@@ -136,7 +155,8 @@ public sealed class IntegrationsSettingsBodyTests : FlowOSTestContext
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(
         FakeIntegrationsAdminClient client,
-        Action<NavigationManager>? navigateBeforeRender = null)
+        Action<NavigationManager>? navigateBeforeRender = null,
+        IntegrationsSettingsBody.IntegrationsPart part = IntegrationsSettingsBody.IntegrationsPart.Calendar)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -154,7 +174,7 @@ public sealed class IntegrationsSettingsBodyTests : FlowOSTestContext
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
-            .AddChildContent<IntegrationsSettingsBody>());
+            .AddChildContent<IntegrationsSettingsBody>(c => c.Add(x => x.Part, part)));
     }
 
     private sealed class FakeIntegrationsAdminClient(IReadOnlyList<TenantIntegrationAdminItem> items) : IIntegrationsAdminClient
