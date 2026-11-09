@@ -202,22 +202,22 @@ against the application's own output.
 
 ## 3. Gaps (technical) — each with its evidence
 
-Evidence column points into §2. «Issue» is the work item in §9.
+Evidence column points into §2. «Issue» is the work item in §10.
 
 | # | What is wrong | Evidence | Fix | Issue |
 |---|---|---|---|---|
-| G1 | Public photos are served as uploaded: 2.8–3.2 MB JPEG each, no cache header, not stored by the CDN, no dimensions, hero duplicated in the HTML. A phone downloads 12–25 MB; lab LCP 49–65 s, CLS 2 on `/s/syntez` | §2.5, two instruments | resized variants with `srcset`/`sizes`, a modern format, `width`/`height`, `fetchpriority` on the one hero, lazy below the fold, a long-lived cache header on immutable media | W1 |
-| G2 | Unknown routes answer 302 → a page that answers 200; `/help/{unknown}` answers 200 without `noindex`; `/discover` moves with 302 | §2.4 statuses | 404 in place with the `noindex` body; 301 for the permanent move | W2 |
-| G3 | **A hide recorded by DEC-139 is not in force on any public surface.** `SubjectHidingChanged` has a producer and no consumer; sitemap, catalogue and search read only `Status == Active` | code, `origin/main` 2026-11-09: the event is referenced by the Platform module and the operator page only | the consumers DEC-139 §3/§6–§8 describe, before any new public surface | W3 |
-| G4 | A teacher profile with a phone-number-shaped slug is linked from `/practitioners`, answers 200, is indexable. #6937 removed it from the sitemap and IndexNow only | §2.6 | the same predicate on the catalogue card link and `noindex` on the page until the slug is changed | W4 |
-| G5 | `Event` is emitted only on a page robots.txt forbids, and lacks `location` (required by Google), `offers`, `performer`; online classes are labelled offline | §2.4; `JsonLdSchemas.Event` hard-codes `OfflineEventAttendanceMode` | §5 | W6 |
-| G6 | No structured data on `/`, `/practitioners`, help, content pages; `Person.knowsAbout` in English on a Ukrainian page; one business described on two URLs without `@id`; `hasMap` repeats a tracking parameter | §2.4 | §5 | W6 |
-| G7 | AI crawlers are refused by a CDN-managed robots block that no document or test records | §2.7 | owner switches the managed block off; the application states the policy itself; a check reads the *served* file | W7 |
-| G8 | Descriptions and titles are generic, not built from data: «незалежний практик на FlowOS», «заняття, викладачі, як нас знайти», content page `<title>` «Ціни», help index «Оберіть статтю ліворуч.»; `/practitioners` has no `og:image`; no `og:site_name`/`og:locale` anywhere; two `<h1>` on `/s` and `/p` | §2.4 | §6.3 templates | W8 |
-| G9 | IndexNow is off in production, and no schedule or storefront change would trigger it if it were on | §2.2; `SEO/IndexNow/*` has three triggers: profile activated, two kinds of content page published | key on production (owner, #5628); triggers for catalogue pages (W5) | #5628 |
-| G10 | Public HTML is `no-store`; ~25 requests a minute from one address draw 429. Whether a search crawler is exempt is unknown | §2.4 | characterise the limiter (which layer, which key), exempt verified search crawlers or raise the anonymous-GET budget; do not cache per-tenant HTML without reading #9553 first | W9 |
-| G11 | GA4 «organic» is not an acquisition number; the app's routes are still in GA4 | §2.3 | §8 | W10 |
-| G12 | The CDN rewrites e-mail addresses into `/cdn-cgi/l/email-protection`, which Google crawls as a 404 | §2.1 | owner: switch e-mail obfuscation off, or accept — one URL | W7 (owner list) |
+| G1 | Public photos are served as uploaded: 2.8–3.2 MB JPEG each, no cache header, not stored by the CDN, no dimensions, hero duplicated in the HTML. A phone downloads 12–25 MB; lab LCP 49–65 s, CLS 2 on `/s/syntez` | §2.5, two instruments | resized variants with `srcset`/`sizes`, a modern format, `width`/`height`, `fetchpriority` on the one hero, lazy below the fold, a long-lived cache header on immutable media | #9972 |
+| G2 | Unknown routes answer 302 → a page that answers 200; `/help/{unknown}` answers 200 without `noindex`; `/discover` moves with 302 | §2.4 statuses | 404 in place with the `noindex` body; 301 for the permanent move | #9973 |
+| G3 | **A hide recorded by DEC-139 is not in force on any public surface.** `SubjectHidingChanged` has a producer and no consumer; sitemap, catalogue and search read only `Status == Active` | code, `origin/main` 2026-11-09: the event is referenced by the Platform module and the operator page only | the consumers DEC-139 §3/§6–§8 describe, before any new public surface | #9975 |
+| G4 | A teacher profile with a phone-number-shaped slug is linked from `/practitioners`, answers 200, is indexable. #6937 removed it from the sitemap and IndexNow only | §2.6 | the same predicate on the catalogue card link and `noindex` on the page until the slug is changed | #9974 |
+| G5 | `Event` is emitted only on a page robots.txt forbids, and lacks `location` (required by Google), `offers`, `performer`; online classes are labelled offline | §2.4; `JsonLdSchemas.Event` hard-codes `OfflineEventAttendanceMode` | §5 | #9977 |
+| G6 | No structured data on `/`, `/practitioners`, help, content pages; `Person.knowsAbout` in English on a Ukrainian page; one business described on two URLs without `@id`; `hasMap` repeats a tracking parameter | §2.4 | §5 | #9977 |
+| G7 | AI crawlers are refused by a CDN-managed robots block that no document or test records | §2.7 | owner switches the managed block off; the application states the policy itself; a check reads the *served* file | #9978 |
+| G8 | Descriptions and titles are generic, not built from data: «незалежний практик на FlowOS», «заняття, викладачі, як нас знайти», content page `<title>` «Ціни», help index «Оберіть статтю ліворуч.»; `/practitioners` has no `og:image`; no `og:site_name`/`og:locale` anywhere; two `<h1>` on `/s` and `/p` | §2.4 | §6.3 templates | #9979 |
+| G9 | IndexNow is off in production, and no schedule or storefront change would trigger it if it were on | §2.2; `SEO/IndexNow/*` has three triggers: profile activated, two kinds of content page published | key on production (owner, #5628); triggers for catalogue pages (#9976) | #5628 |
+| G10 | Public HTML is `no-store`; ~25 requests a minute from one address draw 429. Whether a search crawler is exempt is unknown | §2.4 | characterise the limiter (which layer, which key), exempt verified search crawlers or raise the anonymous-GET budget; do not cache per-tenant HTML without reading #9553 first | #9980 |
+| G11 | GA4 «organic» is not an acquisition number; the app's routes are still in GA4 | §2.3 | §8 | #9981 |
+| G12 | The CDN rewrites e-mail addresses into `/cdn-cgi/l/email-protection`, which Google crawls as a 404 | §2.1 | owner: switch e-mail obfuscation off, or accept — one URL | #9978 (owner list) |
 
 Not a gap: prerender. The risk the task named first — an empty shell without JavaScript — was measured
 and is absent on all eight page types.
@@ -360,7 +360,7 @@ match.
 | existing `SitemapCoverageGuardTests`, `SitemapDocCoverageGuardTests` | the three templates are enumerated and are in `docs/ui/sitemap.md` |
 
 Delivery: one issue, a stack of pull requests, behind a default-off release flag until the board is
-approved and the guards are green (W5).
+approved and the guards are green (#9976).
 
 ### 4.8 What is visible — request to the design chat (states, not layout)
 
@@ -397,7 +397,7 @@ indexed (§4.3 says yes — the owner may say no).
 | `Person` on `/p` | name, url, `knowsAbout` (English keys) | **Add:** `@id`, `image`, `description` (first sentence of the bio), `knowsAbout` in Ukrainian display names, `affiliation` → the spaces with an active collaboration that are listable, `sameAs`; wrap in `ProfilePage` with `mainEntity` | language of the page; the teacher–space link is the practitioner-first model stated in data |
 | `BreadcrumbList` | `/s/…/classes`, `/p`, booking | **Add** on catalogue pages, help articles, content pages | |
 | `Organization` + `WebSite` on `/` | — | **Add:** name «FlowOS», `alternateName` «Flow OS», logo, `sameAs`; no `SearchAction` | people search «flow os» (§2.1); one entity name everywhere |
-| `ItemList` on `/practitioners` | — | **Add:** URLs of the listed profiles and spaces, after W3 | must obey hiding — guard test |
+| `ItemList` on `/practitioners` | — | **Add:** URLs of the listed profiles and spaces, after #9975 | must obey hiding — guard test |
 | `ItemList` of `Service` on `/s/…/classes`, of `Offer` on `/s` | present | **Keep**, point `provider`/`offeredBy` at the business `@id` | |
 | `Article` on content pages | — | **Add:** headline, `dateModified`, author (the space or the person), `image` | |
 | `FAQPage` on help | — | **Add only where an article has real question–answer pairs.** Today's ten are step lists, so: none yet | Google shows FAQ rich results only for a narrow set of sites; the value is machine-readable answers, and a step list is not a FAQ |
@@ -444,7 +444,7 @@ check.
 
 ### 6.3 Fact first
 
-The meta description is invisible and is the agent's to change (W8); the first visible sentence is
+The meta description is invisible and is the agent's to change (#9979); the first visible sentence is
 not, and goes to the design chat with these as the content:
 
 | Page | Description from data |
@@ -506,8 +506,8 @@ Every page also gets `og:site_name` «FlowOS» and `og:locale` `uk_UA`; `/practi
 |---|---|---|
 | Indexed pages, by type | Search Console → Page indexing | read monthly, recorded in this file's table |
 | Non-brand impressions and clicks | Search Console → Performance, queries without «flowos», «flow os» and the names of spaces | the acquisition number (§2.3 explains why GA4's is not) |
-| Rich-result items (`Event`, breadcrumbs, profile) | Search Console → Enhancements | after W6 |
-| Lab LCP and transfer size, phone | PageSpeed Insights on `/`, `/practitioners`, one `/s`, one catalogue page | after W1 |
+| Rich-result items (`Event`, breadcrumbs, profile) | Search Console → Enhancements | after #9977 |
+| Lab LCP and transfer size, phone | PageSpeed Insights on `/`, `/practitioners`, one `/s`, one catalogue page | after #9972 |
 | Bookings whose first touch is organic | the product: `Booking.Attribution` (first-touch referring host) | **missing:** a classifier «referring host is a search engine → organic» and a weekly aggregate. Organic visits carry no UTM, so the referring host is the only signal. Today the value is visible per booking row only |
 | AI citations | asked by hand in three assistants, monthly, same five questions | directional |
 
@@ -520,7 +520,7 @@ agent's call.
 
 **Targets, from the 2026-11-09 baseline.** One space is live; supply bounds every number below.
 
-| Measure | Baseline | 30 days after W1, W2, W6, W8 ship | 90 days, catalogue live |
+| Measure | Baseline | 30 days after #9972, #9973, #9977, #9979 ship | 90 days, catalogue live |
 |---|---|---|---|
 | Sitemap URLs indexed | 11 of 32 | ≥ 28 of 32, `/s/syntez` confirmed by URL Inspection | every Indexable catalogue page indexed |
 | Non-brand impressions, 28 days | 2 | ≥ 50 | ≥ 500 |
@@ -528,26 +528,26 @@ agent's call.
 | Lab LCP, phone, `/s/{slug}` | 65 s, 25 MB | ≤ 4 s, ≤ 2 MB | held |
 | `Event` items valid in Search Console | 0 | > 0 | all upcoming classes of listable spaces |
 | Position for «йога студія київ» | 61 | — | ≤ 20, by a catalogue page |
-| Bookings with an organic first touch | not measurable | measurable (W10) | ≥ 5 % of new bookers |
-| Named in an AI answer to «де записатися на йогу на Подолі» | no (crawlers refused) | crawlers admitted (W7) | in at least one of three assistants |
+| Bookings with an organic first touch | not measurable | measurable (#9981) | ≥ 5 % of new bookers |
+| Named in an AI answer to «де записатися на йогу на Подолі» | no (crawlers refused) | crawlers admitted (#9978) | in at least one of three assistants |
 
 ## 10. Work
 
 All under epic #9970. A large item is one issue delivered as a stack of pull requests.
 
-| # | Issue | Type | Needs a board | Order |
+| Issue | What | Type | Needs a board | Order |
 |---|---|---|---|---|
-| W1 | public photos: variants, dimensions, cache | Bug, P1 | no visible change intended | first |
-| W2 | soft 404 and the `/discover` redirect | Bug, P2 | no | first |
-| W3 | DEC-139 hiding in force on the catalogue, search and sitemap | Task, P1 | no | first — entry condition for W5, W6 (`ItemList`), W7 (`llms.txt`) |
-| W4 | phone-shaped slug: out of the catalogue, `noindex` | Bug, P1 | no | first |
-| W5 | the class catalogue | Feature, P2 | **yes** — §4.8 | after W3 and the board |
-| W6 | structured data | Task, P2 | no | `Event`/`LocalBusiness`/`Person` now; catalogue part with W5 |
-| W7 | AI crawlers, `llms.txt`, the served-robots check | Task, P2 | no | application part now; owner's CDN step alongside |
-| W8 | descriptions and titles from data | Task, P2 | the visible first sentence — **yes**; meta — no | now |
-| W9 | crawl budget: the rate limit and public cache headers | Task, P3 | no | after W1 |
-| W10 | measurement: organic first touch, the DEC-331 second read, KPI readings | Task, P2 | no | now; readings at 30 and 90 days |
-| W11 | visibility checklist in settings | Task, P3 | **yes** — §8 | after the board |
+| #9972 | public photos: variants, dimensions, cache | Bug, P1 | no visible change intended | first |
+| #9973 | soft 404 and the `/discover` redirect | Bug, P2 | no | first |
+| #9975 | DEC-139 hiding in force on the catalogue, search and sitemap | Task, P1 | no | first — entry condition for #9976, #9977 (`ItemList`), #9978 (`llms.txt`) |
+| #9974 | phone-shaped slug: out of the catalogue, `noindex` | Bug, P1 | no | first |
+| #9976 | the class catalogue | Feature, P2 | **yes** — §4.8 | after #9975 and the board |
+| #9977 | structured data | Task, P2 | no | `Event`/`LocalBusiness`/`Person` now; catalogue part with #9976 |
+| #9978 | AI crawlers, `llms.txt`, the served-robots check | Task, P2 | no | application part now; owner's CDN step alongside |
+| #9979 | descriptions and titles from data | Task, P2 | the visible first sentence — **yes**; meta — no | now |
+| #9980 | crawl budget: the rate limit and public cache headers | Task, P3 | no | after #9972 |
+| #9981 | measurement: organic first touch, the DEC-331 second read, KPI readings | Task, P2 | no | now; readings at 30 and 90 days |
+| #9982 | visibility checklist in settings | Task, P3 | **yes** — §8 | after the board |
 
 Existing issues that carry part of this and are not duplicated: #5628 (IndexNow key and Bing
 re-check), #7231 (booking from maps — §7 is posted there), #7634 / #7635 / #7637 (share kit, entry
