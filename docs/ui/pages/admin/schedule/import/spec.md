@@ -242,6 +242,16 @@ plan quota) stays a draft with its reason beside it and the rest still open. The
 words — «Опубліковано N — учні вже можуть записатися» or «Опубліковано N з M…». After it the key
 reads «Готово»; the left key is «У календарі».
 
+**The row sheet** (boards `ImportAsk`, `ImportAskName`; #8327 layer 3). «Виправити» on a skipped row
+opens a sheet «Рядок N з M» for the two shapes a pick cannot settle: a cell that did not parse
+(one field, named by the parser's error — «Час», «Дата», «Кінець»…; the fix rebuilds that one cell
+of the line and re-parses just that line) and a teacher the space does not know («Веде», the name
+from the table, «Немає серед викладачів та інструкторів простору»; «Додати» makes them a studio
+instructor and every row that named the same person takes it; «Обрати зі списку» picks an existing
+one). «Пропустити» sets the row aside — it is no longer a problem and is not created — and the sheet
+steps on to the next such row; «Готово · k з M» counts rows that are ready or set aside. A row that
+only lacks a hall or a teacher keeps its two pickers.
+
 ## Time zone
 
 The draft's `Date`/`StartTime`/`EndTime` are **studio wall-clock** — the Application layer never

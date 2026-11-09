@@ -281,3 +281,27 @@
     font-size: 14px;
     line-height: 1.4;
 }
+
+/* Boards ImportAsk / ImportAskName: «Рядок N з M», one underlined field with its reason under it, «Готово · k з M». */
+.imp-sheet-title { margin: 0; font-family: var(--display); font-weight: 600; font-size: 26px; line-height: 1.1; color: var(--sumi); }
+.imp-sheet-sub { margin: 4px 0 18px; font-size: 15px; color: var(--sumi-3); overflow-wrap: anywhere; }
+.imp-sheet-label { display: block; font-size: 12px; font-weight: 600; color: var(--ouchre-ink); }
+.imp-sheet-input {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 46px;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid var(--ouchre-ink);
+    background: transparent;
+    font: inherit;
+    font-size: 17px;
+    color: var(--sumi);
+}
+.imp-sheet-input:focus-visible { outline-color: transparent; border-bottom-color: var(--take); }
+.imp-sheet-err { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--ouchre-ink); }
+.imp-sheet-pick { display: block; margin: 16px 0 0; padding: 0; min-height: 44px; font-weight: 700; }
+.imp-sheet-done { display: flex; justify-content: space-between; align-items: baseline; margin-top: 18px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 15px; }

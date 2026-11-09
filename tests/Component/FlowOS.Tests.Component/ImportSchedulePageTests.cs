@@ -498,6 +498,117 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".imp-fix"));
     }
 
+    // ── layer 3: the row sheet (boards ImportAsk / ImportAskName) ──
+
+    [Fact]
+    public void Sheet_ARowThatDidNotParse_OpensWithItsOneWrongCell_AndFixingItReplacesTheRow()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+            [ScheduleImportRowResult.Failure(new ScheduleImportRow(1, "Hatha;2026-09-02;25:00;09:30;12;hatha"), "schedule.import.start_time_unparseable")]);
+
+        var cut = RenderPage();
+        Parse(cut);
+        cut.Find(".imp-fix").Click();
+
+        Assert.Contains("Row 1 of 1", cut.Find(".imp-sheet-title").TextContent);
+        Assert.Equal("25:00", cut.Find("input[name=import-sheet-value]").GetAttribute("value"));
+
+        _schedule.NextParse = new ScheduleImportResult([ScheduleImportRowResult.Success(new ScheduleImportRow(1, "x"), Draft(instructor: InstructorId))]);
+        cut.Find("input[name=import-sheet-value]").Input("08:00");
+        PressSheetKey(cut, 1);
+
+        Assert.Equal("Hatha;2026-09-02;08:00;09:30;12;hatha", _schedule.LastParsedInput);
+        Assert.Empty(cut.FindAll(".imp-sheet"));
+        Assert.Single(cut.FindAll(".imp-row--ready"));
+        Assert.Empty(cut.FindAll(".imp-row--skipped"));
+    }
+
+    [Fact]
+    public void Sheet_AFixThatStillDoesNotParse_StaysOpenAndSaysWhy()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+            [ScheduleImportRowResult.Failure(new ScheduleImportRow(1, "Hatha;2026-09-02;25:00;09:30;12;hatha"), "schedule.import.start_time_unparseable")]);
+
+        var cut = RenderPage();
+        Parse(cut);
+        cut.Find(".imp-fix").Click();
+        _schedule.NextParse = new ScheduleImportResult([ScheduleImportRowResult.Failure(new ScheduleImportRow(1, "x"), "schedule.import.start_time_unparseable")]);
+        PressSheetKey(cut, 1);
+
+        Assert.Single(cut.FindAll(".imp-sheet"));
+        Assert.NotEmpty(cut.Find(".imp-sheet-err").TextContent);
+    }
+
+    [Fact]
+    public void Sheet_Skip_SetsTheRowAside_AndItNoLongerCountsAsAProblem()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+        [
+            ScheduleImportRowResult.Failure(new ScheduleImportRow(1, "broken"), "schedule.import.row_too_few_columns"),
+            ScheduleImportRowResult.Success(new ScheduleImportRow(2, "ok"), Draft(instructor: InstructorId)),
+        ]);
+
+        var cut = RenderPage();
+        Parse(cut);
+        cut.Find(".imp-fix").Click();
+        PressSheetKey(cut, 0);
+
+        Assert.Empty(cut.FindAll(".imp-sheet"));
+        Assert.Empty(cut.FindAll(".imp-row--skipped"));
+        Assert.Single(cut.FindAll(".imp-row--ready"));
+    }
+
+    [Fact]
+    public void Sheet_AnUnknownTeacher_IsAddedToTheSpace_AndEveryRowThatNamedThemTakesIt()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+        [
+            ScheduleImportRowResult.Success(new ScheduleImportRow(1, "a"), Draft(unmatchedInstructor: "Iryna S.")),
+            ScheduleImportRowResult.Success(new ScheduleImportRow(2, "b"), Draft(unmatchedInstructor: "Iryna S.")),
+        ]);
+
+        var cut = RenderPage();
+        Parse(cut);
+        cut.Find(".imp-fix").Click();
+
+        Assert.Equal("Iryna S.", cut.Find("input[name=import-sheet-value]").GetAttribute("value"));
+        Assert.Contains("Not among the space", cut.Find(".imp-sheet-err").TextContent);
+
+        PressSheetKey(cut, 1);
+
+        Assert.Equal("Iryna S.", Assert.Single(_instructors.Created));
+        Assert.Empty(cut.FindAll(".imp-sheet"));
+        Assert.Equal(2, cut.FindAll(".imp-row--ready").Count);
+    }
+
+    [Fact]
+    public void Sheet_AfterAFix_TheNextRowsSheetKeepsItsOwnDockKeys_NotThePanelsRelabelledOnes()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+        [
+            ScheduleImportRowResult.Failure(new ScheduleImportRow(1, "Hatha;2026-09-02;25:00;09:30;12;hatha"), "schedule.import.start_time_unparseable"),
+            ScheduleImportRowResult.Success(new ScheduleImportRow(2, "b"), Draft(unmatchedInstructor: "Iryna S.")),
+        ]);
+
+        var cut = RenderPage();
+        Parse(cut);
+        cut.Find(".imp-fix").Click();
+        _schedule.NextParse = new ScheduleImportResult([ScheduleImportRowResult.Success(new ScheduleImportRow(1, "x"), Draft(instructor: InstructorId))]);
+        PressSheetKey(cut, 1);
+
+        // Fixing row 1 made one more row ready, so the panel's «Створити N» changed and the panel re-entered the dock.
+        Assert.Contains("Row 2 of 2", cut.Find(".imp-sheet-title").TextContent);
+        var keys = cut.Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+        Assert.Equal(["Skip", "Add"], keys.Select(k => k.Label).ToArray());
+    }
+
+    private static void PressSheetKey(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, int index)
+        => cut.InvokeAsync(async () =>
+        {
+            var dock = cut.Services.GetRequiredService<ShellDockState>();
+            await dock.Current!.Keys![index].OnClick.InvokeAsync();
+        }).GetAwaiter().GetResult();
+
     [Fact]
     public void Forbidden_PublishesNoDockKey_RatherThanOneThatDoesNothing()
     {
@@ -606,8 +717,13 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
 
     private sealed class FakeInstructorClient : IStudioInstructorClient
     {
+        public List<string> Created { get; } = [];
+
         public Task<StudioInstructorDto> CreateAsync(TenantId tenantId, string displayName, string? avatarUrl, CancellationToken cancellationToken)
-            => Task.FromResult(new StudioInstructorDto(Guid.NewGuid(), displayName, null, avatarUrl));
+        {
+            Created.Add(displayName);
+            return Task.FromResult(new StudioInstructorDto(Guid.NewGuid(), displayName, null, avatarUrl));
+        }
 
         public Task<IReadOnlyList<FlowOS.Modules.Scheduling.Application.Queries.StudioLeaderDto>> GetLeadersAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
         public Task<StudioInstructorDto> CreateWithPhoneAsync(TenantId tenantId, string displayName, string? phone, CancellationToken ct) => throw new NotSupportedException();
@@ -631,8 +747,16 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
         public int? FailRowNumber { get; set; }
         public List<ScheduleImportConfirmRow> Confirmed { get; } = [];
 
+        public ScheduleImportResult? NextParse { get; set; }
+        public string? LastParsedInput { get; private set; }
+
         public Task<ScheduleImportResult> ParseImportAsync(TenantId tenantId, string rawInput, CancellationToken cancellationToken)
-            => Task.FromResult(ParseResult);
+        {
+            LastParsedInput = rawInput;
+            var result = NextParse ?? ParseResult;
+            NextParse = null;
+            return Task.FromResult(result);
+        }
 
         public Task<IReadOnlyList<ScheduleImportConfirmRowResult>> ConfirmImportAsync(
             IReadOnlyList<ScheduleImportConfirmRow> rows, CancellationToken cancellationToken)
