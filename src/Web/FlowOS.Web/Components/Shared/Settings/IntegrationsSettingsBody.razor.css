@@ -131,3 +131,87 @@
 .isb-connect:active {
     transform: translateY(1px);
 }
+
+/* Board Integrations (#8318, layer 3): the block «Календар». */
+.isb-eyebrow {
+    margin: 20px 0 2px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.isb-line-ok {
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.isb-links {
+    display: flex;
+    gap: 18px;
+}
+
+.isb-link-bad {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--rose-ink);
+}
+
+.isb-link-bad:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.isb-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line);
+}
+
+.isb-line-body {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.isb-line-name {
+    font-size: 16px;
+    color: var(--sumi);
+}
+
+.isb-line-sub {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.isb-pill {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
+    border-radius: 22px;
+    background: var(--take-lo);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+.isb-pill:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

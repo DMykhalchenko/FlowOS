@@ -8377,6 +8377,60 @@
   <data name="ImportSchedule.Field.Leads" xml:space="preserve">
     <value>Веде</value>
   </data>
+  <data name="TelegramSettings.ChannelsBlock" xml:space="preserve">
+    <value>Канали простору</value>
+  </data>
+  <data name="TelegramSettings.ChannelName" xml:space="preserve">
+    <value>Telegram-бот</value>
+  </data>
+  <data name="TelegramSettings.TokenFromBotFather" xml:space="preserve">
+    <value>токен від @BotFather</value>
+  </data>
+  <data name="TelegramSettings.ConnectedWord" xml:space="preserve">
+    <value>підключено</value>
+  </data>
+  <data name="TelegramSettings.SheetConnectTitle" xml:space="preserve">
+    <value>Підключити Telegram-бота</value>
+  </data>
+  <data name="TelegramSettings.HowToken" xml:space="preserve">
+    <value>Як отримати токен</value>
+  </data>
+  <data name="TelegramSettings.HowStep1" xml:space="preserve">
+    <value>Відкрийте @BotFather у Telegram.</value>
+  </data>
+  <data name="TelegramSettings.HowStep2" xml:space="preserve">
+    <value>Надішліть /newbot і оберіть імʼя для бота.</value>
+  </data>
+  <data name="TelegramSettings.HowStep3" xml:space="preserve">
+    <value>Скопіюйте токен із відповіді та вставте його сюди.</value>
+  </data>
+  <data name="TelegramSettings.StateBroken" xml:space="preserve">
+    <value>не доходять повідомлення</value>
+  </data>
+  <data name="TelegramSettings.StateWorks" xml:space="preserve">
+    <value>працює</value>
+  </data>
+  <data name="TelegramSettings.SupportDetails" xml:space="preserve">
+    <value>Деталі для підтримки</value>
+  </data>
+  <data name="TelegramSettings.ChannelsGroup" xml:space="preserve">
+    <value>Канали · {0}</value>
+  </data>
+  <data name="TelegramSettings.AddChannel" xml:space="preserve">
+    <value>+ Додати канал</value>
+  </data>
+  <data name="TelegramSettings.AddChannelTitle" xml:space="preserve">
+    <value>Додати канал</value>
+  </data>
+  <data name="TelegramSettings.DisconnectConfirmTitle" xml:space="preserve">
+    <value>Відключити бота?</value>
+  </data>
+  <data name="TelegramSettings.DisconnectConfirmBody" xml:space="preserve">
+    <value>Учні перестануть отримувати повідомлення в Telegram.</value>
+  </data>
+  <data name="TelegramSettings.DisconnectConfirmKey" xml:space="preserve">
+    <value>Відключити</value>
+  </data>
   <data name="StudioSettings.ProfileHeading" xml:space="preserve">
     <value>Профіль</value>
   </data>
@@ -8400,5 +8454,29 @@
   </data>
   <data name="StudioSettings.ViewKey" xml:space="preserve">
     <value>Переглянути</value>
+  </data>
+  <data name="IntegrationsSettings.CalendarBlock" xml:space="preserve">
+    <value>Календар</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleCalendar" xml:space="preserve">
+    <value>Google Календар</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleCalendarSub" xml:space="preserve">
+    <value>розклад простору</value>
+  </data>
+  <data name="IntegrationsSettings.Connected.Word" xml:space="preserve">
+    <value>підключено</value>
+  </data>
+  <data name="PublicCalendarFeed.IcalName" xml:space="preserve">
+    <value>iCal-посилання</value>
+  </data>
+  <data name="PublicCalendarFeed.IcalSub" xml:space="preserve">
+    <value>для будь-якого календаря</value>
+  </data>
+  <data name="PublicCalendarFeed.CopyPill" xml:space="preserve">
+    <value>Скопіювати</value>
+  </data>
+  <data name="PublicCalendarFeed.DisableShort" xml:space="preserve">
+    <value>Вимкнути</value>
   </data>
 </root>
