@@ -954,6 +954,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.Way.Membership" xml:space="preserve">
     <value>Membership</value>
   </data>
+  <data name="Booking.Way.MembershipFrom" xml:space="preserve">
+    <value>from {0}</value>
+  </data>
   <data name="Booking.Way.Card" xml:space="preserve">
     <value>By card</value>
   </data>

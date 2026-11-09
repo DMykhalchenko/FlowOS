@@ -106,9 +106,16 @@ public sealed class BookingPageTests : FlowOSTestContext
 
     // #7319 3d — the booking page stands over the space's own page (StudioPublicHomePage), whose clients a test of the sheet does not exercise:
     // a studio that is not there renders its not-found block, which is all these tests need beneath the sheet.
+    // K14 B4 (#9877): the plans the space publishes — null leaves the home client answering nothing.
+    private IReadOnlyList<FlowOS.Modules.Memberships.Application.Queries.MembershipPlanDto>? _plans;
+
     private void AddSpacePageServices()
     {
-        Services.AddSingleton(Substitute.For<IStudioPublicHomeClient>());
+        var home = Substitute.For<IStudioPublicHomeClient>();
+        if (_plans is not null)
+            home.GetAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(new StudioPublicHome("Demo Studio", "demo", null, null, null, null, [], [], _plans));
+        Services.AddSingleton(home);
         Services.AddSingleton(Substitute.For<FlowOS.Web.Student.IFollowClient>());
         Services.AddSingleton(Substitute.For<FlowOS.Web.ContentHub.IPublicContentClient>());
         Services.AddScoped<IBookingPersonalLinkClient>(_ => new FakePersonalLinkClient());
@@ -397,6 +404,32 @@ public sealed class BookingPageTests : FlowOSTestContext
 
     // #9365 — «безкоштовно» is a claim about the studio's policy: a studio that offers no first class has no such
     // row, and one whose first class costs 300 ₴ says 300 ₴ there, never «безкоштовно».
+    [Fact]
+    public void GuestForm_MembershipRow_SaysTheLowestActivePlanPrice()
+    {
+        _plans =
+        [
+            new(Guid.NewGuid(), "Pause", 2, false, 30, 50_000, IsActive: false),
+            new(Guid.NewGuid(), "Eight", 8, false, 30, 190_000, IsActive: true),
+            new(Guid.NewGuid(), "Four", 4, false, 30, 160_000, IsActive: true),
+        ];
+        var (cut, _) = RenderGuestForm(Policy(TrialPricingMode.Discounted, 30_000));
+
+        var line = cut.Find("[data-testid=membership-from]").TextContent;
+        Assert.Contains(PublicPriceDisplay.Format(160_000), line, StringComparison.Ordinal);
+        Assert.DoesNotContain(PublicPriceDisplay.Format(50_000), line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GuestForm_MembershipRow_WithNoPricedPlan_SaysNoAmount()
+    {
+        _plans = [new(Guid.NewGuid(), "Free", 1, false, 30, 0, IsActive: true)];
+        var (cut, _) = RenderGuestForm(Policy(TrialPricingMode.Discounted, 30_000));
+
+        Assert.Empty(cut.FindAll("[data-testid=membership-from]"));
+        Assert.Equal(3, cut.FindAll(".bk-pay-ways button[role=radio]").Count);
+    }
+
     [Fact]
     public void GuestForm_NoTrialPolicy_ShowsNoFirstClassRow()
     {

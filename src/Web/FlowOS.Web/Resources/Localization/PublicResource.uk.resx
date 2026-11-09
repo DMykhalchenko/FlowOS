@@ -954,6 +954,9 @@
   <data name="Booking.Way.Membership" xml:space="preserve">
     <value>Абонемент</value>
   </data>
+  <data name="Booking.Way.MembershipFrom" xml:space="preserve">
+    <value>від {0}</value>
+  </data>
   <data name="Booking.Way.Card" xml:space="preserve">
     <value>Карткою</value>
   </data>
