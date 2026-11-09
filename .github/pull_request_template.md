@@ -21,6 +21,7 @@
 - [ ] Manually verified
 - [ ] Screenshots attached (`flowos pr attach <N> <file>...`) for a `src/Web/**` change — or N/A (reason):
 - [ ] E2E tests pass — or N/A (reason):
+- [ ] A change to a user path updates its help article in `docs/help/articles/` (`pwsh scripts/tooling/help-check.ps1`) — or `Help: none - <reason>`:
 - Commands run / reason not run:
 
 ## Traceability

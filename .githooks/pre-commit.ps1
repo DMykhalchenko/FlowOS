@@ -204,6 +204,13 @@ else {
     }
 }
 
+# D52-H3 (#9893): a staged change to a page that a help article describes should carry the article. Report only — a change that leaves the user path as it was says so in the PR body
+# («Help: none - <reason>»), and a hook cannot read that. Never blocks.
+$stagedWeb = git diff --cached --name-only --diff-filter=ACMR | Where-Object { $_ -like "src/Web/*" }
+if ($stagedWeb) {
+    & (Join-Path $repoRoot "scripts/tooling/help-check.ps1") -Root $repoRoot -Changed -Staged
+}
+
 Write-Host "FlowOS pre-commit: formatting staged C# files"
 $stagedCsFiles = git diff --cached --name-only --diff-filter=ACMR | Where-Object { $_ -like "*.cs" }
 
