@@ -1,5 +1,6 @@
 # Studio public home page (`/s/{slug}`) — page spec
 
+> **D52-K14 N1, N2, N3 (owner 2026-11-09, #9873; boards `DeskSpaceBookNeu`, `NeuControls`):** «Поділитися», «В обране», the desktop «‹» and the booking panel's «✕» are round raised keys (`.flow-round-key`; see `pages/p/[slug]/spec.md`) — the share key lies on the panel's own face, the «‹» on the photo takes the media shadow. The rest of the page stays flat.
 > **D43 (DEC-341, DEC-343, owner 2026-10-13):** the link of `/s` carries the entry-point mark (`qr`, `button`, `maps`, `tg`, `link`); `LocalBusiness` is added to the home page.
 
 > **D36 (DEC-310, owner 2026-10-13):** on the desktop a two-column frame shared with `/p`; the tabs are only of the built sections (Про простір · Розклад · Абонементи · Викладачі · Сторінки); «Зали» and «Магазин» wait for their read models and #5950; «Умови» is built by #7666.

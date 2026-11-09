@@ -12,20 +12,9 @@
 
 .auth-theme-toggle {
     position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--sumi, #2a2620);
-    cursor: pointer;
-    border-radius: 999px;
 }
 
-/* The glyph paints 32px; the touch target is the canon 44px floor (#3850). The pre-#3850 sign-in
+/* D52-K14 N8: the toggle is a round raised key 40 (`.flow-round-key`). The touch target is the canon 44px floor (#3850). The pre-#3850 sign-in
    copy was a bare 32x32 button — hit area equal to the glyph. Growing the button itself would open
    the 6px gap to the switcher, so the extra reach is an invisible overlay instead. */
 .auth-theme-toggle::after {
@@ -36,17 +25,6 @@
     width: 44px;
     height: 44px;
     transform: translate(-50%, -50%);
-}
-
-@media (hover: hover) {
-    .auth-theme-toggle:hover {
-        background: var(--paper-2, #f0ede8);
-    }
-}
-
-.auth-theme-toggle:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
 }
 
 /* Moon = "switch to dark" (shown in light), sun = "switch to light" (shown in dark).
@@ -84,23 +62,6 @@ html[data-theme="dark"] .account-shell:not([data-theme]) .att-to-light {
     flex-direction: row;
     gap: 4px;
 }
-
-.auth-lang-theme--inline .auth-theme-toggle {
-    width: 44px;
-    height: 44px;
-    border-radius: 8px;
-    color: var(--take-ink);
-}
-
-.auth-lang-theme--inline .auth-theme-toggle::after {
-    display: none;
-}
-
-@media (hover: hover) {
-    .auth-lang-theme--inline .auth-theme-toggle:hover { background: var(--take-lo); }
-}
-
-.auth-lang-theme--inline .auth-theme-toggle:active { background: var(--take-lo); }
 
 .auth-lang-theme--inline ::deep .flow-lang-switch--sep {
     align-items: stretch;

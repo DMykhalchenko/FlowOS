@@ -244,6 +244,30 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal([new PractitionerProfileId(own.Id)], _client.Activated));
     }
 
+    // D52-K14 (N1, N2; boards PublicProfileNeu, DeskSpaceBookNeu, NeuControls): «Поділитися» and «В обране» are round raised keys, not a glyph and an outlined pill. On the photo
+    // of the phone page they take the media shadow; on the panel of the desk frame they lie on its own face. «В обране» is a heart with its words as the name — the label is not drawn.
+    [Fact]
+    public void ShareAndFavourite_AreRoundRaisedKeys_TheFavouriteAHeartNamedByItsLabel()
+    {
+        SetupIntent(taken: false);
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood") with { GalleryRefs = ["g.one"] };
+
+        var cut = RenderAs(SignedIn(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-hero-fav")));
+        Assert.Contains("flow-round-key--media", cut.Find(".pub-hero-share").ClassName);
+        Assert.DoesNotContain("flow-round-key--media", cut.Find(".pub-desk-share").ClassName);
+        Assert.Contains("flow-round-key", cut.Find(".pub-desk-share").ClassName);
+        foreach (var fav in cut.FindAll(".pub-hero-fav, .pub-desk-fav"))
+        {
+            Assert.Contains("flow-round-key--lg", fav.ClassName);
+            Assert.False(string.IsNullOrWhiteSpace(fav.GetAttribute("aria-label")));
+            Assert.Equal("false", fav.GetAttribute("aria-pressed"));
+            Assert.True(string.IsNullOrWhiteSpace(fav.TextContent));      // the heart is the face; the words are only the name
+            Assert.NotEmpty(fav.QuerySelectorAll("svg"));
+        }
+    }
+
     // The sign of the tap (follow-intent.js): the tap leaves a short-lived mark in the browser, the return reads it once.
     // `taken` is what the page finds when it looks — true only for a browser where THIS visitor tapped.
     private BunitJSModuleInterop SetupIntent(bool taken)
