@@ -153,7 +153,7 @@ public sealed class ScheduleCreateEndpointTests : IAsyncLifetime
 
 // Every module but Scheduling gets a parseable (never-connected) connection string so Program can
 // construct their DbContexts at startup — POST /schedule touches none of them.
-internal sealed class ScheduleCreateWebFactory : WebApplicationFactory<Program>
+internal class ScheduleCreateWebFactory : WebApplicationFactory<Program>
 {
     private readonly string _schedulingConnectionString;
     private readonly string _dataProtectionKeyDir =
@@ -201,14 +201,20 @@ internal sealed class ScheduleCreateWebFactory : WebApplicationFactory<Program>
             // above and would fail before reaching the endpoint under test.
             services.AddScoped<ITenantStatusQuery, ScheduleAlwaysActiveTenantStatusQuery>();
 
-            services.AddAuthentication(ScheduleStaffTestAuthHandler.SchemeName)
-                .AddScheme<AuthenticationSchemeOptions, ScheduleStaffTestAuthHandler>(ScheduleStaffTestAuthHandler.SchemeName, _ => { });
-            services.PostConfigure<AuthenticationOptions>(options =>
-            {
-                options.DefaultAuthenticateScheme = ScheduleStaffTestAuthHandler.SchemeName;
-                options.DefaultChallengeScheme = ScheduleStaffTestAuthHandler.SchemeName;
-                options.DefaultScheme = ScheduleStaffTestAuthHandler.SchemeName;
-            });
+            ConfigureAuthentication(services);
+        });
+    }
+
+    // Always staff of one fixed tenant here; a suite that needs two studios on one host overrides it (ScheduleCrossTenantEndpointTests).
+    protected virtual void ConfigureAuthentication(IServiceCollection services)
+    {
+        services.AddAuthentication(ScheduleStaffTestAuthHandler.SchemeName)
+            .AddScheme<AuthenticationSchemeOptions, ScheduleStaffTestAuthHandler>(ScheduleStaffTestAuthHandler.SchemeName, _ => { });
+        services.PostConfigure<AuthenticationOptions>(options =>
+        {
+            options.DefaultAuthenticateScheme = ScheduleStaffTestAuthHandler.SchemeName;
+            options.DefaultChallengeScheme = ScheduleStaffTestAuthHandler.SchemeName;
+            options.DefaultScheme = ScheduleStaffTestAuthHandler.SchemeName;
         });
     }
 
