@@ -1,5 +1,7 @@
 # Practitioner directory (`/practitioners`) — page spec
 
+> **D52-K14 N4 (owner 2026-11-09, #9873; boards `NeuControls`, `PractitionersPhone`):** the switcher Усі · Викладачі · Простори is the K7 view switch — `FlowSegmented` (`role="radiogroup"`, each cell `role="radio"`, `aria-checked`): a recessed track and one raised pill that glides under the chosen label (K10e); the totals stay in the labels («Викладачі 171») and are absent while a chip or filter narrows the list. The cells share the track equally (the board draws them content-sized).
+
 > **D36 (DEC-311, owner 2026-10-13):** this is the catalog of teachers and spaces — a switcher Усі · Викладачі · Простори, a card is the head of `/p` or `/s`, the chips «Онлайн», «Є місця сьогодні», «Зали погодинно»; the route stays `/practitioners`.
 
 | field | value |
