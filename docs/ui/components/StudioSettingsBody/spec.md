@@ -40,7 +40,7 @@ The body carries controls only — no subtitle or help caption under a field (#2
 |---|---|---|
 | **Логотип** (#4086) | The studio's brand mark — upload / replace / remove | **`FlowUpload`** (`CropShape.Square`, `TriggerContent` = the mark itself) + a text «Прибрати» affordance |
 | **Про простір** (#5447) | The studio's description for the public front door | `FlowTextarea`, label «Опис» (not the heading's own word — §5b rule 1) |
-| **Галерея** (#5501) | The studio's own curated front-door photos — up to 12, one designated default | **`Gallery`** (`Editable="true"`, same own-mode drum `ProfileGalleryEditBody` uses) |
+| **Галерея** (#5501, #7444, D52-P7) | The studio's own curated front-door photos — up to 12, **an ordered list whose FIRST photo is the cover** (DEC-177; there is no separate default) | **One row «Галерея  5 з 12 ›»** under the accent block that opens **`SpaceGallerySheet`** (a sheet; a panel from 1024; boards `SpaceEditGallery`, `DeskSpaceEditGallery`): `GalleryTileGrid`, «Додати» tile with the limit hint, drag / arrow keys, × «Прибрати», ★ on the first. A removal and the order are staged and written by «Зберегти»; a new photo is written when its crop is confirmed (the first one is framed 16:9, the rest freely). No row «Обкладинка» and no inline section. |
 | **Місцезнаходження** (#7060) | **ONE address field** (street + city as one line, + Places suggestions #3519, + a trailing map pin) · Timezone | `FlowLineField` with a `Trailing` `AddressMapPicker` (`IconOnly`); Timezone = line **Select** (line + chevron, no box). Street, city, coordinates and timezone are one atomic group, one commit (§5b rule 4) |
 | **Контакти** (#7060) | Phone (`tel`) · Google Business link (`url`) | `FlowLineField` line-rows; the heading names the group, the labels name the roles («Телефон», «Google Business») |
 | **Соцмережі** (#5499) | The studio's own accounts elsewhere — one `url` line-row per network, now rendered by the shared **`SocialLinks`** component (#7051 — brand keys + the one open editor; validation before the commit, copy on a set network; see [`SocialLinks/spec.md`](../SocialLinks/spec.md)). Same canon order, same value object as `PractitionerProfile.SocialLinks` (#5514). Each change commits itself; a refusal the backend adds later reverts the row and lands in the group-level message. | **`SocialLinks`** |
@@ -113,15 +113,7 @@ No `RenderFragment` slots. The **drum** (category selector) is owned by the **sh
   - **Rejections land under the row**, through the same `DomainAction` net as every other write here
     (#2715): `tenant.logo_ref_required` for an empty ref, plus `FlowUpload`'s own `OnTooLarge` /
     `OnUnsupported` which are **not** domain codes and carry this surface's own localized copy.
-- **Галерея = the shared `Gallery` component in own-mode (#5501)**, the same drum
-  `ProfileGalleryEditBody` (Practitioner's «Профіль») already runs: up to 12 photos, add via
-  `FlowUpload` (`CropShape.Free` — a gallery photo is whatever the studio framed, unlike the logo's
-  forced square), remove per-tile, and one designated **default** (the ◆/◇ chip) — the tile the public
-  drum opens centred on. Instant-apply, no dock: each add/remove/default-toggle commits on its own
-  press, same as every other row on this body, and success/failure reuse this body's own
-  «Збережено»/`.ssb-msg` vocabulary rather than `ProfileGalleryEditBody`'s standalone-page banner.
-  Additive to the front door's per-hall photos (`docs/ui/pages/s/[Slug]/spec.md` → Gallery), not a
-  replacement — a studio that photographed its rooms keeps those images and gains this curation on top.
+- **Галерея = a row and a sheet (#7444, D52-P7(3), supersedes the inline own-mode `Gallery` section of #5501).** `SpaceGallerySheet` mirrors `ProfileGalleryEditBody` (the practitioner's gallery): the working copy of the order, removals staged, «Зберегти» writes removals then `ReorderGalleryAsync`; the first photo is the cover, so `StudioSettingsDto` carries no default ref and the front door reads `GalleryRefs[0]`. Additive to the front door's per-hall photos (`docs/ui/pages/s/[Slug]/spec.md` → Gallery), not a replacement.
 - ~~**Completeness = a status line** (§4): `--take` dot + «Все заповнено» when complete; `--ouchre` dot + text + a quiet list of the remaining fields when not.~~ **REMOVED (#7160)** — see *Layout (#7160)*: no completeness banner. No подложка, no `.flow-panel`, no `flow-warning-list` box still holds.
 - ~~**Disciplines welcomed = `DisciplineMultiSelect`**~~ — **removed by #7060** (see *rebuild* item 6): one editor, in its own category.
 - **Providers = `AssistRow` rows** (§6a): each provider is an inline-action row on the shared row-law — icon avatar (`link`) · provider title · Enabled/Disabled detail line · a canon **Switch** as the **trailing** affordance (track tone `--paper-deep` off / `--take-lo` on; knob `--sumi-4 → --take`), replacing the chevron. Instant-apply. No enabled/disabled **pill badge** (status is colour + text, never a filled pill), no destructive full-width button.

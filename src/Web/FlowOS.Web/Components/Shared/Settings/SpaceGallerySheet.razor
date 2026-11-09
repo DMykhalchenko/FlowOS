@@ -1,0 +1,217 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #7444, D52-P7 (boards SpaceEditGallery, DeskSpaceEditGallery): the one «Галерея» of the space in a sheet (a panel from 1024), the same grid as the
+   practitioner's gallery (GalleryTileGrid): a «Додати» tile that says the limits before a file is chosen, drag (a handle key by arrows), × «Прибрати», the first photo
+   with ★ is the cover (DEC-177) — framed 16:9 for the space's hero, every other photo freely. The tiles are a working copy: a removal and the order are staged and
+   written by «Зберегти» (removals, then the new order); «Скасувати» throws them away. A NEW photo is written the moment its crop is confirmed — the bytes have to go to
+   the server to be a photo at all — and then stands in the working copy like any other. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Components
+@inject IStudioSettingsClient SettingsClient
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<SpaceGallerySheet> Logger
+
+<SpaceFieldSheet Title="@Localizer["StudioSettings.GalleryHeading"].Value" OnSave="SaveAsync" OnClose="CloseAsync" CanSave="CanSave">
+    <div class="sgs">
+        @if (_order.Count == 0)
+        {
+            <p class="sgs-sub">@Localizer["GalleryEdit.EmptyHint"]</p>
+        }
+        else
+        {
+            <p class="sgs-sub">@string.Format(Localizer["GalleryEdit.Count"].Value, _order.Count, MaxItems)</p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="@MessageClass" role="@(_messageKind == MessageKind.Success ? "status" : "alert")">@_message</p>
+        }
+
+        <GalleryTileGrid Refs="_order" CanAdd="@(_order.Count < MaxItems)" OnMove="MoveAsync" OnRemove="RemoveItem">
+            <AddContent>
+                <FlowUpload Label="@Localizer["MediaLibrary.AddPhoto"].Value"
+                            CropShape="@(_order.Count == 0 ? CropShape.Wide : CropShape.Free)"
+                            OnCropped="UploadCroppedAsync"
+                            OnUnsupported="ShowUnsupported"
+                            OnTooLarge="ShowTooLarge"
+                            MaxBytes="MaxFileBytes"
+                            Disabled="@(_uploading || _saving)"
+                            ConfirmLabel="@Shared["Common.Done"].Value"
+                            TriggerClass="sgs-add"
+                            TriggerContent="AddTrigger" />
+            </AddContent>
+        </GalleryTileGrid>
+
+        @if (_order.Count > 0)
+        {
+            <p class="sgs-hint sgs-hint--touch">@Localizer["GalleryEdit.HintTouch"]</p>
+            <p class="sgs-hint sgs-hint--mouse">@Localizer["GalleryEdit.HintMouse"]</p>
+        }
+    </div>
+</SpaceFieldSheet>
+
+@code {
+    // D52-P7 (6): the tile is the way into the file picker, so the limits are said IN it, before any file is chosen, with any number of photos.
+    private RenderFragment AddTrigger => @<span class="sgs-add-body">
+        <FlowIcon Name="plus" Size="22" />
+        <span>@Localizer["GalleryEdit.Add"]</span>
+        <span class="sgs-add-hint">
+            <span>@Localizer["GalleryEdit.AddHintFormats"]</span>
+            <span>@string.Format(Localizer["GalleryEdit.AddHintSize"].Value, MaxFileBytes / (1024 * 1024))</span>
+            <span>@string.Format(Localizer["GalleryEdit.AddHintCount"].Value, MaxItems)</span>
+        </span>
+    </span>;
+
+    [Parameter, EditorRequired] public TenantId Tenant { get; set; }
+
+    /// <summary>What the server holds, in order (the first is the cover).</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<string> Refs { get; set; } = [];
+
+    /// <summary>Raised after every write to the server (a new photo, the saved order) with what the server now holds, so the page behind stays true.</summary>
+    [Parameter] public EventCallback<StudioSettingsDto> OnChanged { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private const int MaxItems = PhotoLimits.MaxGalleryPhotos;
+    private const long MaxFileBytes = PhotoLimits.MaxBytes;
+
+    private List<string> _server = [];
+    private List<string> _order = [];
+    private bool _uploading;
+    private bool _saving;
+    private string? _message;
+    private MessageKind _messageKind;
+
+    // «your file is wrong (here's why)» and «we broke (try again)» are different banners (#2487): a ClientRejection is the person's own input, a ServerFailure is not.
+    private enum MessageKind { Success, ClientRejection, ServerFailure }
+
+    private bool Dirty => !_order.SequenceEqual(_server, StringComparer.Ordinal);
+
+    private bool CanSave => Dirty && !_saving && !_uploading;
+
+    protected override void OnInitialized()
+    {
+        _server = [.. Refs];
+        _order = [.. Refs];
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private void MoveAsync((int From, int To) move)
+    {
+        if (_saving || move.From == move.To || move.From < 0 || move.To < 0 || move.From >= _order.Count || move.To >= _order.Count) return;
+        var item = _order[move.From];
+        _order.RemoveAt(move.From);
+        _order.Insert(move.To, item);
+        ClearMessage();
+    }
+
+    private void RemoveItem(string galleryRef)
+    {
+        if (_saving) return;
+        _order.Remove(galleryRef);
+        ClearMessage();
+    }
+
+    private void ShowTooLarge(long _) => ShowError(Localizer["MediaLibrary.TooLarge"], isClientRejection: true);
+
+    private void ShowUnsupported() => ShowError(Localizer["MediaLibrary.InvalidType"], isClientRejection: true);
+
+    // The cropped path. FlowUpload already enforced MaxBytes against these very bytes and re-encoded them into the allowlist, so neither is re-checked here.
+    private async Task UploadCroppedAsync(CroppedImage image)
+    {
+        if (_uploading || _saving) return;
+
+        _uploading = true;
+        ClearMessage();
+        try
+        {
+            using var stream = new MemoryStream(image.Bytes);
+            var settings = await SettingsClient.AddGalleryItemAsync(Tenant, image.ContentType, stream, image.Bytes.LongLength, CancellationToken.None);
+
+            // The new photo is whatever the server now holds that it did not before; it stands last in the working copy.
+            var held = settings.GalleryRefs?.ToList() ?? [];
+            var added = held.Where(r => !_server.Contains(r, StringComparer.Ordinal)).ToList();
+            _server = held;
+            _order.AddRange(added);
+            await OnChanged.InvokeAsync(settings);
+        }
+        catch (InvalidOperationException ex)
+        {
+            ShowError(DomainErrorLocalizer.Localize(ex.Message), isClientRejection: true);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Space gallery upload failed");
+            ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
+        }
+        finally
+        {
+            _uploading = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!CanSave) return;
+        _saving = true;
+        ClearMessage();
+
+        try
+        {
+            StudioSettingsDto? latest = null;
+
+            // Removals first, so the new order is a permutation of what the server then holds (ReorderGallery refuses anything else).
+            foreach (var removed in _server.Where(r => !_order.Contains(r, StringComparer.Ordinal)).ToList())
+            {
+                latest = await SettingsClient.RemoveGalleryItemAsync(Tenant, removed, CancellationToken.None);
+                _server = latest.GalleryRefs?.ToList() ?? [];
+            }
+
+            if (!_order.SequenceEqual(_server, StringComparer.Ordinal))
+            {
+                latest = await SettingsClient.ReorderGalleryAsync(Tenant, _order, CancellationToken.None);
+                _server = latest.GalleryRefs?.ToList() ?? [];
+            }
+
+            if (latest is not null)
+                await OnChanged.InvokeAsync(latest);
+
+            await OnClose.InvokeAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            ShowError(DomainErrorLocalizer.Localize(ex.Message), isClientRejection: true);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Space gallery save failed");
+            ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void ClearMessage()
+    {
+        _message = null;
+        _messageKind = MessageKind.Success;
+    }
+
+    private void ShowError(string message, bool isClientRejection)
+    {
+        _message = message;
+        _messageKind = isClientRejection ? MessageKind.ClientRejection : MessageKind.ServerFailure;
+    }
+
+    private string MessageClass => _messageKind switch
+    {
+        MessageKind.ClientRejection => "flow-inline-message flow-inline-message-warning",
+        MessageKind.ServerFailure => "flow-inline-message flow-inline-message-error",
+        _ => "flow-inline-message flow-inline-message-success",
+    };
+}

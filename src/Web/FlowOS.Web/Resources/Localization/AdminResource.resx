@@ -1948,6 +1948,15 @@
   <data name="StudioSettings.GalleryHeading" xml:space="preserve">
     <value>Gallery</value>
   </data>
+  <data name="StudioSettings.GalleryRowPhotos.One" xml:space="preserve">
+    <value>{0} photo</value>
+  </data>
+  <data name="StudioSettings.GalleryRowPhotos.Few" xml:space="preserve">
+    <value>{0} photos</value>
+  </data>
+  <data name="StudioSettings.GalleryRowPhotos.Many" xml:space="preserve">
+    <value>{0} photos</value>
+  </data>
   <data name="StudioSettings.GbpLabel" xml:space="preserve">
     <value>Google Business</value>
   </data>
