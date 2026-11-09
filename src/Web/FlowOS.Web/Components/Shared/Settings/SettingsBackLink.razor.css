@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.sbl {
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding-inline: var(--space-4);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--take-ink);
+    text-decoration: none;
+}
