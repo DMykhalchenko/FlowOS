@@ -52,7 +52,7 @@ public static class SettingsList
         new("rooms", SettingsSection.Space, "Settings.List.Rooms", [SettingsTree.Rooms]),
         new("shop", SettingsSection.Space, "Settings.List.Shop", [SettingsTree.Shop]),
         new("space-payments", SettingsSection.Space, "Settings.List.SpacePayments", [SettingsTree.SpacePayments]),
-        new("space-integrations", SettingsSection.Space, "Settings.List.Integrations", [SettingsTree.Integrations, SettingsTree.Telegram, SettingsTree.Messenger]),
+        new("space-integrations", SettingsSection.Space, "Settings.List.Integrations", [SettingsTree.Integrations]),
         new("space-notification-defaults", SettingsSection.Space, "Settings.List.SpaceNotificationDefaults", [SettingsTree.SpaceNotificationDefaults]),
         new("space-subscription", SettingsSection.Space, "Settings.List.SpaceSubscription", [SettingsTree.SpaceSubscription]),
     ];
@@ -100,10 +100,10 @@ public static class SettingsList
     // The one category the «Меню» button «Інтеграції» opens with its siblings: Telegram and Messenger have no button of their own, so they stack under it (board Integrations), as the merged row did.
     private static readonly string[] SpaceIntegrations = [SettingsTree.Integrations, SettingsTree.Telegram, SettingsTree.Messenger];
 
-    // The categories one body renders when no row names it: the stack a category belongs to, or the category alone.
+    // The categories one body renders when no row names it: the stack a category belongs to, or the category alone. The space's «Інтеграції» is ONE body now (#8318): Telegram and Messenger are the channels block inside it, not siblings of their own.
     public static IReadOnlyList<string> Stack(string categoryId, SettingsTreeContext context) =>
         SpaceIntegrations.Contains(categoryId, StringComparer.OrdinalIgnoreCase)
-            ? [.. SpaceIntegrations.Where(id => SettingsTree.Find(id) is { } node && SettingsTree.IsVisible(node, context))]
+            ? [.. SpaceIntegrations.Take(1).Where(id => SettingsTree.Find(id) is { } node && SettingsTree.IsVisible(node, context))]
             : [categoryId];
 
     private static IReadOnlyList<SettingsListRow> Rows(bool menuOwnsRoles) => menuOwnsRoles ? MenuBoardAccountRows : All;

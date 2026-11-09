@@ -19,6 +19,8 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject NavigationManager Nav
+@inject FlowOS.Web.Components.ShellDockState Dock
+@implements IDisposable
 
 @if (_forbidden)
 {
@@ -35,7 +37,7 @@ else
     }
 
     @* Board Integrations (#8318, layer 3): the block «Календар» first — Google Календар and the iCal link of the space — then the provider connections below it. *@
-    @if (_items is not null)
+    @if (Part == IntegrationsPart.Calendar && _items is not null && _tenantId is { } calendarTenant)
     {
         <section class="isb-cal" aria-label="@Localizer["IntegrationsSettings.CalendarBlock"]">
             <div class="isb-eyebrow">@Localizer["IntegrationsSettings.CalendarBlock"]</div>
@@ -72,80 +74,133 @@ else
                     </div>
                 }
             }
-            <IcalFeedRows Tenant="_tenantId.Value" />
+            <IcalFeedRows Tenant="calendarTenant" />
         </section>
     }
 
-    @if (_items is null)
+    @if (Part == IntegrationsPart.Others)
     {
-        <p class="isb-loading" aria-busy="true">@Localizer["IntegrationsSettings.Loading"]</p>
-    }
-    else if (_items.Count(i => !IsGoogleCalendar(i)) == 0)
-    {
-        <p class="isb-empty">@Localizer["IntegrationsSettings.Empty"]</p>
-    }
-    else
-    {
-        @foreach (var group in _items.Where(i => !IsGoogleCalendar(i)).GroupBy(i => i.Provider).OrderBy(g => g.Key, StringComparer.Ordinal))
+        @if (_items is null)
         {
-            <section class="isb-grp" aria-label="@group.Key">
-                <div class="isb-grp-head">
-                    <span class="lbl">@group.Key</span>
-                    <span class="rule" aria-hidden="true"></span>
-                </div>
-                <div class="isb-rows">
-                    @foreach (var item in group.OrderBy(i => i.Capability, StringComparer.Ordinal))
+            <p class="isb-loading" aria-busy="true">@Localizer["IntegrationsSettings.Loading"]</p>
+        }
+        else if (!OtherItems.Any())
+        {
+            <p class="isb-empty">@Localizer["IntegrationsSettings.Empty"]</p>
+        }
+        else
+        {
+            @* Board Integrations (#8318, layer 4; Danylo): the provider connections that are not on the other groups, as rows «назва · стан ›». A row that has something to do (connect, disconnect) opens its sheet; a row with nothing to do is a plain line. *@
+            <section class="isb-grp" aria-label="@Localizer["IntegrationsSettings.OthersBlock"]">
+                <div class="isb-eyebrow">@Localizer["IntegrationsSettings.OthersBlock"]</div>
+                @foreach (var item in OtherItems)
+                {
+                    @if (IsActionable(item))
                     {
-                        <div class="isb-row">
-                            <div class="isb-row-main">
-                                <span class="k">@CapabilityLabel(item.Capability)</span>
-                                <span class="isb-state @StateClass(item)">
-                                    <FlowIcon Name="@StateIcon(item)" Size="14" />
-                                    <span>@StateLabel(item)</span>
-                                </span>
-                                @if (item.LastError is not null)
-                                {
-                                    <span class="isb-meta isb-meta-err">@Localizer["IntegrationsSettings.LastError"]: @item.LastError</span>
-                                }
-                                else if (item.LastSyncAt is { } sync)
-                                {
-                                    <span class="isb-meta">@Localizer["IntegrationsSettings.LastSync"]: @StudioTime.ToDisplay(sync).ToString("g")</span>
-                                }
-                            </div>
-                            @if (item.CanRevoke)
-                            {
-                                <FlowButton Text="@(IsBusy(item) ? Localizer["IntegrationsSettings.Revoking"] : Localizer["IntegrationsSettings.Revoke"])"
-                                            Icon="link_off"
-                                            Style="FlowButtonStyle.Destructive"
-                                            Disabled="@(_busyKey is not null)"
-                                            Click="@(_ => RevokeAsync(item))" />
-                            }
-                            else if (item.CanConnect && ConnectUrl(item) is { } connectUrl)
-                            {
-                                @* Plain <a>, not a FlowButton click handler — a Google consent dialog
-                                   needs a real full-page navigation, not a Blazor circuit call. *@
-                                <a class="isb-connect" href="@connectUrl">
-                                    <FlowIcon Name="link" Size="14" />
-                                    @Localizer["IntegrationsSettings.Connect"]
-                                </a>
-                            }
+                        <button type="button" class="isb-line isb-line-open" name="@($"other-{Key(item)}")" @onclick="() => OpenItem(item)">
+                            <span class="isb-line-body">
+                                <span class="isb-line-name">@CapabilityLabel(item.Capability)</span>
+                                <span class="isb-line-sub">@item.Provider</span>
+                            </span>
+                            <span class="isb-line-state @StateClass(item)">@StateLabel(item)</span>
+                            <FlowIcon Name="chevron-right" Size="16" />
+                        </button>
+                    }
+                    else
+                    {
+                        <div class="isb-line" name="@($"other-{Key(item)}")">
+                            <span class="isb-line-body">
+                                <span class="isb-line-name">@CapabilityLabel(item.Capability)</span>
+                                <span class="isb-line-sub">@item.Provider</span>
+                            </span>
+                            <span class="isb-line-state @StateClass(item)">@StateLabel(item)</span>
                         </div>
                     }
-                </div>
+                }
             </section>
+
+            @if (_sheetItem is { } open)
+            {
+                <FlowSheet CssClass="isb-sheet" Label="@CapabilityLabel(open.Capability)" OnClose="CloseItem">
+                    <h2 class="isb-sheet-title">@CapabilityLabel(open.Capability)</h2>
+                    <div class="isb-sheet-sub">@open.Provider</div>
+                    <div class="isb-sheet-state @StateClass(open)">@StateLabel(open)</div>
+                    @if (open.LastError is not null)
+                    {
+                        <p class="isb-meta isb-meta-err">@Localizer["IntegrationsSettings.LastError"]: @open.LastError</p>
+                    }
+                    else if (open.LastSyncAt is { } sync)
+                    {
+                        <p class="isb-meta">@Localizer["IntegrationsSettings.LastSync"]: @StudioTime.ToDisplay(sync).ToString("g")</p>
+                    }
+                    @if (open.CanRevoke)
+                    {
+                        <FlowButton Text="@(IsBusy(open) ? Localizer["IntegrationsSettings.Revoking"] : Localizer["IntegrationsSettings.Revoke"])"
+                                    Icon="link_off"
+                                    Style="FlowButtonStyle.Destructive"
+                                    Disabled="@(_busyKey is not null)"
+                                    Click="@(_ => RevokeAsync(open))" />
+                    }
+                    else if (open.CanConnect && ConnectUrl(open) is { } connectUrl)
+                    {
+                        @* Plain <a>: a consent dialog needs a real full-page navigation, not a Blazor circuit call. *@
+                        <a class="isb-connect" href="@connectUrl">
+                            <FlowIcon Name="link" Size="14" />
+                            @Localizer["IntegrationsSettings.Connect"]
+                        </a>
+                    }
+                </FlowSheet>
+            }
         }
     }
 
     @* #7249 — the booking widget's own group, below the provider connections (owner 2026-10-10). *@
-    <BookingWidgetSettings Tenant="_tenantId" />
+    @if (Part == IntegrationsPart.Others)
+    {
+        <BookingWidgetSettings Tenant="_tenantId" />
 
     @* #7380 — plain links with utm_* for the social profiles, below the widget (owner 2026-10-12). *@
-    <SocialLinksSettings Tenant="_tenantId" />
+        <SocialLinksSettings Tenant="_tenantId" />
+    }
 }
 
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    public enum IntegrationsPart { Calendar, Others }
+
+    // The category is composed from the outside (SettingsPage): the calendar block, then the channels (Telegram, Messenger), then these «Інші підключення».
+    [Parameter] public IntegrationsPart Part { get; set; } = IntegrationsPart.Calendar;
+
+    private IEnumerable<TenantIntegrationAdminItem> OtherItems =>
+        (_items ?? []).Where(i => !IsGoogleCalendar(i)).OrderBy(i => i.Provider, StringComparer.Ordinal).ThenBy(i => i.Capability, StringComparer.Ordinal);
+
+    // A row opens its sheet only when the sheet has something to do (the board shows «›» on every row, but a chevron that leads to nothing is a promise the row cannot keep).
+    private static bool IsActionable(TenantIntegrationAdminItem item) => item.CanRevoke || (item.CanConnect && ConnectUrl(item) is not null);
+
+    private TenantIntegrationAdminItem? _sheetItem;
+    private int _dockToken;
+
+    private void OpenItem(TenantIntegrationAdminItem item)
+    {
+        _sheetItem = item;
+        _dockToken = Dock.EnterOver(new FlowOS.Web.Components.DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty,
+            Keys: [new FlowOS.Web.Components.DockKey(Shared["Common.Done"].Value, "check", EventCallback.Factory.Create(this, CloseItem), FlowOS.Web.Components.DockKeyKind.Primary)]));
+    }
+
+    private void CloseItem()
+    {
+        _sheetItem = null;
+        if (_dockToken != 0) Dock.Exit(_dockToken);
+        _dockToken = 0;
+    }
+
+    public void Dispose()
+    {
+        if (_dockToken != 0) Dock.Exit(_dockToken);
+    }
 
     private TenantId? _tenantId;
     private IReadOnlyList<TenantIntegrationAdminItem>? _items;
@@ -263,6 +318,7 @@ else
                 _message = Localizer["IntegrationsSettings.Revoked", CapabilityLabel(item.Capability), item.Provider];
                 _isError = false;
                 await LoadAsync();
+                CloseItem();
             }
             else
             {

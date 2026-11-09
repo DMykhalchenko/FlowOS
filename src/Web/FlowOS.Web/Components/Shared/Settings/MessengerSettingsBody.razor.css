@@ -95,3 +95,33 @@
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
+
+/* Board Integrations (#8318, layer 4): the one row «Messenger ›» and the title of its sheet. */
+.msb-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 56px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    font: inherit;
+    color: var(--sumi);
+    text-align: left;
+}
+
+.msb-line:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.msb-sheet-title {
+    margin: 0 0 6px;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 26px;
+    line-height: 1.1;
+    color: var(--sumi);
+}
