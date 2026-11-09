@@ -21,6 +21,14 @@ Search Console, in GA4, in Bing Webmaster or in any business profile.
 | Q4 | May the session read Search Console, Bing Webmaster and GA4 in the owner's browser? | **Yes, read only.** Done; nothing was changed or submitted. |
 | Q5 | What does `llms.txt` list? | **The product and links to the catalogue.** No list of people or studios by name. |
 
+Three more, asked after the measurement (2026-11-10):
+
+| # | Question | Answer |
+|---|---|---|
+| Q6 | May a catalogue page be indexed when every class on it belongs to one space? | **Yes — the threshold of §4.3 is the whole rule.** Re-read against Search Console at 90 days. |
+| Q7 | Where does a district come from? | **A fixed list per city; the space's owner picks it when entering the address.** A visible form change — it goes on the board with the catalogue (§4.6). |
+| Q8 | Is `/classes` a marketing route in the sense of DEC-331 (GTM and the consent banner allowed)? | **Yes, as `/practitioners`.** The ruling extends DEC-331's route list; the decision-log entry is written with the first catalogue pull request (#9976), not here. |
+
 ## 2. Baseline
 
 Subject of every row: production, `https://flowos.in.ua`, 2026-11-09 (UTC evening). «Crawler view»
@@ -300,7 +308,7 @@ One definition, constants in one type:
   — so `/classes/kyiv` passes, `…/kyiv/yoga` very likely passes, pilates and stretching are likely
   Thin. The exact counts per group were not taken; the first layer of the work prints them before the
   constants are fixed.
-- **What the line does not ask for** is a second space. With one space the yoga page repeats that
+- **What the line does not ask for** is a second space (owner, Q6: deliberately). With one space the yoga page repeats that
   space's timetable under a city heading — acceptable as the entry page for a city query, but it is the
   thinnest state the rule allows. Re-read the constants against Search Console at 90 days.
 
@@ -343,9 +351,10 @@ Internal links, all conditional on the target page being Thin or Indexable (neve
 
 «пілатес Поділ» is exactly the query worth a page, and it cannot be built honestly today: there is no
 district field; the geocoder's `locality` is a micro-district («Плоське» for a Podil address,
-`PhotonResponseMapper`), not the name people search by. A district page needs a decision on the
-source — a fixed per-city list the space owner picks from when entering the address is the reliable
-one — and that is a visible form change, so it goes to the design chat with the catalogue board. Until
+`PhotonResponseMapper`), not the name people search by. The source is decided (owner, Q7):
+a fixed per-city list the space's owner picks from when entering the address. That is a visible form
+change, so it goes to the design chat with the catalogue board, and the district route is built only
+after the field exists and spaces have filled it. Until
 then the street is on the row and in `Event.location`, which is what a district query can still
 match.
 
@@ -380,8 +389,8 @@ The catalogue has no board. Before any `src/Web/**` code, a board (390 and 1440)
 9. Whether `/classes` joins the top navigation, and its relation to `/practitioners` (people and
    spaces) so a visitor does not meet two catalogues.
 
-Product questions for the same chat: the district source (§4.6); whether a page with one space may be
-indexed (§4.3 says yes — the owner may say no).
+Also for the board: the district picker in the address form (§4.6, Q7). Whether a page fed by one
+space may be indexed is settled — yes (Q6).
 
 ## 5. Structured data — is / add / not doing
 
@@ -514,9 +523,9 @@ Every page also gets `og:site_name` «FlowOS» and `og:locale` `uk_UA`; `/practi
 Not available as numbers today: the share of bookings from organic (no aggregate, and the production
 database is not read by agents) and field Core Web Vitals (no data).
 
-Open for the owner: whether `/classes` is a marketing route in the sense of DEC-331 (GTM and the
-consent banner allowed, as on `/practitioners`). This document assumes yes; it is a ruling, not an
-agent's call.
+`/classes` is a marketing route in the sense of DEC-331 (owner, Q8): GTM and the consent banner run
+there as on `/practitioners`, with the same rule of no personal data in the dataLayer. Its events
+reuse the catalogue set (`catalog_filter`, `catalog_card_open`).
 
 **Targets, from the 2026-11-09 baseline.** One space is live; supply bounds every number below.
 
@@ -555,4 +564,4 @@ marks, maps note), #7685 (landing «Напрями», which links into the catal
 
 Owner's own actions, none of them an agent's: the CDN's managed robots block and e-mail obfuscation
 (G7, G12); the IndexNow key on production (#5628); re-submitting the sitemap in Search Console if the
-1 November read is not refreshed; URL Inspection of `/s/syntez`; the rulings in §4.8 and §9.
+1 November read is not refreshed; URL Inspection of `/s/syntez`.
