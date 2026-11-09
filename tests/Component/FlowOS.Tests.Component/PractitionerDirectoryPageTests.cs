@@ -375,7 +375,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     // #7574 — the card names a teacher's disciplines on one line under the name, as plain words: no tag per discipline, so no
     // element colour is drawn there (the filter keeps its own dot). Capped at four so the head stays a head.
     [Fact]
-    public void CardDisciplineLine_NamesAtMostFour_JoinedByMiddleDots()
+    public void CardDisciplineLine_NamesAtMostFour_JoinedByMiddleDots_AndCountsTheRest()
     {
         var six = Enumerable.Range(1, 6).Select(i => ($"Discipline{i}", "Wood")).ToArray();
         _discover.Results = [Result("Olena Kravets", "olena-kravets", six)];
@@ -385,7 +385,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var line = cut.Find(".cc--person .cc-line").TextContent;
-            Assert.Equal("Discipline1 · Discipline2 · Discipline3 · Discipline4", line);
+            Assert.Equal("Discipline1 · Discipline2 · Discipline3 · Discipline4 · +2", line);
             Assert.Empty(cut.FindAll(".cc--person [class*='disc--']"));
         });
     }

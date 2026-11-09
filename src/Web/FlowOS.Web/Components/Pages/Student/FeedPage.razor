@@ -3832,7 +3832,7 @@
     private static string? FavoriteMeta(IReadOnlyList<string> disciplines, string? city)
     {
         var parts = new List<string>(2);
-        if (disciplines.Count > 0) parts.Add(string.Join(", ", disciplines));
+        if (disciplines.Count > 0) parts.Add(ListCaption.Capped(disciplines));
         if (!string.IsNullOrWhiteSpace(city)) parts.Add(city);
         return parts.Count == 0 ? null : string.Join(" · ", parts);
     }

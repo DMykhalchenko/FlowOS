@@ -348,6 +348,7 @@
 }
 .pd-cond-sheet {
     padding: var(--space-4, 1rem);
+    --sticky-pad-top: var(--space-4, 1rem);
 }
 .pd-cond-sheet-title {
     margin: 0 0 var(--space-3, 0.75rem);
@@ -360,7 +361,7 @@
     appearance: none;
     width: 100%;
     min-height: 44px;
-    margin-bottom: var(--space-3, 0.75rem);
+    margin-bottom: 0;
     padding: 0 0.25rem;
     border: 0;
     border-bottom: 1px solid var(--line);

@@ -182,7 +182,7 @@
     private bool CanSubmit => !_busy && _disciplines.Count > 0 && _check?.Verdict == TeacherSlugVerdict.Free && !string.IsNullOrWhiteSpace(_city);
 
     private string DisciplinesSummary =>
-        _disciplines.Count == 0 ? "—" : string.Join(", ", _disciplines.Select(DisplayOf));
+        _disciplines.Count == 0 ? "—" : ListCaption.Capped([.. _disciplines.Select(DisplayOf)]);
 
     private string DisplayOf(string name) => DisciplineDisplayName.Resolve(name, _taxonomy);
 
