@@ -1,0 +1,15 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Canon: docs/ui/pages/help/spec.md — /help, the list of articles. Public: no sign-in (D52-H3). *@
+@page "/help"
+@layout ReadingLayout
+@attribute [AllowAnonymous]
+@using FlowOS.Web.Components.Pages.Help
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+
+<PageTitle>@Localizer["Help.PageTitle"]</PageTitle>
+<PublicPageMeta Title="@Localizer["Help.Title"]" Description="@Localizer["Help.Pick"]" />
+
+<HelpFrame ListOnPhone="true">
+    <p class="hp-pick">@Localizer["Help.Pick"]</p>
+</HelpFrame>

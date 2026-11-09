@@ -53,6 +53,11 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
     /// Anonymous pages that are correctly terminal — each with the reason it owes no onward edge.
     private static readonly Dictionary<string, string> Terminal = new(StringComparer.Ordinal)
     {
+        // #9893 (D52-H3) — the help centre is a platform instrument, not a storefront: it belongs to no studio or practitioner, so it owes no storefront edge.
+        // Its own graph is the article's «Далі» list and the list column, both asserted in HelpPagesTests.
+        ["HelpIndexPage.razor"] = "/help — the platform's help list, owned by no studio or practitioner; its onward edges are the articles themselves",
+        ["HelpArticlePage.razor"] = "/help/{slug} — one platform help article, owned by no studio or practitioner; its onward edges are «Далі» and the list column (HelpPagesTests)",
+
         ["LegalDocumentPage.razor"] = "/privacy — a platform instrument, not a storefront page: it belongs to no studio or practitioner, so there is no 'back' that is anywhere in particular",
 
         // #3855 — same shape as its sibling above: a platform compliance instrument, owned by no studio or

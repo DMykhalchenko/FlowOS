@@ -1,0 +1,59 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Canon: docs/ui/pages/help/spec.md · board DeskHelpArticle. The frame of /help and /help/{slug}: from 1024 px a 300-px column on the left (the title, a search field, the
+   articles grouped by role, the open one marked) and the page in the middle; on the phone the list IS the /help page and an article is a page of its own with «‹ Довідка»
+   above it. No app chrome — a signed-out reader sees this page too (ReadingLayout). *@
+@using FlowOS.Web.Help
+@using FlowOS.Web.Localization
+@inject IHelpCatalogue Catalogue
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="hf @(ListOnPhone ? "hf--list" : "hf--article")">
+    <nav class="hf-side" aria-label="@Localizer["Help.ListLabel"]">
+        <a class="hf-title" href="/help">@Localizer["Help.Title"]</a>
+        <input class="hf-search" type="search" inputmode="search" autocomplete="off"
+               placeholder="@Localizer["Help.Search"]" aria-label="@Localizer["Help.Search"]"
+               @bind="Query" @bind:event="oninput" />
+        @{
+            var found = Catalogue.Search(_query);
+        }
+        @if (found.Count == 0)
+        {
+            <p class="hf-empty" role="status">@Localizer["Help.Empty"]</p>
+        }
+        @foreach (var role in Enum.GetValues<HelpRole>())
+        {
+            var group = found.Where(a => a.Role == role).ToArray();
+            if (group.Length == 0)
+            {
+                continue;
+            }
+            <h2 class="hf-group">@Localizer[HelpArticleView.RoleKey(role)]</h2>
+            @foreach (var article in group)
+            {
+                var current = article.Slug == CurrentSlug;
+                <a class="hf-link @(current ? "hf-link--on" : "")" href="/help/@article.Slug" aria-current="@(current ? "page" : null)">@article.Title</a>
+            }
+        }
+    </nav>
+    <main class="hf-main">
+        <a class="hf-back" href="/help">@Localizer["Help.Back"]</a>
+        @ChildContent
+    </main>
+</div>
+
+@code {
+    [Parameter] public string? CurrentSlug { get; set; }
+
+    /// <summary>True on /help itself: on the phone the list fills the page and the (empty) main column is not drawn.</summary>
+    [Parameter] public bool ListOnPhone { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string _query = string.Empty;
+
+    private string Query
+    {
+        get => _query;
+        set => _query = value ?? string.Empty;
+    }
+}

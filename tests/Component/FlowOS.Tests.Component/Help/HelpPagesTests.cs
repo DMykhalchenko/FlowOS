@@ -1,0 +1,167 @@
+using System.Globalization;
+using Bunit;
+using FlowOS.Web.Components.Pages.Help;
+using FlowOS.Web.Components.Pages.Public;
+using FlowOS.Web.Help;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component.Help;
+
+// #9893 (D52-H3) — canon: docs/ui/pages/help/spec.md; boards HelpArticle (390), DeskHelpArticle (1440).
+public sealed class HelpPagesTests : FlowOSTestContext
+{
+    private readonly FakeShots _shots = new();
+    private readonly CultureInfo _before = CultureInfo.CurrentUICulture;
+
+    public HelpPagesTests()
+    {
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("uk");
+        Services.AddSingleton<IHelpCatalogue>(new EmbeddedHelpCatalogue(typeof(HelpArticle).Assembly));
+        Services.AddSingleton<IHelpShotCatalogue>(_shots);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        CultureInfo.CurrentUICulture = _before;
+        base.Dispose(disposing);
+    }
+
+    [Fact]
+    public void Index_ListsEveryArticleUnderItsRole_AsLinksToTheirPages()
+    {
+        var cut = Render<HelpIndexPage>();
+
+        var link = cut.Find("a.hf-link[href='/help/create-series']");
+        Assert.Equal("Як створити серію занять", link.TextContent.Trim());
+        Assert.Contains(cut.FindAll(".hf-group"), g => g.TextContent.Contains("ВИКЛАДАННЯ", StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll("[aria-current='page']"));
+    }
+
+    [Fact]
+    public void Index_SearchNarrowsTheListAndSaysWhenNothingMatches()
+    {
+        var cut = Render<HelpIndexPage>();
+
+        cut.Find("input.hf-search").Input("серію");
+        Assert.NotEmpty(cut.FindAll("a.hf-link[href='/help/create-series']"));
+
+        cut.Find("input.hf-search").Input("qqqqqq");
+        Assert.Empty(cut.FindAll("a.hf-link"));
+        Assert.Contains("Нічого не знайдено", cut.Find(".hf-empty").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Article_ShowsEyebrowTitleMetaAndNumberedSteps()
+    {
+        var cut = Render<HelpArticlePage>(p => p.Add(x => x.Slug, "create-series"));
+
+        Assert.Contains("ВИКЛАДАННЯ · РОЗКЛАД", cut.Find(".hv-eyebrow").TextContent, StringComparison.Ordinal);
+        Assert.Equal("Як створити серію занять", cut.Find("h1.hv-title").TextContent.Trim());
+        Assert.Equal("4 кроки · 1 хвилина · оновлено 9 лист. 2026", cut.Find(".hv-meta").TextContent.Trim());
+        var steps = cut.FindAll("li.hv-step");
+        Assert.Equal(4, steps.Count);
+        Assert.Equal("1", steps[0].QuerySelector(".hv-num")!.TextContent.Trim());
+        Assert.Equal("Відкрийте «Календар» і торкніться «+» на дні", steps[0].QuerySelector(".hv-step-title")!.TextContent.Trim());
+    }
+
+    [Fact]
+    public void Article_MarksTheOpenOneInTheListColumn()
+    {
+        var cut = Render<HelpArticlePage>(p => p.Add(x => x.Slug, "create-series"));
+
+        var open = Assert.Single(cut.FindAll("a.hf-link[aria-current='page']"));
+        Assert.Equal("/help/create-series", open.GetAttribute("href"));
+    }
+
+    [Fact]
+    public void Article_WithoutPictures_ReadsAsTextOnly()
+    {
+        var cut = Render<HelpArticlePage>(p => p.Add(x => x.Slug, "create-series"));
+
+        Assert.Empty(cut.FindAll(".hp-shot"));
+    }
+
+    [Fact]
+    public void Article_PlacesTheMarkerOnTheCentreOfTheRectangleFromTheRun_ScaledToTheDisplayedPicture()
+    {
+        // A 780-px-wide clip shown at 300 px: scale 300/780. The control's rectangle (x 600, y 100, 80×60) has its centre at (640, 130) → (246.15, 50).
+        _shots.Add(new HelpShot("create-series", 1, 390, "light", "create-series/1-390-light.png", 780, 780, new HelpShotMarker(600, 100, 80, 60)));
+
+        var cut = Render<HelpArticlePage>(p => p.Add(x => x.Slug, "create-series"));
+
+        var shot = Assert.Single(cut.FindAll(".hp-shot"));
+        Assert.Equal("light", shot.GetAttribute("data-scheme"));
+        Assert.Equal("390", shot.GetAttribute("data-width"));
+        Assert.Equal("/help/shots/create-series/1-390-light.png", shot.QuerySelector("img")!.GetAttribute("src"));
+        Assert.Equal("lazy", shot.QuerySelector("img")!.GetAttribute("loading"));
+        var dot = shot.QuerySelector("circle.hp-dot")!;
+        Assert.Equal("246.15", dot.GetAttribute("cx"));
+        Assert.Equal("50", dot.GetAttribute("cy"));
+        Assert.Equal("1", shot.QuerySelector("text.hp-num")!.TextContent.Trim());
+        Assert.Equal("0 0 300 300", shot.QuerySelector("svg")!.GetAttribute("viewBox"));
+    }
+
+    [Fact]
+    public void Article_DrawsAllFourVariants_SoTheStylesheetCanPickByWidthAndTheme()
+    {
+        foreach (var width in new[] { 390, 1440 })
+        {
+            foreach (var theme in new[] { "light", "dark" })
+            {
+                _shots.Add(new HelpShot("create-series", 2, width, theme, $"create-series/2-{width}-{theme}.png", 390, 400, new HelpShotMarker(10, 10, 40, 40)));
+            }
+        }
+
+        var cut = Render<HelpArticlePage>(p => p.Add(x => x.Slug, "create-series"));
+
+        Assert.Equal(4, cut.FindAll(".hp-shot").Count);
+    }
+
+    [Fact]
+    public void Article_VoteReplacesTheKeysWithThanks()
+    {
+        var cut = Render<HelpArticlePage>(p => p.Add(x => x.Slug, "create-series"));
+        Assert.Equal(2, cut.FindAll("button.hv-vote-key").Count);
+
+        cut.FindAll("button.hv-vote-key")[0].Click();
+
+        Assert.Empty(cut.FindAll("button.hv-vote-key"));
+        Assert.Equal("Дякуємо за відповідь.", cut.Find(".hv-thanks").TextContent.Trim());
+    }
+
+    [Fact]
+    public void Article_UnknownSlug_SaysSoAndLinksToTheList()
+    {
+        var cut = Render<HelpArticlePage>(p => p.Add(x => x.Slug, "no-such-article"));
+
+        Assert.Equal("Такої статті немає", cut.Find("h1.hp-missing-title").TextContent.Trim());
+        Assert.Equal("/help", cut.Find("a.hp-missing-link").GetAttribute("href"));
+        Assert.Empty(cut.FindAll("article.hv"));
+    }
+
+    [Fact]
+    public void Article_CompactIsTheSheetsVersion_TitleAndStepsOnly()
+    {
+        var article = new EmbeddedHelpCatalogue(typeof(HelpArticle).Assembly).Find("create-series")!;
+
+        var cut = Render<HelpArticleView>(p => p.Add(x => x.Article, article).Add(x => x.Compact, true));
+
+        Assert.Equal(4, cut.FindAll("li.hv-step").Count);
+        Assert.Empty(cut.FindAll(".hv-eyebrow"));
+        Assert.Empty(cut.FindAll(".hv-meta"));
+        Assert.Empty(cut.FindAll(".hv-vote"));
+        Assert.Empty(cut.FindAll(".hv-next"));
+    }
+
+    private sealed class FakeShots : IHelpShotCatalogue
+    {
+        private readonly List<HelpShot> _all = [];
+
+        public string? Window => _all.Count == 0 ? null : "test";
+
+        public void Add(HelpShot shot) => _all.Add(shot);
+
+        public IReadOnlyList<HelpShot> For(string slug, int step) => [.. _all.Where(s => s.Slug == slug && s.Step == step)];
+    }
+}

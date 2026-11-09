@@ -23,6 +23,10 @@
     <EmbeddedResource Include="..\..\..\docs\changelog\*.md">
       <LogicalName>FlowOS.Web.changelog.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
+    <!-- Help-centre articles (D52-H3, #9893) — docs/help/articles/*.md, one file per article, embedded so /help shows what shipped in the running image. -->
+    <EmbeddedResource Include="..\..\..\docs\help\articles\*.md">
+      <LogicalName>FlowOS.Web.help.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
     <!-- Demo seed images (teacher avatars + hall photos) — read at AppContext.BaseDirectory by the seed. -->
     <Content Include="Seeding\SeedAssets\**" CopyToOutputDirectory="PreserveNewest" />
     <!-- Legal copy (#3540) — seed input for v1 of the Privacy Policy / Terms; the LegalDocument

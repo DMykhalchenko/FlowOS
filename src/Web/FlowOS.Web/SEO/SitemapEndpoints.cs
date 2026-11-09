@@ -48,6 +48,7 @@ internal static class SitemapEndpoints
         IPlatformContentPageRepository actorPages,
         IPractitionerProfileRepository practitioners,
         ILegalDocumentRepository legalDocuments,
+        FlowOS.Web.Help.IHelpCatalogue help,
         IConfiguration configuration,
         CancellationToken ct)
     {
@@ -88,6 +89,11 @@ internal static class SitemapEndpoints
                 route,
                 legalLastModified.TryGetValue(route, out var lastModified) ? lastModified : null))
             .ToList();
+
+        // #9893 — the help centre is public and written to be found by the question a person types: the list is a static route, each article is one entry,
+        // and the article's own `updated` date is a real modification time (it moves with every edit of the text, spec.md → The source of an article).
+        foreach (var article in help.All)
+            entries.Add(new($"/help/{article.Slug}", new DateTimeOffset(article.Updated.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)));
 
         foreach (var slug in studioSlugByTenantId.Values)
         {
