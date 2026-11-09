@@ -41,6 +41,16 @@ public sealed class PublicDeskFrameTests : FlowOSTestContext
         Assert.Contains("backdrop-filter", fade);
     }
 
+    // D52-K6g (owner 09.11 20:00): the book key is opaque — its tint sits on the key's own face (the page gradient of K6c), not on transparency.
+    [Fact]
+    public void TheBookKey_IsOpaque_TheTintLiesOnTheKeysOwnFace()
+    {
+        var key = Rule(ReadCss(), @"\.pub-desk-book\s*\{");
+
+        Assert.Contains("var(--key-face-fill)", key);
+        Assert.DoesNotMatch(@"background:\s*var\(--take-glow\)\s*;", key);
+    }
+
     private static string Rule(string css, string selectorPattern)
     {
         var m = Regex.Match(css, selectorPattern + @"(?<body>[^}]*)\}");
