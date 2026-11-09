@@ -152,7 +152,7 @@
     width: auto;
     height: 42px;
     padding: 0 20px;
-    border: 1px solid color-mix(in srgb, var(--sumi) 30%, transparent);
+    border: 1px solid var(--oval-line);
     border-radius: 21px;
     color: var(--sumi);
     font-size: 14px;

@@ -237,20 +237,18 @@
     gap: 12px;
 }
 
-/* D13-L6 — the main action over a photo is tinted glass (the --take-glass family: green ≈40% + 14px blur +
-   a light 1px edge); a solid fill is used nowhere. */
+/* D52-K14 N9 (D52-K14c; boards PublicProfileNeu, DeskSpacePublic): the main key is a SOLID opaque fill — the space's accent when it chose one (below), else the primary pair
+   --cta-fill / --cta-ink — 54 px on a phone (the desktop frame's pinned key is 52). It stands in the page's flow, so no shadow: the neumorphic pair is nowhere, and the one soft
+   separation shadow (K6g) is the pinned key's alone. Replaces the tinted glass of D13-L6. */
 .pub-hero-book {
     flex: 1 1 0;
     min-width: 0;
-    height: 60px;
+    height: 54px;
     box-sizing: border-box;
-    border-radius: 30px;
-    background: var(--take-glass);
-    border: 1px solid var(--take-glass-border);
-    backdrop-filter: var(--take-glass-blur) saturate(1.2);
-    -webkit-backdrop-filter: var(--take-glass-blur) saturate(1.2);
-    box-shadow: 6px 8px 22px color-mix(in srgb, var(--cover-dark) 35%, transparent);
-    color: var(--cover-ink);
+    border-radius: 27px;
+    background: var(--cta-fill);
+    border: 0;
+    color: var(--cta-ink);
     text-decoration: none;
     display: flex;
     flex-direction: column;

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Text.RegularExpressions;
 using Bunit;
 using FlowOS.Web.Components.Shared;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #7439, DEC-259 / D52-P4 (boards SpacePublic, DeskSpacePublic): the space's accent fills its main booking key and nothing else; a space with no accent keeps the glass plate / tinted pill.
+// #7439, DEC-259 / D52-P4 (boards SpacePublic, DeskSpacePublic): the space's accent fills its main booking key and nothing else; a space with no accent keeps the primary solid pair (D52-K14 N9: no glass, no tint).
 public sealed class PublicAccentKeyTests : FlowOSTestContext
 {
     private IRenderedComponent<PublicHero> Hero(string? hex, string? ink = null) =>
@@ -75,5 +76,35 @@ public sealed class PublicAccentKeyTests : FlowOSTestContext
 
         Assert.DoesNotContain("pub-desk-book--accent", key.ClassName);
         Assert.Empty(key.QuerySelectorAll("svg"));
+    }
+
+    // D52-K14 N9 (D52-K14c): the main key is a solid opaque fill, 54 px on a phone, and — standing in the page's flow, not hanging over scrolling content — carries no shadow at all.
+    [Fact]
+    public void HeroKey_IsSolid_54Px_WithNoShadowOrGlass()
+    {
+        var key = Rule(ReadCss("Shared/PublicHero.razor.css"), @"\.pub-hero-book\s*\{");
+
+        Assert.Contains("background: var(--cta-fill)", key);
+        Assert.Contains("height: 54px", key);
+        Assert.DoesNotContain("box-shadow", key);
+        Assert.DoesNotContain("backdrop-filter", key);
+        Assert.DoesNotContain("--take-glass", key);
+    }
+
+    private static string Rule(string css, string selectorPattern)
+    {
+        var m = Regex.Match(css, selectorPattern + @"(?<body>[^}]*)\}");
+        Assert.True(m.Success, $"CSS rule '{selectorPattern}' not found");
+        return m.Groups["body"].Value;
+    }
+
+    private static string ReadCss(string underComponents)
+    {
+        var dir = AppContext.BaseDirectory;
+        while (dir is not null && !File.Exists(Path.Combine(dir, "FlowOS.sln")))
+            dir = Directory.GetParent(dir)?.FullName;
+        Assert.NotNull(dir);
+        var css = File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web", "Components", underComponents.Replace('/', Path.DirectorySeparatorChar)));
+        return Regex.Replace(css, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
     }
 }
