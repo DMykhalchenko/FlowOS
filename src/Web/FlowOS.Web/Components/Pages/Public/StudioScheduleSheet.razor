@@ -50,11 +50,11 @@
                     </span>
                     @if (Home.IsBookingOpen)
                     {
-                        <a class="shs-chip" href="/s/@Slug/book/@slot.Id">@ChipText(slot)</a>
+                        <a class="shs-chip flow-price-key" href="/s/@Slug/book/@slot.Id">@ChipText(slot)</a>
                     }
                     else
                     {
-                        <span class="shs-chip shs-chip--inert">@ChipText(slot)</span>
+                        <span class="shs-chip flow-price-key flow-price-key--inert">@ChipText(slot)</span>
                     }
                 </div>
             }

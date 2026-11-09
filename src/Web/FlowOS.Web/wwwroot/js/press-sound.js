@@ -3,7 +3,7 @@
 // It plays on RELEASE (pointerup), never on hover, never for a disabled key, and not more often than once per 60 ms; a phone also gets navigator.vibrate(8) where there is one. The setting is the attribute
 // data-press-sound="off" on <html> (the server writes it from the account — App.razor; absent or "on" = on) and is changed through flowosPressSound.set, which also tells the server.
 var FLOWOS_PRESS_GATE_MS = 60;
-var FLOWOS_PRESS_TARGETS = '.ar-key, .dk-key, .fha-cell, .dka-key, .flow-stepper__key, .seg-item, .flow-switch, .flow-well, .flow-round-key';
+var FLOWOS_PRESS_TARGETS = '.ar-key, .dk-key, .fha-cell, .dka-key, .flow-stepper__key, .seg-item, .flow-switch, .flow-well, .flow-round-key, .flow-price-key';
 var flowosPressContext = null;
 var flowosPressLastAt = -FLOWOS_PRESS_GATE_MS;
 

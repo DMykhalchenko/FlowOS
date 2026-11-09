@@ -128,35 +128,12 @@
 }
 
 /* D19-B1 — an action in a sheet reads as a button: the tinted pill. */
-.shs-chip {
-    display: flex;
-    align-items: center;
-    height: 36px;
-    padding: 0 14px;
-    box-sizing: border-box;
-    border-radius: 18px;
-    background: color-mix(in srgb, var(--take-hi) 24%, transparent);
-    border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
-    color: var(--take-ink);
-    font-size: 13px;
-    font-weight: 700;
-    text-decoration: none;
-    white-space: nowrap;
-}
-
-.shs-chip--inert {
-    background: transparent;
-    border-color: var(--line-1);
-    color: var(--sumi-2);
-}
-
 .shs-empty {
     margin: 24px 0;
     font-size: 15px;
     color: var(--sumi-2);
 }
 
-.shs-chip:focus-visible,
 .shs-day:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);

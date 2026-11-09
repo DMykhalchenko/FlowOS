@@ -1034,6 +1034,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
             Assert.Equal("Простір Йоги", rows[0].QuerySelector(".pds-where")!.TextContent.Trim());
             Assert.Equal("250\u00A0₴", rows[0].QuerySelector(".pds-price")!.TextContent.Trim());
             Assert.Contains("pds-price--free", rows[1].QuerySelector(".pds-price")!.ClassList);
+            Assert.All(rows, r => Assert.Contains("flow-price-key", r.QuerySelector(".pds-price")!.ClassList));   // D52-K14 N6 — the desktop row's price is the same raised key
         });
     }
 

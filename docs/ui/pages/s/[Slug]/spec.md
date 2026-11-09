@@ -3,6 +3,8 @@
 > **D52-K14 N1, N2, N3 (owner 2026-11-09, #9873; boards `DeskSpaceBookNeu`, `NeuControls`):** «Поділитися», «В обране», the desktop «‹» and the booking panel's «✕» are round raised keys (`.flow-round-key`; see `pages/p/[slug]/spec.md`) — the share key lies on the panel's own face, the «‹» on the photo takes the media shadow. The rest of the page stays flat.
 
 > **D52-K14 N5 (owner 2026-11-09, #9873; board `NeuControls`):** the day strip (the desk «Розклад» tab and the phone sheet) draws the chosen day's underline as ONE line that glides to the day picked (K10e, `--dur-settle` / `--ease-pop`; none under reduced motion), not a border per day.
+
+> **D52-K14 N6 (owner 2026-11-09, #9873; boards `NeuControls`, `PublicProfileNeu`, `DeskSpaceBookNeu`):** the price on a class row is ONE raised key on `/p` and `/s` alike (`.flow-price-key`, app.css) — 32 px high, radius 16, 13 px bold, the face of what it lies on, `--key-raise`; pressed (the row under the finger) = `--key-press` + 1 px outline (K11); a free class is the same key («Безкоштовно»); a price that cannot be booked now (closed, cancelled, started) is the disabled key — dashed edge, no shadow. It replaces the outlined price (`/p`) and the tinted pill (`/s`); the row's own layout is unchanged.
 > **D43 (DEC-341, DEC-343, owner 2026-10-13):** the link of `/s` carries the entry-point mark (`qr`, `button`, `maps`, `tg`, `link`); `LocalBusiness` is added to the home page.
 
 > **D36 (DEC-310, owner 2026-10-13):** on the desktop a two-column frame shared with `/p`; the tabs are only of the built sections (Про простір · Розклад · Абонементи · Викладачі · Сторінки); «Зали» and «Магазин» wait for their read models and #5950; «Умови» is built by #7666.

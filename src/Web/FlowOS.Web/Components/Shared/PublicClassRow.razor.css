@@ -41,37 +41,9 @@
     color: var(--ouchre-ink);
 }
 
-.pcr-chip {
-    display: flex;
-    align-items: center;
-    height: 36px;
-    padding: 0 14px;
-    box-sizing: border-box;
-    border-radius: 18px;
-    background: color-mix(in srgb, var(--take-hi) 24%, transparent);
-    border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
-    color: var(--take-ink);
-    font-size: 13px;
-    font-weight: 700;
-    text-decoration: none;
-    white-space: nowrap;
-}
-
-.pcr-chip--queue,
-.pcr-chip--inert {
-    background: transparent;
-    border-color: var(--line-1);
-    color: var(--sumi-2);
-}
-
 .pcr--cancelled .pcr-class {
     color: var(--sumi-3);
     text-decoration: line-through;
-}
-
-.pcr-chip:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
 }
 
 /* The desktop month's row (DeskSpaceClassesMonth): 72px time column, 62px row, the seats in a column of their own before the pill. */
@@ -86,13 +58,6 @@
 
 .pcr--wide .pcr-class {
     font-size: 16px;
-}
-
-.pcr--wide .pcr-chip {
-    height: 38px;
-    padding: 0 16px;
-    border-radius: 19px;
-    font-size: 14px;
 }
 
 .pcr-seats {

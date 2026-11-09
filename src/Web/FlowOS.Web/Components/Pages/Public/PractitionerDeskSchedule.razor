@@ -26,11 +26,11 @@
                 </span>
                 @if (session.PriceKopecks is { } kopecks && kopecks > 0)
                 {
-                    <span class="pds-price">@PublicPriceDisplay.Format(kopecks)</span>
+                    <span class="pds-price flow-price-key">@PublicPriceDisplay.Format(kopecks)</span>
                 }
                 else
                 {
-                    <span class="pds-price pds-price--free">@Localizer["StudioClasses.Free"]</span>
+                    <span class="pds-price pds-price--free flow-price-key">@Localizer["StudioClasses.Free"]</span>
                 }
             </a>
         }

@@ -61,7 +61,6 @@
 }
 
 .shd-day:focus-visible,
-.shd-chip:focus-visible,
 .shd-more:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
@@ -125,21 +124,9 @@
     color: var(--sumi-2);
 }
 
+/* The look is .flow-price-key (app.css, D52-K14 N6); the grid only puts it at the row's end. */
 .shd-chip {
     justify-self: end;
-    height: 38px;
-    padding: 0 16px;
-    box-sizing: border-box;
-    border-radius: 19px;
-    display: flex;
-    align-items: center;
-    background: var(--take-glow);
-    border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--take-ink);
-    text-decoration: none;
-    white-space: nowrap;
 }
 
 .shd-empty {
