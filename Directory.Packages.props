@@ -68,6 +68,8 @@
     <PackageVersion Include="Serilog.Sinks.InMemory" Version="2.0.0" />
     <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.2.0" />
     <PackageVersion Include="SixLabors.ImageSharp" Version="3.1.12" />
+    <PackageVersion Include="SkiaSharp" Version="3.119.1" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.1" />
     <PackageVersion Include="Spectre.Console" Version="0.56.0" />
     <!-- Transitive-only (via Microsoft.AspNetCore.Authentication.* / OpenIddict). Pinned to the patched
          servicing release to clear NU1903 on 10.0.8 (GHSA-23rf-6693-g89p, GHSA-8q5v-6pqq-x66h,

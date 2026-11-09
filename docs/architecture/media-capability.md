@@ -16,7 +16,7 @@ Avatars, product images, content images, and (downstream) the aura all reuse it.
   key with no storage-location coupling. A pure addressing primitive, held **inline on the
   owning aggregate**, so the asset's scope is inherited from its owner (platform-scoped for
   avatars, tenant-scoped for product images — DEC-032).
-- **`MediaVariant`** (bounded enum — `BuildingBlocks.Domain.Media`): `Original` + `Thumbnail`.
+- **`MediaVariant`** (bounded enum — `BuildingBlocks.Domain.Media`): `Original` plus the resized `Thumbnail` (320 px), `Small` (480), `Medium` (960) and `Large` (1600). Persisted by ordinal: append only.
   A rendition is addressed by pairing a `MediaRef` with a variant at the store boundary.
 - **`FlowOS.Media`** (infra library, `src/Media/FlowOS.Media` — **not** a `src/Modules/*`
   module):
@@ -65,10 +65,13 @@ unit-tested (request/response mapping) but has no end-to-end test until provisio
 
 ## MVP limitations (recorded)
 
-- **No real thumbnail resizing yet.** `PassthroughMediaVariantGenerator` produces the
-  `Thumbnail` rendition by reusing the original bytes — the variant is **addressable** but
-  not actually downscaled. Real pixel-resizing drops in behind `IMediaVariantGenerator`
-  with the R2/serving work; no caller change.
+- **Renditions are real WebP downscales (#9972).** `SkiaMediaVariantGenerator` (SkiaSharp, MIT)
+  renders each width in `MediaRenditions` at upload and never upscales; an undecodable file keeps
+  only its original. A photo uploaded before this existed has only its original, so
+  `MediaVariantResolver` renders a missing variant once on first read, stores it, and serves the
+  original when no rendition applies. `GET /media/{ref}` sends `Cache-Control` by scope: public
+  assets `public, max-age=31536000, immutable` (a key is never reused), tenant assets `private`.
+  A public asset erased from the store can stay in a CDN for up to a year.
 - **No `MediaAsset` record / lifecycle** (ADR-0011): no orphan GC, no dedup, no
   erasure of residual bytes. Accepted for the low-volume single-studio MVP.
 
