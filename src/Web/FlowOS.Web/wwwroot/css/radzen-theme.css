@@ -886,6 +886,10 @@
     --cover-ink: #f6f0e4;
     --cover-ink-2: rgb(246 240 228 / 82%);
     --cover-ink-3: rgb(246 240 228 / 90%);
+
+    /* #7444 (DEC-259): the two inks the text of a space's accent key can have — the light one, or the dark one where only that holds AA. The same in both themes: the key is filled with the space's own colour, not the page's. Same values as `TenantAccent.LightInk` / `DarkInk`. */
+    --accent-ink-light: #f8f3ea;
+    --accent-ink-dark: #181712;
     --cover-shade: rgb(20 17 13 / 74%);
     --cover-clear: rgb(20 17 13 / 0%);
     --cover-1: #9b8a6c;

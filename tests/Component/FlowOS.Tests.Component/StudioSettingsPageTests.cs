@@ -60,6 +60,35 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.False(_settingsClient.GoogleEnabled));
     }
 
+    // #7444, DEC-259 — a ready colour saves itself on the pick (#2648) and the page says so; the preview shows the saved colour.
+    [Fact]
+    public void Accent_PickingAReadyColour_SavesItThroughTheClient()
+    {
+        var cut = RenderReady();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='sab-sw-blue']")));
+        cut.Find("[data-testid='sab-sw-blue']").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(1, _settingsClient.SetAccentCalls);
+            Assert.Equal("#3d5a80", _settingsClient.LastSetAccent);
+            Assert.Equal("true", cut.Find("[data-testid='sab-sw-blue']").GetAttribute("aria-checked"));
+        });
+    }
+
+    [Fact]
+    public void Accent_ACustomColourUnderAA_IsNeverSent()
+    {
+        var cut = RenderReady();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='sab-custom']")));
+        cut.Find("[data-testid='sab-custom']").Change("#b5652c");
+
+        Assert.Equal(0, _settingsClient.SetAccentCalls);
+        Assert.NotNull(cut.Find("[data-testid='sab-why']"));
+    }
+
     // #7160 — rebuilt on the profile page's grammar: ONE identity block (logo, name, address), then full-width rows.
     [Fact]
     public void IdentityBlock_HoldsLogoNameAndAddress_AndTheNameIsReadOnly()
@@ -1347,6 +1376,18 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         // #5447 — records what the surface saved, so a test can assert the field reached the client at all.
         public string? LastSetAbout { get; private set; }
         public bool SetAboutCalled { get; private set; }
+
+        public string? LastSetAccent { get; private set; }
+        public int SetAccentCalls { get; private set; }
+
+        public Task SetAccentAsync(TenantId tenantId, string? hex, CancellationToken cancellationToken)
+        {
+            SetAccentCalls++;
+            LastSetAccent = hex;
+            if (Settings is not null)
+                Settings = Settings with { AccentHex = hex };
+            return Task.CompletedTask;
+        }
 
         public Task SetAboutAsync(TenantId tenantId, string? about, CancellationToken cancellationToken)
         {

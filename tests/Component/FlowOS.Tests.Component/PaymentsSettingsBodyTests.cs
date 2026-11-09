@@ -687,6 +687,9 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         public Task SetAboutAsync(TenantId tenantId, string? about, CancellationToken cancellationToken)
             => Task.CompletedTask;
 
+        public Task SetAccentAsync(TenantId tenantId, string? hex, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
         public Task SetSocialLinkAsync(TenantId tenantId, SocialNetwork network, string? value, CancellationToken cancellationToken)
             => Task.CompletedTask;
 
