@@ -206,13 +206,13 @@ else
             <LearningPathsSettingsBody Studio="true" Tenant="_tenantId" />
             break;
         case SettingsTree.Telegram:
-            <TelegramSettingsBody />
-            break;
         case SettingsTree.Messenger:
-            <MessengerSettingsBody />
-            break;
         case SettingsTree.Integrations:
-            <IntegrationsSettingsBody />
+            @* Board Integrations (#8318): one category in the board's order — «Календар», «Канали простору» (Telegram, Messenger), then «Інші підключення»; a deep link to Telegram or Messenger opens this same category. *@
+            <IntegrationsSettingsBody Part="IntegrationsSettingsBody.IntegrationsPart.Calendar" />
+            <TelegramSettingsBody />
+            <MessengerSettingsBody />
+            <IntegrationsSettingsBody Part="IntegrationsSettingsBody.IntegrationsPart.Others" />
             break;
 
         case SettingsTree.Shop:

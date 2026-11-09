@@ -215,3 +215,47 @@
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
+
+/* Board Integrations (#8318, layer 4): the fourth group «Інші підключення» — rows «назва · стан ›». */
+.isb-line-open {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    font: inherit;
+    color: var(--sumi);
+    text-align: left;
+}
+
+.isb-line-open:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.isb-line-state {
+    flex-shrink: 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.isb-sheet-title {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 26px;
+    line-height: 1.1;
+    color: var(--sumi);
+}
+
+.isb-sheet-sub {
+    margin-top: 6px;
+    font-size: 15px;
+    color: var(--sumi-2);
+}
+
+.isb-sheet-state {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}

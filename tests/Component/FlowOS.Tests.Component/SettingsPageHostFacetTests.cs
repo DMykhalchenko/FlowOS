@@ -238,23 +238,25 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         var cut = RenderPage(activeQuery: "integrations");
         cut.WaitForAssertion(() => Assert.Contains("Google", cut.Markup), Liveness);
         Assert.Contains("Meta", cut.Markup);
-        // Two capability rows; only the connected Google one is revocable → exactly one action button.
-        Assert.Equal(2, cut.FindAll(".isb-row").Count);
-        Assert.Single(cut.FindAll(".isb-row button"));
+        // «Інші підключення» (#8318): two capability rows; only the connected Google one is revocable → exactly one row opens a sheet.
+        Assert.Equal(2, cut.FindAll("[name^=other-]").Count);
+        Assert.Single(cut.FindAll(".isb-line-open[name^=other-]"));
     }
 
     [Fact]
     public void RevokingAConnectedCapability_CallsTheClient_AndDropsTheButton()
     {
         var cut = RenderPage(activeQuery: "integrations");
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".isb-row button")), Liveness);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".isb-line-open[name^=other-]")), Liveness);
 
-        cut.Find(".isb-row button").Click();
+        cut.Find(".isb-line-open[name^=other-]").Click();
+        cut.Find(".isb-sheet button").Click();
 
         cut.WaitForAssertion(() => Assert.Equal(1, _integrations.RevokeCalls), Liveness);
         Assert.Equal("Google:SocialLogin", _integrations.LastRevoked);
-        // Reloaded status now reports it non-revocable, so the action is gone.
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".isb-row button")), Liveness);
+        // Reloaded status now reports it non-revocable, so the row has nothing to open any more and the sheet is closed.
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".isb-line-open[name^=other-]")), Liveness);
+        Assert.Empty(cut.FindAll(".isb-sheet"));
     }
 
     [Fact]
