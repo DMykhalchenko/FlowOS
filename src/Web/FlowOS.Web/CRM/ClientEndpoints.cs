@@ -5,6 +5,7 @@ using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Web.Admin;
+using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FlowOS.Web.CRM;
@@ -13,7 +14,7 @@ internal static class ClientEndpoints
 {
     internal static IEndpointRouteBuilder MapClientEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/clients").RequireAuthorization();
+        var group = app.MapGroup("/clients").RequireAuthorization(AuthorizationPolicies.StudioStaff);
 
         group.MapGet("", async (
             [FromQuery] string? search,

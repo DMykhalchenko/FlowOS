@@ -9,6 +9,8 @@ namespace FlowOS.Web.Components;
 // JSException escaped OnAfterRenderAsync, tore the circuit down and reached the prod error alert as an S2 incident (flowos-ops#2451).
 // Here a failed load is a Warning and the component carries on without the module: the sheet still opens and closes by its scrim, Escape
 // and its keys. A disconnected circuit or a cancelled call is not a fault at all — there is nothing left to attach to.
+// #2702 — nor is a module that was DISPOSED between the render that asked and the call: LauncherSheet.OnAfterRenderAsync reached a JSObjectReference that its own
+// teardown had already released, ObjectDisposedException escaped, and one circuit died as an S2 on prod (2026-11-09 13:05Z). Same answer: nothing left to attach to.
 internal static class OptionalJsModule
 {
     public static async ValueTask<IJSObjectReference?> ImportAsync(IJSRuntime js, string module, ILogger logger)
@@ -22,7 +24,7 @@ internal static class OptionalJsModule
             logger.LogWarning(ex, "JS module {Module} could not be loaded; continuing without it.", module);
             return null;
         }
-        catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException)
+        catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException or ObjectDisposedException)
         {
             return null;
         }
@@ -43,7 +45,7 @@ internal static class OptionalJsModule
             logger.LogWarning(ex, "JS module call {Identifier} failed; continuing without it.", identifier);
             return false;
         }
-        catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException)
+        catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException or ObjectDisposedException)
         {
             return false;
         }
@@ -59,7 +61,7 @@ internal static class OptionalJsModule
         {
             logger.LogWarning(ex, "Focusing a sheet failed; continuing without it.");
         }
-        catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException)
+        catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException or ObjectDisposedException)
         {
         }
     }

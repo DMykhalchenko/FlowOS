@@ -48,6 +48,18 @@ public sealed class InstructorsPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TheHead_IsPrecededByALinkToTheSettingsTreeOfTheSpace()
+    {
+        Returns(Leader("Olena Koval"));
+
+        var cut = RenderPage();
+
+        var back = cut.Find("[data-testid=settings-back]");
+        Assert.Equal("/settings?place=space", back.GetAttribute("href"));
+        Assert.Contains("Settings", back.TextContent);
+    }
+
+    [Fact]
     public void AnInstructorJustCreated_IsHighlighted_AndToastedWithoutAnAction()
     {
         var made = Leader("Sofia Tkachuk");

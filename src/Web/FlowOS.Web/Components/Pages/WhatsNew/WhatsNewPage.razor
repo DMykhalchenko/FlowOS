@@ -1,6 +1,8 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/me/whats-new"
 @attribute [Authorize]
+@using FlowOS.Web.Components.Shared.Settings
+@using FlowOS.Web.Settings
 @using System.Globalization
 @using FlowOS.Web.WhatsNew
 @using FlowOS.Modules.Platform.Domain.Releases
@@ -15,6 +17,8 @@
    signed-in person's own domain events. Reads the changelog files embedded in the image; no runtime GitHub call. *@
 
 <PageTitle>@Localizer["WhatsNew.PageTitle"] — FlowOS</PageTitle>
+
+<SettingsBackLink />
 
 <section class="wn-shell" aria-labelledby="wn-title">
     <header class="wn-head">

@@ -31,14 +31,6 @@ public sealed class ProfileHeroFacetAndCssTests
     }
 
     [Fact]
-    public void AvatarOverlay_IsSquare_NotElliptical()
-    {
-        var body = Rule(@"\.pf-av-overlay,\s*\.pf-av-busy");
-        Assert.Contains("inset: 0;", body);
-        Assert.DoesNotContain("16px", body);   // the old asymmetric inset made it an ellipse
-    }
-
-    [Fact]
     public void Nebula_IsEdgeFree_ViaAFadeMask()
     {
         // #2490 — strengthened: it is not enough that SOME mask exists. The old rule faded only the

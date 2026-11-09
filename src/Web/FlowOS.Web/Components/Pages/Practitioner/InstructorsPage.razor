@@ -3,6 +3,7 @@
 @layout MainLayout
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Components.Shared.Settings
+@using FlowOS.Web.Settings
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
@@ -13,6 +14,8 @@
    hard delete (#4750) is the archive of the removal card (D23-L4), whose end of a collaboration is that card's reason picker (D23-L5), and whose requests block is «Запити від викладачів». *@
 
 <PageTitle>@Localizer["Settings.List.Facilitators"] — FlowOS</PageTitle>
+
+<SettingsBackLink Place="SettingsPlace.Space" />
 
 <InstructorsSettingsBody Tenant="_tenantId" OpenInviteOnLoad="@(Invite == "1")" CreatedId="CreatedId" />
 

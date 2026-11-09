@@ -100,3 +100,21 @@
     font-weight: 700;
     font-size: 14px;
 }
+
+.pge-add-hint {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 4px;
+    padding: 0 4px;
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: center;
+    color: var(--sumi-3);
+}
+
+/* One line each, as the board draws them: the tile is ~100 px wide on a phone, so the padding is small rather than letting «JPEG, PNG, WebP» wrap. */
+.pge-add-hint > span {
+    white-space: nowrap;
+}

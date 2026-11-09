@@ -4,7 +4,6 @@ src/Web/FlowOS.Web/Components/Pages/Account/SignInPage.razor.css	2
 src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Home.razor.css	6
 src/Web/FlowOS.Web/Components/Pages/Onboarding/HostOnboardingPage.razor.css	1
-src/Web/FlowOS.Web/Components/Pages/Practitioner/SchedulePage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Practitioner/VenuesPage.razor.css	11
 src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor.css	2
 src/Web/FlowOS.Web/Components/Pages/Public/LegalDocumentPage.razor.css	1
@@ -42,7 +41,6 @@ src/Web/FlowOS.Web/Components/Shared/LauncherSheet.razor.css	4
 src/Web/FlowOS.Web/Components/Shared/OptionPicker.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/PasskeyPrompt.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/PractitionerDetail.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/Profile.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/Settings/PersonalInfoSettingsBody.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/Settings/ShopSettingsBody.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/Settings/StudioSettingsBody.razor.css	2
