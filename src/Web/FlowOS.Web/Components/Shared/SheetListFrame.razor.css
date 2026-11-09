@@ -12,7 +12,9 @@
     margin-block-start: calc(-1 * var(--sticky-pad-top, 0px));
     margin-inline: calc(-1 * var(--sticky-bleed-l, 16px)) calc(-1 * var(--sticky-bleed-r, 16px));
     padding: calc(8px + var(--sticky-pad-top, 0px)) var(--sticky-bleed-r, 16px) 6px var(--sticky-bleed-l, 16px);
-    background: linear-gradient(var(--sticky-face, var(--sheet-top)) calc(100% - 10px), transparent);
+    /* The host's own face, in the host's own coordinates: `--sticky-face-image` is the host's gradient and `--slf-host-h` the host's height, reported by js/slf-face.js. The head is pinned at the host's top, so
+       this copy and the host's agree at every point and nothing shows at the head's edges. Until the height is known (or without the script) the size is huge, so the head shows the gradient's first colours. */
+    background: var(--sticky-face-image, var(--sheet-grad)) 0 0 / 100% var(--slf-host-h, 9999px) no-repeat, var(--sticky-face, var(--sheet-top));
 }
 
 /* The thin `line` under the head appears while the list is scrolled — a scroll-driven animation; a browser without it simply never shows the line. */

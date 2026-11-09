@@ -2,15 +2,43 @@
 @* D52-H2 (owner 09.11, a defect seen on staging in «Запросити викладача»): a sheet or a panel with a list pins its head — the title, the search — at the top and only the list under it scrolls, the way the sheet's own scroll
    is one; a thin line appears under the head while the list is scrolled. The ONE wrapper for every such sheet, so none is fixed on its own (census on #9872). The head is sticky inside the sheet's scroll, so the keyboard
    opening shrinks the sheet and the head stays in view (K5c). *@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject ILogger<SheetListFrame> Logger
+
 <div class="slf">
-    <div class="slf-head">@Head</div>
+    <div class="slf-head" @ref="_head">@Head</div>
     <div class="slf-list">@ChildContent</div>
 </div>
 
 @code {
+    private ElementReference _head;
+    private IJSObjectReference? _module;
+
     /// <summary>The title, the sub line and the search field — what stays when the list scrolls.</summary>
     [Parameter, EditorRequired] public RenderFragment Head { get; set; } = default!;
 
     /// <summary>The list itself, its empty and loading states.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    // D52-K6f: js/slf-face.js reports the host's height so the head can paint the host's gradient in the host's coordinates. Optional: without it the head falls back to the gradient's first colours (CSS).
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        _module = await OptionalJsModule.ImportAsync(JS, "slf-face", Logger);
+        await OptionalJsModule.InvokeVoidAsync(_module, Logger, "attach", _head);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null)
+            return;
+        await JsInteropTeardown.DisposeQuietlyAsync(async () =>
+        {
+            await _module.InvokeVoidAsync("detach", _head);
+            await _module.DisposeAsync();
+        });
+    }
 }

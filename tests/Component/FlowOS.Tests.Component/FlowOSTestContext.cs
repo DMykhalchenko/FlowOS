@@ -229,6 +229,11 @@ public abstract class FlowOSTestContext : BunitContext
         optOverflow.SetupVoid("observe", _ => true).SetVoidResult();
         optOverflow.SetupVoid("unobserve", _ => true).SetVoidResult();
 
+        // D52-K6f (#9923) — SheetListFrame imports js/slf-face.js to report its host's height to the pinned head; every list sheet renders it without asserting on it.
+        var slfFace = JSInterop.SetupModule($"./js/slf-face.js?v={FlowOS.Web.AssetVersion.Current}");
+        slfFace.SetupVoid("attach", _ => true).SetVoidResult();
+        slfFace.SetupVoid("detach", _ => true).SetVoidResult();
+
         // #7658 — OptionPicker's Sheet mode imports js/option-popover.js to ask phone-or-desktop and to guard keys.
         // Loose, so isDesktop answers false and every existing test keeps the sheet path; a class that asserts on the
         // popover sets up its own handle (last registration wins), as the flow-ring note above says.
