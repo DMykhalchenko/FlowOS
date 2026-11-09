@@ -545,9 +545,9 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
             PracticeSinceYear: practiceSince, SocialLinks: links);
     }
 
-    // #7059 — the avatar is person-level, so the row renders for every role, and its trigger carries the photo.
+    // D52-P7 (#9865) — the avatar is ONE row «Аватар · превью ›» that opens a sheet; person-level, so it renders for every role.
     [Fact]
-    public void AvatarRow_RendersTheStoredPhoto_ForAPureStudent_AndOffersRemove()
+    public void AvatarRow_ShowsTheStoredPhoto_ForAPureStudent_AndOnlyTheSheetOffersRemove()
     {
         var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
         WireUp(user);
@@ -556,24 +556,33 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
 
         var cut = Render<PersonalInfoSettingsBody>();
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Equal("/media/ref-123", cut.Find(".pinf-avatar-img").GetAttribute("src"));
-            Assert.Single(cut.FindAll(".pinf-avatar-remove"));
-        });
+        cut.WaitForAssertion(() => Assert.Equal("/media/ref-123", cut.Find(".pinf-avatar-row .pinf-avatar-img").GetAttribute("src")));
+        Assert.Empty(cut.FindAll(".pinf-avatar-remove"));
+        Assert.Empty(cut.FindAll(".fsh-sheet"));
+
+        cut.Find("button[name='avatar-open']").Click();
+
+        Assert.Single(cut.FindAll(".fsh-sheet .pinf-avatar-remove"));
+        Assert.Contains("Change photo", cut.Find(".pinf-avatar-row").TextContent);
     }
 
     [Fact]
-    public void AvatarRow_WithNoPhoto_ShowsTheInitial_AndNoRemoveKey()
+    public void AvatarRow_WithNoPhoto_ShowsTheInitial_AndTheSheetHasNoRemoveKey()
     {
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"),
             practitionerClient: new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") });
 
         var cut = Render<PersonalInfoSettingsBody>();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pinf-avatar-initial")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pinf-avatar-row .pinf-avatar-initial")));
         Assert.Empty(cut.FindAll(".pinf-avatar-img"));
+        Assert.Contains("Add photo", cut.Find(".pinf-avatar-row").TextContent);
+
+        cut.Find("button[name='avatar-open']").Click();
+
+        Assert.Single(cut.FindAll(".fsh-sheet .pinf-sheet-main .pinf-avatar-initial"));
         Assert.Empty(cut.FindAll(".pinf-avatar-remove"));
+        Assert.Contains("JPEG, PNG, WebP", cut.Find(".fsh-sheet").TextContent);
     }
 
     [Fact]
@@ -585,7 +594,8 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         Services.AddSingleton<FlowOS.Web.Profile.IPersonAvatarClient>(avatar);
 
         var cut = Render<PersonalInfoSettingsBody>();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pinf-avatar-remove")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button[name='avatar-open']")));
+        cut.Find("button[name='avatar-open']").Click();
 
         cut.Find(".pinf-avatar-remove").Click();
 
@@ -593,8 +603,174 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         {
             Assert.Equal(1, avatar.ClearCalls);
             Assert.Empty(cut.FindAll(".pinf-avatar-img"));
-            Assert.Contains("flow-inline-message-success", cut.Markup);
+            Assert.Empty(cut.FindAll("[role=alert]"));   // the new preview is the confirmation, no «Збережено» banner
         });
+    }
+
+    // «Готово» saves at once and there is no «Зберегти»: the sheet's only key closes it, and the page behind it is untouched.
+    [Fact]
+    public void AvatarSheet_ClosesWithItsScrim_AndTakesTheDockOverWhileOpen()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"));
+        var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button[name='avatar-open']")));
+        cut.Find("button[name='avatar-open']").Click();
+
+        Assert.NotEmpty(cut.FindAll(".fsh-sheet"));
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Done");
+
+        cut.Find(".fsh-scrim").Click();
+
+        Assert.Empty(cut.FindAll(".fsh-sheet"));
+    }
+
+    // Every refusal the old hero upload learned (#2492/#2933/#3033) still holds where the avatar is edited now: an oversized
+    // or undecodable crop is said out loud, a domain rejection is shown in the person's words, and anything else is contained.
+    [Fact]
+    public void OversizedCrop_ShowsAWarningInTheSheet_AndStoresNothing()
+    {
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
+        WireUp(user);
+        var avatars = new RecordingAvatarClient();
+        Services.AddSingleton<FlowOS.Web.Profile.IPersonAvatarClient>(avatars);
+        StubCrop(Convert.ToBase64String(new byte[11 * 1024 * 1024]));
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        PickAndConfirm(cut);
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Find(".fsh-sheet [role=alert]").ClassName));
+        Assert.Equal(0, avatars.SetCalls);
+    }
+
+    [Fact]
+    public void UndecodableImage_ShowsAWarningInTheSheet_NotASilentClose()
+    {
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
+        WireUp(user);
+        var avatars = new RecordingAvatarClient();
+        Services.AddSingleton<FlowOS.Web.Profile.IPersonAvatarClient>(avatars);
+        StubCrop("error");
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        PickAndConfirm(cut);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsh-sheet [role=alert]")));
+        Assert.Equal(0, avatars.SetCalls);
+    }
+
+    [Fact]
+    public void DomainRejection_IsShownInTheSheet_InsteadOfASwallowedException()
+    {
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
+        WireUp(user);
+        Services.AddSingleton<FlowOS.Web.Profile.IPersonAvatarClient>(
+            new RecordingAvatarClient { NextSetThrows = new InvalidOperationException("media.invalid_content_type") });
+        StubCrop(CroppedBase64);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        PickAndConfirm(cut);
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Find(".fsh-sheet [role=alert]").ClassName));
+    }
+
+    [Fact]
+    public void UnexpectedException_IsCaught_AndShownAsAnError_NotUncaught()
+    {
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
+        WireUp(user);
+        Services.AddSingleton<FlowOS.Web.Profile.IPersonAvatarClient>(
+            new RecordingAvatarClient { NextSetThrows = new TimeoutException("simulated infra failure") });
+        StubCrop(CroppedBase64);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        PickAndConfirm(cut);
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Find(".fsh-sheet [role=alert]").ClassName));
+    }
+
+    // The assertion the crop exists for: what reached the store is the framed area, not the file the person picked.
+    [Fact]
+    public void CroppedUpload_StoresTheCropAndNotTheOriginal_AndShowsTheNewPhoto()
+    {
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
+        WireUp(user);
+        var avatars = new RecordingAvatarClient();
+        Services.AddSingleton<FlowOS.Web.Profile.IPersonAvatarClient>(avatars);
+        StubCrop(CroppedBase64);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        PickAndConfirm(cut);
+
+        cut.WaitForAssertion(() => Assert.Equal(1, avatars.SetCalls));
+        Assert.Equal("cropped", avatars.LastBytesAsText);
+        cut.WaitForAssertion(() => Assert.Equal("/media/p.actor.image", cut.Find(".fsh-sheet .pinf-avatar-img").GetAttribute("src")));
+    }
+
+    // Cancelling the frame leaves exactly the state that existed before the pick — nothing stored, nothing said.
+    [Fact]
+    public void CancellingTheCrop_StoresNothing()
+    {
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
+        WireUp(user);
+        var avatars = new RecordingAvatarClient();
+        Services.AddSingleton<FlowOS.Web.Profile.IPersonAvatarClient>(avatars);
+        StubCrop(CroppedBase64);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        Pick(cut);
+
+        cut.Find(".fu-crop-cancel").Click();
+
+        Assert.Equal(0, avatars.SetCalls);
+        Assert.Empty(cut.FindAll("[role=alert]"));
+    }
+
+    private const string CroppedBase64 = "Y3JvcHBlZA==";
+
+    private void StubCrop(string result)
+    {
+        JSInterop.Setup<bool>("flowosCrop.begin", _ => true).SetResult(true);
+        JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult(result);
+    }
+
+    private void Pick(IRenderedComponent<PersonalInfoSettingsBody> cut)
+    {
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button[name='avatar-open']")));
+        cut.Find("button[name='avatar-open']").Click();
+        cut.FindComponent<Microsoft.AspNetCore.Components.Forms.InputFile>().UploadFiles(
+            InputFileContent.CreateFromText("the original picked bytes", "photo.jpg", contentType: "image/jpeg"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fu-crop-acts")));
+    }
+
+    private void PickAndConfirm(IRenderedComponent<PersonalInfoSettingsBody> cut)
+    {
+        Pick(cut);
+        cut.Find(".fu-crop-acts .fu-trigger").Click();
+    }
+
+    private sealed class RecordingAvatarClient : FlowOS.Web.Profile.IPersonAvatarClient
+    {
+        private string? _face;
+        public int SetCalls { get; private set; }
+        public Exception? NextSetThrows { get; set; }
+        public string? LastBytesAsText { get; private set; }
+
+        public Task<string> SetAsync(PlatformActorId actorId, string contentType, Stream stream, CancellationToken ct)
+        {
+            SetCalls++;
+            using var reader = new StreamReader(stream);
+            LastBytesAsText = reader.ReadToEnd();
+            if (NextSetThrows is { } ex) { NextSetThrows = null; throw ex; }
+            _face = "p.actor.image";
+            return Task.FromResult(_face);
+        }
+
+        public Task<string?> GetAsync(PlatformActorId actorId, CancellationToken ct) => Task.FromResult(_face);
+        public Task<IReadOnlyDictionary<Guid, string>> GetManyAsync(IReadOnlyCollection<PlatformActorId> actorIds, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>());
+        public Task ClearAsync(PlatformActorId actorId, CancellationToken ct) { _face = null; return Task.CompletedTask; }
     }
 
     // The gallery stays on /practitioner/profile/edit — nothing here may lead into it.
@@ -674,8 +850,7 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("input[name='SocialMediaLink']"));
     }
 
-    // #7115/#7145 — the identity block: avatar, name and city share one grid, «Прибрати» sits inside the avatar cell,
-    // and the (practitioner-only) labelled socials sit below the grid, not in it.
+    // #7115/#7145/D52-P7 — the identity block: the avatar row, then name and city; the (practitioner-only) labelled socials sit below it, not in it.
     [Fact]
     public void IdentityBlock_HoldsAvatarNameCity_AndSocialsSitBelowIt_ForAPractitioner()
     {
@@ -688,7 +863,7 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Single(cut.FindAll(".pinf-top > .pinf-avatar .pinf-avatar-remove"));
+            Assert.Single(cut.FindAll(".pinf-top > .pinf-avatar-row .pinf-avatar-img"));
             Assert.Single(cut.FindAll(".pinf-top > .pinf-name input[name='DisplayName']"));
             Assert.Single(cut.FindAll(".pinf-top > .pinf-city"));
             Assert.Empty(cut.FindAll(".pinf-top .pinf-socials"));
@@ -706,7 +881,7 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Single(cut.FindAll(".pinf-top > .pinf-avatar"));
+            Assert.Single(cut.FindAll(".pinf-top > .pinf-avatar-row"));
             Assert.Single(cut.FindAll(".pinf-top > .pinf-name"));
             Assert.Single(cut.FindAll(".pinf-top > .pinf-city"));
         });

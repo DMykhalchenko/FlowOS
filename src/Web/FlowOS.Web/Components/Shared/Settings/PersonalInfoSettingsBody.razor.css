@@ -9,26 +9,11 @@
     gap: 18px;
 }
 
-/* #7115/#7141/#7145 — the identity block. Mobile-first: the avatar (80px) takes the left column beside the name and the
-   city stacked under it. The gap right of the photo is wider than the 16px it was so the white space around the disc
-   reads even (#7145); the blocks below (bio, socials, profile link) are full-width rows of .pinf-rows. */
+/* D52-P7 (#9865) — the identity block is rows: «Аватар · превью ›», then name, then city (boards SettingsProfile). */
 .pinf-top {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas:
-        "avatar name"
-        "avatar city";
-    column-gap: 20px;
-    align-items: start;
-}
-
-.pinf-top > .pinf-name { grid-area: name; }
-/* #7145 — end-aligned so the city's bottom border is the grid's bottom edge, which is where «Прибрати»'s underline sits (the 112px photo + key can be taller than name+city). */
-.pinf-top > .pinf-city { grid-area: city; align-self: end; }
-.pinf-top > .pinf-avatar { grid-area: avatar; }
-
-@media (min-width: 560px) {
-    .pinf-top { column-gap: 24px; }
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
 }
 
 /* #7141 — label→value rhythm. The shared fields float the label at top:2px over a 44px-tall input, which reads as a
@@ -51,36 +36,90 @@
     margin-bottom: 8px;
 }
 
-/* #7059 — avatar row. The trigger IS the photo (StudioSettingsBody's logo pattern, #2933/#4086), round
-   mask over square bytes. `::deep` IS REQUIRED: .pinf-avatar-trigger is FlowUpload's own <label>, so it
-   carries FlowUpload's b-* scope, not this component's (#2821). */
-.pinf-avatar {
-    align-self: stretch;
+/* The avatar row: label over value on the left, the round preview and a chevron on the right (board SettingsProfile). */
+.pinf-avatar-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 64px;
+    padding: 0 0 10px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    font: inherit;
+    color: var(--sumi);
+    text-align: left;
+    cursor: pointer;
+}
+
+.pinf-avatar-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.pinf-avatar-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.pinf-avatar-body > .pinf-label {
+    margin-bottom: 2px;
+}
+
+.pinf-avatar-value {
+    display: block;
+    font-size: 16px;
+}
+
+.pinf-sheet-title {
+    margin: 0 0 16px;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 26px;
+    line-height: 1.1;
+    color: var(--sumi);
+}
+
+.pinf-sheet-main {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.pinf-sheet-acts {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
+    align-items: flex-start;
+    gap: 4px;
 }
 
-.pinf-avatar ::deep .fu {
-    align-items: center;
+/* No «+» before the caption and no side padding: «Завантажити інше» and «Прибрати» start at one edge (board SettingsAvatar). */
+.pinf-sheet-acts ::deep .fu-icon {
+    display: none;
 }
 
-.pinf-avatar ::deep .pinf-avatar-trigger {
-    position: relative;
-    display: inline-grid;
-    place-items: center;
-    cursor: pointer;
-    border-radius: 50%;
+.pinf-sheet-acts ::deep .fu-trigger {
+    padding: 0;
+    justify-content: flex-start;
+    text-shadow: none;
 }
 
-.pinf-avatar ::deep .fu-trigger--disabled {
+.pinf-sheet-acts ::deep .fu-trigger--disabled {
     cursor: progress;
 }
 
+.pinf-sheet-hint {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
 .pinf-avatar-mark {
-    width: 80px;
-    height: 80px;
+    position: relative;
+    flex: none;
+    width: 52px;
+    height: 52px;
     border-radius: 50%;
     overflow: hidden;
     display: grid;
@@ -98,7 +137,7 @@
 
 .pinf-avatar-initial {
     font-family: var(--display);
-    font-size: 28px;
+    font-size: 22px;
     font-weight: 600;
     user-select: none;
 }
@@ -112,9 +151,13 @@
     background: color-mix(in srgb, var(--paper) 55%, transparent);
 }
 
-@media (min-width: 560px) {
-    .pinf-avatar-mark { width: 112px; height: 112px; }
-    .pinf-avatar-initial { font-size: 40px; }
+.pinf-sheet-main .pinf-avatar-mark {
+    width: 72px;
+    height: 72px;
+}
+
+.pinf-sheet-main .pinf-avatar-initial {
+    font-size: 28px;
 }
 
 .pinf-spinner {
@@ -129,24 +172,14 @@
 @keyframes pinf-spin { to { transform: rotate(360deg); } }
 
 .pinf-avatar-remove {
-    margin-bottom: -12px; /* #7145 — the 12px bottom padding hangs below the cell, so the underline lands on the city input's bottom border; the 44px hit area is unchanged */
     background: none;
     border: 0;
-    padding: 12px 4px;
+    padding: 0;
     min-height: 44px;
     font: inherit;
-    font-size: 12.5px;
-    color: var(--sumi-3);
+    font-weight: 600;
+    color: var(--rose-ink);
     cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-/* §1a (#4053) — hover is pointer-only; a bare :hover latches on touch. */
-@media (hover: hover) {
-    .pinf-avatar-remove:hover {
-        text-decoration-thickness: 2px;
-    }
 }
 
 .pinf-avatar-remove:focus-visible,
