@@ -60,6 +60,17 @@ public sealed class InstructorsPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ALeaderRow_CarriesAtMostTwoDisciplinesAndTheCountOfTheRest()
+    {
+        Returns(new StudioLeaderDto(Guid.NewGuid(), "Olena Koval", null, null, null, false, 0, ["Hatha", "Iyengar", "Nidra", "Ashtanga"]));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains("Hatha, Iyengar · +2", cut.Find(".ld-list").TextContent));
+        Assert.DoesNotContain("Nidra", cut.Find(".ld-list").TextContent);
+    }
+
+    [Fact]
     public void AnInstructorJustCreated_IsHighlighted_AndToastedWithoutAnAction()
     {
         var made = Leader("Sofia Tkachuk");

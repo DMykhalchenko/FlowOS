@@ -5,6 +5,7 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Admin;
+using FlowOS.Web.Components;
 using FlowOS.Web.Profile;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -53,9 +54,7 @@ public static class LeaderInviteRules
 
     public static string Caption(TeacherInviteRow row)
     {
-        var shown = string.Join(", ", row.Disciplines.Take(CaptionDisciplines));
-        var more = row.Disciplines.Count - CaptionDisciplines;
-        var disciplines = row.Disciplines.Count == 0 ? null : more > 0 ? $"{shown} · +{more}" : shown;
+        var disciplines = row.Disciplines.Count == 0 ? null : ListCaption.Capped(row.Disciplines, CaptionDisciplines);
         return string.Join(" · ", new[] { disciplines, row.City }.Where(p => !string.IsNullOrWhiteSpace(p)));
     }
 }

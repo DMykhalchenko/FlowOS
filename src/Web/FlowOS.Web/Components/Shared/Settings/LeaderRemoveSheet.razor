@@ -5,6 +5,7 @@
    sheet offers «Прибрати». An instructor is archived (the phone goes, the name stays in the history); a teacher with an account has the collaboration
    ended with a reason, the same order for future classes (D23-L5). *@
 
+@using FlowOS.Web.Components
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Practitioner.Application.Queries
@@ -42,7 +43,7 @@
                                 <span class="lr-pick-name">@candidate.DisplayName</span>
                                 @if (candidate.Disciplines.Count > 0)
                                 {
-                                    <span class="lr-pick-sub">@string.Join(", ", candidate.Disciplines)</span>
+                                    <span class="lr-pick-sub">@ListCaption.Capped(candidate.Disciplines)</span>
                                 }
                             </button>
                         </li>
