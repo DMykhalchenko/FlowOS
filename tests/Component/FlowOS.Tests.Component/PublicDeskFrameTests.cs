@@ -41,14 +41,19 @@ public sealed class PublicDeskFrameTests : FlowOSTestContext
         Assert.Contains("backdrop-filter", fade);
     }
 
-    // D52-K6g (owner 09.11 20:00): the book key is opaque — its tint sits on the key's own face (the page gradient of K6c), not on transparency.
+    // D52-K6g (owner 09.11 20:00) and D52-K14c (09.11 22:59): the book key is a SOLID OPAQUE fill — the primary pair, the space's accent painting over it — and, because it hangs over
+    // scrolling content, it carries the ONE soft separation shadow: never the neumorphic light-and-dark pair (--key-raise).
     [Fact]
-    public void TheBookKey_IsOpaque_TheTintLiesOnTheKeysOwnFace()
+    public void TheBookKey_IsSolidAndOpaque_WithOneSoftShadowAndNoNeumorphicPair()
     {
         var key = Rule(ReadCss(), @"\.pub-desk-book\s*\{");
 
-        Assert.Contains("var(--key-face-fill)", key);
-        Assert.DoesNotMatch(@"background:\s*var\(--take-glow\)\s*;", key);
+        Assert.Contains("background: var(--cta-fill)", key);
+        Assert.DoesNotContain("--take-glow", key);
+        Assert.DoesNotContain("--key-raise", key);
+        Assert.Contains("box-shadow: var(--shadow-xl)", key);                       // one soft shadow token, no comma-separated pair
+        Assert.Contains("height: 52px", key);                                       // 52 at 1440 (K14c)
+        Assert.Contains("color: inherit", Rule(ReadCss(), @"(?m)^\.pub-desk-book-when\s*\{"));          // the sub-line takes the key's ink: the page's grey is unreadable on the fill
     }
 
     private static string Rule(string css, string selectorPattern)

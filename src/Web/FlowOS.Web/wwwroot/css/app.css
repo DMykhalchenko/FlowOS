@@ -351,7 +351,7 @@ button.lp-link { background: none; border: 0; cursor: pointer; font-family: inhe
     white-space: nowrap;
 }
 .lp-btn-fill  { background: var(--cta-fill); color: var(--cta-ink); border: 0; }
-.lp-btn-glass { background: transparent; color: var(--sumi); border: 1px solid color-mix(in srgb, var(--sumi) 25%, transparent); }
+.lp-btn-glass { background: transparent; color: var(--sumi); border: 1px solid var(--oval-line); }
 @media (hover: hover) {
     .lp-btn-fill:hover  { background: color-mix(in srgb, var(--cta-fill) 88%, black); }
     .lp-btn-glass:hover { background: color-mix(in srgb, var(--sumi) 6%, transparent); }

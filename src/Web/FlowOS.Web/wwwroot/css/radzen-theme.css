@@ -663,6 +663,9 @@
     --flow-slider-fill: 0%;
     --cta-ink:  #f9f5ee;
 
+    /* D52-K14 N10 (D52-K14c): the outline of a secondary oval — ONE token, ONE opacity on every public page («Знайти заняття», «Увійти», «Почати»). Ovals are flat (D52-K5). */
+    --oval-line: color-mix(in srgb, var(--sumi) 25%, transparent);
+
     /* Grain texture */
     --grain-opacity: 0.5;
     --grain-blend:   multiply;

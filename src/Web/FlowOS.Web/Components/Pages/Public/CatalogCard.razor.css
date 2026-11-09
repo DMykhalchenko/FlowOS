@@ -219,9 +219,9 @@
     justify-content: center;
     min-height: 44px;
     border-radius: 22px;
-    border: 1px solid color-mix(in srgb, var(--take-ink) 60%, transparent);
-    background: color-mix(in srgb, var(--take) 24%, transparent);
-    color: var(--take-ink);
+    border: 0;
+    background: var(--cta-fill);
+    color: var(--cta-ink);
     text-decoration: none;
 }
 
@@ -231,7 +231,8 @@
 
 .cc-key-sub {
     font: 11px/1.2 var(--sans);
-    color: var(--sumi-2);
+    color: inherit;
+    opacity: .86;
 }
 
 .cc-page {

@@ -221,22 +221,22 @@
     pointer-events: none;
 }
 
+/* D52-K14 N9 (D52-K14c; board DeskSpacePublic, DeskSpaceBookNeu): the pinned key is a SOLID opaque fill — the space's accent (below) or the primary pair --cta-fill / --cta-ink — 52 px
+   high. It HANGS over scrolling content, so it carries the ONE soft separation shadow of K6g — never the neumorphic light-and-dark pair. */
 .pub-desk-book {
     flex: 1 1 0;
-    min-height: 58px;
+    height: 52px;
     box-sizing: border-box;
-    border-radius: 29px;
+    border-radius: 26px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    /* D52-K6g (owner 09.11 20:00): the key is OPAQUE. The no-accent tint is laid on the key's own face — the page gradient in the key's place (K6c) —
-       not on transparency, so scrolled text no longer shows through; the look is the same. */
-    background: linear-gradient(var(--take-glow), var(--take-glow)), var(--key-face-fill);
-    border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
-    color: var(--take-ink);
+    background: var(--cta-fill);
+    border: 0;
+    color: var(--cta-ink);
     text-decoration: none;
-    box-shadow: var(--key-raise); /* D52-K6g / K6d: the key hangs over the page on its own shadow, not on a plate */
+    box-shadow: var(--shadow-xl);
 }
 
 /* #7439, D52-P4 (board DeskSpacePublic): the space's accent fills the pill; the sub-line takes the key's own ink, not the page's grey. */
@@ -263,8 +263,9 @@
 
 .pub-desk-book--inert {
     background: transparent;
-    border-color: var(--line-1);
+    border: 1px solid var(--line-1);
     color: var(--sumi-2);
+    box-shadow: none;
 }
 
 .pub-desk-book-title {
@@ -275,7 +276,8 @@
 .pub-desk-book-when {
     font-size: 12px;
     font-weight: 400;
-    color: var(--sumi-2);
+    color: inherit;
+    opacity: .86;
 }
 
 .pub-desk-name-link {

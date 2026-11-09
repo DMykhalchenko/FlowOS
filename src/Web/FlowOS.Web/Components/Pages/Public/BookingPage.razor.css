@@ -723,21 +723,29 @@
 
 /* The board's main action is a solid, full-width pill (SpaceBook: 56px) — component-canon §4 allows a confirm inside a
    sheet. It stretches across the form's flex column rather than setting a width, so it is a sheet's confirm and not a
-   page-level bar. Label and fill are the canon pair: --ink-on-take on --take-dark. Scoped to the sheet, so the
+   page-level bar. Label and fill are the primary pair (D52-K14 N9): --cta-ink on --cta-fill, the default accent. Scoped to the sheet, so the
    confirmation and refusal states keep the tinted pill. */
 .bk-sheet .bk-confirm-btn {
     align-self: stretch;
-    height: 56px;
+    height: 54px;
     border: 0;
-    border-radius: 28px;
-    background: var(--take-dark);
-    color: var(--ink-on-take);
+    border-radius: 27px;
+    background: var(--cta-fill);
+    color: var(--cta-ink);
     font-size: 16px;
     font-weight: 700;
 }
 
+/* D52-K14 N9 (D52-K14c): one height per width for the main key of every public page — 54 on a phone, 52 on the desktop panel (board DeskSpaceBookNeu). */
+@media (min-width: 64rem) {
+    .bk-sheet .bk-confirm-btn {
+        height: 52px;
+        border-radius: 26px;
+    }
+}
+
 @media (hover: hover) {
-    .bk-sheet .bk-confirm-btn:hover:not(:disabled) { background: var(--take-hi); }
+    .bk-sheet .bk-confirm-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--cta-fill) 88%, black); }
 }
 
 /* #7439, D52-P4 (board SpaceBook): the studio's accent fills the main key — the fill is the `AccentKeyFill` SVG behind the text, so the key's own background goes; the text is the light ink or the dark one. */

@@ -249,7 +249,7 @@ else if (_state == BookState.SignInRequired)
                     </div>
 
                     <button class="@ConfirmClass" disabled="@_guestSending" @onclick="SubmitGuestPhoneAsync">
-                        <AccentKeyFill Hex="@Slot?.AccentHex" Radius="28" />
+                        <AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" />
                         <span class="bk-confirm-text">@(_guestSending ? Localizer["Booking.Submitting"] : SheetActionLabel)</span>
                     </button>
                     @GuestConsentLine
@@ -282,7 +282,7 @@ else if (_state == BookState.SignInRequired)
                                    Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true"
                                    @bind-Value="_guestCode" />
 
-                    <button type="submit" class="@ConfirmClass"><AccentKeyFill Hex="@Slot?.AccentHex" Radius="28" /><span class="bk-confirm-text">@Localizer["Booking.Guest.Confirm"]</span></button>
+                    <button type="submit" class="@ConfirmClass"><AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" /><span class="bk-confirm-text">@Localizer["Booking.Guest.Confirm"]</span></button>
                     <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
                     @GuestConsentLine
                 </form>
@@ -297,7 +297,7 @@ else if (_state == BookState.SignInRequired)
                                    @bind-Value="_guestCode" />
 
                     <button class="@ConfirmClass" disabled="@_guestSending" @onclick="VerifyAndBookGuestAsync">
-                        <AccentKeyFill Hex="@Slot?.AccentHex" Radius="28" />
+                        <AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" />
                         <span class="bk-confirm-text">@(_guestSending ? (GuestPaysByCard ? Localizer["Booking.Guest.GoingToPay", PublicPriceDisplay.Format(GuestChargeKopecks!.Value)] : Localizer["Booking.Submitting"]) : Localizer["Booking.Guest.Confirm"])</span>
                     </button>
                     <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
@@ -498,14 +498,14 @@ else if (_state == BookState.PayRedirect && _checkout is not null)
             @* A native form POST needs script-generated fields for monobank's hosted checkout (there are
                none — it is a plain redirect), so a link is the scriptless equivalent of the LiqPay form
                below: one user gesture, no auto-navigate. *@
-            <a class="@ConfirmClass" href="@_checkout.MonobankRedirectUrl"><AccentKeyFill Hex="@Slot?.AccentHex" Radius="28" /><span class="bk-confirm-text">@Localizer["Booking.PayNow", PriceDisplay]</span></a>
+            <a class="@ConfirmClass" href="@_checkout.MonobankRedirectUrl"><AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" /><span class="bk-confirm-text">@Localizer["Booking.PayNow", PriceDisplay]</span></a>
         }
         else
         {
             <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8">
                 <input type="hidden" name="data" value="@_checkout.LiqPayData" />
                 <input type="hidden" name="signature" value="@_checkout.LiqPaySignature" />
-                <button type="submit" class="@ConfirmClass"><AccentKeyFill Hex="@Slot?.AccentHex" Radius="28" /><span class="bk-confirm-text">@Localizer["Booking.PayNow", PriceDisplay]</span></button>
+                <button type="submit" class="@ConfirmClass"><AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" /><span class="bk-confirm-text">@Localizer["Booking.PayNow", PriceDisplay]</span></button>
             </form>
         }
         <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
@@ -673,7 +673,7 @@ else
                 }
 
                 <button class="@ConfirmClass" disabled="@(_isSubmitting || !CanConfirm)" @onclick="ConfirmAsync">
-                        <AccentKeyFill Hex="@Slot?.AccentHex" Radius="28" />
+                        <AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" />
                         <span class="bk-confirm-text">@(_isSubmitting ? Localizer["Booking.Submitting"] : ConfirmLabel)</span>
                     </button>
             </div>
