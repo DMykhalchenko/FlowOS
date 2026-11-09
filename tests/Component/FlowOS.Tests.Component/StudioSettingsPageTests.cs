@@ -98,6 +98,27 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => dock.Current!.OnSave.InvokeAsync());
     }
 
+    // D52-P6: «Контакти і соцмережі» — one row, one sheet; the phone, Google Business and the networks are inside it.
+    private static void OpenContacts(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ssb-contacts button")));
+        cut.Find(".ssb-contacts button").Click();
+    }
+
+    // D52-P4 / P6 (board SpacePage): «Переглянути» is the page's one action in the dock's «Дії» column and leads to the public page of the space.
+    [Fact]
+    public void TheViewAction_IsRegisteredForTheDock_AndLeadsToThePublicPage()
+    {
+        var cut = RenderReady();
+        var actions = Services.GetRequiredService<ShellActionsState>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var action = Assert.Single(actions.Current!.Actions);
+            Assert.EndsWith("/s/demo-studio", action.Href);
+        });
+    }
+
     [Fact]
     public void ProfileRows_AreNameLogoAbout_AndTheAddressStaysALine()
     {
@@ -145,9 +166,9 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             // Phone and Google Business are plain rows of the full-width zone, not inside a captioned group.
-            Assert.Empty(cut.FindAll(".ssb-grp [name='telephone']"));
-            Assert.Single(cut.FindAll(".ssb-rows [name='telephone']"));
-            Assert.Single(cut.FindAll(".ssb-rows [name='gbp-url']"));
+            Assert.Empty(cut.FindAll("[name='telephone']"));
+            Assert.Empty(cut.FindAll("[name='gbp-url']"));
+            Assert.Single(cut.FindAll(".ssb-contacts button"));
             Assert.Empty(cut.FindAll("textarea[name='studio-about']"));
             // Only the groups with their own control family keep an eyebrow; the gallery is one of them.
             Assert.NotEmpty(cut.FindAll(".ssb-grp .ssb-grp-head"));
@@ -166,7 +187,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         {
             var m = cut.Markup;
             int At(string marker) => m.IndexOf(marker, StringComparison.Ordinal);
-            var order = new[] { "ssb-prof", "ssb-top", "ssb-socials", "ssb-gallery", "name=\"telephone\"", "name=\"gbp-url\"", "ssb-sel ", "data-testid=\"studio-url\"" };
+            var order = new[] { "ssb-prof", "ssb-top", "ssb-contacts", "ssb-gallery", "ssb-sel ", "data-testid=\"studio-url\"" };
             var positions = order.Select(At).ToArray();
             Assert.All(positions, p => Assert.True(p >= 0, $"zone marker missing from the markup: {string.Join(", ", order.Where(o => At(o) < 0))}"));
             Assert.Equal(positions.OrderBy(p => p), positions);
@@ -312,7 +333,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     // #7060 — the welcomed-disciplines editor lives only in its own category now; this body must not be a
     // second editor of the same data, and must not write the set as a side effect of any other row.
     [Fact]
-    public void Disciplines_AreNotEditedOnTheSpaceProfile()
+    public async Task Disciplines_AreNotEditedOnTheSpaceProfile()
     {
         var cut = RenderReady();
 
@@ -324,7 +345,10 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             Assert.DoesNotContain("type=\"checkbox\"", cut.Markup);
         });
 
+        OpenContacts(cut);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input")));
         cut.Find("input[name=telephone]").Change("+380 44 000 0000");
+        await PressSaveAsync(cut);
 
         cut.WaitForAssertion(() => Assert.True(_settingsClient.UpdateCalled));
         Assert.False(_settingsClient.DisciplinesSetCalled);
@@ -372,7 +396,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void EditingAField_SavesItself_WithNoSaveToPress()
+    public async Task EditingAField_SavesItself_WithNoSaveToPress()
     {
         var tenantId = Guid.NewGuid();
         _settingsClient.Settings = new StudioSettingsDto(
@@ -380,9 +404,11 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
 
         var cut = RenderStudioSettingsPage(tenantId);
+        OpenContacts(cut);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=telephone]")));
 
         cut.Find("input[name=telephone]").Change("+380 44 000 0000");
+        await PressSaveAsync(cut);
 
         // The row committed on the change that left it. Nothing was pressed, and nothing was lost.
         cut.WaitForAssertion(() => Assert.True(_settingsClient.UpdateCalled));
@@ -445,7 +471,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     // saved» (owner reported it on staging). A successful commit now shows a quiet «Збережено» via the
     // shared flow-inline-message-success affordance — without reintroducing a «Зберегти» submit dock.
     [Fact]
-    public void EditingAValidField_ShowsSavedConfirmation_WithoutASubmitDock()
+    public async Task EditingAValidField_ShowsSavedConfirmation_WithoutASubmitDock()
     {
         var tenantId = Guid.NewGuid();
         _settingsClient.Settings = new StudioSettingsDto(
@@ -453,9 +479,11 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
 
         var cut = RenderStudioSettingsPage(tenantId);
+        OpenContacts(cut);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=telephone]")));
 
         cut.Find("input[name=telephone]").Change("+380 44 000 0000");
+        await PressSaveAsync(cut);
 
         cut.WaitForAssertion(() =>
         {
@@ -469,7 +497,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     // #7051 — the studio's «Соцмережі» is the shared SocialLinks editor: a handle typed into an opened key reaches the
     // client as the canonical URL, one network at a time.
     [Fact]
-    public void SocialLink_TypedAsAHandle_ReachesTheClientAsTheCanonicalUrl()
+    public async Task SocialLink_TypedAsAHandle_ReachesTheClientAsTheCanonicalUrl()
     {
         var tenantId = Guid.NewGuid();
         _settingsClient.Settings = new StudioSettingsDto(
@@ -477,6 +505,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
 
         var cut = RenderStudioSettingsPage(tenantId);
+        OpenContacts(cut);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sl-key")));
 
         cut.FindAll(".sl-key")[(int)SocialNetwork.Instagram].Click();
@@ -492,7 +521,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     // A value SocialLinks let through can still be refused at the write; the row goes back to what is stored and
     // the page stays up (the #2453 class) with the group's own error line.
     [Fact]
-    public void SocialLink_RefusedAtTheWrite_RevertsTheRow_AndKeepsThePageUp()
+    public async Task SocialLink_RefusedAtTheWrite_RevertsTheRow_AndKeepsThePageUp()
     {
         var tenantId = Guid.NewGuid();
         _settingsClient.Settings = new StudioSettingsDto(
@@ -501,6 +530,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
 
         var cut = RenderStudioSettingsPage(tenantId);
+        OpenContacts(cut);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sl-key")));
 
         cut.FindAll(".sl-key")[(int)SocialNetwork.Instagram].Click();
@@ -521,7 +551,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     // it took the Blazor circuit down (the #2453 class), and there was not even a resource string to show
     // if anyone had caught it. Green suite, green build, dead page.
     [Fact]
-    public void InvalidTelephone_ShowsInlineFieldError_AndDoesNotKillTheCircuit()
+    public async Task InvalidTelephone_ShowsInlineFieldError_AndDoesNotKillTheCircuit()
     {
         var tenantId = Guid.NewGuid();
         _settingsClient.Settings = new StudioSettingsDto(
@@ -530,9 +560,11 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
 
         var cut = RenderStudioSettingsPage(tenantId);
+        OpenContacts(cut);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=telephone]")));
 
         cut.Find("input[name=telephone]").Change("not-a-phone");
+        await PressSaveAsync(cut);
 
         cut.WaitForAssertion(() =>
         {
@@ -545,7 +577,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
 
     // A rejection this surface cannot name is still a rejection. It must be said, not crashed on.
     [Fact]
-    public void UnknownDomainRejection_ShowsAMessage_RatherThanKillingTheCircuit()
+    public async Task UnknownDomainRejection_ShowsAMessage_RatherThanKillingTheCircuit()
     {
         var tenantId = Guid.NewGuid();
         _settingsClient.Settings = new StudioSettingsDto(
@@ -554,9 +586,11 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
 
         var cut = RenderStudioSettingsPage(tenantId);
+        OpenContacts(cut);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=telephone]")));
 
         cut.Find("input[name=telephone]").Change("+380 44 000 0000");
+        await PressSaveAsync(cut);
 
         cut.WaitForAssertion(() =>
         {
@@ -566,7 +600,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void InvalidGbpUrl_ShowsInlineFieldError_NotTopBanner()
+    public async Task InvalidGbpUrl_ShowsInlineFieldError_NotTopBanner()
     {
         var tenantId = Guid.NewGuid();
         _settingsClient.Settings = new StudioSettingsDto(
@@ -575,9 +609,11 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
 
         var cut = RenderStudioSettingsPage(tenantId);
+        OpenContacts(cut);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=gbp-url]")));
 
-        cut.Find("input[name=gbp-url]").Change("bad");
+        cut.Find("input[name=gbp-url]").Change("still not a link");
+        await PressSaveAsync(cut);
 
         cut.WaitForAssertion(() =>
         {
@@ -855,7 +891,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     // AC: a tenant that has an address but no coordinates (every row that predates #3519) must still
     // load and save. Pre-existing rows are not backfilled here — that is #3520's concern.
     [Fact]
-    public void TenantWithAddressButNoCoordinates_LoadsAndSaves()
+    public async Task TenantWithAddressButNoCoordinates_LoadsAndSaves()
     {
         var tenantId = Guid.NewGuid();
         _settingsClient.Settings = new StudioSettingsDto(
@@ -864,9 +900,11 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
 
         var cut = RenderStudioSettingsPage(tenantId);
+        OpenContacts(cut);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=telephone]")));
 
         cut.Find("input[name=telephone]").Change("+380 44 000 0000");
+        await PressSaveAsync(cut);
 
         cut.WaitForAssertion(() =>
         {

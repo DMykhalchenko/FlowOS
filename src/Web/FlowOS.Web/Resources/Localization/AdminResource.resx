@@ -8395,4 +8395,10 @@
   <data name="StudioSettings.LogoHint" xml:space="preserve">
     <value>Without a logo the letters of the name are shown instead.</value>
   </data>
+  <data name="StudioSettings.ContactsRow" xml:space="preserve">
+    <value>Contacts and social networks</value>
+  </data>
+  <data name="StudioSettings.ViewKey" xml:space="preserve">
+    <value>View</value>
+  </data>
 </root>

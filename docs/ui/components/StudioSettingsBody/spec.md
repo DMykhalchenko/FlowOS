@@ -236,3 +236,5 @@ Between the preview of the «Записатися» key and the accent, `StudioS
 - **Опис** (`SpaceEditAbout`): saved with the sheet's «Зберегти» through the same group save as before (`SetAboutAsync`, blank clears).
 
 The address line stays below until layer 2b; phone, Google Business and the social links join «Контакти і соцмережі» there; the time zone, the public calendar and the sign-in toggles leave this body in layer 2c (D52-P6).
+
+**Layer 2b (#7444).** The row **«Контакти і соцмережі»** (below the address line, above the gallery) opens `SpaceFieldSheet` with the phone, the Google Business link and `SocialLinks` (board `SpaceEditSocial`). The phone and the link are saved with «Зберегти» through the group save; each network commits itself, as before (#5499/#7051). The row's value is the phone and the networks that are set. **«Переглянути»** is the page's one action in the phone dock's «Дії» column (`ShellActionsState`) and leads to the public page of the space. The address line is still inline (layer 2b-2: its sheet needs the Places module restarted when the sheet opens); the time zone, the public calendar and the sign-in toggles move out in layer 2c.
