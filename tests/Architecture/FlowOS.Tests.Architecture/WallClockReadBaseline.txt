@@ -549,7 +549,7 @@ tests/Component/FlowOS.Tests.Component/SubscriptionSettingsBodyTests.cs	1
 tests/Component/FlowOS.Tests.Component/SubscriptionSubjectNotificationHandlerTests.cs	1
 tests/Component/FlowOS.Tests.Component/TeacherFeedSourceScopeIsolationTests.cs	2
 tests/Component/FlowOS.Tests.Component/TelegramBookingAdapterTests.cs	2
-tests/Component/FlowOS.Tests.Component/TelegramSettingsBodyTests.cs	3
+tests/Component/FlowOS.Tests.Component/TelegramSettingsBodyTests.cs	1
 tests/Component/FlowOS.Tests.Component/TrialEligibilityLookupTests.cs	5
 tests/Component/FlowOS.Tests.Component/TrustReflectionClientNothingToEvaluateTests.cs	2
 tests/Component/FlowOS.Tests.Component/TrustReflectionFeedSourceJoinableTests.cs	15
