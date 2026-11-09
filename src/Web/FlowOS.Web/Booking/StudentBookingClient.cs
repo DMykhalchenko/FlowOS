@@ -110,12 +110,8 @@ public sealed class StudentBookingClient : IStudentBookingClient
     }
 
     // «вул. Сагайдачного, 12, Київ»; a studio with only a city gives the city, one with neither gives null — nothing to route to.
-    internal static string? AddressLine(string? street, string? locality)
-    {
-        var parts = new[] { street, locality }.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim());
-        var line = string.Join(", ", parts);
-        return line.Length == 0 ? null : line;
-    }
+    internal static string? AddressLine(string? street, string? locality, string? note = null)
+        => FlowOS.Web.Geo.SpaceAddress.Line(street, locality, note);
 
     private async Task<List<EnrichedBookingDto>> EnrichAsync(PlatformActorId actorId, CancellationToken cancellationToken)
     {
@@ -180,7 +176,7 @@ public sealed class StudentBookingClient : IStudentBookingClient
                 var tenant = await tenants.FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
                 tenantName = tenant?.Name ?? string.Empty;
                 tenantNames[b.TenantId] = tenantName;
-                tenantAddresses[b.TenantId] = AddressLine(tenant?.StreetAddress, tenant?.AddressLocality);
+                tenantAddresses[b.TenantId] = AddressLine(tenant?.StreetAddress, tenant?.AddressLocality, tenant?.AddressNote);
             }
 
             var slot = slotsById[b.SlotId];

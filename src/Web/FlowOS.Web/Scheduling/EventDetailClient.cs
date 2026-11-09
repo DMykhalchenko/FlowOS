@@ -105,7 +105,9 @@ public sealed record EventDetailViewModel(
     string? AddressLocality = null,
     int? ShelterMinutes = null,
     // #7476 / #7479 — what to bring, from the slot; null = nothing.
-    string? WhatToBring = null)
+    string? WhatToBring = null,
+    // D52-P8, #7444 — «Уточнення» of the space's address, shown after the address on EventStudent's place line; null is none.
+    string? AddressNote = null)
 {
     public bool IsOnline => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
 
@@ -502,7 +504,8 @@ public sealed class EventDetailClient : IEventDetailClient
             StreetAddress: tenant?.StreetAddress,
             AddressLocality: tenant?.AddressLocality,
             ShelterMinutes: conditions.ShelterMinutes,
-            WhatToBring: detail.WhatToBring);
+            WhatToBring: detail.WhatToBring,
+            AddressNote: tenant?.AddressNote);
     }
 
     // The strip is an enrichment: a place that declared nothing, or a host without the handler, is no strip —

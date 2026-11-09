@@ -543,8 +543,7 @@ else
     }
 
     private string AddressLine =>
-        string.Join(", ", new[] { _home?.StreetAddress, _home?.AddressLocality }
-            .Where(part => !string.IsNullOrWhiteSpace(part)));
+        FlowOS.Web.Geo.SpaceAddress.Line(_home?.StreetAddress, _home?.AddressLocality, _home?.AddressNote) ?? string.Empty;
 
     protected override async Task OnParametersSetAsync()
     {

@@ -13,8 +13,8 @@ public sealed class StudioConditionsSheetTests : FlowOSTestContext
 
     private static StudioPublicHome Home(
         StudioPublicConditions? conditions, StudioPublicNearby[]? nearby = null,
-        string? street = "вул. Сагайдачного, 12", string? locality = "Поділ") =>
-        new("Demo Studio", Slug, street, locality, null, null, [], [], [], Conditions: conditions, Nearby: nearby);
+        string? street = "вул. Сагайдачного, 12", string? locality = "Поділ", string? note = null) =>
+        new("Demo Studio", Slug, street, locality, null, null, [], [], [], Conditions: conditions, Nearby: nearby, AddressNote: note);
 
     private static StudioPublicConditionItem Shelter(
         int? minutes = 2, string? outcome = "PauseAndShelter", int? transfer = 45, string? where = "підвал", string? note = null) =>
@@ -155,6 +155,26 @@ public sealed class StudioConditionsSheetTests : FlowOSTestContext
         var href = cut.Find("a.scs-route").GetAttribute("href")!;
         Assert.StartsWith("https://www.google.com/maps/dir/?api=1&destination=", href);
         Assert.Contains(Uri.EscapeDataString("вул. Сагайдачного, 12, Поділ"), href);
+    }
+
+    // D52-P8 (board SpaceCond: «Поділ · 2 поверх»): the address's own «Уточнення» follows the locality; the route is a search for the POSTAL address, so it never carries a floor.
+    [Fact]
+    public void Address_SecondLineCarriesTheClarification_AndTheRouteDoesNot()
+    {
+        var cut = Render(Home(Some(), note: "2 поверх"));
+
+        Assert.Equal("Поділ · 2 поверх", cut.Find(".scs-locality").TextContent);
+        var href = cut.Find("a.scs-route").GetAttribute("href")!;
+        Assert.Contains(Uri.EscapeDataString("вул. Сагайдачного, 12, Поділ"), href);
+        Assert.DoesNotContain(Uri.EscapeDataString("2 поверх"), href);
+    }
+
+    [Fact]
+    public void Address_WithAClarificationButNoLocality_StillDrawsIt()
+    {
+        var cut = Render(Home(Some(), locality: null, note: "двір, вхід 2"));
+
+        Assert.Equal("двір, вхід 2", cut.Find(".scs-locality").TextContent);
     }
 
     [Fact]

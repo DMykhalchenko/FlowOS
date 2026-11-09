@@ -142,7 +142,7 @@ public sealed class FindFreeHallsHandler
                 amenities ??= await _amenities.HandleAsync(new GetPlaceAmenitiesQuery(tenant.Id), cancellationToken).ConfigureAwait(false);
                 found.Add(new FoundHall(
                     tenant.Id.Value, hall.HallId, entity.Name, tenant.Name, tenant.Slug,
-                    AddressOf(tenant.StreetAddress, tenant.AddressLocality), entity.PhotoUrl, tenant.Gallery.Select(g => g.Key).FirstOrDefault(), distanceKm,
+                    FlowOS.Web.Geo.SpaceAddress.Line(tenant.StreetAddress, tenant.AddressLocality, tenant.AddressNote), entity.PhotoUrl, tenant.Gallery.Select(g => g.Key).FirstOrDefault(), distanceKm,
                     hall.HourPriceKopecks, hall.EveningPriceKopecks, hall.EveningFrom, hall.Confirmation, hall.FreeForSearcher,
                     [.. amenities.Amenities.Select(a => a.Key)], starts));
             }
@@ -178,6 +178,4 @@ public sealed class FindFreeHallsHandler
             .Where(x => x.Span is not null)
             .ToDictionary(x => x.Day, x => new OfferedSpan(x.Span!.Value.FromMinutes, x.Span.Value.ToMinutes));
 
-    private static string? AddressOf(string? street, string? locality)
-        => string.Join(", ", new[] { street, locality }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } joined ? joined : null;
 }

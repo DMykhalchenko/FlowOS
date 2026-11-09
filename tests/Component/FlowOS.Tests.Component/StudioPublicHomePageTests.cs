@@ -34,10 +34,10 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
         StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
         StudioPublicConditions? conditions = null, string? navigateTo = null, StudioPublicHall[]? halls = null,
-        StudioPublicSocialLink[]? socials = null, params AvailableSlotDto[] slots)
+        StudioPublicSocialLink[]? socials = null, string? addressNote = null, params AvailableSlotDto[] slots)
     {
         Services.AddSingleton<IStudioPublicHomeClient>(
-            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl, conditions, halls, socials));
+            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl, conditions, halls, socials, addressNote));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
         if (navigateTo is not null)
             Services.GetRequiredService<NavigationManager>().NavigateTo(navigateTo);
@@ -767,6 +767,20 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
     // ── #6926 — the map and the phone, in the desktop frame's «Про простір» tab ──
 
+    // D52-P8 (#7444): the address row of «Про простір» carries the space's «Уточнення» after the address, via « · »; the map link is the studio's own and does not change.
+    [Fact]
+    public void TheAddressRow_CarriesTheClarificationAfterTheAddress()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?tab=about", mapUrl: "https://maps.example/studio", addressNote: "2 поверх", slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var row = cut.FindAll(".pub-desk-panel .sh-contacts a.sh-contact").First();
+            Assert.Equal("вул. Прикладна, 1, Київ · 2 поверх", row.QuerySelector(".sh-contact-value")!.TextContent);
+            Assert.Equal("https://maps.example/studio", row.GetAttribute("href"));
+        });
+    }
+
     // #9879 (D52-K14 B6, board DeskSpacePublicAbout) — the contacts are ONE group of rows, in the order address · phone · networks, instead of two groups of keys that wrapped «2 + 1»:
     // each row carries a label, a value and one action, and a row is a link.
     [Fact]
@@ -1204,13 +1218,13 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         AvailableSlotDto[] slots, StudioPublicTeacher[] teachers, MembershipPlanDto[] plans, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc,
         string? logoRef = null, TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
         StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
-        StudioPublicConditions? conditions = null, StudioPublicHall[]? halls = null, StudioPublicSocialLink[]? socials = null) : IStudioPublicHomeClient
+        StudioPublicConditions? conditions = null, StudioPublicHall[]? halls = null, StudioPublicSocialLink[]? socials = null, string? addressNote = null) : IStudioPublicHomeClient
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
                 "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", telephone, mapUrl,
                 slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages,
-                RentingTeachers: rentingTeachers, Conditions: conditions, Halls: halls, SocialLinks: socials));
+                RentingTeachers: rentingTeachers, Conditions: conditions, Halls: halls, SocialLinks: socials, AddressNote: addressNote));
     }
 
     private sealed class FakePublicContentClient : IPublicContentClient
