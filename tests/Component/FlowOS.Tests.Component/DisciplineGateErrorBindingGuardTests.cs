@@ -7,14 +7,14 @@ namespace FlowOS.Tests.Component;
 // #1890: Admin's instance moved from a standalone @page route into the settings-drum body component under
 // Components/Shared/Settings/. #6951: Student's and Practitioner's moved there too, into their own bodies,
 // when the three per-facet settings pages became the one unified /settings tree.
-// #5611: every one of the three is conditional on hard-gate state (only the gate submit path surfaces a
+// #8317: Admin's body no longer binds DisciplineMultiSelect at all — it shows the board SpaceDisc and the error as its own paragraph — so its case is gone.
+// #5611: every one of the others is conditional on hard-gate state (only the gate submit path surfaces a
 // rejection inline via DisciplineMultiSelect's own Error prop — outside the gate a rejection shows as the
 // settings row's own flow-inline-message instead), so the expected form is `@(<gate> ? _error : null)`.
 public sealed class DisciplineGateErrorBindingGuardTests
 {
     public static TheoryData<string, string> Cases => new()
     {
-        { "Shared/Settings/AdminDisciplinesSettingsBody.razor", "Error=\"@(_hardGateActive ? _error : null)\"" },
         { "Shared/Settings/TeacherDisciplinesSettingsBody.razor", "Error=\"@(GateActive ? _error : null)\"" },
     };
 

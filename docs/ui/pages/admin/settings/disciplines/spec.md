@@ -33,12 +33,17 @@ N/A — the route never renders; there is nothing to have a loading/empty/error 
 - **Two "disciplines" concepts still share the word live.** `/admin/settings`'s `disciplines` category (`AdminDisciplinesSettingsBody`, this route's redirect target) = the taxonomy the studio-staff activation gate unlocks on. `/admin/settings`'s `studio` category (`StudioSettingsBody`) has its own separate "Disciplines welcomed" section — the disciplines the *physical space* accepts. Naming collision carried forward from the pre-#1890 pages, not introduced by this redirect; see `../studio/spec.md` Discrepancies.
 - `mockup.html` in this folder still shows the pre-#1890 `DisciplineGate`-rendered surface — kept for historical reference, not a current design target.
 
-## The category body outside the hard gate — board `SpaceDisc` (#8317, layer 1/3)
+## The category body — board `SpaceDisc` (#8317)
 
-Outside the hard gate the body is the board `SpaceDisc`, not the flat checklist: the serif title «Дисципліни
-простору», one line saying where it shows (`/s` and the catalogue of spaces), a search «Знайти дисципліну»,
-«Обрані вами» (the chips the space chose; a tap takes one off) and «Напрями» — the catalogue's directions as
-closed folds with their chips and «N обрано». Every tap saves at once (§5a, unchanged). Only what the studio's
-own save accepts is offered (the catalogue also carries entries the legacy taxonomy does not know). The hard gate
-keeps the flat `DisciplineMultiSelect` until its own layer. «Із ваших занять» (layer 2) and the gate on the board
-(layer 3) are not built yet; the board's «‹ Налаштування · <простір>» head belongs to the settings tree (#8319).
+The body is the board `SpaceDisc`, under the hard gate and outside it: the serif title «Дисципліни простору», one line
+saying where it shows (`/s` and the catalogue of spaces), a search «Знайти дисципліну», «Із ваших занять · додаються
+самі» (the disciplines the studio's own classes already carry — pills with nothing to tap, hidden while searching),
+«Обрані вами» (the chips the space chose; a tap takes one off) and «Напрями» — the catalogue's directions as closed
+folds with their chips and «N обрано». Only what the studio's own save accepts is offered (the catalogue also carries
+entries the legacy taxonomy does not know).
+
+Outside the gate every tap saves at once (§5a) and the row says «Збережено». Under the hard gate a tap only chooses:
+the dock's «Зберегти» is dead until one is chosen and saves them all, then leads on to the surface the gate guards;
+a refusal of the save shows as the inline error above the board. The flat `DisciplineMultiSelect` is no longer used
+here (the teacher's and the student's bodies keep it). The board's «‹ Налаштування · <простір>» head belongs to the
+settings tree (#8319).
