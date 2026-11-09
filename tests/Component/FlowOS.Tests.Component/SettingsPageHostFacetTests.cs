@@ -104,7 +104,7 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
     public void DeepLink_ActiveStudio_OpensStudioCategory()
     {
         var cut = RenderPage(activeQuery: "space-profile");
-        cut.WaitForAssertion(() => Assert.Contains("Business", cut.Markup), Liveness);
+        cut.WaitForAssertion(() => Assert.Contains("ssb-prof", cut.Markup), Liveness);
     }
 
     // #9236 — prod: «Collection was modified» in SupplyParameterFromQueryValueProvider.OnLocationChanged on /settings?active=. The category bodies hold
@@ -126,7 +126,7 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         Assert.Contains("BotFather", insideTheTurn!);
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains("Business", cut.Markup);
+            Assert.Contains("ssb-prof", cut.Markup);
             Assert.DoesNotContain("BotFather", cut.Markup);
         }, Liveness);
     }

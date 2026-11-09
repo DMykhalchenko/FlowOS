@@ -34,6 +34,7 @@
    AdminResource that could drift from them. *@
 @inject IStringLocalizer<PublicResource> PublicLocalizer
 @inject IJSRuntime JS
+@inject ShellActionsState DockActions
 @inject NavigationManager Nav
 @inject IConfiguration Configuration
 @inject ILogger<StudioSettingsBody> Logger
@@ -178,14 +179,12 @@
             </div>
         </div>
 
-        <div class="ssb-rows">
-            @* Value + OnField, never @bind-Value: this tab commits a row on the change that leaves it
-               (#2648, no «Зберегти» to press), and a two-way bind would update the local field while
-               saving nothing — the value would survive the tab and vanish with the circuit. *@
-            <div class="ssb-socials" role="group" aria-labelledby="ssb-socials-label">
-                <span class="ssb-label" id="ssb-socials-label">@Localizer["StudioSettings.SocialsLabel"]</span>
-            <SocialLinks Links="_socialLinks" NamePrefix="studio-social" OnChanged="OnSocialLinkChangedAsync" />
-            </div>
+        @* D52-P6 (board SpacePage): «Контакти і соцмережі» — the phone, the Google Business link and the social links, one row, one sheet (SpaceEditSocial). *@
+        <div class="ssb-contacts">
+            <button type="button" class="ssb-prof-row" @onclick="OpenContactsSheet">
+                <span class="ssb-prof-text"><span class="ssb-prof-title">@Localizer["StudioSettings.ContactsRow"]</span>@if (ContactsSummary.Length > 0){<span class="ssb-prof-sub">@ContactsSummary</span>}</span>
+                <span class="ssb-prof-chev" aria-hidden="true"><FlowIcon Name="chevron-right" Size="17" /></span>
+            </button>
         </div>
 
         @* #5501 — the studio's own curated front-door photos, additive to the per-hall photos the
@@ -233,32 +232,6 @@
                      SettingDefaultLabel="@Localizer["MediaLibrary.SettingDefault"].Value"
                      DefaultBadgeLabel="@Localizer["MediaLibrary.DefaultBadge"].Value" />
         </section>
-
-        <div class="ssb-rows">
-            <div class="ssb-field @(_phoneError is not null ? "ssb-field--err" : "")">
-                <FlowLineField Label="@Localizer["StudioSettings.Phone"]"
-                               Name="telephone"
-                               Type="tel"
-                               Autocomplete="tel"
-                               Value="@_telephone"
-                               OnValueChange="@(e => OnField(v => _telephone = v, e))" />
-                @if (_phoneError is not null)
-                {
-                    <p class="ssb-msg" role="alert">@_phoneError</p>
-                }
-            </div>
-            <div class="ssb-field @(_gbpError is not null ? "ssb-field--err" : "")">
-                <FlowLineField Label="@Localizer["StudioSettings.GbpLabel"]"
-                               Name="gbp-url"
-                               Type="url"
-                               Value="@_gbpUrl"
-                               OnValueChange="@(e => OnField(v => _gbpUrl = v, e))" />
-                @if (_gbpError is not null)
-                {
-                    <p class="ssb-msg" role="alert">@_gbpError</p>
-                }
-            </div>
-        </div>
 
         @if (_googleConfigured || _facebookConfigured)
         {
@@ -329,6 +302,38 @@
                     {
                         <p class="ssb-msg" role="alert">@_logoError</p>
                     }
+                </SpaceFieldSheet>
+                break;
+            case SpaceSheet.Contacts:
+                <SpaceFieldSheet Title="@Localizer["StudioSettings.ContactsRow"].Value" OnSave="SaveContactsAsync" OnClose="CloseSheet" CanSave="@CanSaveContacts">
+                    <div class="ssb-field @(_phoneError is not null ? "ssb-field--err" : "")">
+                        <FlowLineField Label="@Localizer["StudioSettings.Phone"]"
+                                       Name="telephone"
+                                       Type="tel"
+                                       Autocomplete="tel"
+                                       Value="@_telephoneDraft"
+                                       OnValueChange="@(e => _telephoneDraft = e.Value?.ToString() ?? string.Empty)" />
+                        @if (_phoneError is not null)
+                        {
+                            <p class="ssb-msg" role="alert">@_phoneError</p>
+                        }
+                    </div>
+                    <div class="ssb-field @(_gbpError is not null ? "ssb-field--err" : "")">
+                        <FlowLineField Label="@Localizer["StudioSettings.GbpLabel"]"
+                                       Name="gbp-url"
+                                       Type="url"
+                                       Value="@_gbpDraft"
+                                       OnValueChange="@(e => _gbpDraft = e.Value?.ToString() ?? string.Empty)" />
+                        @if (_gbpError is not null)
+                        {
+                            <p class="ssb-msg" role="alert">@_gbpError</p>
+                        }
+                    </div>
+                    @* The networks commit themselves (#5499/#7051): SocialLinks validates a link per network before it raises a change. *@
+                    <div class="ssb-socials" role="group" aria-labelledby="ssb-socials-label">
+                        <span class="ssb-label" id="ssb-socials-label">@Localizer["StudioSettings.SocialsLabel"]</span>
+                        <SocialLinks Links="_socialLinks" NamePrefix="studio-social" OnChanged="OnSocialLinkChangedAsync" />
+                    </div>
                 </SpaceFieldSheet>
                 break;
             case SpaceSheet.About:
@@ -423,11 +428,13 @@
     private string _about = string.Empty;
 
     // D52-P6: which row's sheet is open, and what the sheet holds before «Зберегти» (the drafts are never the saved value).
-    private enum SpaceSheet { None, Name, Logo, About }
+    private enum SpaceSheet { None, Name, Logo, About, Contacts }
     private SpaceSheet _sheet = SpaceSheet.None;
     private string _nameDraft = string.Empty;
     private string _aboutDraft = string.Empty;
     private string? _sheetError;
+    private string _telephoneDraft = string.Empty;
+    private string _gbpDraft = string.Empty;
 
     // #5499 — the canon render order is SocialNetwork's own declaration order, the same source
     // ProfileSocialLinksEditBody reads for the practitioner side, so neither editor defines an order of
@@ -653,6 +660,7 @@
         await Task.WhenAll(settingsTask, slugTask);
         _settings = settingsTask.Result;
         _publicSlug = slugTask.Result;
+        RegisterViewAction();
         if (_settings is not null)
         {
             _streetAddress = _settings.StreetAddress ?? string.Empty;
@@ -925,8 +933,19 @@
         }
     }
 
+    // D52-P4 / P6 (board SpacePage): «Переглянути» — the public page of the space, as the page's one action in the phone dock's «Дії» column.
+    private void RegisterViewAction()
+    {
+        if (PublicUrl is not { } url)
+            return;
+
+        DockActions.Set(this, "space-view:" + _publicSlug,
+            new DockPageActions([new DockPageAction(Localizer["StudioSettings.ViewKey"].Value, "chevron-right", Href: url)]));
+    }
+
     public async ValueTask DisposeAsync()
     {
+        DockActions.Clear(this);
         // A circuit that has already gone (navigation, a dropped connection) makes every interop call
         // throw — teardown must not be the thing that surfaces that.
         await JsInteropTeardown.DisposeQuietlyAsync(async () =>
@@ -997,6 +1016,37 @@
     private string AboutSummary => string.IsNullOrWhiteSpace(_about) ? string.Empty : _about.ReplaceLineEndings(" ");
 
     private bool CanSaveName => !_logoBusy && !string.IsNullOrWhiteSpace(_nameDraft) && _nameDraft.Trim() != _settings?.Name;
+
+    // The phone and the Google Business link of the row «Контакти і соцмережі» (D52-P6): the networks inside the sheet save themselves, these two with «Зберегти».
+    private string ContactsSummary => string.Join(" · ", new[] { _telephone }
+        .Concat(SocialNetworks.Where(n => !string.IsNullOrWhiteSpace(_socialLinks[n])).Select(n => PublicLocalizer["SocialNetwork." + n].Value))
+        .Where(x => !string.IsNullOrWhiteSpace(x)));
+
+    private bool CanSaveContacts => _telephoneDraft != _telephone || _gbpDraft != _gbpUrl;
+
+    private void OpenContactsSheet()
+    {
+        _telephoneDraft = _telephone;
+        _gbpDraft = _gbpUrl;
+        _phoneError = null;
+        _gbpError = null;
+        _sheet = SpaceSheet.Contacts;
+    }
+
+    private async Task SaveContactsAsync()
+    {
+        if (!CanSaveContacts)
+        {
+            _sheet = SpaceSheet.None;
+            return;
+        }
+
+        _telephone = _telephoneDraft;
+        _gbpUrl = _gbpDraft;
+        await SaveInfoAsync();
+        if (_phoneError is null && _gbpError is null)
+            _sheet = SpaceSheet.None;
+    }
 
     private bool CanSaveAbout => _aboutDraft != _about;
 
