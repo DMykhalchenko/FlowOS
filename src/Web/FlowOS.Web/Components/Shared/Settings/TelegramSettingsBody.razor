@@ -1,5 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* Telegram category body (page-canon settings, component-canon §1.3/§2/§4a): bot connect/disconnect +
+@* Telegram — the row «Telegram-бот» of the block «Канали простору» of the category «Інтеграції» (boards Integrations, IntegrationsTelegram*, #8318): off, a pill
+   «Підключити» opens the token sheet; on, «підключено · @username ›» opens the bot's sheet (state in words, «Канали · N», «Відкликати», «+ Додати канал»,
+   «Відключити бота»), each destructive step one confirmation sheet. Before #8318 it was bot connect/disconnect +
    status + announcement channels on the flat/line canon — tonal-hairline sections + FlowLineField
    line-field, no boxed .flow-panel form cards (the twin of StudioSettingsBody). Self-contained —
    loads/saves via ITelegramAdminClient. Shared by the admin settings drum and the
@@ -20,6 +22,8 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+@inject FlowOS.Web.Components.ShellDockState Dock
+@implements IDisposable
 
 @if (_forbidden)
 {
@@ -30,155 +34,162 @@
 }
 else
 {
-    @if (!string.IsNullOrWhiteSpace(_message))
+    @if (!string.IsNullOrWhiteSpace(_message) && _sheet == Sheet.None)
     {
         <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
     }
 
-    <section class="tsb-grp" aria-label="@Localizer["TelegramSettings.StatusAria"]">
-        <div class="tsb-grp-head">
-            <span class="lbl">@Localizer["TelegramSettings.StatusHeading"]</span>
-            <span class="rule" aria-hidden="true"></span>
-        </div>
+    <section class="tsb-grp" aria-label="@Localizer["TelegramSettings.ChannelsBlock"]">
+        <div class="tsb-eyebrow">@Localizer["TelegramSettings.ChannelsBlock"]</div>
         @if (_status is null)
         {
             <p class="tsb-loading" aria-busy="true">@Localizer["TelegramSettings.Loading"]</p>
         }
+        else if (_status.IsConnected)
+        {
+            <button type="button" class="tsb-line" name="telegram-row" @onclick="OpenDetail">
+                <span class="tsb-line-name">@Localizer["TelegramSettings.ChannelName"]</span>
+                <span class="tsb-line-state"><b class="@(IsBroken ? "tsb-bad" : "")">@(IsBroken ? Localizer["TelegramSettings.StateBroken"] : Localizer["TelegramSettings.ConnectedWord"])</b>@(_status.BotUsername is { } u ? $" · @{u}" : string.Empty)</span>
+                <FlowIcon Name="chevron-right" Size="16" />
+            </button>
+        }
         else
         {
-            <div class="tsb-rows">
-                <div class="tsb-row">
-                    <span class="k">@Localizer["TelegramSettings.State"]</span>
-                    <span class="v">@StateLabel(_status.Status)</span>
-                </div>
-                @if (_status.BotUsername is not null)
-                {
-                    <div class="tsb-row">
-                        <span class="k">@Localizer["TelegramSettings.Bot"]</span>
-                        <span class="v">@@@_status.BotUsername</span>
-                    </div>
-                }
-                @if (_status.WebhookUrl is not null)
-                {
-                    <div class="tsb-row">
-                        <span class="k">@Localizer["TelegramSettings.Webhook"]</span>
-                        <span class="v"><code>@_status.WebhookUrl</code></span>
-                    </div>
-                }
+            <div class="tsb-line">
+                <span class="tsb-line-body">
+                    <span class="tsb-line-name">@Localizer["TelegramSettings.ChannelName"]</span>
+                    <span class="tsb-line-sub">@Localizer["TelegramSettings.TokenFromBotFather"]</span>
+                </span>
+                <button type="button" class="tsb-pill" name="telegram-connect" @onclick="OpenToken">@Localizer["TelegramSettings.Connect"]</button>
             </div>
-
-            @if (_status.IsConnected)
-            {
-                <div class="tsb-actions">
-                    <FlowButton Text="@(_isLoading ? Localizer["TelegramSettings.Disconnecting"] : Localizer["TelegramSettings.DisconnectBot"])"
-                                Icon="link_off"
-                                Style="FlowButtonStyle.Destructive"
-                                Disabled="@_isLoading"
-                                Click="@DisconnectAsync" />
-                </div>
-            }
         }
     </section>
 
-    @if (_status is null || !_status.IsConnected)
+    @if (_sheet is Sheet.Token or Sheet.TokenHow)
     {
-        <section class="tsb-grp" aria-label="@Localizer["TelegramSettings.ConnectAria"]">
-            <div class="tsb-grp-head">
-                <span class="lbl">@Localizer["TelegramSettings.ConnectHeading"]</span>
-                <span class="rule" aria-hidden="true"></span>
-            </div>
-            <p class="tsb-intro">@ConnectIntroMarkup</p>
-            <FlowLineField Label="@Localizer["TelegramSettings.BotToken"]"
-                           Name="telegram-bot-token"
-                           Type="password"
-                           Value="@_botToken"
-                           OnValueChange="@OnTokenChange"
-                           OnLiveInput="@(v => _botTokenLive = v ?? string.Empty)" />
-            <div class="tsb-actions">
-                <FlowButton Text="@(_isLoading ? Localizer["TelegramSettings.Connecting"] : Localizer["TelegramSettings.Connect"])"
-                            Icon="link"
-                            Disabled="@(!CanConnect || _isLoading)"
-                            Click="@ConnectAsync" />
-            </div>
-        </section>
+        <FlowSheet CssClass="tsb-sheet" Label="@Localizer["TelegramSettings.SheetConnectTitle"]" OnClose="CloseSheet">
+            @if (_sheet == Sheet.Token)
+            {
+                <h2 class="tsb-sheet-title">@Localizer["TelegramSettings.SheetConnectTitle"]</h2>
+                <p class="tsb-intro">@ConnectIntroMarkup</p>
+                <FlowLineField Label="@Localizer["TelegramSettings.BotToken"]"
+                               Name="telegram-bot-token"
+                               Type="password"
+                               Value="@_botToken"
+                               OnValueChange="@OnTokenChange"
+                               OnLiveInput="@OnTokenLive" />
+                <button type="button" class="tsb-link" name="telegram-how" @onclick="() => ShowSheet(Sheet.TokenHow)">
+                    @Localizer["TelegramSettings.HowToken"]<FlowIcon Name="chevron-right" Size="16" />
+                </button>
+                @SheetMessage
+            }
+            else
+            {
+                <h2 class="tsb-sheet-title">@Localizer["TelegramSettings.HowToken"]</h2>
+                <ol class="tsb-steps">
+                    <li>@Localizer["TelegramSettings.HowStep1"]</li>
+                    <li>@Localizer["TelegramSettings.HowStep2"]</li>
+                    <li>@Localizer["TelegramSettings.HowStep3"]</li>
+                </ol>
+            }
+        </FlowSheet>
     }
 
-    @* Announcement channels (#4529) — only meaningful once the studio's own bot is connected: per
-       #4504 a group is registered by adding THAT bot to it, so an unconnected bot has nothing to
-       register. *@
-    @if (_status is { IsConnected: true })
+    @if (_sheet is Sheet.Detail or Sheet.Channel && _status is { IsConnected: true })
     {
-        <section class="tsb-grp" aria-label="@Localizer["TelegramSettings.AnnouncementChannelsAria"]">
-            <div class="tsb-grp-head">
-                <span class="lbl">@Localizer["TelegramSettings.AnnouncementChannelsHeading"]</span>
-                <span class="rule" aria-hidden="true"></span>
-            </div>
+        <FlowSheet CssClass="tsb-sheet" Label="@Localizer["TelegramSettings.ChannelName"]" OnClose="CloseSheet">
+            @if (_sheet == Sheet.Detail)
+            {
+                <h2 class="tsb-sheet-title">@Localizer["TelegramSettings.ChannelName"]</h2>
+                <div class="tsb-sheet-sub">@(_status.BotUsername is { } bot ? $"@{bot}" : string.Empty)</div>
+                <div class="tsb-sheet-state @(IsBroken ? "tsb-bad" : "")">@(IsBroken ? Localizer["TelegramSettings.StateBroken"] : Localizer["TelegramSettings.StateWorks"])</div>
+                @if (IsBroken && _status.WebhookUrl is not null)
+                {
+                    @* The webhook is technical: shown only when something is wrong, folded (Danylo, #8318). *@
+                    <button type="button" class="tsb-link" name="telegram-support" aria-expanded="@_showSupport" @onclick="() => _showSupport = !_showSupport">
+                        @Localizer["TelegramSettings.SupportDetails"]<FlowIcon Name="@(_showSupport ? "chevron-down" : "chevron-right")" Size="16" />
+                    </button>
+                    @if (_showSupport)
+                    {
+                        <div class="tsb-support"><span>@Localizer["TelegramSettings.Webhook"]</span> <code>@_status.WebhookUrl</code></div>
+                    }
+                }
 
-            <div class="tsb-actions">
-                <FlowButton Text="@(_isIssuingCode ? Localizer["TelegramSettings.GeneratingCode"] : Localizer["TelegramSettings.GenerateCode"])"
-                            Icon="send"
-                            Disabled="@_isIssuingCode"
-                            Click="@GenerateCodeAsync" />
-            </div>
-
-            @if (_issuedCode is not null)
-            {
-                <div class="tsb-code">
-                    <p>@Localizer["TelegramSettings.PasteCodeIntro"]</p>
-                    <div class="row">
-                        <code>@ConfirmCommand(_issuedCode)</code>
-                        <button type="button" class="tsb-copy" title="@Localizer["TelegramSettings.CopyConfirmCommand"]" aria-label="@Localizer["TelegramSettings.CopyConfirmCommand"]" @onclick="CopyConfirmCommandAsync">⧉</button>
-                    </div>
-                </div>
-            }
-
-            @if (_channelsLoading)
-            {
-                <p class="tsb-loading" aria-busy="true">@Localizer["TelegramSettings.ChannelsLoading"]</p>
-            }
-            else if (_channelsLoadFailed)
-            {
-                <p class="flow-inline-message flow-inline-message-error" role="alert">@Localizer["TelegramSettings.ChannelsLoadFailed"]</p>
-            }
-            else if (_channels is { Count: 0 })
-            {
-                <p class="tsb-empty">@Localizer["TelegramSettings.ChannelsEmpty"]</p>
-            }
-            else if (_channels is not null)
-            {
-                <div class="tsb-rows">
+                @* Announcement channels (#4529) — only meaningful once the studio's own bot is connected: per #4504 a group is registered by adding THAT bot to it. *@
+                <div class="tsb-eyebrow tsb-eyebrow--group">@(_channels is null ? Localizer["TelegramSettings.AnnouncementChannelsHeading"] : Localizer["TelegramSettings.ChannelsGroup", _channels.Count])</div>
+                @if (_channelsLoading)
+                {
+                    <p class="tsb-loading" aria-busy="true">@Localizer["TelegramSettings.ChannelsLoading"]</p>
+                }
+                else if (_channelsLoadFailed)
+                {
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@Localizer["TelegramSettings.ChannelsLoadFailed"]</p>
+                }
+                else if (_channels is { Count: 0 })
+                {
+                    <p class="tsb-empty">@Localizer["TelegramSettings.ChannelsEmpty"]</p>
+                }
+                else if (_channels is not null)
+                {
                     @foreach (var channel in _channels)
                     {
-                        <AssistRow Variant="Settings" Icon="telegram" Title="@ChannelTitle(channel)" Detail="@ChannelDetail(channel)">
-                            <Trailing>
-                                <button type="button" class="tsb-row-action destructive" disabled="@IsRevoking(channel.Id)" @onclick="@(() => OpenRevokeConfirm(channel))">
-                                    @(IsRevoking(channel.Id) ? Localizer["TelegramSettings.Revoking"] : Localizer["TelegramSettings.Revoke"])
-                                </button>
-                            </Trailing>
-                        </AssistRow>
+                        <div class="tsb-line" @key="channel.Id">
+                            <span class="tsb-line-body">
+                                <span class="tsb-line-name">@ChannelTitle(channel)</span>
+                                <span class="tsb-line-sub">@ChannelDetail(channel)</span>
+                            </span>
+                            <button type="button" class="tsb-row-action destructive" name="@($"telegram-revoke-{channel.Id}")" disabled="@IsRevoking(channel.Id)" @onclick="@(() => OpenRevokeConfirm(channel))">
+                                @(IsRevoking(channel.Id) ? Localizer["TelegramSettings.Revoking"] : Localizer["TelegramSettings.Revoke"])
+                            </button>
+                        </div>
                     }
-                </div>
+                }
+                <button type="button" class="tsb-link" name="telegram-add-channel" @onclick="OpenChannelStep">@Localizer["TelegramSettings.AddChannel"]</button>
+                <button type="button" class="tsb-danger" name="telegram-disconnect" @onclick="() => ShowSheet(Sheet.DisconnectConfirm)">@Localizer["TelegramSettings.DisconnectBot"]</button>
+                @SheetMessage
             }
-        </section>
-
-        @* Confirm-before-destructive (component-canon §4/§10): a FlowSheet (component-canon §4d, #6831), never window.confirm.
-           Revoke is not cheaply reversible by repeating the action (re-registering means physically
-           returning to the Telegram group and pasting a fresh code), so it earns the dialog rather than
-           the inline two-press warning PublicCalendarFeedSettingsBody's Regenerate uses. *@
-        @if (_pendingRevoke is not null)
-        {
-            <FlowSheet Label="@Localizer["TelegramSettings.RevokeConfirmTitle", ChannelTitle(_pendingRevoke)]" OnClose="CloseRevokeConfirm">
-                <div class="tsb-confirm">
-                    <h3>@Localizer["TelegramSettings.RevokeConfirmTitle", ChannelTitle(_pendingRevoke)]</h3>
-                    <p>@Localizer["TelegramSettings.RevokeConfirmBody"]</p>
-                    <div class="tsb-confirm-acts">
-                        <button type="button" class="destructive" disabled="@IsRevoking(_pendingRevoke.Id)" @onclick="ConfirmRevokeAsync">
-                            @(IsRevoking(_pendingRevoke.Id) ? Localizer["TelegramSettings.Revoking"] : Localizer["TelegramSettings.RevokeConfirmConfirm"])
-                        </button>
+            else
+            {
+                <h2 class="tsb-sheet-title">@Localizer["TelegramSettings.AddChannelTitle"]</h2>
+                @if (_issuedCode is null)
+                {
+                    <button type="button" class="tsb-link" name="telegram-generate" disabled="@_isIssuingCode" @onclick="GenerateCodeAsync">
+                        @(_isIssuingCode ? Localizer["TelegramSettings.GeneratingCode"] : Localizer["TelegramSettings.GenerateCode"])
+                    </button>
+                }
+                else
+                {
+                    <div class="tsb-code">
+                        <p>@Localizer["TelegramSettings.PasteCodeIntro"]</p>
+                        <div class="row">
+                            <code>@ConfirmCommand(_issuedCode)</code>
+                            <button type="button" class="tsb-copy" name="telegram-copy" title="@Localizer["TelegramSettings.CopyConfirmCommand"]" aria-label="@Localizer["TelegramSettings.CopyConfirmCommand"]" @onclick="CopyConfirmCommandAsync">⧉</button>
+                        </div>
                     </div>
-                </div>
-            </FlowSheet>
-        }
+                }
+                @SheetMessage
+            }
+        </FlowSheet>
+    }
+
+    @* Confirm-before-destructive (component-canon §4/§10): one FlowSheet each, never window.confirm. Revoke is not cheaply reversible by repeating the action
+       (re-registering means returning to the Telegram group and pasting a fresh code), and disconnecting stops every message the students get in Telegram. *@
+    @if (_sheet == Sheet.RevokeConfirm && _pendingRevoke is not null)
+    {
+        <FlowSheet CssClass="tsb-sheet" Label="@Localizer["TelegramSettings.RevokeConfirmTitle", ChannelTitle(_pendingRevoke)]" OnClose="CloseRevokeConfirm">
+            <h2 class="tsb-sheet-title">@Localizer["TelegramSettings.RevokeConfirmTitle", ChannelTitle(_pendingRevoke)]</h2>
+            <p class="tsb-confirm-body">@Localizer["TelegramSettings.RevokeConfirmBody"]</p>
+            @SheetMessage
+        </FlowSheet>
+    }
+
+    @if (_sheet == Sheet.DisconnectConfirm)
+    {
+        <FlowSheet CssClass="tsb-sheet" Label="@Localizer["TelegramSettings.DisconnectConfirmTitle"]" OnClose="() => ShowSheet(Sheet.Detail)">
+            <h2 class="tsb-sheet-title">@Localizer["TelegramSettings.DisconnectConfirmTitle"]</h2>
+            <p class="tsb-confirm-body">@Localizer["TelegramSettings.DisconnectConfirmBody"]</p>
+            @SheetMessage
+        </FlowSheet>
     }
 }
 
@@ -210,12 +221,128 @@ else
     private TelegramAnnouncementChannelDto? _pendingRevoke;
     private Guid? _revokingChannelId;
 
+    private enum Sheet { None, Token, TokenHow, Detail, Channel, RevokeConfirm, DisconnectConfirm }
+
+    private Sheet _sheet;
+    private int _dockToken;
+    private bool _showSupport;
+
+    // «Error» is the connected bot whose last send or webhook refused (the studio's students are not getting messages).
+    private bool IsBroken => _status is { IsConnected: true, Status: "Error" };
+
+    // A refusal or a result is said inside the sheet that is open — the page behind is covered.
+    private RenderFragment SheetMessage => __builder =>
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
+        }
+    };
+
+    private void ShowSheet(Sheet sheet)
+    {
+        _sheet = sheet;
+        SetKeys();
+    }
+
+    private void OpenToken()
+    {
+        _message = null;
+        ShowSheet(Sheet.Token);
+    }
+
+    private async Task OpenDetail()
+    {
+        _message = null;
+        _issuedCode = null;
+        _showSupport = false;
+        ShowSheet(Sheet.Detail);
+        if (_channels is null)
+            await LoadChannelsAsync();
+    }
+
+    private void OpenChannelStep()
+    {
+        _message = null;
+        ShowSheet(Sheet.Channel);
+    }
+
+    private void CloseSheet()
+    {
+        _sheet = Sheet.None;
+        _message = null;
+        ExitKeys();
+    }
+
+    private void ExitKeys()
+    {
+        if (_dockToken != 0)
+            Dock.Exit(_dockToken);
+        _dockToken = 0;
+    }
+
+    private DockKey Key(string label, Func<Task> run, bool enabled = true)
+        => new(label, "check", EventCallback.Factory.Create(this, run), DockKeyKind.Primary, Enabled: enabled);
+
+    // One round key per sheet (boards IntegrationsTelegram*); the sheet takes the dock over the page's own keys and gives it back on exit.
+    private DockContext KeysContext()
+    {
+        var keys = new List<DockKey>();
+        switch (_sheet)
+        {
+            case Sheet.Token:
+                keys.Add(Key(Localizer["TelegramSettings.Connect"].Value, () => ConnectAsync(), CanConnect && !_isLoading));
+                break;
+            case Sheet.TokenHow:
+                keys.Add(Key(Shared["Common.Done"].Value, () => { ShowSheet(Sheet.Token); return Task.CompletedTask; }));
+                break;
+            case Sheet.Detail:
+                keys.Add(Key(Shared["Common.Done"].Value, () => { CloseSheet(); return Task.CompletedTask; }));
+                break;
+            case Sheet.Channel:
+                keys.Add(Key(Shared["Common.Done"].Value, async () => { await LoadChannelsAsync(); ShowSheet(Sheet.Detail); }));
+                break;
+            case Sheet.RevokeConfirm:
+                keys.Add(Key(Localizer["TelegramSettings.RevokeConfirmConfirm"].Value, () => ConfirmRevokeAsync(), _revokingChannelId is null));
+                break;
+            case Sheet.DisconnectConfirm:
+                keys.Add(Key(Localizer["TelegramSettings.DisconnectConfirmKey"].Value, () => DisconnectAsync(), !_isLoading));
+                break;
+        }
+
+        return new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+    }
+
+    private void SetKeys()
+    {
+        ExitKeys();
+        if (_sheet == Sheet.None)
+            return;
+        _dockToken = Dock.EnterOver(KeysContext());
+    }
+
+    // The save key of the token sheet lives or dies with the field — it follows every keystroke without re-entering the dock.
+    private void RefreshKeys()
+    {
+        if (_dockToken != 0 && _sheet is Sheet.Token or Sheet.RevokeConfirm or Sheet.DisconnectConfirm)
+            Dock.Replace(_dockToken, KeysContext());
+    }
+
+    private void OnTokenLive(string? value)
+    {
+        _botTokenLive = value ?? string.Empty;
+        RefreshKeys();
+    }
+
+    public void Dispose() => ExitKeys();
+
     private bool CanConnect => !string.IsNullOrWhiteSpace(ResolvedToken());
 
     private void OnTokenChange(ChangeEventArgs e)
     {
         _botToken = e.Value?.ToString() ?? string.Empty;
         _botTokenLive = null;
+        RefreshKeys();
     }
 
     private string ResolvedToken() => _botTokenLive ?? _botToken;
@@ -255,13 +382,14 @@ else
         }
     }
 
-    private async Task ConnectAsync(MouseEventArgs _)
+    private async Task ConnectAsync()
     {
         var token = ResolvedToken();
         if (_tenantId is null || string.IsNullOrWhiteSpace(token)) return;
 
         _isLoading = true;
         _message = null;
+        RefreshKeys();
 
         try
         {
@@ -273,6 +401,8 @@ else
                 _message = Localizer["TelegramSettings.Connected", result.BotUsername ?? string.Empty];
                 _isError = false;
                 await LoadStatusAsync();
+                CloseSheet();
+                _message = Localizer["TelegramSettings.Connected", result.BotUsername ?? string.Empty];
             }
             else
             {
@@ -288,24 +418,28 @@ else
         finally
         {
             _isLoading = false;
+            RefreshKeys();
         }
     }
 
-    private async Task DisconnectAsync(MouseEventArgs _)
+    private async Task DisconnectAsync()
     {
         if (_tenantId is null) return;
 
         _isLoading = true;
         _message = null;
+        RefreshKeys();
 
         try
         {
             var result = await TelegramClient.DisconnectAsync(_tenantId.Value, CancellationToken.None);
             if (result.Success)
             {
+                await LoadStatusAsync();
+                _channels = null;
+                CloseSheet();
                 _message = Localizer["TelegramSettings.Disconnected"];
                 _isError = false;
-                await LoadStatusAsync();
             }
             else
             {
@@ -321,6 +455,7 @@ else
         finally
         {
             _isLoading = false;
+            RefreshKeys();
         }
     }
 
@@ -362,7 +497,7 @@ else
         }
     }
 
-    private async Task GenerateCodeAsync(MouseEventArgs _)
+    private async Task GenerateCodeAsync()
     {
         if (_tenantId is null || _actorId is null || _isIssuingCode) return;
 
@@ -397,11 +532,17 @@ else
         }
     }
 
-    private void OpenRevokeConfirm(TelegramAnnouncementChannelDto channel) => _pendingRevoke = channel;
+    private void OpenRevokeConfirm(TelegramAnnouncementChannelDto channel)
+    {
+        _pendingRevoke = channel;
+        _message = null;
+        ShowSheet(Sheet.RevokeConfirm);
+    }
 
     private Task CloseRevokeConfirm()
     {
         _pendingRevoke = null;
+        ShowSheet(Sheet.Detail);
         return Task.CompletedTask;
     }
 
@@ -412,6 +553,7 @@ else
         var channel = _pendingRevoke;
         _revokingChannelId = channel.Id;
         _message = null;
+        RefreshKeys();
 
         try
         {
@@ -419,9 +561,10 @@ else
                 _tenantId.Value, new TelegramAnnouncementChannelId(channel.Id), _actorId.Value, CancellationToken.None);
 
             _channels = _channels?.Where(c => c.Id != channel.Id).ToList();
+            _pendingRevoke = null;
+            ShowSheet(Sheet.Detail);
             _message = Localizer["TelegramSettings.ChannelRevoked", ChannelTitle(channel)];
             _isError = false;
-            _pendingRevoke = null;
         }
         catch
         {
@@ -433,6 +576,7 @@ else
         finally
         {
             _revokingChannelId = null;
+            RefreshKeys();
         }
     }
 
@@ -454,12 +598,4 @@ else
         _ => Localizer["TelegramSettings.ErrGeneric"],
     };
 
-    // Humanized, localized bot-state label — never the raw enum string (#2023).
-    private string StateLabel(string status) => status switch
-    {
-        "NotConfigured" => Localizer["TelegramSettings.StateNotConfigured"],
-        "Connected" => Localizer["TelegramSettings.StateConnected"],
-        "Error" => Localizer["TelegramSettings.StateError"],
-        _ => status,
-    };
 }

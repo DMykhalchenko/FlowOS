@@ -8377,6 +8377,60 @@
   <data name="ImportSchedule.Field.Leads" xml:space="preserve">
     <value>Leads</value>
   </data>
+  <data name="TelegramSettings.ChannelsBlock" xml:space="preserve">
+    <value>Space channels</value>
+  </data>
+  <data name="TelegramSettings.ChannelName" xml:space="preserve">
+    <value>Telegram bot</value>
+  </data>
+  <data name="TelegramSettings.TokenFromBotFather" xml:space="preserve">
+    <value>token from @BotFather</value>
+  </data>
+  <data name="TelegramSettings.ConnectedWord" xml:space="preserve">
+    <value>connected</value>
+  </data>
+  <data name="TelegramSettings.SheetConnectTitle" xml:space="preserve">
+    <value>Connect the Telegram bot</value>
+  </data>
+  <data name="TelegramSettings.HowToken" xml:space="preserve">
+    <value>How to get a token</value>
+  </data>
+  <data name="TelegramSettings.HowStep1" xml:space="preserve">
+    <value>Open @BotFather in Telegram.</value>
+  </data>
+  <data name="TelegramSettings.HowStep2" xml:space="preserve">
+    <value>Send /newbot and choose a name for the bot.</value>
+  </data>
+  <data name="TelegramSettings.HowStep3" xml:space="preserve">
+    <value>Copy the token from the reply and paste it here.</value>
+  </data>
+  <data name="TelegramSettings.StateBroken" xml:space="preserve">
+    <value>messages are not arriving</value>
+  </data>
+  <data name="TelegramSettings.StateWorks" xml:space="preserve">
+    <value>working</value>
+  </data>
+  <data name="TelegramSettings.SupportDetails" xml:space="preserve">
+    <value>Details for support</value>
+  </data>
+  <data name="TelegramSettings.ChannelsGroup" xml:space="preserve">
+    <value>Channels · {0}</value>
+  </data>
+  <data name="TelegramSettings.AddChannel" xml:space="preserve">
+    <value>+ Add a channel</value>
+  </data>
+  <data name="TelegramSettings.AddChannelTitle" xml:space="preserve">
+    <value>Add a channel</value>
+  </data>
+  <data name="TelegramSettings.DisconnectConfirmTitle" xml:space="preserve">
+    <value>Disconnect the bot?</value>
+  </data>
+  <data name="TelegramSettings.DisconnectConfirmBody" xml:space="preserve">
+    <value>Students will stop receiving messages in Telegram.</value>
+  </data>
+  <data name="TelegramSettings.DisconnectConfirmKey" xml:space="preserve">
+    <value>Disconnect</value>
+  </data>
   <data name="StudioSettings.ProfileHeading" xml:space="preserve">
     <value>Profile</value>
   </data>
