@@ -10,6 +10,8 @@ using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -39,7 +41,7 @@ namespace FlowOS.Tests.Component;
 public sealed class BookingConfirmedNotificationHandlerTests
 {
     private static (BookingConfirmedNotificationHandler Handler, List<(NotificationChannel Channel, string RecipientRef, IReadOnlyDictionary<string, string> Parameters)> Attempted)
-        Build(Func<NotificationChannel, bool> tryAddSucceeds, Client? client, bool telegramBound = true, ScheduleSlot? slot = null, Hall? hall = null)
+        Build(Func<NotificationChannel, bool> tryAddSucceeds, Client? client, bool telegramBound = true, ScheduleSlot? slot = null, Hall? hall = null, Tenant? tenant = null)
     {
         var attempted = new List<(NotificationChannel, string, IReadOnlyDictionary<string, string>)>();
 
@@ -54,6 +56,9 @@ public sealed class BookingConfirmedNotificationHandlerTests
         var halls = Substitute.For<IHallRepository>();
         halls.FindAsync(Arg.Any<HallId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(hall));
+
+        var tenants = Substitute.For<ITenantRepository>();
+        tenants.FindAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(tenant));
 
         var notifications = Substitute.For<INotificationRepository>();
         notifications.ExistsForCorrelationAsync(
@@ -81,7 +86,7 @@ public sealed class BookingConfirmedNotificationHandlerTests
             clients,
             HostReachability.For(client?.LinkedActorId, telegramBound),
             slots,
-            halls,
+            new ClassWhereLine(halls, tenants, RealLocalizer()),
             new StudioTime(new ConfigurationBuilder().Build()),
             RealLocalizer(),
             NullLogger<BookingConfirmedNotificationHandler>.Instance);
@@ -243,6 +248,43 @@ public sealed class BookingConfirmedNotificationHandlerTests
         Assert.All(attempted, a => Assert.Equal(expectedWhen, a.Parameters["When"]));
         Assert.Contains(attempted, a => a.Channel == NotificationChannel.Email && a.Parameters["DeliveredTo"] == $"{clientId}@example.test");
         Assert.Contains(attempted, a => a.Channel == NotificationChannel.Telegram && a.Parameters["DeliveredTo"] == "Telegram");
+    }
+
+    // D52-P8 (owner 09.11 22:09): an in-person class says «Де» as hall · the space's address · its «Уточнення»; one text for every channel.
+    [Fact]
+    public async Task HandleAsync_InPersonClass_WhereIsHallThenAddressThenClarification()
+    {
+        var tenantId = TenantId.New();
+        var hall = Hall.Create(tenantId, "Зал 1", capacity: 20);
+        var slotStart = new DateTimeOffset(2026, 11, 13, 18, 0, 0, TimeSpan.Zero);
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(slotStart, slotStart.AddHours(1)), capacity: 10, discipline: "yoga", hall.Id, instructorId: null);
+        var tenant = Tenant.Create(tenantId, "Простір", "prostir");
+        tenant.ChangeAddress("owner", "вул. Сагайдачного, 12", "Київ", "2 поверх", null, slotStart);
+        var clientId = Guid.NewGuid();
+        var (handler, attempted) = Build(_ => true, ALinkedClient(tenantId, clientId), slot: slot, hall: hall, tenant: tenant);
+
+        await handler.HandleAsync(ABookingCreatedMessage(tenantId, Guid.NewGuid(), clientId), CancellationToken.None);
+
+        Assert.NotEmpty(attempted);
+        Assert.All(attempted, a => Assert.Equal("Зал 1 · вул. Сагайдачного, 12, Київ · 2 поверх", a.Parameters["Where"]));
+    }
+
+    // A part that is empty is not added: no clarification, no « · » dangling.
+    [Fact]
+    public async Task HandleAsync_InPersonClass_WithoutAClarification_AddsNothingAfterTheAddress()
+    {
+        var tenantId = TenantId.New();
+        var hall = Hall.Create(tenantId, "Зал 1", capacity: 20);
+        var slotStart = new DateTimeOffset(2026, 11, 13, 18, 0, 0, TimeSpan.Zero);
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(slotStart, slotStart.AddHours(1)), capacity: 10, discipline: "yoga", hall.Id, instructorId: null);
+        var tenant = Tenant.Create(tenantId, "Простір", "prostir");
+        tenant.ChangeAddress("owner", "вул. Сагайдачного, 12", "Київ", null, null, slotStart);
+        var clientId = Guid.NewGuid();
+        var (handler, attempted) = Build(_ => true, ALinkedClient(tenantId, clientId), slot: slot, hall: hall, tenant: tenant);
+
+        await handler.HandleAsync(ABookingCreatedMessage(tenantId, Guid.NewGuid(), clientId), CancellationToken.None);
+
+        Assert.All(attempted, a => Assert.Equal("Зал 1 · вул. Сагайдачного, 12, Київ", a.Parameters["Where"]));
     }
 
     [Fact]

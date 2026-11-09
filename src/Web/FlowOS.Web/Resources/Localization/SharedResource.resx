@@ -1249,6 +1249,9 @@ TraceId: {TraceId}</value>
   <data name="Email.booking.reminder.upcoming.Body.Templated" xml:space="preserve">
     <value>{ClassName} starts {When}. See you there.</value>
   </data>
+  <data name="Email.booking.reminder.upcoming.Body.TemplatedWhere" xml:space="preserve">
+    <value>"{ClassName}" starts {When}. Where: {Where}. See you there.</value>
+  </data>
   <data name="Email.booking.participant_cancelled.Subject" xml:space="preserve">
     <value>Your booking was cancelled</value>
   </data>

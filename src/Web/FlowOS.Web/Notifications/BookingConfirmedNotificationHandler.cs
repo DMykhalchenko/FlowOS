@@ -39,7 +39,7 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
     // binding for this actor" question it asks is not host-specific — reused here rather than copied.
     private readonly HostChannelReachability _reachability;
     private readonly IScheduleSlotRepository _slots;
-    private readonly IHallRepository _halls;
+    private readonly ClassWhereLine _where;
     private readonly StudioTime _studioTime;
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly ILogger<BookingConfirmedNotificationHandler> _logger;
@@ -49,7 +49,7 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
         IClientRepository clients,
         HostChannelReachability reachability,
         IScheduleSlotRepository slots,
-        IHallRepository halls,
+        ClassWhereLine where,
         StudioTime studioTime,
         IStringLocalizer<SharedResource> localizer,
         ILogger<BookingConfirmedNotificationHandler> logger)
@@ -58,7 +58,7 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
         _clients = clients;
         _reachability = reachability;
         _slots = slots;
-        _halls = halls;
+        _where = where;
         _studioTime = studioTime;
         _localizer = localizer;
         _logger = logger;
@@ -123,7 +123,7 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
         // must not repeat that).
         if (slot is not null)
             sharedParameters["When"] = _studioTime.ToDisplay(slot.ScheduledRange.StartUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of());
-        var where = await ResolveWhereAsync(slot, tenantId, cancellationToken).ConfigureAwait(false);
+        var where = await _where.ResolveAsync(slot, tenantId, cancellationToken).ConfigureAwait(false);
         if (where is not null)
             sharedParameters["Where"] = where;
 
@@ -213,20 +213,6 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
     // NotificationCulture scope: this is a resx lookup built at REQUEST time, before the letter's own
     // dispatch-time culture scope exists (NotificationCulture's own doc — same reasoning as the "When"
     // date format above, just for a translated string instead of a number).
-    private async Task<string?> ResolveWhereAsync(ScheduleSlot? slot, TenantId tenantId, CancellationToken cancellationToken)
-    {
-        if (slot is null)
-            return null;
-        if (slot.HallId is not { } hallId)
-        {
-            using var culture = NotificationCulture.Render();
-            return _localizer["Notifications.Where.Online"].Value;
-        }
-
-        var hall = await _halls.FindAsync(hallId, tenantId, cancellationToken).ConfigureAwait(false);
-        return hall?.Name;
-    }
-
     // The event's own shape, as JSON. Value objects serialise as { "Value": "<guid>" }.
     private sealed record BookingCreatedPayload(
         GuidValue? TenantId,
