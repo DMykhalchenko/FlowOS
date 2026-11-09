@@ -407,3 +407,5 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 | `MsgPush`, `MsgSms`, [`MsgTelegram`](canvas/MsgTelegram.html), [`MsgCatalog`](canvas/MsgCatalog.html) | тексты сообщений по каналам (D42): нет маршрута, источник текстов |
 | [`Cursors`](canvas/Cursors.html) | курсоры по действию (D41) |
 | `ScreenMap*` | карты экранов: из них собран этот индекс; строка карты ведёт на доску |
+
+**Контроли (неоморфізм, D52-K15/K16):** [`NeuControls`](canvas/NeuControls.html) — радіо, чекбокс, перемикач, вид, круглі клавіші, степер, повзунок, чипи, поле; світла й темна. Публічні сторінки: [`DeskSpaceBookNeu`](canvas/DeskSpaceBookNeu.html), [`PublicProfileNeu`](canvas/PublicProfileNeu.html) (D52-K14).
