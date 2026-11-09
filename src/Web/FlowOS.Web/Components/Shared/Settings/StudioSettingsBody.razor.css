@@ -577,3 +577,11 @@
     font-size: 12px;
     color: var(--take-ink);
 }
+
+/* #7444 (board SpacePage): the right-hand value of a profile row — the gallery's «5 з 12». */
+.ssb-prof-val {
+    flex: 0 0 auto;
+    font-size: 13px;
+    color: var(--sumi-2);
+    white-space: nowrap;
+}
