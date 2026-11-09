@@ -225,3 +225,14 @@ Itemized against `StudioSettingsBody.razor` (current, 374 lines). These are what
 ## The accent block (#7444, layer 1/3 — D52-P4, boards SpacePage / SpacePageBad)
 
 The body opens with `SpaceAccentBlock`: the preview of the space's «Записатися» key (a card with the place and the name, the key filled with the accent), «Акцент» — six ready colours as `role="radio"` named by the colour and «Свій» (the native colour picker laid over the word) — and the row «Контраст кнопки · 4,8 · AA». A ready colour saves itself on the pick (#2648) and the page says «Збережено». A colour the text of the key cannot be read on (under AA, 4.5 : 1 — `TenantAccent`) shows the red value («4,1 · замало»), the reason under the row and the key faded; it is never sent, and the domain refuses it again. The ratio is floored to one decimal, never rounded up. The colour is data and an inline style is refused (CSP, #602): the fill is an SVG `fill=`, the ink a class (`--accent-ink-light` / `--accent-ink-dark`). The rest of the screen (the rows of the board, the cover, «Під назвою», «Переглянути») follows in layers 2 and 3.
+
+
+## «Профіль»: a row per field, a sheet per row (D52-P4 / D52-P6 / D52-P7, #7444 layer 2a)
+
+Between the preview of the «Записатися» key and the accent, `StudioSettingsBody` draws the group «Профіль» (the board `SpacePage`): the rows **Назва** (the name as the value), **Логотип** (the mark at the right) and **Опис** (its first words), each with «›». A row opens `SpaceFieldSheet` — a `FlowSheet` whose foot is the shell dock's two round keys, ✕ «Скасувати» and the main ✓ «Зберегти» (D52-K3/K5), disabled until the draft differs from what is saved.
+
+- **Назва** (`SpaceEditName`): `IStudioSettingsClient.RenameAsync` → `RenameTenantCommand`. Only the name changes; the slug, and with it `/s/{slug}` and every QR, stays (D52-P6). Blank or over `Tenant.MaxNameLength` is refused by the aggregate and shown in the sheet.
+- **Логотип** (`SpaceEditLogo`): a single photo is saved the moment its crop is accepted, and the only key is ✓ «Готово» (D52-P7). «Завантажити інше» and «Прибрати» act at once.
+- **Опис** (`SpaceEditAbout`): saved with the sheet's «Зберегти» through the same group save as before (`SetAboutAsync`, blank clears).
+
+The address line stays below until layer 2b; phone, Google Business and the social links join «Контакти і соцмережі» there; the time zone, the public calendar and the sign-in toggles leave this body in layer 2c (D52-P6).
