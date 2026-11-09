@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.hp-missing-title {
+    margin: 14px 0 0;
+    font-family: var(--display);
+    font-size: var(--text-3xl);
+    font-weight: 600;
+}
+
+.hp-missing-body {
+    margin: 8px 0 0;
+    font-size: var(--text-md);
+    color: var(--sumi-3);
+}
+
+.hp-missing-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+    color: var(--take-ink);
+}

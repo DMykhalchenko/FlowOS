@@ -1,0 +1,114 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Canon: docs/ui/pages/help/spec.md · boards HelpArticle (390), DeskHelpArticle (1440), HelpSheet (390, Compact). One article = one task, 3–6 numbered steps; each
+   step has a short action title, a line or two, and (when the capture run has taken one) a picture with a numbered marker on the control. The sheet reuses this
+   view with Compact: no eyebrow, no meta line, no vote, no «Далі». *@
+@using System.Globalization
+@using FlowOS.Web.ContentHub
+@using FlowOS.Web.Help
+@using FlowOS.Web.Localization
+@inject IHelpCatalogue Catalogue
+@inject IHelpShotCatalogue Shots
+@inject IStringLocalizer<PublicResource> Localizer
+
+<article class="hv @(Compact ? "hv--compact" : "")" aria-labelledby="@TitleId">
+    @if (!Compact)
+    {
+        <p class="hv-eyebrow">@Localizer[RoleKey(Article.Role)] · @Article.Section.ToUpper(CultureInfo.CurrentUICulture)</p>
+    }
+    <h1 id="@TitleId" class="hv-title">@Article.Title</h1>
+    @if (!Compact)
+    {
+        <p class="hv-meta">@Localizer["Help.Meta", Count("Help.Steps", Article.StepCount), Count("Help.Minutes", Article.Minutes), HelpFormat.Date(Article.Updated, CultureInfo.CurrentUICulture)]</p>
+        @if (Article.IntroMarkdown.Length != 0)
+        {
+            <div class="hv-intro">@((MarkupString)ContentMarkdown.ToSafeHtml(Article.IntroMarkdown))</div>
+        }
+    }
+
+    <ol class="hv-steps">
+        @foreach (var step in Article.Steps)
+        {
+            var shots = Shots.For(Article.Slug, step.Number);
+            <li class="hv-step">
+                <div class="hv-step-head">
+                    <span class="hv-num" aria-hidden="true">@step.Number</span>
+                    <div>
+                        <h2 class="hv-step-title">@step.Title</h2>
+                        <p class="hv-step-text">@step.Text</p>
+                    </div>
+                </div>
+                @if (shots.Count > 0)
+                {
+                    <div class="hv-shot">
+                        <HelpShotFigure Shots="shots" Number="step.Number" Alt="@Localizer["Help.Shot.Alt", step.Number, step.Title]" />
+                    </div>
+                }
+            </li>
+        }
+    </ol>
+
+    @if (!Compact)
+    {
+        <section class="hv-vote" aria-labelledby="@VoteId">
+            <h2 id="@VoteId" class="hv-vote-title">@Localizer["Help.Helpful"]</h2>
+            @if (_voted)
+            {
+                <p class="hv-thanks" role="status">@Localizer["Help.Thanks"]</p>
+            }
+            else
+            {
+                <div class="hv-vote-keys">
+                    <button type="button" class="hv-vote-key" @onclick="() => Vote(true)">
+                        <span class="hv-vote-disc" aria-hidden="true">👍</span>
+                        <span class="hv-vote-label">@Localizer["Help.Yes"]</span>
+                    </button>
+                    <button type="button" class="hv-vote-key" @onclick="() => Vote(false)">
+                        <span class="hv-vote-disc" aria-hidden="true">👎</span>
+                        <span class="hv-vote-label">@Localizer["Help.No"]</span>
+                    </button>
+                </div>
+            }
+        </section>
+
+        @if (_related.Count > 0)
+        {
+            <nav class="hv-next" aria-labelledby="@NextId">
+                <h2 id="@NextId" class="hv-next-title">@Localizer["Help.Next"]</h2>
+                @foreach (var next in _related)
+                {
+                    <a class="hv-next-row" href="/help/@next.Slug"><span>@next.Title</span><span class="hv-next-chev" aria-hidden="true">›</span></a>
+                }
+            </nav>
+        }
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired] public HelpArticle Article { get; set; } = default!;
+
+    /// <summary>The sheet's version (board HelpSheet): the title and the steps only.</summary>
+    [Parameter] public bool Compact { get; set; }
+
+    private IReadOnlyList<HelpArticle> _related = [];
+    private bool _voted;
+    private string TitleId => $"hv-title-{Article.Slug}";
+    private string VoteId => $"hv-vote-{Article.Slug}";
+    private string NextId => $"hv-next-{Article.Slug}";
+
+    protected override void OnParametersSet()
+    {
+        _related = [.. Article.Related.Select(Catalogue.Find).OfType<HelpArticle>().Take(3)];
+        _voted = false;
+    }
+
+    private void Vote(bool helpful)
+    {
+        HelpTelemetry.RecordVote(Article.Slug, helpful);
+        _voted = true;
+    }
+
+    private string Count(string keyPrefix, int n) =>
+        Localizer[$"{keyPrefix}.{HelpFormat.Plural(n, CultureInfo.CurrentUICulture)}", n].Value;
+
+    public static string RoleKey(HelpRole role) => $"Help.Role.{role}";
+}

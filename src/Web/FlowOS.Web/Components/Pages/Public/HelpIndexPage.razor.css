@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.hp-pick {
+    margin: 0;
+    font-size: var(--text-md);
+    color: var(--sumi-3);
+}

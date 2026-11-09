@@ -93,6 +93,7 @@ internal static class SitemapPolicy
         "/bring-flowos",
         "/feedback",
         "/contacts",
+        "/help",
         "/data-deletion",
         "/privacy",
         "/terms",

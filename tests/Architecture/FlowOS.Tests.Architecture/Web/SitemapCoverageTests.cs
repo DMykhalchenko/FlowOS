@@ -56,6 +56,9 @@ public sealed class SitemapCoverageTests
         // #4161 — the seller-requisites page the acquirer review expects at its own address, the same
         // requisites /pricing's disclosure block already renders.
         ["/contacts"] = "static — seller legal entity, registration, address, email, phone, support hours",
+        // #9893 — the help centre (D52-H3): the list is static, each article is one entry from IHelpCatalogue.All (a slug the page renders is a slug the catalogue holds).
+        ["/help"] = "static — the help centre's list",
+        ["/help/{Slug}"] = "one per article in IHelpCatalogue.All (the page's own lookup is IHelpCatalogue.Find)",
         ["/s/{Slug}"] = "one per LISTABLE studio — the catalog's own predicate, shared in code via IPublicStudioDirectoryClient.GetAllListableStudiosAsync",
         ["/s/{Slug}/classes"] = "one per listable studio, same predicate",
         // #4765 — the public storefront, same listable-studio predicate as classes.

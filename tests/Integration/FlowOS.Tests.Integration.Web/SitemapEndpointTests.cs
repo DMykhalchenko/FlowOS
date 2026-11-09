@@ -155,6 +155,9 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
         Assert.Contains($"{BaseUrl}/refund-policy", _locations);
         Assert.Contains($"{BaseUrl}/pricing", _locations);
         Assert.Contains($"{BaseUrl}/contacts", _locations);
+        Assert.Contains($"{BaseUrl}/help", _locations);
+        // #9893 — one entry per article of the help centre, from the embedded catalogue.
+        Assert.Contains($"{BaseUrl}/help/create-series", _locations);
 
         // #5635 — these three answered 200 in production while absent from the sitemap, and this test
         // asserted "the static public pages" without them, so it was green the whole time. A list that

@@ -69,7 +69,9 @@ internal static class ObservabilityExtensions
                     // #7239 — circuit lifecycle: server events, disconnect gaps, browser-reported reconnect episodes.
                     .AddMeter(CircuitTelemetry.MeterName)
                     // #7244 — the Telegram update counters and the Mini App auth counter were created on this meter and never exported: it was only a tracing source.
-                    .AddMeter(TelegramUpdateDispatcher.MeterName);
+                    .AddMeter(TelegramUpdateDispatcher.MeterName)
+                    // #9893 — the help centre's «Чи допомогла стаття?» answers.
+                    .AddMeter(FlowOS.Web.Help.HelpTelemetry.MeterName);
 
                 if (!string.IsNullOrWhiteSpace(otlpEndpoint))
                     metrics.AddOtlpExporter(ConfigureOtlp);
