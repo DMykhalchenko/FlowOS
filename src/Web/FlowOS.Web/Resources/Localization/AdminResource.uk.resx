@@ -8431,4 +8431,28 @@
   <data name="TelegramSettings.DisconnectConfirmKey" xml:space="preserve">
     <value>Відключити</value>
   </data>
+  <data name="StudioSettings.ProfileHeading" xml:space="preserve">
+    <value>Профіль</value>
+  </data>
+  <data name="StudioSettings.NameRow" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="StudioSettings.LogoRow" xml:space="preserve">
+    <value>Логотип</value>
+  </data>
+  <data name="StudioSettings.AboutRow" xml:space="preserve">
+    <value>Опис</value>
+  </data>
+  <data name="StudioSettings.NameHint" xml:space="preserve">
+    <value>Зміниться лише назва. Адреса сторінки лишається, посилання й QR не ламаються.</value>
+  </data>
+  <data name="StudioSettings.LogoHint" xml:space="preserve">
+    <value>Без логотипа замість нього показано літери назви.</value>
+  </data>
+  <data name="StudioSettings.ContactsRow" xml:space="preserve">
+    <value>Контакти і соцмережі</value>
+  </data>
+  <data name="StudioSettings.ViewKey" xml:space="preserve">
+    <value>Переглянути</value>
+  </data>
 </root>
