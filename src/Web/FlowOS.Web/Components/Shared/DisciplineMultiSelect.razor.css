@@ -159,7 +159,7 @@
 }
 /* stylelint-enable no-descending-specificity */
 
-/* Select-all — the ONE native checkbox on this surface (§2 Checkbox rule): single --take accent,
+/* Select-all — the ONE native checkbox on this surface (§2 Checkbox rule): the neumorphic well (D52-K16, `.flow-well`) with a --take tick,
    because it signals a control state (all/none/some), not a discipline. */
 .dms-all {
     display: flex;
@@ -172,12 +172,6 @@
     font-size: 14px;
     color: var(--sumi-2);
     cursor: pointer;
-}
-
-.dms-all input[type="checkbox"] {
-    accent-color: var(--take);
-    width: 17px;
-    height: 17px;
 }
 
 /* Capped selection (#5318) — no select-all (bulk-selecting past a personal cap makes no sense to

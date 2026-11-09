@@ -1,11 +1,12 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* Washi checkbox (#939): a label-wrapped native checkbox tinted to --take via accent-color, so admin
+@* Washi checkbox (#939; D52-K16 — the pressed well with a raised tick, board NeuControls, skin `.flow-well` in app.css): a label-wrapped native checkbox, so admin
    surfaces use one consistent control instead of a bare <input type="checkbox">. Plain Value/ValueChanged
    (not InputBase) so it works in a matrix of cells with no backing field per cell. ChildContent renders
    adjacent to the box (e.g. a saving spinner or inline error). *@
 
 <label class="flow-checkbox@(Disabled ? " flow-checkbox-disabled" : "")" title="@Title">
     <input type="checkbox"
+           class="flow-well flow-well--checkbox"
            checked="@Value"
            disabled="@Disabled"
            @onchange="OnChangeAsync" />
