@@ -45,48 +45,37 @@ else
     }
     else
     {
+        @* Board SettingsMessenger (#8318): one row per surface — the name with its state under it, and on the right the one thing that can be done (a destructive «Відключити» or a pill «Підключити сторінку»). *@
         @foreach (var status in _statuses)
         {
             <section class="msb-grp" aria-label="@SurfaceLabel(status.Surface)">
-                <div class="msb-grp-head">
-                    <span class="lbl">@SurfaceLabel(status.Surface)</span>
-                    <span class="rule" aria-hidden="true"></span>
-                </div>
                 <div class="msb-rows">
                     <div class="msb-row">
-                        <span class="k">@Localizer["MessengerSettings.State"]</span>
-                        <span class="v msb-state @StateClass(status.StatusCode)">@StateLabel(status.StatusCode)</span>
+                        <span class="msb-info">
+                            <span class="msb-name">@SurfaceLabel(status.Surface)</span>
+                            <span class="msb-state @StateClass(status.StatusCode)">@StateLabel(status.StatusCode)</span>
+                            @if (status.StatusCode == "Degraded" && status.DegradeReason is not null)
+                            {
+                                <span class="msb-reason">@status.DegradeReason</span>
+                            }
+                        </span>
+                        @* An action is rendered only when it can actually succeed: on a deployment with no Meta App the Connect link is withdrawn entirely (#3970)
+                           rather than shown disabled — the note above states why, once, for both surfaces. *@
+                        @if (status.StatusCode != "NotConnected" || MetaAppConfigured)
+                        {
+                            @if (status.StatusCode == "NotConnected")
+                            {
+                                <a class="msb-action" href="@ConnectRoute(status.Surface)">@Localizer["MessengerSettings.ConnectPage"]</a>
+                            }
+                            else
+                            {
+                                <button type="button" class="msb-disc" disabled="@(_busySurface is not null)" @onclick="() => DisconnectAsync(status.Surface)">
+                                    @(IsBusy(status.Surface) ? Localizer["MessengerSettings.Disconnecting"] : Localizer["MessengerSettings.DisconnectPage"])
+                                </button>
+                            }
+                        }
                     </div>
-                    @if (status.StatusCode == "Degraded" && status.DegradeReason is not null)
-                    {
-                        <div class="msb-row">
-                            <span class="k">@Localizer["MessengerSettings.DegradeReason"]</span>
-                            <span class="v">@status.DegradeReason</span>
-                        </div>
-                    }
                 </div>
-                @* An action slot is rendered only when it has something that can actually succeed: on a
-                   deployment with no Meta App the Connect link is withdrawn entirely (#3970) rather than
-                   shown disabled — the note above states why, once, for both surfaces. *@
-                @if (status.StatusCode != "NotConnected" || MetaAppConfigured)
-                {
-                    <div class="msb-actions">
-                        @if (status.StatusCode == "NotConnected")
-                        {
-                            <a class="msb-action" href="@ConnectRoute(status.Surface)">
-                                @Localizer["MessengerSettings.ConnectPage"]
-                            </a>
-                        }
-                        else
-                        {
-                            <FlowButton Text="@(IsBusy(status.Surface) ? Localizer["MessengerSettings.Disconnecting"] : Localizer["MessengerSettings.DisconnectPage"])"
-                                        Icon="link_off"
-                                        Style="FlowButtonStyle.Destructive"
-                                        Disabled="@(_busySurface is not null)"
-                                        Click="@(_ => DisconnectAsync(status.Surface))" />
-                        }
-                    </div>
-                }
             </section>
         }
     }
