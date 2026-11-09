@@ -11,7 +11,6 @@ src/Web/FlowOS.Web/Components/Pages/Notifications/NotificationsPage.razor.css	9
 src/Web/FlowOS.Web/Components/Pages/Onboarding/HostOnboardingPage.razor.css	11
 src/Web/FlowOS.Web/Components/Pages/Practitioner/CreateVenuelessEventPage.razor.css	8
 src/Web/FlowOS.Web/Components/Pages/Practitioner/ProposeHostLeasePage.razor.css	4
-src/Web/FlowOS.Web/Components/Pages/Practitioner/SchedulePage.razor.css	8
 src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor.css	35
 src/Web/FlowOS.Web/Components/Pages/Public/MembershipPurchasePage.razor.css	17
 src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor.css	12
