@@ -954,6 +954,9 @@
   <data name="Booking.Way.Membership" xml:space="preserve">
     <value>Абонемент</value>
   </data>
+  <data name="Booking.Way.MembershipFrom" xml:space="preserve">
+    <value>від {0}</value>
+  </data>
   <data name="Booking.Way.Card" xml:space="preserve">
     <value>Карткою</value>
   </data>
@@ -4179,12 +4182,6 @@
   </data>
   <data name="StudioHome.MapKey" xml:space="preserve">
     <value>Мапа</value>
-  </data>
-  <data name="StudioHome.ActionsAria" xml:space="preserve">
-    <value>Дії простору</value>
-  </data>
-  <data name="StudioHome.SocialAria" xml:space="preserve">
-    <value>Соцмережі</value>
   </data>
   <data name="StudioHome.SocialLinkAria" xml:space="preserve">
     <value>{0} — {1} (відкриється в новій вкладці)</value>
@@ -7988,5 +7985,17 @@
   </data>
   <data name="Detail.LeaderAdd.Done.Many" xml:space="preserve">
     <value>Записано {0}</value>
+  </data>
+  <data name="StudioHome.ContactsAria" xml:space="preserve">
+    <value>Контакти простору</value>
+  </data>
+  <data name="StudioHome.AddressLabel" xml:space="preserve">
+    <value>Адреса</value>
+  </data>
+  <data name="StudioHome.PhoneLabel" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="StudioHome.OpenKey" xml:space="preserve">
+    <value>Відкрити</value>
   </data>
 </root>

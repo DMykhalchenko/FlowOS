@@ -20,7 +20,7 @@
             <li @key="teacher.Id">
                 <a class="stt-row" href="/p/@teacher.ProfileSlug">
                     <span class="stt-av" aria-hidden="true">
-                        <FlowAvatar FirstLetter="@NameInitials.Of(teacher.DisplayName)" ImageSrc="@teacher.AvatarUrl" Size="34" CorePortion="1" />
+                        <TeacherAvatar DisplayName="@teacher.DisplayName" AvatarUrl="@teacher.AvatarUrl" Size="34" />
                     </span>
                     <span class="stt-what">
                         <span class="stt-name">@teacher.DisplayName</span>

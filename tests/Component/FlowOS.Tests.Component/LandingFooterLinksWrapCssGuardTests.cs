@@ -26,6 +26,17 @@ public sealed class LandingFooterLinksWrapCssGuardTests
         Assert.Contains("display: none", body);
     }
 
+    // #9876 (D52-K14 B3) — with a booking panel open (fixed, 456px at the right edge from 64rem) the footer narrows beside it like the page does,
+    // so the panel never covers its right-hand column.
+    [Fact]
+    public void Footer_StepsAsideOfTheBookingPanel_ByTheSameOffsetAsThePage()
+    {
+        var css = ReadLandingLayoutCss();
+        var body = Rule(css, @"\.lp-root:has\(\.pub-desk--panel\)\s+\.lp-footer\s*\{");
+        Assert.Contains("margin-right: 456px", body);
+        Assert.Contains("min-width: 64rem", css);
+    }
+
     private static string Rule(string css, string selectorPattern)
     {
         var m = Regex.Match(css, selectorPattern + @"(?<body>[^}]*)\}");

@@ -8,6 +8,8 @@ using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.ContentHub;
 using FlowOS.Web.Components.Pages.Public;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Presentation;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -32,10 +34,10 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
         StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
         StudioPublicConditions? conditions = null, string? navigateTo = null, StudioPublicHall[]? halls = null,
-        params AvailableSlotDto[] slots)
+        StudioPublicSocialLink[]? socials = null, params AvailableSlotDto[] slots)
     {
         Services.AddSingleton<IStudioPublicHomeClient>(
-            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl, conditions, halls));
+            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl, conditions, halls, socials));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
         if (navigateTo is not null)
             Services.GetRequiredService<NavigationManager>().NavigateTo(navigateTo);
@@ -252,6 +254,25 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
+    // #9878 (D52-K14 B5, board SpaceTeachers) — a teacher with no photo is a SOLID disc with the initials, linked or not; a teacher with a photo keeps the photo avatar and no disc. FlowAvatar's no-photo core fades to
+    // the paper at its edge, so on a paper page the row showed a bare letter.
+    [Fact]
+    public void ATeacherWithoutAPhoto_IsASolidDisc_LinkedOrNot_AndAPhotoStaysAPhoto()
+    {
+        var linked = new StudioPublicTeacher(Guid.NewGuid(), "Мирослава Б.", Guid.NewGuid(), null, "myroslava");
+        var unlinked = new StudioPublicTeacher(Guid.NewGuid(), "Олена", null, null, null);
+        var photo = new StudioPublicTeacher(Guid.NewGuid(), "Анна Шевчук", Guid.NewGuid(), "/media/p.abc.def", "anna");
+
+        var cut = RenderPage(teachers: [linked, unlinked, photo]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var discs = cut.FindAll(".sh-teacher .ta-disc").Select(d => d.TextContent.Trim()).ToList();
+            Assert.Equal([NameInitials.Of("Мирослава Б."), NameInitials.Of("Олена")], discs);
+            Assert.Single(cut.FindAll(".sh-teacher image, .sh-teacher img"), _ => true);
+        });
+    }
+
     // #3728 — a teacher with a Slug is offered as a link to `/p/{slug}`; one without stays plain text.
     // Both rows in the same render so "no link" cannot be explained by a fixture with no teacher at all.
     [Fact]
@@ -317,7 +338,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
             var initialSlot = rows[1];
             Assert.Null(initialSlot.QuerySelector("image"));
-            Assert.Equal("О", initialSlot.QuerySelector("text")!.TextContent);
+            Assert.Equal("О", initialSlot.QuerySelector(".ta-disc")!.TextContent.Trim());
         });
     }
 
@@ -746,28 +767,53 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
     // ── #6926 — the map and the phone, in the desktop frame's «Про простір» tab ──
 
+    // #9879 (D52-K14 B6, board DeskSpacePublicAbout) — the contacts are ONE group of rows, in the order address · phone · networks, instead of two groups of keys that wrapped «2 + 1»:
+    // each row carries a label, a value and one action, and a row is a link.
     [Fact]
-    public void MapAndCall_AreOneGroupOfKeys_InThatOrder_InTheAboutTab()
+    public void TheContacts_AreOneGroupOfRows_AddressPhoneThenNetworks_InTheAboutTab()
     {
-        var cut = RenderPage(navigateTo: $"/s/{Slug}?tab=about", telephone: "+380671857885", mapUrl: "https://maps.example/studio", slots: [Slot(Guid.NewGuid())]);
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?tab=about", telephone: "+380671857885", mapUrl: "https://maps.example/studio",
+            socials: [new StudioPublicSocialLink("Instagram", "https://www.instagram.com/prostir/"), new StudioPublicSocialLink("Telegram", "https://t.me/prostir_dykhannia")],
+            slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() =>
         {
-            var keys = cut.FindAll(".pub-desk-panel .sh-actions > a.sh-act-key");
-            Assert.Equal(2, keys.Count);
-            Assert.Equal("https://maps.example/studio", keys[0].GetAttribute("href"));
-            Assert.Equal("tel:+380671857885", keys[1].GetAttribute("href"));
+            var group = Assert.Single(cut.FindAll(".pub-desk-panel .sh-contacts"));
+            var rows = group.QuerySelectorAll("a.sh-contact").ToList();
+            Assert.Equal(4, rows.Count);
+
+            Assert.Equal("https://maps.example/studio", rows[0].GetAttribute("href"));
+            Assert.Equal("вул. Прикладна, 1, Київ", rows[0].QuerySelector(".sh-contact-value")!.TextContent);
+            Assert.Equal("tel:+380671857885", rows[1].GetAttribute("href"));
+            Assert.Equal("+380671857885", rows[1].QuerySelector(".sh-contact-value")!.TextContent);
+            Assert.Equal("https://www.instagram.com/prostir/", rows[2].GetAttribute("href"));
+            Assert.Equal("instagram.com/prostir", rows[2].QuerySelector(".sh-contact-value")!.TextContent);
+            Assert.Equal("t.me/prostir_dykhannia", rows[3].QuerySelector(".sh-contact-value")!.TextContent);
+            Assert.All(rows, row => Assert.NotEmpty(row.QuerySelector(".sh-contact-go")!.TextContent));
         });
     }
 
     [Fact]
-    public void WithNeitherMapNorPhone_ThereIsNoGroup_AndNoAboutTab()
+    public void WithNothingToContact_ThereIsNoGroup_AndNoAboutTab()
     {
         var cut = RenderPage(slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-desk-tab")));
-        Assert.Empty(cut.FindAll(".sh-actions, a.sh-map, a.sh-tel"));
+        Assert.Empty(cut.FindAll(".sh-contacts, a.sh-map, a.sh-tel"));
         Assert.Empty(cut.FindAll(".pub-desk-tab[href$='tab=about']"));
+    }
+
+    // Only the networks, no map and no phone: the group still renders (the old «Про простір» tab had no tab at all when only networks existed).
+    [Fact]
+    public void OnlyNetworks_StillRenderTheGroup()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?tab=about", socials: [new StudioPublicSocialLink("Instagram", "https://instagram.com/prostir")], slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".pub-desk-panel .sh-contacts a.sh-contact"));
+            Assert.Empty(cut.FindAll(".sh-map, .sh-tel"));
+        });
     }
 
     [Fact]
@@ -1158,13 +1204,13 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         AvailableSlotDto[] slots, StudioPublicTeacher[] teachers, MembershipPlanDto[] plans, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc,
         string? logoRef = null, TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
         StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
-        StudioPublicConditions? conditions = null, StudioPublicHall[]? halls = null) : IStudioPublicHomeClient
+        StudioPublicConditions? conditions = null, StudioPublicHall[]? halls = null, StudioPublicSocialLink[]? socials = null) : IStudioPublicHomeClient
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
                 "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", telephone, mapUrl,
                 slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages,
-                RentingTeachers: rentingTeachers, Conditions: conditions, Halls: halls));
+                RentingTeachers: rentingTeachers, Conditions: conditions, Halls: halls, SocialLinks: socials));
     }
 
     private sealed class FakePublicContentClient : IPublicContentClient

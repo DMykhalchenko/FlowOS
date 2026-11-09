@@ -86,10 +86,10 @@
         {
             <p class="pub-desk-notice flow-inline-message flow-inline-message-error" role="alert">@Notice</p>
         }
-        @if (BookTitle is not null || ShowFavorite)
+        @if (ShowsBook || ShowFavorite)
         {
             <div class="pub-desk-actions">
-                @if (BookTitle is not null)
+                @if (ShowsBook)
                 {
                     @if (BookHref is not null)
                     {
@@ -134,6 +134,10 @@
     // #7319 3b-3 (D52-L2, boards DeskSpaceBook / DeskSpaceBookSignedIn) — a panel stands at the right edge, so from 1024 the page narrows beside it
     // instead of lying under it.
     [Parameter] public bool PanelOpen { get; set; }
+
+    // D52-K14 B1 (board DeskSpaceBookNeu): while the booking panel is open the page's own «Записатися» pill is not drawn — two keys of one name with
+    // two targets on one screen, the one under the panel still live.
+    private bool ShowsBook => BookTitle is not null && !PanelOpen;
 
     private string RootClass => "pub-desk" + (AlsoPhone ? " pub-desk--page" : "") + (PanelOpen ? " pub-desk--panel" : "");
 

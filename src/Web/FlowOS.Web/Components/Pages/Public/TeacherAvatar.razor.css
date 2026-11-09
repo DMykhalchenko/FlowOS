@@ -1,0 +1,22 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The placeholder of a teacher without a photo (board SpaceTeachers): a solid sage disc, the initials in ink. The sage is the board's rgb(138,158,108) as a mix of the take green and the paper, so it follows the theme. */
+.ta-disc {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--take) 70%, var(--paper));
+    color: var(--sumi);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+/* The phone sheet's row (board SpaceTeachers) is 34 px. */
+.ta-disc--small {
+    width: 34px;
+    height: 34px;
+}

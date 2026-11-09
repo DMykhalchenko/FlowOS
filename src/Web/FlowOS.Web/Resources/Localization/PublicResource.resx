@@ -954,6 +954,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.Way.Membership" xml:space="preserve">
     <value>Membership</value>
   </data>
+  <data name="Booking.Way.MembershipFrom" xml:space="preserve">
+    <value>from {0}</value>
+  </data>
   <data name="Booking.Way.Card" xml:space="preserve">
     <value>By card</value>
   </data>
@@ -4176,12 +4179,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="StudioHome.MapKey" xml:space="preserve">
     <value>Map</value>
-  </data>
-  <data name="StudioHome.ActionsAria" xml:space="preserve">
-    <value>Studio actions</value>
-  </data>
-  <data name="StudioHome.SocialAria" xml:space="preserve">
-    <value>Elsewhere</value>
   </data>
   <data name="StudioHome.SocialLinkAria" xml:space="preserve">
     <value>{0} — {1} (opens in a new tab)</value>
@@ -7985,5 +7982,17 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Detail.LeaderAdd.Done.Many" xml:space="preserve">
     <value>Added {0}</value>
+  </data>
+  <data name="StudioHome.ContactsAria" xml:space="preserve">
+    <value>Contacts of the space</value>
+  </data>
+  <data name="StudioHome.AddressLabel" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="StudioHome.PhoneLabel" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="StudioHome.OpenKey" xml:space="preserve">
+    <value>Open</value>
   </data>
 </root>

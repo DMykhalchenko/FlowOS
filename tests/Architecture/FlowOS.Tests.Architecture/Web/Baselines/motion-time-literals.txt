@@ -10,7 +10,6 @@ src/Web/FlowOS.Web/Components/Pages/Public/LegalDocumentPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Public/PublicContentPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor.css	2
-src/Web/FlowOS.Web/Components/Pages/Public/StudioPublicHomePage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Public/StudioShopPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Public/VenuelessBookingPage.razor.css	2
 src/Web/FlowOS.Web/Components/Pages/Student/FeedPage.razor.css	1
