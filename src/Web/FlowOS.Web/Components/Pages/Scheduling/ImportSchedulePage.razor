@@ -47,6 +47,7 @@
                  ParentHref="@SlotsFeedHref"
                  OnSave="@(_forbidden ? null! : ConfirmStepAsync)"
                  SaveLabel="@SaveLabel"
+                 CancelLabel="@(_step == ImportStep.Result ? Localizer["ImportSchedule.ToCalendar"].Value : null)"
                  CanSave="@(!_isBusy)"
                  Summary="@SummaryCard">
 
@@ -203,6 +204,64 @@
                     }
                 }
             }
+            else if (_step == ImportStep.Result)
+            {
+                @* Board ImportSchedDone: the import made DRAFTS and says so (#3659 never returns), «Пропущено» stays fixable, the main key opens every draft at once. *@
+                @if (DraftCount > 0)
+                {
+                    <p class="imp-draftnote" role="status"><b>@Localizer["ImportSchedule.DraftNoteLead"]</b> @Localizer["ImportSchedule.DraftNoteBody"]</p>
+                }
+
+                <div class="imp-pasted">
+                    <span>@Localizer["ImportSchedule.PastedFrom"]</span>
+                    <b>@ProfileMetaFormatter.Plural(Localizer, "ImportSchedule.PastedRows", _rows.Count)</b>
+                </div>
+
+                @if (_rows.Any(r => !r.Created && (r.Draft is not null || r.ParseError is not null)))
+                {
+                    <div class="imp-grp imp-grp--skipped"><span>@Localizer["ImportSchedule.GroupSkipped"]</span><span class="imp-grp-n">@_rows.Count(r => !r.Created && (r.Draft is not null || r.ParseError is not null))</span></div>
+                    @foreach (var row in _rows.Where(r => !r.Created && (r.Draft is not null || r.ParseError is not null)))
+                    {
+                        <div class="imp-row imp-row--skipped" @key="row.RowNumber">
+                            <div class="imp-crow">
+                                <span class="imp-when">@(row.Draft is { } d ? WhenOf(d) : Localizer["ImportSchedule.RowN", row.RowNumber].Value)</span>
+                                <span class="imp-ctext">
+                                    <span class="imp-ctitle">@(row.Draft?.Title ?? row.RawText)</span>
+                                    <span class="imp-warn">@(row.OutcomeError ?? ReasonOf(row))</span>
+                                </span>
+                                <button type="button" class="imp-fix" name="@($"import-fix-{row.RowNumber}")" @onclick="() => FixAfterCreate(row)">@Localizer["ImportSchedule.Fix"]</button>
+                            </div>
+                        </div>
+                    }
+                }
+
+                @if (_rows.Any(r => r.Created))
+                {
+                    <div class="imp-grp"><span>@Localizer[DraftCount > 0 ? "ImportSchedule.GroupDrafts" : "ImportSchedule.GroupPublished"]</span><span class="imp-grp-n">@_rows.Count(r => r.Created)</span></div>
+                    @foreach (var row in _rows.Where(r => r.Created).Take(_showAllReady ? int.MaxValue : ReadyShown))
+                    {
+                        <div class="imp-row imp-row--ready" @key="row.RowNumber">
+                            <div class="imp-crow">
+                                <span class="imp-when">@WhenOf(row.Draft!)</span>
+                                <span class="imp-ctext">
+                                    <span class="imp-ctitle">@row.Draft!.Title <span class="imp-cteacher">@InstructorName(row.InstructorId)</span></span>
+                                    @if (row.OutcomeError is { } publishError)
+                                    {
+                                        <span class="imp-warn">@publishError</span>
+                                    }
+                                </span>
+                                <span class="imp-cdur">@DurationOf(row.Draft!)</span>
+                            </div>
+                        </div>
+                    }
+                    @if (!_showAllReady && _rows.Count(r => r.Created) > ReadyShown)
+                    {
+                        <button type="button" class="flow-btn-link imp-more" name="import-more" @onclick="() => _showAllReady = true">
+                            @ProfileMetaFormatter.Plural(Localizer, "ImportSchedule.MoreClasses", _rows.Count(r => r.Created) - ReadyShown)
+                        </button>
+                    }
+                }
+            }
             else
             {
             <div class="imp-sec">@Localizer["ImportSchedule.RowsSection"]</div>
@@ -301,20 +360,6 @@
                 <p class="imp-note" role="status">@Localizer["ImportSchedule.AttentionNote", AttentionCount, _rows.Count]</p>
             }
 
-            @if (_step == ImportStep.Result)
-            {
-                <p class="imp-summary" role="status">
-                    @Localizer["ImportSchedule.Summary", _createdCount, _confirmedCount]
-                    @if (_createdCount < _confirmedCount)
-                    {
-                        @* Only when a row actually failed. «Fix the table and run it again» after a clean
-                           import tells the host to repair something that is not broken. The gap is a CSS
-                           margin, not a literal space: Razor collapses whitespace between expressions, and
-                           the first attempt shipped «Створено 0 з 4.Виправте…». *@
-                        <span class="imp-summary-retry">@Localizer["ImportSchedule.SummaryRetry"]</span>
-                    }
-                </p>
-            }
         }
     }
 </FlowCreatePanel>
@@ -400,7 +445,7 @@
     {
         // Board ImportSched keeps the title of the entry on the review: the row count is in «Вставлено з таблиці · N рядків» below it.
         ImportStep.Review => Localizer["ImportSchedule.Title"],
-        ImportStep.Result => Localizer["ImportSchedule.ResultTitle", _createdCount, _confirmedCount],
+        ImportStep.Result => Localizer["ImportSchedule.Title"],
         _ => Localizer["ImportSchedule.Title"]
     };
 
@@ -409,9 +454,9 @@
         ImportStep.Review => Localizer["ImportSchedule.ReviewSubtitle", ParsedCount, FailedCount, SkippedCount],
         // «The classes are open for booking straight away» is a claim about classes that exist. With
         // nothing created it asserts a fact about an empty set, which reads as though something shipped.
-        ImportStep.Result => _createdCount > 0
-            ? Localizer["ImportSchedule.ResultSubtitle"]
-            : Localizer["ImportSchedule.ResultSubtitleNone"],
+        ImportStep.Result => _createdCount == 0 ? Localizer["ImportSchedule.ResultSubtitleNone"]
+            : DraftCount > 0 ? ProfileMetaFormatter.Plural(Localizer, "ImportSchedule.DraftsCreated", _createdCount)
+            : ProfileMetaFormatter.Plural(Localizer, "ImportSchedule.PublishedCount", _rows.Count(r => r.Published)),
         _ => Localizer["ImportSchedule.Subtitle"]
     };
 
@@ -420,13 +465,14 @@
     private string SaveLabel => _step switch
     {
         ImportStep.Review => Localizer["ImportSchedule.CreateN", ConfirmableCount],
-        ImportStep.Result => Localizer["ImportSchedule.Done"],
+        ImportStep.Result => DraftCount > 0 ? Localizer["ImportSchedule.PublishAllN", DraftCount] : Localizer["ImportSchedule.Done"],
         _ => Localizer["ImportSchedule.Parse"]
     };
 
     private int ParsedCount => _rows.Count(r => r.Draft is not null);
     private int FailedCount => _rows.Count(r => r.ParseError is not null);
     private int SkippedCount => _rows.Count(r => r.SkippedHeader);
+    private int DraftCount => _rows.Count(r => r.Created && !r.Published);
     private int ConfirmableCount => _rows.Count(IsConfirmable);
     private int AttentionCount => _rows.Count(r => r.Draft is not null && !IsConfirmable(r)) + FailedCount;
 
@@ -591,7 +637,8 @@
                 await CreateAsync();
                 break;
             default:
-                Navigation.NavigateTo(SlotsFeedHref);
+                if (DraftCount > 0) await PublishAllAsync();
+                else Navigation.NavigateTo(SlotsFeedHref);
                 break;
         }
 
@@ -750,6 +797,7 @@
                 if (row is null) continue;
 
                 row.Created = result.Created is not null;
+                row.SlotId = result.Created?.Id;
                 row.OutcomeError = result.Error is null ? null : Localize(result.Error);
             }
 
@@ -773,8 +821,8 @@
 
     // The draft's Date/StartTime/EndTime are studio WALL-CLOCK — the Application layer never resolves a
     // zone, by design — so they become true instants here, the same conversion CreateSlotPage performs on
-    // a typed time (#3058 → #3750). OpenForBooking stays the create default (#3659): an import that
-    // produced a batch of invisible drafts would repeat, in bulk, the defect that ruling fixed.
+    // a typed time (#3058 → #3750). The import now CREATES DRAFTS on purpose (owner 08.11, #8327, board
+    // ImportSchedDone): the result step says so and «Опублікувати всі N» opens them — an invisible draft that nobody is told about (#3659) never returns.
     private CreateScheduleSlotCommand ToCommand(TenantId tenantId, ImportRowView row)
     {
         var draft = row.Draft!;
@@ -793,7 +841,54 @@
             PriceKopecks: draft.PriceKopecks,
             Description: draft.Description,
             EventType: ScheduleEventType.Class,
-            OpenForBooking: true);
+            OpenForBooking: false);
+    }
+
+    // One command per draft, each on its own: a draft that cannot open (a hall taken meanwhile, a plan quota) stays a draft with its reason beside it, and the rest still open.
+    private async Task PublishAllAsync()
+    {
+        if (_tenantId is null || _isBusy) return;
+
+        SetBusy(true);
+        try
+        {
+            var drafts = _rows.Where(r => r is { Created: true, Published: false, SlotId: not null }).ToList();
+            foreach (var row in drafts)
+            {
+                try
+                {
+                    await ScheduleClient.OpenSlotAsync(_tenantId.Value, row.SlotId!.Value, CancellationToken.None);
+                    row.Published = true;
+                    row.OutcomeError = null;
+                }
+                catch (InvalidOperationException ex)
+                {
+                    row.OutcomeError = Localize(ex.Message);
+                }
+            }
+
+            var published = drafts.Count(r => r.Published);
+            _message = published == drafts.Count
+                ? Localizer["ImportSchedule.PublishedAll", published]
+                : Localizer["ImportSchedule.PublishedPartial", published, drafts.Count];
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Schedule import publish failed for tenant {TenantId}", _tenantId.Value.Value);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
+    // A row the create skipped goes back to the review with its pickers open; the rows already created stay created and are not made twice.
+    private void FixAfterCreate(ImportRowView row)
+    {
+        _step = ImportStep.Review;
+        _fixRow = row.RowNumber;
+        _message = null;
     }
 
     // Never a raw error code in front of a person (AGENTS.md): an unmapped code falls back to the generic
@@ -885,6 +980,8 @@
         public bool HallFromDefault { get; set; }
         public bool InstructorFromDefault { get; set; }
         public bool Created { get; set; }
+        public Guid? SlotId { get; set; }
+        public bool Published { get; set; }
         public string? OutcomeError { get; set; }
     }
 }

@@ -8278,4 +8278,46 @@
   <data name="StudioSettings.Accent.graphite" xml:space="preserve">
     <value>Graphite</value>
   </data>
+  <data name="ImportSchedule.DraftsCreated.One" xml:space="preserve">
+    <value>{0} draft created</value>
+  </data>
+  <data name="ImportSchedule.DraftsCreated.Few" xml:space="preserve">
+    <value>{0} drafts created</value>
+  </data>
+  <data name="ImportSchedule.DraftsCreated.Many" xml:space="preserve">
+    <value>{0} drafts created</value>
+  </data>
+  <data name="ImportSchedule.PublishedCount.One" xml:space="preserve">
+    <value>{0} class published</value>
+  </data>
+  <data name="ImportSchedule.PublishedCount.Few" xml:space="preserve">
+    <value>{0} classes published</value>
+  </data>
+  <data name="ImportSchedule.PublishedCount.Many" xml:space="preserve">
+    <value>{0} classes published</value>
+  </data>
+  <data name="ImportSchedule.DraftNoteLead" xml:space="preserve">
+    <value>Students do not see them yet.</value>
+  </data>
+  <data name="ImportSchedule.DraftNoteBody" xml:space="preserve">
+    <value>Check the schedule and publish — booking opens straight away.</value>
+  </data>
+  <data name="ImportSchedule.PublishAllN" xml:space="preserve">
+    <value>Publish all {0}</value>
+  </data>
+  <data name="ImportSchedule.GroupDrafts" xml:space="preserve">
+    <value>Drafts</value>
+  </data>
+  <data name="ImportSchedule.GroupPublished" xml:space="preserve">
+    <value>Published</value>
+  </data>
+  <data name="ImportSchedule.PublishedAll" xml:space="preserve">
+    <value>{0} published — students can book now.</value>
+  </data>
+  <data name="ImportSchedule.PublishedPartial" xml:space="preserve">
+    <value>{0} of {1} published. The rest stay drafts — the reason is beside each class.</value>
+  </data>
+  <data name="ImportSchedule.ToCalendar" xml:space="preserve">
+    <value>In the calendar</value>
+  </data>
 </root>

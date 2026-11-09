@@ -263,7 +263,7 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Confirm_CreatesClassesOpenForBooking_NotDrafts()
+    public void Confirm_CreatesDrafts_AndSaysSo()
     {
         _schedule.ParseResult = new ScheduleImportResult(
             [ScheduleImportRowResult.Success(new ScheduleImportRow(1, "x"), Draft(instructor: InstructorId))]);
@@ -272,9 +272,12 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
         Parse(cut);
         Confirm(cut);
 
-        // #3659 — an import that produced a batch of hidden drafts would repeat, thirty times over, the
-        // defect that ruling fixed for the single-class form.
-        Assert.True(Assert.Single(_schedule.Confirmed).Command.OpenForBooking);
+        // D52-M5 (#8327) — the import creates drafts on purpose and SAYS so: the notice and the publish key are the
+        // two halves that keep #3659's silent draft from coming back.
+        Assert.False(Assert.Single(_schedule.Confirmed).Command.OpenForBooking);
+        Assert.Contains("Students do not see them yet.", cut.Find(".imp-draftnote").TextContent);
+        Assert.Contains("1 draft created", cut.Markup);
+        Assert.Contains("Publish all 1", cut.Markup);
     }
 
     [Fact]
@@ -291,9 +294,10 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
         Parse(cut);
         Confirm(cut);
 
-        Assert.Contains("Created 1 of 2.", cut.Markup);
-        Assert.Contains("Fix the table and run it again", cut.Markup);
-        Assert.Contains("This hall is already booked by another class at that time", cut.Markup);
+        Assert.Contains("1 draft created", cut.Markup);
+        Assert.Single(cut.FindAll(".imp-row--skipped"));
+        Assert.Single(cut.FindAll(".imp-row--ready"));
+        Assert.Contains("This hall is already booked by another class at that time", cut.Find(".imp-row--skipped").TextContent);
     }
 
     // ── the four defects a code review found after the first live run (#4338) ─────────────────────────
@@ -435,6 +439,46 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void Result_PublishAll_OpensEveryDraft_AndSaysSoInWords()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+        [
+            ScheduleImportRowResult.Success(new ScheduleImportRow(1, "a"), Draft(instructor: InstructorId)),
+            ScheduleImportRowResult.Success(new ScheduleImportRow(2, "b"), Draft(instructor: InstructorId)),
+        ]);
+
+        var cut = RenderPage();
+        Parse(cut);
+        Confirm(cut);
+        Confirm(cut);
+
+        Assert.Equal(2, _schedule.Opened.Count);
+        Assert.Contains("2 published — students can book now.", cut.Find(".imp-msg").TextContent);
+        Assert.Empty(cut.FindAll(".imp-draftnote"));
+        Assert.Contains("2 classes published", cut.Markup);
+    }
+
+    [Fact]
+    public void Result_PublishAll_ADraftThatCannotOpen_StaysADraftWithItsReason()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+        [
+            ScheduleImportRowResult.Success(new ScheduleImportRow(1, "a"), Draft(instructor: InstructorId)),
+            ScheduleImportRowResult.Success(new ScheduleImportRow(2, "b"), Draft(instructor: InstructorId)),
+        ]);
+        _schedule.FailOpenOnSecond = true;
+
+        var cut = RenderPage();
+        Parse(cut);
+        Confirm(cut);
+        Confirm(cut);
+
+        Assert.Contains("1 of 2 published", cut.Find(".imp-msg").TextContent);
+        Assert.Contains("Publish all 1", cut.Markup);
+        Assert.Contains("This hall is already booked by another class at that time", cut.Find(".imp-row--ready:last-of-type").TextContent);
+    }
+
+    [Fact]
     public void Result_CountsAgainstEveryParsedRow_NotOnlyTheOnesItAttempted()
     {
         _schedule.ParseResult = new ScheduleImportResult(
@@ -447,10 +491,11 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
         Parse(cut);
         Confirm(cut);
 
-        // «Created 1 of 1» would be a true sentence about the wrong denominator, and it reads as a clean
-        // import while a row the host pasted was silently dropped.
-        Assert.Contains("Created 1 of 2.", cut.Markup);
-        Assert.Contains("Fix the table and run it again", cut.Markup);
+        // A row the host pasted and nothing sent must not vanish into a clean-looking result: it is the
+        // «Пропущено» group, with a way back to fix it.
+        Assert.Contains("1 draft created", cut.Markup);
+        Assert.Single(cut.FindAll(".imp-row--skipped"));
+        Assert.Single(cut.FindAll(".imp-fix"));
     }
 
     [Fact]
@@ -649,8 +694,22 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
         public Task DiscardOwnDraftAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, Guid slotId, CancellationToken ct) => throw new NotSupportedException();
         public Task DeleteDraftAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? tenantId, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId? actorId, Guid slotId, CancellationToken ct) => throw new NotSupportedException();
         public Task<ScheduleSlotDto> PlaceDraftInLeasedHallAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, Guid slotId, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId studioTenantId, Guid hallId, CancellationToken ct) => throw new NotSupportedException();
+        public List<Guid> Opened { get; } = [];
+        public bool FailOpenOnSecond { get; set; }
+
         public Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        {
+            if (FailOpenOnSecond && Opened.Count == 1 && !_failedOnce)
+            {
+                _failedOnce = true;
+                throw new InvalidOperationException("schedule.hall_unavailable");
+            }
+
+            Opened.Add(slotId);
+            return Task.FromResult(new ScheduleSlotDto(slotId, "x", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, 1, nameof(ScheduleSlotStatus.BookingOpen)));
+        }
+
+        private bool _failedOnce;
 
         public Task<ScheduleSlotDto> SetSlotIncludeInPublicFeedAsync(TenantId tenantId, Guid slotId, bool includeInPublicFeed, CancellationToken ct) => throw new NotSupportedException();
 
