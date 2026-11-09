@@ -6183,6 +6183,9 @@
   <data name="Settings.List.PaymentMethods" xml:space="preserve">
     <value>Способи оплати</value>
   </data>
+  <data name="Settings.List.TeachGallery" xml:space="preserve">
+    <value>Галерея</value>
+  </data>
   <data name="Settings.List.TeachDisciplines" xml:space="preserve">
     <value>Напрями</value>
   </data>
@@ -6509,6 +6512,9 @@
   </data>
   <data name="PractitionerPublic.HeroFavorited" xml:space="preserve">
     <value>В обраному</value>
+  </data>
+  <data name="PractitionerPublic.HeroEditGalleryAria" xml:space="preserve">
+    <value>Редагувати галерею</value>
   </data>
   <data name="PractitionerPublic.HeroShareAria" xml:space="preserve">
     <value>Поділитися профілем</value>

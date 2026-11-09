@@ -285,6 +285,9 @@ else
 
     private string? _spaceLogoRef;
 
+    // D52-P9 (boards SettingsPlaceTeach, DeskSettingsPlaceTeach): the teacher's gallery refs, for the «Галерея» row that opens the gallery editor.
+    private IReadOnlyList<string> _galleryRefs = [];
+
     // The place the page is narrowed to — only while «Меню» owns the role groups, and only a place this person holds.
     private SettingsPlace? _place;
 
@@ -364,8 +367,13 @@ else
         var independent = false;
         string? spaceName = null;
         string? spaceLogoRef = null;
+        IReadOnlyList<string> galleryRefs = [];
         if ((holdsTeacher || facet == AppFacet.Teacher) && ResolveActorId(user) is { } teacherId)
+        {
             independent = await CollaborationClient.IsIndependentAsync(teacherId, CancellationToken.None);
+            if (holdsTeacher)
+                galleryRefs = (await PractitionerClient.GetOwnProfileAsync(teacherId, CancellationToken.None))?.GalleryRefs ?? [];
+        }
         // The «Простір: {name}» heading is loaded here, serialized before the shell mounts (#2908).
         if ((holdsHost || facet == AppFacet.Host) && tenantId is { } tid)
         {
@@ -382,6 +390,7 @@ else
         _tenantId = tenantId;
         _spaceName = spaceName;
         _spaceLogoRef = spaceLogoRef;
+        _galleryRefs = galleryRefs;
         _context = new SettingsTreeContext(facet, independent, HasSpace: tenantId is not null, HoldsTeacher: holdsTeacher, HoldsHost: holdsHost);
         (_gateKind, _gateCategory) = gate;
         RaiseShellGate();
@@ -504,7 +513,11 @@ else
         // A place's list is ONE group without an eyebrow: its mark and name above it are the heading.
         if (_place is not null)
         {
-            _groups = [new SettingsGroupView(string.Empty, [.. rows.Select(r => new SettingsRowView(Localizer[r.LabelKey].Value, RowHref(r), IsActive: openRow == r, IsLocked: false))])];
+            var placeRows = rows.Select(r => new SettingsRowView(Localizer[r.LabelKey].Value, RowHref(r), IsActive: openRow == r, IsLocked: false));
+            // D52-P9: the first row of «Викладання» is the gallery — the first photos and how many there are; it opens the editor.
+            if (_place == SettingsPlace.Teach)
+                placeRows = placeRows.Prepend(new SettingsRowView(Localizer["Settings.List.TeachGallery"].Value, GalleryRoute, IsActive: false, IsLocked: false, PreviewRefs: _galleryRefs, Count: _galleryRefs.Count > 0 ? _galleryRefs.Count : null));
+            _groups = [new SettingsGroupView(string.Empty, [.. placeRows])];
             return;
         }
 
@@ -524,6 +537,8 @@ else
                     IsLocked: _gateCategory is not null && (r.Route is not null || !SettingsList.VisibleCategories(r, _context).Contains(_gateCategory))))]))
             .Where(g => g.Rows.Count > 0)];
     }
+
+    private const string GalleryRoute = "/practitioner/profile/edit?active=gallery";
 
     private string RowHref(SettingsListRow row) => row.Route
         ?? (_place is { } placed

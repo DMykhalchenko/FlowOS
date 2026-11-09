@@ -373,3 +373,14 @@
         grid-template-columns: 40% minmax(0, 1fr);
     }
 }
+
+/* D52-P9 — the owner's shortcut: the whole photo, under the brand mark. */
+.pub-desk-photo-edit {
+    position: absolute;
+    inset: 0;
+}
+
+.pub-desk-photo-edit:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
