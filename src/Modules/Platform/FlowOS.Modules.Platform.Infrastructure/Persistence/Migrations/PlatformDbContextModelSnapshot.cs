@@ -1357,6 +1357,11 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("address_locality");
 
+                    b.Property<string>("AddressNote")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("address_note");
+
                     b.Property<string>("BillingContactEmail")
                         .HasMaxLength(320)
                         .HasColumnType("character varying(320)")
