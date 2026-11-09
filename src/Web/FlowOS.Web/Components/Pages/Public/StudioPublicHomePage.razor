@@ -492,7 +492,7 @@ else
             {
                 <a class="sh-teacher" href="/p/@slug">
                     <span class="sh-teacher-av" aria-hidden="true">
-                        <FlowAvatar FirstLetter="@NameInitials.Of(teacher.DisplayName)" ImageSrc="@teacher.AvatarUrl" Size="36" />
+                        <TeacherAvatar DisplayName="@teacher.DisplayName" AvatarUrl="@teacher.AvatarUrl" Size="36" />
                     </span>
                     <span class="sh-teacher-name">@teacher.DisplayName@if (rentsHall){<span class="sh-teacher-sub">@Localizer["StudioHome.TeacherRentsHall"]</span>}</span>
                 </a>
@@ -501,7 +501,7 @@ else
             {
                 <span class="sh-teacher">
                     <span class="sh-teacher-av" aria-hidden="true">
-                        <FlowAvatar FirstLetter="@NameInitials.Of(teacher.DisplayName)" ImageSrc="@teacher.AvatarUrl" Size="36" />
+                        <TeacherAvatar DisplayName="@teacher.DisplayName" AvatarUrl="@teacher.AvatarUrl" Size="36" />
                     </span>
                     <span class="sh-teacher-name">@teacher.DisplayName@if (rentsHall){<span class="sh-teacher-sub">@Localizer["StudioHome.TeacherRentsHall"]</span>}</span>
                 </span>
