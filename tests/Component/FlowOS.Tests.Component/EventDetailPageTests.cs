@@ -6544,6 +6544,22 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll("a.ev-bfact-route"));
     }
 
+    // D52-P8 (boards EventStudent, BookedSheet): the space's «Уточнення» follows the address on the booked «Де» line; the «Маршрут» link searches for the postal address only.
+    [Fact]
+    public void BookedClass_WhereLine_CarriesTheClarification_AndTheRouteDoesNot()
+    {
+        var id = Guid.NewGuid();
+        var start = Upcoming;
+        var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", start, start.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія", null, 8, 4, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(4), StreetAddress: "Сагайдачного, 12", AddressLocality: "Київ", AddressNote: "2 поверх"));
+
+        var facts = cut.Find("[data-testid='ev-booked-facts']");
+        Assert.Contains("Сагайдачного, 12, Київ · 2 поверх", facts.TextContent);
+        var href = cut.Find("a.ev-bfact-route").GetAttribute("href")!;
+        Assert.Contains(Uri.EscapeDataString("Сагайдачного, 12, Київ"), href);
+        Assert.DoesNotContain(Uri.EscapeDataString("2 поверх"), href);
+    }
+
     [Fact]
     public void BookedClass_WithNothingToBring_HasNoBringRow()
     {
