@@ -105,6 +105,13 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         cut.Find(".ssb-contacts button").Click();
     }
 
+    // D52-P8: «Адреса» — one row, one sheet; the street, the clarification and the city are inside it.
+    private static void OpenAddress(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=address-row]")));
+        cut.Find("[data-testid=address-row]").Click();
+    }
+
     // D52-P4 / P6 (board SpacePage): «Переглянути» is the page's one action in the dock's «Дії» column and leads to the public page of the space.
     [Fact]
     public void TheViewAction_IsRegisteredForTheDock_AndLeadsToThePublicPage()
@@ -120,7 +127,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ProfileRows_AreNameLogoAbout_AndTheAddressStaysALine()
+    public void ProfileRows_AreNameLogoAbout_AndTheAddressIsOneRowWithItsOwnSheet()
     {
         var cut = RenderReady();
 
@@ -129,7 +136,9 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             Assert.Equal(3, cut.FindAll(".ssb-prof button").Count);
             Assert.Contains("Studio", cut.Find(".ssb-prof").TextContent);
             Assert.Empty(cut.FindAll(".ssb-top-logo"));
-            Assert.NotNull(cut.Find(".ssb-top").QuerySelector(".ssb-top-addr input[name='street-address']"));
+            // D52-P8: the address is one row that opens a sheet — no street field sits on the page.
+            Assert.Single(cut.Find(".ssb-top").QuerySelectorAll("[data-testid=address-row]"));
+            Assert.Empty(cut.FindAll("input[name='street-address']"));
             // Nothing of a sheet is on the page until a row opens it.
             Assert.Empty(cut.FindAll("input[name='studio-name']"));
             Assert.Empty(cut.FindAll("textarea[name='studio-about']"));
@@ -300,12 +309,15 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         {
             // Flat/line canon: tonal-hairline groups + FlowLineField line-rows.
             Assert.Contains("ssb-prof-row", cut.Markup);
-            Assert.Contains("lf-input", cut.Markup);
             // No .flow-panel cards, no legacy boxed form scaffolding.
             Assert.DoesNotContain("flow-panel", cut.Markup);
             Assert.DoesNotContain("flow-form-actions", cut.Markup);
             Assert.DoesNotContain("flow-inline-message", cut.Markup);
         });
+
+        // The line-fields are the sheets' — the address one is opened here.
+        OpenAddress(cut);
+        cut.WaitForAssertion(() => Assert.Contains("lf-input", cut.Markup));
     }
 
     [Fact]
@@ -341,7 +353,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             // The control: the body rendered, so the absences below are about the group, not the page.
-            Assert.NotEmpty(cut.FindAll("input[name=street-address]"));
+            Assert.NotEmpty(cut.FindAll("[data-testid=address-row]"));
             Assert.Empty(cut.FindAll(".dms-trigger"));
             Assert.DoesNotContain("type=\"checkbox\"", cut.Markup);
         });
@@ -364,7 +376,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.NotEmpty(cut.FindAll("input[name=street-address]"));
+            Assert.NotEmpty(cut.FindAll("[data-testid=address-row]"));
             Assert.Empty(cut.FindAll(".ssb-grp-sub"));
         });
     }
@@ -625,220 +637,214 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         });
     }
 
-    // ── Places Autocomplete on the address row (#3519) ──────────────────────────────────────────────
+    // ── The address sheet (#3519, #7060, D52-P8) ─────────────────────────────────────────────
     //
-    // The behaviour under test is not "a menu appears" but WHICH DATA A SELECTION COMMITS, and — the half
-    // that is easy to leave untested — that the free-text path is untouched. An autocomplete that quietly
-    // turned into a required select would pass every "the suggestion works" assertion.
+    // The behaviour under test is not "a menu appears" but WHICH DATA A SAVE COMMITS — street, city, the clarification and the pin as ONE
+    // ChangeAddressAsync — and, the half that is easy to leave untested, that the free-text path is untouched. A suggestion or a pin only
+    // FILLS the sheet; nothing is written until «Зберегти».
 
-    // #3529 re-pointed this. It used to read "no Maps key ⇒ no menu" and rendered with an EMPTY config —
-    // but the default provider is now keyless Photon, so an empty config no longer means "off" and the
-    // test would have kept passing for a reason that had nothing to do with its name. The claim that
-    // still holds is narrower and belongs to the Google provider: selecting Google without giving it a
-    // key leaves the menu off rather than half-configured.
+    // #3529 re-pointed this: the default provider is keyless Photon, so an empty config no longer means "off"; the claim that still holds belongs to the
+    // Google provider — selecting it without a key leaves the menu off rather than half-configured.
     [Fact]
-    public void AddressSuggestions_AreNotOffered_WhenGoogleIsSelectedWithoutAKey()
+    public async Task AddressSuggestions_AreNotOffered_WhenGoogleIsSelectedWithoutAKey()
     {
-        var tenantId = Guid.NewGuid();
-        _settingsClient.Settings = new StudioSettingsDto(
-            "Studio", "1 St", "Kyiv", null, null, "UTC",
-            IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
-        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
-        Services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Geo:SuggestionProvider"] = "google",
-                ["GoogleMaps:BrowserApiKey"] = "",
-            })
-            .Build());
+        var sheet = OpenAddressSheet(
+            new StudioSettingsDto("Studio", "1 St", "Kyiv", null, null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false),
+            provider: "google",
+            mapsKey: "");
 
-        var cut = RenderStudioSettingsPage(tenantId);
+        await sheet.InvokeAsync(() => sheet.Instance.OnSuggestions([new SpaceAddressSheet.PlaceSuggestion("x-0", "вул. Тестова, 1", "Київ")]));
+
+        // The control: the field renders, so the absences below are about the menu, not the sheet.
+        Assert.NotEmpty(sheet.FindAll("input[name=street-address]"));
+        Assert.Empty(sheet.FindAll(".sas-opt"));
+        Assert.DoesNotContain("sas-attr", sheet.Markup);
+    }
+
+    [Fact]
+    public async Task SelectingASuggestion_FillsTheSheet_AndSaveWritesAddressAndCoordinatesInOneCommand()
+    {
+        var cut = OpenAddressPage(resolved: new SpaceAddressSheet.ResolvedPlace("вул. Тестова, 1", "Київ", 50.4738, 30.4901));
+        var sheet = cut.FindComponent<SpaceAddressSheet>();
+
+        // Through the renderer's dispatcher — this is what the JS module's callback does at runtime.
+        await sheet.InvokeAsync(() => sheet.Instance.OnSuggestions([new SpaceAddressSheet.PlaceSuggestion("place-1", "вул. Тестова, 1", "Київ, Україна")]));
+
+        sheet.WaitForAssertion(() => Assert.NotEmpty(sheet.FindAll(".sas-opt")));
+        // The credit rides with the predictions, not with the map.
+        Assert.Contains("sas-attr", sheet.Markup);
+
+        sheet.Find(".sas-opt").Click();
+
+        sheet.WaitForAssertion(() => Assert.Empty(sheet.FindAll(".sas-opt")));
+        // A pick fills the fields and writes nothing yet.
+        Assert.Empty(_settingsClient.AddressChanges);
+
+        await PressSaveAsync(cut);
 
         cut.WaitForAssertion(() =>
         {
-            // The control: the row renders, so the absences below are about the menu, not the page.
-            Assert.NotEmpty(cut.FindAll("input[name=street-address]"));
-            Assert.DoesNotContain("ssb-opt--sug", cut.Markup);
-            Assert.DoesNotContain("ssb-menu-attr", cut.Markup);
+            var change = Assert.Single(_settingsClient.AddressChanges);
+            Assert.Equal(("вул. Тестова, 1", "Київ", null, 50.4738, 30.4901), change);
         });
     }
 
     [Fact]
-    public async Task SelectingASuggestion_PersistsAddressAndCoordinates()
+    public async Task FreeTextAddress_SavesTheText_AndCapturesNoCoordinates()
     {
-        var body = RenderWithMapsKey(
-            new StudioSettingsBody.ResolvedPlace("вул. Тестова, 1", "Київ", 50.4738, 30.4901));
+        var cut = OpenAddressPage();
 
-        // Through the renderer's dispatcher — this is what the JS module's callback does at runtime.
-        await body.InvokeAsync(() => body.Instance.OnSuggestions([
-            new StudioSettingsBody.PlaceSuggestion("place-1", "вул. Тестова, 1", "Київ, Україна")
-        ]));
+        cut.Find("input[name=street-address]").Change("вулиця якої Google не знає 5");
+        await PressSaveAsync(cut);
 
-        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".ssb-opt--sug")));
-        // Google's Places policy — the credit rides with the predictions, not with the map.
-        Assert.Contains("ssb-menu-attr", body.Markup);
-
-        body.Find(".ssb-opt--sug").Click();
-
-        body.WaitForAssertion(() =>
+        cut.WaitForAssertion(() =>
         {
-            Assert.Equal("вул. Тестова, 1", _settingsClient.LastStreetAddress);
-            Assert.Equal("Київ", _settingsClient.LastAddressLocality);
-            Assert.Equal(50.4738, _settingsClient.LastLatitude);
-            Assert.Equal(30.4901, _settingsClient.LastLongitude);
-            // The menu closes on the choice it committed.
-            Assert.Empty(body.FindAll(".ssb-opt--sug"));
-        });
-    }
-
-    [Fact]
-    public void FreeTextAddress_SavesTheText_AndCapturesNoCoordinates()
-    {
-        var body = RenderWithMapsKey(new StudioSettingsBody.ResolvedPlace(null, null, null, null));
-
-        body.Find("input[name=street-address]").Change("вулиця якої Google не знає 5");
-
-        body.WaitForAssertion(() =>
-        {
-            Assert.Equal("вулиця якої Google не знає 5", _settingsClient.LastStreetAddress);
+            var change = Assert.Single(_settingsClient.AddressChanges);
+            Assert.Equal("вулиця якої Google не знає 5", change.Street);
             // Coordinates are left null rather than guessed (#3519 AC) — the save is NOT blocked.
-            Assert.Null(_settingsClient.LastLatitude);
-            Assert.Null(_settingsClient.LastLongitude);
+            Assert.Null(change.Lat);
+            Assert.Null(change.Lng);
         });
     }
 
-    // Stale coordinates are worse than none: they place the map and near-me search at an address the
-    // studio has stopped claiming, with nothing on screen to reveal it.
+    // Stale coordinates are worse than none: they place the map and near-me search at an address the studio has stopped claiming.
     [Fact]
-    public void EditingAChosenAddressByHand_ClearsItsCoordinates()
+    public async Task EditingAChosenStreetByHand_ClearsItsCoordinates()
     {
-        var body = RenderWithMapsKey(
-            new StudioSettingsBody.ResolvedPlace("вул. Тестова, 1", "Київ", 50.4738, 30.4901),
-            new StudioSettingsDto(
-                "Studio", "вул. Тестова, 1", "Київ", null, null, "UTC",
-                IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false,
-                Latitude: 50.4738, Longitude: 30.4901));
+        var cut = OpenAddressPage(settings: new StudioSettingsDto(
+            "Studio", "вул. Тестова, 1", "Київ", null, null, "UTC",
+            IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false,
+            Latitude: 50.4738, Longitude: 30.4901));
 
-        body.Find("input[name=street-address]").Change("вул. Тестова, 2");
+        cut.Find("input[name=street-address]").Change("вул. Тестова, 2");
+        await PressSaveAsync(cut);
 
-        body.WaitForAssertion(() =>
+        cut.WaitForAssertion(() =>
         {
-            Assert.Equal("вул. Тестова, 2", _settingsClient.LastStreetAddress);
-            Assert.Null(_settingsClient.LastLatitude);
-            Assert.Null(_settingsClient.LastLongitude);
+            var change = Assert.Single(_settingsClient.AddressChanges);
+            Assert.Equal("вул. Тестова, 2", change.Street);
+            Assert.Equal("Київ", change.City);
+            Assert.Null(change.Lat);
+            Assert.Null(change.Lng);
         });
     }
 
-    // #7060 — ONE address field. The stored street and city are shown as «вулиця, місто»; there is no
-    // separate city row any more.
+    // The board's three fields, filled from the stored address: «Вулиця і будинок», «Уточнення», «Місто, район» — no single composed line any more.
     [Fact]
-    public void Address_IsOneField_ComposingStreetAndCity()
+    public void TheSheet_ShowsStreetClarificationAndCity_AsThreeFields()
     {
-        var body = RenderWithMapsKey(
-            new StudioSettingsBody.ResolvedPlace(null, null, null, null),
-            new StudioSettingsDto(
-                "Studio", "вул. Тестова, 1", "Київ", null, null, "UTC",
-                IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false));
+        var cut = OpenAddressPage(settings: new StudioSettingsDto(
+            "Studio", "вул. Сагайдачного, 12", "Київ, Поділ", null, null, "UTC",
+            IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false,
+            AddressNote: "2 поверх"));
 
-        Assert.Empty(body.FindAll("input[name=address-locality]"));
-        Assert.Equal("вул. Тестова, 1, Київ", body.Find("input[name=street-address]").GetAttribute("value"));
+        Assert.Equal("вул. Сагайдачного, 12", cut.Find("input[name=street-address]").GetAttribute("value"));
+        Assert.Equal("2 поверх", cut.Find("input[name=address-note]").GetAttribute("value"));
+        Assert.Equal("Київ, Поділ", cut.Find("input[name=address-locality]").GetAttribute("value"));
+        // The clarification is held to the length the domain accepts, so the refusal cannot be reached from here.
+        Assert.Equal(Tenant.MaxAddressNoteLength.ToString(), cut.Find("input[name=address-note]").GetAttribute("maxlength"));
     }
 
+    // The row shows «street · clarification», as the board draws it; the city lives in the sheet.
     [Fact]
-    public void TypingStreetAndCity_SplitsAtTheLastComma_WhenTheTailHasNoDigit()
+    public void TheRow_ShowsStreetThenTheClarification()
     {
-        var body = RenderWithMapsKey(new StudioSettingsBody.ResolvedPlace(null, null, null, null));
+        var cut = RenderStudioPage(new StudioSettingsDto(
+            "Studio", "вул. Сагайдачного, 12", "Київ", null, null, "UTC",
+            IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false,
+            AddressNote: "2 поверх"));
 
-        body.Find("input[name=street-address]").Change("вул. Сумська, 12, Харків");
+        cut.WaitForAssertion(() => Assert.Equal("вул. Сагайдачного, 12 · 2 поверх", cut.Find("[data-testid=address-row] .ssb-prof-sub").TextContent.Trim()));
+    }
 
-        body.WaitForAssertion(() =>
+    // ONE value, ONE command: street, city, clarification and pin travel together, so there is no state of a new street over an old clarification.
+    [Fact]
+    public async Task Save_WritesStreetCityAndClarification_InOneCommand()
+    {
+        var cut = OpenAddressPage();
+
+        cut.Find("input[name=street-address]").Change("вул. Сумська, 12");
+        cut.Find("input[name=address-note]").Change("  двір, 2 поверх ");
+        cut.Find("input[name=address-locality]").Change("Харків");
+        await PressSaveAsync(cut);
+
+        cut.WaitForAssertion(() =>
         {
-            Assert.Equal("вул. Сумська, 12", _settingsClient.LastStreetAddress);
-            Assert.Equal("Харків", _settingsClient.LastAddressLocality);
+            var change = Assert.Single(_settingsClient.AddressChanges);
+            Assert.Equal(("вул. Сумська, 12", "Харків", "двір, 2 поверх", (double?)null, (double?)null), change);
+            // The sheet closes on a save.
+            Assert.Empty(cut.FindAll("input[name=street-address]"));
         });
+        Assert.False(_settingsClient.UpdateCalled);
     }
 
-    // A house number always has a digit and a city never does, so «вул. Сумська, 12» is a street — and a
-    // street edit inside the same city must KEEP the stored city rather than silently drop the NAP signal.
     [Fact]
-    public void TypingAStreetWithAHouseNumber_KeepsTheStoredCity()
+    public void Save_IsDead_UntilSomethingChanged()
     {
-        var body = RenderWithMapsKey(
-            new StudioSettingsBody.ResolvedPlace(null, null, null, null),
-            new StudioSettingsDto(
-                "Studio", "вул. Тестова, 1", "Київ", null, null, "UTC",
-                IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false));
+        var cut = OpenAddressPage();
+        var dock = Services.GetRequiredService<ShellDockState>();
 
-        body.Find("input[name=street-address]").Change("вул. Сумська, 12");
+        Assert.False(dock.Current!.Keys!.Single(k => k.Kind == DockKeyKind.Primary).Enabled);
 
-        body.WaitForAssertion(() =>
+        cut.Find("input[name=address-note]").Change("2 поверх");
+
+        cut.WaitForAssertion(() => Assert.True(dock.Current!.Keys!.Single(k => k.Kind == DockKeyKind.Primary).Enabled));
+    }
+
+    [Fact]
+    public async Task BlankingTheStreet_ClearsTheCityAndTheCoordinates()
+    {
+        var cut = OpenAddressPage(settings: new StudioSettingsDto(
+            "Studio", "вул. Тестова, 1", "Київ", null, null, "UTC",
+            IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false,
+            Latitude: 50.4738, Longitude: 30.4901));
+
+        cut.Find("input[name=street-address]").Change("");
+        await PressSaveAsync(cut);
+
+        cut.WaitForAssertion(() =>
         {
-            Assert.Equal("вул. Сумська, 12", _settingsClient.LastStreetAddress);
-            Assert.Equal("Київ", _settingsClient.LastAddressLocality);
+            var change = Assert.Single(_settingsClient.AddressChanges);
+            Assert.Null(change.Street);
+            Assert.Null(change.City);
+            Assert.Null(change.Lat);
         });
     }
 
-    [Fact]
-    public void ATrailingComma_IsDroppedFromTheStreet()
+    // ── The map pin (#7060) — an accelerator, never a gate ───────────────────────────────────────
+
+    private static Task PickOnMap(IRenderedComponent<SpaceAddressSheet> sheet, double lat, double lng)
     {
-        var body = RenderWithMapsKey(new StudioSettingsBody.ResolvedPlace(null, null, null, null));
-
-        body.Find("input[name=street-address]").Change("вул. А,");
-
-        body.WaitForAssertion(() => Assert.Equal("вул. А", _settingsClient.LastStreetAddress));
+        var picker = sheet.FindComponent<AddressMapPicker>();
+        return sheet.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync(GeoCoordinates.Create(lat, lng)));
     }
 
     [Fact]
-    public void BlankingTheAddress_ClearsStreetAndCityAndCoordinates()
+    public void TheStreetField_OffersTheMapPin_AsATrailingIcon()
     {
-        var body = RenderWithMapsKey(
-            new StudioSettingsBody.ResolvedPlace(null, null, null, null),
-            new StudioSettingsDto(
-                "Studio", "вул. Тестова, 1", "Київ", null, null, "UTC",
-                IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false,
-                Latitude: 50.4738, Longitude: 30.4901));
+        var cut = OpenAddressPage();
 
-        body.Find("input[name=street-address]").Change("");
-
-        body.WaitForAssertion(() =>
-        {
-            Assert.Null(_settingsClient.LastStreetAddress);
-            Assert.Null(_settingsClient.LastAddressLocality);
-            Assert.Null(_settingsClient.LastLatitude);
-        });
-    }
-
-    // ── The map pin (#7060) — an accelerator, never a gate ──────────────────────────────────────────
-
-    private static Task PickOnMap(IRenderedComponent<StudioSettingsBody> body, double lat, double lng)
-    {
-        var picker = body.FindComponent<AddressMapPicker>();
-        return body.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync(GeoCoordinates.Create(lat, lng)));
+        Assert.NotEmpty(cut.FindAll(".lf-trailing .amp-trigger--icon"));
     }
 
     [Fact]
-    public void TheAddressLine_OffersTheMapPin_AsATrailingIcon()
-    {
-        var body = RenderWithMapsKey(new StudioSettingsBody.ResolvedPlace(null, null, null, null));
-
-        Assert.NotEmpty(body.FindAll(".lf-trailing .amp-trigger--icon"));
-    }
-
-    [Fact]
-    public async Task PickingAPoint_OnAnEmptyLine_ProposesTheAddress_AndKeepsTheCoordinates()
+    public async Task PickingAPoint_OnAnEmptyStreet_ProposesTheAddress_AndKeepsTheCoordinates()
     {
         Services.AddSingleton(PhotonAnswering(
             """{"features":[{"geometry":{"type":"Point","coordinates":[30.5,50.45]},"properties":{"street":"Тестова вулиця","housenumber":"1","city":"Київ"}}]}"""));
-        var body = RenderWithMapsKey(new StudioSettingsBody.ResolvedPlace(null, null, null, null));
+        var cut = OpenAddressPage();
+        var sheet = cut.FindComponent<SpaceAddressSheet>();
 
-        await PickOnMap(body, 50.45, 30.5);
+        await PickOnMap(sheet, 50.45, 30.5);
+        await PressSaveAsync(cut);
 
-        body.WaitForAssertion(() =>
+        cut.WaitForAssertion(() =>
         {
-            Assert.Equal("Тестова вулиця, 1", _settingsClient.LastStreetAddress);
-            Assert.Equal("Київ", _settingsClient.LastAddressLocality);
-            Assert.Equal(50.45, _settingsClient.LastLatitude);
-            Assert.Equal(30.5, _settingsClient.LastLongitude);
+            var change = Assert.Single(_settingsClient.AddressChanges);
+            Assert.Equal("Тестова вулиця, 1", change.Street);
+            Assert.Equal("Київ", change.City);
+            Assert.Equal(50.45, change.Lat);
+            Assert.Equal(30.5, change.Lng);
         });
     }
 
@@ -848,33 +854,38 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     {
         Services.AddSingleton(PhotonAnswering(
             """{"features":[{"geometry":{"type":"Point","coordinates":[30.5,50.45]},"properties":{"street":"Інша вулиця","housenumber":"9","city":"Львів"}}]}"""));
-        var body = RenderWithMapsKey(
-            new StudioSettingsBody.ResolvedPlace(null, null, null, null),
-            new StudioSettingsDto(
-                "Studio", "вул. Моя, 3", "Київ", null, null, "UTC",
-                IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false));
+        var cut = OpenAddressPage(settings: new StudioSettingsDto(
+            "Studio", "вул. Моя, 3", "Київ", null, null, "UTC",
+            IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false));
+        var sheet = cut.FindComponent<SpaceAddressSheet>();
 
-        await PickOnMap(body, 50.45, 30.5);
+        await PickOnMap(sheet, 50.45, 30.5);
+        await PressSaveAsync(cut);
 
-        body.WaitForAssertion(() =>
+        cut.WaitForAssertion(() =>
         {
-            Assert.Equal("вул. Моя, 3", _settingsClient.LastStreetAddress);
-            Assert.Equal("Київ", _settingsClient.LastAddressLocality);
-            Assert.Equal(50.45, _settingsClient.LastLatitude);
+            var change = Assert.Single(_settingsClient.AddressChanges);
+            Assert.Equal("вул. Моя, 3", change.Street);
+            Assert.Equal("Київ", change.City);
+            Assert.Equal(50.45, change.Lat);
         });
     }
 
-    // INV-TEN-005: coordinates without a street are refused by the domain, so a point with no resolvable
-    // and no typed address is not saved — and the owner is told what completes it.
+    // INV-TEN-005: coordinates without a street are refused by the domain, so a point with no resolvable and no typed street is not kept — and the owner
+    // is told what completes it.
     [Fact]
-    public async Task PickingAPoint_WithNoAddressAvailable_SavesNothing_AndSaysWhatCompletesIt()
+    public async Task PickingAPoint_WithNoStreetAvailable_KeepsNothing_AndSaysWhatCompletesIt()
     {
-        var body = RenderWithMapsKey(new StudioSettingsBody.ResolvedPlace(null, null, null, null));
+        var cut = OpenAddressPage();
+        var sheet = cut.FindComponent<SpaceAddressSheet>();
 
-        await PickOnMap(body, 50.45, 30.5);
+        await PickOnMap(sheet, 50.45, 30.5);
 
-        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".ssb-msg--note")));
-        Assert.False(_settingsClient.UpdateCalled);
+        sheet.WaitForAssertion(() => Assert.NotEmpty(sheet.FindAll(".sas-msg--note")));
+        // Nothing changed, so there is nothing to save.
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.False(dock.Current!.Keys!.Single(k => k.Kind == DockKeyKind.Primary).Enabled);
+        Assert.Empty(_settingsClient.AddressChanges);
     }
 
     private static FlowOS.Web.Geo.PhotonGeoSuggestionProvider PhotonAnswering(string json) =>
@@ -916,13 +927,13 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         });
     }
 
-    // #3529 — the provider decides which JS module is imported and which credit is rendered; everything
-    // the tests below assert about BEHAVIOUR is provider-independent by design, which is the point of
-    // the seam. Photon is the default, so it is the default here too.
-    private IRenderedComponent<StudioSettingsBody> RenderWithMapsKey(
-        StudioSettingsBody.ResolvedPlace resolved,
+    // #3529 — the provider decides which JS module is imported and which credit is rendered; everything the tests below assert about BEHAVIOUR is
+    // provider-independent by design, which is the point of the seam. Photon is the default, so it is the default here too.
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> OpenAddressPage(
         StudioSettingsDto? settings = null,
-        string provider = "photon")
+        SpaceAddressSheet.ResolvedPlace? resolved = null,
+        string provider = "photon",
+        string mapsKey = "test-key")
     {
         _settingsClient.Settings = settings ?? new StudioSettingsDto(
             "Studio", null, null, null, null, "UTC",
@@ -931,125 +942,98 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         Services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["GoogleMaps:BrowserApiKey"] = "test-key",
+                ["GoogleMaps:BrowserApiKey"] = mapsKey,
                 ["Geo:SuggestionProvider"] = provider,
             })
             .Build());
 
-        // Loose mode covers the module's fire-and-forget calls (start / setInputValue / dispose); the one
-        // call whose RESULT drives behaviour is planned explicitly.
+        // Loose mode covers the module's fire-and-forget calls (start / setInputValue / dispose); the one call whose RESULT drives behaviour is planned explicitly.
         JSInterop.Mode = JSRuntimeMode.Loose;
-        // #3537 — the default path's module is now geo-suggest.js, which calls OUR /geo/suggest endpoint
-        // instead of a third-party geocoder. Same three exports and same shapes, so everything below is
-        // unchanged: this component was always provider-neutral.
+        // #3537 — the default path's module is geo-suggest.js, which calls OUR /geo/suggest endpoint instead of a third-party geocoder.
         var module = JSInterop.SetupModule(provider == "google" ? "./js/places-autocomplete.js" : "./js/geo-suggest.js");
-        // #3886 — resolve() moved off the module namespace onto the per-instance HANDLE `start()` returns
-        // (fixing the cross-field state-sharing bug this component's addition exposed — see geo-suggest.js).
-        // No explicit "start" setup needed: bUnit's Loose mode auto-answers an unconfigured
-        // InvokeAsync<IJSObjectReference> with a working loose-mode reference (not null), and that
-        // reference's own invocations route through this SAME module's registered Setups below.
-        module.Setup<StudioSettingsBody.ResolvedPlace?>("resolve", _ => true).SetResult(resolved);
+        // #3886 — resolve() lives on the per-instance HANDLE `start()` returns; bUnit's Loose mode auto-answers an unconfigured
+        // InvokeAsync<IJSObjectReference> with a working loose-mode reference whose invocations route through this SAME module's Setups.
+        module.Setup<SpaceAddressSheet.ResolvedPlace?>("resolve", _ => true).SetResult(resolved ?? new SpaceAddressSheet.ResolvedPlace(null, null, null, null));
+
         var cut = RenderStudioSettingsPage(Guid.NewGuid());
-        var body = cut.FindComponent<StudioSettingsBody>();
-        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll("input[name=street-address]")));
-        return body;
+        OpenAddress(cut);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=street-address]")));
+        return cut;
+    }
+
+    private IRenderedComponent<SpaceAddressSheet> OpenAddressSheet(
+        StudioSettingsDto settings,
+        string provider = "photon",
+        string mapsKey = "test-key")
+        => OpenAddressPage(settings, provider: provider, mapsKey: mapsKey).FindComponent<SpaceAddressSheet>();
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderStudioPage(StudioSettingsDto settings)
+    {
+        _settingsClient.Settings = settings;
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+        return RenderStudioSettingsPage(Guid.NewGuid());
     }
 
     // #3583 — THERE IS DELIBERATELY NO bUnit TEST HERE, and that is a finding rather than an omission.
     //
-    // The defect is a re-entrancy race: `_placesModule` is assigned only after the awaited `import`, and
-    // Blazor does not wait for an incomplete OnAfterRenderAsync before rendering again, so a second pass
-    // arriving mid-import started the module twice and attached two input listeners to one element.
-    //
-    // A test asserting "start is invoked once across re-renders" was written, and it PASSED WITH THE FIX
-    // REVERTED — bUnit's JSInterop completes the import synchronously, so the window the bug lives in
-    // never opens in the test renderer. Shipping it would have added a guard that cannot fail, which is
-    // strictly worse than none: it reads as cover, and the next author would trust it.
-    //
-    // The evidence is the live before/after instead, recorded on the PR: one dispatched input event on
-    // street-address produced 2 requests to /geo/suggest before and 1 after, measured over CDP against a
-    // demo-seeded dev server. A test that could genuinely fail here would have to hold the `import` task
-    // incomplete across a second render pass; if someone builds that harness, this is the case to use it on.
+    // The defect is a re-entrancy race: `_placesModule` is assigned only after the awaited `import`, and Blazor does not wait for an incomplete
+    // OnAfterRenderAsync before rendering again, so a second pass arriving mid-import started the module twice and attached two input listeners to one
+    // element. A test asserting "start is invoked once across re-renders" was written, and it PASSED WITH THE FIX REVERTED — bUnit's JSInterop completes
+    // the import synchronously, so the window the bug lives in never opens in the test renderer. The evidence is the live before/after instead
+    // (one dispatched input event on street-address produced 2 requests to /geo/suggest before and 1 after, measured over CDP).
 
-    // ── Provider switch (#3529) ─────────────────────────────────────────────────────────────────────
+    // ── Provider switch (#3529) ──────────────────────────────────────────────────
     //
-    // The credit is the licence term, not decoration: showing Google's on OpenStreetMap data (or the
-    // reverse) misstates where the data came from. So each provider's credit is asserted BOTH ways —
-    // that the right one appears and that the other does not.
+    // The credit is the licence term, not decoration: showing Google's on OpenStreetMap data (or the reverse) misstates where the data came from.
+    // So each provider's credit is asserted BOTH ways — that the right one appears and that the other does not.
 
     [Fact]
     public async Task DefaultProvider_IsKeylessPhoton_AndCreditsOpenStreetMap()
     {
-        var body = RenderWithMapsKey(new StudioSettingsBody.ResolvedPlace("вул. Тестова, 1", "Київ", 50.45, 30.52));
+        var sheet = OpenAddressPage(resolved: new SpaceAddressSheet.ResolvedPlace("вул. Тестова, 1", "Київ", 50.45, 30.52)).FindComponent<SpaceAddressSheet>();
 
-        await body.InvokeAsync(() => body.Instance.OnSuggestions([
-            new StudioSettingsBody.PlaceSuggestion("photon-0", "вул. Тестова, 1", "Київ, Україна")
-        ]));
+        await sheet.InvokeAsync(() => sheet.Instance.OnSuggestions([new SpaceAddressSheet.PlaceSuggestion("photon-0", "вул. Тестова, 1", "Київ, Україна")]));
 
-        body.WaitForAssertion(() =>
+        sheet.WaitForAssertion(() =>
         {
-            Assert.NotEmpty(body.FindAll(".ssb-opt--sug"));
-            Assert.Contains("OpenStreetMap", body.Markup);
-            Assert.DoesNotContain("Powered by Google", body.Markup);
+            Assert.NotEmpty(sheet.FindAll(".sas-opt"));
+            Assert.Contains("OpenStreetMap", sheet.Markup);
+            Assert.DoesNotContain("Powered by Google", sheet.Markup);
         });
     }
 
     [Fact]
     public async Task GoogleProvider_CreditsGoogle_NotOpenStreetMap()
     {
-        var body = RenderWithMapsKey(
-            new StudioSettingsBody.ResolvedPlace("вул. Тестова, 1", "Київ", 50.45, 30.52),
-            provider: "google");
+        var sheet = OpenAddressPage(
+            resolved: new SpaceAddressSheet.ResolvedPlace("вул. Тестова, 1", "Київ", 50.45, 30.52),
+            provider: "google").FindComponent<SpaceAddressSheet>();
 
-        await body.InvokeAsync(() => body.Instance.OnSuggestions([
-            new StudioSettingsBody.PlaceSuggestion("place-1", "вул. Тестова, 1", "Київ, Україна")
-        ]));
+        await sheet.InvokeAsync(() => sheet.Instance.OnSuggestions([new SpaceAddressSheet.PlaceSuggestion("place-1", "вул. Тестова, 1", "Київ, Україна")]));
 
-        body.WaitForAssertion(() =>
+        sheet.WaitForAssertion(() =>
         {
-            Assert.Contains("Powered by Google", body.Markup);
-            Assert.DoesNotContain("OpenStreetMap", body.Markup);
+            Assert.Contains("Powered by Google", sheet.Markup);
+            Assert.DoesNotContain("OpenStreetMap", sheet.Markup);
         });
     }
 
-    // A typo in the provider name must switch the menu OFF, never fall back to a service nobody named —
-    // otherwise a misconfiguration silently sends every keystroke to a third party.
+    // A typo in the provider name must switch the menu OFF, never fall back to a service nobody named — otherwise a misconfiguration silently sends
+    // every keystroke to a third party. Loose interop ON PURPOSE: under strict mode this would pass because the module import throws, i.e. for a reason
+    // that has nothing to do with the switch.
     [Fact]
     public async Task UnrecognisedProvider_DisablesSuggestions_RatherThanFallingBack()
     {
-        var tenantId = Guid.NewGuid();
-        _settingsClient.Settings = new StudioSettingsDto(
-            "Studio", "1 St", "Kyiv", null, null, "UTC",
-            IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
-        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
-        Services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["GoogleMaps:BrowserApiKey"] = "test-key",
-                ["Geo:SuggestionProvider"] = "typo",
-            })
-            .Build());
-
-        // Loose interop ON PURPOSE. Under strict mode this test would pass because the module import
-        // throws, i.e. for a reason that has nothing to do with the switch — the absence would be
-        // produced by a failure, not by the configuration under test.
-        JSInterop.Mode = JSRuntimeMode.Loose;
-
-        var cut = RenderStudioSettingsPage(tenantId);
-        var body = cut.FindComponent<StudioSettingsBody>();
-        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll("input[name=street-address]")));
+        var sheet = OpenAddressPage(provider: "typo").FindComponent<SpaceAddressSheet>();
 
         // Force-feed suggestions past the disabled provider: even so, no menu may render.
-        await body.InvokeAsync(() => body.Instance.OnSuggestions([
-            new StudioSettingsBody.PlaceSuggestion("x-0", "вул. Тестова, 1", "Київ")
-        ]));
+        await sheet.InvokeAsync(() => sheet.Instance.OnSuggestions([new SpaceAddressSheet.PlaceSuggestion("x-0", "вул. Тестова, 1", "Київ")]));
 
-        body.WaitForAssertion(() =>
+        sheet.WaitForAssertion(() =>
         {
-            Assert.NotEmpty(body.FindAll("input[name=street-address]"));
-            Assert.Empty(body.FindAll(".ssb-opt--sug"));
-            Assert.DoesNotContain("ssb-menu-attr", body.Markup);
-            Assert.DoesNotContain("flow-page-empty", body.Markup);
+            Assert.NotEmpty(sheet.FindAll("input[name=street-address]"));
+            Assert.Empty(sheet.FindAll(".sas-opt"));
+            Assert.DoesNotContain("sas-attr", sheet.Markup);
         });
     }
 
@@ -1075,14 +1059,14 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         var typo = "photonn-" + Guid.NewGuid().ToString("N")[..8];
         var log = ConfigureSuggestionProvider(typo);
 
-        RenderStudioSettingsPage(Guid.NewGuid());
+        OpenAddress(RenderStudioSettingsPage(Guid.NewGuid()));
 
         var warning = Assert.Single(log.Warnings, w => w.Contains("Geo:SuggestionProvider", StringComparison.Ordinal));
         Assert.Contains(typo, warning, StringComparison.Ordinal);
 
         // "Once" is the claim, so a second owner opening «Студія» must add nothing — otherwise the line
         // repeats per circuit and buries the log it exists to keep readable.
-        RenderStudioSettingsPage(Guid.NewGuid());
+        OpenAddress(RenderStudioSettingsPage(Guid.NewGuid()));
 
         Assert.Single(log.Warnings, w => w.Contains("Geo:SuggestionProvider", StringComparison.Ordinal));
     }
@@ -1097,7 +1081,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     {
         var log = ConfigureSuggestionProvider(provider);
 
-        RenderStudioSettingsPage(Guid.NewGuid());
+        OpenAddress(RenderStudioSettingsPage(Guid.NewGuid()));
 
         Assert.DoesNotContain(log.Warnings, w => w.Contains("Geo:SuggestionProvider", StringComparison.Ordinal));
     }
@@ -1553,6 +1537,22 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             var refs = (Settings?.GalleryRefs ?? []).Where(r => r != itemRef).ToList();
             Settings = Settings! with { GalleryRefs = refs };
             return Task.FromResult(Settings);
+        }
+
+        public List<(string? Street, string? City, string? Note, double? Lat, double? Lng)> AddressChanges { get; } = [];
+
+        public Task ChangeAddressAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? addressNote, double? latitude, double? longitude, CancellationToken cancellationToken)
+        {
+            AddressChanges.Add((streetAddress, addressLocality, addressNote, latitude, longitude));
+            Settings = Settings! with
+            {
+                StreetAddress = streetAddress,
+                AddressLocality = addressLocality,
+                AddressNote = addressNote,
+                Latitude = latitude,
+                Longitude = longitude,
+            };
+            return Task.CompletedTask;
         }
 
         public Task<StudioSettingsDto> ReorderGalleryAsync(TenantId tenantId, IReadOnlyList<string> order, CancellationToken cancellationToken)

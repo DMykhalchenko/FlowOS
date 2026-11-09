@@ -287,15 +287,33 @@ public sealed class Tenant : IHasDomainEvents
         _events.Add(new StudioSettingsUpdated(Id, actor, now));
     }
 
-    // Its own method, not a parameter of UpdateStudioSettings: that one is called from a dozen places that would otherwise wipe a stored note by
-    // omitting it (the reason Coordinates is required there). The note is plain text, so blank clears it and nothing else is checked but the length.
-    public void SetAddressNote(string actor, string? note, DateTimeOffset now)
+    // D52-P8 (owner 09.11 20:00): the address is ONE value — street, city, the clarification after the street and the pin move together,
+    // in one commit, so there is never a state with a new street over an old clarification. Its own method, not parameters of UpdateStudioSettings:
+    // that one is called from a dozen places that would otherwise wipe a stored note by omitting it (the reason Coordinates is required there).
+    // The note is plain text: blank clears it and nothing else is checked but the length.
+    public void ChangeAddress(
+        string actor,
+        string? streetAddress,
+        string? addressLocality,
+        string? addressNote,
+        GeoCoordinates? coordinates,
+        DateTimeOffset now)
     {
-        var normalized = NullIfBlank(note);
-        if (normalized is not null && normalized.Length > MaxAddressNoteLength)
+        var normalizedStreet = NullIfBlank(streetAddress);
+        var normalizedNote = NullIfBlank(addressNote);
+
+        if (normalizedNote is not null && normalizedNote.Length > MaxAddressNoteLength)
             throw new InvalidOperationException("tenant.address_note_too_long");
 
-        AddressNote = normalized;
+        // INV-TEN-005, the same as UpdateStudioSettings: a pin with no address text is a pin nobody can read or correct.
+        if (coordinates.HasValue && normalizedStreet is null)
+            throw new InvalidOperationException("tenant.coordinates_require_address");
+
+        StreetAddress = normalizedStreet;
+        AddressLocality = NullIfBlank(addressLocality);
+        AddressNote = normalizedNote;
+        Coordinates = coordinates;
+
         _events.Add(new StudioSettingsUpdated(Id, actor, now));
     }
 

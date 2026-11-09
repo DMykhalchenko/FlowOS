@@ -47,7 +47,9 @@ public sealed record StudioSettingsDto(
     // original eight — a caller that omits it is asking about the DTO's core identity, not this policy.
     int CancellationWindowHours = Tenant.DefaultCancellationWindowHours,
     // #7444, DEC-259 — the accent of the space's «Записатися» key as `#rrggbb`; null is «not chosen» (the screen shows the default olive).
-    string? AccentHex = null);
+    string? AccentHex = null,
+    // D52-P8, #7444 — «Уточнення» after the street (floor, yard, entrance); null is none.
+    string? AddressNote = null);
 
 // #5499 — `Network` is the SocialNetwork member NAME, not its ordinal, same reason the stored column is:
 // the canon order this list arrives in may gain a member without renumbering what is already stored.
@@ -104,6 +106,8 @@ public interface IStudioSettingsClient
 
     // D52-P7(3): the whole new order of the gallery (a permutation of what is stored); the first photo is the cover.
     Task<StudioSettingsDto> ReorderGalleryAsync(TenantId tenantId, IReadOnlyList<string> order, CancellationToken cancellationToken);
+    // D52-P8: the address as ONE value — street, city, the clarification and the pin in a single commit.
+    Task ChangeAddressAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? addressNote, double? latitude, double? longitude, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handlers/repository from a fresh DI child scope instead of
@@ -150,7 +154,8 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         tenant.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList(),
         tenant.Gallery.Select(g => g.Key).ToList(),
         tenant.CancellationWindowHours,
-        tenant.Accent?.Hex);
+        tenant.Accent?.Hex,
+        tenant.AddressNote);
 
     public async Task SetAccentAsync(TenantId tenantId, string? hex, CancellationToken cancellationToken)
     {
@@ -229,6 +234,25 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         await handler.HandleAsync(new RemoveTenantGalleryItemCommand(tenantId, itemRef), cancellationToken).ConfigureAwait(false);
 
         return await ReloadAsync(scope.ServiceProvider, tenantId, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task ChangeAddressAsync(
+        TenantId tenantId,
+        string actor,
+        string? streetAddress,
+        string? addressLocality,
+        string? addressNote,
+        double? latitude,
+        double? longitude,
+        CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ChangeStudioAddressHandler>();
+        await handler.HandleAsync(
+            new ChangeStudioAddressCommand(
+                tenantId, actor, streetAddress, addressLocality, addressNote,
+                GeoCoordinates.CreateOptional(latitude, longitude)),
+            cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<StudioSettingsDto> ReorderGalleryAsync(TenantId tenantId, IReadOnlyList<string> order, CancellationToken cancellationToken)

@@ -1,0 +1,84 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The address sheet of the space (board SpaceEditAddress): three line-fields under the sheet's title; the suggestion menu is the timezone select's vocabulary,
+   as it was inline in StudioSettingsBody before the address moved here. */
+.sas { display: flex; flex-direction: column; gap: 14px; }
+
+.sas-ac { position: relative; }
+
+.sas-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    border: none;
+    background: transparent;
+    cursor: default;
+}
+
+.sas-menu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    margin-top: 4px;
+    z-index: 5;
+    max-height: 280px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: var(--paper-1);
+    border-radius: 10px;
+    box-shadow: var(--shadow-lg);
+    padding: 5px;
+}
+
+.sas-opt {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 12px;
+    font-family: var(--sans);
+    color: var(--sumi-2);
+    text-align: left;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .sas-opt:hover { background: var(--state-hover); color: var(--sumi); }
+}
+.sas-opt:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); background: var(--state-hover); }
+
+.sas-opt-main { font-size: 15px; color: var(--sumi); }
+
+.sas-opt-sub { font-size: 11px; color: var(--sumi-3); }
+
+/* Required by Google's Places policy whenever predictions are shown outside a Google map. */
+.sas-attr {
+    margin: 4px 0 0;
+    padding: 6px 12px 4px;
+    border-top: 1px solid var(--line);
+    font-family: var(--sans);
+    font-size: 10px;
+    letter-spacing: .02em;
+    color: var(--sumi-3);
+}
+
+.sas-hint {
+    margin: -9px 0 0;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.sas-msg {
+    margin: 0;
+    font-size: 12px;
+    color: var(--rose-ink);
+}
+
+/* A pinned point that cannot be kept until a street exists: guidance, not a refusal, so the body ink (--ouchre does not clear AA as text, #3571). */
+.sas-msg--note { color: var(--sumi-2); }

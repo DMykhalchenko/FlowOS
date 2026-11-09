@@ -223,13 +223,16 @@ public sealed class TenantTests
     }
 
     // D52-P8 (#7444) — «Уточнення» of the address: floor, yard, entrance, after the street on every public line that names the address.
+    // The address is ONE value: street, city, note and pin change in one commit (owner 09.11 20:00).
     [Fact]
-    public void SetAddressNote_StoresTheTrimmedNote_AndRaisesTheSettingsEvent()
+    public void ChangeAddress_StoresStreetCityAndTheTrimmedNote_InOneEvent()
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
 
-        tenant.SetAddressNote("owner@studio.com", "  2 поверх  ", Now);
+        tenant.ChangeAddress("owner@studio.com", " вул. Сагайдачного, 12 ", "Київ, Поділ", "  2 поверх  ", null, Now);
 
+        Assert.Equal("вул. Сагайдачного, 12", tenant.StreetAddress);
+        Assert.Equal("Київ, Поділ", tenant.AddressLocality);
         Assert.Equal("2 поверх", tenant.AddressNote);
         Assert.Single(tenant.DomainEvents.OfType<StudioSettingsUpdated>());
     }
@@ -238,33 +241,60 @@ public sealed class TenantTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void SetAddressNote_Blank_ClearsTheNote(string? blank)
+    public void ChangeAddress_BlankNote_ClearsIt(string? blank)
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
-        tenant.SetAddressNote("owner@studio.com", "2 поверх", Now);
+        tenant.ChangeAddress("owner@studio.com", "вул. Сагайдачного, 12", "Київ", "2 поверх", null, Now);
 
-        tenant.SetAddressNote("owner@studio.com", blank, Now);
+        tenant.ChangeAddress("owner@studio.com", "вул. Сагайдачного, 12", "Київ", blank, null, Now);
 
         Assert.Null(tenant.AddressNote);
     }
 
     [Fact]
-    public void SetAddressNote_AtTheLimit_IsAccepted_AndOneOverIsRefused()
+    public void ChangeAddress_NoteAtTheLimit_IsAccepted_AndOneOverIsRefusedWithNothingChanged()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+        tenant.ChangeAddress("owner@studio.com", "вул. Сагайдачного, 12", "Київ", "2 поверх", null, Now);
+
+        tenant.ChangeAddress("owner@studio.com", "вул. Сагайдачного, 12", "Київ", new string('x', Tenant.MaxAddressNoteLength), null, Now);
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => tenant.ChangeAddress("owner@studio.com", "вул. Нова, 1", "Львів", new string('x', Tenant.MaxAddressNoteLength + 1), null, Now));
+
+        Assert.Equal("tenant.address_note_too_long", ex.Message);
+        Assert.Equal(Tenant.MaxAddressNoteLength, tenant.AddressNote!.Length);
+        Assert.Equal("вул. Сагайдачного, 12", tenant.StreetAddress);
+        Assert.Equal("Київ", tenant.AddressLocality);
+    }
+
+    [Fact]
+    public void ChangeAddress_APinWithoutAStreet_IsRefused()
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
 
-        tenant.SetAddressNote("owner@studio.com", new string('x', Tenant.MaxAddressNoteLength), Now);
-        var ex = Assert.Throws<InvalidOperationException>(() => tenant.SetAddressNote("owner@studio.com", new string('x', Tenant.MaxAddressNoteLength + 1), Now));
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => tenant.ChangeAddress("owner@studio.com", "  ", "Київ", "2 поверх", GeoCoordinates.Create(50.45, 30.52), Now));
 
-        Assert.Equal(Tenant.MaxAddressNoteLength, tenant.AddressNote!.Length);
-        Assert.Equal("tenant.address_note_too_long", ex.Message);
+        Assert.Equal("tenant.coordinates_require_address", ex.Message);
+    }
+
+    [Fact]
+    public void ChangeAddress_KeepsThePin_WhenOneIsGiven_AndDropsItWhenNot()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        tenant.ChangeAddress("owner@studio.com", "вул. Сагайдачного, 12", "Київ", null, GeoCoordinates.Create(50.45, 30.52), Now);
+        Assert.NotNull(tenant.Coordinates);
+
+        tenant.ChangeAddress("owner@studio.com", "вул. Сагайдачного, 12", "Київ", null, null, Now);
+        Assert.Null(tenant.Coordinates);
     }
 
     [Fact]
     public void UpdateStudioSettings_DoesNotWipeTheAddressNote()
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
-        tenant.SetAddressNote("owner@studio.com", "2 поверх", Now);
+        tenant.ChangeAddress("owner@studio.com", "вул. Сагайдачного, 12", "Київ", "2 поверх", null, Now);
 
         tenant.UpdateStudioSettings("owner@studio.com", "вул. Сагайдачного, 12", "Київ", null, null, Tenant.DefaultTimeZoneId, null, Now);
 
