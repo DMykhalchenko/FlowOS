@@ -23,6 +23,32 @@ public sealed class EmailTemplateResolverTests
         Assert.Equal("Olena just booked a spot in Yoga. See the details in FlowOS.", body);
     }
 
+    // D52-P8 (owner 09.11 22:09): «Де» is NOT required by the reminder — it has a second templated variant, used only when the request carries it.
+    [Fact]
+    public void Resolve_ReminderWithWhere_UsesTheVariantThatSaysWhere()
+    {
+        var resolver = new EmailTemplateResolver(new FakeLocalizer(), NullLogger<EmailTemplateResolver>.Instance);
+
+        var (_, body) = resolver.Resolve(
+            "booking.reminder.upcoming",
+            new Dictionary<string, string> { ["ClassName"] = "Yoga", ["When"] = "13 Nov, 18:00", ["Where"] = "Hall 1 · 12 Main St, Kyiv · 2nd floor" });
+
+        Assert.Equal("Yoga starts 13 Nov, 18:00. Where: Hall 1 · 12 Main St, Kyiv · 2nd floor. See you there.", body);
+    }
+
+    // The control: without «Де» the reminder reads exactly as before — a class whose place did not resolve is still reminded of, never degraded to the static text.
+    [Fact]
+    public void Resolve_ReminderWithoutWhere_StaysTheTemplatedBodyItWasBefore()
+    {
+        var resolver = new EmailTemplateResolver(new FakeLocalizer(), NullLogger<EmailTemplateResolver>.Instance);
+
+        var (_, body) = resolver.Resolve(
+            "booking.reminder.upcoming", new Dictionary<string, string> { ["ClassName"] = "Yoga", ["When"] = "13 Nov, 18:00" });
+
+        Assert.Equal("Yoga starts 13 Nov, 18:00. See you there.", body);
+        Assert.DoesNotContain('{', body);
+    }
+
     // A required parameter missing must degrade to the static Body — never leak a raw {Token}.
     [Fact]
     public void Resolve_MissingRequiredParameter_DegradesToStaticBody_WithNoRawPlaceholder()
@@ -101,6 +127,10 @@ public sealed class EmailTemplateResolverTests
             ["Email.booking.host_notified.Body.Templated"] = "{Name} just booked a spot in {ClassName}. See the details in FlowOS.",
             ["Email.booking.confirmed.Subject"] = "Your booking is confirmed",
             ["Email.booking.confirmed.Body"] = "Your place is confirmed. See the details in FlowOS.",
+            ["Email.booking.reminder.upcoming.Subject"] = "Your class is soon",
+            ["Email.booking.reminder.upcoming.Body"] = "You have a class coming up. See the details in FlowOS.",
+            ["Email.booking.reminder.upcoming.Body.Templated"] = "{ClassName} starts {When}. See you there.",
+            ["Email.booking.reminder.upcoming.Body.TemplatedWhere"] = "{ClassName} starts {When}. Where: {Where}. See you there.",
             ["Email.privacy.export_requested.Subject"] = "A data export request is waiting",
             ["Email.privacy.export_requested.Body"] = "Someone asked FlowOS for a copy of their data.",
             ["Email.privacy.export_requested.Body.Templated"] = "{Name} asked FlowOS for a copy of their data.",
