@@ -26,7 +26,7 @@
     var showValid = ShowValid && !invalid && _committed && !string.IsNullOrEmpty(CurrentValueAsString);
 }
 
-<div class="lf @(_showPassword ? "lf-revealed" : "") @(invalid ? "lf-invalid" : "") @(Trailing is not null ? "lf-has-trailing" : "")">
+<div class="lf @(_showPassword ? "lf-revealed" : "") @(invalid ? "lf-invalid" : "") @(Trailing is not null ? "lf-has-trailing" : "") @(LabelUp ? "lf-label-up" : "")">
     <input @ref="_input"
            id="@_id"
            type="@InputType"
@@ -96,6 +96,9 @@
 
 @code {
     [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    /// <summary>The label stays in its raised position, empty or not — a field whose name must be readable before anything is typed (the booking pair, board SpaceBook).</summary>
+    [Parameter] public bool LabelUp { get; set; }
+
     [Parameter] public string? Name { get; set; }
     [Parameter] public string Type { get; set; } = "text";
     [Parameter] public string? Autocomplete { get; set; }

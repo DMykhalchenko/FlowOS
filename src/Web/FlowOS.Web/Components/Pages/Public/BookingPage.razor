@@ -219,9 +219,9 @@ else if (_state == BookState.SignInRequired)
                     }
 
                     <div class="bk-guest-pair">
-                        <FlowLineField @ref="_guestField" Label="@Localizer["Booking.Guest.Name"]" Name="fullname" Type="text"
+                        <FlowLineField @ref="_guestField" LabelUp="true" Label="@Localizer["Booking.Guest.Name"]" Name="fullname" Type="text"
                                        Autocomplete="name" MaxLength="200" @bind-Value="_guestFullName" />
-                        <FlowLineField Label="@Localizer["Booking.Guest.Phone"]" Name="phone" Type="tel"
+                        <FlowLineField LabelUp="true" Label="@Localizer["Booking.Guest.Phone"]" Name="phone" Type="tel"
                                        Autocomplete="tel" Required="true" @bind-Value="_guestPhone" />
                     </div>
 
