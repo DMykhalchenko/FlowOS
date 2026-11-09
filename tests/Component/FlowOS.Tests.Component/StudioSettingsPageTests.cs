@@ -778,6 +778,20 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         Assert.False(_settingsClient.UpdateCalled);
     }
 
+    // Boards DeskSpaceEdit*: from 1024px a sheet is a side panel that lies over the page's own foot, so it draws the keys itself — the same two keys the phone's dock
+    // carries — and the contextual dock steps aside on a desktop (HiddenOnDesktop).
+    [Fact]
+    public void TheSheet_DrawsItsOwnFootKeys_ForTheSidePanel_AndTheDockStepsAsideOnADesktop()
+    {
+        var cut = OpenAddressPage();
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        Assert.True(dock.Current!.HiddenOnDesktop);
+        var keys = cut.FindAll(".sfs-foot .ar-key");
+        Assert.Equal(2, keys.Count);
+        Assert.Equal(["Cancel", "Save"], keys.Select(k => k.GetAttribute("aria-label")!).ToArray());
+    }
+
     [Fact]
     public void Save_IsDead_UntilSomethingChanged()
     {
