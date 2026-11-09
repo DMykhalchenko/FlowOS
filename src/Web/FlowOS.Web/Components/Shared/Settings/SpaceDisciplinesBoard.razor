@@ -19,6 +19,22 @@
                placeholder="@Localizer["SpaceDisc.Search"]" aria-label="@Localizer["SpaceDisc.Search"]" />
     </label>
 
+    @if (TaughtEntries.Count > 0 && !Searching)
+    {
+        <section class="sdb-block">
+            <div class="sdb-head"><span class="sdb-head-name">@Localizer["SpaceDisc.Taught"]</span><span class="sdb-head-note">@Localizer["SpaceDisc.TaughtNote"]</span></div>
+            <ul class="sdb-chips sdb-taught">
+                @foreach (var entry in TaughtEntries)
+                {
+                    <li class="sdb-chip sdb-chip--static" name="@($"space-disc-taught-{entry.Key}")">
+                        <span class="sdb-dot flow-el-@((entry.Presentation ?? "earth").ToLowerInvariant())" aria-hidden="true"></span>
+                        @Display(entry)
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
     @if (ChosenEntries.Count > 0)
     {
         <section class="sdb-block">
@@ -77,6 +93,9 @@
 @code {
     [Parameter, EditorRequired] public IReadOnlySet<string> Selected { get; set; } = new HashSet<string>();
 
+    // «Із ваших занять»: the disciplines the studio's own classes already carry. They are the space's anyway, so they are shown, not chosen — and not repeated in «Обрані вами».
+    [Parameter] public IReadOnlyList<string> Taught { get; set; } = [];
+
     [Parameter, EditorRequired] public EventCallback<string> OnToggle { get; set; }
 
     private string _search = string.Empty;
@@ -99,6 +118,9 @@
     private bool Searching => !string.IsNullOrWhiteSpace(_search);
 
     private IReadOnlyList<CatalogueEntry> Matches => CatalogueSearch.Match(_entries, _search);
+
+    private IReadOnlyList<CatalogueEntry> TaughtEntries =>
+        _entries.Where(e => Taught.Contains(e.Key, StringComparer.OrdinalIgnoreCase)).OrderBy(e => Display(e), StringComparer.CurrentCultureIgnoreCase).ToList();
 
     private IReadOnlyList<CatalogueEntry> ChosenEntries =>
         _entries.Where(e => Selected.Contains(e.Key)).OrderBy(e => Display(e), StringComparer.CurrentCultureIgnoreCase).ToList();
