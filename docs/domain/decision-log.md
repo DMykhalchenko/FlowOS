@@ -12017,3 +12017,16 @@ broken one (#4788).
 - Consequences: `StudentMeLayout` and `StudentOnboardingState` are gone; the student branch of the settings gate and the gate mode of `StudentDisciplinesSettingsBody` are removed (#6959 layer 1, #9526).
 - Impacted Docs: `docs/ui/page-canon.md` §5; `docs/ui/components/DisciplineGate/spec.md`.
 - Next Action: the registration proof on staging (#6959, last item of its definition of done).
+
+## DEC-399
+- Title: Power-outage schedules — a quiet line, a host warning, a hall filter; a provider-independent port, Yasno first (D52-W1)
+- Status: **RATIFIED BY THE OWNER 2026-11-09** — design chat, `decisions-D52-owner-chat.md` D52-W1.
+- Owner: Danylo
+- Related: DEC-229, DEC-266, DEC-359, D48-A8, #7348
+- Decision:
+  1. An outage group's schedule is a platform-global fact (`IPlatformGlobal`); a space stores only its resolved group (tenant-owned, in Integrations). Backup power stays the space amenity `power.generator`.
+  2. The product shows a quiet line on an overlapping class for every role (no push), warns the host in «Актуальне» about classes in the next 7 days that fall into a planned outage without backup, and offers «Зі світлом під час оренди» in hall search.
+  3. The source is `IPowerOutageScheduleSource`; the first adapter is Yasno (Kyiv city, Dnipro). Other regions follow as adapters after their terms are agreed; the terms letter is the owner's. Absence of a schedule is never shown as «light is on».
+  4. The Kyiv city data portal's air-alarm webhook is recorded as a third provider option for `IAlarmSignalSource`; unverified until the build Task confirms it.
+  5. Mechanism and rules: `docs/architecture/domain/integrations/power-outage-source-blueprint.md`.
+
