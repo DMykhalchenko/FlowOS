@@ -4,6 +4,8 @@
 @attribute [AllowAnonymous]
 @using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Modules.Practitioner.Domain.Aggregates
+@using FlowOS.Modules.Practitioner.Domain.ValueObjects
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
@@ -34,7 +36,12 @@
 
 <PageTitle>@(Profile is not null ? Profile.DisplayName + Localizer["PractitionerPublic.PageTitleSuffix"] : Localizer["PractitionerPublic.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
-    @if (Profile is not null)
+    @if (_ownerStatus is not null)
+    {
+        @* D52-P10 — the owner's own view of a profile that is not public: never indexed, no card to share. *@
+        <meta name="robots" content="noindex, nofollow" />
+    }
+    else if (Profile is not null)
     {
         var description = Profile.DisplayName + Localizer["PractitionerPublic.MetaDescriptionSuffix"];
         var profileTitle = Profile.DisplayName + Localizer["PractitionerPublic.PageTitleSuffix"];
@@ -82,6 +89,8 @@ else
                      MarkInitials="@NameInitials.Of(Profile.DisplayName, 1)"
                      Eyebrow="HeroEyebrow"
                      Subtitle="@DeskSubtitle"
+                     ShowShare="@(_ownerStatus is null)"
+                     FootNote="@OwnerNote"
                      ShareLabel="@Localizer["PractitionerPublic.HeroShareAria"]"
                      ShareIcon="@(_justCopied ? "check" : "share")"
                      OnShare="ShareAsync"
@@ -179,6 +188,8 @@ else
                     PhotosLabel="@Localizer["PractitionerPublic.HeroPhotosAria"]"
                     PhotoDotLabel="@Localizer["PractitionerPublic.HeroPhotoDotAria"]"
                     PhotoPlaceholder="@Localizer["PractitionerPublic.HeroPhotoPlaceholder"]"
+                    ShowShare="@(_ownerStatus is null)"
+                    FootNote="@OwnerNote"
                     ShareLabel="@Localizer["PractitionerPublic.HeroShareAria"]"
                     ShareIcon="@(_justCopied ? "check" : "share")"
                     OnShare="ShareAsync"
@@ -375,7 +386,7 @@ else
     // and its label still reads as if it were right. Reads from _sessions (the full fetched list), not
     // VisibleSessions — the display cap must never change which session the CTA books.
     private FlowOS.Web.Scheduling.PublicPractitionerSessionDto? NextSession =>
-        _sessions.Count > 0 ? _sessions[0] : null;
+        _ownerStatus is null && _sessions.Count > 0 ? _sessions[0] : null;
 
     // #6745 — what the one heading badge may say. A session's offer is its studio's enabled trial policy;
     // studio-less rows (#6676) carry none and take no part. Computed over the FULL fetched list, not
@@ -420,6 +431,48 @@ else
     private bool _followBusy;
     private string? _followError;
 
+    // D52-P10 — set only on the OWNER's view of their own profile while it is a Draft or Suspended (it has no public page): the page is drawn
+    // from the owner's own profile, never indexed, with the dashed note of the boards PublicProfileOwnDraft / …OwnSuspended at the foot.
+    private string? _ownerStatus;
+    private bool _publishing;
+    private string? _publishError;
+
+    private RenderFragment? OwnerNote => _ownerStatus is null ? null : @<div class="pub-own-note" role="status">
+        <p>@Localizer[_ownerStatus == nameof(PractitionerStatus.Draft) ? "ProfileSocial.NoticeDraft" : "ProfileSocial.NoticeSuspended"]</p>
+        @if (!string.IsNullOrWhiteSpace(_publishError))
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_publishError</p>
+        }
+        @if (_ownerStatus == nameof(PractitionerStatus.Draft))
+        {
+            <button type="button" class="flow-btn-publish" disabled="@_publishing" @onclick="PublishAsync">@Localizer["ProfileSocial.Publish"]</button>
+        }
+    </div>;
+
+    // Suspended has no key: it is not the owner's to lift. A draft is published here as it was on the retired /practitioner/profile; the page then reloads as the public one.
+    private async Task PublishAsync()
+    {
+        if (Profile is null || _publishing) return;
+
+        _publishing = true;
+        _publishError = null;
+        try
+        {
+            await Practitioner.ActivateProfileAsync(new PractitionerProfileId(Profile.Id), CancellationToken.None);
+            Nav.NavigateTo($"/p/{Uri.EscapeDataString(Slug)}", forceLoad: true);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _publishError = FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.Localize(ex.Message);
+        }
+        finally { _publishing = false; }
+    }
+
+    // The public shape of the owner's own profile, for the preview of a profile that is not public.
+    private static PublicPractitionerProfileDto PreviewOf(PractitionerProfileDto own) => new(
+        own.Id, own.ActorId, own.DisplayName, own.Slug, own.Disciplines, own.GalleryRefs, own.Bio,
+        own.SocialLinks ?? [], own.Location, own.PracticeSinceYear, Audiences: own.Audiences);
+
     // Share (#2450): native share where the platform offers it, clipboard copy as the fallback.
     private IJSObjectReference? _shareModule;
     private IJSObjectReference? _intentModule;
@@ -454,6 +507,20 @@ else
     protected override async Task OnParametersSetAsync()
     {
         var profile = await Practitioner.GetPublicProfileBySlugAsync(Slug, CancellationToken.None);
+        string? ownerStatus = null;
+        if (profile is null && AuthState is not null)
+        {
+            // D52-P10 — a profile that is not Active has no public page; its owner still sees it, as it will look, with the note.
+            var auth = await AuthState;
+            if (auth.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value is { } raw && Guid.TryParse(raw, out var ownerGuid)
+                && await Practitioner.GetOwnProfileAsync(new PlatformActorId(ownerGuid), CancellationToken.None) is { } own
+                && own.Status is nameof(PractitionerStatus.Draft) or nameof(PractitionerStatus.Suspended)
+                && string.Equals(own.Slug, Slug, StringComparison.OrdinalIgnoreCase))
+            {
+                profile = PreviewOf(own);
+                ownerStatus = own.Status;
+            }
+        }
         var avatarRef = profile is null
             ? null
             : await PersonAvatar.GetAsync(new PlatformActorId(profile.ActorId), CancellationToken.None);
@@ -471,6 +538,7 @@ else
             : await Collaborations.GetActiveCollaborationsAsync(new PlatformActorId(profile.ActorId), CancellationToken.None);
 
         Profile = profile;
+        _ownerStatus = ownerStatus;
         _avatarRef = avatarRef;
         _pages = pages;
         _sessions = sessions;

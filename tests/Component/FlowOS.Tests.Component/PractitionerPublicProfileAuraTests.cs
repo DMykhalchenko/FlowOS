@@ -179,6 +179,71 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         Assert.Empty(other.FindAll(".pub-desk-photo-edit"));
     }
 
+    // D52-P10 (boards PublicProfileOwnDraft / …OwnSuspended): a profile that is not Active has no public page, but its OWNER sees it as it will look, with the
+    // dashed note at the foot; a draft carries «Опублікувати», a suspended one does not (it is not the owner's to lift). Nobody else gets the page.
+    private PractitionerProfileDto OwnProfileOf(Guid actor, string status) =>
+        new(Guid.NewGuid(), actor, "Teacher Daria", "slug", status, [new DisciplineDto("Vinyasa", "Yoga", "Wood")], ["g.one"], "Київ", null, new DateTimeOffset(2031, 3, 12, 0, 0, 0, TimeSpan.Zero));
+
+    [Fact]
+    public void ADraftProfile_IsSeenByItsOwner_WithTheNoteAndThePublishKey_AndNoShare()
+    {
+        SetupIntent(taken: false);
+        var actor = Guid.NewGuid();
+        _client.OwnProfile = OwnProfileOf(actor, "Draft");
+
+        var cut = RenderAs(SignedIn(actor));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-own-note")));
+        Assert.NotEmpty(cut.FindAll(".pub-hero-foot-note .pub-own-note"));
+        Assert.NotEmpty(cut.FindAll(".pub-desk-foot-note .pub-own-note"));
+        Assert.NotEmpty(cut.FindAll(".pub-own-note .flow-btn-publish"));
+        Assert.Empty(cut.FindAll(".pub-hero-share, .pub-desk-share"));
+        Assert.Empty(cut.FindAll(".pub-hero-book, .pub-desk-book"));
+    }
+
+    [Fact]
+    public void ASuspendedProfile_IsSeenByItsOwner_WithTheNote_ButNoPublishKey()
+    {
+        SetupIntent(taken: false);
+        var actor = Guid.NewGuid();
+        _client.OwnProfile = OwnProfileOf(actor, "Suspended");
+
+        var cut = RenderAs(SignedIn(actor));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-own-note")));
+        Assert.Empty(cut.FindAll(".pub-own-note .flow-btn-publish"));
+    }
+
+    [Fact]
+    public void ANonPublicProfile_IsNotFound_ForAnyoneButItsOwner()
+    {
+        SetupIntent(taken: false);
+        _client.OwnProfile = OwnProfileOf(Guid.NewGuid(), "Draft");
+
+        var stranger = RenderAs(SignedIn(Guid.NewGuid()));
+        stranger.WaitForAssertion(() => Assert.NotEmpty(stranger.FindAll(".pub-not-found")));
+        Assert.Empty(stranger.FindAll(".pub-own-note"));
+
+        var guest = RenderAs(Guest());
+        guest.WaitForAssertion(() => Assert.NotEmpty(guest.FindAll(".pub-not-found")));
+    }
+
+    [Fact]
+    public void ThePublishKey_ActivatesTheOwnersProfile()
+    {
+        SetupIntent(taken: false);
+        var actor = Guid.NewGuid();
+        var own = OwnProfileOf(actor, "Draft");
+        _client.OwnProfile = own;
+
+        var cut = RenderAs(SignedIn(actor));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-own-note .flow-btn-publish")));
+
+        cut.FindAll(".pub-own-note .flow-btn-publish")[0].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal([new PractitionerProfileId(own.Id)], _client.Activated));
+    }
+
     // The sign of the tap (follow-intent.js): the tap leaves a short-lived mark in the browser, the return reads it once.
     // `taken` is what the page finds when it looks — true only for a browser where THIS visitor tapped.
     private BunitJSModuleInterop SetupIntent(bool taken)
@@ -1046,12 +1111,19 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
             return Profile;
         }
 
+        // D52-P10 — the viewer's own profile, for the preview of one that is not Active.
+        public PractitionerProfileDto? OwnProfile { get; set; }
+        public List<PractitionerProfileId> Activated { get; } = [];
+
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken ct)
-            => Task.FromResult<PractitionerProfileDto?>(null);
+            => Task.FromResult(OwnProfile is { } own && own.ActorId == actorId.Value ? OwnProfile : null);
         public Task<PractitionerProfileDto> CreateProfileAsync(PlatformActorId actorId, string displayName, CancellationToken ct)
             => Task.FromResult<PractitionerProfileDto>(null!);
         public Task<PractitionerProfileDto> ActivateProfileAsync(PractitionerProfileId profileId, CancellationToken ct)
-            => Task.FromResult<PractitionerProfileDto>(null!);
+        {
+            Activated.Add(profileId);
+            return Task.FromResult<PractitionerProfileDto>(null!);
+        }
         public Task<PractitionerProfileDto> SetDisciplinesAsync(PractitionerProfileId profileId, IReadOnlyList<(string Name, string Category)> disciplines, CancellationToken ct)
             => Task.FromResult<PractitionerProfileDto>(null!);
         public Task<PractitionerProfileDto> AddDisciplineAsync(PractitionerProfileId profileId, string name, string category, CancellationToken ct)
