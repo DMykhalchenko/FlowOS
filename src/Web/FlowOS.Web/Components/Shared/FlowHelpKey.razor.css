@@ -14,7 +14,7 @@
     cursor: pointer;
     box-shadow: var(--glyph-raise);
     -webkit-tap-highlight-color: transparent;
-    transition: color .15s, box-shadow .15s;
+    transition: color var(--dur-hover), box-shadow var(--dur-hover);
 }
 
 .fhk-q {
