@@ -68,6 +68,23 @@ public sealed class StickyBandFaceGuardTests
             + string.Join('\n', breaches));
     }
 
+    // #9923 — a sticky offset is measured from the scroller's content box, so `top: 0` pins a head one host top padding BELOW the host's top edge and the list shows above it.
+    // The head reaches up over that padding through `--sticky-pad-top`, and every host that scrolls a SheetListFrame and pads its top says how much.
+    [Theory]
+    [InlineData("Components/Shared/FlowSheetPanel.razor.css", 2)]
+    [InlineData("Components/Shared/FlowMasterDetail.razor.css", 1)]
+    [InlineData("Components/Shared/Settings/LeaderDetailFrame.razor.css", 1)]
+    public void EveryHostOfAPinnedListHead_SaysHowFarTheHeadReachesOverItsTopPadding(string hostCss, int minimum)
+    {
+        var webRoot = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web");
+        var head = File.ReadAllText(Path.Combine(webRoot, "Components", "Shared", "SheetListFrame.razor.css"));
+        Assert.Contains("top: calc(-1 * var(--sticky-pad-top", head, StringComparison.Ordinal);
+        Assert.Contains("margin-block-start: calc(-1 * var(--sticky-pad-top", head, StringComparison.Ordinal);
+
+        var host = File.ReadAllText(Path.Combine(webRoot, hostCss));
+        Assert.True(Regex.Matches(host, @"--sticky-pad-top\s*:").Count >= minimum, $"{hostCss} pads its top and scrolls a pinned list head: it must set --sticky-pad-top (at least {minimum}x).");
+    }
+
     private static List<string> Breaches(string file, string css)
     {
         var withoutComments = Regex.Replace(css, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);

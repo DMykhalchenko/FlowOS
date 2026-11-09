@@ -28,6 +28,7 @@
     --sticky-face: var(--sheet-top);
     --sticky-bleed-l: 16px;
     --sticky-bleed-r: 16px;
+    --sticky-pad-top: 8px;
     border-top: 1px solid var(--glass-border);
     box-shadow: var(--glass-shadow);
     border-radius: var(--r-xl) var(--r-xl) 0 0;
@@ -73,6 +74,7 @@
         padding: 20px 24px;
         --sticky-bleed-l: 24px;
         --sticky-bleed-r: 24px;
+        --sticky-pad-top: 20px;
         animation: fsh-window-in .2s var(--ease-out) backwards;
     }
 

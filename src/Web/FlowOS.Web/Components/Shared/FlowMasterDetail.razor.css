@@ -92,6 +92,7 @@
         --sticky-face: var(--sheet-top);
         --sticky-bleed-l: 20px;
         --sticky-bleed-r: 20px;
+        --sticky-pad-top: 8px;
         border-top: 1px solid var(--line-1);
         border-radius: var(--r-xl) var(--r-xl) 0 0;
         /* The sheet holds resting form content, so it reserves the dock AND the fade ramp (#3315). */
