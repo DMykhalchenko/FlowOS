@@ -248,7 +248,9 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    background: var(--take-glow);
+    /* D52-K6g (owner 09.11 20:00): the key is OPAQUE. The no-accent tint is laid on the key's own face — the page gradient in the key's place (K6c) —
+       not on transparency, so scrolled text no longer shows through; the look is the same. */
+    background: linear-gradient(var(--take-glow), var(--take-glow)), var(--key-face-fill);
     border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
     color: var(--take-ink);
     text-decoration: none;
