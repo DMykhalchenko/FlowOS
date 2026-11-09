@@ -82,9 +82,10 @@ else
                        Title="@Shared["Notifications.QuietHours.Enable"].Value"
                        Detail="@Shared["Notifications.QuietHours.Hint"].Value">
                 <Trailing>
-                    <FlowCheckbox Value="@_quietHours.IsEnabled"
-                                  Disabled="@_qhSaving"
-                                  ValueChanged="@OnQuietHoursEnabledAsync" />
+                    <FlowSwitch Checked="@_quietHours.IsEnabled"
+                                Disabled="@_qhSaving"
+                                aria-label="@Shared["Notifications.QuietHours.Enable"]"
+                                OnToggle="@(() => OnQuietHoursEnabledAsync(!_quietHours.IsEnabled))" />
                 </Trailing>
             </AssistRow>
             @if (_quietHours.IsEnabled)
@@ -112,9 +113,10 @@ else
             <AssistRow Variant="Settings" Icon="digest"
                        Title="@Shared["Notifications.Digest.Enable"].Value">
                 <Trailing>
-                    <FlowCheckbox Value="@(_digestCadence == DigestCadence.Daily)"
-                                  Disabled="@_digestSaving"
-                                  ValueChanged="@OnDigestToggleAsync" />
+                    <FlowSwitch Checked="@(_digestCadence == DigestCadence.Daily)"
+                                Disabled="@_digestSaving"
+                                aria-label="@Shared["Notifications.Digest.Enable"]"
+                                OnToggle="@(() => OnDigestToggleAsync(_digestCadence != DigestCadence.Daily))" />
                 </Trailing>
             </AssistRow>
         </div>
