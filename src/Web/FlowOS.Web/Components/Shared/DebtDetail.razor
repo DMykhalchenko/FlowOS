@@ -84,13 +84,13 @@ else
         {
             var methodId = id;
             <button type="button" class="dd-opt @(_method == methodId ? "dd-opt--on" : "")"
-                    role="radio" aria-checked="@(_method == methodId)"
+                    role="radio" aria-checked="@(_method == methodId ? "true" : "false")"
                     @onclick="@(() => SelectMethod(methodId))">
                 <span class="dd-opt-body">
                     <span class="dd-opt-label">@label</span>
                     <span class="dd-opt-sub">@sub</span>
                 </span>
-                <span class="dd-opt-rd" aria-hidden="true"></span>
+                <span class="flow-radio-mark" aria-hidden="true"></span>
             </button>
         }
     </div>

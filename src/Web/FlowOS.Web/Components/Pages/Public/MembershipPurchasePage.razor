@@ -132,14 +132,14 @@
                 @if (_context?.AcceptsOnSite == true)
                 {
                     <button type="button" role="radio" aria-checked="@(!_payOnSite ? "true" : "false")" class="mp-way" @onclick="() => _payOnSite = false">
-                        <span class="mp-way-dot @(!_payOnSite ? "is-on" : "")" aria-hidden="true"><span></span></span>
+                        <span class="flow-radio-mark" aria-hidden="true"></span>
                         <span class="mp-way-text">
                             <span class="mp-way-title">@Localizer["Purchase.Way.Card"]</span>
                             <span class="mp-way-hint">@Localizer["Purchase.Way.CardHint"]</span>
                         </span>
                     </button>
                     <button type="button" role="radio" aria-checked="@(_payOnSite ? "true" : "false")" class="mp-way" @onclick="() => _payOnSite = true">
-                        <span class="mp-way-dot @(_payOnSite ? "is-on" : "")" aria-hidden="true"><span></span></span>
+                        <span class="flow-radio-mark" aria-hidden="true"></span>
                         <span class="mp-way-text">
                             <span class="mp-way-title">@Localizer["Purchase.Way.OnSite"]</span>
                             <span class="mp-way-hint">@Localizer["Purchase.Way.OnSiteHint"]</span>
@@ -149,7 +149,7 @@
                 else
                 {
                     <div role="radio" aria-checked="true" class="mp-way">
-                        <span class="mp-way-dot is-on" aria-hidden="true"><span></span></span>
+                        <span class="flow-radio-mark" aria-hidden="true"></span>
                         <span class="mp-way-text">
                             <span class="mp-way-title">@Localizer["Purchase.Way.Card"]</span>
                             <span class="mp-way-hint">@Localizer["Purchase.Way.CardHint"]</span>

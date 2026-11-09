@@ -18,7 +18,7 @@
             <button type="button" role="radio" class="pw-way" aria-checked="@(choice.Key == Selected ? "true" : "false")"
                     aria-disabled="@(choice.UnavailableReason is null ? "false" : "true")"
                     @onclick="@(() => Pick(choice))">
-                <span class="pw-dot" aria-hidden="true"></span>
+                <span class="flow-radio-mark" aria-hidden="true"></span>
                 <span class="pw-name">
                     @choice.Label
                     @if (choice.UnavailableReason is not null)

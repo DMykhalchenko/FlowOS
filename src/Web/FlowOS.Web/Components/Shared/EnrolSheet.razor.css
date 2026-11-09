@@ -103,15 +103,3 @@
 .es-opt-body { flex: 1; }
 .es-opt-label { display: block; font-size: 14px; font-weight: 600; color: var(--sumi); }
 .es-opt-sub { display: block; font-size: 11.5px; color: var(--sumi-3); margin-top: 1px; }
-
-.es-opt-rd {
-    width: 18px; height: 18px; border-radius: 50%;
-    border: 1.6px solid var(--sumi-4); flex-shrink: 0; position: relative;
-}
-
-.es-opt--on .es-opt-rd { border-color: var(--take); }
-.es-opt--on .es-opt-rd::after {
-    content: ''; position: absolute; inset: 3px;
-    border-radius: 50%; background: var(--take);
-    box-shadow: 0 0 5px var(--take-glow);
-}

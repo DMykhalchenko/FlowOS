@@ -271,7 +271,7 @@
                     <button type="button" role="radio" aria-checked="@(chosen ? "true" : "false")" disabled="@(!covers)"
                             class="@(chosen ? "wzd-rent-row wzd-rent-row--on" : covers ? "wzd-rent-row" : "wzd-rent-row wzd-rent-row--dim")"
                             @onclick="@(() => OnRentalChosen(picked))">
-                        <span class="wzd-rent-mark" aria-hidden="true"></span>
+                        <span class="flow-radio-mark" aria-hidden="true"></span>
                         <span class="wzd-rent-text">
                             <span class="wzd-rent-name">@rental.HallName · @rental.StudioName</span>
                             <span class="wzd-rent-meta">@RentalWindow(rental) · @(covers ? Shared["Wizard.Where.RentalConfirmed"].Value : string.Format(Shared["Wizard.Where.RentalNotCovers"].Value, $"{Model.StartLocal:HH:mm}–{Model.EndLocal:HH:mm}"))</span>

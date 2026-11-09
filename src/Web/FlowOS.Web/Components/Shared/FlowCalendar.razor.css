@@ -1674,17 +1674,9 @@
         cursor: pointer;
     }
 
-    .fcal-hours-radio {
-        flex: none;
-        box-sizing: border-box;
-        width: 20px;
-        height: 20px;
-        margin-top: 2px;
-        border: 1.5px solid var(--sumi-3);
-        border-radius: 10px;
-    }
-
-    [aria-checked="true"] .fcal-hours-radio { border: 6px solid var(--take); }
+    /* The shared mark (22 px) sits on the first line of the text, as the 20 px dot did. */
+    .fcal-hours-opt .flow-radio-mark,
+    .fcal-hours-ownbtn .flow-radio-mark { margin-top: 1px; }
 
     .fcal-hours-text { display: block; flex: 1 1 0; }
     .fcal-hours-name { display: block; font: 600 15px/1.3 var(--sans); }
