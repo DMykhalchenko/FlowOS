@@ -7887,4 +7887,22 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="SpaceDisc.TaughtNote" xml:space="preserve">
     <value>added by themselves</value>
   </data>
+  <data name="PersonalInfo.AvatarLabel" xml:space="preserve">
+    <value>Avatar</value>
+  </data>
+  <data name="PersonalInfo.AvatarAdd" xml:space="preserve">
+    <value>Add photo</value>
+  </data>
+  <data name="PersonalInfo.AvatarUpload" xml:space="preserve">
+    <value>Upload</value>
+  </data>
+  <data name="PersonalInfo.AvatarReplace" xml:space="preserve">
+    <value>Upload another</value>
+  </data>
+  <data name="PersonalInfo.AvatarFallbackHint" xml:space="preserve">
+    <value>Without a photo, the first letter of your name is shown instead.</value>
+  </data>
+  <data name="PersonalInfo.AvatarFormats" xml:space="preserve">
+    <value>JPEG, PNG, WebP · up to 10 MB</value>
+  </data>
 </root>

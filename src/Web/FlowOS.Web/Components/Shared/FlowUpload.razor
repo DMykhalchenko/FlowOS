@@ -53,10 +53,6 @@
 
     @* The mechanism, not the control: visually hidden, driven by the label's for/id. *@
     <InputFile id="@_inputId" class="fu-input" accept="@Accept" OnChange="HandleAsync" />
-    @if (LimitHint is not null)
-    {
-        <span class="fu-limit">@LimitHint</span>
-    }
 
     @* #2933 — the crop step. A SHEET on a phone (§1), image on top, decision in the thumb zone. The
        picked file is painted by JS straight from the input: it never travels to the server, and only
@@ -206,8 +202,6 @@
 
     [Parameter] public string? ConfirmLabel { get; set; }
 
-    /// <summary>D52-P7: the limit line shown BEFORE a file is chosen («JPEG, PNG, WebP · до 10 МБ»; a gallery adds «· до 12 фото»). null = none — only a surface whose person is about to pick a photo asks for it.</summary>
-    [Parameter] public string? LimitHint { get; set; }
     [Parameter] public string? CropLabel { get; set; }
 
     /// <summary>A surface's own one-line hint under the crop frame (boards GalleryEditCrop: «Так фото виглядатиме на вашій сторінці. Посуньте й збільште.»); replaces the touch hint.</summary>

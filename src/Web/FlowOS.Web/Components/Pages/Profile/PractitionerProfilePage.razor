@@ -17,7 +17,6 @@
 @using FlowOS.Web.Security
 @inject IProfileHeroClient HeroClient
 @inject IPractitionerClient PractitionerClient
-@inject IPersonAvatarClient PersonAvatar
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ActiveFacetRoles FacetRoles
@@ -93,11 +92,6 @@ else
              GalleryEditHref="@GalleryEditHref"
              OwnEditable="true"
              Bio="@_hero.Bio"
-             AvatarBusy="_avatarBusy"
-             OnAvatarCropped="HandleAvatarCroppedAsync"
-             OnAvatarTooLarge="ShowAvatarTooLarge"
-             OnAvatarUnsupported="ShowAvatarUnsupported"
-             AvatarEditLabel="@Localizer["ProfileSocial.EditAvatar"].Value"
              EditHref="@EditHref"
              ViewPublicHref="@ViewPublicHref"
              EditLabel="@Localizer["ProfileSocial.EditProfile"].Value">
@@ -168,7 +162,6 @@ else
     // defensively) would render a nameless hero and a « — FlowOS» page title, so the signed-in identity
     // stands behind it: this page knows who is here even when no profile row does.
     private string _identityName = string.Empty;
-    private bool _avatarBusy;
     private bool _publishing;
     private IReadOnlyList<string> _metaPrimary = [];
     private string? _metaSecondary;
@@ -301,55 +294,6 @@ else
             var role = _isHost ? ProfileRole.Host : ProfileRole.Practitioner;
             (_metaPrimary, _metaSecondary) = ProfileMetaFormatter.Build(_hero, role, Localizer);
         }
-    }
-
-    // #2933 — the size guard moved into FlowUpload, which checks the CROPPED bytes (the ones that will
-    // actually be sent) and reports back here so the copy stays this surface's own. Both refusals are
-    // wired on purpose: an EventCallback with no delegate is a silent no-op, and the person would be left
-    // with a closed editor and no reason why (#3033).
-    private void ShowAvatarTooLarge(long _) =>
-        ShowMessage(Localizer["ProfileSocial.AvatarTooLarge"], MessageKind.ClientRejection);
-
-    private void ShowAvatarUnsupported() =>
-        ShowMessage(Localizer["ProfileSocial.AvatarUnsupported"], MessageKind.ClientRejection);
-
-    private async Task HandleAvatarCroppedAsync(CroppedImage image)
-    {
-        if (_actorId is null || _avatarBusy) return;
-
-        _avatarBusy = true;
-        ClearMessage();
-        try
-        {
-            using var stream = new MemoryStream(image.Bytes);
-            // #2681 — writes the PERSON's face, the same one /me/profile writes. It used to go to the
-            // practitioner profile, so a teacher who changed their photo here still found the old one
-            // looking back from there: two pointers, neither screen aware of the other.
-            await PersonAvatar.SetAsync(_actorId.Value, image.ContentType, stream, CancellationToken.None);
-            await ReloadHeroAsync();
-        }
-        catch (InvalidOperationException ex)
-        {
-            // #2492: was `catch (InvalidOperationException) { }` — the rejection (wrong type/size per
-            // the domain's own validation) was caught and discarded; the user saw nothing at all,
-            // leaving the old avatar in place with no explanation. The domain's rejection IS the
-            // user's own file being wrong — client-rejection tone, matching Gallery's #2487 convention.
-            ShowMessage(DomainErrorLocalizer.Localize(ex.Message), MessageKind.ClientRejection);
-        }
-        catch (Exception ex)
-        {
-            // #2492: there was no generic catch-all at all before — an unexpected exception here would
-            // have propagated uncaught, risking a full circuit crash (the #2453 class of defect) rather
-            // than a contained, visible failure.
-            //
-            // #2751 — the catch swallowed the exception with ZERO server-side trace: no ILogger call
-            // anywhere on this path, so a real upload failure was invisible to both live log tailing
-            // and historical search. The generic banner told the person something failed; nothing told
-            // US what. Log it before showing the contained message.
-            Logger.LogError(ex, "Avatar upload failed for actor {ActorId}", _actorId);
-            ShowMessage(Shared["Common.UnexpectedError"], MessageKind.ServerFailure);
-        }
-        finally { _avatarBusy = false; }
     }
 
     private async Task PublishAsync()

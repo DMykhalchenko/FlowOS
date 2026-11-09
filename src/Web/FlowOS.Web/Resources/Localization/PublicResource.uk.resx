@@ -7890,4 +7890,22 @@
   <data name="SpaceDisc.TaughtNote" xml:space="preserve">
     <value>додаються самі</value>
   </data>
+  <data name="PersonalInfo.AvatarLabel" xml:space="preserve">
+    <value>Аватар</value>
+  </data>
+  <data name="PersonalInfo.AvatarAdd" xml:space="preserve">
+    <value>Додати фото</value>
+  </data>
+  <data name="PersonalInfo.AvatarUpload" xml:space="preserve">
+    <value>Завантажити</value>
+  </data>
+  <data name="PersonalInfo.AvatarReplace" xml:space="preserve">
+    <value>Завантажити інше</value>
+  </data>
+  <data name="PersonalInfo.AvatarFallbackHint" xml:space="preserve">
+    <value>Без фото замість нього показано літеру імені.</value>
+  </data>
+  <data name="PersonalInfo.AvatarFormats" xml:space="preserve">
+    <value>JPEG, PNG, WebP · до 10 МБ</value>
+  </data>
 </root>

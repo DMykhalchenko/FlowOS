@@ -80,12 +80,13 @@ public sealed class SettingsListTests
     }
 
     [Fact]
-    public void Stack_OpensIntegrationsWithTelegramAndMessenger_AndNothingElseStacks()
+    public void Stack_FoldsTelegramAndMessengerIntoIntegrations_AndNothingElseStacks()
     {
         var context = Context(AppFacet.Host, hasSpace: true);
 
-        Assert.Equal([SettingsTree.Integrations, SettingsTree.Telegram, SettingsTree.Messenger], SettingsList.Stack(SettingsTree.Integrations, context));
-        Assert.Equal([SettingsTree.Integrations, SettingsTree.Telegram, SettingsTree.Messenger], SettingsList.Stack(SettingsTree.Telegram, context));
+        Assert.Equal([SettingsTree.Integrations], SettingsList.Stack(SettingsTree.Integrations, context));
+        Assert.Equal([SettingsTree.Integrations], SettingsList.Stack(SettingsTree.Telegram, context));
+        Assert.Equal([SettingsTree.Integrations], SettingsList.Stack(SettingsTree.Messenger, context));
         Assert.Equal([SettingsTree.Shop], SettingsList.Stack(SettingsTree.Shop, context));
     }
 
