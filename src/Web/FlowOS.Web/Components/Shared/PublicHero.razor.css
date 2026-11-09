@@ -99,7 +99,7 @@
 .pub-hero-sections {
     position: absolute;
     right: 16px;
-    bottom: 304px;
+    bottom: calc(304px + var(--hero-foot-extra, 0px));
     z-index: 2;
     display: flex;
     flex-direction: column;
@@ -163,7 +163,7 @@
     position: absolute;
     left: 16px;
     right: 16px;
-    bottom: 112px;
+    bottom: calc(112px + var(--hero-foot-extra, 0px));
 }
 
 /* Board PublicProfile: 6 px gap, 18 × 4 for the current photo, 6 × 4 for the rest. The bar is the button itself;
@@ -368,7 +368,7 @@
 .pub-hero-screen--tiles .pub-hero-sections {
     left: 16px;
     right: 16px;
-    bottom: 100px;
+    bottom: calc(100px + var(--hero-foot-extra, 0px));
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
@@ -376,7 +376,7 @@
 }
 
 .pub-hero-screen--tiles .pub-hero-id {
-    bottom: 176px;
+    bottom: calc(176px + var(--hero-foot-extra, 0px));
 }
 
 .pub-hero-tile {
@@ -432,4 +432,18 @@
 .pub-hero-edit:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-inset);
+}
+
+/* D52-P10 — the owner's note at the foot of a profile that is not public: where the actions would stand. */
+.pub-hero-foot-note {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 22px;
+    z-index: 2;
+}
+
+/* D52-P10 — the owner's note is taller than the actions it replaces, so what stands above the foot rises by the difference. */
+.pub-hero-screen--note {
+    --hero-foot-extra: 52px;
 }

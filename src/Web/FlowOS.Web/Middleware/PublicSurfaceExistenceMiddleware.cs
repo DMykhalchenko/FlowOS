@@ -7,8 +7,11 @@ using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Web.Components;
 using FlowOS.Web.ContentHub;
 using FlowOS.Web.Localization;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Middleware;
@@ -98,7 +101,7 @@ internal sealed class PublicSurfaceExistenceMiddleware
             return;
         }
 
-        var exists = await ResolveAsync(path, tenants, practitioners, contentPages, platformContentPages, context.RequestAborted)
+        var exists = await ResolveAsync(path, tenants, practitioners, contentPages, platformContentPages, () => ViewerActorAsync(context), context.RequestAborted)
             .ConfigureAwait(false);
 
         // null = not one of the routes this middleware governs; fall through to Blazor as normal.
@@ -197,12 +200,21 @@ internal sealed class PublicSurfaceExistenceMiddleware
             """;
     }
 
+    // D52-P10 — who is looking, read from the sign-in cookie itself because this middleware runs BEFORE authentication. Asked only for a profile that is not Active.
+    private static async Task<Guid?> ViewerActorAsync(HttpContext context)
+    {
+        var result = await context.AuthenticateAsync(IdentityConstants.ApplicationScheme).ConfigureAwait(false);
+        var raw = result.Principal?.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return raw is not null && Guid.TryParse(raw, out var actor) ? actor : null;
+    }
+
     private static async Task<bool?> ResolveAsync(
         string path,
         ITenantRepository tenants,
         IPractitionerProfileRepository practitioners,
         IPublicContentClient contentPages,
         IPublicPlatformContentClient platformContentPages,
+        Func<Task<Guid?>> viewerActor,
         CancellationToken cancellationToken)
     {
         var studioMatch = StudioClassesRoute.Match(path) is { Success: true } classes ? classes
@@ -244,7 +256,13 @@ internal sealed class PublicSurfaceExistenceMiddleware
 
             var profile = await practitioners.FindBySlugAsync(profileSlug, cancellationToken)
                 .ConfigureAwait(false);
-            return profile is { Status: PractitionerStatus.Active };
+            if (profile is { Status: PractitionerStatus.Active })
+                return true;
+
+            // D52-P10 — a profile that is not Active has no public page, but its OWNER opens it to see how it will look (and to publish it); anyone else gets the 404.
+            return profile is { Status: PractitionerStatus.Draft or PractitionerStatus.Suspended }
+                && await viewerActor().ConfigureAwait(false) is { } viewer
+                && viewer == profile.ActorId.Value;
         }
 
         var pageMatch = ContentPageRoute.Match(path);

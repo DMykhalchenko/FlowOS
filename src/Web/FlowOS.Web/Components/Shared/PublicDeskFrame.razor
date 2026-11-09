@@ -26,9 +26,12 @@
 
     <div class="pub-desk-main">
         <PublicBackButton Class="pub-desk-back" />
-        <button type="button" class="pub-desk-share" @onclick="OnShare" aria-label="@ShareLabel">
-            <FlowIcon Name="@ShareIcon" Size="21" Decorative="true" />
-        </button>
+        @if (ShowShare)
+        {
+            <button type="button" class="pub-desk-share" @onclick="OnShare" aria-label="@ShareLabel">
+                <FlowIcon Name="@ShareIcon" Size="21" Decorative="true" />
+            </button>
+        }
 
         <header class="pub-desk-head">
             <span class="pub-desk-mark" aria-hidden="true">
@@ -90,6 +93,11 @@
         {
             <p class="pub-desk-notice flow-inline-message flow-inline-message-error" role="alert">@Notice</p>
         }
+        @if (FootNote is not null)
+        {
+            @* D52-P10 (boards DeskPublicOwnDraft, DeskPublicOwnSuspended): the owner's note at the foot, where «Записатися» would stand. *@
+            <div class="pub-desk-foot-note">@FootNote</div>
+        }
         @if (ShowsBook || ShowFavorite)
         {
             <div class="pub-desk-actions">
@@ -147,6 +155,12 @@
 
     // A media URL ("/media/{key}"); null draws the board's empty-photo state.
     [Parameter] public string? PhotoSrc { get; set; }
+
+    // D52-P10 — false on the owner's own view of a profile that has no public page: there is nothing to share.
+    [Parameter] public bool ShowShare { get; set; } = true;
+
+    // D52-P10 — the note at the foot of the owner's view of a draft / suspended profile (replaces the actions).
+    [Parameter] public RenderFragment? FootNote { get; set; }
 
     // D52-P9 — set only for the owner viewing their own page: the photo opens the gallery editor.
     [Parameter] public string? PhotoEditHref { get; set; }
