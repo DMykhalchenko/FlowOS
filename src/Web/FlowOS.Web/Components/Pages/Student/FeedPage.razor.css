@@ -105,7 +105,7 @@
     box-sizing: border-box;
     height: 74px;
     padding-top: 6px;
-    background: var(--paper);
+    background: var(--key-face-fill), var(--paper); /* D52-K6f: the page's gradient at this screen point (K6c) — a flat --paper showed a band on the gradient; --paper is only the layer under it */
 }
 
 .me-space-head-main {

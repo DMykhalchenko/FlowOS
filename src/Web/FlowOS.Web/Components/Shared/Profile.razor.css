@@ -52,7 +52,7 @@
        header it must not show through. The nebula already fades to the page tone at its own edges, but
        that fade assumed a page background behind it — now that background must be guaranteed opaque
        even mid-scroll, not merely "whatever .flow-content happens to be painting this frame". */
-    background: var(--paper);
+    background: var(--key-face-fill), var(--paper); /* D52-K6f: the page's gradient at this screen point (K6c), --paper only under it */
     overflow: hidden;
 }
 

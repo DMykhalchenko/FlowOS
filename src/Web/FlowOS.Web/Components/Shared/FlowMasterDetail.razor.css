@@ -88,6 +88,10 @@
         overflow-y: auto;
         overflow-x: hidden;
         background: var(--sheet-grad);
+        /* D52-K6f: the face a pinned band in this sheet is painted with, and the 20 px gutters it bleeds over. */
+        --sticky-face: var(--sheet-top);
+        --sticky-bleed-l: 20px;
+        --sticky-bleed-r: 20px;
         border-top: 1px solid var(--line-1);
         border-radius: var(--r-xl) var(--r-xl) 0 0;
         /* The sheet holds resting form content, so it reserves the dock AND the fade ramp (#3315). */
@@ -198,6 +202,10 @@
         /* D13-L5d (owner 2026-10-22): the side panel has no fill of its own — the page shows through the glass; radius 28, no shadow, 12 px blur, 16 px from the screen edge. The narrow sheet above stays on --sheet-grad. */
         /* D52-K2 (boards DeskKeyStyleActual / DeskKeyStyleMenu, owner 05.11): the detail panel is a raised plate — the key's own surface and the smaller shadow — not glass. */
         background: var(--key-face);  /* D52-K6e: the plate's own colour — a fixed page gradient under a transform draws the top of the page on every tile */
+        /* D52-K6f: a pinned band in the panel is the plate's own colour (flat, like the plate) and bleeds over the plate's 24 px left gutter; the right one is the ✕ gutter, below. */
+        --sticky-face: var(--key-face);
+        --sticky-bleed-l: 24px;
+        --sticky-bleed-r: 0px;
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
         border: 0;
@@ -290,6 +298,7 @@
 
     .fmd-detail:has(> .fmd-close) > .fmd-detail-body {
         padding-right: 40px;
+        --sticky-bleed-r: 40px;
     }
 }
 

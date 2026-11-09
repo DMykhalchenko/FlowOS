@@ -48,7 +48,7 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    background: var(--paper);
+    background: var(--key-face-fill), var(--paper); /* D52-K6f: the page's gradient at this screen point (K6c), --paper only under it */
     display: flex;
     flex-direction: column;
     gap: 2px;

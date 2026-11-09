@@ -218,7 +218,7 @@
     display: flex;
     gap: 12px;
     padding: 12px 0 24px;
-    background: linear-gradient(to bottom, transparent, var(--paper) 18px);
+    background: linear-gradient(to bottom, transparent, var(--bg-bottom) 18px); /* D52-K6f: the page's gradient ends in --bg-bottom, where this foot is pinned */
 }
 
 .pub-desk-book {

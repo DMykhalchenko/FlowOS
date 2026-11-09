@@ -1,12 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* D52-H2. The head is sticky to the top of the sheet's scroll (`.fsh-sheet`, `overflow-y: auto`); it takes the sheet's own top tone so the rows slide under it, and bleeds over the sheet's side padding. */
+/* D52-H2, D52-K6f. The head is sticky to the top of its host's scroll (a sheet, a dialog or the side panel) and is painted as that host's own face — `--sticky-face`, set by the host — so
+   the rows slide under it and no tone shows at its edges; it bleeds over the host's side gutters, `--sticky-bleed-l` / `--sticky-bleed-r`, set by the host too (a number written here is
+   what showed a light rectangle with gaps in the 1440 panel). The defaults are the phone sheet's. */
 .slf-head {
     position: sticky;
     top: 0;
     z-index: 2;
-    margin: 0 -16px;
-    padding: 8px 16px 6px;
-    background: linear-gradient(var(--sheet-top) calc(100% - 10px), transparent);
+    margin-inline: calc(-1 * var(--sticky-bleed-l, 16px)) calc(-1 * var(--sticky-bleed-r, 16px));
+    padding: 8px var(--sticky-bleed-r, 16px) 6px var(--sticky-bleed-l, 16px);
+    background: linear-gradient(var(--sticky-face, var(--sheet-top)) calc(100% - 10px), transparent);
 }
 
 /* The thin `line` under the head appears while the list is scrolled — a scroll-driven animation; a browser without it simply never shows the line. */
