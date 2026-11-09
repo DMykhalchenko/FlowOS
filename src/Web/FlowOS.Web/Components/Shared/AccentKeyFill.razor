@@ -1,0 +1,15 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #7439, DEC-259 / D52-P4 (boards SpacePublic, DeskSpacePublic, SpaceBook): the fill of a space's main booking key, in the accent the space chose. The colour is DATA and an inline style is refused in
+   components (CSP, #602), so the fill is an SVG shape with `fill=` — the way the booking widget paints its key. Put it FIRST inside a key that is `position: relative`; the key's text sits above it. *@
+@if (!string.IsNullOrEmpty(Hex))
+{
+    <svg class="akf" aria-hidden="true" focusable="false"><rect width="100%" height="100%" rx="@Radius" fill="@Hex" /></svg>
+}
+
+@code {
+    // `#rrggbb`; null or empty draws nothing, so a key with no accent keeps the colours it has.
+    [Parameter] public string? Hex { get; set; }
+
+    // The corner radius of the key, in px (a pill is half its height).
+    [Parameter] public int Radius { get; set; } = 30;
+}

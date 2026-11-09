@@ -236,6 +236,28 @@
     text-decoration: none;
 }
 
+/* #7439, D52-P4 (board DeskSpacePublic): the space's accent fills the pill; the sub-line takes the key's own ink, not the page's grey. */
+.pub-desk-book--accent {
+    position: relative;
+    background: none;
+    border: 0;
+    color: var(--accent-ink-light);
+}
+
+.pub-desk-book--dark-ink {
+    color: var(--accent-ink-dark);
+}
+
+.pub-desk-book--accent .pub-desk-book-title,
+.pub-desk-book--accent .pub-desk-book-when {
+    position: relative;
+}
+
+.pub-desk-book--accent .pub-desk-book-when {
+    color: inherit;
+    opacity: .86;
+}
+
 .pub-desk-book--inert {
     background: transparent;
     border-color: var(--line-1);

@@ -57,7 +57,10 @@ public sealed record PublicSlotDetail(
     // #6767 — ScheduleEventType name; BookingPage's fill row says «Індивідуальне» for a one-seat session.
     string EventType = "Class",
     // #7178 / DEC-163 — "InPerson" | "Online"; the booking card's «Місце» row reads «Онлайн». Never the link.
-    string Format = "InPerson")
+    string Format = "InPerson",
+    // #7439, DEC-259 / D52-P4 — the accent of the studio (`#rrggbb`) and the ink its key's text has; the booking sheet paints its main key with it. Null = the studio chose none.
+    string? AccentHex = null,
+    string? AccentInkHex = null)
 {
     public bool IsOnline => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
 }
@@ -347,7 +350,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
 
         var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc, slot.Capacity ?? 0, available, tenant.Name, tenant.Id, slot.Owner, slot.PriceKopecks, slot.Discipline, imageUrl, slot.Description, instructorName, instructorProfileSlug,
             instructorAvatarUrl, string.IsNullOrEmpty(tenant.LogoRef) ? null : $"/media/{tenant.LogoRef}",
-            slot.EventType.ToString(), slot.Format.ToString());
+            slot.EventType.ToString(), slot.Format.ToString(), tenant.Accent?.Hex, tenant.Accent?.InkHex);
         return new PublicSlotLookup(detail, AlreadyStarted: false);
     }
 

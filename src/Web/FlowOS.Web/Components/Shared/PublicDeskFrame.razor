@@ -93,7 +93,9 @@
                 {
                     @if (BookHref is not null)
                     {
-                        <a class="pub-desk-book" href="@BookHref">
+                        @* #7439, D52-P4 (board DeskSpacePublic): a filled pill in the space's accent when it chose one, in place of the outlined tint. *@
+                        <a class="@BookClass" href="@BookHref">
+                            <AccentKeyFill Hex="@AccentHex" Radius="29" />
                             <span class="pub-desk-book-title">@BookTitle</span>
                             @if (!string.IsNullOrEmpty(BookWhen))
                             {
@@ -166,6 +168,15 @@
     [Parameter] public string? BookTitle { get; set; }
 
     [Parameter] public string? BookHref { get; set; }
+
+    // #7439 — the accent of the space (`#rrggbb`) and the ink its key's text has; null = no accent, the tinted pill.
+    [Parameter] public string? AccentHex { get; set; }
+
+    [Parameter] public string? AccentInkHex { get; set; }
+
+    private string BookClass => string.IsNullOrEmpty(AccentHex)
+        ? "pub-desk-book"
+        : "pub-desk-book pub-desk-book--accent" + (AccentInkHex == "#181712" ? " pub-desk-book--dark-ink" : "");
 
     [Parameter] public string BookWhen { get; set; } = "";
 

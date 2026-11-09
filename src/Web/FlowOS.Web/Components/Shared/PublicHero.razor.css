@@ -272,6 +272,25 @@
     gap: 1px;
 }
 
+/* #7439, D52-P4 (board SpacePublic): the space's accent paints the main key — filled, no glass, no border; the fill is the `AccentKeyFill` SVG behind the text, the text the light ink or, where only that holds AA, the dark one. */
+.pub-hero-book--accent {
+    position: relative;
+    background: none;
+    border: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    color: var(--accent-ink-light);
+}
+
+.pub-hero-book--dark-ink {
+    color: var(--accent-ink-dark);
+}
+
+.pub-hero-book--accent .pub-hero-book-title,
+.pub-hero-book--accent .pub-hero-book-when {
+    position: relative;
+}
+
 .pub-hero-book-title {
     font: 700 16px/1.2 var(--sans);
 }
