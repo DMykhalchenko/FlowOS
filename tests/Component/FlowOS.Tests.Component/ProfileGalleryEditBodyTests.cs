@@ -346,6 +346,26 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         Assert.Null(upload.CropLabel);
     }
 
+    // D52-P7 (6): the limits are said inside the «Додати» tile BEFORE a file is chosen, whatever the number of photos (boards GalleryEdit, GalleryEditEmpty), and
+    // come from PhotoLimits — so the words cannot drift from the numbers the upload enforces.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    public void TheAddTile_SaysTheLimitsBeforeAFileIsChosen_WithAnyNumberOfPhotos(int photos)
+    {
+        _client.GalleryRefs = [.. Enumerable.Range(0, photos).Select(i => $"p.abc.def{i}")];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gre-add .pge-add-hint")));
+        var lines = cut.FindAll(".gre-add .pge-add-hint > span").Select(l => l.TextContent).ToList();
+        Assert.Equal(3, lines.Count);
+        Assert.Contains("JPEG, PNG, WebP", lines[0]);
+        Assert.Contains((PhotoLimits.MaxBytes / (1024 * 1024)).ToString(), lines[1]);
+        Assert.Contains(PhotoLimits.MaxGalleryPhotos.ToString(), lines[2]);
+        Assert.Empty(cut.FindAll("[role=alert]"));
+    }
+
     [Fact]
     public void MaxItemsReached_HidesTheAddTile()
     {

@@ -8488,4 +8488,13 @@
   <data name="IntegrationsSettings.OthersBlock" xml:space="preserve">
     <value>Інші підключення</value>
   </data>
+  <data name="GalleryEdit.AddHintFormats" xml:space="preserve">
+    <value>JPEG, PNG, WebP</value>
+  </data>
+  <data name="GalleryEdit.AddHintSize" xml:space="preserve">
+    <value>до {0} МБ</value>
+  </data>
+  <data name="GalleryEdit.AddHintCount" xml:space="preserve">
+    <value>до {0} фото</value>
+  </data>
 </root>

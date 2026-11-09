@@ -73,7 +73,16 @@ else
 }
 
 @code {
-    private RenderFragment AddTrigger => @<span class="pge-add-body"><FlowIcon Name="plus" Size="22" /><span>@Localizer["GalleryEdit.Add"]</span></span>;
+    // D52-P7 (6): the tile is the way into the file picker, so the limits are said IN it, before any file is chosen, with any number of photos (board GalleryEdit, GalleryEditEmpty).
+    private RenderFragment AddTrigger => @<span class="pge-add-body">
+        <FlowIcon Name="plus" Size="22" />
+        <span>@Localizer["GalleryEdit.Add"]</span>
+        <span class="pge-add-hint">
+            <span>@Localizer["GalleryEdit.AddHintFormats"]</span>
+            <span>@string.Format(Localizer["GalleryEdit.AddHintSize"].Value, MaxFileBytes / (1024 * 1024))</span>
+            <span>@string.Format(Localizer["GalleryEdit.AddHintCount"].Value, MaxItems)</span>
+        </span>
+    </span>;
 
     private int _dockToken;
 
@@ -86,8 +95,8 @@ else
     /// <summary>The working order, first photo = cover; the page draws its hero from it.</summary>
     [Parameter] public EventCallback<IReadOnlyList<string>> OnOrderChanged { get; set; }
 
-    private const int MaxItems = 12;
-    private const long MaxFileBytes = 10 * 1024 * 1024;
+    private const int MaxItems = PhotoLimits.MaxGalleryPhotos;
+    private const long MaxFileBytes = PhotoLimits.MaxBytes;
 
     // What the server holds, and the working copy the tiles show. They differ by the staged removals and the staged order.
     private List<string> _server = [];
