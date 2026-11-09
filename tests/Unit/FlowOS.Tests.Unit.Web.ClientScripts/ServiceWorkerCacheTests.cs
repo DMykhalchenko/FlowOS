@@ -42,6 +42,45 @@ public sealed class ServiceWorkerCacheTests
         Assert.True(ClaimsFromCache("/css/app.css"));
     }
 
+    // The install seeds the new worker's cache. A stylesheet or script fetched by its PLAIN path can come from the edge's copy of
+    // the previous build (held for hours), and the lookup — which ignores the query — then answers `app.css?v=<new>` with it: the
+    // new scoped bundle rendered against an old app.css (the round keys of the public pages lost their style, staging 2026-11-09).
+    // So the css/js the pages link are fetched with the worker's own version; the unversioned shell files keep their plain path.
+    [Fact]
+    public void TheInstall_FetchesTheLinkedCssAndJsByTheirVersionedUrl()
+    {
+        var installed = InstalledUrls();
+
+        Assert.Contains($"/css/app.css?v={WorkerVersion}", installed);
+        Assert.Contains($"/js/app.js?v={WorkerVersion}", installed);
+        Assert.DoesNotContain("/css/app.css", installed);
+    }
+
+    // The control: the files linked without a version keep their plain path (offline.html looks them up exactly), so the assertion
+    // above fails for the rewrite and not because the install fetched nothing.
+    [Fact]
+    public void TheInstall_KeepsTheUnversionedShellFilesOnTheirPlainPath()
+    {
+        var installed = InstalledUrls();
+
+        Assert.Contains("/offline.html", installed);
+        Assert.Contains("/manifest.webmanifest", installed);
+    }
+
+    private static string[] InstalledUrls()
+    {
+        var js = new Engine();
+        js.Execute(WorkerGlobals);
+        js.Execute(File.ReadAllText(LocateShippedWorker()));
+        js.Execute("""
+            var installed = [];
+            caches.open = function () { return { then: function (f) { f({ addAll: function (reqs) { reqs.forEach(function (r) { installed.push(r.url); }); } }); return { then: function () {} }; } }; };
+            listeners.install({ waitUntil: function () {} });
+            """);
+
+        return js.Evaluate("installed.join('|')").AsString().Split('|');
+    }
+
     private static bool ClaimsFromCache(string path)
     {
         var js = new Engine();

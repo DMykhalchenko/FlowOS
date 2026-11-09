@@ -65,10 +65,20 @@ function isCacheableStaticRequest(url) {
     return STATIC_PREFIXES.some((prefix) => url.pathname.startsWith(prefix));
 }
 
+// The css/js a page links carry `?v=<AssetVersion>` (see AssetVersion.cs), and the edge keys its cache on the query, so THAT url is
+// the one that is always this build's file. The same file by its plain path is held at the edge for hours (`max-age=14400`, a
+// `HIT` with an `age` of ~1.5 h measured on staging 2026-11-09): `{ cache: 'reload' }` only skips the BROWSER's cache, so an install
+// that fetched `/css/app.css` seeded the new worker's cache with the previous build's stylesheet, which the lookup (ignoreSearch)
+// then served for `app.css?v=<new>` — the new scoped bundle rendered against an old app.css and the round keys of the public pages
+// lost their style. offline.html, the manifest and the icons are linked without a version, so they stay on their plain path.
+function installUrl(path) {
+    return path.startsWith('/css/') || path.startsWith('/js/') ? path + '?v=' + encodeURIComponent(CACHE_VERSION) : path;
+}
+
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) =>
-            cache.addAll(SHELL_ASSETS.map((path) => new Request(path, { cache: 'reload' }))),
+            cache.addAll(SHELL_ASSETS.map((path) => new Request(installUrl(path), { cache: 'reload' }))),
         ),
     );
     self.skipWaiting();

@@ -1,6 +1,6 @@
 # Studio public home page (`/s/{slug}`) — page spec
 
-> **D52-K14 N1, N2, N3 (owner 2026-11-09, #9873; boards `DeskSpaceBookNeu`, `NeuControls`):** «Поділитися», «В обране», the desktop «‹» and the booking panel's «✕» are round raised keys (`.flow-round-key`; see `pages/p/[slug]/spec.md`) — the share key lies on the panel's own face, the «‹» on the photo takes the media shadow. The rest of the page stays flat.
+> **D52-K14 N1, N2, N3 (owner 2026-11-09, #9873; boards `DeskSpaceBookNeu`, `NeuControls`):** «Поділитися», «В обране», the desktop «‹» and the booking panel's «✕» are round raised keys (`.flow-round-key`; see `pages/p/[slug]/spec.md`) — the share key and the «‹» both lie on the panel's own face (the «‹» is at the left end of the column's top row, mirroring the share), so both take the panel's shadow; only a key on the photo (the phone's share and «В обране») takes the media shadow. The rest of the page stays flat.
 
 > **D52-K14 N5 (owner 2026-11-09, #9873; board `NeuControls`):** the day strip (the desk «Розклад» tab and the phone sheet) draws the chosen day's underline as ONE line that glides to the day picked (K10e, `--dur-settle` / `--ease-pop`; none under reduced motion), not a border per day.
 
