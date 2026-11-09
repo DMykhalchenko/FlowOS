@@ -7480,6 +7480,18 @@
   <data name="FindHall.Sheet.Confirmed" xml:space="preserve">
     <value>Hall booked.</value>
   </data>
+  <data name="FindHall.Sheet.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="FindHall.Sheet.Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="FindHall.Sheet.WhenHint" xml:space="preserve">
+    <value>You can pick a day within the next 14 days.</value>
+  </data>
+  <data name="FindHall.Sheet.DurationHint" xml:space="preserve">
+    <value>From 1 to 8 hours.</value>
+  </data>
   <data name="ClientDetail.InactivateHint" xml:space="preserve">
     <value>leaves the lists, the history is kept</value>
   </data>
