@@ -163,8 +163,8 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         var owner = RenderAs(SignedIn(profile.ActorId));
         owner.WaitForAssertion(() => Assert.NotEmpty(owner.FindAll(".pub-hero-edit")));
-        Assert.Equal("/practitioner/profile/edit?active=gallery", owner.Find(".pub-hero-edit").GetAttribute("href"));
-        Assert.Equal("/practitioner/profile/edit?active=gallery", owner.Find(".pub-desk-photo-edit").GetAttribute("href"));
+        Assert.Equal("/practitioner/profile/edit?active=gallery&from=public", owner.Find(".pub-hero-edit").GetAttribute("href"));
+        Assert.Equal("/practitioner/profile/edit?active=gallery&from=public", owner.Find(".pub-desk-photo-edit").GetAttribute("href"));
     }
 
     [Fact]

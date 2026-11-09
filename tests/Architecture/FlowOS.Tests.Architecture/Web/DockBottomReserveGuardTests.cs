@@ -83,7 +83,6 @@ public sealed class DockBottomReserveGuardTests
     [InlineData("wwwroot/css/app.css", ".flow-content")]
     [InlineData("wwwroot/css/app.css", ".flow-create-body")]
     [InlineData("Components/Shared/ClientDetail.razor.css", ".cd-shell")]
-    [InlineData("Components/Shared/Profile.razor.css", ".pf")]
     [InlineData("Components/Shared/FlowMasterDetail.razor.css", ".fmd-detail")]
     [InlineData("Components/Pages/Settings/SettingsPage.razor.css", ".stg-body")]
     [InlineData("Components/Shared/SettingsGroupList.razor.css", ".sgl")]

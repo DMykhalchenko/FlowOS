@@ -112,7 +112,7 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
         var first = cut.FindAll(".sgl-row")[0];
-        Assert.Equal("/practitioner/profile/edit?active=gallery", first.GetAttribute("href"));
+        Assert.Equal("/practitioner/profile/edit?active=gallery&from=settings", first.GetAttribute("href"));
         Assert.Equal(["/media/a", "/media/b", "/media/c"], first.QuerySelectorAll(".sgl-preview-img").Select(i => i.GetAttribute("src")!).ToArray());
         Assert.Equal("5", first.QuerySelector(".sgl-count")!.TextContent);
         Assert.Empty(cut.FindAll(".sgl-row").Skip(1).SelectMany(r => r.QuerySelectorAll(".sgl-preview")));   // only the gallery row carries a preview
@@ -126,7 +126,7 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
         var first = cut.FindAll(".sgl-row")[0];
-        Assert.Equal("/practitioner/profile/edit?active=gallery", first.GetAttribute("href"));
+        Assert.Equal("/practitioner/profile/edit?active=gallery&from=settings", first.GetAttribute("href"));
         Assert.Empty(first.QuerySelectorAll(".sgl-preview"));
         Assert.Empty(first.QuerySelectorAll(".sgl-count"));
     }

@@ -95,6 +95,9 @@ else
     /// <summary>The working order, first photo = cover; the page draws its hero from it.</summary>
     [Parameter] public EventCallback<IReadOnlyList<string>> OnOrderChanged { get; set; }
 
+    // D52-P10 — where the sheet was opened from: `public` (the owner's /p/{slug}) or `settings`; closing goes back there.
+    [Parameter] public string? From { get; set; }
+
     private const int MaxItems = PhotoLimits.MaxGalleryPhotos;
     private const long MaxFileBytes = PhotoLimits.MaxBytes;
 
@@ -148,7 +151,15 @@ else
         Dock.Exit(_dockToken);
     }
 
-    private void Close() => Nav.NavigateTo("/practitioner/profile");
+    // D52-P10 — the sheet closes to where it was opened: the owner's public page when they tapped its hero (`from=public`), the teaching settings otherwise
+    // (the «Галерея» row, and any link that says nothing). It used to close to the legacy /practitioner/profile, which no longer exists.
+    private string ReturnHref => string.Equals(From, "public", StringComparison.Ordinal) && _slug is { Length: > 0 } slug
+        ? $"/p/{Uri.EscapeDataString(slug)}"
+        : "/settings?place=teach";
+
+    private string? _slug;
+
+    private void Close() => Nav.NavigateTo(ReturnHref);
 
     protected override async Task OnInitializedAsync()
     {
@@ -159,6 +170,7 @@ else
             if (actorId is null) return;
 
             var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
+            _slug = profile?.Slug;
             _server = profile?.GalleryRefs.ToList() ?? [];
             _order = [.. _server];
             await OnOrderChanged.InvokeAsync(_order);
