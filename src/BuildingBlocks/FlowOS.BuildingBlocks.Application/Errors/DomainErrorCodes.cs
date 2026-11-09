@@ -228,6 +228,20 @@ public static class DomainErrorCodes
         public const string InvalidWaitlistTransition = "booking.invalid_waitlist_transition";
     }
 
+    // D52-E10 (#9904) — the leader of a class in a space they do not host adds a person to it. Each is a reason shown to the leader, never nothing.
+    public static class LeaderAdd
+    {
+        public const string NotLeader = "leader_add.not_leader";
+        public const string ClassStarted = "leader_add.class_started";
+        public const string ClassCancelled = "leader_add.class_cancelled";
+        public const string StudentNotInList = "leader_add.student_not_in_list";
+        public const string NameRequired = "leader_add.name_required";
+        public const string PhoneInvalid = "leader_add.phone_invalid";
+        public const string PhoneAmbiguous = "leader_add.phone_ambiguous";
+        public const string RateLimited = "leader_add.rate_limited";
+        public const string NothingChosen = "leader_add.nothing_chosen";
+    }
+
     public static class Crm
     {
         public const string ClientNameRequired = "crm.client_name_required";

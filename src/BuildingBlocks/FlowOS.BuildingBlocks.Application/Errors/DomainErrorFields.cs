@@ -67,6 +67,15 @@ public static class DomainErrorFields
     {
         // Tenant
         [DomainErrorCodes.Tenant.Suspended] = Names.General,
+        [DomainErrorCodes.LeaderAdd.NotLeader] = Names.General,
+        [DomainErrorCodes.LeaderAdd.ClassStarted] = Names.General,
+        [DomainErrorCodes.LeaderAdd.ClassCancelled] = Names.General,
+        [DomainErrorCodes.LeaderAdd.StudentNotInList] = Names.General,
+        [DomainErrorCodes.LeaderAdd.NameRequired] = Names.Name,
+        [DomainErrorCodes.LeaderAdd.PhoneInvalid] = Names.Phone,
+        [DomainErrorCodes.LeaderAdd.PhoneAmbiguous] = Names.Phone,
+        [DomainErrorCodes.LeaderAdd.RateLimited] = Names.General,
+        [DomainErrorCodes.LeaderAdd.NothingChosen] = Names.General,
         [DomainErrorCodes.Tenant.ContextRequired] = Names.General,
         [DomainErrorCodes.Tenant.SlugNotFound] = Names.General,
         [DomainErrorCodes.Tenant.InvalidTelephone] = Names.Phone,
