@@ -84,6 +84,10 @@ public interface IStudioSettingsClient
     // the public front door renders as no region rather than as an empty one.
     Task SetAboutAsync(TenantId tenantId, string? about, CancellationToken cancellationToken);
 
+    // D52-P6 (#7444): the space is renamed from its settings. Only the name changes — the slug, and with it `/s/{slug}` and every QR, stays. Blank or over the bound is refused by the
+    // aggregate (`tenant.name_required`, `tenant.name_too_long`).
+    Task RenameAsync(TenantId tenantId, string name, CancellationToken cancellationToken);
+
     // #7444, DEC-259 — each swatch saves itself (#2648); blank goes back to the default colour. A colour under AA (4.5 : 1) is refused by the domain with its ratio
     // (`TenantAccentContrastException`); the screen checks the same rule first, so a refusal here is the race, not the path.
     Task SetAccentAsync(TenantId tenantId, string? hex, CancellationToken cancellationToken);
@@ -154,6 +158,13 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<UpdateTenantAccentHandler>();
         await handler.HandleAsync(new UpdateTenantAccentCommand(tenantId, hex), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task RenameAsync(TenantId tenantId, string name, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<RenameTenantHandler>();
+        await handler.HandleAsync(new RenameTenantCommand(tenantId, name), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task SetAboutAsync(TenantId tenantId, string? about, CancellationToken cancellationToken)
