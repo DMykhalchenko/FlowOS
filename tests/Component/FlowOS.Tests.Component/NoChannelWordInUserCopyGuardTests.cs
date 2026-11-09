@@ -11,6 +11,16 @@ public sealed class NoChannelWordInUserCopyGuardTests
 {
     private static readonly string[] Words = ["канал", "channel"];
 
+    // The owner's ruling (2026-11-09, #8318): the ratified boards Integrations and IntegrationsTelegram* write «Канали простору», «Канали · N», «+ Додати канал» for the Telegram
+    // announcement groups, so these exact keys may say the word. A new string with the word still fails; adding a key here needs a board that says it.
+    private static readonly HashSet<string> AllowedByTheBoards = new(StringComparer.Ordinal)
+    {
+        "TelegramSettings.ChannelsBlock",
+        "TelegramSettings.ChannelsGroup",
+        "TelegramSettings.AddChannel",
+        "TelegramSettings.AddChannelTitle",
+    };
+
     [Fact]
     public void UserFacingResources_DoNotUseTheChannelWord()
     {
@@ -19,6 +29,7 @@ public sealed class NoChannelWordInUserCopyGuardTests
             .SelectMany(file => XDocument.Load(file).Descendants("data")
                 .Where(d => Words.Any(w => ((string?)d.Element("value") ?? string.Empty)
                     .Contains(w, StringComparison.OrdinalIgnoreCase)))
+                .Where(d => !AllowedByTheBoards.Contains((string?)d.Attribute("name") ?? string.Empty))
                 .Select(d => $"{Path.GetFileName(file)}: {(string?)d.Attribute("name")}"))
             .ToList();
 
