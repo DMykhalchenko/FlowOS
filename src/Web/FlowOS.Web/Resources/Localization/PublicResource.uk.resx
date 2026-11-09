@@ -7884,4 +7884,10 @@
   <data name="SpaceDisc.Empty" xml:space="preserve">
     <value>Нічого не знайдено</value>
   </data>
+  <data name="SpaceDisc.Taught" xml:space="preserve">
+    <value>Із ваших занять</value>
+  </data>
+  <data name="SpaceDisc.TaughtNote" xml:space="preserve">
+    <value>додаються самі</value>
+  </data>
 </root>

@@ -7881,4 +7881,10 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="SpaceDisc.Empty" xml:space="preserve">
     <value>Nothing found</value>
   </data>
+  <data name="SpaceDisc.Taught" xml:space="preserve">
+    <value>From your classes</value>
+  </data>
+  <data name="SpaceDisc.TaughtNote" xml:space="preserve">
+    <value>added by themselves</value>
+  </data>
 </root>

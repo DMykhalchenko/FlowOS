@@ -35,6 +35,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<IScheduleSlotTitleLookup, ScheduleSlotTitleLookup>();
         services.AddScoped<ISlotOriginReader, SlotOriginReader>();
         services.AddScoped<IOwnedUpcomingClassReader, OwnedUpcomingClassReader>();
+        services.AddScoped<ITenantTaughtDisciplinesReader, TenantTaughtDisciplinesReader>();
         services.AddScoped<IScheduleSlotStartLookup, ScheduleSlotStartLookup>();
         services.AddScoped<IScheduleSlotEndLookup, ScheduleSlotEndLookup>();
         services.AddScoped<ISlotHostingRequestTitleLookup, SlotHostingRequestTitleLookup>();

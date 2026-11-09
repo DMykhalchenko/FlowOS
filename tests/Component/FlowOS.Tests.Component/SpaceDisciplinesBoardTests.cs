@@ -31,9 +31,12 @@ public sealed class SpaceDisciplinesBoardTests : FlowOSTestContext
         return Path.Combine([dir!.FullName, .. parts]);
     }
 
+    private IReadOnlyList<string> _taught = [];
+
     private IRenderedComponent<SpaceDisciplinesBoard> RenderBoard(params string[] selected) =>
         Render<SpaceDisciplinesBoard>(p => p
             .Add(c => c.Selected, new HashSet<string>(selected, StringComparer.OrdinalIgnoreCase))
+            .Add(c => c.Taught, _taught)
             .Add(c => c.OnToggle, EventCallback.Factory.Create<string>(this, key => _toggled.Add(key))));
 
     [Fact]
@@ -116,5 +119,32 @@ public sealed class SpaceDisciplinesBoardTests : FlowOSTestContext
 
         var keys = cut.FindAll(".sdb-chip[name^=space-disc-]").Select(c => c.GetAttribute("name")!["space-disc-".Length..]);
         Assert.All(keys, k => Assert.True(taxonomy.TryGetElement(k, out _), k));
+    }
+
+    [Fact]
+    public void Board_FromYourClasses_ShowsWhatTheClassesCarry_AsPillsNothingToTap()
+    {
+        _taught = ["Hatha", "vinyasa", "not-in-the-catalogue"];
+
+        var cut = RenderBoard();
+
+        Assert.Equal("From your classes", cut.Find(".sdb-head-name").TextContent);
+        var pills = cut.FindAll("[name^=space-disc-taught-]");
+        Assert.Equal(["space-disc-taught-Hatha", "space-disc-taught-Vinyasa"], pills.Select(p => p.GetAttribute("name")!).OrderBy(n => n).ToArray());
+        Assert.DoesNotContain(pills, p => p.TagName == "BUTTON");
+    }
+
+    [Fact]
+    public void Board_NoClassesYet_HasNoSuchBlock_AndWhileSearchingItStepsAside()
+    {
+        Assert.Empty(RenderBoard().FindAll("[name^=space-disc-taught-]"));
+
+        _taught = ["Hatha"];
+        var cut = RenderBoard();
+        Assert.NotEmpty(cut.FindAll("[name^=space-disc-taught-]"));
+
+        cut.Find("input[type=search]").Input("hatha");
+
+        Assert.Empty(cut.FindAll("[name^=space-disc-taught-]"));
     }
 }

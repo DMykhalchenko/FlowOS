@@ -216,3 +216,16 @@
     line-height: 1.1;
     color: var(--sumi);
 }
+
+/* «Із ваших занять»: the same pills, but nothing to tap — the space has them already. */
+.sdb-taught {
+    margin-bottom: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sdb-chip--static {
+    background: color-mix(in srgb, var(--sumi) 6%, transparent);
+    border-color: transparent;
+    cursor: default;
+}

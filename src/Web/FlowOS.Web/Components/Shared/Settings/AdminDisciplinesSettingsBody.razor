@@ -24,6 +24,7 @@
 @using System.Security.Claims
 @implements IDisposable
 @inject IStudioSettingsClient StudioSettings
+@inject FlowOS.Web.Scheduling.ISpaceTaughtDisciplinesClient TaughtClient
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject AdminDisciplineGateState Gate
 @inject ShellGateState ShellGate
@@ -73,7 +74,7 @@ else
     else
     {
         @* Board SpaceDisc (#8317). The hard gate keeps the flat list until its own layer. *@
-        <SpaceDisciplinesBoard Selected="_selected" OnToggle="Toggle" />
+        <SpaceDisciplinesBoard Selected="_selected" Taught="_taught" OnToggle="Toggle" />
     }
 }
 
@@ -91,6 +92,7 @@ else
     private string _actor = "system";
     private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyList<DisciplineTaxonomyEntry> _all = [];
+    private IReadOnlyList<string> _taught = [];
 
     private void OnDockChanged() => InvokeAsync(StateHasChanged);
 
@@ -112,6 +114,8 @@ else
         var existing = await StudioSettings.GetDisciplinesWelcomedAsync(tenantId.Value, CancellationToken.None);
         foreach (var d in existing)
             _selected.Add(d);
+
+        _taught = await TaughtClient.GetAsync(tenantId.Value, CancellationToken.None);
 
         _all = TaxonomyReader.GetAll()
             .OrderBy(e => e.Element)

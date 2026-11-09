@@ -591,6 +591,7 @@ builder.Services.AddScoped<IPublicCalendarFeedClient, PublicCalendarFeedClient>(
 builder.Services.AddScoped<IPractitionerGoogleCalendarClient, PractitionerGoogleCalendarClient>();
 builder.Services.AddScoped<IStudioSettingsClient, StudioSettingsClient>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.ISpaceAlarmClient, FlowOS.Web.Scheduling.SpaceAlarmClient>();
+builder.Services.AddScoped<FlowOS.Web.Scheduling.ISpaceTaughtDisciplinesClient, FlowOS.Web.Scheduling.SpaceTaughtDisciplinesClient>();
 builder.Services.AddScoped<IHostingRequestClient, HostingRequestClient>();
 builder.Services.AddScoped<IPremisesClient, PremisesClient>();
 builder.Services.AddScoped<FlowOS.Web.Studios.HostProvisioning>();
