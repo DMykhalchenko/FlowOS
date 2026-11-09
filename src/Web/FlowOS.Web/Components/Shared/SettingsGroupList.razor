@@ -47,6 +47,20 @@
             {
                 <a class="sgl-row @(row.IsActive ? "is-active" : null)" href="@row.Href" aria-current="@(row.IsActive ? "page" : null)">
                     <span class="sgl-label">@row.Label</span>
+                    @if (row.PreviewRefs is { Count: > 0 } preview)
+                    {
+                        @* D52-P9 (boards SettingsPlaceTeach, DeskSettingsPlaceTeach): the first photos of the collection and how many there are, before the chevron. *@
+                        <span class="sgl-preview" aria-hidden="true">
+                            @foreach (var photoRef in preview.Take(3))
+                            {
+                                <img class="sgl-preview-img" src="/media/@photoRef" alt="" loading="lazy" />
+                            }
+                        </span>
+                    }
+                    @if (row.Count is { } count)
+                    {
+                        <span class="sgl-count">@count</span>
+                    }
                     <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
                 </a>
             }

@@ -75,6 +75,8 @@ else
        frame is below it. *@
     <PublicDeskFrame PanelOpen="@(BookSession is not null)" Title="@Profile.DisplayName"
                      PhotoSrc="@HeroPhotoSrc"
+                     PhotoEditHref="@OwnerGalleryHref"
+                     PhotoEditLabel="@Localizer["PractitionerPublic.HeroEditGalleryAria"]"
                      PhotoPlaceholder="@Localizer["PractitionerPublic.HeroPhotoPlaceholder"]"
                      MarkSrc="@(_avatarRef is null ? null : $"/media/{_avatarRef}")"
                      MarkInitials="@NameInitials.Of(Profile.DisplayName, 1)"
@@ -171,6 +173,8 @@ else
            data source): the «Онлайн і на Подолі» line. *@
         <PublicHero Title="@Profile.DisplayName"
                     PhotoSrc="@HeroPhotoSrc"
+                    PhotoEditHref="@OwnerGalleryHref"
+                    PhotoEditLabel="@Localizer["PractitionerPublic.HeroEditGalleryAria"]"
                     Photos="@HeroPhotos"
                     PhotosLabel="@Localizer["PractitionerPublic.HeroPhotosAria"]"
                     PhotoDotLabel="@Localizer["PractitionerPublic.HeroPhotoDotAria"]"
@@ -403,6 +407,11 @@ else
 
     // Follow (#2189): shown only to an authenticated viewer who is not the profile owner.
     private PlatformActorId? _viewerId;
+
+    // D52-P9: the owner viewing their own page — the photo is a shortcut to the gallery editor.
+    private bool _viewerIsOwner;
+
+    private string? OwnerGalleryHref => _viewerIsOwner ? "/practitioner/profile/edit?active=gallery" : null;
     private bool _canFollow;
     private bool _guestCanFollow;
     private bool _signInOpen;
@@ -508,6 +517,7 @@ else
         _canFollow = false;
         _guestCanFollow = false;
         _viewerId = null;
+        _viewerIsOwner = false;
         if (Profile is null || AuthState is null) return;
 
         var auth = await AuthState;
@@ -521,7 +531,11 @@ else
 
         var viewer = new PlatformActorId(guid);
         // No self-follow: the owner viewing their own public page gets no Follow control.
-        if (viewer.Value == Profile.ActorId) return;
+        if (viewer.Value == Profile.ActorId)
+        {
+            _viewerIsOwner = true;
+            return;
+        }
 
         _viewerId = viewer;
         _canFollow = true;

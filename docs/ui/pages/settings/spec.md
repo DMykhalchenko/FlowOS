@@ -2,6 +2,8 @@
 
 > **#9134 (owner 2026-10-29, boards `Settings`, `DeskSettings`, `MenuPlacesSpaceAll` … via PR #9139):** the role groups «Учень», «Викладач» and «Простір · Синтез» left the list and live as buttons in the blocks of the «Меню» panel (`LauncherSheet`: four buttons per block, the rest under «Показати все»). The list holds «Акаунт» only — «Профіль і вхід», «Безпека», «Приватність» and the route row «Що нового». Every category of the three groups keeps its `?active=<id>` and its body; the button opens exactly that address, and «‹ Назад» leads back to «Меню». Old and merged ids: [`settings-redirect-table.md`](../../redesign/settings-redirect-table.md). Where this note and the sections below disagree about the list, this note wins; the tree of categories below is unchanged.
 
+> **D52-P9 (owner 2026-11-09, boards `SettingsPlaceTeach`, `DeskSettingsPlaceTeach`, #9865):** the first row of «Налаштування · Викладання» (`?place=teach`) is **«Галерея»** — the first three photos of the teacher's gallery as 28 px thumbnails (20 px from 768), how many there are (no count and no thumbnails for an empty gallery), then the chevron. It is a route row, not a category: it opens the gallery editor (`/practitioner/profile/edit?active=gallery`, the sheet `GalleryEdit*`, a panel from 1024). The first photo is the hero of `/p/{slug}`.
+
 > **D43 (DEC-340, owner 2026-10-13):** a new section «Поділитися й вбудувати» in «Сторінка» — the link, the QR, the A5 poster (every plan) and the button on a site (Pro); the group «Віджет запису» moves there from «Інтеграції».
 
 > **D27 (DEC-279, owner 2026-10-13):** «Доступи» — the owner and the administrators; a role policy protects the lists.

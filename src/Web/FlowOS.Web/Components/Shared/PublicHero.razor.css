@@ -421,3 +421,15 @@
 @media (min-width: 48rem) {
     .pub-hero-screen { height: calc(100svh - var(--lp-nav-h, 0px)); }
 }
+
+/* D52-P9 — the owner's shortcut: the whole photo, under the scrims and every control. */
+.pub-hero-edit {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+}
+
+.pub-hero-edit:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}

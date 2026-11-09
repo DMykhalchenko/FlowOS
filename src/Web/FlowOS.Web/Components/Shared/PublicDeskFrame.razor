@@ -17,6 +17,10 @@
                 <span>@PhotoPlaceholder</span>
             </div>
         }
+        @if (PhotoEditHref is not null)
+        {
+            <a class="pub-desk-photo-edit" href="@PhotoEditHref" aria-label="@PhotoEditLabel"></a>
+        }
         <a class="pub-desk-brand" href="@BrandHref" aria-label="FlowOS"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
     </div>
 
@@ -143,6 +147,11 @@
 
     // A media URL ("/media/{key}"); null draws the board's empty-photo state.
     [Parameter] public string? PhotoSrc { get; set; }
+
+    // D52-P9 — set only for the owner viewing their own page: the photo opens the gallery editor.
+    [Parameter] public string? PhotoEditHref { get; set; }
+
+    [Parameter] public string PhotoEditLabel { get; set; } = "";
 
     [Parameter] public string PhotoPlaceholder { get; set; } = "";
 
