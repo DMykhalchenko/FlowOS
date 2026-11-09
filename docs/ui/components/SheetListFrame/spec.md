@@ -10,17 +10,16 @@ Used by: `LeaderInviteSheet` («Запросити викладача»), `Cross
 
 Why a sheet needs the frame: `FlowSheetPanel.razor.css` makes the sheet itself the scroller (`overflow-y: auto`), so any head that is not sticky leaves with the list.
 
-| Sheet | The list | Search | Verdict |
+| Sheet | The list | Search | State |
 |---|---|---|---|
 | `CrossFeedResultsSheet`, `LeaderInviteSheet`, `InviteClassSheet` | results, teachers to invite, classes | yes / yes / no | on the frame (layer 1) |
-| `EnrolPlanSheet` | learning plans | no | adopt — layer 3 |
-| `EventWizardChoiceSheet` | organizers and instructors | no | adopt — layer 3 |
-| `OptionPicker` (sheet mode) | any option list over the inline limit; every multi-select picker inherits it | yes | adopt — layer 3, highest reach |
-| `PractitionerDirectoryPage` («усі умови») | amenity groups | yes | adopt — layer 3 |
-| `LeaderRemoveSheet` (replacement picker) | instructors who can take the classes | no | adopt after K6f (#9906) settles the sheet-head surface; its rows are capped now |
-| `BecomeTeacherSheet` → `DisciplineMultiSelect` | disciplines | yes | one scroll, not two: the nested `.dms-rows` scroll goes — layer 3 |
-| `Studio{Teachers,Plans,Halls,Schedule,Conditions}Sheet` on `/s/{slug}` | the studio's lists | no | separate SSR frame (`StudioSheetFrame`), its surface differs — layer 3 decides |
-| `AddStudentSheet`, `RecordPaymentSheet`, `JoinWaitlistSheet`, `LauncherSheet` | pending invitations; a client picker; the menu | partly | forms or a menu, not data lists — recorded, left |
+| `OptionPicker` (sheet mode) | any option list over the inline limit; every multi-select picker inherits it | yes | on the frame (layer 3) |
+| `EnrolPlanSheet`, `EventWizardChoiceSheet` | learning plans; organizers and instructors | no | on the frame (layer 3) |
+| `PractitionerDirectoryPage` («Усі зручності») | amenity groups | yes | on the frame (layer 4); sets `--sticky-pad-top` for its own 16px padding |
+| `LeaderRemoveSheet` (replacement picker) | instructors who can take the classes | no | rows capped; the frame waits for K6f (#9923, #9927) because it renders in `LeaderDetailFrame` |
+| `BecomeTeacherSheet` → `DisciplineMultiSelect` | disciplines | yes | nothing to change: Cloud and Inline mode render pills / rows in an unbounded panel (`.dms-panel--inline { max-height: none }`), so there is no second scroll; the 320px scroller is the Dropdown popover, by design |
+| `Studio{Teachers,Plans,Halls,Schedule,Conditions}Sheet` on `/s/{slug}` | the studio's lists | no | not a `FlowSheet`: `StudioSheetFrame` is an SSR frame (`.shs`, its own gradient face, script-driven open/close). Its head (handle, title, space line) scrolls with the list; tracked as its own issue, after the K6f surface work |
+| `AddStudentSheet`, `RecordPaymentSheet`, `JoinWaitlistSheet`, `LauncherSheet` | pending invitations; a client picker; the menu | partly | forms or a menu, not data lists — left |
 | fixed short lists (`FindHallPage`, `BookHallSheet`, `FlowTimeField`, `FlowParticipants`, `TeacherDisciplinesBoard` chips, `MyTeachersSettingsBody` switches) | five suggestions, chips, wheels | — | left |
 
-Rows: one line, the first two items and `+N` (`ListCaption.Capped`). Done in this layer: the invite rows, `LeaderRemoveSheet` replacement picker, the «Викладачі» rows. Detail cards (`LeaderSheet`, `LeaderRequestSheet`, `CollaborationSheet`) keep the whole list — that is where the full list lives. Still to cap, layer 3: `BecomeTeacherSheet` summary, `FeedPage` favourite meta, `PractitionerDirectoryPage` card line (capped at four without a count), `SpaceDisciplinesBoard` and `TeacherDisciplinesBoard` family lines.
+Rows: one line, the first items and `+N` (`ListCaption.Capped`). Capped: the invite caption, the «Викладачі» rows, the replacement picker, the `BecomeTeacherSheet` summary, the favourites' meta on the feed, the directory teacher card line (four, then `+N`). Detail cards (`LeaderSheet`, `LeaderRequestSheet`, `CollaborationSheet`) keep the whole list — that is where the full list lives. The family lines of the discipline boards are the boards' own drawn element (direction → families), not a row of data, and are left as drawn.

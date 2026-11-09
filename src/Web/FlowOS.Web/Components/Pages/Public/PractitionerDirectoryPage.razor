@@ -2,6 +2,7 @@
 @page "/practitioners"
 @layout LandingLayout
 @attribute [AllowAnonymous]
+@using FlowOS.Web.Components.Shared
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Modules.Practitioner.Application.Queries
@@ -142,10 +143,14 @@
             @if (_allOpen)
             {
                 <FlowSheet OnClose="CloseAllAmenities" LabelledBy="pd-cond-sheet-title" CssClass="pd-cond-sheet">
-                    <h2 id="pd-cond-sheet-title" class="pd-cond-sheet-title">@Conditions["Filter.All"]</h2>
-                    <input type="search" class="pd-cond-search" value="@_amenityQuery"
-                           @oninput="e => _amenityQuery = e.Value?.ToString() ?? string.Empty"
-                           placeholder="@Conditions["Filter.Search"]" aria-label="@Conditions["Filter.Search"]" />
+                    <SheetListFrame>
+                        <Head>
+                            <h2 id="pd-cond-sheet-title" class="pd-cond-sheet-title">@Conditions["Filter.All"]</h2>
+                            <input type="search" class="pd-cond-search" value="@_amenityQuery"
+                                   @oninput="e => _amenityQuery = e.Value?.ToString() ?? string.Empty"
+                                   placeholder="@Conditions["Filter.Search"]" aria-label="@Conditions["Filter.Search"]" />
+                        </Head>
+                        <ChildContent>
                     @{ var shown = FilteredAmenityOptions(); }
                     @if (shown.Count == 0)
                     {
@@ -166,6 +171,8 @@
                             </div>
                         </div>
                     }
+                        </ChildContent>
+                    </SheetListFrame>
                 </FlowSheet>
             }
         }
@@ -703,7 +710,7 @@
     }
 
     private string TeacherLine(PractitionerSearchResultReadModel t) =>
-        string.Join(" · ", t.Disciplines.Take(CardDisciplineCap).Select(d => DisciplineDisplayName.Resolve(d.Name, _taxonomy)));
+        ListCaption.Capped([.. t.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, _taxonomy))], CardDisciplineCap, " · ");
 
     private string StudioEyebrow(StudioDirectoryListItemDto studio, CatalogSubjectSchedule schedule)
     {
