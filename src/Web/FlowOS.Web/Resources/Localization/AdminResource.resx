@@ -4588,8 +4588,8 @@
   <data name="ProposeHostLease.PeriodPlaceholder" xml:space="preserve">
     <value>Choose a period</value>
   </data>
-  <data name="ProposeHostLease.PeriodSummary" xml:space="preserve">
-    <value>from {0} to {1}</value>
+  <data name="ProposeHostLease.Eyebrow" xml:space="preserve">
+    <value>{0} · rent</value>
   </data>
   <data name="ProposeHostLease.AllHalls" xml:space="preserve">
     <value>All rooms</value>

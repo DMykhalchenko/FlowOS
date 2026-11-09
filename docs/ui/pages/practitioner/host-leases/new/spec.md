@@ -7,7 +7,7 @@
 | **Layout** | `PractitionerGateLayout` (folder default) |
 | **Auth** | `[Authorize]` + a resolvable **studio tenant** — the acting side here is the venue, not the teacher |
 | **Archetype** | Form (create), page-canon §4a — flat line-fields under a header, actions on the bottom action-dock |
-| **Board** | `canvas/RentRequest.html` (phone) · `canvas/DeskRentRequest.html` (from 1024 px) — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Board** | `canvas/RentOffer.html` (phone, #9831) · `canvas/DeskRentRequest.html` (from 1024 px) — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | component-canon §4a (editing surface) · page-canon §8 (required states) |
 | **Status** | built (#4646); window picker, past/horizon guards and «приміщення» wording amended in #6843 |
 
@@ -44,6 +44,8 @@ The «Оренда» feed cell's group-level `AssistRow` («Запропонув
   - Until both days are chosen the dock key refuses with «Вкажіть обидві дати.» and the summary line reads the placeholder «Оберіть період».
 - **Ціна** — entered in UAH, converted with `Money.FromUah` on submit, mirroring the product/plan forms. Named «Ціна», not «Ставка»: a stake/wage-rate reading fit poorly for what is simply the price a studio charges for the space, and «Ціна» matches the product/plan forms this field already mirrors. **Zero is valid and means the venue hosts for free** (DEC-098) — so the field is `[Required]` with a `>= 0` bound, never `> 0`, and its help text says so rather than leaving a studio to discover that an empty field and a free hall are different things. Negative is refused client-side (`host_lease.rate_negative` is the floor, not the message a person should meet).
 - **On success** — full navigation back to the «Оренда» cell, where the new row appears as `Proposed`. No toast, matching the create-form family.
+
+> **#8388 — phone by RentOffer.** An eyebrow «{studio} · оренда» sits above the title (`FlowCreatePanel.Eyebrow`; the studio name is the `studio_name` claim, else the settings read). The chosen span is one compact line UNDER the calendar — «12–26 листопада · 15 днів» (one month shares its name) — and the card's «Що зможе» note repeats as a paragraph below it; from 1024 px the summary card carries both and the form drops them. **Open: the boards draw no «Ціна» field** (the note says the rate is agreed after acceptance), while `ProposeHostLeaseCommand` takes a rate and zero means free (DEC-098) — the field stays until the owner decides.
 
 ## Required states (page-canon §8)
 

@@ -7,6 +7,7 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Components
+@using FlowOS.Web.Admin
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Leasing
@@ -14,6 +15,7 @@
 @using FlowOS.Web.Scheduling
 @inject IHostLeaseClient HostLeases
 @inject IHostCalendarClient HostCalendar
+@inject IStudioSettingsClient StudioSettings
 @inject StudioTime StudioTime
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
@@ -29,6 +31,7 @@
    Canon: docs/ui/pages/practitioner/host-leases/new/spec.md. *@
 
 <FlowCreatePanel Title="@Localizer["ProposeHostLease.Title"]"
+                 Eyebrow="@Eyebrow"
                  Subtitle="@Localizer["ProposeHostLease.Subtitle"]"
                  ParentLabel="@Public["Feed.GroupHostLeases"]"
                  ParentHref="@LeasesCellHref"
@@ -45,7 +48,7 @@
             <div class="phl-sum-row"><dt>@Localizer["ProposeHostLease.SummaryPeriod"]</dt><dd>@(PeriodSummaryWithDays ?? "—")</dd></div>
             <div class="phl-sum-row"><dt>@Localizer["ProposeHostLease.SummaryCan"]</dt><dd>@Localizer["ProposeHostLease.SummaryCanValue"]</dd></div>
         </dl>
-        <p class="phl-sum-note">@(GranteeName is null ? Localizer["ProposeHostLease.SummaryNoteNobody"].Value : string.Format(CultureInfo.CurrentCulture, Localizer["ProposeHostLease.SummaryNote"].Value, GranteeName))</p>
+        <p class="phl-sum-note">@SummaryNoteText</p>
     </Summary>
 
     <ChildContent>
@@ -123,7 +126,6 @@
                    six months ahead are disabled; HostLease.Propose refuses the same two cases. *@
                 <div class="phl-window" role="group" aria-label="@Localizer["ProposeHostLease.Period"]">
                     <span class="phl-window-label">@Localizer["ProposeHostLease.Period"]</span>
-                    <span class="phl-window-value @(PeriodSummary is null ? "phl-window-value--empty" : "")">@(PeriodSummary ?? Localizer["ProposeHostLease.PeriodPlaceholder"].Value)</span>
                     <FlowCalendar TItem="IEventFeedItem"
                                   RangeMode="true"
                                   LoadItems="NoItems"
@@ -132,7 +134,11 @@
                                   RangeFrom="@_model.FromDate"
                                   RangeTo="@_model.ToDate"
                                   OnRangeChanged="OnRangeChanged" />
+                    @* Board RentOffer (#8388): the chosen span and its length under the calendar, then what the practitioner
+                       gets. From 1024 px the summary card (DeskRentRequest) says both, so the form drops them. *@
+                    <span class="phl-window-value @(PeriodSummary is null ? "phl-window-value--empty" : "")">@(PeriodSummaryWithDays ?? Localizer["ProposeHostLease.PeriodPlaceholder"].Value)</span>
                 </div>
+                <p class="phl-note">@SummaryNoteText</p>
 
                 <FlowLineField Label="@Localizer["ProposeHostLease.RateUah"]"
                                Name="lease-rate"
@@ -162,6 +168,7 @@
     private bool _busy;
     private bool _pickingGrantee;
     private string? _message;
+    private string? _studioName;
 
     private IReadOnlyList<LeaseCandidate> _candidates = [];
     private IReadOnlyList<HallView> _halls = [];
@@ -177,11 +184,28 @@
 
     private static Task<IReadOnlyList<IEventFeedItem>> NoItems(DateTimeOffset from, DateTimeOffset to) => NoItemsResult;
 
-    private string? PeriodSummary => _model.FromDate is { } from
-        ? string.Format(CultureInfo.CurrentCulture, Localizer["ProposeHostLease.PeriodSummary"].Value,
-            from.ToString("d MMMM yyyy", CultureInfo.CurrentCulture),
-            (_model.ToDate ?? from).ToString("d MMMM yyyy", CultureInfo.CurrentCulture))
+    // «12–26 листопада» — one month shares its name; a window across months or years names each end (board RentOffer).
+    private string? PeriodSummary => _model.FromDate is { } from ? FormatRange(from, _model.ToDate ?? from) : null;
+
+    private static string FormatRange(DateOnly from, DateOnly to)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        if (from == to)
+            return to.ToString("d MMMM", culture);
+        if (from.Year == to.Year && from.Month == to.Month)
+            return $"{from.Day}–{to.ToString("d MMMM", culture)}";
+        return from.Year == to.Year
+            ? $"{from.ToString("d MMMM", culture)} – {to.ToString("d MMMM", culture)}"
+            : $"{from.ToString("d MMMM yyyy", culture)} – {to.ToString("d MMMM yyyy", culture)}";
+    }
+
+    private string? Eyebrow => _studioName is { Length: > 0 } name
+        ? string.Format(CultureInfo.CurrentCulture, Localizer["ProposeHostLease.Eyebrow"].Value, name)
         : null;
+
+    private string SummaryNoteText => GranteeName is null
+        ? Localizer["ProposeHostLease.SummaryNoteNobody"].Value
+        : string.Format(CultureInfo.CurrentCulture, Localizer["ProposeHostLease.SummaryNote"].Value, GranteeName);
 
     private int? PeriodDays => _model.FromDate is { } from ? (_model.ToDate ?? from).DayNumber - from.DayNumber + 1 : null;
 
@@ -234,6 +258,7 @@
 
         _candidates = await HostLeases.GetLeaseCandidatesAsync(new TenantId(_tenantId.Value), CancellationToken.None);
         _halls = await HostCalendar.GetHallsAsync(_tenantId.Value, CancellationToken.None);
+        _studioName ??= (await StudioSettings.GetAsync(new TenantId(_tenantId.Value), CancellationToken.None))?.Name;
         _loading = false;
         _pickingGrantee = _pickingGrantee || _model.GranteeActorId is null;
     }
@@ -246,6 +271,7 @@
         var user = (await AuthenticationStateTask).User;
         var raw = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
         _tenantId = raw is not null && Guid.TryParse(raw, out var g) ? g : null;
+        _studioName = user.FindFirst(FlowClaimTypes.StudioName)?.Value;
     }
 
     private async Task SaveFromDock()

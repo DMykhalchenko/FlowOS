@@ -118,6 +118,36 @@ public sealed class ProposeHostLeasePageTests : FlowOSTestContext
         Assert.Single(first);
     }
 
+    // Board RentOffer (#8388): «Простір · оренда» above the title, the span and its length UNDER the calendar,
+    // and what the practitioner gets as a paragraph below it.
+    [Fact]
+    public void TheHeadNamesTheSpace_AndThePeriodAndTheNoteSitUnderTheCalendar()
+    {
+        var cut = RenderPage(halls: []);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fcal-cell")));
+
+        Assert.Equal("Breath Space · rent", cut.Find(".flow-create-eyebrow").TextContent.Trim());
+
+        var window = cut.Find(".phl-window");
+        var value = cut.Find(".phl-window-value");
+        Assert.True(window.InnerHtml.LastIndexOf("fcal-cell", StringComparison.Ordinal) < window.InnerHtml.IndexOf("phl-window-value", StringComparison.Ordinal));
+        Assert.Contains("phl-window-value--empty", value.ClassName);
+        Assert.NotEmpty(cut.Find(".phl-note").TextContent.Trim());
+    }
+
+    [Fact]
+    public void TheSpanIsReadAsOneRange_NotAsFromTo()
+    {
+        var cut = RenderPage(halls: []);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fcal-cell")));
+
+        cut.Find(".fcal-cell--today").Click();
+
+        var text = cut.Find(".phl-window-value").TextContent.Trim();
+        Assert.DoesNotContain("from ", text);
+        Assert.EndsWith("1 day", text);
+    }
+
     private static IReadOnlyList<IElement> RoomChips(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".phl-rooms .phl-chip")));
@@ -134,6 +164,7 @@ public sealed class ProposeHostLeasePageTests : FlowOSTestContext
         [
             new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
             new Claim(FlowClaimTypes.TenantIdSnakeCase, Guid.NewGuid().ToString()),
+            new Claim(FlowClaimTypes.StudioName, "Breath Space"),
         ], "test"));
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
