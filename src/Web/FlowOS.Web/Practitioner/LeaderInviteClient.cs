@@ -48,8 +48,16 @@ public static class LeaderInviteRules
     };
 
     // The line a row carries: the disciplines, and the city after them. Neutral facts only — «веде N занять» is not one (D52-N7).
-    public static string Caption(TeacherInviteRow row) =>
-        string.Join(" · ", new[] { row.Disciplines.Count > 0 ? string.Join(", ", row.Disciplines) : null, row.City }.Where(p => !string.IsNullOrWhiteSpace(p)));
+    // D52-H2: a row does not grow with its data — at most two disciplines, then «+N» («Hatha, Iyengar · +12»); the full list is in the person's card.
+    public const int CaptionDisciplines = 2;
+
+    public static string Caption(TeacherInviteRow row)
+    {
+        var shown = string.Join(", ", row.Disciplines.Take(CaptionDisciplines));
+        var more = row.Disciplines.Count - CaptionDisciplines;
+        var disciplines = row.Disciplines.Count == 0 ? null : more > 0 ? $"{shown} · +{more}" : shown;
+        return string.Join(" · ", new[] { disciplines, row.City }.Where(p => !string.IsNullOrWhiteSpace(p)));
+    }
 }
 
 public interface ILeaderInviteClient

@@ -8,12 +8,16 @@
 @* «Записати на заняття» (boards StudentEnrolClass / StudentEnrolClassEmpty / DeskStudentEnrolClass, #9279, DEC-394): the teacher's OWN upcoming classes, a pick invites the student at once. A class the
    student already holds or is invited to, or that is full, stays in the list muted with its reason — never hidden. *@
 <FlowSheet CssClass="ics" HidesDock="true" Label="@Shared["InviteClass.Title"].Value" OnClose="OnClose">
-    <div class="ics-bar">
-        <button type="button" class="ics-cancel" @onclick="OnClose">@Shared["EnrolPlan.Cancel"]</button>
-        <span class="ics-title">@Shared["InviteClass.Title"]</span>
-        <span class="ics-spacer" aria-hidden="true"></span>
-    </div>
-    <div class="ics-who">@StudentName</div>
+  <SheetListFrame>
+    <Head>
+        <div class="ics-bar">
+            <button type="button" class="ics-cancel" @onclick="OnClose">@Shared["EnrolPlan.Cancel"]</button>
+            <span class="ics-title">@Shared["InviteClass.Title"]</span>
+            <span class="ics-spacer" aria-hidden="true"></span>
+        </div>
+        <div class="ics-who">@StudentName</div>
+    </Head>
+    <ChildContent>
 
     @if (Failed)
     {
@@ -53,6 +57,8 @@
             }
         </ul>
     }
+    </ChildContent>
+  </SheetListFrame>
 </FlowSheet>
 
 @code {

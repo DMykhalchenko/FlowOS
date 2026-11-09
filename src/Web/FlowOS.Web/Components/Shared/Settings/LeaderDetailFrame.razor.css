@@ -11,9 +11,15 @@
 .ldf-body {
     flex: 1 1 auto;
     min-height: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
     padding: var(--space-4) var(--space-4) var(--space-3);
+}
+
+/* D52-H2: below 768 px the card is a sheet whose own scroll is the one scroll (`.fmd-detail`); a second scrolling box here would be the nearest scroller of a sticky head and the head would never stick. From 768 px the body scrolls inside the panel. */
+@media (min-width: 768px) {
+    .ldf-body {
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
 }
 
 .ldf-close {
