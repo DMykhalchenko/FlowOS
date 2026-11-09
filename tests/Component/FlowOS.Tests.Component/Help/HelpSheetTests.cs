@@ -34,22 +34,48 @@ public sealed class HelpSheetTests : FlowOSTestContext
     [InlineData("/calendar?view=week")]
     [InlineData("/calendar/")]
     [InlineData("/CALENDAR")]
-    public void ForRoute_FindsTheArticleOfThePage_IgnoringQueryCaseAndTrailingSlash(string path)
+    public void ForRoute_FindsTheArticleOfThePage_IgnoringExtraQueryCaseAndTrailingSlash(string path)
     {
         Assert.Equal("create-series", Services.GetRequiredService<IHelpCatalogue>().ForRoute(path)?.Slug);
     }
 
-    [Fact]
-    public void ForRoute_FindsAnArticleThroughOneOfItsStepsPages()
+    [Theory]
+    [InlineData("/admin/schedule/new", "create-class")]
+    [InlineData("/me/feed?group=payments", "accept-payment")]
+    [InlineData("/me/feed?group=payments&view=all", "accept-payment")]
+    [InlineData("/me/feed?group=memberships", "sell-membership")]
+    [InlineData("/s/demo-stand/classes", "book-a-class")]
+    [InlineData("/s/another-studio/classes", "book-a-class")]
+    [InlineData("/practitioner/find-hall", "find-hall")]
+    [InlineData("/settings?place=space&active=integrations", "connect-telegram")]
+    [InlineData("/settings?place=space", "connect-telegram")]
+    public void ForRoute_FindsTheArticleOfEachPage_ATemplateAndAQueryIncluded(string path, string slug)
     {
-        Assert.Equal("create-series", Services.GetRequiredService<IHelpCatalogue>().ForRoute("/admin/schedule/new")?.Slug);
+        Assert.Equal(slug, Services.GetRequiredService<IHelpCatalogue>().ForRoute(path)?.Slug);
+    }
+
+    [Theory]
+    [InlineData("/me/feed")]
+    [InlineData("/me/feed?group=clients")]
+    [InlineData("/settings")]
+    [InlineData("/s/demo-stand")]
+    public void ForRoute_AQueryTheArticleNamesMustBeOnThePage(string path)
+    {
+        Assert.Null(Services.GetRequiredService<IHelpCatalogue>().ForRoute(path));
+    }
+
+    [Fact]
+    public void ForRoute_AnArticlesOwnRouteWinsOverAnotherArticlesStepRoute()
+    {
+        // create-series has steps on /admin/schedule/new, but create-class IS that page's article.
+        Assert.Equal("create-class", Services.GetRequiredService<IHelpCatalogue>().ForRoute("/admin/schedule/new")?.Slug);
+        Assert.Equal("create-series", Services.GetRequiredService<IHelpCatalogue>().ForRoute("/calendar")?.Slug);
     }
 
     [Theory]
     [InlineData("/")]
     [InlineData("")]
     [InlineData("/admin/schedule/new/extra")]
-    [InlineData("/me/feed")]
     public void ForRoute_IsNullForAPageNoArticleSpeaksOf(string path)
     {
         Assert.Null(Services.GetRequiredService<IHelpCatalogue>().ForRoute(path));

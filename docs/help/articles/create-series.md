@@ -6,22 +6,24 @@ section: Розклад
 route: /calendar
 minutes: 1
 updated: 2026-11-09
-related: []
+related: [create-class]
 steps:
   - title: Відкрийте «Календар» і торкніться «+» на дні
     text: "«+» є на сьогодні й на днях попереду. Новий запис одразу стане на цей день."
-    selector: ".fcal-byday-add"
+    selector: ".fcal-byday-add, .fha-cell--create"
     route: /calendar
   - title: Оберіть дні тижня й термін
     text: "Наприклад, пн і ср, 6 тижнів. Календар під ними одразу показує кожне заняття."
     selector: ".wzdy-pills"
     route: /admin/schedule/new
+    do: "fill input[name='wzt-title'] = Ранкова практика ;; click .op-sheet-trigger:has-text('Оберіть дисципліну') ;; ?click .op-sheet-opt button ;; ?click .op-pop-opt ;; click .ar-key--main"
   - title: Приберіть зайві дні одним дотиком
     text: "Свято чи відпустка — торкніться дня в календарі. Число занять під ним оновиться."
     selector: ".wzdy-cal"
     route: /admin/schedule/new
+    do: "fill input[name='wzt-title'] = Ранкова практика ;; click .op-sheet-trigger:has-text('Оберіть дисципліну') ;; ?click .op-sheet-opt button ;; ?click .op-pop-opt ;; click .ar-key--main"
   - title: Торкніться «Далі» й перевірте
-    text: "На останньому кроці — «Створити». Серія з'явиться в календарі одразу."
-    selector: ".fpa-key"
+    text: "На останньому кроці — «Створити заняття». Серія з’явиться в календарі одразу."
+    selector: ".ar-key--main"
     route: /admin/schedule/new
 ---
