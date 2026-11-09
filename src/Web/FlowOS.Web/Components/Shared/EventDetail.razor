@@ -1617,14 +1617,20 @@ else if (payOptions.Length == 1)
     </text>;
 
     // «вул. Ярославів Вал, 8 · до укриття 3 хв»: the space's public address and the walk to its shelter, the facts `/s/{Slug}` shows; a venue-less event has its typed place instead.
+    // D52-P8: the space's «Уточнення» follows the address after « · » («вул. Сагайдачного, 12, Київ · 2 поверх»); a typed place has none.
     private string? FollowerAddress => _model is null ? null
-        : string.Join(", ", new[] { _model.StreetAddress, _model.AddressLocality }.Where(p => !string.IsNullOrWhiteSpace(p))) is { Length: > 0 } address ? address
+        : FlowOS.Web.Geo.SpaceAddress.Line(_model.StreetAddress, _model.AddressLocality, _model.AddressNote) is { } address ? address
+        : string.IsNullOrWhiteSpace(_model.Location) ? null : _model.Location;
+
+    // What a router or a map search can use: the same address WITHOUT the floor or the yard — a clarification is for a person walking in, not for a geocoder.
+    private string? FollowerRoutableAddress => _model is null ? null
+        : FlowOS.Web.Geo.SpaceAddress.Line(_model.StreetAddress, _model.AddressLocality, null) is { } address ? address
         : string.IsNullOrWhiteSpace(_model.Location) ? null : _model.Location;
 
     private string? FollowerAddressLine => _model is null ? null
         : string.Join(" · ", new[] { FollowerAddress, _model.ShelterMinutes is { } minutes ? string.Format(PlaceWords["Conditions.Shelter"].Value, minutes) : null }.Where(p => !string.IsNullOrWhiteSpace(p))) is { Length: > 0 } line ? line : null;
 
-    private string? FollowerRouteHref => StudioDirections.BuildAddressUrl(FollowerAddress);
+    private string? FollowerRouteHref => StudioDirections.BuildAddressUrl(FollowerRoutableAddress);
 
     // The board's «Де»: «Простір · Зал» (the space, then the hall), or the typed place of a venue-less event.
     private string? FollowerPlace => _model is null ? null
@@ -1756,9 +1762,9 @@ else if (payOptions.Length == 1)
     private string BookedWhen => BookedInAlarm ? Localizer["ClassRow.StateAlarm"].Value : BookedCountdown;
 
     // A shelter is a note in the space's declaration, not an address, so the route is a search for one near the class (DEC-359), as the feed's alarm card does.
-    private string? BookedShelterRouteHref => _model is null || _model.IsOnline || string.IsNullOrWhiteSpace(BookedAddress)
+    private string? BookedShelterRouteHref => _model is null || _model.IsOnline || string.IsNullOrWhiteSpace(FollowerRoutableAddress)
         ? null
-        : StudioDirections.BuildAddressUrl(string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Detail.Booked.ShelterQuery"].Value, BookedAddress));
+        : StudioDirections.BuildAddressUrl(string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Detail.Booked.ShelterQuery"].Value, FollowerRoutableAddress));
 
     // «через 45 хв» · «через 3 год» · «через 2 дні»: the count to the start, floored, in the unit that reads best.
     private string BookedCountdown
@@ -1805,7 +1811,7 @@ else if (payOptions.Length == 1)
 
     // An online class has no address to walk to: its place is the word «Онлайн», with no «Маршрут» (the join strip carries the way in).
     private string? BookedAddress => _model is null ? null : _model.IsOnline ? Localizer["Detail.FactOnline"].Value : FollowerAddress;
-    private string? BookedRouteHref => _model is null || _model.IsOnline ? null : StudioDirections.BuildAddressUrl(BookedAddress);
+    private string? BookedRouteHref => _model is null || _model.IsOnline ? null : StudioDirections.BuildAddressUrl(FollowerRoutableAddress);
 
     // The same value that gates the key (CancellationWindow, the slot OWNER's — #7475): the line and the key cannot drift.
     private string CancelFreeUntil => FormatCancelMoment(_model!.StartUtc - _model.CancellationWindow);

@@ -30,8 +30,8 @@ public sealed class SpaceAlarmClient : ISpaceAlarmClient
                 .ConfigureAwait(false);
             var shelter = conditions.Badges.FirstOrDefault(b => b.ShelterOutcome is not null || b.ShelterMinutes is not null);
             var settings = await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Admin.IStudioSettingsClient>().GetAsync(tenantId, cancellationToken).ConfigureAwait(false);
-            var address = string.Join(", ", new[] { settings?.StreetAddress, settings?.AddressLocality }.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim()));
-            return new SpaceAlarmFacts(shelter?.ShelterOutcome, shelter?.ShelterMinutes, address.Length > 0 ? address : null);
+            var address = FlowOS.Web.Geo.SpaceAddress.Line(settings?.StreetAddress, settings?.AddressLocality, settings?.AddressNote);
+            return new SpaceAlarmFacts(shelter?.ShelterOutcome, shelter?.ShelterMinutes, address);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
