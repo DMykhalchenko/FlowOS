@@ -26,6 +26,9 @@ Define the growth architecture for FlowOS public properties and tenant public pa
   (`/admin/`, `/api/`, `/account/`, `/s/*/book/`) and points crawlers at the sitemap. **Per-tenant
   indexing opt-out is NOT implemented** — `RobotsTxtEndpoints` reads no tenant setting; the sitemap's
   listability predicate is the only thing that currently keeps a studio out of search.
+  **What production serves is not only this file** (measured 2026-11-09,
+  `docs/operations/visibility-baseline-2026-11.md` §2.7): the CDN prepends a managed block that
+  disallows the AI crawlers wholesale, and `RobotsTxtEndpointTests` cannot see it.
 - **Structured data:** offerings expose schema.org markup (Organization/LocalBusiness, Service, Event) so they are eligible for rich results.
 - **Social previews:** public/shareable URLs carry Open Graph + Twitter card metadata for branded link previews (shareable-link UX in `public-storefront-discovery-ux.md`).
 - **Webmaster tools:** Google Search Console and Bing Webmaster Tools both hold a verified `flowos.in.ua` resource with the sitemap submitted (state in *Implementation Status* below).
@@ -155,7 +158,7 @@ Recorded here rather than silently built or silently skipped, per this doc's own
 | Shared conversion-event taxonomy and funnel emission | 🔧 Code shipped (#2636, #5627) — taxonomy above emitted from booking (begin/complete), conversion-form (`generate_lead`), signup (`signup_complete`), and the four public storefront/profile surfaces (`view_storefront`, #5627). `start_trial`/`subscribe` still to wire (blocked on the platform funnel itself, not on tagging — see coverage audit). Payment conversion (server-side, per #5627's owner ruling) blocked on GA4 MP credentials + a client_id attribution carrier — see coverage audit. Live verification pending with the row above. |
 | UTM/referrer attribution persisted to converting records | ✅ Done (#2634) — first-touch only; last-touch and the GTM/GA4 tag layer remain pending (#1314 siblings) |
 | Search Console verification + sitemap submission | ✅ Done — `https://flowos.in.ua/` is a verified URL-prefix resource under the product's administrative Google account; sitemap submitted 2026-09-02. Linked to the GA4 prod stream on 2026-10-03 (#6935), which is what puts search queries into the GA4 reports. |
-| Bing Webmaster verification + sitemap submission | 🔧 Verified 2026-09-14 by import from Search Console, sitemap submitted (#5628). **Still open there:** the post-import re-check of discovered URLs was never recorded, and IndexNow (code shipped, #5692) has no `Seo__IndexNow__Key` in any tracked deploy configuration, so it is off. |
+| Bing Webmaster verification + sitemap submission | 🔧 Verified 2026-09-14 by import from Search Console, sitemap submitted (#5628). **Re-check recorded 2026-11-09** (baseline §2.2): sitemap read 2026-11-06, 20 URLs discovered, 0 clicks / 0 impressions, Site Explorer empty. **Still open there:** IndexNow (code shipped, #5692) has no `Seo__IndexNow__Key` in any tracked deploy configuration, so it is off. |
 
 ## GA4 / GTM Topology
 
