@@ -66,18 +66,6 @@
     z-index: 2;
 }
 
-.pub-hero-share {
-    width: 44px;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 0;
-    background: transparent;
-    color: var(--cover-ink);
-    cursor: pointer;
-}
-
 /* #8850 (board PublicProfileBack) — «‹» on the left of the bar, the share's size and ink; js/public-back.js lifts `hidden` only when there is a FlowOS
    page to go back to, so on an entry from outside the bar is exactly as before. */
 .pub-hero-bar ::deep .pub-hero-back {
@@ -116,8 +104,7 @@
 }
 
 .pub-hero-section-label,
-.pub-hero-section-btn,
-.pub-hero-fav {
+.pub-hero-section-btn {
     background: color-mix(in srgb, var(--cover-glass-base) 34%, transparent);
     border: 1px solid color-mix(in srgb, var(--cover-ink) 28%, transparent);
     backdrop-filter: blur(10px);
@@ -300,29 +287,6 @@
     opacity: .86;
 }
 
-.pub-hero-fav {
-    flex-shrink: 0;
-    min-width: 108px;
-    height: 60px;
-    padding: 0 18px;
-    box-sizing: border-box;
-    border-radius: 30px;
-    border-width: 1.5px;
-    border-color: color-mix(in srgb, var(--cover-ink) 60%, transparent);
-    color: var(--cover-ink);
-    font: 700 15px/1 var(--sans);
-    cursor: pointer;
-}
-
-.pub-hero-fav[aria-pressed="true"] {
-    background: color-mix(in srgb, var(--cover-ink) 22%, transparent);
-}
-
-.pub-hero-fav:disabled {
-    cursor: default;
-    color: var(--sumi-3);
-}
-
 .pub-hero-notice {
     position: absolute;
     left: 16px;
@@ -354,9 +318,7 @@
 
 .pub-hero-section:focus-visible,
 .pub-hero-bar ::deep .pub-hero-back:focus-visible,
-.pub-hero-share:focus-visible,
 .pub-hero-book:focus-visible,
-.pub-hero-fav:focus-visible,
 .pub-hero-brand:focus-visible {
     outline: 2px solid var(--cover-ink);
     outline-offset: 3px;

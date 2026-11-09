@@ -377,30 +377,6 @@
     margin-top: var(--space-3, 0.75rem);
 }
 /* #7574 (D36-P1) — the switcher Усі · Викладачі · Простори: the board's pill tablist (PractitionersPhone). */
-.pd-switch {
-    display: inline-flex;
-    margin: 10px 0 14px;
-    padding: 3px;
-    border-radius: 22px;
-    background: color-mix(in srgb, var(--sumi) 6%, transparent);
-}
-.pd-tab {
-    min-height: 44px;
-    padding: 0 16px;
-    border: 0;
-    border-radius: 20px;
-    background: transparent;
-    color: var(--sumi-2);
-    font: 600 14px var(--sans);
-    cursor: pointer;
-}
-.pd-tab--on {
-    background: var(--paper-1);
-    color: var(--sumi);
-    font-weight: 700;
-    box-shadow: 1px 1px 3px color-mix(in srgb, var(--sumi) 15%, transparent);
-}
-.pd-tab:focus-visible,
 .pd-chip:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
@@ -460,8 +436,8 @@
 }
 
 /* The count beside a switcher cell (board: «Викладачі 171»): the label's weight steps down, not the size. */
-.pd-tab-count {
-    margin-left: 6px;
-    color: var(--sumi-2);
-    font-weight: 500;
+
+/* D52-K14 N4: the room around the view switch (FlowSegmented draws the switch itself). */
+.pd-switch-wrap {
+    margin: 10px 0 14px;
 }

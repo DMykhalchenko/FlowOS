@@ -825,21 +825,14 @@
         position: absolute;
         top: 18px;
         right: 18px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 36px;
-        height: 36px;
-        border: 1px solid var(--line-1);
-        border-radius: 50%;
-        color: var(--sumi);
+        display: inline-flex;
         font-size: 18px;
         line-height: 1;
-        text-decoration: none;
     }
 
-    /* The «×» is 36 px to the eye and 44 px to a finger (the touch floor): the hit area reaches 4 px past its ring. */
-    .bk-sheet-close::after { content: ""; position: absolute; inset: -4px; }
+    /* D52-K14 N3: the round key is 40 px to the eye and 44 px to a finger (the touch floor): the hit area reaches 2 px past it. */
+    .bk-sheet-close::after { content: ""; position: absolute; inset: -2px; }
+
 
     .bk-sheet .bk-guest-form { flex: 1; }
 

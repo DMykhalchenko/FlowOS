@@ -9,9 +9,43 @@
 }
 
 .shd-days {
+    position: relative;
     display: flex;
     gap: 4px;
     margin-top: 10px;
+}
+
+/* D52-K14 N5: the chosen day's underline is ONE line that glides to the day picked (K10e), not a border per day that blinks. */
+.shd-days::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 48px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--sumi);
+    opacity: 0;
+    transform: translateX(calc(var(--day-i, 0) * 52px));
+    transition: transform var(--dur-settle) var(--ease-pop), opacity var(--dur-settle) var(--ease-pop);
+}
+
+.shd-days:has(.shd-day--on)::after {
+    opacity: 1;
+}
+
+.shd-days:has(.shd-day:nth-of-type(1).shd-day--on) { --day-i: 0; }
+.shd-days:has(.shd-day:nth-of-type(2).shd-day--on) { --day-i: 1; }
+.shd-days:has(.shd-day:nth-of-type(3).shd-day--on) { --day-i: 2; }
+.shd-days:has(.shd-day:nth-of-type(4).shd-day--on) { --day-i: 3; }
+.shd-days:has(.shd-day:nth-of-type(5).shd-day--on) { --day-i: 4; }
+.shd-days:has(.shd-day:nth-of-type(6).shd-day--on) { --day-i: 5; }
+.shd-days:has(.shd-day:nth-of-type(7).shd-day--on) { --day-i: 6; }
+
+@media (prefers-reduced-motion: reduce) {
+    .shd-days::after {
+        transition: none;
+    }
 }
 
 .shd-day {
@@ -24,10 +58,6 @@
     border-bottom: 2px solid transparent;
     color: var(--sumi);
     text-decoration: none;
-}
-
-.shd-day--on {
-    border-bottom-color: var(--sumi);
 }
 
 .shd-day:focus-visible,

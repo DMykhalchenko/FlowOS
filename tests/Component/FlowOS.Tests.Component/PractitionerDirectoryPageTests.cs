@@ -1214,9 +1214,9 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
             Assert.Single(cut.FindAll(".cc--person"));
             Assert.Single(cut.FindAll(".cc--space"));
         });
-        var tabs = cut.FindAll(".pd-switch [role=tab]");
+        var tabs = cut.FindAll(".pd-switch [role=radio]");
         Assert.Equal(3, tabs.Count);
-        Assert.Equal(["true", "false", "false"], tabs.Select(t => t.GetAttribute("aria-selected")));
+        Assert.Equal(["true", "false", "false"], tabs.Select(t => t.GetAttribute("aria-checked")));
         Assert.Empty(cut.FindAll(".pd-search"));
         Assert.Empty(cut.FindAll(".pd-filter"));
     }
@@ -1236,7 +1236,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".pd-search"));
         Assert.Empty(cut.FindAll(".pd-filter"));
         Assert.Equal(2, cut.FindAll(".pd-city .opt-chip").Count); // «All» + Kyiv
-        Assert.Equal("2", cut.FindAll(".pd-switch [role=tab]").Select((t, i) => (t, i)).Single(x => x.t.GetAttribute("aria-selected") == "true").i.ToString());
+        Assert.Equal("2", cut.FindAll(".pd-switch [role=radio]").Select((t, i) => (t, i)).Single(x => x.t.GetAttribute("aria-checked") == "true").i.ToString());
     }
 
     // ---- #6720 — phone-only filter toggle, per-feed epilogue -------------------------------------
@@ -1252,8 +1252,8 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var tabs = cut.FindAll(".pd-tab").Select(t => t.TextContent.Trim()).ToList();
-            Assert.Equal(["All", "Instructors2", "Spaces1"], tabs, StringComparer.Ordinal);
+            var tabs = cut.FindAll(".pd-switch .seg-item").Select(t => t.TextContent.Trim()).ToList();
+            Assert.Equal(["All", "Instructors 2", "Spaces 1"], tabs, StringComparer.Ordinal);
         });
     }
 
@@ -1264,15 +1264,15 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Navigation.NavigateTo("/practitioners?online=1");
 
         var chipped = Render<PractitionerDirectoryPage>();
-        chipped.WaitForAssertion(() => Assert.NotEmpty(chipped.FindAll(".pd-tab")));
-        Assert.Empty(chipped.FindAll(".pd-tab-count"));
+        chipped.WaitForAssertion(() => Assert.NotEmpty(chipped.FindAll(".pd-switch .seg-item")));
+        Assert.DoesNotContain(chipped.FindAll(".pd-switch .seg-item"), t => t.TextContent.Any(char.IsDigit));
 
         _discover.Throws = new InvalidOperationException("practitioner.search_unavailable");
         Navigation.NavigateTo("/practitioners");
 
         var failed = Render<PractitionerDirectoryPage>();
-        failed.WaitForAssertion(() => Assert.NotEmpty(failed.FindAll(".pd-tab")));
-        Assert.Empty(failed.FindAll(".pd-tab-count"));
+        failed.WaitForAssertion(() => Assert.NotEmpty(failed.FindAll(".pd-switch .seg-item")));
+        Assert.DoesNotContain(failed.FindAll(".pd-switch .seg-item"), t => t.TextContent.Any(char.IsDigit));
     }
 
     // PractitionersPhone: the chips are the row under the switcher and the toggle sits below it, so a collapsed
@@ -1411,9 +1411,9 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         Navigation.NavigateTo("/practitioners?feed=teachers&q=Olena&locality=Kyiv&disciplines=Vinyasa");
         var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-switch [role=tab]").Count));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-switch [role=radio]").Count));
 
-        cut.FindAll(".pd-switch [role=tab]")[2].Click();
+        cut.FindAll(".pd-switch [role=radio]")[2].Click();
 
         cut.WaitForAssertion(() => Assert.Contains("feed=studios", Navigation.Uri));
         Assert.Contains("q=Olena", Navigation.Uri);
@@ -1426,9 +1426,9 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         Navigation.NavigateTo("/practitioners?feed=studios&q=Olena&locality=Kyiv");
         var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-switch [role=tab]").Count));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-switch [role=radio]").Count));
 
-        cut.FindAll(".pd-switch [role=tab]")[0].Click();
+        cut.FindAll(".pd-switch [role=radio]")[0].Click();
 
         cut.WaitForAssertion(() => Assert.DoesNotContain("feed=", Navigation.Uri));
         Assert.Contains("q=Olena", Navigation.Uri);

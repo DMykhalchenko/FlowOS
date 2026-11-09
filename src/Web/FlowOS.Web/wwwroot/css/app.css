@@ -1316,6 +1316,54 @@ a {
     }
 }
 
+/* ── Round key (D52-K14 N1–N3, N8; board NeuControls «круглі клавіші», PublicProfileNeu, DeskSpaceBookNeu; K6 / K6e / K6d / K11 / K12) ──
+   A raised disc on the face of what it lies on: 40 px, or 54 px (--lg) when it stands beside a main key. ON A PHOTO (--media) the light shadow would ring it in
+   white, so it takes the media shadow (K6d). Pressed or chosen = pressed in with a 1 px outline (K11); the click is press-sound.js. */
+.flow-round-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--key-face);
+    color: var(--sumi);
+    box-shadow: var(--key-raise);
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.flow-round-key--lg {
+    width: 54px;
+    height: 54px;
+}
+
+.flow-round-key--media {
+    box-shadow: var(--key-raise-on-media);
+}
+
+.flow-round-key[aria-pressed="true"],
+.flow-round-key:active {
+    box-shadow: var(--key-press), 0 0 0 1px var(--key-press-line);
+}
+
+.flow-round-key:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.flow-round-key:disabled {
+    border: var(--disabled-border);
+    box-shadow: none;
+    color: var(--sumi-3);
+    cursor: default;
+}
+
 /* ── Status badges ── */
 .flow-status-badge {
     min-height: 30px;
