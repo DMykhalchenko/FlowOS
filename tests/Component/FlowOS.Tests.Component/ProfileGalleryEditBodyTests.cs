@@ -5,6 +5,7 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Components;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Components.Shared.Settings;
 using FlowOS.Web.Practitioner;
 using Microsoft.AspNetCore.Components;
@@ -325,6 +326,44 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".gre-img")));
         Assert.Empty(_client.Removed);
+    }
+
+    // D52-P7 (4): the first photo is the cover and is framed by its hero (3:4); every other photo is framed freely.
+    [Fact]
+    public void TheFirstPhotoIsFramedByTheHero_AndEveryOtherPhotoIsFramedFreely()
+    {
+        _client.GalleryRefs = [];
+        var empty = RenderBody();
+        empty.WaitForAssertion(() => Assert.Single(empty.FindAll(".gre-add")));
+        Assert.Equal(CropShape.Portrait, empty.FindComponent<FlowUpload>().Instance.CropShape);
+        Assert.False(string.IsNullOrWhiteSpace(empty.FindComponent<FlowUpload>().Instance.CropLabel));   // «Кадр обкладинки» for the cover
+
+        _client.GalleryRefs = ["p.abc.def1"];
+        var filled = RenderBody();
+        filled.WaitForAssertion(() => Assert.Single(filled.FindAll(".gre-img")));
+        var upload = filled.FindComponent<FlowUpload>().Instance;
+        Assert.Equal(CropShape.Free, upload.CropShape);
+        Assert.Null(upload.CropLabel);
+    }
+
+    // D52-P7 (6): the limits are said inside the «Додати» tile BEFORE a file is chosen, whatever the number of photos (boards GalleryEdit, GalleryEditEmpty), and
+    // come from PhotoLimits — so the words cannot drift from the numbers the upload enforces.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    public void TheAddTile_SaysTheLimitsBeforeAFileIsChosen_WithAnyNumberOfPhotos(int photos)
+    {
+        _client.GalleryRefs = [.. Enumerable.Range(0, photos).Select(i => $"p.abc.def{i}")];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gre-add .pge-add-hint")));
+        var lines = cut.FindAll(".gre-add .pge-add-hint > span").Select(l => l.TextContent).ToList();
+        Assert.Equal(3, lines.Count);
+        Assert.Contains("JPEG, PNG, WebP", lines[0]);
+        Assert.Contains((PhotoLimits.MaxBytes / (1024 * 1024)).ToString(), lines[1]);
+        Assert.Contains(PhotoLimits.MaxGalleryPhotos.ToString(), lines[2]);
+        Assert.Empty(cut.FindAll("[role=alert]"));
     }
 
     [Fact]
