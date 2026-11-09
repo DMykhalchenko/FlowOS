@@ -1,0 +1,165 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Board Integrations (#8318, layer 3): the iCal link of the SPACE as the rows of the block «Календар» — «iCal-посилання · для будь-якого календаря» with a pill («Скопіювати» / «Увімкнути»), then the links
+   «Оновити посилання» (two presses: the first warns) and «Вимкнути». The teacher's own link stays in PublicCalendarFeedSettingsBody; both talk to the same IPublicCalendarFeedClient. *@
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Feeds
+@implements IAsyncDisposable
+@inject IPublicCalendarFeedClient FeedClient
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject IStringLocalizer<AdminResource> Localizer
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+
+@if (!string.IsNullOrWhiteSpace(_message))
+{
+    <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
+}
+
+<div class="icr-line" name="ical-row">
+    <span class="icr-body">
+        <span class="icr-name">@Localizer["PublicCalendarFeed.IcalName"]</span>
+        <span class="icr-sub">@Localizer["PublicCalendarFeed.IcalSub"]</span>
+    </span>
+    @if (_status is null || !_status.IsActive)
+    {
+        <button type="button" class="icr-pill" name="ical-enable" disabled="@(_isBusy || _status is null)" @onclick="EnableAsync">@(_isBusy ? Localizer["PublicCalendarFeed.Enabling"] : Localizer["PublicCalendarFeed.Enable"])</button>
+    }
+    else
+    {
+        <button type="button" class="icr-pill" name="ical-copy" @onclick="CopyAsync">@Localizer["PublicCalendarFeed.CopyPill"]</button>
+    }
+</div>
+@if (_status is { IsActive: true })
+{
+    @if (_showRegenerateWarning)
+    {
+        <p class="icr-warn">@Localizer["PublicCalendarFeed.RegenerateWarning"]</p>
+    }
+    <div class="icr-links">
+        <button type="button" class="icr-link" name="ical-regenerate" disabled="@_isBusy" @onclick="RegenerateAsync">
+            @(_isBusy ? Localizer["PublicCalendarFeed.Regenerating"] : (_showRegenerateWarning ? Localizer["PublicCalendarFeed.RegenerateConfirm"] : Localizer["PublicCalendarFeed.Regenerate"]))
+        </button>
+        <button type="button" class="icr-link icr-link-bad" name="ical-disable" disabled="@_isBusy" @onclick="DisableAsync">@Localizer["PublicCalendarFeed.DisableShort"]</button>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public TenantId Tenant { get; set; }
+
+    private PublicCalendarFeedStatus? _status;
+    private string? _message;
+    private bool _isError;
+    private bool _isBusy;
+    private bool _showRegenerateWarning;
+    private IJSObjectReference? _shareModule;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _showRegenerateWarning = false;
+        await LoadStatusAsync();
+    }
+
+    private async Task LoadStatusAsync()
+        => _status = await FeedClient.GetStudioStatusAsync(Tenant, PublicSite.Origin(Nav.BaseUri), CancellationToken.None);
+
+    private async Task EnableAsync()
+    {
+        _isBusy = true;
+        _message = null;
+        try
+        {
+            var result = await FeedClient.EnableStudioAsync(Tenant, CancellationToken.None);
+            if (result.Success)
+            {
+                await LoadStatusAsync();
+                _message = Localizer["PublicCalendarFeed.Enabled"];
+                _isError = false;
+            }
+            else
+            {
+                _message = MapError(result.Error);
+                _isError = true;
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task RegenerateAsync()
+    {
+        if (!_showRegenerateWarning)
+        {
+            // First press only warns that subscribers will need the new URL — pressing again is the confirm (reversible, so an inline warning, not a sheet).
+            _showRegenerateWarning = true;
+            return;
+        }
+
+        _isBusy = true;
+        _message = null;
+        try
+        {
+            var result = await FeedClient.RegenerateStudioAsync(Tenant, CancellationToken.None);
+            if (result.Success)
+            {
+                await LoadStatusAsync();
+                _message = Localizer["PublicCalendarFeed.Regenerated"];
+                _isError = false;
+            }
+            else
+            {
+                _message = MapError(result.Error);
+                _isError = true;
+            }
+        }
+        finally
+        {
+            _showRegenerateWarning = false;
+            _isBusy = false;
+        }
+    }
+
+    private async Task DisableAsync()
+    {
+        _isBusy = true;
+        _message = null;
+        try
+        {
+            await FeedClient.DisableStudioAsync(Tenant, CancellationToken.None);
+            await LoadStatusAsync();
+            _message = Localizer["PublicCalendarFeed.Disabled"];
+            _isError = false;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task CopyAsync()
+    {
+        if (_status?.SubscribeUrl is not { } url) return;
+
+        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", url, Localizer["PublicCalendarFeed.Heading"].Value);
+        if (result is "copied" or "shared")
+        {
+            _message = Localizer["PublicCalendarFeed.Copied"];
+            _isError = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_shareModule is null) return;
+        await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
+    }
+
+    private string MapError(string? errorCode) => errorCode switch
+    {
+        "tenant_feed_token.already_active" => Localizer["PublicCalendarFeed.ErrAlreadyActive"],
+        "tenant_feed_token.cannot_rotate_disabled" => Localizer["PublicCalendarFeed.ErrCannotRotate"],
+        _ => Localizer["PublicCalendarFeed.ErrGeneric"],
+    };
+}

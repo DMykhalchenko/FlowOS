@@ -8455,4 +8455,28 @@
   <data name="StudioSettings.ViewKey" xml:space="preserve">
     <value>Переглянути</value>
   </data>
+  <data name="IntegrationsSettings.CalendarBlock" xml:space="preserve">
+    <value>Календар</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleCalendar" xml:space="preserve">
+    <value>Google Календар</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleCalendarSub" xml:space="preserve">
+    <value>розклад простору</value>
+  </data>
+  <data name="IntegrationsSettings.Connected.Word" xml:space="preserve">
+    <value>підключено</value>
+  </data>
+  <data name="PublicCalendarFeed.IcalName" xml:space="preserve">
+    <value>iCal-посилання</value>
+  </data>
+  <data name="PublicCalendarFeed.IcalSub" xml:space="preserve">
+    <value>для будь-якого календаря</value>
+  </data>
+  <data name="PublicCalendarFeed.CopyPill" xml:space="preserve">
+    <value>Скопіювати</value>
+  </data>
+  <data name="PublicCalendarFeed.DisableShort" xml:space="preserve">
+    <value>Вимкнути</value>
+  </data>
 </root>

@@ -8455,4 +8455,28 @@
   <data name="StudioSettings.ViewKey" xml:space="preserve">
     <value>View</value>
   </data>
+  <data name="IntegrationsSettings.CalendarBlock" xml:space="preserve">
+    <value>Calendar</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleCalendar" xml:space="preserve">
+    <value>Google Calendar</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleCalendarSub" xml:space="preserve">
+    <value>the space schedule</value>
+  </data>
+  <data name="IntegrationsSettings.Connected.Word" xml:space="preserve">
+    <value>connected</value>
+  </data>
+  <data name="PublicCalendarFeed.IcalName" xml:space="preserve">
+    <value>iCal link</value>
+  </data>
+  <data name="PublicCalendarFeed.IcalSub" xml:space="preserve">
+    <value>for any calendar</value>
+  </data>
+  <data name="PublicCalendarFeed.CopyPill" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="PublicCalendarFeed.DisableShort" xml:space="preserve">
+    <value>Turn off</value>
+  </data>
 </root>
