@@ -1,0 +1,38 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Canon: docs/ui/pages/help/spec.md — /help/{slug}, one article. Public: no sign-in (D52-H3). Boards HelpArticle (390), DeskHelpArticle (1440). *@
+@page "/help/{Slug}"
+@layout ReadingLayout
+@attribute [AllowAnonymous]
+@using FlowOS.Web.Components.Pages.Help
+@using FlowOS.Web.Help
+@using FlowOS.Web.Localization
+@inject IHelpCatalogue Catalogue
+@inject IStringLocalizer<PublicResource> Localizer
+
+@if (_article is null)
+{
+    <PageTitle>@Localizer["Help.NotFound.Title"]</PageTitle>
+    <HelpFrame>
+        <section class="hp-missing" role="status">
+            <h1 class="hp-missing-title">@Localizer["Help.NotFound.Title"]</h1>
+            <p class="hp-missing-body">@Localizer["Help.NotFound.Body"]</p>
+            <a class="hp-missing-link" href="/help">@Localizer["Help.NotFound.All"]</a>
+        </section>
+    </HelpFrame>
+}
+else
+{
+    <PageTitle>@_article.Title — FlowOS</PageTitle>
+    <PublicPageMeta Title="@_article.Title" Description="@_article.Steps[0].Text" />
+    <HelpFrame CurrentSlug="@_article.Slug">
+        <HelpArticleView Article="_article" />
+    </HelpFrame>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = string.Empty;
+
+    private HelpArticle? _article;
+
+    protected override void OnParametersSet() => _article = Catalogue.Find(Slug);
+}

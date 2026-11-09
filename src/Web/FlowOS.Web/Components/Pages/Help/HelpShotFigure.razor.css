@@ -1,0 +1,59 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board HelpArticle: a 300-px picture, 18-px corners, a hairline and a soft shadow; the marker is a 26-px green dot with a white halo inside a 46-px ring. */
+.hp-shot {
+    display: none;
+    position: relative;
+    width: 300px;
+    max-width: 100%;
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--paper-2);
+    box-shadow: 0 0 0 1px var(--line-1), var(--shadow-md);
+}
+
+.hp-shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.hp-mark {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* Phone: the 390 pictures. From 1024: the 1440 ones. The theme picks one of the two. */
+@media (max-width: 1023.98px) {
+    :root:not([data-theme="dark"]) .hp-shot[data-width="390"][data-scheme="light"],
+    :root[data-theme="dark"] .hp-shot[data-width="390"][data-scheme="dark"] {
+        display: block;
+    }
+}
+
+@media (min-width: 1024px) {
+    :root:not([data-theme="dark"]) .hp-shot[data-width="1440"][data-scheme="light"],
+    :root[data-theme="dark"] .hp-shot[data-width="1440"][data-scheme="dark"] {
+        display: block;
+    }
+}
+
+.hp-ring {
+    fill: none;
+    stroke: var(--take);
+    stroke-width: 2;
+}
+
+.hp-halo {
+    fill: color-mix(in srgb, var(--paper-3) 85%, transparent);
+}
+
+.hp-dot {
+    fill: var(--take);
+}
+
+.hp-num {
+    fill: var(--cta-ink);
+    font: 700 13px var(--sans);
+}

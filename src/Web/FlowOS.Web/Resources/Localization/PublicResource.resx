@@ -957,6 +957,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.Way.MembershipFrom" xml:space="preserve">
     <value>from {0}</value>
   </data>
+  <data name="Booking.Way.MembershipValidHere" xml:space="preserve">
+    <value>valid for this class</value>
+  </data>
   <data name="Booking.Way.Card" xml:space="preserve">
     <value>By card</value>
   </data>
@@ -8000,5 +8003,83 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="StudioHome.OpenKey" xml:space="preserve">
     <value>Open</value>
+  </data>
+  <data name="Help.Title" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="Help.PageTitle" xml:space="preserve">
+    <value>Help — FlowOS</value>
+  </data>
+  <data name="Help.Back" xml:space="preserve">
+    <value>‹ Help</value>
+  </data>
+  <data name="Help.Search" xml:space="preserve">
+    <value>Search help</value>
+  </data>
+  <data name="Help.Role.Learning" xml:space="preserve">
+    <value>LEARNING</value>
+  </data>
+  <data name="Help.Role.Teaching" xml:space="preserve">
+    <value>TEACHING</value>
+  </data>
+  <data name="Help.Role.Space" xml:space="preserve">
+    <value>SPACE</value>
+  </data>
+  <data name="Help.Meta" xml:space="preserve">
+    <value>{0} · {1} · updated {2}</value>
+  </data>
+  <data name="Help.Steps.One" xml:space="preserve">
+    <value>{0} step</value>
+  </data>
+  <data name="Help.Steps.Few" xml:space="preserve">
+    <value>{0} steps</value>
+  </data>
+  <data name="Help.Steps.Many" xml:space="preserve">
+    <value>{0} steps</value>
+  </data>
+  <data name="Help.Minutes.One" xml:space="preserve">
+    <value>{0} minute</value>
+  </data>
+  <data name="Help.Minutes.Few" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
+  <data name="Help.Minutes.Many" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
+  <data name="Help.Helpful" xml:space="preserve">
+    <value>Did this article help?</value>
+  </data>
+  <data name="Help.Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="Help.No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="Help.Thanks" xml:space="preserve">
+    <value>Thank you for your answer.</value>
+  </data>
+  <data name="Help.Next" xml:space="preserve">
+    <value>NEXT</value>
+  </data>
+  <data name="Help.Empty" xml:space="preserve">
+    <value>Nothing found — try another word.</value>
+  </data>
+  <data name="Help.Pick" xml:space="preserve">
+    <value>Pick an article on the left.</value>
+  </data>
+  <data name="Help.NotFound.Title" xml:space="preserve">
+    <value>There is no such article</value>
+  </data>
+  <data name="Help.NotFound.Body" xml:space="preserve">
+    <value>It may have been renamed. All the help articles are in the list.</value>
+  </data>
+  <data name="Help.NotFound.All" xml:space="preserve">
+    <value>All articles</value>
+  </data>
+  <data name="Help.Shot.Alt" xml:space="preserve">
+    <value>Step {0}: {1}</value>
+  </data>
+  <data name="Help.ListLabel" xml:space="preserve">
+    <value>Help articles</value>
   </data>
 </root>

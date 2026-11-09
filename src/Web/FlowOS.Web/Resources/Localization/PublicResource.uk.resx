@@ -957,6 +957,9 @@
   <data name="Booking.Way.MembershipFrom" xml:space="preserve">
     <value>від {0}</value>
   </data>
+  <data name="Booking.Way.MembershipValidHere" xml:space="preserve">
+    <value>діє на це заняття</value>
+  </data>
   <data name="Booking.Way.Card" xml:space="preserve">
     <value>Карткою</value>
   </data>
@@ -8003,5 +8006,83 @@
   </data>
   <data name="StudioHome.OpenKey" xml:space="preserve">
     <value>Відкрити</value>
+  </data>
+  <data name="Help.Title" xml:space="preserve">
+    <value>Довідка</value>
+  </data>
+  <data name="Help.PageTitle" xml:space="preserve">
+    <value>Довідка — FlowOS</value>
+  </data>
+  <data name="Help.Back" xml:space="preserve">
+    <value>‹ Довідка</value>
+  </data>
+  <data name="Help.Search" xml:space="preserve">
+    <value>Знайти в довідці</value>
+  </data>
+  <data name="Help.Role.Learning" xml:space="preserve">
+    <value>НАВЧАННЯ</value>
+  </data>
+  <data name="Help.Role.Teaching" xml:space="preserve">
+    <value>ВИКЛАДАННЯ</value>
+  </data>
+  <data name="Help.Role.Space" xml:space="preserve">
+    <value>ПРОСТІР</value>
+  </data>
+  <data name="Help.Meta" xml:space="preserve">
+    <value>{0} · {1} · оновлено {2}</value>
+  </data>
+  <data name="Help.Steps.One" xml:space="preserve">
+    <value>{0} крок</value>
+  </data>
+  <data name="Help.Steps.Few" xml:space="preserve">
+    <value>{0} кроки</value>
+  </data>
+  <data name="Help.Steps.Many" xml:space="preserve">
+    <value>{0} кроків</value>
+  </data>
+  <data name="Help.Minutes.One" xml:space="preserve">
+    <value>{0} хвилина</value>
+  </data>
+  <data name="Help.Minutes.Few" xml:space="preserve">
+    <value>{0} хвилини</value>
+  </data>
+  <data name="Help.Minutes.Many" xml:space="preserve">
+    <value>{0} хвилин</value>
+  </data>
+  <data name="Help.Helpful" xml:space="preserve">
+    <value>Чи допомогла стаття?</value>
+  </data>
+  <data name="Help.Yes" xml:space="preserve">
+    <value>Так</value>
+  </data>
+  <data name="Help.No" xml:space="preserve">
+    <value>Ні</value>
+  </data>
+  <data name="Help.Thanks" xml:space="preserve">
+    <value>Дякуємо за відповідь.</value>
+  </data>
+  <data name="Help.Next" xml:space="preserve">
+    <value>ДАЛІ</value>
+  </data>
+  <data name="Help.Empty" xml:space="preserve">
+    <value>Нічого не знайдено — спробуйте інше слово.</value>
+  </data>
+  <data name="Help.Pick" xml:space="preserve">
+    <value>Оберіть статтю ліворуч.</value>
+  </data>
+  <data name="Help.NotFound.Title" xml:space="preserve">
+    <value>Такої статті немає</value>
+  </data>
+  <data name="Help.NotFound.Body" xml:space="preserve">
+    <value>Можливо, її перейменували. Усі статті довідки — у списку.</value>
+  </data>
+  <data name="Help.NotFound.All" xml:space="preserve">
+    <value>Усі статті</value>
+  </data>
+  <data name="Help.Shot.Alt" xml:space="preserve">
+    <value>Крок {0}: {1}</value>
+  </data>
+  <data name="Help.ListLabel" xml:space="preserve">
+    <value>Статті довідки</value>
   </data>
 </root>

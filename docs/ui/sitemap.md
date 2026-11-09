@@ -54,6 +54,8 @@ with no generator is a second source of truth that only ever gets less true.
 | `/privacy` · `/terms` · `/offer` · `/refund-policy` | `Public/LegalDocumentPage.razor` | `page` | LandingLayout | anon |
 | `/pricing` | `Public/PricingPage.razor` | `page` | LandingLayout | anon |
 | `/contacts` | `Public/ContactsPage.razor` | `page` | LandingLayout | anon |
+| `/help` | `Public/HelpIndexPage.razor` | `page` | ReadingLayout | anon — the help centre's list (D52-H3, #9893); no site header or footer, the page draws its own list column |
+| `/help/{Slug}` | `Public/HelpArticlePage.razor` | `page` | ReadingLayout | anon — one article, from `docs/help/articles/<slug>.md`; an unknown slug shows «Такої статті немає» |
 | `/feedback` | `Public/FeedbackPage.razor` | `page` | LandingLayout | anon — the anonymous door; the signed-in one is `/me/feedback` |
 | `/data-deletion` | `Public/DataDeletionPage.razor` | `page` | LandingLayout | anon |
 | `/s/{Slug}/shop` | `Public/StudioShopPage.razor` | `page` | LandingLayout | anon |
