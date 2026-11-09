@@ -170,8 +170,9 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             Assert.Empty(cut.FindAll("[name='gbp-url']"));
             Assert.Single(cut.FindAll(".ssb-contacts button"));
             Assert.Empty(cut.FindAll("textarea[name='studio-about']"));
-            // Only the groups with their own control family keep an eyebrow; the gallery is one of them.
-            Assert.NotEmpty(cut.FindAll(".ssb-grp .ssb-grp-head"));
+            // D52-P7(3): the gallery is one row of the profile list, not a captioned section of its own.
+            Assert.Empty(cut.FindAll(".ssb-gallery"));
+            Assert.Single(cut.FindAll("[data-testid=gallery-row]"));
             Assert.Empty(cut.FindAll(".ssb-top .ssb-grp-head"));
             Assert.Empty(cut.FindAll(".ssb-rows .ssb-grp-head"));
         });
@@ -179,7 +180,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
 
     // #7160 (owner, 2026-10-07): the gallery sits under the socials; the timezone and the public-page link close the page.
     [Fact]
-    public void ZonesAreInTheOrderTheOwnerAsked_GalleryAfterSocials_TimezoneAndPublicLinkLast()
+    public void ZonesAreInTheOrderOfTheBoard_GalleryRowUnderTheAccent_TimezoneAndPublicLinkLast()
     {
         var cut = RenderReady();
 
@@ -187,7 +188,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         {
             var m = cut.Markup;
             int At(string marker) => m.IndexOf(marker, StringComparison.Ordinal);
-            var order = new[] { "ssb-prof", "ssb-top", "ssb-contacts", "ssb-gallery", "ssb-sel ", "data-testid=\"studio-url\"" };
+            var order = new[] { "ssb-prof", "ssb-gallery-row", "ssb-top", "ssb-contacts", "ssb-sel ", "data-testid=\"studio-url\"" };
             var positions = order.Select(At).ToArray();
             Assert.All(positions, p => Assert.True(p >= 0, $"zone marker missing from the markup: {string.Join(", ", order.Where(o => At(o) < 0))}"));
             Assert.Equal(positions.OrderBy(p => p), positions);
@@ -298,7 +299,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             // Flat/line canon: tonal-hairline groups + FlowLineField line-rows.
-            Assert.Contains("ssb-grp", cut.Markup);
+            Assert.Contains("ssb-prof-row", cut.Markup);
             Assert.Contains("lf-input", cut.Markup);
             // No .flow-panel cards, no legacy boxed form scaffolding.
             Assert.DoesNotContain("flow-panel", cut.Markup);
@@ -1287,81 +1288,91 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         return RenderStudioSettingsPage(tenantId);
     }
 
-    [Fact]
-    public void Gallery_Empty_ShowsTheEmptyMessage_AndNoTiles()
+    // #7444, D52-P7 (boards SpacePage, SpaceEditGallery): the gallery is one row «Галерея  5 з 12 ›» that opens a sheet with the grid; there is no inline section.
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> OpenGallerySheet(IReadOnlyList<string>? refs)
     {
-        var cut = RenderGalleryRow(Guid.NewGuid());
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Empty(cut.FindAll(".gallery-cell"));
-            Assert.Contains("No photos yet.", cut.Markup);
-        });
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var cut = RenderGalleryRow(Guid.NewGuid(), galleryRefs: refs);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=gallery-row]")));
+        cut.Find("[data-testid=gallery-row]").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgs")));
+        return cut;
     }
 
     [Fact]
-    public void Gallery_WithItems_RendersOneTilePerRef()
+    public void GalleryRow_SaysTheCountOfPhotos_AndThereIsNoInlineGalleryOrCoverRow()
     {
         var cut = RenderGalleryRow(Guid.NewGuid(), galleryRefs: ["t.gallery.a", "t.gallery.b"]);
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".gallery-cell").Count));
+        cut.WaitForAssertion(() => Assert.Contains("2", cut.Find("[data-testid=gallery-row] .ssb-prof-val").TextContent, StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll(".gallery-cell"));
+        Assert.DoesNotContain("Cover", cut.Markup, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void RemoveGalleryItem_DropsTheTile_AndShowsSaved()
+    public void GallerySheet_Empty_ShowsTheEmptyHint_AndNoTiles()
     {
-        var cut = RenderGalleryRow(Guid.NewGuid(), galleryRefs: ["t.gallery.a", "t.gallery.b"]);
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".gallery-cell").Count));
+        var cut = OpenGallerySheet(null);
 
-        cut.FindAll(".gallery-remove-btn")[0].Click();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Single(cut.FindAll(".gallery-cell"));
-            Assert.Contains("flow-inline-message-success", cut.Markup);
-        });
+        Assert.Empty(cut.FindAll(".gre-tile"));
+        Assert.NotEmpty(cut.FindAll(".sgs-sub"));
     }
 
-    // D52-P7(3): the cover is the FIRST photo; the ★ key of another tile moves it to the front, and the first photo's own key changes nothing.
     [Fact]
-    public void ToggleGalleryDefault_MovesThePressedTileToTheFront()
+    public void GallerySheet_WithPhotos_ShowsOneTilePerRef_TheFirstIsTheCover()
     {
-        var cut = RenderGalleryRow(Guid.NewGuid(), galleryRefs: ["t.gallery.a", "t.gallery.b"]);
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".gallery-cell").Count));
+        var cut = OpenGallerySheet(["t.gallery.a", "t.gallery.b"]);
 
-        cut.FindAll(".gallery-default-chip")[1].Click();
+        Assert.Equal(2, cut.FindAll(".gre-tile").Count);
+        Assert.Single(cut.FindAll(".gre-tile--cover"));
+        Assert.Equal("t.gallery.a", cut.Find(".gre-tile--cover").GetAttribute("data-ref"));
+    }
+
+    [Fact]
+    public async Task GallerySheet_MovingAPhotoEarlier_IsStaged_AndWrittenBySave()
+    {
+        var cut = OpenGallerySheet(["t.gallery.a", "t.gallery.b"]);
+
+        // The handle of the second photo, one place earlier by the arrow key: it becomes the cover, but nothing is written until «Зберегти».
+        cut.FindAll(".gre-handle")[1].KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "ArrowLeft" });
+        cut.WaitForAssertion(() => Assert.Equal("t.gallery.b", cut.Find(".gre-tile--cover").GetAttribute("data-ref")));
+        Assert.Equal(["t.gallery.a", "t.gallery.b"], _settingsClient.Settings?.GalleryRefs);
+
+        await PressSaveAsync(cut);
 
         cut.WaitForAssertion(() => Assert.Equal(["t.gallery.b", "t.gallery.a"], _settingsClient.Settings?.GalleryRefs));
     }
 
     [Fact]
-    public void ToggleGalleryDefault_OnTheFirstTile_ChangesNothing()
+    public async Task GallerySheet_RemovingAPhoto_IsStaged_AndWrittenBySave()
     {
-        var cut = RenderGalleryRow(Guid.NewGuid(), galleryRefs: ["t.gallery.a", "t.gallery.b"]);
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".gallery-cell").Count));
+        var cut = OpenGallerySheet(["t.gallery.a", "t.gallery.b"]);
 
-        cut.FindAll(".gallery-default-chip")[0].Click();
+        cut.FindAll(".gre-remove")[0].Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gre-tile")));
+        Assert.Equal(2, _settingsClient.Settings?.GalleryRefs?.Count);
 
-        Assert.Equal(["t.gallery.a", "t.gallery.b"], _settingsClient.Settings?.GalleryRefs);
+        await PressSaveAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Equal(["t.gallery.b"], _settingsClient.Settings?.GalleryRefs));
     }
 
-    // A domain rejection on a gallery mutation lands under this section, same as the logo row, and does
-    // not take the circuit down (the #2648 class).
+    // A domain rejection on the write lands in the sheet, and does not take the circuit down (the #2648 class); the sheet stays open.
     [Fact]
-    public void RejectedGalleryRemove_ShowsAnError_AndDoesNotKillTheCircuit()
+    public async Task GallerySheet_RejectedRemove_ShowsAnError_AndStaysOpen()
     {
-        var cut = RenderGalleryRow(Guid.NewGuid(), galleryRefs: ["t.gallery.a"]);
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gallery-cell")));
+        var cut = OpenGallerySheet(["t.gallery.a"]);
         _settingsClient.RemoveGalleryItemThrows = "tenant.gallery_item_not_found";
+        cut.Find(".gre-remove").Click();
 
-        cut.Find(".gallery-remove-btn").Click();
+        await PressSaveAsync(cut);
 
         cut.WaitForAssertion(() =>
         {
-            // The tile is still there (the write was refused), and the circuit is still alive.
-            Assert.Single(cut.FindAll(".gallery-cell"));
-            Assert.DoesNotContain("flow-inline-message-success", cut.Markup);
+            Assert.NotEmpty(cut.FindAll(".sgs"));
+            Assert.NotEmpty(cut.FindAll(".flow-inline-message-warning"));
         });
+        Assert.Equal(["t.gallery.a"], _settingsClient.Settings?.GalleryRefs);
     }
 
     private sealed class FakeStudioSettingsClient : IStudioSettingsClient
