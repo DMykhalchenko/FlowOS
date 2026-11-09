@@ -190,6 +190,38 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll(".sdb-fold"));
     }
 
+    // #8317 layer 3 — under the hard gate the same board is the body: nothing is chosen yet, the save key is dead until one is, a tap only chooses, and the dock key saves.
+    [Fact]
+    public void DeepLink_ActiveDisciplines_UnderTheHardGate_IsTheBoard_ATapOnlyChooses_AndTheDockKeySaves()
+    {
+        var studioClient = new SpyStudioSettingsClient(disciplinesWelcomed: []);
+        Services.RemoveAll<IStudioSettingsClient>();
+        Services.AddSingleton<IStudioSettingsClient>(studioClient);
+        var document = File.ReadAllText(RepoFile("config", "disciplines", "taxonomy.json"));
+        Services.RemoveAll<IDisciplineTaxonomyReader>();
+        Services.AddSingleton<IDisciplineTaxonomyReader>(FlowOS.Modules.Practitioner.Application.Taxonomy.JsonDisciplineTaxonomyReader.FromJson(document));
+        Services.RemoveAll<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>();
+        Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson([document]));
+
+        var cut = RenderPage(activeQuery: "space-disciplines");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sdb-fold")), Liveness);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.True(dock.ContextActive);
+        Assert.False(dock.CanSave);
+
+        cut.FindAll(".sdb-fold")[0].Click();
+        cut.Find(".sdb-chip[name^=space-disc-]").Click();
+
+        Assert.True(dock.CanSave);
+        Assert.False(studioClient.SetDisciplinesCalled);
+
+        cut.InvokeAsync(() => dock.Current!.OnSave.InvokeAsync()).GetAwaiter().GetResult();
+
+        cut.WaitForAssertion(() => Assert.True(studioClient.SetDisciplinesCalled), Liveness);
+        Assert.Single(studioClient.LastSetDisciplines!);
+    }
+
     private static string RepoFile(params string[] parts)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
