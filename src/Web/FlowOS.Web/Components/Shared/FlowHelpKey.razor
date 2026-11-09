@@ -1,0 +1,52 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The «?» key (D52-H3, board HelpSheet): a round key in the app's header that opens the sheet «Довідка» with the article of the page that is open. It is drawn only
+   when an article speaks of this page (IHelpCatalogue.ForRoute) — a key that opens nothing would be the dead key a screenshot cannot tell from a live one. The key's look is the header's
+   round key (D52-K2: raised glyph, the page-open state is pressed in). Where the key sits on a page is not drawn on any board: the header's action row is the choice this layer
+   makes, open for the owner (docs/ui/pages/help/spec.md). *@
+@using FlowOS.Web.Help
+@using FlowOS.Web.Localization
+@implements IDisposable
+@inject NavigationManager Nav
+@inject IHelpCatalogue Catalogue
+@inject HelpSheetState Sheet
+@inject IStringLocalizer<PublicResource> Localizer
+
+@if (_article is not null)
+{
+    <button type="button" class="fhk" aria-label="@Localizer["Help.Key.Aria"]" aria-haspopup="dialog" aria-expanded="@(Sheet.OpenSlug is not null ? "true" : "false")" @onclick="OpenSheet">
+        <span class="fhk-q" aria-hidden="true">?</span>
+    </button>
+}
+
+@code {
+    private HelpArticle? _article;
+
+    protected override void OnInitialized()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+        Sheet.Changed += OnSheetChanged;
+        Resolve();
+    }
+
+    private void OpenSheet() => Sheet.Open(_article!.Slug);
+
+    private void Resolve() => _article = Catalogue.ForRoute(Nav.ToBaseRelativePath(Nav.Uri).Insert(0, "/"));
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        Sheet.Close();
+        InvokeAsync(() =>
+        {
+            Resolve();
+            StateHasChanged();
+        });
+    }
+
+    private void OnSheetChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        Sheet.Changed -= OnSheetChanged;
+    }
+}

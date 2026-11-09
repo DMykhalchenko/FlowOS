@@ -1,0 +1,42 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The header's round key (the same footprint as MainLayout's .flow-hact: 44 px, D52-K2 raised glyph, no outline) carrying a «?». */
+.fhk {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: var(--key-size-head);
+    height: var(--key-size-head);
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--key-face-fill);
+    color: var(--sumi);
+    cursor: pointer;
+    box-shadow: var(--glyph-raise);
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--dur-hover), box-shadow var(--dur-hover);
+}
+
+.fhk-q {
+    font: 700 20px/1 var(--sans);
+}
+
+@media (hover: hover) {
+    .fhk:hover {
+        color: var(--sumi-2);
+    }
+}
+
+.fhk:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 4px;
+}
+
+.fhk:active,
+.fhk[aria-expanded="true"] {
+    box-shadow: var(--glyph-sunk);
+}
+
+.fhk[aria-expanded="true"] {
+    color: var(--take-ink);
+}

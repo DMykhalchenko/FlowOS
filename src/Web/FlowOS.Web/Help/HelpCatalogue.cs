@@ -15,6 +15,13 @@ public interface IHelpCatalogue
     /// <summary>Articles of one role, in the order the files name them.</summary>
     IReadOnlyList<HelpArticle> OfRole(HelpRole role);
 
+    /// <summary>
+    /// The article of the page at <paramref name="path"/> (an app path; a query, a fragment and a trailing slash are ignored) — what the «?» key opens.
+    /// An article whose own <c>route</c> is the path wins; otherwise the first article one of whose steps is on that path (a step on another page: the wizard of a series).
+    /// Ties go to the file order. Null when no article speaks of the page — and then there is no key.
+    /// </summary>
+    HelpArticle? ForRoute(string path);
+
     /// <summary>Case-insensitive match of every word of <paramref name="query"/> against the title, the section and the step titles.</summary>
     IReadOnlyList<HelpArticle> Search(string query);
 }
@@ -61,6 +68,23 @@ public sealed class EmbeddedHelpCatalogue : IHelpCatalogue
     public HelpArticle? Find(string slug) => _bySlug.GetValueOrDefault(slug);
 
     public IReadOnlyList<HelpArticle> OfRole(HelpRole role) => [.. _all.Where(a => a.Role == role)];
+
+    public HelpArticle? ForRoute(string path)
+    {
+        var normal = NormalisePath(path);
+        if (normal.Length == 0)
+            return null;
+
+        return _all.FirstOrDefault(a => NormalisePath(a.Route) == normal)
+            ?? _all.FirstOrDefault(a => a.Steps.Any(s => s.Route is not null && NormalisePath(s.Route) == normal));
+    }
+
+    internal static string NormalisePath(string path)
+    {
+        var end = path.IndexOfAny(['?', '#']);
+        var bare = (end < 0 ? path : path[..end]).TrimEnd('/');
+        return bare.ToLowerInvariant();
+    }
 
     public IReadOnlyList<HelpArticle> Search(string query)
     {

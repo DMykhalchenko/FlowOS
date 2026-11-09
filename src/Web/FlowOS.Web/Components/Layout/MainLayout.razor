@@ -54,6 +54,8 @@
                            logout/language/gear/theme row used to hold standalone is one tap inside
                            FlowAccountMenu (page-canon §1). *@
                         <InboxLiveRefresh OnSignal="RefreshFromSignalAsync" />
+                        @* D52-H3 (#9893, board HelpSheet): the «?» key — drawn only on a page an article speaks of; it opens the sheet «Довідка» below. *@
+                        <FlowHelpKey />
                         @* DEC-389 (#9140): two keys, each with its own count — the envelope «Повідомлення» (unread conversations) and, right of it, the bell «Події»
                            (unread events). The name of a key carries its count («Події, 3 нових»); the visible badge is aria-hidden so the number is not read twice.
                            The key of the page that is open is tinted and aria-current (boards Inbox, InboxMsgs). *@
@@ -123,6 +125,7 @@
     </div>
 
     <FlowSheetHost />
+    <HelpSheet />
     <FlowDock Locked="@ShellGate.HardGateActive" />
     <FlowNotices />
     <TeacherWelcomeToast />
