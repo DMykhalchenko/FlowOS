@@ -230,30 +230,42 @@ overall local prominence 3–12+ months. Set expectations accordingly.
 
 ---
 
-## 7. Priorities for FlowOS (suggested order)
+## 7. Priorities for FlowOS — after the 2026-11 baseline
 
-1. **Technical SEO foundation** — server-rendered crawlable public pages, titles/
-   meta, sitemap, canonical, fast mobile. Without this, nothing else lands.
-2. **Structured data (JSON-LD)** — LocalBusiness/Person/Event/FAQ from domain data.
-   One investment, feeds all three channels.
-3. **Local-Geo enablement** — studio pages with accurate NAP + map + LocalBusiness
-   schema; an onboarding step guiding studios to create/verify GBP and keep NAP
-   consistent. Highest ROI for a place-based product.
-4. **Content structure for GEO-AI** — FAQ blocks, clear factual first-sentence
-   answers, entity consistency. Largely overlaps with 1–2.
-5. **City/discipline discovery pages** (`/classes/{city}`) — unique local content.
-6. **Measurement** — Search Console + a local rank tool; AI-citation tracking later.
+Measured state and the full spec: [`visibility-baseline-2026-11.md`](visibility-baseline-2026-11.md)
+(production, 2026-11-09; epic #9970). The order below replaces the 2026-06 list, which put the
+technical foundation first — that foundation is built, and the baseline shows where it leaks.
+
+1. **Stop the leaks the baseline measured** — public photos served as 3 MB originals (lab LCP 49–65 s
+   on a phone), soft 404s, a DEC-139 hide that no public surface honours yet, a phone-shaped profile
+   slug still linked from the catalogue.
+2. **Structured data where a crawler may read it** — `Event` on the classes pages (today only on a
+   robots-blocked page and without `location`), `LocalBusiness` with `@id`/`geo`/subtype, `Person` in
+   the page's language, `Organization`/`WebSite` on the landing.
+3. **AI search** — the crawler policy stated by the application (today a CDN-managed block refuses the
+   crawlers, unrecorded), `llms.txt`, descriptions built from data.
+4. **The class catalogue** `/classes/{city}/{group}` with an existence threshold — the page type that
+   answers «йога у Києві». Needs a board first.
+5. **The tenant's own visibility** — completeness checklist; the share kit is #7634 / #7635 / #7637.
+6. **Measurement** — non-brand impressions and clicks from Search Console (GA4's «organic» is not an
+   acquisition number here), bookings with an organic first touch from the product's own attribution.
 
 ---
 
 ## OPEN / decisions
-- **AI crawler policy:** allow reputable AI crawlers on public marketing pages for
-  GEO-AI visibility? Weigh against the constitution's data stance. (Applies to
-  *public* pages only, never user data.)
-- **Faceted discovery URLs** (`/classes/{city}/{discipline}`) — design when
-  discovery scales; keep canonical/duplicate handling in mind.
-- **Reviews:** whether/how FlowOS surfaces external (Google) reviews vs relies on
-  internal Довіра — keep the two conceptually separate; don't fake AggregateRating.
+- **AI crawler policy — decided 2026-11-09 (owner):** yes on public marketing and catalogue pages;
+  booking pages, personal links and everything behind sign-in stay closed; DEC-139 hiding holds.
+  Production did the opposite on that date through a CDN setting — baseline §2.7, §6.1.
+- **Faceted discovery URLs — specified:** `/classes/{city}/{group}`, filters as query strings with the
+  unfiltered canonical, no pagination URLs — baseline §4. **Still open:** the district level (no
+  district in the data) and whether a page fed by a single space may be indexed.
+- **Geography and language — decided 2026-11-09 (owner):** all of Ukraine in the data, a page only
+  above the threshold; Ukrainian only, no `hreflang`.
+- **`llms.txt` — decided 2026-11-09 (owner):** the product and links to the catalogue, no people or
+  spaces by name.
+- **Reviews:** unchanged — no `AggregateRating`/`Review` without real reviews; internal Довіра and
+  external reviews stay separate.
+- **Is `/classes` a marketing route for DEC-331 (GTM allowed)?** Open — owner ruling.
 - Reconcile public routes here with information-architecture.md and
   practitioner-public-page-spec.md (`/p/{slug}`, `/classes`).
 

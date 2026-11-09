@@ -151,6 +151,7 @@ defeat provenance.
 | `operations/meta-integrations-setup.md` | TRC-META-SETUP-001 | Meta integrations setup |
 | `operations/observability-audit.md` | TRC-OPS-OBSERVABILITY-001 | Observability audit |
 | `operations/seo-geo-discovery-guide.md` | TRC-DISCOVERY-SEO-001 | SEO geo/local discovery guide |
+| `operations/visibility-baseline-2026-11.md` | TRC-DISCOVERY-BASELINE-001 | Visibility baseline 2026-11: measurements, gaps, catalogue and markup spec, KPI |
 | `operations/telegram-setup.md` | TRC-TELEGRAM-SETUP-001 | Telegram channel setup |
 
 ## Patterns
