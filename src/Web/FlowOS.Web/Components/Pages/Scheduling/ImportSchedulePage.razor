@@ -2,6 +2,7 @@
 @page "/admin/schedule/import"
 @using System.Globalization
 @using System.Text
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Scheduling.Application.Commands
@@ -9,6 +10,7 @@
 @using FlowOS.Modules.Scheduling.Domain.Entities
 @using FlowOS.Modules.Scheduling.Domain.ValueObjects
 @using FlowOS.Web.Admin
+@using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
@@ -20,6 +22,8 @@
 @inject IPractitionerClient PractitionerClient
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
+@inject ShellDockState Dock
+@implements IDisposable
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<ImportSchedulePage> Logger
 
@@ -167,7 +171,7 @@
                                     <span class="imp-warn">@ReasonOf(row)</span>
                                 </span>
                                 <button type="button" class="imp-fix" name="@($"import-fix-{row.RowNumber}")" aria-expanded="@(_fixRow == row.RowNumber)"
-                                        @onclick="() => ToggleFix(row)">@Localizer["ImportSchedule.Fix"]</button>
+                                        @onclick="() => OpenFix(row)">@Localizer["ImportSchedule.Fix"]</button>
                             </div>
                             @if (_fixRow == row.RowNumber)
                             {
@@ -217,10 +221,10 @@
                     <b>@ProfileMetaFormatter.Plural(Localizer, "ImportSchedule.PastedRows", _rows.Count)</b>
                 </div>
 
-                @if (_rows.Any(r => !r.Created && (r.Draft is not null || r.ParseError is not null)))
+                @if (_rows.Any(r => !r.Created && !r.Skipped && (r.Draft is not null || r.ParseError is not null)))
                 {
-                    <div class="imp-grp imp-grp--skipped"><span>@Localizer["ImportSchedule.GroupSkipped"]</span><span class="imp-grp-n">@_rows.Count(r => !r.Created && (r.Draft is not null || r.ParseError is not null))</span></div>
-                    @foreach (var row in _rows.Where(r => !r.Created && (r.Draft is not null || r.ParseError is not null)))
+                    <div class="imp-grp imp-grp--skipped"><span>@Localizer["ImportSchedule.GroupSkipped"]</span><span class="imp-grp-n">@_rows.Count(r => !r.Created && !r.Skipped && (r.Draft is not null || r.ParseError is not null))</span></div>
+                    @foreach (var row in _rows.Where(r => !r.Created && !r.Skipped && (r.Draft is not null || r.ParseError is not null)))
                     {
                         <div class="imp-row imp-row--skipped" @key="row.RowNumber">
                             <div class="imp-crow">
@@ -360,6 +364,32 @@
                 <p class="imp-note" role="status">@Localizer["ImportSchedule.AttentionNote", AttentionCount, _rows.Count]</p>
             }
 
+            @if (SheetRow is { } sheetRow)
+            {
+                @* Boards ImportAsk / ImportAskName: one sheet per row the table could not settle — «Рядок N з M», the one field that is wrong, «Пропустити» and the fix. *@
+                <FlowSheet CssClass="imp-sheet" Label="@SheetTitle(sheetRow)" OnClose="CloseSheet">
+                    <h2 class="imp-sheet-title">@SheetTitle(sheetRow)</h2>
+                    <p class="imp-sheet-sub">@SheetSubtitle(sheetRow)</p>
+                    <label class="imp-sheet-label" for="imp-sheet-value">@SheetFieldLabel(sheetRow)</label>
+                    <input id="imp-sheet-value" name="import-sheet-value" class="imp-sheet-input" type="text" autocomplete="off"
+                           value="@_sheetValue" @oninput="e => _sheetValue = e.Value?.ToString() ?? string.Empty" />
+                    <p class="imp-sheet-err" role="alert">@(_sheetError ?? SheetReason(sheetRow))</p>
+                    @if (_sheetKind == SheetKind.Instructor)
+                    {
+                        <button type="button" class="flow-btn-link imp-sheet-pick" name="import-sheet-pick" aria-expanded="@_sheetPick" @onclick="() => _sheetPick = !_sheetPick">@Localizer["ImportSchedule.PickFromList"]</button>
+                        @if (_sheetPick)
+                        {
+                            <OptionPicker TValue="string"
+                                          Options="@_instructorOptions"
+                                          Placeholder="@Localizer["ImportSchedule.ChooseInstructor"]"
+                                          Value="@(sheetRow.InstructorId?.ToString())"
+                                          ValueChanged="@PickSheetInstructor" />
+                        }
+                    }
+                    <div class="imp-sheet-done"><span>@Localizer["ImportSchedule.GroupReady"]</span><b>@Localizer["ImportSchedule.SheetProgress", HandledCount, _rows.Count]</b></div>
+                </FlowSheet>
+            }
+
         }
     }
 </FlowCreatePanel>
@@ -380,7 +410,223 @@
     private const int ReadyShown = 5;
 
     // A row the host has to look at: it did not parse, it was a header the heuristic skipped, or it parsed but still lacks a hall or a teacher.
-    private static bool NeedsAttention(ImportRowView row) => !IsConfirmable(row) && !row.Created;
+    private static bool NeedsAttention(ImportRowView row) => !IsConfirmable(row) && !row.Created && !row.Skipped;
+
+    private enum SheetKind { None, Field, Instructor }
+
+    private int? _sheetRowNumber;
+    private int _sheetToken;
+    private SheetKind _sheetKind;
+    private string _sheetValue = string.Empty;
+    private string? _sheetError;
+    private bool _sheetPick;
+
+    private ImportRowView? SheetRow => _sheetRowNumber is { } n ? _rows.FirstOrDefault(r => r.RowNumber == n) : null;
+
+    // «Ready or set aside» of «all rows»: what the sheet's «Готово · k з M» counts.
+    private int HandledCount => _rows.Count(r => r.Created || r.Skipped || IsConfirmable(r));
+
+    private static readonly char[] Delimiters = ['\t', ';', ','];
+
+    // The parser's error → the table column the sheet edits (its fixed v1 order). A row with too few columns has no single wrong cell: the sheet edits the whole line.
+    private static (int? Column, string LabelKey) FieldOf(string? error) => error switch
+    {
+        DomainErrorCodes.Schedule.ImportTitleRequired => (0, "ImportSchedule.Field.Title"),
+        DomainErrorCodes.Schedule.ImportDateUnparseable => (1, "ImportSchedule.Field.Date"),
+        DomainErrorCodes.Schedule.ImportStartTimeUnparseable => (2, "ImportSchedule.Field.Time"),
+        DomainErrorCodes.Schedule.ImportEndTimeUnparseable or DomainErrorCodes.Schedule.ImportTimeRangeInvalid => (3, "ImportSchedule.Field.End"),
+        DomainErrorCodes.Schedule.ImportCapacityInvalid => (4, "ImportSchedule.Field.Capacity"),
+        DomainErrorCodes.Schedule.ImportDisciplineRequired or DomainErrorCodes.Schedule.ImportDisciplineUnknown => (5, "ImportSchedule.Field.Discipline"),
+        DomainErrorCodes.Schedule.ImportPriceUnparseable => (8, "ImportSchedule.Field.Price"),
+        _ => (null, "ImportSchedule.Field.Line"),
+    };
+
+    private static bool NamesUnknownInstructor(ImportRowView row)
+        => row is { Draft: not null, InstructorId: null, UnmatchedInstructorName: not null };
+
+    // «Виправити» opens a sheet for the two shapes a pick cannot settle — a cell that did not parse, a teacher the space does not know; a row that only lacks a hall or a teacher keeps its pickers.
+    private void OpenFix(ImportRowView row)
+    {
+        if (row.ParseError is not null || NamesUnknownInstructor(row))
+            OpenSheet(row);
+        else
+            ToggleFix(row);
+    }
+
+    private void OpenSheet(ImportRowView row)
+    {
+        _sheetRowNumber = row.RowNumber;
+        _sheetError = null;
+        _sheetPick = false;
+        if (row.ParseError is { } error)
+        {
+            _sheetKind = SheetKind.Field;
+            var (column, _) = FieldOf(error);
+            var fields = SplitLine(row.RawText);
+            _sheetValue = column is { } c && c < fields.Length ? fields[c] : row.RawText;
+        }
+        else
+        {
+            _sheetKind = SheetKind.Instructor;
+            _sheetValue = row.UnmatchedInstructorName ?? string.Empty;
+        }
+
+        _sheetKeys =
+        [
+            new(Localizer["ImportSchedule.Skip"].Value, "chevron-right", EventCallback.Factory.Create(this, SkipSheetRowAsync)),
+            new(_sheetKind == SheetKind.Instructor ? Localizer["ImportSchedule.AddInstructor"].Value : Localizer["ImportSchedule.Fix"].Value, "check",
+                EventCallback.Factory.Create(this, ApplySheetAsync), DockKeyKind.Primary),
+        ];
+        if (_sheetToken != 0) Dock.Exit(_sheetToken);
+        EnterSheetKeys();
+    }
+
+    private List<DockKey> _sheetKeys = [];
+
+    private void EnterSheetKeys()
+        => _sheetToken = Dock.EnterOver(new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: _sheetKeys));
+
+    // The panel under the sheet re-enters the dock whenever its own key changes (the confirm label counts the ready rows, and a fix just made one more), which would put its keys over the sheet's. The sheet takes the dock back.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_sheetRowNumber is not null && !ReferenceEquals(Dock.Current?.Keys, _sheetKeys))
+            EnterSheetKeys();
+    }
+
+    private void CloseSheet()
+    {
+        _sheetRowNumber = null;
+        if (_sheetToken != 0) Dock.Exit(_sheetToken);
+        _sheetToken = 0;
+        StateHasChanged();
+    }
+
+    // The sheet steps on to the next row the table could not settle, so the host walks the list instead of reopening it.
+    private void OpenNext()
+    {
+        var next = _rows.FirstOrDefault(r => !r.Skipped && !r.Created && (r.ParseError is not null || NamesUnknownInstructor(r)));
+        if (next is null) CloseSheet();
+        else OpenSheet(next);
+        StateHasChanged();
+    }
+
+    private Task SkipSheetRowAsync()
+    {
+        if (SheetRow is { } row) row.Skipped = true;
+        OpenNext();
+        return Task.CompletedTask;
+    }
+
+    private async Task ApplySheetAsync()
+    {
+        if (SheetRow is not { } row || _tenantId is null || _isBusy) return;
+
+        if (_sheetKind == SheetKind.Instructor)
+        {
+            await AddSheetInstructorAsync(row);
+            return;
+        }
+
+        var (column, _) = FieldOf(row.ParseError);
+        var line = _sheetValue;
+        if (column is { } c && SplitLine(row.RawText) is { } fields)
+        {
+            var delimiter = Delimiters.FirstOrDefault(row.RawText.Contains);
+            var cells = fields.Length > c ? fields : [.. fields, .. new string[c + 1 - fields.Length]];
+            cells[c] = _sheetValue.Trim();
+            line = string.Join(delimiter == default ? ';' : delimiter, cells);
+        }
+
+        try
+        {
+            var result = await ScheduleClient.ParseImportAsync(_tenantId.Value, line, CancellationToken.None);
+            var parsed = result.Rows.FirstOrDefault();
+            if (parsed?.Draft is null)
+            {
+                _sheetError = parsed?.ParseError is { } error ? Localize(error) : Shared["Common.UnexpectedError"].Value;
+                StateHasChanged();
+                return;
+            }
+
+            var index = _rows.FindIndex(r => r.RowNumber == row.RowNumber);
+            _rows[index] = ToView(parsed, row.RowNumber);
+            ApplyDefaultHall(_defaultHallId);
+            ApplyDefaultInstructor(_defaultInstructorId);
+            OpenNext();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Schedule import row fix failed for tenant {TenantId}", _tenantId.Value.Value);
+            _sheetError = Shared["Common.UnexpectedError"].Value;
+            StateHasChanged();
+        }
+    }
+
+    // «Додати»: the name the table gave becomes a studio instructor (a teacher without an account, #1414), and every row that named the same person takes it.
+    private async Task AddSheetInstructorAsync(ImportRowView row)
+    {
+        var name = _sheetValue.Trim();
+        if (name.Length == 0)
+        {
+            _sheetError = Localizer["ImportSchedule.InstructorNameRequired"].Value;
+            return;
+        }
+
+        try
+        {
+            var created = await InstructorClient.CreateAsync(_tenantId!.Value, name, null, CancellationToken.None);
+            _instructorOptions = [.. _instructorOptions, new PickerOption<string>(created.Id.ToString(), created.DisplayName)];
+            foreach (var same in _rows.Where(r => r.InstructorId is null && string.Equals(r.UnmatchedInstructorName, row.UnmatchedInstructorName, StringComparison.OrdinalIgnoreCase)))
+            {
+                same.InstructorId = created.Id;
+                same.InstructorFromDefault = false;
+            }
+
+            OpenNext();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Schedule import instructor add failed for tenant {TenantId}", _tenantId!.Value.Value);
+            _sheetError = Shared["Common.UnexpectedError"].Value;
+            StateHasChanged();
+        }
+    }
+
+    private void PickSheetInstructor(string? value)
+    {
+        if (SheetRow is not { } row || !Guid.TryParse(value, out var id)) return;
+        foreach (var same in _rows.Where(r => r.InstructorId is null && string.Equals(r.UnmatchedInstructorName, row.UnmatchedInstructorName, StringComparison.OrdinalIgnoreCase)))
+        {
+            same.InstructorId = id;
+            same.InstructorFromDefault = false;
+        }
+
+        OpenNext();
+    }
+
+    private static string[] SplitLine(string line)
+    {
+        var delimiter = Delimiters.FirstOrDefault(line.Contains);
+        return [.. (delimiter == default ? [line] : line.Split(delimiter)).Select(f => f.Trim())];
+    }
+
+    private string SheetTitle(ImportRowView row) => Localizer["ImportSchedule.SheetRowOf", row.RowNumber, _rows.Count].Value;
+
+    private string SheetSubtitle(ImportRowView row)
+        => row.Draft is { } d
+            ? string.Join(" · ", new[] { d.Date.ToDateTime(d.StartTime).ToString("ddd", CultureInfo.CurrentUICulture), d.Title, InstructorName(row.InstructorId), DurationOf(d) }.Where(x => !string.IsNullOrWhiteSpace(x)))
+            : row.RawText;
+
+    private string SheetFieldLabel(ImportRowView row)
+        => _sheetKind == SheetKind.Instructor ? Localizer["ImportSchedule.Field.Leads"].Value : Localizer[FieldOf(row.ParseError).LabelKey].Value;
+
+    private string SheetReason(ImportRowView row)
+        => _sheetKind == SheetKind.Instructor ? Localizer["ImportSchedule.InstructorNotInSpace"].Value : Localize(row.ParseError ?? string.Empty);
+
+    public void Dispose()
+    {
+        if (_sheetToken != 0) Dock.Exit(_sheetToken);
+    }
 
     private void ToggleFix(ImportRowView row) => _fixRow = _fixRow == row.RowNumber ? null : row.RowNumber;
 
@@ -470,14 +716,14 @@
     };
 
     private int ParsedCount => _rows.Count(r => r.Draft is not null);
-    private int FailedCount => _rows.Count(r => r.ParseError is not null);
+    private int FailedCount => _rows.Count(r => r.ParseError is not null && !r.Skipped);
     private int SkippedCount => _rows.Count(r => r.SkippedHeader);
     private int DraftCount => _rows.Count(r => r.Created && !r.Published);
     private int ConfirmableCount => _rows.Count(IsConfirmable);
-    private int AttentionCount => _rows.Count(r => r.Draft is not null && !IsConfirmable(r)) + FailedCount;
+    private int AttentionCount => _rows.Count(r => r.Draft is not null && !r.Skipped && !IsConfirmable(r)) + FailedCount;
 
     private static bool IsConfirmable(ImportRowView row)
-        => row is { Draft: not null, Created: false, HallId: not null, InstructorId: not null };
+        => row is { Draft: not null, Created: false, Skipped: false, HallId: not null, InstructorId: not null };
 
     protected override async Task OnParametersSetAsync()
     {
@@ -533,7 +779,7 @@
         try
         {
             var result = await ScheduleClient.ParseImportAsync(_tenantId.Value, _rawInput, CancellationToken.None);
-            _preview.AddRange(result.Rows.Select(ToView));
+            _preview.AddRange(result.Rows.Select(r => ToView(r)));
         }
         catch (Exception ex)
         {
@@ -672,7 +918,7 @@
         {
             var result = await ScheduleClient.ParseImportAsync(_tenantId.Value, _rawInput, CancellationToken.None);
             _rows.Clear();
-            _rows.AddRange(result.Rows.Select(ToView));
+            _rows.AddRange(result.Rows.Select(r => ToView(r)));
             ApplyDefaultHall(_defaultHallId);
             ApplyDefaultInstructor(_defaultInstructorId);
             _step = ImportStep.Review;
@@ -697,13 +943,13 @@
     // not: it left every unnamed row non-null, so the «Зал за замовчуванням» control matched nothing and
     // did nothing — dead for the common case (the hall column is optional), while the rows it silently
     // pinned had no visible cause.
-    private ImportRowView ToView(ScheduleImportRowResult result)
+    private ImportRowView ToView(ScheduleImportRowResult result, int? rowNumber = null)
     {
         var draft = result.Draft;
 
         return new ImportRowView
         {
-            RowNumber = result.Row.RowNumber,
+            RowNumber = rowNumber ?? result.Row.RowNumber,
             RawText = result.Row.RawText,
             Draft = draft,
             ParseError = result.ParseError,
@@ -887,8 +1133,8 @@
     private void FixAfterCreate(ImportRowView row)
     {
         _step = ImportStep.Review;
-        _fixRow = row.RowNumber;
         _message = null;
+        OpenFix(row);
     }
 
     // Never a raw error code in front of a person (AGENTS.md): an unmapped code falls back to the generic
@@ -982,6 +1228,9 @@
         public bool Created { get; set; }
         public Guid? SlotId { get; set; }
         public bool Published { get; set; }
+
+        /// The host set the row aside in the sheet: it is not created and not counted as a problem.
+        public bool Skipped { get; set; }
         public string? OutcomeError { get; set; }
     }
 }
