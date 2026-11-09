@@ -166,7 +166,7 @@ else
     <div class="pub-shell" data-track-event="@(_interactive ? "view_storefront" : null)">
 
         @* #8387 (D13-P1…P5, board PublicProfile) — the first screen is PublicHero: the practitioner's chosen main
-           photo (DefaultGalleryRef, else the first of the gallery), «Поділитися» in the transparent header (D19-S5:
+           photo (the FIRST of the gallery — the order is the cover, D52-P7), «Поділитися» in the transparent header (D19-S5:
            the page is opened by a link, there is no list to return to), section buttons that jump to the regions
            below, and a pill that books the SOONEST session (#5495, now in the hero instead of a sticky dock).
            The photo pager is the dots of the board (#7319 layer 1); the guest booking sheet is layer 3. Not here (no
@@ -621,7 +621,7 @@ else
         {
             if (Profile is null) return null;
             var refs = Profile.GalleryRefs;
-            var chosen = Profile.DefaultGalleryRef is { } d && refs.Contains(d) ? d : refs.FirstOrDefault();
+            var chosen = refs.FirstOrDefault();
             return chosen is null ? null : $"/media/{chosen}";
         }
     }
@@ -633,8 +633,7 @@ else
         {
             if (Profile is null) return [];
             var refs = Profile.GalleryRefs;
-            var main = Profile.DefaultGalleryRef is { } d && refs.Contains(d) ? d : refs.FirstOrDefault();
-            return main is null ? [] : [$"/media/{main}", .. refs.Where(r => r != main).Select(r => $"/media/{r}")];
+            return [.. refs.Select(r => $"/media/{r}")];
         }
     }
 

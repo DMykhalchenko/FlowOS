@@ -30,9 +30,6 @@ public sealed record ProfileHeroDto(
     // Host-only: the studio's halls (name · capacity). Empty for non-host or when no host tenant is
     // supplied. #2150.
     IReadOnlyList<HallSummary> Halls,
-    // #3310 — the practitioner's designated default gallery photo; the hero drum opens centred on it.
-    // Null (undesignated, and always for a student hero, which carries no gallery) → the middle tile.
-    string? DefaultGalleryRef = null,
     // #4735 — whether a PractitionerProfile actually backs this hero. False for a student, and for a HOST
     // who has not also activated Teacher: a host's hero is built from the person and the tenant instead,
     // and must not be made to depend on a practitioner profile (owner ruling, 2026-08-30). The own-profile
