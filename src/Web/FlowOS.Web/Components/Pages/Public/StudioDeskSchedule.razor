@@ -53,11 +53,11 @@
                 <span class="shd-seats">@ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", slot.Available)</span>
                 @if (Home.IsBookingOpen)
                 {
-                    <a class="shd-chip" href="/s/@Slug/book/@slot.Id">@ChipText(slot)</a>
+                    <a class="shd-chip flow-price-key" href="/s/@Slug/book/@slot.Id">@ChipText(slot)</a>
                 }
                 else
                 {
-                    <span class="shd-chip shd-chip--inert">@ChipText(slot)</span>
+                    <span class="shd-chip flow-price-key flow-price-key--inert">@ChipText(slot)</span>
                 }
             </div>
         }

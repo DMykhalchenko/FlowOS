@@ -308,11 +308,11 @@ else
                                        priced, «Безкоштовно» when null or zero, never blank. *@
                                     @if (session.PriceKopecks is { } kopecks && kopecks > 0)
                                     {
-                                        <span class="pub-session-price">@PublicPriceDisplay.Format(kopecks)</span>
+                                        <span class="pub-session-price flow-price-key">@PublicPriceDisplay.Format(kopecks)</span>
                                     }
                                     else
                                     {
-                                        <span class="pub-session-price pub-session-price--free">@Localizer["StudioClasses.Free"]</span>
+                                        <span class="pub-session-price pub-session-price--free flow-price-key">@Localizer["StudioClasses.Free"]</span>
                                     }
                                 </span>
                                 <span class="pub-session-chevron" aria-hidden="true">›</span>

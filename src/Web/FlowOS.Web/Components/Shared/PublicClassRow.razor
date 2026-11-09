@@ -38,12 +38,12 @@
     }
     @if (leadsToBook)
     {
-        <a class="pcr-chip@(full ? " pcr-chip--queue" : "")" href="/s/@Slug/book/@Slot.Id"
+        <a class="pcr-chip flow-price-key@(full ? " pcr-chip--queue" : "")" href="/s/@Slug/book/@Slot.Id"
            aria-label="@($"{Localizer["StudioClasses.Book"].Value}: {Slot.Title}")">@ChipText(full)</a>
     }
     else
     {
-        <span class="pcr-chip pcr-chip--inert">@InertText(individual, cancelled, started)</span>
+        <span class="pcr-chip pcr-chip--inert flow-price-key flow-price-key--inert">@InertText(individual, cancelled, started)</span>
     }
 </div>
 

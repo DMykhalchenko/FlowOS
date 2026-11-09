@@ -55,25 +55,9 @@
     color: var(--sumi-3);
 }
 
+/* The look is .flow-price-key (app.css, D52-K14 N6): one raised key, paid or free; the grid only puts it at the row's end. */
 .pds-price {
     justify-self: end;
-    padding: 0 16px;
-    min-height: 38px;
-    box-sizing: border-box;
-    border-radius: 19px;
-    display: flex;
-    align-items: center;
-    border: 1px solid var(--line-1);
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--sumi-2);
-    white-space: nowrap;
-}
-
-.pds-price--free {
-    background: var(--take-glow);
-    border-color: color-mix(in srgb, var(--take) 60%, transparent);
-    color: var(--take-ink);
 }
 
 @media (max-width: 64rem) {

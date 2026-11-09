@@ -247,18 +247,7 @@
     overflow-wrap: anywhere;
 }
 
-/* #5030 — the price, same place as StudioClassesPage's .cls-price; #6745 raises it to the row's lead
-   weight beside the time, because the two are what a visitor chooses by. A free class says so quietly. */
-.pub-session-price {
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--sumi, #2a2620);
-}
-
-.pub-session-price--free {
-    font-weight: 500;
-    color: var(--sumi-3, #6a6153);
-}
+/* #5030 — the price, same place as StudioClassesPage's .cls-price. D52-K14 N6: it is the row's booking key — the look is .flow-price-key (app.css); a free class is the same key. */
 
 /* #4903 — the studio's trial-class offer. Outlined pill (never filled), same visual language as
    BookingPage's .bk-trial-badge. #6745 — shown ONCE on the heading line (.pub-sessions-trial); the

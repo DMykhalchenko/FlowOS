@@ -1364,6 +1364,50 @@ a {
     cursor: default;
 }
 
+/* ── Price key (D52-K14 N6; board NeuControls, PublicProfileNeu, DeskSpaceBookNeu; K6 / K11 / K12) ──
+   The price on a class row is the row's booking key: ONE look on `/p` and `/s` — a raised pill 32 px high, the face of what it lies on, a bold 13 px price. Pressed
+   (the row under the finger, or chosen) = pressed in with a 1 px outline (K11). A price that cannot be booked now (closed, cancelled, started) is the disabled key: a dashed edge, no shadow (D41-S4). */
+.flow-price-key {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    box-sizing: border-box;
+    height: 32px;
+    padding: 1px 14px 0;
+    border: 0;
+    border-radius: 16px;
+    background: var(--key-face);
+    color: var(--sumi);
+    box-shadow: var(--key-raise);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.flow-price-key:active,
+.flow-price-key[aria-pressed="true"],
+a:active > .flow-price-key,
+a:active > * > .flow-price-key {
+    box-shadow: var(--key-press), 0 0 0 1px var(--key-press-line);
+}
+
+.flow-price-key:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.flow-price-key--inert {
+    padding: 0 13px;
+    border: var(--disabled-border);
+    box-shadow: none;
+    color: var(--sumi-3);
+    cursor: default;
+}
+
 /* ── Status badges ── */
 .flow-status-badge {
     min-height: 30px;
