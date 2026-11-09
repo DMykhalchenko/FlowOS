@@ -4,7 +4,7 @@ Looked at **production** `flowos.in.ua` on 2026-11-09 at 1568 px, light theme, i
 reading only (no booking submitted, no form sent). Pages: `/`, `/pricing`, `/practitioners`,
 `/p/marharyta-mykhalchenko`, `/s/syntez` (all five tabs), `/s/syntez/book/{slot}` (the booking
 panel), `/account/sign-in`, `/bring-flowos`. **Not checked:** 390 px, dark theme, the online-payment
-step, `/p` tabs «Про мене» / «Галерея». Decision: D52-K14 (`decisions-D52-owner-chat.md`).
+step, `/p` tabs «Про мене» / «Галерея». Decision: D52-K14 (`decisions-D52-owner-chat.md`). Presentation boards: `canvas/DeskSpaceBookNeu.html` (1440) and `canvas/PublicProfileNeu.html` (390).
 
 ## 1. What turns neumorphic — controls only (owner 09.11 11:52)
 
