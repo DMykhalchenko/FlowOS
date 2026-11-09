@@ -1,5 +1,7 @@
 # Events (`/me/notifications`) — page spec
 
+> **D52-N13 (owner 2026-11-09, #8319): «Що нового» enters through «Події».** After a release the list gets the row **«Що нового · змін: N»** with the sign **✦** (boards `InboxWhatsNew`, `WhatsNewSheet`; the notification `platform.release_published`, whose label parameters `Count` and `Changes` are written by `ReleaseNotePublishedNotificationHandler` from the changelog of the window, for the audiences of the person). Its sheet lists the changes, one row each (the audience tag, then the text), and the main key **«Усі зміни»** opens `/me/whats-new`. The second entrance is the row «Що нового» of the personal settings, «Сповіщення» (board `NotifSettings`). The person's card of the «Меню» and the tree `Settings` stay as they are.
+
 > **DEC-389 (owner, 2026-10-29, #9140):** the page «Вхідні» is removed. **The bell opens this page, now only «Події» — no tabs**; the conversations moved to `/me/messages` ([`../messages/spec.md`](../messages/spec.md)), opened by the envelope key beside the bell. The count on the bell is the unread **events**; the conversations' count is the envelope's. Where the text below says «Вхідні», «the two tabs» or `?tab=`, this note wins; the full rewrite of the text is layer 2 of #9140.
 
 > **D22 + D24 (DEC-262, DEC-265, DEC-267, owner 2026-10-13):** «Вхідні» have the tabs «Повідомлення» and «Події»; the manual send by channel is replaced by a message in a conversation; the quiet hours carry exceptions by type.

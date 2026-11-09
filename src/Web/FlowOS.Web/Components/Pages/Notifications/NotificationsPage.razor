@@ -9,6 +9,7 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Notifications.Application.Queries
 @using FlowOS.Modules.Notifications.Domain.ActionItems
+@using FlowOS.Modules.Notifications.Domain.Taxonomy
 @using FlowOS.Web.Components
 @using FlowOS.Web.Notifications
 @using FlowOS.Web.Notifications.ActionItems
@@ -275,6 +276,8 @@
             facts.Add(new EventDetailFact(Localizer["UnpaidBooking.What"].Value, className));
 
         var body = BodyOf(n);
+        if (n.TemplateKey == ReleaseNotificationTemplateKeys.ReleasePublished)
+            facts.AddRange(ReleaseChangeFacts(n));
         _detailNotification = n;
         _selectedClassPlace = null;
         _eventDetail = new EventDetailModel(
@@ -284,8 +287,28 @@
             body,
             facts,
             target,
-            target is not null && target.StartsWith("/me/event/", StringComparison.Ordinal) ? Localizer["EventDetail.OpenClass"].Value : Localizer["EventDetail.Open"].Value,
+            n.TemplateKey == ReleaseNotificationTemplateKeys.ReleasePublished ? Localizer["EventDetail.AllChanges"].Value
+                : target is not null && target.StartsWith("/me/event/", StringComparison.Ordinal) ? Localizer["EventDetail.OpenClass"].Value : Localizer["EventDetail.Open"].Value,
             n.Id);
+    }
+
+    // D52-N13 (board WhatsNewSheet): the changes of the release for this person, one row each — the audience tag, then the text.
+    private IEnumerable<EventDetailFact> ReleaseChangeFacts(NotificationDto n)
+    {
+        if (n.LabelParameters is null || !n.LabelParameters.TryGetValue(ReleaseNotePublishedNotificationHandler.ChangesKey, out var raw))
+            yield break;
+
+        foreach (var line in raw.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = line.Split('\t', 2);
+            if (parts.Length == 2)
+                yield return new EventDetailFact(Localizer[parts[0] switch
+                {
+                    "studio" => "WhatsNew.TagStudio",
+                    "practitioner" => "WhatsNew.TagPractitioner",
+                    _ => "WhatsNew.TagClient",
+                }].Value, parts[1]);
+        }
     }
 
     // The template registry says what the email and the push say; a key that has no email template (a first-run nudge, a studio-side key) throws notification.email_template_missing — the detail then
@@ -600,6 +623,7 @@
     // The glyph of a notification's mark (boards: «+», «₴», «×», «@»): money, a cancellation, an arrival, and a dot for the rest.
     private static string GlyphOf(string templateKey) => templateKey switch
     {
+        _ when templateKey == ReleaseNotificationTemplateKeys.ReleasePublished => "✦",
         _ when templateKey.Contains("payment", StringComparison.Ordinal) || templateKey.Contains("refund", StringComparison.Ordinal) => "₴",
         _ when templateKey.Contains("cancel", StringComparison.Ordinal) => "×",
         _ when templateKey.Contains("confirmed", StringComparison.Ordinal) || templateKey.Contains("notified", StringComparison.Ordinal)
