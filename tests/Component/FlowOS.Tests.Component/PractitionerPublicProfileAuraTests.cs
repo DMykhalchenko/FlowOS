@@ -153,6 +153,32 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
     private static ClaimsPrincipal SignedIn(Guid actor) =>
         new(new ClaimsIdentity([new Claim(FlowClaimTypes.PlatformActorId, actor.ToString())], "test"));
 
+    // D52-P9: the owner on their own page — the hero photo is a shortcut to the gallery editor; for anyone else it is a plain photo.
+    [Fact]
+    public void HeroPhoto_IsAShortcutToTheGalleryEditor_ForTheOwnerOnly()
+    {
+        SetupIntent(taken: false);
+        var profile = MakeProfile("slug", "Vinyasa", "wood") with { GalleryRefs = ["g.one", "g.two"] };
+        _client.Profile = profile;
+
+        var owner = RenderAs(SignedIn(profile.ActorId));
+        owner.WaitForAssertion(() => Assert.NotEmpty(owner.FindAll(".pub-hero-edit")));
+        Assert.Equal("/practitioner/profile/edit?active=gallery", owner.Find(".pub-hero-edit").GetAttribute("href"));
+        Assert.Equal("/practitioner/profile/edit?active=gallery", owner.Find(".pub-desk-photo-edit").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void HeroPhoto_HasNoShortcut_ForAnotherSignedInViewer()
+    {
+        SetupIntent(taken: false);
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood") with { GalleryRefs = ["g.one"] };
+
+        var other = RenderAs(SignedIn(Guid.NewGuid()));
+        other.WaitForAssertion(() => Assert.NotEmpty(other.FindAll(".pub-hero-screen")));
+        Assert.Empty(other.FindAll(".pub-hero-edit"));
+        Assert.Empty(other.FindAll(".pub-desk-photo-edit"));
+    }
+
     // The sign of the tap (follow-intent.js): the tap leaves a short-lived mark in the browser, the return reads it once.
     // `taken` is what the page finds when it looks — true only for a browser where THIS visitor tapped.
     private BunitJSModuleInterop SetupIntent(bool taken)

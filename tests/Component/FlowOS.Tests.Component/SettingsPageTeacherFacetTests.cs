@@ -18,6 +18,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -92,6 +93,42 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-panel")));
         Assert.Equal("/settings", cut.Find(".stg-back").GetAttribute("href"));
         Assert.NotEmpty(cut.FindAll(".sgl-row[href='/settings?active=teacher-bookings']"));         // the positive half of the two above
+    }
+
+    // D52-P9 (boards SettingsPlaceTeach, DeskSettingsPlaceTeach): the first row of «Викладання» is the gallery — the first three photos, how many there are, and the editor behind it.
+    [Fact]
+    public void TeachPlace_FirstRowIsTheGallery_WithTheFirstThreePhotos_TheCount_AndTheEditorRoute()
+    {
+        MenuBoardOn();
+        var practitioners = Substitute.For<IPractitionerClient>();
+        practitioners.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult<PractitionerProfileDto?>(new PractitionerProfileDto(
+                Guid.NewGuid(), call.Arg<PlatformActorId>().Value, "Practitioner", "practitioner", "Active",
+                [new DisciplineDto("Yoga", "Movement", "wood")], ["a", "b", "c", "d", "e"], null, null, new DateTimeOffset(2031, 3, 12, 0, 0, 0, TimeSpan.Zero))));
+        Services.RemoveAll<IPractitionerClient>();
+        Services.AddSingleton(practitioners);
+
+        var cut = RenderPage(uri: "/settings?place=teach");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
+        var first = cut.FindAll(".sgl-row")[0];
+        Assert.Equal("/practitioner/profile/edit?active=gallery", first.GetAttribute("href"));
+        Assert.Equal(["/media/a", "/media/b", "/media/c"], first.QuerySelectorAll(".sgl-preview-img").Select(i => i.GetAttribute("src")!).ToArray());
+        Assert.Equal("5", first.QuerySelector(".sgl-count")!.TextContent);
+        Assert.Empty(cut.FindAll(".sgl-row").Skip(1).SelectMany(r => r.QuerySelectorAll(".sgl-preview")));   // only the gallery row carries a preview
+    }
+
+    [Fact]
+    public void TeachPlace_WithoutPhotos_StillOpensWithTheGalleryRow_NoThumbsNoCount()
+    {
+        MenuBoardOn();
+        var cut = RenderPage(uri: "/settings?place=teach");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
+        var first = cut.FindAll(".sgl-row")[0];
+        Assert.Equal("/practitioner/profile/edit?active=gallery", first.GetAttribute("href"));
+        Assert.Empty(first.QuerySelectorAll(".sgl-preview"));
+        Assert.Empty(first.QuerySelectorAll(".sgl-count"));
     }
 
     [Fact]
@@ -234,13 +271,15 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         Assert.EndsWith(route, nav.Uri);
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string? activeQuery = null)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string? activeQuery = null, string? uri = null)
     {
         // The unified page shows the sections of the ACTIVE facet; this suite is the Teacher one. Set at render
         // time, because reading a service locks the provider against the registrations the tests add.
         ViewAs(AppFacet.Teacher);
         var nav = Services.GetRequiredService<NavigationManager>();
-        if (activeQuery is not null)
+        if (uri is not null)
+            nav.NavigateTo(uri);
+        else if (activeQuery is not null)
             nav.NavigateTo($"/settings?active={activeQuery}");
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters

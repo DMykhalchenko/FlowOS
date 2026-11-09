@@ -107,7 +107,9 @@ public sealed class BookingPageTests : FlowOSTestContext
     // #7319 3d — the booking page stands over the space's own page (StudioPublicHomePage), whose clients a test of the sheet does not exercise:
     // a studio that is not there renders its not-found block, which is all these tests need beneath the sheet.
     // K14 B4 (#9877): the plans the space publishes — null leaves the home client answering nothing.
-    private IReadOnlyList<FlowOS.Modules.Memberships.Application.Queries.MembershipPlanDto>? _plans;
+    // Default: one active plan that covers a group class, so the guest sheet offers its membership way; a test of the missing way sets its own.
+    private IReadOnlyList<FlowOS.Modules.Memberships.Application.Queries.MembershipPlanDto>? _plans =
+        [new(Guid.Parse("00000000-0000-4000-8000-000000000e01"), "Standard", 8, false, 30, 190_000, IsActive: true)];
 
     private void AddSpacePageServices()
     {
@@ -424,13 +426,47 @@ public sealed class BookingPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void GuestForm_MembershipRow_WithNoPricedPlan_SaysNoAmount()
+    public void GuestForm_MembershipRow_NamesItselfValidForThisClass()
     {
-        _plans = [new(Guid.NewGuid(), "Free", 1, false, 30, 0, IsActive: true)];
+        _plans = [new(Guid.NewGuid(), "Four", 4, false, 30, 160_000, IsActive: true)];
+        var (cut, _) = RenderGuestForm(Policy(TrialPricingMode.Discounted, 30_000));
+
+        var row = cut.FindAll(".bk-pay-ways button[role=radio]")[2];
+        Assert.Contains("valid for this class", row.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GuestForm_NoPlanCoversThisClass_OffersNoMembershipWay()
+    {
+        _plans = [new(Guid.NewGuid(), "Free", 1, false, 30, 0, IsActive: true), new(Guid.NewGuid(), "Off", 4, false, 30, 160_000, IsActive: false)];
         var (cut, _) = RenderGuestForm(Policy(TrialPricingMode.Discounted, 30_000));
 
         Assert.Empty(cut.FindAll("[data-testid=membership-from]"));
-        Assert.Equal(3, cut.FindAll(".bk-pay-ways button[role=radio]").Count);
+        Assert.Equal(2, cut.FindAll(".bk-pay-ways button[role=radio]").Count);
+    }
+
+    [Fact]
+    public void GuestForm_IndividualSession_PricesFromTheCheapestPlanThatCoversIndividualSessions()
+    {
+        _plans =
+        [
+            new(Guid.NewGuid(), "Groups only", 8, false, 30, 100_000, IsActive: true, CoversIndividualSessions: false),
+            new(Guid.NewGuid(), "With one-to-one", 8, false, 30, 190_000, IsActive: true, CoversIndividualSessions: true),
+        ];
+        var (cut, _) = RenderGuestForm(Policy(TrialPricingMode.Discounted, 30_000), eventType: "Individual");
+
+        var line = cut.Find("[data-testid=membership-from]").TextContent;
+        Assert.Contains(PublicPriceDisplay.Format(190_000), line, StringComparison.Ordinal);
+        Assert.DoesNotContain(PublicPriceDisplay.Format(100_000), line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GuestForm_IndividualSession_WhenOnlyGroupPlansExist_OffersNoMembershipWay()
+    {
+        _plans = [new(Guid.NewGuid(), "Groups only", 8, false, 30, 100_000, IsActive: true, CoversIndividualSessions: false)];
+        var (cut, _) = RenderGuestForm(Policy(TrialPricingMode.Discounted, 30_000), eventType: "Individual");
+
+        Assert.Empty(cut.FindAll("[data-testid=membership-from]"));
     }
 
     [Fact]
@@ -739,9 +775,9 @@ public sealed class BookingPageTests : FlowOSTestContext
             slotInstructor: new IsActorSlotInstructorHandler(slots, instructors));
     }
 
-    private static PublicSlotDetail BookableDetail() => new(
+    private static PublicSlotDetail BookableDetail(string eventType = "Class") => new(
         SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-        10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
+        10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline, EventType: eventType);
 
     private bool _botConfigured = true;
     private TenantTrialPolicy? _trialPolicy;
@@ -751,10 +787,10 @@ public sealed class BookingPageTests : FlowOSTestContext
 
     // The guest sheet's «Перше заняття · безкоштовно» row exists only under an enabled Free-mode policy (#9365),
     // so the tests of that row render under one; a test of another policy says so.
-    private (IRenderedComponent<BookingPage> Cut, NavigationManager Nav) RenderGuestForm(TenantTrialPolicy? policy = null, bool noPolicy = false, IPaymentProviderConnectionsClient? payments = null)
+    private (IRenderedComponent<BookingPage> Cut, NavigationManager Nav) RenderGuestForm(TenantTrialPolicy? policy = null, bool noPolicy = false, IPaymentProviderConnectionsClient? payments = null, string eventType = "Class")
     {
         _trialPolicy = noPolicy ? null : policy ?? Policy(TrialPricingMode.Free);
-        var (cut, nav) = RenderWithLookup(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(), payments: payments);
+        var (cut, nav) = RenderWithLookup(new PublicSlotLookup(BookableDetail(eventType), AlreadyStarted: false), AnonymousUser(), payments: payments);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
         return (cut, nav);
     }

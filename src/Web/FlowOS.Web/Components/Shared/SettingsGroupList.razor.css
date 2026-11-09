@@ -133,3 +133,49 @@
     font-size: 12px;
     color: var(--sumi-3);
 }
+
+/* D52-P9 (boards SettingsPlaceTeach, DeskSettingsPlaceTeach): the first photos of a collection and how many there are, before the chevron.
+   Thumbs are 28px on a phone (row 56px) and 20px beside the body, as drawn. */
+.sgl-row:has(.sgl-preview) {
+    min-height: 56px;
+}
+
+.sgl-preview {
+    display: inline-flex;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.sgl-preview-img {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--r-sm);
+    object-fit: cover;
+    background: var(--paper-2);
+}
+
+.sgl-count {
+    flex-shrink: 0;
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+@media (min-width: 768px) {
+    .sgl-row:has(.sgl-preview) {
+        min-height: 50px;
+    }
+
+    .sgl-preview {
+        gap: 3px;
+    }
+
+    .sgl-preview-img {
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
+    }
+
+    .sgl-count {
+        font-size: 12px;
+    }
+}

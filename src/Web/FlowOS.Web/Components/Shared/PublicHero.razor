@@ -18,6 +18,11 @@
             <span>@PhotoPlaceholder</span>
         </div>
     }
+    @if (PhotoEditHref is not null)
+    {
+        @* D52-P9: on the owner's own page the photo is a shortcut to the sheet that edits it (the same one «Налаштування · Викладання → Галерея» opens). *@
+        <a class="pub-hero-edit" href="@PhotoEditHref" aria-label="@PhotoEditLabel"></a>
+    }
     <div class="pub-hero-scrim pub-hero-scrim--top" aria-hidden="true"></div>
     <div class="pub-hero-scrim pub-hero-scrim--bottom" aria-hidden="true"></div>
 
@@ -162,6 +167,11 @@
 
     // A media URL ("/media/{key}"); null renders the board's empty-photo state.
     [Parameter] public string? PhotoSrc { get; set; }
+
+    // D52-P9 — set only for the owner viewing their own page: the photo opens the gallery editor.
+    [Parameter] public string? PhotoEditHref { get; set; }
+
+    [Parameter] public string PhotoEditLabel { get; set; } = "";
 
     // The photo pager: the media URLs in the order shown, the first being the profile's main photo. Dots appear
     // from two photos on; with one or none the page is the single-photo hero it was (PhotoSrc).

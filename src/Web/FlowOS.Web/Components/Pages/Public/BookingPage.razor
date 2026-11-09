@@ -210,16 +210,20 @@ else if (_state == BookState.SignInRequired)
                                 <span class="bk-pay-way-name">@Localizer["Booking.Way.Single"]</span>
                                 <span class="bk-pay-way-amount">@PriceDisplay</span>
                             </button>
-                            <button type="button" role="radio" aria-checked="@(_payWay == FlowOS.Web.Booking.PaymentChoice.Membership ? "true" : "false")"
-                                    class="bk-pay-way @(_payWay == FlowOS.Web.Booking.PaymentChoice.Membership ? "is-selected" : "")"
-                                    @onclick="@(() => _payWay = FlowOS.Web.Booking.PaymentChoice.Membership)">
-                                <span class="bk-pay-way-dot" aria-hidden="true"></span>
-                                <span class="bk-pay-way-name">@Localizer["Booking.Way.Membership"]</span>
-                                @if (_membershipFromKopecks is { } from)
-                                {
+                            @* K14 B4 (#9877, D52-K14a): the way is offered to a guest only when a plan of this space covers THIS class; its price is the cheapest such plan's. *@
+                            @if (_membershipFromKopecks is { } from)
+                            {
+                                <button type="button" role="radio" aria-checked="@(_payWay == FlowOS.Web.Booking.PaymentChoice.Membership ? "true" : "false")"
+                                        class="bk-pay-way @(_payWay == FlowOS.Web.Booking.PaymentChoice.Membership ? "is-selected" : "")"
+                                        @onclick="@(() => _payWay = FlowOS.Web.Booking.PaymentChoice.Membership)">
+                                    <span class="bk-pay-way-dot" aria-hidden="true"></span>
+                                    <span class="bk-pay-way-text">
+                                        <span class="bk-pay-way-name">@Localizer["Booking.Way.Membership"]</span>
+                                        <span class="bk-pay-way-why">@Localizer["Booking.Way.MembershipValidHere"]</span>
+                                    </span>
                                     <span class="bk-pay-way-amount" data-testid="membership-from">@string.Format(Localizer["Booking.Way.MembershipFrom"].Value, PublicPriceDisplay.Format(from))</span>
-                                }
-                            </button>
+                                </button>
+                            }
                         </div>
                     }
 
@@ -1140,8 +1144,9 @@ else
     // billed at the discounted one is exactly the defect this fixes.
     private long? _guestCheckoutKopecks;
     private long? EffectivePriceKopecks => _guestCheckoutKopecks ?? (TrialChosen && _trial.IsDiscounted ? _trial.DiscountedPriceKopecks : Slot?.PriceKopecks);
-    // K14 B4 (#9877, boards SpaceBook / DeskSpaceBookNeu): the membership way names what a membership of this space costs — «від N ₴», the lowest
-    // price among its active plans. None priced (or the read failing) draws no amount, never a made-up one.
+    // K14 B4 (#9877, D52-K14a): «від N ₴» — the cheapest ACTIVE, priced plan of this space that covers THIS class (a plan covers a group class always, an
+    // individual session only when the plan says so — the rule MembershipValidationAdapter enforces on booking). None covers (or the read fails) → null:
+    // the guest is not offered the way, and no amount is ever made up.
     private long? _membershipFromKopecks;
 
     private async Task<long?> LoadMembershipFromPriceAsync()
@@ -1149,7 +1154,7 @@ else
         try
         {
             var home = await StudioHome.GetAsync(Slug, CancellationToken.None);
-            var priced = home?.Plans.Where(p => p.IsActive && p.PriceKopecks > 0).Select(p => p.PriceKopecks).ToList();
+            var priced = home?.Plans.Where(p => p.IsActive && p.PriceKopecks > 0 && (!IsIndividual || p.CoversIndividualSessions)).Select(p => p.PriceKopecks).ToList();
             return priced is { Count: > 0 } ? priced.Min() : null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
