@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The title and the body of a «Профіль і сторінка» sheet (boards SpaceEdit*): the display face, then the fields as line-fields. */
+.sfs { padding: 8px 22px 104px; }
+
+.sfs-title {
+    margin: 0 0 8px;
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
+}

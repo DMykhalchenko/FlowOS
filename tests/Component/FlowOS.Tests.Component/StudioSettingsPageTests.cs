@@ -89,22 +89,51 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         Assert.NotNull(cut.Find("[data-testid='sab-why']"));
     }
 
-    // #7160 — rebuilt on the profile page's grammar: ONE identity block (logo, name, address), then full-width rows.
+    // D52-P6 (board SpacePage): «Профіль» is a row per field — name, logo, about — each opening its own sheet; the address stays a line below.
+    private static void OpenRow(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, int index) => cut.FindAll(".ssb-prof button")[index].Click();
+
+    private async Task PressSaveAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        var dock = Services.GetRequiredService<ShellDockState>();
+        await cut.InvokeAsync(() => dock.Current!.OnSave.InvokeAsync());
+    }
+
     [Fact]
-    public void IdentityBlock_HoldsLogoNameAndAddress_AndTheNameIsReadOnly()
+    public void ProfileRows_AreNameLogoAbout_AndTheAddressStaysALine()
     {
         var cut = RenderReady();
 
         cut.WaitForAssertion(() =>
         {
-            var top = cut.Find(".ssb-top");
-            Assert.NotEmpty(top.QuerySelectorAll(".ssb-top-logo .ssb-logo-mark"));
-            // IStudioSettingsClient has no rename, so the name is shown but cannot be edited.
-            var name = top.QuerySelector("input[name='studio-name']");
-            Assert.NotNull(name);
-            Assert.True(name.HasAttribute("disabled"));
-            Assert.Equal("Studio", name.GetAttribute("value"));
-            Assert.NotNull(top.QuerySelector(".ssb-top-addr input[name='street-address']"));
+            Assert.Equal(3, cut.FindAll(".ssb-prof button").Count);
+            Assert.Contains("Studio", cut.Find(".ssb-prof").TextContent);
+            Assert.Empty(cut.FindAll(".ssb-top-logo"));
+            Assert.NotNull(cut.Find(".ssb-top").QuerySelector(".ssb-top-addr input[name='street-address']"));
+            // Nothing of a sheet is on the page until a row opens it.
+            Assert.Empty(cut.FindAll("input[name='studio-name']"));
+            Assert.Empty(cut.FindAll("textarea[name='studio-about']"));
+        });
+    }
+
+    // D52-P6: the space is renamed from its sheet; only the name goes to the client (the slug, and with it `/s/…`, is not part of the call).
+    [Fact]
+    public async Task TheNameSheet_RenamesTheSpace_AndClosesOnSave()
+    {
+        var cut = RenderReady();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ssb-prof button").Count));
+
+        OpenRow(cut, 0);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='studio-name']")));
+        Assert.Equal("Studio", cut.Find("input[name='studio-name']").GetAttribute("value"));
+
+        cut.Find("input[name='studio-name']").Change("Нова назва");
+        await PressSaveAsync(cut);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_settingsClient.RenameCalled);
+            Assert.Equal("Нова назва", _settingsClient.LastRename);
+            Assert.Empty(cut.FindAll("input[name='studio-name']"));
         });
     }
 
@@ -119,7 +148,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             Assert.Empty(cut.FindAll(".ssb-grp [name='telephone']"));
             Assert.Single(cut.FindAll(".ssb-rows [name='telephone']"));
             Assert.Single(cut.FindAll(".ssb-rows [name='gbp-url']"));
-            Assert.Single(cut.FindAll(".ssb-rows textarea[name='studio-about']"));
+            Assert.Empty(cut.FindAll("textarea[name='studio-about']"));
             // Only the groups with their own control family keep an eyebrow; the gallery is one of them.
             Assert.NotEmpty(cut.FindAll(".ssb-grp .ssb-grp-head"));
             Assert.Empty(cut.FindAll(".ssb-top .ssb-grp-head"));
@@ -137,7 +166,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         {
             var m = cut.Markup;
             int At(string marker) => m.IndexOf(marker, StringComparison.Ordinal);
-            var order = new[] { "ssb-top", "studio-about", "ssb-socials", "ssb-gallery", "name=\"telephone\"", "name=\"gbp-url\"", "ssb-sel ", "data-testid=\"studio-url\"" };
+            var order = new[] { "ssb-prof", "ssb-top", "ssb-socials", "ssb-gallery", "name=\"telephone\"", "name=\"gbp-url\"", "ssb-sel ", "data-testid=\"studio-url\"" };
             var positions = order.Select(At).ToArray();
             Assert.All(positions, p => Assert.True(p >= 0, $"zone marker missing from the markup: {string.Join(", ", order.Where(o => At(o) < 0))}"));
             Assert.Equal(positions.OrderBy(p => p), positions);
@@ -148,6 +177,8 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     public void AboutField_PutsTheLengthLimitInThePlaceholder()
     {
         var cut = RenderReady();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ssb-prof button").Count));
+        OpenRow(cut, 2);
 
         cut.WaitForAssertion(() =>
         {
@@ -362,7 +393,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     // Asserted through the client rather than through the textarea's own value, because a two-way bind
     // updates the field while saving nothing — which is exactly the shape this test was written against.
     [Fact]
-    public void EditingTheAbout_SavesItself_AndReachesTheClient()
+    public async Task EditingTheAbout_SavesFromItsSheet_AndReachesTheClient()
     {
         var tenantId = Guid.NewGuid();
         _settingsClient.Settings = new StudioSettingsDto(
@@ -370,9 +401,12 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
 
         var cut = RenderStudioSettingsPage(tenantId);
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ssb-prof button").Count));
+        OpenRow(cut, 2);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("textarea[name=studio-about]")));
 
         cut.Find("textarea[name=studio-about]").Change("Простір для щоденної практики.");
+        await PressSaveAsync(cut);
 
         cut.WaitForAssertion(() =>
         {
@@ -384,7 +418,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     // Emptying the field clears it rather than storing "" — the public page renders no region for null,
     // and a blank string reaching the client would be a second way to say the same thing.
     [Fact]
-    public void ClearingTheAbout_SendsNullNotBlank()
+    public async Task ClearingTheAbout_SendsNullNotBlank()
     {
         var tenantId = Guid.NewGuid();
         _settingsClient.Settings = new StudioSettingsDto(
@@ -393,9 +427,12 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
 
         var cut = RenderStudioSettingsPage(tenantId);
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ssb-prof button").Count));
+        OpenRow(cut, 2);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("textarea[name=studio-about]")));
 
         cut.Find("textarea[name=studio-about]").Change("   ");
+        await PressSaveAsync(cut);
 
         cut.WaitForAssertion(() =>
         {
@@ -1110,14 +1147,16 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     public void NoLogo_ShowsTheInitial_AndOffersNoRemove()
     {
         var cut = RenderLogoRow(Guid.NewGuid(), logoRef: null);
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ssb-prof button").Count));
+        OpenRow(cut, 1);
 
         cut.WaitForAssertion(() =>
         {
-            // Control: the row rendered, so the two negatives below are about its state.
-            Assert.Single(cut.FindAll(".ssb-logo-mark"));
+            // Control: the sheet rendered, so the two negatives below are about its state.
+            Assert.Single(cut.FindAll(".ssb-sheet-logo .ssb-logo-mark"));
             // Two words, two initials — the same StudioInitials rule the public surfaces use.
-            Assert.Equal("DS", cut.Find(".ssb-logo-initial").TextContent);
-            Assert.Empty(cut.FindAll(".ssb-logo-img"));
+            Assert.Equal("DS", cut.Find(".ssb-sheet-logo .ssb-logo-initial").TextContent);
+            Assert.Empty(cut.FindAll(".ssb-sheet-logo .ssb-logo-img"));
             // Nothing to remove — the affordance must not be offered for an action with no effect.
             Assert.Empty(cut.FindAll(".ssb-logo-remove"));
         });
@@ -1127,11 +1166,13 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     public void Logo_ShowsTheMark_AndOffersRemove()
     {
         var cut = RenderLogoRow(Guid.NewGuid(), logoRef: "t.9f2c.a71b");
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ssb-prof button").Count));
+        OpenRow(cut, 1);
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal("/media/t.9f2c.a71b", cut.Find(".ssb-logo-img").GetAttribute("src"));
-            Assert.Empty(cut.FindAll(".ssb-logo-initial"));
+            Assert.Equal("/media/t.9f2c.a71b", cut.Find(".ssb-sheet-logo .ssb-logo-img").GetAttribute("src"));
+            Assert.Empty(cut.FindAll(".ssb-sheet-logo .ssb-logo-initial"));
             Assert.Single(cut.FindAll(".ssb-logo-remove"));
         });
     }
@@ -1140,6 +1181,8 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     public void Remove_ClearsTheLogo_ByPassingNull()
     {
         var cut = RenderLogoRow(Guid.NewGuid(), logoRef: "t.9f2c.a71b");
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ssb-prof button").Count));
+        OpenRow(cut, 1);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ssb-logo-remove")));
 
         cut.Find(".ssb-logo-remove").Click();
@@ -1149,8 +1192,8 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             Assert.True(_settingsClient.SetLogoCalled);
             // Null is what CLEARS it — a blank string would be refused by the aggregate.
             Assert.Null(_settingsClient.LastSetLogoRef);
-            // And the row has fallen back to the initial, with nothing left to remove.
-            Assert.Single(cut.FindAll(".ssb-logo-initial"));
+            // And the sheet has fallen back to the initial, with nothing left to remove.
+            Assert.Single(cut.FindAll(".ssb-sheet-logo .ssb-logo-initial"));
             Assert.Empty(cut.FindAll(".ssb-logo-remove"));
         });
     }
@@ -1162,6 +1205,8 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     public void Remove_ShowsTheSameSavedConfirmationAsATextRow()
     {
         var cut = RenderLogoRow(Guid.NewGuid(), logoRef: "t.9f2c.a71b");
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ssb-prof button").Count));
+        OpenRow(cut, 1);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ssb-logo-remove")));
 
         cut.Find(".ssb-logo-remove").Click();
@@ -1175,6 +1220,8 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     public void RejectedLogoWrite_ShowsAnErrorUnderTheRow_AndDoesNotKillTheCircuit()
     {
         var cut = RenderLogoRow(Guid.NewGuid(), logoRef: "t.9f2c.a71b");
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ssb-prof button").Count));
+        OpenRow(cut, 1);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ssb-logo-remove")));
         _settingsClient.SetLogoThrows = "tenant.logo_ref_required";
 
@@ -1184,7 +1231,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         {
             Assert.NotEmpty(cut.FindAll(".ssb-msg"));
             // The surface is still alive and still rendering its own controls.
-            Assert.Single(cut.FindAll(".ssb-logo-mark"));
+            Assert.Single(cut.FindAll(".ssb-sheet-logo .ssb-logo-mark"));
             Assert.DoesNotContain("flow-inline-message-success", cut.Markup);
         });
     }
@@ -1386,6 +1433,18 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             LastSetAccent = hex;
             if (Settings is not null)
                 Settings = Settings with { AccentHex = hex };
+            return Task.CompletedTask;
+        }
+
+        public bool RenameCalled { get; private set; }
+        public string? LastRename { get; private set; }
+
+        public Task RenameAsync(TenantId tenantId, string name, CancellationToken cancellationToken)
+        {
+            RenameCalled = true;
+            LastRename = name;
+            if (Settings is not null)
+                Settings = Settings with { Name = name };
             return Task.CompletedTask;
         }
 

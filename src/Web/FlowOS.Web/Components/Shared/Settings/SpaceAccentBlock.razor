@@ -17,6 +17,9 @@
         </span>
     </div>
 
+    @* D52-P6: the rows of «Профіль» (name, logo, about) sit between the preview and the colour, as on the board SpacePage. *@
+    @AfterPreview
+
     <div class="sab-head"><span id="sab-heading">@Localizer["StudioSettings.Accent.Heading"]</span></div>
     <div class="sab-swatches" role="radiogroup" aria-labelledby="sab-heading">
         @foreach (var preset in TenantAccent.Presets)
@@ -47,6 +50,8 @@
 
 @code {
     [Parameter] public string Name { get; set; } = string.Empty;
+
+    [Parameter] public RenderFragment? AfterPreview { get; set; }
     [Parameter] public string? Locality { get; set; }
 
     // The saved colour; null is «not chosen» and reads as the default olive.

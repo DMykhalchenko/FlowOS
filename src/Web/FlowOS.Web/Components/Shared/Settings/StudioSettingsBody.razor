@@ -70,7 +70,36 @@
         }
 
         @* #7444, DEC-259 / D52-P4 (board SpacePage) — the preview of the «Записатися» key and the accent that paints it; each colour saves itself (#2648). *@
-        <SpaceAccentBlock Name="@_settings.Name" Locality="@_settings.AddressLocality" AccentHex="@_settings.AccentHex" OnPick="OnAccentPickedAsync" />
+        <SpaceAccentBlock Name="@_settings.Name" Locality="@_settings.AddressLocality" AccentHex="@_settings.AccentHex" OnPick="OnAccentPickedAsync">
+            <AfterPreview>
+                @* D52-P6 (board SpacePage): «Профіль» — a row per field, each opening its own sheet (SpaceEditName, SpaceEditLogo, SpaceEditAbout). *@
+                <div class="ssb-prof-head"><span class="lbl">@Localizer["StudioSettings.ProfileHeading"]</span></div>
+                <div class="ssb-prof">
+                    <button type="button" class="ssb-prof-row" @onclick="OpenNameSheet">
+                        <span class="ssb-prof-text"><span class="ssb-prof-title">@Localizer["StudioSettings.NameRow"]</span><span class="ssb-prof-sub">@_settings.Name</span></span>
+                        <span class="ssb-prof-chev" aria-hidden="true"><FlowIcon Name="chevron-right" Size="17" /></span>
+                    </button>
+                    <button type="button" class="ssb-prof-row" @onclick="OpenLogoSheet">
+                        <span class="ssb-prof-text"><span class="ssb-prof-title">@Localizer["StudioSettings.LogoRow"]</span></span>
+                        <span class="ssb-prof-mark" aria-hidden="true">
+                            @if (LogoUrl is { } rowLogo)
+                            {
+                                <img class="ssb-logo-img" src="@rowLogo" alt="" />
+                            }
+                            else
+                            {
+                                <span class="ssb-logo-initial">@StudioInitials</span>
+                            }
+                        </span>
+                        <span class="ssb-prof-chev" aria-hidden="true"><FlowIcon Name="chevron-right" Size="17" /></span>
+                    </button>
+                    <button type="button" class="ssb-prof-row" @onclick="OpenAboutSheet">
+                        <span class="ssb-prof-text"><span class="ssb-prof-title">@Localizer["StudioSettings.AboutRow"]</span>@if (AboutSummary.Length > 0){<span class="ssb-prof-sub">@AboutSummary</span>}</span>
+                        <span class="ssb-prof-chev" aria-hidden="true"><FlowIcon Name="chevron-right" Size="17" /></span>
+                    </button>
+                </div>
+            </AfterPreview>
+        </SpaceAccentBlock>
 
         @* #4086 — the studio's brand mark. The trigger IS the mark, which is Profile.razor's avatar
            pattern reused rather than re-derived: this is the one control shape where the image is the
@@ -103,55 +132,6 @@
            Address and timezone are still ONE atomic commit (§5b rule 4) although they no longer share a group:
            each commit reads the other's current value. *@
         <div class="ssb-top">
-            <div class="ssb-top-logo">
-            <div class="ssb-logo">
-                <FlowUpload Label="@Localizer["StudioSettings.LogoUploadLabel"]"
-                            TriggerClass="ssb-logo-trigger"
-                            Disabled="_logoBusy"
-                            CropShape="CropShape.Square"
-                            OnCropped="OnLogoCroppedAsync"
-                            OnTooLarge="OnLogoTooLarge"
-                            OnUnsupported="OnLogoUnsupported">
-                    <TriggerContent>
-                        <span class="ssb-logo-mark" aria-hidden="true">
-                            @if (LogoUrl is { } logoUrl)
-                            {
-                                <img class="ssb-logo-img" src="@logoUrl" alt="" />
-                            }
-                            else
-                            {
-                                <span class="ssb-logo-initial">@StudioInitials</span>
-                            }
-                        </span>
-                        @if (_logoBusy)
-                        {
-                            <span class="ssb-logo-busy" aria-live="polite"><span class="ssb-spinner" aria-hidden="true"></span></span>
-                        }
-                    </TriggerContent>
-                </FlowUpload>
-
-                @* Rendered only when there is a logo to remove. Returning to the initial disc is a
-                   complete public rendering, not a hole — so this is a quiet text affordance, not a
-                   destructive key, and §4a's confirmation sheet is for what repeating the action cannot
-                   undo. Re-uploading is one press away. *@
-                @if (_settings.LogoRef is not null)
-                {
-                    <button type="button" class="ssb-logo-remove" disabled="@_logoBusy" @onclick="RemoveLogoAsync">
-                        @Localizer["StudioSettings.LogoRemove"]
-                    </button>
-                }
-            </div>
-            @if (_logoError is not null)
-            {
-                <p class="ssb-msg" role="alert">@_logoError</p>
-            }
-            </div>
-            <div class="ssb-top-name">
-                <FlowLineField Label="@Localizer["StudioSettings.NameLabel"]"
-                               Name="studio-name"
-                               Disabled="true"
-                               Value="@_settings.Name" />
-            </div>
             <div class="ssb-top-addr">
             <div class="ssb-ac" @ref="_streetFieldRef">
                 <FlowLineField Label="@Localizer["StudioSettings.Address"]"
@@ -202,19 +182,6 @@
             @* Value + OnField, never @bind-Value: this tab commits a row on the change that leaves it
                (#2648, no «Зберегти» to press), and a two-way bind would update the local field while
                saving nothing — the value would survive the tab and vanish with the circuit. *@
-            <div class="ssb-field @(_aboutError is not null ? "ssb-field--err" : "")">
-                <FlowTextarea Label="@Localizer["StudioSettings.AboutLabel"]"
-                              Name="studio-about"
-                              Rows="6"
-                              Placeholder="@PublicLocalizer["ProfileBioEdit.Placeholder", StudioAbout.MaxLength]"
-                              Value="@_about"
-                              OnValueChange="@(e => OnField(v => _about = v, e))" />
-                @if (_aboutError is not null)
-                {
-                    <p class="ssb-msg" role="alert">@_aboutError</p>
-                }
-            </div>
-
             <div class="ssb-socials" role="group" aria-labelledby="ssb-socials-label">
                 <span class="ssb-label" id="ssb-socials-label">@Localizer["StudioSettings.SocialsLabel"]</span>
             <SocialLinks Links="_socialLinks" NamePrefix="studio-social" OnChanged="OnSocialLinkChangedAsync" />
@@ -317,6 +284,70 @@
             <PublicCalendarFeedSettingsBody Tenant="@tenantId" />
         }
 
+        @switch (_sheet)
+        {
+            case SpaceSheet.Name:
+                <SpaceFieldSheet Title="@Localizer["StudioSettings.NameRow"].Value" OnSave="SaveNameAsync" OnClose="CloseSheet" CanSave="@CanSaveName">
+                    <FlowLineField Label="@Localizer["StudioSettings.NameLabel"]" Name="studio-name" Value="@_nameDraft" OnValueChange="@(e => _nameDraft = e.Value?.ToString() ?? string.Empty)" />
+                    <p class="ssb-sheet-hint">@Localizer["StudioSettings.NameHint"]</p>
+                    @if (_sheetError is not null)
+                    {
+                        <p class="ssb-msg" role="alert">@_sheetError</p>
+                    }
+                </SpaceFieldSheet>
+                break;
+            case SpaceSheet.Logo:
+                <SpaceFieldSheet Title="@Localizer["StudioSettings.LogoRow"].Value" OnSave="CloseSheetAsync" OnClose="CloseSheet" Immediate="true">
+                    <div class="ssb-sheet-logo">
+                        <FlowUpload Label="@Localizer["StudioSettings.LogoUploadLabel"]"
+                                    TriggerClass="ssb-logo-trigger"
+                                    Disabled="_logoBusy"
+                                    CropShape="CropShape.Square"
+                                    OnCropped="OnLogoCroppedAsync"
+                                    OnTooLarge="OnLogoTooLarge"
+                                    OnUnsupported="OnLogoUnsupported">
+                            <TriggerContent>
+                                <span class="ssb-logo-mark" aria-hidden="true">
+                                    @if (LogoUrl is { } sheetLogo)
+                                    {
+                                        <img class="ssb-logo-img" src="@sheetLogo" alt="" />
+                                    }
+                                    else
+                                    {
+                                        <span class="ssb-logo-initial">@StudioInitials</span>
+                                    }
+                                </span>
+                            </TriggerContent>
+                        </FlowUpload>
+                        @if (_settings!.LogoRef is not null)
+                        {
+                            <button type="button" class="ssb-logo-remove" disabled="@_logoBusy" @onclick="RemoveLogoAsync">@Localizer["StudioSettings.LogoRemove"]</button>
+                        }
+                    </div>
+                    <p class="ssb-sheet-hint">@Localizer["StudioSettings.LogoHint"]</p>
+                    @if (_logoError is not null)
+                    {
+                        <p class="ssb-msg" role="alert">@_logoError</p>
+                    }
+                </SpaceFieldSheet>
+                break;
+            case SpaceSheet.About:
+                <SpaceFieldSheet Title="@Localizer["StudioSettings.AboutRow"].Value" OnSave="SaveAboutAsync" OnClose="CloseSheet" CanSave="@CanSaveAbout">
+                    <FlowTextarea Label="@Localizer["StudioSettings.AboutLabel"]"
+                                  Name="studio-about"
+                                  Rows="6"
+                                  Placeholder="@PublicLocalizer["ProfileBioEdit.Placeholder", StudioAbout.MaxLength]"
+                                  Value="@_aboutDraft"
+                                  OnValueChange="@(e => _aboutDraft = e.Value?.ToString() ?? string.Empty)" />
+                    @if (_aboutError is not null)
+                    {
+                        <p class="ssb-msg" role="alert">@_aboutError</p>
+                    }
+                </SpaceFieldSheet>
+                break;
+        }
+
+
         <div class="ssb-rows ssb-rows--last">
             @* Timezone: custom canon-menu select — the trigger is a line (no box) and the dropdown
                ITEMS are canon-styled line-rows, never a native <select>/<option> (browsers render
@@ -390,6 +421,14 @@
     private string _telephone = string.Empty;
     private string _gbpUrl = string.Empty;
     private string _about = string.Empty;
+
+    // D52-P6: which row's sheet is open, and what the sheet holds before «Зберегти» (the drafts are never the saved value).
+    private enum SpaceSheet { None, Name, Logo, About }
+    private SpaceSheet _sheet = SpaceSheet.None;
+    private string _nameDraft = string.Empty;
+    private string _aboutDraft = string.Empty;
+    private string? _sheetError;
+
     // #5499 — the canon render order is SocialNetwork's own declaration order, the same source
     // ProfileSocialLinksEditBody reads for the practitioner side, so neither editor defines an order of
     // its own.
@@ -955,6 +994,73 @@
     // killed this page: `tenant.invalid_telephone` was the third code, nobody named it, and the circuit died.
     // #4086 — the mark's two states, and the studio's initial as the fallback. The ref is an opaque
     // media key (Tenant.LogoRef), so `/media/` is composed here, the same as on the public surfaces.
+    private string AboutSummary => string.IsNullOrWhiteSpace(_about) ? string.Empty : _about.ReplaceLineEndings(" ");
+
+    private bool CanSaveName => !_logoBusy && !string.IsNullOrWhiteSpace(_nameDraft) && _nameDraft.Trim() != _settings?.Name;
+
+    private bool CanSaveAbout => _aboutDraft != _about;
+
+    private void OpenNameSheet()
+    {
+        _nameDraft = _settings?.Name ?? string.Empty;
+        _sheetError = null;
+        _sheet = SpaceSheet.Name;
+    }
+
+    private void OpenLogoSheet()
+    {
+        _logoError = null;
+        _sheet = SpaceSheet.Logo;
+    }
+
+    private void OpenAboutSheet()
+    {
+        _aboutDraft = _about;
+        _aboutError = null;
+        _sheet = SpaceSheet.About;
+    }
+
+    private void CloseSheet() => _sheet = SpaceSheet.None;
+
+    private Task CloseSheetAsync()
+    {
+        _sheet = SpaceSheet.None;
+        return Task.CompletedTask;
+    }
+
+    // Only the name changes — the slug stays, so `/s/{slug}` and every QR keep working (D52-P6).
+    private async Task SaveNameAsync()
+    {
+        if (_tenantId is null || !CanSaveName) return;
+
+        _sheetError = null;
+        var name = _nameDraft.Trim();
+        var rejection = await DomainAction.TryAsync(async () =>
+        {
+            await SettingsClient.RenameAsync(_tenantId.Value, name, CancellationToken.None);
+            await LoadAsync();
+        });
+
+        if (rejection is null)
+        {
+            _savedMessage = Localizer["StudioSettings.Saved"].Value;
+            _sheet = SpaceSheet.None;
+            return;
+        }
+
+        _sheetError = rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value;
+    }
+
+    private async Task SaveAboutAsync()
+    {
+        if (!CanSaveAbout) return;
+
+        _about = _aboutDraft;
+        await SaveInfoAsync();
+        if (_aboutError is null)
+            _sheet = SpaceSheet.None;
+    }
+
     private string? LogoUrl => _settings?.LogoRef is { } logoRef ? $"/media/{logoRef}" : null;
 
     private string StudioInitials => NameInitials.Of(_settings?.Name, 2);
