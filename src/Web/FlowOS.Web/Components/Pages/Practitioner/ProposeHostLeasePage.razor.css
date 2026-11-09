@@ -142,7 +142,8 @@
 
 .phl-chip:disabled { color: var(--sumi-3); cursor: default; }
 .phl-chip:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-.phl-chips--who { margin: 0 0 12px; }
+.phl-chips--who,
+.phl-chips--price { margin: 0 0 12px; }
 
 /* Board RentOffer: what the practitioner gets, under the period. From 1024 px the summary card says it, and says the span, so the form drops both. */
 .phl-note {

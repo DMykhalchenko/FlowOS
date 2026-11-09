@@ -4588,6 +4588,24 @@
   <data name="ProposeHostLease.PeriodPlaceholder" xml:space="preserve">
     <value>Оберіть період</value>
   </data>
+  <data name="ProposeHostLease.Price" xml:space="preserve">
+    <value>Ціна</value>
+  </data>
+  <data name="ProposeHostLease.PricePerHour" xml:space="preserve">
+    <value>{0} ₴/год</value>
+  </data>
+  <data name="ProposeHostLease.PriceUnset" xml:space="preserve">
+    <value>Оберіть ціну</value>
+  </data>
+  <data name="ProposeHostLease.PriceHallRate" xml:space="preserve">
+    <value>{0} — ставка залу</value>
+  </data>
+  <data name="ProposeHostLease.PriceFree" xml:space="preserve">
+    <value>Безкоштовно</value>
+  </data>
+  <data name="ProposeHostLease.PriceRequired" xml:space="preserve">
+    <value>Оберіть ціну.</value>
+  </data>
   <data name="ProposeHostLease.Eyebrow" xml:space="preserve">
     <value>{0} · оренда</value>
   </data>
@@ -4603,12 +4621,6 @@
   <data name="ProposeHostLease.DaysMany" xml:space="preserve">
     <value>{0} днів</value>
   </data>
-  <data name="ProposeHostLease.RateUah" xml:space="preserve">
-    <value>Ціна, грн</value>
-  </data>
-  <data name="ProposeHostLease.RateHint" xml:space="preserve">
-    <value>0 — приміщення надається безкоштовно.</value>
-  </data>
   <data name="ProposeHostLease.Loading" xml:space="preserve">
     <value>завантаження…</value>
   </data>
@@ -4617,9 +4629,6 @@
   </data>
   <data name="ProposeHostLease.WindowRequired" xml:space="preserve">
     <value>Вкажіть обидві дати.</value>
-  </data>
-  <data name="ProposeHostLease.RateInvalid" xml:space="preserve">
-    <value>Вкажіть ціну 0 або більше.</value>
   </data>
   <data name="ProposeHostLease.FixFields" xml:space="preserve">
     <value>Заповніть виділені поля.</value>
@@ -8231,10 +8240,10 @@
     <value>створювати власні заняття</value>
   </data>
   <data name="ProposeHostLease.SummaryNote" xml:space="preserve">
-    <value>{0} отримає пропозицію в «Подіях» і прийме або відхилить її. Ставку й розрахунки ви узгодите в оренді після прийняття.</value>
+    <value>{0} отримає пропозицію в «Подіях» і прийме або відхилить її.</value>
   </data>
   <data name="ProposeHostLease.SummaryNoteNobody" xml:space="preserve">
-    <value>Практик отримає пропозицію в «Подіях» і прийме або відхилить її. Ставку й розрахунки ви узгодите в оренді після прийняття.</value>
+    <value>Практик отримає пропозицію в «Подіях» і прийме або відхилить її.</value>
   </data>
   <data name="ProposeHostLease.SummaryNobody" xml:space="preserve">
     <value>Оберіть практика</value>
