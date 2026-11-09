@@ -34,17 +34,59 @@ else
         <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
     }
 
+    @* Board Integrations (#8318, layer 3): the block «Календар» first — Google Календар and the iCal link of the space — then the provider connections below it. *@
+    @if (_items is not null)
+    {
+        <section class="isb-cal" aria-label="@Localizer["IntegrationsSettings.CalendarBlock"]">
+            <div class="isb-eyebrow">@Localizer["IntegrationsSettings.CalendarBlock"]</div>
+            @if (_items.FirstOrDefault(IsGoogleCalendar) is { } google)
+            {
+                <div class="isb-line" name="google-calendar-row">
+                    <span class="isb-line-body">
+                        <span class="isb-line-name">@Localizer["IntegrationsSettings.GoogleCalendar"]</span>
+                        <span class="isb-line-sub">@Localizer["IntegrationsSettings.GoogleCalendarSub"]</span>
+                    </span>
+                    @if (google.CanRevoke)
+                    {
+                        <b class="isb-line-ok">@Localizer["IntegrationsSettings.Connected.Word"]</b>
+                    }
+                    else if (google.CanConnect && ConnectUrl(google) is { } googleUrl)
+                    {
+                        <a class="isb-pill" href="@googleUrl">@Localizer["IntegrationsSettings.Connect"]</a>
+                    }
+                    else
+                    {
+                        <span class="isb-line-sub">@StateLabel(google)</span>
+                    }
+                </div>
+                @if (google.LastError is not null)
+                {
+                    <p class="isb-meta isb-meta-err">@Localizer["IntegrationsSettings.LastError"]: @google.LastError</p>
+                }
+                @if (google.CanRevoke)
+                {
+                    <div class="isb-links">
+                        <button type="button" class="isb-link-bad" name="google-calendar-revoke" disabled="@(_busyKey is not null)" @onclick="() => RevokeAsync(google)">
+                            @(IsBusy(google) ? Localizer["IntegrationsSettings.Revoking"] : Localizer["IntegrationsSettings.Revoke"])
+                        </button>
+                    </div>
+                }
+            }
+            <IcalFeedRows Tenant="_tenantId.Value" />
+        </section>
+    }
+
     @if (_items is null)
     {
         <p class="isb-loading" aria-busy="true">@Localizer["IntegrationsSettings.Loading"]</p>
     }
-    else if (_items.Count == 0)
+    else if (_items.Count(i => !IsGoogleCalendar(i)) == 0)
     {
         <p class="isb-empty">@Localizer["IntegrationsSettings.Empty"]</p>
     }
     else
     {
-        @foreach (var group in _items.GroupBy(i => i.Provider).OrderBy(g => g.Key, StringComparer.Ordinal))
+        @foreach (var group in _items.Where(i => !IsGoogleCalendar(i)).GroupBy(i => i.Provider).OrderBy(g => g.Key, StringComparer.Ordinal))
         {
             <section class="isb-grp" aria-label="@group.Key">
                 <div class="isb-grp-head">
@@ -111,6 +153,8 @@ else
     private bool _isError;
     private bool _forbidden;
     private string? _busyKey;
+
+    private static bool IsGoogleCalendar(TenantIntegrationAdminItem item) => item.Provider == "Google" && item.Capability == "CalendarSync";
 
     private static string Key(TenantIntegrationAdminItem item) => $"{item.Provider}:{item.Capability}";
     private bool IsBusy(TenantIntegrationAdminItem item) => _busyKey == Key(item);

@@ -1,0 +1,77 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board Integrations (#8318, layer 3): the iCal row and its two links. */
+.icr-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line);
+}
+
+.icr-body {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.icr-name {
+    font-size: 16px;
+    color: var(--sumi);
+}
+
+.icr-sub {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.icr-pill {
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
+    border-radius: 22px;
+    background: var(--take-lo);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.icr-pill:disabled {
+    color: var(--sumi-3);
+    cursor: default;
+}
+
+.icr-warn {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--rose-ink);
+}
+
+.icr-links {
+    display: flex;
+    gap: 18px;
+}
+
+.icr-link {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--take-ink);
+}
+
+.icr-link-bad {
+    color: var(--rose-ink);
+}
+
+.icr-pill:focus-visible,
+.icr-link:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

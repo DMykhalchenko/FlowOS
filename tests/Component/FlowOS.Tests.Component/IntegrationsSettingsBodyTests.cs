@@ -30,8 +30,24 @@ public sealed class IntegrationsSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var link = Assert.Single(cut.FindAll("a.isb-connect"));
+            // Board Integrations (#8318): the Google connect action is the pill of the row «Google Календар» in the block «Календар».
+            var link = Assert.Single(cut.FindAll("a.isb-pill"));
             Assert.Equal("/connect/integrations/google-calendar/start", link.GetAttribute("href"));
+        });
+    }
+
+    [Fact]
+    public void CalendarBlock_IsFirst_WithTheGoogleRow_AndTheICalRow_AndGoogleIsNotListedTwice()
+    {
+        var cut = RenderWith(new FakeIntegrationsAdminClient([GoogleCalendarSync(), MetaMessaging(canConnect: false)]));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Calendar", cut.Find(".isb-cal .isb-eyebrow").TextContent);
+            Assert.Contains("Google Calendar", cut.Find("[name=google-calendar-row]").TextContent);
+            Assert.NotNull(cut.Find("[name=ical-row]"));
+            Assert.Contains("iCal link", cut.Find("[name=ical-row]").TextContent);
+            Assert.Empty(cut.FindAll(".isb-grp[aria-label=Google] .isb-row"));
         });
     }
 
@@ -42,8 +58,9 @@ public sealed class IntegrationsSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Empty(cut.FindAll("a.isb-connect"));
+            Assert.Empty(cut.FindAll("a.isb-pill, a.isb-connect"));
             Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Disconnect", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains("connected", cut.Find("[name=google-calendar-row]").TextContent);
         });
     }
 
@@ -59,7 +76,7 @@ public sealed class IntegrationsSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.DoesNotContain(cut.FindAll(".isb-grp"), g => g.GetAttribute("aria-label") == "Meta");
-            Assert.DoesNotContain(cut.FindAll("a.isb-connect"), a => a.GetAttribute("href") != "/connect/integrations/google-calendar/start");
+            Assert.DoesNotContain(cut.FindAll("a.isb-connect, a.isb-pill"), a => a.GetAttribute("href") != "/connect/integrations/google-calendar/start");
         });
     }
 
