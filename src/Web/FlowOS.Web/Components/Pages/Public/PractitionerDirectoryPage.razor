@@ -50,16 +50,10 @@
 
     @* #7574 (D36-P1) — the switcher Усі · Викладачі · Простори replaces the two-cell ring (spec.md → Catalog cards and the
        «Усі» switcher). A tablist of three links-as-buttons; no counts, because neither list has a total (spec.md → Result count). *@
-    <div class="pd-switch" role="tablist" aria-label="@Localizer["Directory.Feed.AriaLabel"]">
-        @foreach (var (id, label) in _feeds)
-        {
-            var on = FeedId == id;
-            <button type="button" role="tab" class="pd-tab @(on ? "pd-tab--on" : null)"
-                    aria-selected="@(on ? "true" : "false")" @onclick="() => OnFeedActivated(id)">@label@if (TabCount(id) is { } n)
-                {
-                    <span class="pd-tab-count">@n</span>
-                }</button>
-        }
+    @* D52-K14 N4 (owner 09.11; boards NeuControls, PractitionersPhone): the switcher is the K7 view switch (FlowSegmented) — a recessed track and one raised pill that glides
+       under the chosen label (K10e). The totals of the lists stay in the labels («Викладачі 171»). *@
+    <div class="pd-switch-wrap">
+        <FlowSegmented Items="FeedItems" ActiveIndex="FeedIndex" ActiveIndexChanged="OnFeedIndexChanged" AriaLabel="@Localizer["Directory.Feed.AriaLabel"]" Class="pd-switch" />
     </div>
 
     @* #5488 — location and discipline share one row from desktop up (docs/ui/pages/practitioners/spec.md
@@ -869,6 +863,21 @@
         var typed = args.Value?.ToString();
         Navigate(_disciplines, _locality, string.IsNullOrWhiteSpace(typed) ? null : typed.Trim());
     }
+
+    private string[] FeedItems => [.. _feeds.Select(f => TabCount(f.Id) is { } n ? $"{f.Label} {n.ToString(System.Globalization.CultureInfo.CurrentCulture)}" : f.Label)];
+
+    private int FeedIndex
+    {
+        get
+        {
+            for (var i = 0; i < _feeds.Count; i++)
+                if (_feeds[i].Id == FeedId)
+                    return i;
+            return 0;
+        }
+    }
+
+    private void OnFeedIndexChanged(int index) => OnFeedActivated(_feeds[index].Id);
 
     private void OnFeedActivated(string feed) =>
         Nav.NavigateTo(
