@@ -222,6 +222,55 @@ public sealed class TenantTests
         Assert.Single(tenant.DomainEvents.OfType<StudioSettingsUpdated>());
     }
 
+    // D52-P8 (#7444) — «Уточнення» of the address: floor, yard, entrance, after the street on every public line that names the address.
+    [Fact]
+    public void SetAddressNote_StoresTheTrimmedNote_AndRaisesTheSettingsEvent()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        tenant.SetAddressNote("owner@studio.com", "  2 поверх  ", Now);
+
+        Assert.Equal("2 поверх", tenant.AddressNote);
+        Assert.Single(tenant.DomainEvents.OfType<StudioSettingsUpdated>());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void SetAddressNote_Blank_ClearsTheNote(string? blank)
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+        tenant.SetAddressNote("owner@studio.com", "2 поверх", Now);
+
+        tenant.SetAddressNote("owner@studio.com", blank, Now);
+
+        Assert.Null(tenant.AddressNote);
+    }
+
+    [Fact]
+    public void SetAddressNote_AtTheLimit_IsAccepted_AndOneOverIsRefused()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        tenant.SetAddressNote("owner@studio.com", new string('x', Tenant.MaxAddressNoteLength), Now);
+        var ex = Assert.Throws<InvalidOperationException>(() => tenant.SetAddressNote("owner@studio.com", new string('x', Tenant.MaxAddressNoteLength + 1), Now));
+
+        Assert.Equal(Tenant.MaxAddressNoteLength, tenant.AddressNote!.Length);
+        Assert.Equal("tenant.address_note_too_long", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateStudioSettings_DoesNotWipeTheAddressNote()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+        tenant.SetAddressNote("owner@studio.com", "2 поверх", Now);
+
+        tenant.UpdateStudioSettings("owner@studio.com", "вул. Сагайдачного, 12", "Київ", null, null, Tenant.DefaultTimeZoneId, null, Now);
+
+        Assert.Equal("2 поверх", tenant.AddressNote);
+    }
+
     [Fact]
     public void UpdateStudioSettings_MapsAppGooGlUrl_IsAccepted()
     {

@@ -63,3 +63,6 @@ public sealed record UpdateStudioSettingsCommand(
     // pair by omitting it. `GeoCoordinates.CreateOptional` is how a caller holding two loose halves
     // gets one of these.
     GeoCoordinates? Coordinates);
+
+// D52-P8 (#7444): the clarification after the street of the space's address; blank clears it.
+public sealed record SetStudioAddressNoteCommand(TenantId TenantId, string Actor, string? Note);
