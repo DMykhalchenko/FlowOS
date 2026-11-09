@@ -324,7 +324,7 @@ else
         if (leader.FutureClasses > 0)
             parts.Add(ProfileMetaFormatter.Plural(Admin, "Settings.Leaders.Led", leader.FutureClasses));
         else if (leader.Disciplines.Count > 0)
-            parts.Add(string.Join(", ", leader.Disciplines));
+            parts.Add(ListCaption.Capped(leader.Disciplines));
 
         if (leader.ShowOnPublicPage)
             parts.Add(Admin["Settings.Leaders.OnPage"]);
