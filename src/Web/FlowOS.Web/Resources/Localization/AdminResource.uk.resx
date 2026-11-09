@@ -488,7 +488,7 @@
     <value>Додати зображення</value>
   </data>
   <data name="CreateSlot.CoverImageFileTooLarge" xml:space="preserve">
-    <value>Файл надто великий (макс. 5 МБ).</value>
+    <value>Файл надто великий (макс. 10 МБ).</value>
   </data>
   <data name="CreateSlot.Start" xml:space="preserve">
     <value>Початок *</value>
@@ -800,7 +800,7 @@
     <value>Фото товару</value>
   </data>
   <data name="CreateProduct.PhotoTooLarge" xml:space="preserve">
-    <value>Файл надто великий (макс. 5 МБ).</value>
+    <value>Файл надто великий (макс. 10 МБ).</value>
   </data>
   <data name="CreateProduct.PhotoUploadError" xml:space="preserve">
     <value>Не вдалося завантажити фото. Спробуйте інший файл.</value>
@@ -1376,7 +1376,7 @@
     <value>Надсилання…</value>
   </data>
   <data name="OgImagePicker.TooLarge" xml:space="preserve">
-    <value>Зображення має бути меншим за 5 МБ.</value>
+    <value>Зображення має бути меншим за 10 МБ.</value>
   </data>
   <data name="OgImagePicker.InvalidType" xml:space="preserve">
     <value>Дозволено лише зображення JPEG, PNG і WebP.</value>
@@ -3128,7 +3128,7 @@
     <value>Видалити</value>
   </data>
   <data name="Venues.FileTooLarge" xml:space="preserve">
-    <value>Файл надто великий (макс. 5 МБ).</value>
+    <value>Файл надто великий (макс. 10 МБ).</value>
   </data>
   <data name="Venues.PhotoUploadError" xml:space="preserve">
     <value>Не вдалося завантажити фото. Спробуйте інший файл.</value>
@@ -3212,7 +3212,7 @@
     <value>Фото приміщення</value>
   </data>
   <data name="CreateHall.FileTooLarge" xml:space="preserve">
-    <value>Файл надто великий (макс. 5 МБ).</value>
+    <value>Файл надто великий (макс. 10 МБ).</value>
   </data>
   <data name="CreateHall.PhotoUploadError" xml:space="preserve">
     <value>Не вдалося завантажити фото. Спробуйте інший файл.</value>
@@ -3248,7 +3248,7 @@
     <value>Фото викладача</value>
   </data>
   <data name="CreateInstructor.FileTooLarge" xml:space="preserve">
-    <value>Файл надто великий (макс. 5 МБ).</value>
+    <value>Файл надто великий (макс. 10 МБ).</value>
   </data>
   <data name="CreateInstructor.PhotoUploadError" xml:space="preserve">
     <value>Не вдалося завантажити фото. Спробуйте інший файл.</value>
@@ -3740,7 +3740,7 @@
     <value>Прибрати</value>
   </data>
   <data name="StudioSettings.LogoTooLarge" xml:space="preserve">
-    <value>Це зображення завелике. Ліміт — 5 МБ.</value>
+    <value>Це зображення завелике. Ліміт — 10 МБ.</value>
   </data>
   <data name="StudioSettings.LogoUnsupported" xml:space="preserve">
     <value>Не вдалося прочитати цей файл як зображення. Використайте JPEG, PNG або WebP.</value>

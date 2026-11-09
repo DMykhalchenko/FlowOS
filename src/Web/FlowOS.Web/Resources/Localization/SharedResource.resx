@@ -65,10 +65,10 @@
     <value>Zoom</value>
   </data>
   <data name="Common.Crop.Confirm" xml:space="preserve">
-    <value>Crop and add</value>
+    <value>Done</value>
   </data>
   <data name="Common.Crop.Title" xml:space="preserve">
-    <value>Crop image</value>
+    <value>Crop photo</value>
   </data>
   <data name="Common.Crop.Rotate" xml:space="preserve">
     <value>Rotate</value>

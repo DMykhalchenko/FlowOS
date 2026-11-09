@@ -113,7 +113,7 @@
     // rejection is handed back out. Forgetting to wire this is how a size guard becomes a silent no-op.
     [Parameter] public EventCallback<long> OnTooLarge { get; set; }
 
-    [Parameter] public long MaxBytes { get; set; } = 5 * 1024 * 1024;
+    [Parameter] public long MaxBytes { get; set; } = PhotoLimits.MaxBytes;
 
     // The add control is busy while EITHER a photo is uploading or one is being removed — the gallery is
     // mutating, and a second file picked mid-flight would race it. FlowUpload takes this as a bool, and a

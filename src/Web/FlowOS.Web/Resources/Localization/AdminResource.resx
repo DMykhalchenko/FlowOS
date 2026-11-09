@@ -488,7 +488,7 @@
     <value>Add image</value>
   </data>
   <data name="CreateSlot.CoverImageFileTooLarge" xml:space="preserve">
-    <value>File too large (max. 5 MB).</value>
+    <value>File too large (max. 10 MB).</value>
   </data>
   <data name="CreateSlot.Start" xml:space="preserve">
     <value>Start *</value>
@@ -800,7 +800,7 @@
     <value>Product photo</value>
   </data>
   <data name="CreateProduct.PhotoTooLarge" xml:space="preserve">
-    <value>File too large (max 5 MB).</value>
+    <value>File too large (max 10 MB).</value>
   </data>
   <data name="CreateProduct.PhotoUploadError" xml:space="preserve">
     <value>Could not load the photo. Try another file.</value>
@@ -1376,7 +1376,7 @@
     <value>Uploading...</value>
   </data>
   <data name="OgImagePicker.TooLarge" xml:space="preserve">
-    <value>Image must be under 5 MB.</value>
+    <value>Image must be under 10 MB.</value>
   </data>
   <data name="OgImagePicker.InvalidType" xml:space="preserve">
     <value>Only JPEG, PNG, and WebP images are allowed.</value>
@@ -3128,7 +3128,7 @@
     <value>Delete</value>
   </data>
   <data name="Venues.FileTooLarge" xml:space="preserve">
-    <value>File too large (max. 5 MB).</value>
+    <value>File too large (max. 10 MB).</value>
   </data>
   <data name="Venues.PhotoUploadError" xml:space="preserve">
     <value>Failed to upload photo. Try another file.</value>
@@ -3212,7 +3212,7 @@
     <value>Venue photo</value>
   </data>
   <data name="CreateHall.FileTooLarge" xml:space="preserve">
-    <value>File too large (max. 5 MB).</value>
+    <value>File too large (max. 10 MB).</value>
   </data>
   <data name="CreateHall.PhotoUploadError" xml:space="preserve">
     <value>Failed to upload photo. Try another file.</value>
@@ -3248,7 +3248,7 @@
     <value>Instructor photo</value>
   </data>
   <data name="CreateInstructor.FileTooLarge" xml:space="preserve">
-    <value>File too large (max. 5 MB).</value>
+    <value>File too large (max. 10 MB).</value>
   </data>
   <data name="CreateInstructor.PhotoUploadError" xml:space="preserve">
     <value>Failed to upload photo. Try another file.</value>
@@ -3740,7 +3740,7 @@
     <value>Remove</value>
   </data>
   <data name="StudioSettings.LogoTooLarge" xml:space="preserve">
-    <value>That image is too large. The limit is 5 MB.</value>
+    <value>That image is too large. The limit is 10 MB.</value>
   </data>
   <data name="StudioSettings.LogoUnsupported" xml:space="preserve">
     <value>That file could not be read as an image. Use JPEG, PNG or WebP.</value>

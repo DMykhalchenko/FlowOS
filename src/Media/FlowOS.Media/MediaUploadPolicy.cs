@@ -8,7 +8,7 @@ namespace FlowOS.Media;
 /// </summary>
 public sealed class MediaUploadPolicy
 {
-    public long MaxSizeBytes { get; set; } = 5 * 1024 * 1024;
+    public long MaxSizeBytes { get; set; } = 10 * 1024 * 1024;
 
     public IReadOnlyCollection<string> AllowedContentTypes { get; set; } =
         ["image/jpeg", "image/png", "image/webp"];

@@ -573,7 +573,7 @@
     {
         var file = e.File;
         _notice = null;
-        if (file.Size > 5 * 1024 * 1024)
+        if (file.Size > PhotoLimits.MaxBytes)
         {
             _notice = Localizer["Venues.FileTooLarge"];
             return;
@@ -581,7 +581,7 @@
         try
         {
             using var ms = new MemoryStream();
-            await file.OpenReadStream(5 * 1024 * 1024).CopyToAsync(ms);
+            await file.OpenReadStream(PhotoLimits.MaxBytes).CopyToAsync(ms);
             _fPendingPhotoBytes = ms.ToArray();
             _fPendingPhotoContentType = file.ContentType;
             _fPhotoPreview = $"data:{file.ContentType};base64,{Convert.ToBase64String(_fPendingPhotoBytes)}";
