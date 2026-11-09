@@ -192,7 +192,7 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
 
     // #8317 layer 3 — under the hard gate the same board is the body: nothing is chosen yet, the save key is dead until one is, a tap only chooses, and the dock key saves.
     [Fact]
-    public void DeepLink_ActiveDisciplines_UnderTheHardGate_IsTheBoard_ATapOnlyChooses_AndTheDockKeySaves()
+    public async Task DeepLink_ActiveDisciplines_UnderTheHardGate_IsTheBoard_ATapOnlyChooses_AndTheDockKeySaves()
     {
         var studioClient = new SpyStudioSettingsClient(disciplinesWelcomed: []);
         Services.RemoveAll<IStudioSettingsClient>();
@@ -216,7 +216,7 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         Assert.True(dock.CanSave);
         Assert.False(studioClient.SetDisciplinesCalled);
 
-        cut.InvokeAsync(() => dock.Current!.OnSave.InvokeAsync()).GetAwaiter().GetResult();
+        await cut.InvokeAsync(() => dock.Current!.OnSave.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.True(studioClient.SetDisciplinesCalled), Liveness);
         Assert.Single(studioClient.LastSetDisciplines!);
