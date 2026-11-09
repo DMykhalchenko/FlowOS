@@ -25,7 +25,6 @@
 @implements IDisposable
 @inject IStudioSettingsClient StudioSettings
 @inject FlowOS.Web.Scheduling.ISpaceTaughtDisciplinesClient TaughtClient
-@inject IDisciplineTaxonomyReader TaxonomyReader
 @inject AdminDisciplineGateState Gate
 @inject ShellGateState ShellGate
 @inject ShellDockState Dock
@@ -51,31 +50,19 @@ else
             <p>@Localizer["Disciplines.GuideText"]</p>
         </div>
     }
-    @if (!_hardGateActive)
+    @if (_error is not null)
     {
-        @if (_error is not null)
-        {
-            <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
-        }
-        else if (_savedMessage is not null)
-        {
-            @* #2943's affordance, reused: a row that commits with no confirmation reads as "nothing
-               saved". Not a dock — this reports a save that already happened. *@
-            <p class="flow-inline-message flow-inline-message-success" role="status">@_savedMessage</p>
-        }
+        @* Under the hard gate this is the save's refusal (the key stays live); outside it, a save that did not take. *@
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
     }
-    @if (_hardGateActive)
+    else if (!_hardGateActive && _savedMessage is not null)
     {
-        <DisciplineMultiSelect Entries="_all" Selected="_selected" OnToggle="Toggle" OnToggleAll="ToggleAll"
-                                Mode="DisciplineMultiSelectMode.Inline"
-                                Label="@Localizer["Disciplines.SectionDisciplines"]"
-                                Error="@(_hardGateActive ? _error : null)" />
+        @* #2943's affordance, reused: a row that commits with no confirmation reads as "nothing
+           saved". Not a dock — this reports a save that already happened. *@
+        <p class="flow-inline-message flow-inline-message-success" role="status">@_savedMessage</p>
     }
-    else
-    {
-        @* Board SpaceDisc (#8317). The hard gate keeps the flat list until its own layer. *@
-        <SpaceDisciplinesBoard Selected="_selected" Taught="_taught" OnToggle="Toggle" />
-    }
+    @* Board SpaceDisc (#8317), in the gate too: the same title, search, chosen and directions; under the gate a tap only chooses and «Зберегти» on the dock saves. *@
+    <SpaceDisciplinesBoard Selected="_selected" Taught="_taught" OnToggle="Toggle" />
 }
 
 @code {
@@ -91,7 +78,6 @@ else
     private TenantId? _tenantId;
     private string _actor = "system";
     private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
-    private IReadOnlyList<DisciplineTaxonomyEntry> _all = [];
     private IReadOnlyList<string> _taught = [];
 
     private void OnDockChanged() => InvokeAsync(StateHasChanged);
@@ -117,11 +103,6 @@ else
 
         _taught = await TaughtClient.GetAsync(tenantId.Value, CancellationToken.None);
 
-        _all = TaxonomyReader.GetAll()
-            .OrderBy(e => e.Element)
-            .ThenBy(e => e.Name)
-            .ToList();
-
         _loading = false;
 
         // page-canon §5/§5a — the dock is a hard-gate affordance, not an ordinary settings category's.
@@ -144,20 +125,6 @@ else
     {
         if (!_selected.Add(name))
             _selected.Remove(name);
-
-        if (_hardGateActive)
-            Dock.SetCanSave(_selected.Count > 0);
-        else
-            await SaveInlineAsync();
-    }
-
-    private async Task ToggleAll(bool selectAll)
-    {
-        if (selectAll)
-            foreach (var entry in _all)
-                _selected.Add(entry.Name);
-        else
-            _selected.Clear();
 
         if (_hardGateActive)
             Dock.SetCanSave(_selected.Count > 0);
