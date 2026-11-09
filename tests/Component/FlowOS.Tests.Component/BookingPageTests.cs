@@ -319,6 +319,9 @@ public sealed class BookingPageTests : FlowOSTestContext
         // opens the sheet of ways, and nothing of it is on the page before.
         Assert.Empty(cut.FindAll(".ws-sheet, .ws-rows"));
         Assert.True(cut.Find(".bk-guest-pair").NextElementSibling!.ClassList.Contains("bk-guest-signin-hint"));
+
+        // K14 B2 (#9875): the name AND the phone name themselves before anything is typed — the label of an empty field stays raised.
+        Assert.Equal(2, cut.FindAll(".bk-guest-pair .lf.lf-label-up").Count);
     }
 
     // #7319 3a-1 (boards PublicLoginWays, SpaceBook) — the line opens the sheet and EVERY row starts its own way at

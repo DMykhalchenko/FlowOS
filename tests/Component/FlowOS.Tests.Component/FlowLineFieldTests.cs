@@ -34,6 +34,16 @@ public sealed class FlowLineFieldTests : FlowOSTestContext
     }
 
     [Fact]
+    public void LabelUp_KeepsTheLabelRaised_AndTheDefaultDoesNot()
+    {
+        var raised = Render<FlowLineField>(p => p.Add(x => x.Label, "Phone").Add(x => x.LabelUp, true));
+        var resting = Render<FlowLineField>(p => p.Add(x => x.Label, "Phone"));
+
+        Assert.NotEmpty(raised.FindAll(".lf.lf-label-up"));
+        Assert.Empty(resting.FindAll(".lf-label-up"));
+    }
+
+    [Fact]
     public void InsideEditForm_InvalidRequiredField_ShowsInlineValidationOnSubmit()
     {
         var model = new Model();
