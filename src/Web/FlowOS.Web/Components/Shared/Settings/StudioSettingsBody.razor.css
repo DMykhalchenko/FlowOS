@@ -410,20 +410,83 @@
    the left column, the name and the address stacked in the right one at the logo's level; every zone below
    runs full width, with no divider between them (the row gap separates). ── */
 .ssb-top {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas:
-        "logo name"
-        "logo addr";
-    column-gap: 20px;
-    align-items: start;
     padding-top: 18px;
 }
 
-.ssb-top > .ssb-top-logo { grid-area: logo; align-self: stretch; display: flex; }
-.ssb-top > .ssb-top-name { grid-area: name; }
-/* End-aligned so the address line's bottom border is the grid's bottom edge, where «Прибрати»'s underline sits. */
-.ssb-top > .ssb-top-addr { grid-area: addr; align-self: end; position: relative; }
+/* The address line keeps the grid's old anchor for its suggestion menu. */
+.ssb-top > .ssb-top-addr { position: relative; }
+
+/* D52-P6 (board SpacePage): «Профіль» — a row per field, each opening its own sheet. */
+.ssb-prof-head {
+    padding: 18px 0 4px;
+}
+
+.ssb-prof-head .lbl {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.ssb-prof-row {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 6px 0;
+    border: none;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    color: var(--sumi);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ssb-prof-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.ssb-prof-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ssb-prof-title { font-size: 16px; }
+
+.ssb-prof-sub {
+    font-size: 13px;
+    color: var(--sumi-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ssb-prof-chev { display: inline-flex; color: var(--sumi-2); }
+
+.ssb-prof-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 26%;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    background: var(--paper-2);
+    color: var(--sumi);
+    font-size: 12px;
+}
+
+.ssb-prof-mark .ssb-logo-initial { font-size: 12px; }
+
+.ssb-sheet-hint {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.ssb-sheet-logo {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 18px;
+}
 
 .ssb-rows {
     display: flex;
@@ -433,7 +496,6 @@
 }
 
 @media (min-width: 560px) {
-    .ssb-top { column-gap: 24px; }
     .ssb-logo-mark { width: 112px; height: 112px; }
     .ssb-logo-initial { font-size: 40px; }
 }

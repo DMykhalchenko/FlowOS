@@ -56,3 +56,12 @@ Self-contained — no presentational parameters, unchanged from today.
 
 - **Loading vs not-connected ambiguity in the Connect section** — see §2 above. Pre-existing (flagged in the page spec before this issue), not fixed here; scope is the new section only.
 - **Revocation history is not shown.** `ListTelegramAnnouncementChannelsQuery` returns revoked channels too; this section filters them out client-side. A future audit view could surface them — no issue filed yet, noting the gap rather than silently discarding query data the UI could use.
+
+## The row «Telegram-бот» of «Канали простору» — boards `IntegrationsTelegram*` (#8318, layer 2)
+
+The body is one row of the block «Канали простору» of the category «Інтеграції» (board `Integrations`), not flat sections with inline buttons.
+
+- **Off:** «Telegram-бот · токен від @BotFather» and the pill «Підключити», which opens the sheet «Підключити Telegram-бота»: the hint, the field «Токен бота», the line «Як отримати токен ›» (three steps in the same sheet, key «Готово» back to the field), one round key «Підключити» — dead until a token is typed (the live per-keystroke value counts, #5574).
+- **On:** «підключено · @username ›» opens the bot's sheet: the username, the state in words («працює» / «не доходять повідомлення»), «Канали · N» with «Відкликати» (one confirmation sheet), «+ Додати канал» (the step «Згенерувати код» → the command to paste into the group and «Копіювати») and the rose «Відключити бота» (one confirmation sheet saying «Учні перестануть отримувати повідомлення в Telegram»). The webhook URL is technical and shown only when the bot is broken, behind a folded line «Деталі для підтримки ›».
+- Each sheet's one round key lives on the dock (it takes the dock over the page's keys and gives it back). Nothing the body did before is removed: connect, disconnect, the code, the list and revoke all remain.
+- Not yet shown: the time of the last error («остання помилка 10:42» on `IntegrationsTelegramOnError`) — the status carries none; it needs the status to record it.
