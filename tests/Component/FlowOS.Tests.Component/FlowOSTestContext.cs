@@ -637,6 +637,9 @@ public abstract class FlowOSTestContext : BunitContext
         // EventDetail asks the roster of a class its viewer leads and owns the space of (EventOwnerLeads, #8350) only behind the same flag; the default is «not the leader, not the host»: null.
         Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => new FakeClassRosterClient());
 
+        // EventDetail asks, of a leader who is not the host of the space, why they could not add a booking (D52-E10, #9904); the default is «nothing in the way, nobody to add».
+        Services.AddScoped<FlowOS.Web.Booking.ILeaderAddClient>(_ => new FakeLeaderAddClient());
+
         // AccountLayout/LandingLayout inject PersistentComponentState to survive the theme value
         // across the prerender → interactive-circuit transition (#2398). Real ASP.NET Core apps get
         // this from the hosting pipeline; bUnit doesn't wire one up, so register a real (empty)

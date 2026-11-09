@@ -727,6 +727,7 @@
     --sticky-face:      var(--sheet-top);
     --sticky-bleed-l:   16px;
     --sticky-bleed-r:   16px;
+    --sticky-pad-top:   0px;
     /* D13-L5d (owner 2026-10-22) — the SIDE panel on the desktop has no fill of its own: the page shows through it. The phone's sheets stay on --sheet-grad (D13-L5). */
     --panel-glass:        rgba(255,255,255,.22);
     --panel-glass-border: rgba(42,38,32,.08);

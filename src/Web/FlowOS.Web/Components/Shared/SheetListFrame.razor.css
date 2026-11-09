@@ -4,10 +4,14 @@
    what showed a light rectangle with gaps in the 1440 panel). The defaults are the phone sheet's. */
 .slf-head {
     position: sticky;
-    top: 0;
+    /* A sticky offset is measured from the scroller's content box, not from its padding: with `top: 0` the head pins one host top padding BELOW the host's top edge and the rows show in that strip
+       (#9923, «Каліграфія» above «Пошук»). So the head reaches up over the host's top padding — `--sticky-pad-top`, set by the host — in its offset, its margin and its own padding; at rest it
+       sits exactly where it did. */
+    top: calc(-1 * var(--sticky-pad-top, 0px));
     z-index: 2;
+    margin-block-start: calc(-1 * var(--sticky-pad-top, 0px));
     margin-inline: calc(-1 * var(--sticky-bleed-l, 16px)) calc(-1 * var(--sticky-bleed-r, 16px));
-    padding: 8px var(--sticky-bleed-r, 16px) 6px var(--sticky-bleed-l, 16px);
+    padding: calc(8px + var(--sticky-pad-top, 0px)) var(--sticky-bleed-r, 16px) 6px var(--sticky-bleed-l, 16px);
     background: linear-gradient(var(--sticky-face, var(--sheet-top)) calc(100% - 10px), transparent);
 }
 

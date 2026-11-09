@@ -19,6 +19,10 @@
     .ldf-body {
         overflow-x: hidden;
         overflow-y: auto;
+        /* D52-K6f, #9923: this box is the scroller of a pinned list head, so it says how far that head reaches over its padding — the top and both sides (the face is the panel's, inherited). */
+        --sticky-pad-top: var(--space-4);
+        --sticky-bleed-l: var(--space-4);
+        --sticky-bleed-r: var(--space-4);
     }
 }
 
