@@ -2178,6 +2178,15 @@ a {
     line-height: 1.2;
 }
 
+.flow-create-eyebrow {
+    margin: 0 0 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
 .flow-create-sub {
     margin: 4px 0 0;
     font-size: 12.5px;

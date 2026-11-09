@@ -4556,7 +4556,7 @@
     <value>Запропонувати оренду приміщення</value>
   </data>
   <data name="ProposeHostLease.Subtitle" xml:space="preserve">
-    <value>Практик зможе створювати тут власні події протягом указаного періоду.</value>
+    <value>Практик зможе створювати тут власні заняття протягом указаного періоду.</value>
   </data>
   <data name="ProposeHostLease.Submit" xml:space="preserve">
     <value>Запропонувати</value>
@@ -4588,8 +4588,8 @@
   <data name="ProposeHostLease.PeriodPlaceholder" xml:space="preserve">
     <value>Оберіть період</value>
   </data>
-  <data name="ProposeHostLease.PeriodSummary" xml:space="preserve">
-    <value>з {0} до {1}</value>
+  <data name="ProposeHostLease.Eyebrow" xml:space="preserve">
+    <value>{0} · оренда</value>
   </data>
   <data name="ProposeHostLease.AllHalls" xml:space="preserve">
     <value>Усі зали</value>
