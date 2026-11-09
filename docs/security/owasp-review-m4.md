@@ -26,7 +26,7 @@ The June claim — «all endpoints use `RequireAuthorization()`», admin endpoin
 
 **By design, recorded.** `POST /payments/callback` takes `tenantId` from the query and is protected by the provider signature checked in the handler; `POST /payments/mono-terminal/callback/{tenantId}/{paymentId}` carries no signature and confirms only through the bank's own status read (INV-PAY-023). Conversations have no HTTP surface: the reader is a `PlatformActorId` and a named space is verified with `ISpaceAuthority` on every call (`ConversationsClientTests`).
 
-**Not covered by a cross-tenant HTTP test.** Payments (`GET /payments` as another tenant) — seeding a payment needs a connection and an order, and the test has to run on Postgres.
+**Payments.** What `GET /payments` lists and a payment lookup finds is covered at repository level on Postgres by `PaymentTenantIsolationTests` (`GetByTenantAsync`, `CountByTenantAsync`, `FindAsync` from another tenant; layer 6/6). The HTTP route itself as another tenant's Host is not exercised: the tenant comes from the claim in the same way as in the routes that are.
 **Remaining:** the four open items above; role-based access is re-audited per endpoint as modules are added — the guard now fails the build for a handler that gains no scope.
 
 ## A02 — Cryptographic Failures
