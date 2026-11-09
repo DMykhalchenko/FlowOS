@@ -78,33 +78,6 @@ public sealed class BrandAlignmentBaselineTests : IClassFixture<PlaywrightFixtur
         });
     }
 
-    // /practitioner/profile — profile edit/social surface; baseline for #1707 (social view gap)
-    // Canonical reference: brand-assets/pages/profile.html
-    [SkippableTheory]
-    [InlineData(BrowserProfile.Desktop, Theme.Light)]
-    [InlineData(BrowserProfile.Desktop, Theme.Dark)]
-    [InlineData(BrowserProfile.DesktopWide, Theme.Light)]
-    [InlineData(BrowserProfile.DesktopWide, Theme.Dark)]
-    [InlineData(BrowserProfile.IPhone11, Theme.Light)]
-    [InlineData(BrowserProfile.IPhone11, Theme.Dark)]
-    [InlineData(BrowserProfile.IPhone15, Theme.Light)]
-    [InlineData(BrowserProfile.IPhone15, Theme.Dark)]
-    [InlineData(BrowserProfile.IPad, Theme.Light)]
-    [InlineData(BrowserProfile.IPad, Theme.Dark)]
-    public async Task PractitionerProfile_MatchesBaseline(BrowserProfile profile, Theme theme)
-    {
-        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile, theme);
-
-        await TraceHelper.RunAsync(context, "brand-practitioner-profile", profile, async () =>
-        {
-            var page = await context.NewPageAsync();
-            await page.GotoAsync($"{_pw.BaseUrl}/practitioner/profile");
-            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-
-            await VisualRegressionHelper.AssertMatchesBaselineAsync(page, "brand-practitioner-profile", profile, theme);
-        });
-    }
-
     // /admin/crm/{id} — CRM client detail page; baseline for #1705 (stat strip + 3-stat alignment)
     // Canonical reference: brand-assets/pages/crm-client.html
     // Requires FLOWOS_E2E_DB_CONNECTION_STRING — skips gracefully when absent

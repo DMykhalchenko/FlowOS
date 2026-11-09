@@ -45,7 +45,7 @@
             }
         </section>
         <aside class="pge-panel" aria-label="@Localizer["ProfileSocial.GalleryLabel"]">
-            <ProfileGalleryEditBody OnOrderChanged="OnOrderChanged" />
+            <ProfileGalleryEditBody From="@From" OnOrderChanged="OnOrderChanged" />
             <FlowPanelActions />
         </aside>
     </div>
@@ -59,6 +59,10 @@
 
     [SupplyParameterFromQuery(Name = "active")]
     public string? RequestedActive { get; set; }
+
+    // D52-P10 — where the editor was opened from (`public` or `settings`); the sheet closes back to it.
+    [SupplyParameterFromQuery(Name = "from")]
+    public string? From { get; set; }
 
     protected override void OnInitialized()
     {

@@ -1,335 +1,47 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/profile"
-@layout PractitionerGateLayout
 @attribute [Authorize(Policy = AuthorizationPolicies.PractitionerOrHost)]
-@using FlowOS.Web.Components.Shared.Settings
-@using FlowOS.Web.Settings
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Security
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
-@using FlowOS.BuildingBlocks.Application.Errors
-@using FlowOS.BuildingBlocks.Domain.Platform
-@using FlowOS.Modules.Practitioner.Domain.Aggregates
-@using FlowOS.Modules.Practitioner.Domain.ValueObjects
-@using FlowOS.Web.Localization
-@using FlowOS.Web.Practitioner
-@using FlowOS.Web.Profile
-@using FlowOS.Web.Components
-@using FlowOS.Web.Security
-@inject IProfileHeroClient HeroClient
+@inject NavigationManager Nav
 @inject IPractitionerClient PractitionerClient
-@inject IStringLocalizer<PublicResource> Localizer
-@inject IStringLocalizer<SharedResource> Shared
-@inject ActiveFacetRoles FacetRoles
-@inject ILogger<PractitionerProfilePage> Logger
-@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject IStudioSettingsClient StudioSettings
 
-@* Own-mode role profile (page-canon §5a) — the dock «Профіль» destination for a practitioner or host.
-   Renders the shared <Profile> projection with own-mode edit affordances (avatar + location); a
-   peer/read-only view reuses the same component with OwnEditable off. The anonymous public page
-   (/p/{slug}) is the separate Content-Hub surface (§6). *@
-
-<PageTitle>@(_hero?.DisplayName ?? Localizer["ProfileSocial.PageTitle"].Value) — FlowOS</PageTitle>
-
-<SettingsBackLink Place="SettingsPlace.Teach" />
-
-@if (_loading)
-{
-    <p class="pp-state" aria-busy="true">@Localizer["ProfileSocial.Loading"]</p>
-}
-else if (_hero is null)
-{
-    <div class="pp-state">
-        <p>@Localizer["ProfileSocial.NoProfile"]</p>
-        @* #4735 — the CTA is a Teacher-policy'd route, so it is offered only to someone who holds the
-           Teacher role. The hero builder already guarantees a non-Teacher never reaches this branch; this
-           guard keeps the invariant readable at the point it matters rather than one file away. *@
-        @if (_isTeacher)
-        {
-            <a href="/practitioner/settings/disciplines" class="flow-btn-link">@Localizer["ProfileSocial.CreateLink"]</a>
-        }
-    </div>
-}
-else
-{
-    @* #2492: an avatar upload that the domain rejected was caught and silently discarded — the user
-       saw nothing. Same client-rejection/server-failure convention #2487 established for Gallery. *@
-    @if (!string.IsNullOrWhiteSpace(_message))
-    {
-        <p class="@MessageClass" role="alert">@_message</p>
-    }
-
-    @* #9518 — a profile that is not Active leaves its owner out of search with no public page, and nothing else on this
-       screen says so. Board: PublicProfileOwnDraft / PublicProfileOwnSuspended (+ Desk). Suspended has no key: it is
-       not the owner's to lift. *@
-    @if (_hero.ProfileStatus == nameof(PractitionerStatus.Draft))
-    {
-        <div class="pp-notice" role="status">
-            <p>@Localizer["ProfileSocial.NoticeDraft"]</p>
-            <button type="button" class="flow-btn-publish" disabled="@_publishing" @onclick="PublishAsync">@Localizer["ProfileSocial.Publish"]</button>
-        </div>
-    }
-    else if (_hero.ProfileStatus == nameof(PractitionerStatus.Suspended))
-    {
-        <div class="pp-notice" role="status">
-            <p>@Localizer["ProfileSocial.NoticeSuspended"]</p>
-        </div>
-    }
-
-    <Profile DisplayName="@_hero.DisplayName"
-             RoleLabel="@RoleLabel"
-             Disciplines="@DisciplineLine"
-             PrimaryElement="@_hero.PrimaryElement.ToLowerInvariant()"
-             ElementBlend="@_hero.AuraWeights"
-             Practice="@_hero.ClassCount"
-             AvatarRef="@_hero.AvatarRef"
-             MetaPrimary="_metaPrimary"
-             MetaSecondary="@_metaSecondary"
-             ShowGallery="_hero.ShowGallery"
-             GalleryRefs="_hero.GalleryRefs"
-             FocusGalleryRef="@_hero.GalleryRefs.FirstOrDefault()"
-             GalleryLabel="@Localizer["ProfileSocial.GalleryLabel"].Value"
-             GalleryAlt="@Localizer["ProfileSocial.GalleryAlt", _hero.DisplayName].Value"
-             GalleryEditHref="@GalleryEditHref"
-             OwnEditable="true"
-             Bio="@_hero.Bio"
-             EditHref="@EditHref"
-             ViewPublicHref="@ViewPublicHref"
-             EditLabel="@Localizer["ProfileSocial.EditProfile"].Value">
-        <AboutContent>
-            @* Host halls (name · capacity) sit above the gallery (#2150). «Про себе» bio text needs a
-               profile-bio field in the read-model — deferred. *@
-            @if (_isHost && _hero.Halls.Count > 0)
-            {
-                <div class="pf-halls" aria-label="@Localizer["ProfileSocial.HallsAria"]">
-                    @foreach (var h in _hero.Halls)
-                    {
-                        <span class="pf-hall-chip"><b>@h.Name</b> · @ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", h.Capacity)</span>
-                    }
-                </div>
-            }
-        </AboutContent>
-        <ListContent>
-            <section class="pf-list" aria-label="@ListLabel">
-                <p class="pf-list-eb">@ListLabel</p>
-                @* Teacher «Де викладає» (studio-focus) / Host «Заняття в студії» (teacher-focus), #2150. *@
-                @if (_hero.TaughtEvents.Count == 0)
-                {
-                    <p class="pf-list-empty">@ListEmpty</p>
-                }
-                else
-                {
-                    @* #6364 — a calendar, newest first (the query orders by class time), grouped under month
-                       eyebrows so a class is found by when it was; each row opens its class, whose past state
-                       shows who came. *@
-                    @foreach (var month in MonthGroups(_hero.TaughtEvents))
-                    {
-                        <p class="pf-list-month">@month.Label</p>
-                        <div role="list">
-                            @foreach (var e in month.Events)
-                            {
-                                <ProfileEventRow Focus="TaughtFocus"
-                                                 Element="@e.DisciplineElement"
-                                                 Initial="@NameInitials.Of(RowEssence(e))"
-                                                 AvatarRef="@RowAvatarRef(e)"
-                                                 Context="@RowContext(e)"
-                                                 Title="@RowEssence(e)"
-                                                 Detail="@RowDetail(e)"
-                                                 Href="@($"/me/event/{e.SlotId}")" />
-                            }
-                        </div>
-                    }
-                }
-            </section>
-        </ListContent>
-    </Profile>
-}
+@* D52-P10 (owner 09.11, staging: «after leaving the gallery I landed on the legacy profile page, it should not exist any more»): the page is gone. The owner sees
+   their profile as THEIR PUBLIC PAGE `/p/{slug}` — with the note for a draft or a suspended profile (boards PublicProfileOwnDraft / …Suspended) — so this address only
+   leads there. The pieces of the old page live elsewhere: «Редагувати» → «Налаштування · Профіль і вхід» and «Викладання · Напрями», «Редагувати галерею» → the «Галерея»
+   row (D52-P9) or the owner's tap on their hero, «Де викладає» → the public page. A host who has no practitioner profile (the page admits PractitionerOrHost) goes to the page
+   of their space; a person with neither goes to «Профіль і вхід». The route stays so old links and the menu's «Профіль» key land somewhere. *@
 
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 
-    private ProfileHeroDto? _hero;
-    private PlatformActorId? _actorId;
-    private Guid? _hostTenantId;
-    private bool _loading = true;
-    private bool _isHost;
-    // ROLE MEMBERSHIP, not the active facet (#4735). Whether this account can own a practitioner profile
-    // — and so whether the empty state's Teacher-policy'd CTA may be shown — is a question about what the
-    // account IS, which the facet cannot answer: it resolves asynchronously and falls back to Student.
-    private bool _isTeacher;
-    // #4735 — the hero's name comes from the account's StudentProfile, which every account provisioned
-    // through registration has (#4375). An account predating that (#3229 had to provision one
-    // defensively) would render a nameless hero and a « — FlowOS» page title, so the signed-in identity
-    // stands behind it: this page knows who is here even when no profile row does.
-    private string _identityName = string.Empty;
-    private bool _publishing;
-    private IReadOnlyList<string> _metaPrimary = [];
-    private string? _metaSecondary;
-    private string? _message;
-    private MessageKind _messageKind;
-
-    // #2492: mirrors ProfileGalleryEditBody's #2487 convention — ClientRejection = the user's own
-    // file was rejected (wrong type/size), actionable, warning tone. ServerFailure = an unexpected
-    // exception, not the user's fault, error tone.
-    private enum MessageKind { ClientRejection, ServerFailure }
-
-
-    private string RoleLabel => _isHost ? Shared["Facet.Host"].Value : Shared["Facet.Teacher"].Value;
-
-    // #6958 — «Редагувати» now opens settings' «Профіль» (/settings?active=profile), where the handle,
-    // «про себе», practice-since and соцмережі moved from the §4a drum. Settings is base-[Authorize]'d,
-    // not Teacher-policy'd, so the #4735 /error/403 trap the old /practitioner/profile/edit target had is
-    // gone; the practitioner block inside that category presence-gates itself on a PractitionerProfile.
-    // Still null when there is no profile — this is the practitioner's own profile page, so «Редагувати»
-    // only reads sensibly when there is one.
-    // #6696 — /p/{slug} resolves only for an Active profile, so a slug alone is not enough (ProfileHeroDto.IsPublic).
-    private string? ViewPublicHref => _hero is { IsPublic: true, Slug: { Length: > 0 } slug } ? $"/p/{slug}" : null;
-
-    private string? EditHref => _hero is { HasPractitionerProfile: true } ? "/settings?active=profile" : null;
-
-    // #6958 — the gallery stays a Profile-page concern (E3): its own edit entry on the hero, separate from
-    // «Редагувати» (which now goes to settings). Profile.razor further gates the link on ShowGallery.
-    private string? GalleryEditHref => _hero is { HasPractitionerProfile: true } ? "/practitioner/profile/edit?active=gallery" : null;
-    private string? DisciplineLine =>
-        _hero is { DisciplineNames.Count: > 0 } ? string.Join(" · ", _hero.DisciplineNames) : null;
-
-    private string ListLabel => _isHost
-        ? Localizer["ProfileSocial.StudioClasses"].Value
-        : Localizer["ProfileSocial.TaughtAt"].Value;
-
-    private string ListEmpty => _isHost
-        ? Localizer["ProfileSocial.StudioClassesEmpty"].Value
-        : Localizer["ProfileSocial.TaughtAtEmpty"].Value;
-
-    // Host list is teacher-focus (the teacher who taught in the studio); a teacher's own «Де викладає»
-    // is studio-focus (the venue is the subject, the person being constant — the profile owner). #2150.
-    private ProfileEventFocus TaughtFocus => _isHost ? ProfileEventFocus.Teacher : ProfileEventFocus.Studio;
-
-    private string RowEssence(ProfileEventItemDto e) => _isHost
-        ? (string.IsNullOrWhiteSpace(e.InstructorDisplayName) ? e.StudioName : e.InstructorDisplayName)
-        : e.StudioName;
-
-    // The photo follows the same subject as the essence — the instructor's for a host's teacher-focus
-    // row, the studio's for a teacher's own studio-focus row (spec.md → Discrepancies, #2460).
-    private string? RowAvatarRef(ProfileEventItemDto e) => _isHost ? e.InstructorPhotoUrl : e.StudioPhotoUrl;
-
-    private string? RowContext(ProfileEventItemDto e) => _isHost
-        ? JoinDot(e.HallName, e.Title)
-        : (string.IsNullOrWhiteSpace(e.Title) ? null : e.Title);
-
-    private static string? JoinDot(params string?[] parts)
-    {
-        var s = string.Join(" · ", parts.Where(p => !string.IsNullOrWhiteSpace(p)));
-        return s.Length > 0 ? s : null;
-    }
-
-    // `d MMM · HH:mm · N/M присутні` — when, and how many came (#6364). M is dropped for a slot with no capacity.
-    private string RowDetail(ProfileEventItemDto e)
-    {
-        var local = StudioTime.ToDisplay(e.StartUtc);
-        var present = e.CapacityTotal > 0
-            ? Localizer["ProfileSocial.RowPresentOfCapacity", e.PresentCount, e.CapacityTotal].Value
-            : Localizer["ProfileSocial.RowPresent", e.PresentCount].Value;
-        return $"{local:d MMM} · {local:HH:mm} · {present}";
-    }
-
-    // The list arrives newest-first; grouping preserves that order, so months read newest-first too.
-    private IEnumerable<(string Label, List<ProfileEventItemDto> Events)> MonthGroups(IEnumerable<ProfileEventItemDto> events) =>
-        events
-            .GroupBy(e => { var d = StudioTime.ToDisplay(e.StartUtc); return new DateTime(d.Year, d.Month, 1); })
-            .Select(g => (MonthLabel(g.Key), g.ToList()));
-
-    // Standalone month name («вересень», not the genitive «вересня» a `d MMMM` pattern selects), capitalised.
-    private static string MonthLabel(DateTime month)
-    {
-        var name = month.ToString("MMMM yyyy");
-        return name.Length > 0 ? char.ToUpper(name[0]) + name[1..] : name;
-    }
-
     protected override async Task OnInitializedAsync()
     {
-        if (AuthState is null) { _loading = false; return; }
-        var auth = await AuthState;
-        var value = auth.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
-        if (value is null || !Guid.TryParse(value, out var guid)) { _loading = false; return; }
-
-        _actorId = new PlatformActorId(guid);
-        // Role label must match the ACTIVE facet, not raw role membership (#2057; the #1928/#1936 fix family).
-        // HoldsAsync, not IsActiveAsync, and this is #2762's own rule rather than an exception to it: «a
-        // gate must look at what the effect looks at». The effect here is following a link to
-        // /practitioner/settings/disciplines, whose [Authorize(Policy = Practitioner)] evaluates MEMBERSHIP
-        // — so membership is the question. Asking the active facet instead is what the first fix for #4735
-        // did, and it put the 403 straight back: the facet is null while this method runs (#2583) and falls
-        // back to Student for an account with no stored preference. Through the resolver, never the raw
-        // primitive (ActiveFacetGateGuardTests).
-        _isTeacher = await FacetRoles.HoldsAsync(auth.User, AppFacet.Teacher);
-        // D52-N1 / #9332 — no active role, so the role does not pick the hero: this route is the PERSON's page, a teacher's. Someone
-        // who does not hold Teacher can only be here as a host (the page admits PractitionerOrHost) and is shown the host hero; the
-        // space's own profile opens from its section of the menu, not from here (DEC-395, supersedes DEC-179 item 2 and #2057).
-        _isHost = !_isTeacher;
-        var email = auth.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value
-            ?? auth.User.Identity?.Name
-            ?? string.Empty;
-        _identityName = email.Contains('@') ? email[..email.IndexOf('@')] : email;
-
-        // Host halls come from the host's own studio tenant (#2150 read-model) — resolve it from the claim.
-        var tenantRaw = auth.User.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
-            ?? auth.User.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
-        if (tenantRaw is not null && Guid.TryParse(tenantRaw, out var tenantGuid))
-            _hostTenantId = tenantGuid;
-
-        await ReloadHeroAsync();
-        _loading = false;
+        Nav.NavigateTo(await TargetAsync(), replace: true);
     }
 
-
-    private async Task ReloadHeroAsync()
+    private async Task<string> TargetAsync()
     {
-        if (_actorId is null) return;
-        _hero = await HeroClient.GetPractitionerHeroAsync(_actorId.Value, _isHost, _isHost ? _hostTenantId : null, _isTeacher, CancellationToken.None);
-        if (_hero is { DisplayName: "" } or { DisplayName: null })
-            _hero = _hero with { DisplayName = _identityName };
-        if (_hero is not null)
-        {
-            var role = _isHost ? ProfileRole.Host : ProfileRole.Practitioner;
-            (_metaPrimary, _metaSecondary) = ProfileMetaFormatter.Build(_hero, role, Localizer);
-        }
+        if (AuthState is null)
+            return "/settings?active=profile";
+
+        var user = (await AuthState).User;
+        if (user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value is { } raw && Guid.TryParse(raw, out var actor)
+            && await PractitionerClient.GetOwnProfileAsync(new PlatformActorId(actor), CancellationToken.None) is { Slug.Length: > 0 } profile)
+            return $"/p/{Uri.EscapeDataString(profile.Slug)}";
+
+        var tenantRaw = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        if (TenantId.TryParse(tenantRaw, out var tenantId)
+            && await StudioSettings.GetSlugAsync(tenantId, CancellationToken.None) is { Length: > 0 } space)
+            return $"/s/{Uri.EscapeDataString(space)}";
+
+        return "/settings?active=profile";
     }
-
-    private async Task PublishAsync()
-    {
-        if (_actorId is null || _publishing) return;
-
-        _publishing = true;
-        ClearMessage();
-        try
-        {
-            var own = await PractitionerClient.GetOwnProfileAsync(_actorId.Value, CancellationToken.None);
-            if (own is not null)
-                await PractitionerClient.ActivateProfileAsync(new PractitionerProfileId(own.Id), CancellationToken.None);
-            await ReloadHeroAsync();
-        }
-        catch (InvalidOperationException ex)
-        {
-            ShowMessage(DomainErrorLocalizer.Localize(ex.Message), MessageKind.ClientRejection);
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Publishing the practitioner profile failed for actor {ActorId}", _actorId);
-            ShowMessage(Shared["Common.UnexpectedError"], MessageKind.ServerFailure);
-        }
-        finally { _publishing = false; }
-    }
-
-    private void ClearMessage() => _message = null;
-
-    private void ShowMessage(string message, MessageKind kind)
-    {
-        _message = message;
-        _messageKind = kind;
-    }
-
-    private string MessageClass => _messageKind == MessageKind.ClientRejection
-        ? "flow-inline-message flow-inline-message-warning"
-        : "flow-inline-message flow-inline-message-error";
 }

@@ -42,7 +42,6 @@ src/Web/FlowOS.Web/Components/Shared/LearningPathEditor.razor.css	4
 src/Web/FlowOS.Web/Components/Shared/OgImagePicker.razor.css	4
 src/Web/FlowOS.Web/Components/Shared/PasskeyPrompt.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/PlaceSuggestField.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/Profile.razor.css	8
 src/Web/FlowOS.Web/Components/Shared/SeoPreviewCard.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/Settings/BookingWidgetSettings.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/Settings/MembershipPlansSettingsBody.razor.css	1

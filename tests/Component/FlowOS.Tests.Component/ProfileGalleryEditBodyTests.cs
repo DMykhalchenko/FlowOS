@@ -389,7 +389,23 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         throw new InvalidOperationException("Could not locate repository root containing FlowOS.sln.");
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody()
+    // D52-P10 — the sheet closes to where it was opened: the owner's public page after a tap on its hero, the teaching settings otherwise. The legacy
+    // /practitioner/profile it used to close to no longer exists.
+    [Theory]
+    [InlineData("public", "/p/daria-koval")]
+    [InlineData("settings", "/settings?place=teach")]
+    [InlineData(null, "/settings?place=teach")]
+    public void ClosingTheSheet_GoesBackToWhereItWasOpened(string? from, string expected)
+    {
+        var cut = RenderBody(from);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pge-close")));
+
+        cut.Find(".pge-close").Click();
+
+        Assert.EndsWith(expected, Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody(string? from = null)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -399,7 +415,7 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
-            .AddChildContent<ProfileGalleryEditBody>());
+            .AddChildContent<ProfileGalleryEditBody>(c => c.Add(b => b.From, from)));
     }
 
     private sealed class FakePractitionerClient(PlatformActorId actorId) : IPractitionerClient

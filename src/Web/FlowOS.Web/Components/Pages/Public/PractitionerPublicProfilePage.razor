@@ -422,7 +422,7 @@ else
     // D52-P9: the owner viewing their own page — the photo is a shortcut to the gallery editor.
     private bool _viewerIsOwner;
 
-    private string? OwnerGalleryHref => _viewerIsOwner ? "/practitioner/profile/edit?active=gallery" : null;
+    private string? OwnerGalleryHref => _viewerIsOwner ? "/practitioner/profile/edit?active=gallery&from=public" : null;
     private bool _canFollow;
     private bool _guestCanFollow;
     private bool _signInOpen;

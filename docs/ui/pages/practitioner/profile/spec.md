@@ -1,5 +1,7 @@
 # Practitioner profile (`/practitioner/profile`) — page spec
 
+> **Retired by D52-P10 (owner 2026-11-09, #9865).** The page no longer exists: `/practitioner/profile` only redirects — to the owner's public page `/p/{slug}` (with the note and «Опублікувати» for a draft or a suspended profile, boards `PublicProfileOwnDraft` / `PublicProfileOwnSuspended` and the Desk pair; see `pages/p/[slug]/spec.md`), to the page of the space for a host with no practitioner profile, to «Налаштування · Профіль і вхід» for a person with neither. The pieces of the old page live elsewhere: «Редагувати» in «Налаштування · Профіль і вхід» and «Викладання · Напрями»; «Редагувати галерею» in the «Галерея» row (D52-P9) or the owner's tap on their hero, and the sheet closes back to where it was opened (`from=settings|public`); «Де викладає» on the public page. The text below describes the page as it was and is kept for the record.
+
 | field | value |
 |---|---|
 | **Route** | `/practitioner/profile` |

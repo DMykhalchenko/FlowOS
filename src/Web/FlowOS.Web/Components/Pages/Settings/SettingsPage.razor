@@ -538,7 +538,7 @@ else
             .Where(g => g.Rows.Count > 0)];
     }
 
-    private const string GalleryRoute = "/practitioner/profile/edit?active=gallery";
+    private const string GalleryRoute = "/practitioner/profile/edit?active=gallery&from=settings";
 
     private string RowHref(SettingsListRow row) => row.Route
         ?? (_place is { } placed
