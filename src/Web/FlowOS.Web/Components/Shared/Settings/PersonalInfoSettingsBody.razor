@@ -39,53 +39,30 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.Web.Profile.IPersonAvatarClient PersonAvatar
 @inject IJSRuntime JS
+@inject FlowOS.Web.Components.ShellDockState Dock
 @implements IAsyncDisposable
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 <div class="pinf-rows">
-    @if (!string.IsNullOrWhiteSpace(_message))
+    @if (!_avatarSheet && !string.IsNullOrWhiteSpace(_message))
     {
         <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
     }
 
-    @* #7059 — the avatar, edited where the rest of the person's profile is edited (reverses the avatar half
-       of #2324). Person-level (FlowOSUser.AvatarRef), so it renders for every role. The trigger IS the photo —
-       StudioSettingsBody's logo / Profile's avatar pattern (#2933/#4086), not a new control shape. The
-       gallery is deliberately absent: it stays on /practitioner/profile/edit. *@
+    @* D52-P7 (#9865) — the avatar is ONE row «Аватар · превью ›» that opens a sheet (boards SettingsProfile /
+       SettingsAvatar / SettingsAvatarEmpty); the sheet holds the preview, «Завантажити інше», «Прибрати» and the
+       «Готово» key. The frame «Готово» saves at once — there is no «Зберегти». Person-level (FlowOSUser.AvatarRef),
+       so it renders for every role, and this is the ONLY place the avatar is edited: the profile hero only shows it
+       (#7059 had put the edit here and left a second one on the hero). *@
     <div class="pinf-top">
-        <div class="pinf-avatar">
-            <FlowUpload Label="@Localizer["ProfileSocial.EditAvatar"]"
-                        TriggerClass="pinf-avatar-trigger"
-                        Disabled="_avatarBusy"
-                        CropShape="CropShape.Square"
-                        OnCropped="OnAvatarCroppedAsync"
-                        OnTooLarge="OnAvatarTooLarge"
-                        OnUnsupported="OnAvatarUnsupported">
-                <TriggerContent>
-                    <span class="pinf-avatar-mark" aria-hidden="true">
-                        @if (AvatarUrl is { } avatarUrl)
-                        {
-                            <img class="pinf-avatar-img" src="@avatarUrl" alt="" />
-                        }
-                        else
-                        {
-                            <span class="pinf-avatar-initial">@AvatarInitial</span>
-                        }
-                    </span>
-                    @if (_avatarBusy)
-                    {
-                        <span class="pinf-avatar-busy" aria-live="polite"><span class="pinf-spinner" aria-hidden="true"></span></span>
-                    }
-                </TriggerContent>
-            </FlowUpload>
-
-            @if (_avatarRef is not null)
-            {
-                <button type="button" class="pinf-avatar-remove" disabled="@_avatarBusy" @onclick="RemoveAvatarAsync">
-                    @Localizer["ProfileSocial.RemoveAvatar"]
-                </button>
-            }
-        </div>
+        <button type="button" class="pinf-avatar-row" name="avatar-open" @onclick="OpenAvatarSheet">
+            <span class="pinf-avatar-body">
+                <span class="pinf-label">@Localizer["PersonalInfo.AvatarLabel"]</span>
+                <span class="pinf-avatar-value">@(_avatarRef is null ? Localizer["PersonalInfo.AvatarAdd"] : Localizer["ProfileSocial.EditAvatar"])</span>
+            </span>
+            @AvatarMark
+            <FlowIcon Name="chevron-right" Size="18" Decorative="true" />
+        </button>
 
         @* #5793 — @key forces a fresh FlowLineField instance on a refused write: Blazor's parameter diffing
            skips SetParametersAsync when an unchanged-looking Value reaches an otherwise-identical component
@@ -108,6 +85,37 @@
                                ValueChanged="OnLocationChangedAsync" />
         </div>
     </div>
+
+    @if (_avatarSheet)
+    {
+        <FlowSheet CssClass="pinf-sheet" Label="@Localizer["PersonalInfo.AvatarLabel"]" OnClose="CloseAvatarSheet">
+            <h2 class="pinf-sheet-title">@Localizer["PersonalInfo.AvatarLabel"]</h2>
+            <div class="pinf-sheet-main">
+                @AvatarMark
+                <div class="pinf-sheet-acts">
+                    <FlowUpload Label="@(_avatarRef is null ? Localizer["PersonalInfo.AvatarUpload"].Value : Localizer["PersonalInfo.AvatarReplace"].Value)"
+                                Disabled="_avatarBusy"
+                                CropShape="CropShape.Square"
+                                OnCropped="OnAvatarCroppedAsync"
+                                OnTooLarge="OnAvatarTooLarge"
+                                OnUnsupported="OnAvatarUnsupported" />
+                    @if (_avatarRef is not null)
+                    {
+                        <button type="button" class="pinf-avatar-remove" disabled="@_avatarBusy" @onclick="RemoveAvatarAsync">
+                            @Localizer["ProfileSocial.RemoveAvatar"]
+                        </button>
+                    }
+                </div>
+            </div>
+            <p class="pinf-sheet-hint">@Localizer["PersonalInfo.AvatarFallbackHint"]</p>
+            <p class="pinf-sheet-hint">@Localizer["PersonalInfo.AvatarFormats"]</p>
+            @* The new preview is the confirmation (board SettingsAvatar has no «Збережено»); only a refusal is said. *@
+            @if (_isError && !string.IsNullOrWhiteSpace(_message))
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+            }
+        </FlowSheet>
+    }
 
     @* #4789 — client/student-only per owner ruling: SocialMediaLink lives on FlowOSUser (person-level),
        but this body is shared with Practitioner/Admin settings too, so rendering is gated by the host
@@ -179,6 +187,8 @@
     // #7059 — avatar (person-level) and the copied-URL flash.
     private string? _avatarRef;
     private bool _avatarBusy;
+    private bool _avatarSheet;
+    private int _dockToken;
     private bool _urlCopied;
     private IJSObjectReference? _module;
 
@@ -433,6 +443,44 @@
     // #7059 — mirrors StudentProfilePage's avatar handler and every refusal it learned the hard way
     // (#2492/#2666/#3033): an oversized or undecodable file is said out loud, a domain rejection is shown in
     // the person's words, and anything unexpected is contained rather than taking the circuit down (#2453).
+    private RenderFragment AvatarMark => @<span class="pinf-avatar-mark" aria-hidden="true">
+        @if (AvatarUrl is { } avatarUrl)
+        {
+            <img class="pinf-avatar-img" src="@avatarUrl" alt="" />
+        }
+        else
+        {
+            <span class="pinf-avatar-initial">@AvatarInitial</span>
+        }
+        @if (_avatarBusy)
+        {
+            <span class="pinf-avatar-busy" aria-live="polite"><span class="pinf-spinner" aria-hidden="true"></span></span>
+        }
+    </span>;
+
+    private void OpenAvatarSheet()
+    {
+        _message = null;
+        _avatarSheet = true;
+        _dockToken = Dock.EnterOver(new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty,
+            Keys: [new DockKey(Shared["Common.Done"].Value, "check", EventCallback.Factory.Create(this, CloseAvatarSheet), DockKeyKind.Primary)]));
+    }
+
+    private void CloseAvatarSheet()
+    {
+        _avatarSheet = false;
+        _message = null;
+        ExitKeys();
+    }
+
+    private void ExitKeys()
+    {
+        if (_dockToken != 0)
+            Dock.Exit(_dockToken);
+        _dockToken = 0;
+    }
+
     private void OnAvatarTooLarge(long _) => ShowAvatarWarning(Localizer["ProfileSocial.AvatarTooLarge"].Value);
 
     private void OnAvatarUnsupported() => ShowAvatarWarning(Localizer["ProfileSocial.AvatarUnsupported"].Value);
@@ -509,6 +557,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        ExitKeys();
         if (_module is null) return;
         await JsInteropTeardown.DisposeQuietlyAsync(() => _module.DisposeAsync());
     }
