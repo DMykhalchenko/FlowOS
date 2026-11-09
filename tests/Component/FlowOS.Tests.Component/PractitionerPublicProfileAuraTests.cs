@@ -332,30 +332,11 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
     }
 
     // #8387 (D13-P1) — the hero opens on the photo the practitioner chose as the main one.
+    // D52-P7 (DEC-177): the gallery's order is the cover — the hero is the FIRST photo, and nothing else designates one.
     [Fact]
-    public void HeroPhoto_IsTheChosenDefault_WhenItIsInTheGallery()
+    public void HeroPhoto_IsTheFirstPhotoOfTheGallery()
     {
-        _client.Profile = MakeProfile("slug", "Vinyasa", "wood") with
-        {
-            GalleryRefs = ["g.first", "g.chosen"],
-            DefaultGalleryRef = "g.chosen",
-        };
-
-        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
-
-        cut.WaitForAssertion(() => Assert.Equal("/media/g.chosen", cut.Find(".pub-hero-photo").GetAttribute("src")));
-    }
-
-    // A default that is no longer in the gallery (deleted elsewhere) must not become a broken image: the
-    // hero falls back to the first photo.
-    [Fact]
-    public void HeroPhoto_FallsBackToTheFirstPhoto_WhenTheDefaultIsGone()
-    {
-        _client.Profile = MakeProfile("slug", "Vinyasa", "wood") with
-        {
-            GalleryRefs = ["g.first", "g.second"],
-            DefaultGalleryRef = "g.deleted",
-        };
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood") with { GalleryRefs = ["g.first", "g.second"] };
 
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
 
@@ -364,20 +345,16 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
     // #7319 layer 1 (D13-P1, D19-S5) — one dot per photo, the main photo first and current; a tap shows another.
     [Fact]
-    public void HeroPager_HasOneDotPerPhoto_MainFirst_AndATapChangesThePhoto()
+    public void HeroPager_HasOneDotPerPhoto_InTheGalleryOrder_AndATapChangesThePhoto()
     {
-        _client.Profile = MakeProfile("slug", "Vinyasa", "wood") with
-        {
-            GalleryRefs = ["g.first", "g.chosen", "g.third"],
-            DefaultGalleryRef = "g.chosen",
-        };
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood") with { GalleryRefs = ["g.first", "g.second", "g.third"] };
 
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
 
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pub-hero-dot").Count));
         Assert.Equal("tablist", cut.Find(".pub-hero-dots").GetAttribute("role"));
         Assert.Equal("true", cut.FindAll(".pub-hero-dot")[0].GetAttribute("aria-selected"));
-        Assert.Equal("/media/g.chosen", cut.Find(".pub-hero-photo").GetAttribute("src"));
+        Assert.Equal("/media/g.first", cut.Find(".pub-hero-photo").GetAttribute("src"));
 
         cut.FindAll(".pub-hero-dot")[2].Click();
 
@@ -1091,8 +1068,6 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken ct)
             => Task.FromResult<PractitionerProfileDto>(null!);
         public Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken ct)
-            => Task.FromResult<PractitionerProfileDto>(null!);
-        public Task<PractitionerProfileDto> SetDefaultGalleryItemAsync(PlatformActorId actorId, string? itemRef, CancellationToken ct)
             => Task.FromResult<PractitionerProfileDto>(null!);
         public Task<PractitionerProfileDto> ReorderGalleryAsync(PlatformActorId actorId, IReadOnlyList<string> itemRefs, CancellationToken cancellationToken) => throw new NotSupportedException();
 

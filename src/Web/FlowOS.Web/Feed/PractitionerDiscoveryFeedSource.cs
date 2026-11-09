@@ -292,7 +292,6 @@ internal sealed class PractitionerDiscoveryFeedSource
                     Bio: p.Bio,
                     SocialLinks: p.SocialLinks,
                     GalleryRefs: p.GalleryRefs,
-                    DefaultGalleryRef: p.DefaultGalleryRef,
                     Studios: studios,
                     CollaborationId: standingInfo?.CollaborationId,
                     CollaborationInitiatedBy: standingInfo?.InitiatedBy ?? CollaborationPartyRole.Unknown,
@@ -358,7 +357,6 @@ public sealed record PractitionerFeedItemDto(
     string? Bio = null,
     IReadOnlyList<SocialLinkDto>? SocialLinks = null,
     IReadOnlyList<string>? GalleryRefs = null,
-    string? DefaultGalleryRef = null,
     IReadOnlyList<PractitionerStudioDto>? Studios = null,
     // #6420 — the studio's own standing, beyond the status word: the collaboration's id (Withdraw/
     // Pause/Resume/End all act on it) and who initiated/paused it, which the family's "keys = the

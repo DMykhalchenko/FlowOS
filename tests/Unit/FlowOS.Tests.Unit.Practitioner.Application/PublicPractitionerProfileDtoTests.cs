@@ -45,28 +45,15 @@ public sealed class PublicPractitionerProfileDtoTests
         Assert.Equal(0, PublicPractitionerProfileDto.From(profile).YearsOfPractice(2026));
     }
 
+    // D52-P7: the gallery goes out in its own order, the first photo being the cover; there is no separate «chosen» photo.
     [Fact]
-    public void From_CarriesTheChosenDefaultGalleryPhoto()
-    {
-        var profile = AProfile();
-        var first = MediaRef.From("p.first");
-        var chosen = MediaRef.From("p.chosen");
-        profile.AddGalleryItem(first);
-        profile.AddGalleryItem(chosen);
-        profile.SetDefaultGalleryItem(chosen);
-
-        var dto = PublicPractitionerProfileDto.From(profile);
-
-        Assert.Equal("p.chosen", dto.DefaultGalleryRef);
-        Assert.Equal(["p.first", "p.chosen"], dto.GalleryRefs);
-    }
-
-    [Fact]
-    public void From_LeavesTheDefaultGalleryPhotoNull_WhenNoneIsChosen()
+    public void From_CarriesTheGalleryInItsOrder()
     {
         var profile = AProfile();
         profile.AddGalleryItem(MediaRef.From("p.first"));
+        profile.AddGalleryItem(MediaRef.From("p.second"));
+        profile.ReorderGallery([MediaRef.From("p.second"), MediaRef.From("p.first")]);
 
-        Assert.Null(PublicPractitionerProfileDto.From(profile).DefaultGalleryRef);
+        Assert.Equal(["p.second", "p.first"], PublicPractitionerProfileDto.From(profile).GalleryRefs);
     }
 }

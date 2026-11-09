@@ -45,8 +45,6 @@ public interface IPractitionerClient
     Task<PractitionerProfileDto> SetSocialLinksAsync(PlatformActorId actorId, IReadOnlyDictionary<SocialNetwork, string?> links, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken);
-    // #3310 — a null itemRef un-designates the default photo (the drum falls back to its middle tile).
-    Task<PractitionerProfileDto> SetDefaultGalleryItemAsync(PlatformActorId actorId, string? itemRef, CancellationToken cancellationToken);
     // #9377, DEC-177 — the whole new order of the gallery; the first photo is the cover.
     Task<PractitionerProfileDto> ReorderGalleryAsync(PlatformActorId actorId, IReadOnlyList<string> itemRefs, CancellationToken cancellationToken);
 }
@@ -238,14 +236,6 @@ public sealed class PractitionerClient : IPractitionerClient, IPractitionerDisci
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RemoveGalleryItemHandler>();
         return await handler.HandleAsync(new RemoveGalleryItemCommand(actorId, itemRef), cancellationToken).ConfigureAwait(false);
-    }
-
-    public async Task<PractitionerProfileDto> SetDefaultGalleryItemAsync(
-        PlatformActorId actorId, string? itemRef, CancellationToken cancellationToken)
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetRequiredService<SetDefaultGalleryItemHandler>();
-        return await handler.HandleAsync(new SetDefaultGalleryItemCommand(actorId, itemRef), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<PractitionerProfileDto> ReorderGalleryAsync(

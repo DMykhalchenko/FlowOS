@@ -413,7 +413,6 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         public Task<bool> IsSlugAvailableAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
             => Task.FromResult(true);
         public List<string> GalleryRefs { get; set; } = ["p.abc.def1", "p.abc.def2"];
-        public string? DefaultGalleryRef { get; set; }
         public List<string> Removed { get; } = [];
         public List<IReadOnlyList<string>> Reordered { get; } = [];
 
@@ -424,8 +423,7 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
             Location: null,
             Bio: null,
             CreatedAtUtc: DateTimeOffset.UtcNow,
-            PracticeSinceYear: null,
-            DefaultGalleryRef: DefaultGalleryRef);
+            PracticeSinceYear: null);
 
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId id, CancellationToken ct) =>
             Task.FromResult<PractitionerProfileDto?>(Profile());
@@ -440,14 +438,6 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         {
             Removed.Add(itemRef);
             GalleryRefs = [.. GalleryRefs.Where(r => r != itemRef)];
-            // Mirrors the aggregate (#3310): removing the designated photo drops the designation with it.
-            if (DefaultGalleryRef == itemRef) DefaultGalleryRef = null;
-            return Task.FromResult(Profile());
-        }
-
-        public Task<PractitionerProfileDto> SetDefaultGalleryItemAsync(PlatformActorId id, string? itemRef, CancellationToken ct)
-        {
-            DefaultGalleryRef = itemRef;
             return Task.FromResult(Profile());
         }
 
