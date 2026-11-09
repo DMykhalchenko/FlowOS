@@ -22,12 +22,12 @@ namespace FlowOS.Tests.Integration.Web;
 /// pressing the key against a live server, which is the only thing that could have found it.
 ///
 /// So the invariant is stated here instead of trusted: <b>the pipe must fit what the control permits.</b>
-/// `FlowUpload.MaxBytes` defaults to 5 MB, base64 costs 4/3, and a limit below that product is a control
+/// `FlowUpload.MaxBytes` defaults to 10 MB, base64 costs 4/3, and a limit below that product is a control
 /// that accepts an image it can never deliver.
 /// </summary>
 public sealed class CropInteropMessageSizeTests
 {
-    private const long FlowUploadMaxBytes = 5 * 1024 * 1024;
+    private const long FlowUploadMaxBytes = 10 * 1024 * 1024;
 
     [Fact]
     public void TheBlazorHub_AcceptsAMessageAsLargeAsTheLargestCropFlowUploadWillAllow()

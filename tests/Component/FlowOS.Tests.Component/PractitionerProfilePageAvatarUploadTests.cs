@@ -57,9 +57,9 @@ public sealed class PractitionerProfilePageAvatarUploadTests : FlowOSTestContext
     public void OversizedCrop_ShowsWarningMessage_InsteadOfSilentReturn()
     {
         // The guard moved to the CROPPED output (spec §7): the pick is no longer refused, so the oversized
-        // bytes have to come back from the crop, not go in with the file. A 6 MB canvas result, over the
-        // control's 5 MB budget.
-        StubCrop(Convert.ToBase64String(new byte[6 * 1024 * 1024]));
+        // bytes have to come back from the crop, not go in with the file. An 11 MB canvas result, over the
+        // control's 10 MB budget.
+        StubCrop(Convert.ToBase64String(new byte[11 * 1024 * 1024]));
 
         var cut = RenderPage();
         PickAndConfirm(cut);

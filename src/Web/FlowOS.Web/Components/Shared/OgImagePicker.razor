@@ -47,7 +47,7 @@
 </div>
 
 @code {
-    private const long MaxBytes = 5 * 1024 * 1024;
+    private const long MaxBytes = PhotoLimits.MaxBytes;
 
     [Parameter] public string? SelectedValue { get; set; }
     [Parameter] public IReadOnlyList<string> ExistingRefs { get; set; } = [];

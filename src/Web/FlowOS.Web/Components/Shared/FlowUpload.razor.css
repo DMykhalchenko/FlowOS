@@ -299,3 +299,11 @@
 @media (min-width: 1024px) {
     .fu-crop-cancel { display: inline-flex; }
 }
+
+/* D52-P7: the limit line, said before a file is chosen. */
+.fu-limit {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--sumi-2);
+}

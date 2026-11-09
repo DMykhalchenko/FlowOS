@@ -1273,7 +1273,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Remove</value>
   </data>
   <data name="ProfileSocial.AvatarTooLarge" xml:space="preserve">
-    <value>Image must be under 5 MB.</value>
+    <value>Image must be under 10 MB.</value>
   </data>
   <data name="ProfileSocial.AvatarUnsupported" xml:space="preserve">
     <value>This image could not be opened. Try a JPEG, PNG or WebP photo.</value>

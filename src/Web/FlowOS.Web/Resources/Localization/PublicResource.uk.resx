@@ -1273,7 +1273,7 @@
     <value>Прибрати</value>
   </data>
   <data name="ProfileSocial.AvatarTooLarge" xml:space="preserve">
-    <value>Зображення має бути не більшим за 5 МБ.</value>
+    <value>Зображення має бути не більшим за 10 МБ.</value>
   </data>
   <data name="ProfileSocial.AvatarUnsupported" xml:space="preserve">
     <value>Не вдалося відкрити це зображення. Спробуйте фото у форматі JPEG, PNG або WebP.</value>

@@ -338,11 +338,11 @@ builder.Services.AddRazorComponents()
     // symptom #3033 was filed for and only half explained; closing the editor on a refusal was right and
     // could not have helped, because this path never reaches a refusal. Found by pressing the key against
     // a live server: every test passed and every screenshot showed a correct editor.
-    // Sized for the control's own 5 MB MaxBytes — base64 costs 4/3 — and guarded by
+    // Sized for the control's own 10 MB MaxBytes (PhotoLimits, D52-P7) — base64 costs 4/3 — and guarded by
     // CropInteropMessageSizeTests so the two limits cannot drift apart again.
     .AddHubOptions(options =>
     {
-        options.MaximumReceiveMessageSize = 8 * 1024 * 1024;
+        options.MaximumReceiveMessageSize = 16 * 1024 * 1024;
         // #7540 / DEC-296 — a suspended space's user may look, not act: see SuspendedCircuitHubFilter.
         Microsoft.AspNetCore.SignalR.HubOptionsExtensions.AddFilter<FlowOS.Web.Circuits.SuspendedCircuitHubFilter>(options);
     });

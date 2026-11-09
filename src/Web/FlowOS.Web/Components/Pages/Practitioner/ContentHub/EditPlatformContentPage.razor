@@ -160,7 +160,7 @@ else
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private const long MaxOgImageBytes = 5 * 1024 * 1024;
+    private const long MaxOgImageBytes = PhotoLimits.MaxBytes;
 
     private ContentPageDto? _page;
     private PlatformActorId? _actorId;
