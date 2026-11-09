@@ -518,7 +518,7 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         public Task SetSocialLinkAsync(TenantId tenantId, SocialNetwork network, string? value, CancellationToken ct) => throw new NotSupportedException();
         public Task<StudioSettingsDto> AddGalleryItemAsync(TenantId tenantId, string contentType, Stream stream, long size, CancellationToken ct) => throw new NotSupportedException();
         public Task<StudioSettingsDto> RemoveGalleryItemAsync(TenantId tenantId, string itemRef, CancellationToken ct) => throw new NotSupportedException();
-        public Task<StudioSettingsDto> SetDefaultGalleryItemAsync(TenantId tenantId, string? itemRef, CancellationToken ct) => throw new NotSupportedException();
+        public Task<StudioSettingsDto> ReorderGalleryAsync(TenantId tenantId, IReadOnlyList<string> order, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class FakeStudioSettingsClient(IReadOnlyList<string>? disciplinesWelcomed = null) : IStudioSettingsClient
@@ -561,7 +561,7 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         public Task SetSocialLinkAsync(TenantId tenantId, SocialNetwork network, string? value, CancellationToken ct) => throw new NotSupportedException();
         public Task<StudioSettingsDto> AddGalleryItemAsync(TenantId tenantId, string contentType, Stream stream, long size, CancellationToken ct) => throw new NotSupportedException();
         public Task<StudioSettingsDto> RemoveGalleryItemAsync(TenantId tenantId, string itemRef, CancellationToken ct) => throw new NotSupportedException();
-        public Task<StudioSettingsDto> SetDefaultGalleryItemAsync(TenantId tenantId, string? itemRef, CancellationToken ct) => throw new NotSupportedException();
+        public Task<StudioSettingsDto> ReorderGalleryAsync(TenantId tenantId, IReadOnlyList<string> order, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class FakeMessengerAdminClient : IMessengerAdminClient
@@ -630,7 +630,7 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         public Task SetSocialLinkAsync(TenantId tenantId, SocialNetwork network, string? value, CancellationToken ct) => throw new NotSupportedException();
         public Task<StudioSettingsDto> AddGalleryItemAsync(TenantId tenantId, string contentType, Stream stream, long size, CancellationToken ct) => throw new NotSupportedException();
         public Task<StudioSettingsDto> RemoveGalleryItemAsync(TenantId tenantId, string itemRef, CancellationToken ct) => throw new NotSupportedException();
-        public Task<StudioSettingsDto> SetDefaultGalleryItemAsync(TenantId tenantId, string? itemRef, CancellationToken ct) => throw new NotSupportedException();
+        public Task<StudioSettingsDto> ReorderGalleryAsync(TenantId tenantId, IReadOnlyList<string> order, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class FakeIntegrationsAdminClient : IIntegrationsAdminClient

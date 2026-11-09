@@ -245,7 +245,7 @@ public sealed class SetTenantLogoHandler
     }
 }
 
-// #5501 — same shape as the Practitioner Add/Remove/SetDefaultGalleryItemHandler.
+// #5501 — same shape as the Practitioner Add/Remove/ReorderGalleryHandler.
 public sealed class AddTenantGalleryItemHandler
 {
     private readonly ITenantRepository _repository;
@@ -274,21 +274,16 @@ public sealed class RemoveTenantGalleryItemHandler
     }
 }
 
-public sealed class SetDefaultTenantGalleryItemHandler
+public sealed class ReorderTenantGalleryHandler
 {
     private readonly ITenantRepository _repository;
-    public SetDefaultTenantGalleryItemHandler(ITenantRepository repository) => _repository = repository;
+    public ReorderTenantGalleryHandler(ITenantRepository repository) => _repository = repository;
 
-    public async Task HandleAsync(SetDefaultTenantGalleryItemCommand command, CancellationToken cancellationToken)
+    public async Task HandleAsync(ReorderTenantGalleryCommand command, CancellationToken cancellationToken)
     {
         var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("tenant.not_found");
-
-        if (string.IsNullOrWhiteSpace(command.ItemRef))
-            tenant.ClearDefaultGalleryItem();
-        else
-            tenant.SetDefaultGalleryItem(MediaRef.From(command.ItemRef));
-
+        tenant.ReorderGallery([.. command.Order.Select(MediaRef.From)]);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

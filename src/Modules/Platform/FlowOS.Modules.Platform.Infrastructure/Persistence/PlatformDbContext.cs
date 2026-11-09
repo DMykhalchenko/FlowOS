@@ -303,14 +303,6 @@ public sealed class PlatformDbContext : IdentityDbContext<
                 (a, c) => a != null && c != null && a.SequenceEqual(c),
                 v => v.Aggregate(0, (h, g) => HashCode.Combine(h, g.GetHashCode())),
                 v => (IReadOnlyCollection<MediaRef>)v.ToList()));
-            // Same "bare key, plain column" shape as PractitionerProfileConfiguration.DefaultGalleryItem —
-            // kept out of the gallery jsonb so "at most one default" stays structural.
-            b.Property(t => t.DefaultGalleryItem)
-             .HasConversion(
-                 item => item.HasValue ? item.Value.Key : null,
-                 raw => string.IsNullOrWhiteSpace(raw) ? null : (MediaRef?)MediaRef.From(raw))
-             .HasColumnName("default_gallery_ref")
-             .HasMaxLength(512);
             b.Ignore(t => t.DomainEvents);
             b.HasIndex(t => t.Slug).IsUnique().HasDatabaseName("ix_tenants_slug");
         });

@@ -1381,11 +1381,6 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("default_class_format");
 
-                    b.Property<string>("DefaultGalleryItem")
-                        .HasMaxLength(512)
-                        .HasColumnType("character varying(512)")
-                        .HasColumnName("default_gallery_ref");
-
                     b.Property<string>("DefaultMeetingLink")
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)")
