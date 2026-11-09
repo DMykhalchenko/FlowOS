@@ -29,17 +29,6 @@
 
 .wzd-rent-row--dim { opacity: .5; cursor: default; }
 
-.wzd-rent-mark {
-    flex: 0 0 auto;
-    box-sizing: border-box;
-    width: 22px;
-    height: 22px;
-    border: 1px solid color-mix(in srgb, var(--sumi) 35%, transparent);
-    border-radius: 50%;
-}
-
-.wzd-rent-row--on .wzd-rent-mark { border: 6px solid var(--take); }
-
 .wzd-rent-text { display: flex; flex-direction: column; min-width: 0; }
 .wzd-rent-name { font-size: 16px; font-weight: 500; line-height: 20px; }
 .wzd-rent-row--on .wzd-rent-name { font-weight: 700; }

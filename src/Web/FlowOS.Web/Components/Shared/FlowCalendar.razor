@@ -78,7 +78,7 @@
                             <h2 class="fcal-hours-title">@Localizer["Calendar.HoursTitle"]</h2>
                             <div role="radiogroup" aria-label="@Localizer["Calendar.HoursTitle"]">
                                 <button type="button" role="radio" aria-checked="@(!_hoursOwn ? "true" : "false")" class="fcal-hours-opt" @onclick="SetHoursAutoAsync">
-                                    <span class="fcal-hours-radio" aria-hidden="true"></span>
+                                    <span class="flow-radio-mark" aria-hidden="true"></span>
                                     <span class="fcal-hours-text">
                                         <span class="fcal-hours-name">@Localizer["Calendar.HoursAutoName"]</span>
                                         <span class="fcal-hours-hint">@Localizer["Calendar.HoursAutoHint"]</span>
@@ -86,7 +86,7 @@
                                 </button>
                                 <div class="fcal-hours-opt fcal-hours-opt--own" role="radio" aria-checked="@(_hoursOwn ? "true" : "false")">
                                     <button type="button" class="fcal-hours-ownbtn" aria-label="@Localizer["Calendar.HoursOwnName"]" @onclick="SetHoursOwnAsync">
-                                        <span class="fcal-hours-radio" aria-hidden="true"></span>
+                                        <span class="flow-radio-mark" aria-hidden="true"></span>
                                         <span class="fcal-hours-text">
                                             <span class="fcal-hours-name">@Localizer["Calendar.HoursOwnName"]</span>
                                             <span class="fcal-hours-hint">@Localizer["Calendar.HoursOwnHint"]</span>

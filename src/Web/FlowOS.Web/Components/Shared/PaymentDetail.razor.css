@@ -95,18 +95,6 @@
 .pd-opt-label { display: block; font-size: 14px; font-weight: 600; color: var(--sumi); }
 .pd-opt-sub { display: block; font-size: 11.5px; color: var(--sumi-3); margin-top: 1px; }
 
-.pd-opt-rd {
-    width: 18px; height: 18px; border-radius: 50%;
-    border: 1.6px solid var(--sumi-4); flex-shrink: 0; position: relative;
-}
-
-.pd-opt--on .pd-opt-rd { border-color: var(--take); }
-.pd-opt--on .pd-opt-rd::after {
-    content: ''; position: absolute; inset: 3px;
-    border-radius: 50%; background: var(--take);
-    box-shadow: 0 0 5px var(--take-glow);
-}
-
 /* Settled payments (#2479) — the history half of the «Оплати» cell: a record, not an action surface.
    Same line-row rhythm as EventDetail's info rows. */
 .pd-rows { display: flex; flex-direction: column; }

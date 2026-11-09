@@ -179,21 +179,6 @@
         border-bottom: 1px solid var(--line-1);
     }
 
-    .mp-way-dot {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        width: 22px;
-        height: 22px;
-        box-sizing: border-box;
-        border: 1.5px solid var(--sumi-4);
-        border-radius: 50%;
-    }
-
-    .mp-way-dot > span { width: 10px; height: 10px; border-radius: 50%; background: transparent; }
-    .mp-way-dot.is-on { border-width: 2px; border-color: var(--take-ink); }
-    .mp-way-dot.is-on > span { background: var(--take-ink); }
     .mp-way-text { flex: 1; }
     .mp-way-title { display: block; font-family: var(--sans); font-size: 15px; color: var(--sumi); }
     .mp-way-hint { display: block; font-family: var(--sans); font-size: 12px; color: var(--sumi-2); }

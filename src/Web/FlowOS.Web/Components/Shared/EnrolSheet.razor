@@ -50,13 +50,13 @@
             {
                 var pathId = path.Id;
                 <button type="button" class="es-opt @(_selectedPathId == pathId ? "es-opt--on" : "")"
-                        role="radio" aria-checked="@(_selectedPathId == pathId)"
+                        role="radio" aria-checked="@(_selectedPathId == pathId ? "true" : "false")"
                         @onclick="@(() => SelectPath(pathId))">
                     <span class="es-opt-body">
                         <span class="es-opt-label">@path.Title</span>
                         <span class="es-opt-sub">@ProfileMetaFormatter.Plural(Localizer, "LearningPath.StepCount", path.StepCount)</span>
                     </span>
-                    <span class="es-opt-rd" aria-hidden="true"></span>
+                    <span class="flow-radio-mark" aria-hidden="true"></span>
                 </button>
             }
         </div>

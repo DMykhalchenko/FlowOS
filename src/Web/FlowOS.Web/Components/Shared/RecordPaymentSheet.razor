@@ -127,13 +127,13 @@
             {
                 var methodId = id;
                 <button type="button" class="rps-opt @(_method == methodId ? "rps-opt--on" : "")"
-                        role="radio" aria-checked="@(_method == methodId)"
+                        role="radio" aria-checked="@(_method == methodId ? "true" : "false")"
                         @onclick="@(() => SelectMethod(methodId))">
                     <span class="rps-opt-body">
                         <span class="rps-opt-label">@label</span>
                         <span class="rps-opt-sub">@sub</span>
                     </span>
-                    <span class="rps-opt-rd" aria-hidden="true"></span>
+                    <span class="flow-radio-mark" aria-hidden="true"></span>
                 </button>
             }
         </div>

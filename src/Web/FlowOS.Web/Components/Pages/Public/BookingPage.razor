@@ -187,7 +187,7 @@ else if (_state == BookState.SignInRequired)
                                 <button type="button" role="radio" aria-checked="@(_payWay == FlowOS.Web.Booking.PaymentChoice.FirstFree ? "true" : "false")"
                                         class="bk-pay-way @(_payWay == FlowOS.Web.Booking.PaymentChoice.FirstFree ? "is-selected" : "")"
                                         @onclick="@(() => _payWay = FlowOS.Web.Booking.PaymentChoice.FirstFree)">
-                                    <span class="bk-pay-way-dot" aria-hidden="true"></span>
+                                    <span class="flow-radio-mark" aria-hidden="true"></span>
                                     @if (_guestOffer.IsDiscounted && PayFlow == BookingPayFlow.OnlineRequired)
                                     {
                                         @* #9365 (DEC-396, board SpaceBookDiscountCard) — a space that takes only a card: the guest hears it before the code. *@
@@ -206,7 +206,7 @@ else if (_state == BookState.SignInRequired)
                             <button type="button" role="radio" aria-checked="@(_payWay == FlowOS.Web.Booking.PaymentChoice.Single ? "true" : "false")"
                                     class="bk-pay-way @(_payWay == FlowOS.Web.Booking.PaymentChoice.Single ? "is-selected" : "")"
                                     @onclick="@(() => _payWay = FlowOS.Web.Booking.PaymentChoice.Single)">
-                                <span class="bk-pay-way-dot" aria-hidden="true"></span>
+                                <span class="flow-radio-mark" aria-hidden="true"></span>
                                 <span class="bk-pay-way-name">@Localizer["Booking.Way.Single"]</span>
                                 <span class="bk-pay-way-amount">@PriceDisplay</span>
                             </button>
@@ -216,7 +216,7 @@ else if (_state == BookState.SignInRequired)
                                 <button type="button" role="radio" aria-checked="@(_payWay == FlowOS.Web.Booking.PaymentChoice.Membership ? "true" : "false")"
                                         class="bk-pay-way @(_payWay == FlowOS.Web.Booking.PaymentChoice.Membership ? "is-selected" : "")"
                                         @onclick="@(() => _payWay = FlowOS.Web.Booking.PaymentChoice.Membership)">
-                                    <span class="bk-pay-way-dot" aria-hidden="true"></span>
+                                    <span class="flow-radio-mark" aria-hidden="true"></span>
                                     <span class="bk-pay-way-text">
                                         <span class="bk-pay-way-name">@Localizer["Booking.Way.Membership"]</span>
                                         <span class="bk-pay-way-why">@Localizer["Booking.Way.MembershipValidHere"]</span>
@@ -565,7 +565,7 @@ else
                         @if (_hasMembership)
                         {
                             <button type="button" role="radio" aria-checked="true" class="bk-pay-way is-selected">
-                                <span class="bk-pay-way-dot" aria-hidden="true"></span>
+                                <span class="flow-radio-mark" aria-hidden="true"></span>
                                 <span class="bk-pay-way-name">@Localizer["Booking.Way.Membership"]</span>
                                 <span class="bk-pay-way-amount bk-pay-way-amount--free">@Localizer["Booking.Way.MembershipCovers"]</span>
                             </button>
@@ -582,7 +582,7 @@ else
                                 <button type="button" role="radio" aria-checked="@(TrialChosen ? "true" : "false")"
                                         class="bk-pay-way @(TrialChosen ? "is-selected" : "") @(askHow ? "bk-pay-way--open" : "")"
                                         @onclick="ChooseFirstClass">
-                                    <span class="bk-pay-way-dot" aria-hidden="true"></span>
+                                    <span class="flow-radio-mark" aria-hidden="true"></span>
                                     @if (discountedFirst && PayFlow is BookingPayFlow.StudioOnly or BookingPayFlow.OnlineRequired)
                                     {
                                         <span class="bk-pay-way-text">
@@ -621,7 +621,7 @@ else
                                 <button type="button" role="radio" aria-checked="@(cardOn ? "true" : "false")"
                                         class="bk-pay-way @(cardOn ? "is-selected" : "")"
                                         @onclick="@(() => { _declineTrial = true; _payChoice = PayChoice.Online; })">
-                                    <span class="bk-pay-way-dot" aria-hidden="true"></span>
+                                    <span class="flow-radio-mark" aria-hidden="true"></span>
                                     <span class="bk-pay-way-text">
                                         <span class="bk-pay-way-name">@Localizer["Booking.Way.Card"]</span>
                                         @if (PayFlow == BookingPayFlow.OnlineRequired)
@@ -638,7 +638,7 @@ else
                                 <button type="button" role="radio" aria-checked="@(onSiteOn ? "true" : "false")"
                                         class="bk-pay-way @(onSiteOn ? "is-selected" : "")"
                                         @onclick="@(() => { _declineTrial = true; _payChoice = PayChoice.Studio; })">
-                                    <span class="bk-pay-way-dot" aria-hidden="true"></span>
+                                    <span class="flow-radio-mark" aria-hidden="true"></span>
                                     <span class="bk-pay-way-text">
                                         <span class="bk-pay-way-name">@Localizer["Booking.Way.OnSite"]</span>
                                         @if (PayUnavailableReason == BookingPayUnavailableReason.NoProvider)
@@ -654,7 +654,7 @@ else
                         {
                             @* #6815 — a membership that excludes this individual session is stated, never offered. *@
                             <button type="button" role="radio" aria-checked="false" aria-disabled="true" class="bk-pay-way bk-pay-way--muted">
-                                <span class="bk-pay-way-dot" aria-hidden="true"></span>
+                                <span class="flow-radio-mark" aria-hidden="true"></span>
                                 <span class="bk-pay-way-text">
                                     <span class="bk-pay-way-name">@Localizer["Booking.Way.Membership"]</span>
                                     <span class="bk-pay-way-why">@Localizer[_membershipNotCovering ? "Booking.Way.MembershipNotCovering" : "Booking.Way.MembershipNone"]</span>

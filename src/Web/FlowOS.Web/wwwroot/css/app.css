@@ -1230,7 +1230,7 @@ a {
 .flow-well:checked::before,
 .flow-well:checked::after,
 .flow-well--checkbox:indeterminate::after,
-[role="radio"][aria-checked="true"] > .flow-radio-mark::after {
+[role="radio"][aria-checked="true"] .flow-radio-mark::after {
     scale: 1;
 }
 
@@ -1249,7 +1249,7 @@ a {
 }
 
 .flow-well:active::after,
-[role="radio"]:active > .flow-radio-mark::after {
+[role="radio"]:active .flow-radio-mark::after {
     scale: .8;
 }
 
@@ -1294,6 +1294,18 @@ a {
     border-radius: 50%;
     background: var(--key-face-fill);
     box-shadow: var(--key-press);
+}
+
+/* An unavailable row (disabled, or aria-disabled — a way that cannot be chosen, D41-S4): the dashed edge, no shadow, no dot. */
+[role="radio"]:disabled .flow-radio-mark,
+[role="radio"][aria-disabled="true"] .flow-radio-mark {
+    border: 1px dashed var(--sumi-3);
+    box-shadow: none;
+}
+
+[role="radio"]:disabled .flow-radio-mark::after,
+[role="radio"][aria-disabled="true"] .flow-radio-mark::after {
+    scale: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

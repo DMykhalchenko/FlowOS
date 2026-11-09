@@ -202,13 +202,13 @@
                     {
                         var methodId = id;
                         <button type="button" class="pd-opt @(_method == methodId ? "pd-opt--on" : "")"
-                                role="radio" aria-checked="@(_method == methodId)"
+                                role="radio" aria-checked="@(_method == methodId ? "true" : "false")"
                                 @onclick="@(() => SelectMethod(methodId))">
                             <span class="pd-opt-body">
                                 <span class="pd-opt-label">@label</span>
                                 <span class="pd-opt-sub">@sub</span>
                             </span>
-                            <span class="pd-opt-rd" aria-hidden="true"></span>
+                            <span class="flow-radio-mark" aria-hidden="true"></span>
                         </button>
                     }
                 </div>
@@ -222,13 +222,13 @@
         {
             var methodId = id;
             <button type="button" class="pd-opt @(_method == methodId ? "pd-opt--on" : "")"
-                    role="radio" aria-checked="@(_method == methodId)"
+                    role="radio" aria-checked="@(_method == methodId ? "true" : "false")"
                     @onclick="@(() => SelectMethod(methodId))">
                 <span class="pd-opt-body">
                     <span class="pd-opt-label">@label</span>
                     <span class="pd-opt-sub">@sub</span>
                 </span>
-                <span class="pd-opt-rd" aria-hidden="true"></span>
+                <span class="flow-radio-mark" aria-hidden="true"></span>
             </button>
         }
     </div>
