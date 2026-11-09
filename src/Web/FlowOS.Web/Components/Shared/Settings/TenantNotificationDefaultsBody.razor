@@ -34,9 +34,10 @@ else if (_tenantId != Guid.Empty)
         <AssistRow Variant="Settings" Icon="settings"
                    Title="@Shared["Notifications.TenantDefaults.Operational"].Value">
             <Trailing>
-                <FlowCheckbox Value="@_defaults.OperationalEnabled"
-                              Disabled="@_saving"
-                              ValueChanged="@(v => SaveAsync(_defaults with { OperationalEnabled = v }))" />
+                <FlowSwitch Checked="@_defaults.OperationalEnabled"
+                            Disabled="@_saving"
+                            aria-label="@Shared["Notifications.TenantDefaults.Operational"]"
+                            OnToggle="@(() => SaveAsync(_defaults with { OperationalEnabled = !_defaults.OperationalEnabled }))" />
             </Trailing>
         </AssistRow>
     </div>
@@ -46,17 +47,19 @@ else if (_tenantId != Guid.Empty)
         <AssistRow Variant="Settings" Icon="mail"
                    Title="@Shared["Notifications.TenantDefaults.Email"].Value">
             <Trailing>
-                <FlowCheckbox Value="@_defaults.EmailEnabledByDefault"
-                              Disabled="@_saving"
-                              ValueChanged="@(v => SaveAsync(_defaults with { EmailEnabledByDefault = v }))" />
+                <FlowSwitch Checked="@_defaults.EmailEnabledByDefault"
+                            Disabled="@_saving"
+                            aria-label="@Shared["Notifications.TenantDefaults.Email"]"
+                            OnToggle="@(() => SaveAsync(_defaults with { EmailEnabledByDefault = !_defaults.EmailEnabledByDefault }))" />
             </Trailing>
         </AssistRow>
         <AssistRow Variant="Settings" Icon="telegram"
                    Title="@Shared["Notifications.TenantDefaults.Telegram"].Value">
             <Trailing>
-                <FlowCheckbox Value="@_defaults.TelegramEnabledByDefault"
-                              Disabled="@_saving"
-                              ValueChanged="@(v => SaveAsync(_defaults with { TelegramEnabledByDefault = v }))" />
+                <FlowSwitch Checked="@_defaults.TelegramEnabledByDefault"
+                            Disabled="@_saving"
+                            aria-label="@Shared["Notifications.TenantDefaults.Telegram"]"
+                            OnToggle="@(() => SaveAsync(_defaults with { TelegramEnabledByDefault = !_defaults.TelegramEnabledByDefault }))" />
             </Trailing>
         </AssistRow>
     </div>
@@ -69,9 +72,10 @@ else if (_tenantId != Guid.Empty)
         <AssistRow Variant="Settings" Icon="moon"
                    Title="@Shared["Notifications.TenantDefaults.QuietHoursEnable"].Value">
             <Trailing>
-                <FlowCheckbox Value="@_defaults.QuietHoursEnabled"
-                              Disabled="@_qhSaving"
-                              ValueChanged="@OnQuietHoursEnabledAsync" />
+                <FlowSwitch Checked="@_defaults.QuietHoursEnabled"
+                            Disabled="@_qhSaving"
+                            aria-label="@Shared["Notifications.TenantDefaults.QuietHoursEnable"]"
+                            OnToggle="@(() => OnQuietHoursEnabledAsync(!_defaults.QuietHoursEnabled))" />
             </Trailing>
         </AssistRow>
         @if (_defaults.QuietHoursEnabled)

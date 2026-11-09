@@ -531,7 +531,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Quiet hours", cut.Markup));
         Assert.Empty(cut.FindAll(".ftf"));   // off → no window yet
 
-        cut.Find(".ns-quiet-hours input[type=checkbox]").Change(true);
+        cut.Find(".ns-quiet-hours button[role=switch]").Click();
 
         cut.WaitForAssertion(() =>
         {
@@ -549,12 +549,24 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 
     // #2862 — enabling the daily digest persists the cadence.
     [Fact]
+    public void TheOnOffSettings_AreSwitchesWithAName_NotCheckboxes()
+    {
+        var cut = RenderFor(teacher: false, isClient: true);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ns-digest button[role=switch]")));
+
+        // D52-K16a: one setting that is on or off and acts at once is a switch; a checkbox is only for picking several from a list.
+        Assert.Empty(cut.FindAll(".ns-quiet-hours input[type=checkbox], .ns-digest input[type=checkbox]"));
+        Assert.All(cut.FindAll(".ns-quiet-hours button[role=switch], .ns-digest button[role=switch]"),
+            s => Assert.False(string.IsNullOrWhiteSpace(s.GetAttribute("aria-label"))));
+    }
+
+    [Fact]
     public void EnablingDailyDigest_PersistsTheCadence()
     {
         var cut = RenderFor(teacher: false, isClient: true);
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ns-digest input[type=checkbox]")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ns-digest button[role=switch]")));
 
-        cut.Find(".ns-digest input[type=checkbox]").Change(true);
+        cut.Find(".ns-digest button[role=switch]").Click();
 
         cut.WaitForAssertion(() => Assert.Equal(DigestCadence.Daily, _client.LastSetCadence));
     }
@@ -1552,7 +1564,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var cut = RenderTenantDefaults();
 
         // The on/off lists (not the quiet-hours list): Operational + Email + Telegram.
-        Assert.Equal(3, cut.FindAll(".tnd-list:not(.tnd-quiet-hours) input[type=checkbox]").Count);
+        Assert.Equal(3, cut.FindAll(".tnd-list:not(.tnd-quiet-hours) button[role=switch]").Count);   // D52-K16a: single on/off settings are switches
     }
 
     // #2896 — the quiet-hours row: off by default (window hidden); enabling it saves through the dedicated
@@ -1564,11 +1576,11 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var tenantId = Guid.NewGuid();
         var cut = RenderTenantDefaults(tenantId);
 
-        var qhToggle = cut.FindAll(".tnd-quiet-hours input[type=checkbox]");
+        var qhToggle = cut.FindAll(".tnd-quiet-hours button[role=switch]");
         Assert.Single(qhToggle);
         Assert.Empty(cut.FindAll(".tnd-qh-window"));                      // window hidden while off
 
-        qhToggle[0].Change(true);
+        qhToggle[0].Click();
 
         Assert.Equal(tenantId, _client.LastSetTenantDefaultsTenantId);
         Assert.True(_client.LastTenantQuietHoursEnabled);
@@ -1584,7 +1596,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var cut = RenderTenantDefaults(tenantId);
 
         // Row order: [0] Operational, [1] Email, [2] Telegram.
-        cut.FindAll(".tnd-list input[type=checkbox]")[1].Change(false);
+        cut.FindAll(".tnd-list button[role=switch]")[1].Click();
 
         Assert.Equal(tenantId, _client.LastSetTenantDefaultsTenantId);
         Assert.NotNull(_client.LastSetTenantDefaults);

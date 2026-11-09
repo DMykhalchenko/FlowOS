@@ -28,7 +28,7 @@ Washi checkbox (#939; **D52-K16**, board [`NeuControls`](../../redesign/canvas/N
 
 ## Composition
 
-- **Composed by:** admin matrices, settings toggles (where a switch isn't warranted), consent rows.
+- **Composed by:** choosing several items from a list (`DisciplineMultiSelect`, its select-all), acknowledgement / consent rows, form options posted with the form (`MeFeedback`). **D52-K16a:** a single on/off setting that takes effect at once is a **switch** (`FlowSwitch`), never a checkbox — the notification settings (`NotificationsSettingsBody`: quiet hours, digest) and the space defaults (`TenantNotificationDefaultsBody`: operational, email, Telegram, quiet hours) moved to switches in #9870 layer 3.
 
 ## Discrepancies / backlog
 
