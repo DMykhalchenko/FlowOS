@@ -257,15 +257,17 @@ technical foundation first — that foundation is built, and the baseline shows 
   booking pages, personal links and everything behind sign-in stay closed; DEC-139 hiding holds.
   Production did the opposite on that date through a CDN setting — baseline §2.7, §6.1.
 - **Faceted discovery URLs — specified:** `/classes/{city}/{group}`, filters as query strings with the
-  unfiltered canonical, no pagination URLs — baseline §4. **Still open:** the district level (no
-  district in the data) and whether a page fed by a single space may be indexed.
+  unfiltered canonical, no pagination URLs — baseline §4. **Decided 2026-11-10 (owner):** a page fed by a
+  single space may be indexed when it meets the threshold; a district comes from a fixed per-city
+  list the space's owner picks from — the district route waits for that field.
 - **Geography and language — decided 2026-11-09 (owner):** all of Ukraine in the data, a page only
   above the threshold; Ukrainian only, no `hreflang`.
 - **`llms.txt` — decided 2026-11-09 (owner):** the product and links to the catalogue, no people or
   spaces by name.
 - **Reviews:** unchanged — no `AggregateRating`/`Review` without real reviews; internal Довіра and
   external reviews stay separate.
-- **Is `/classes` a marketing route for DEC-331 (GTM allowed)?** Open — owner ruling.
+- **`/classes` is a marketing route for DEC-331 — decided 2026-11-10 (owner):** GTM and the consent
+  banner as on `/practitioners`; the decision-log entry comes with the catalogue (#9976).
 - Reconcile public routes here with information-architecture.md and
   practitioner-public-page-spec.md (`/p/{slug}`, `/classes`).
 
