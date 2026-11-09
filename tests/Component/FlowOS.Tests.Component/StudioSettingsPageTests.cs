@@ -1277,12 +1277,12 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     // ── #5501 — the studio's own curated gallery ──
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderGalleryRow(
-        Guid tenantId, IReadOnlyList<string>? galleryRefs = null, string? defaultGalleryRef = null)
+        Guid tenantId, IReadOnlyList<string>? galleryRefs = null)
     {
         _settingsClient.Settings = new StudioSettingsDto(
             "Demo Studio", "1 St", "Kyiv", "123", null, "UTC",
             IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false,
-            GalleryRefs: galleryRefs, DefaultGalleryRef: defaultGalleryRef);
+            GalleryRefs: galleryRefs);
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
         return RenderStudioSettingsPage(tenantId);
     }
@@ -1322,19 +1322,27 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         });
     }
 
+    // D52-P7(3): the cover is the FIRST photo; the ★ key of another tile moves it to the front, and the first photo's own key changes nothing.
     [Fact]
-    public void ToggleGalleryDefault_DesignatesTheTile()
+    public void ToggleGalleryDefault_MovesThePressedTileToTheFront()
+    {
+        var cut = RenderGalleryRow(Guid.NewGuid(), galleryRefs: ["t.gallery.a", "t.gallery.b"]);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".gallery-cell").Count));
+
+        cut.FindAll(".gallery-default-chip")[1].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(["t.gallery.b", "t.gallery.a"], _settingsClient.Settings?.GalleryRefs));
+    }
+
+    [Fact]
+    public void ToggleGalleryDefault_OnTheFirstTile_ChangesNothing()
     {
         var cut = RenderGalleryRow(Guid.NewGuid(), galleryRefs: ["t.gallery.a", "t.gallery.b"]);
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".gallery-cell").Count));
 
         cut.FindAll(".gallery-default-chip")[0].Click();
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Equal("t.gallery.a", _settingsClient.Settings?.DefaultGalleryRef);
-            Assert.Contains("gallery-default-chip--on", cut.Markup);
-        });
+        Assert.Equal(["t.gallery.a", "t.gallery.b"], _settingsClient.Settings?.GalleryRefs);
     }
 
     // A domain rejection on a gallery mutation lands under this section, same as the logo row, and does
@@ -1532,14 +1540,13 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
                 throw new InvalidOperationException(RemoveGalleryItemThrows);
 
             var refs = (Settings?.GalleryRefs ?? []).Where(r => r != itemRef).ToList();
-            var defaultRef = Settings?.DefaultGalleryRef == itemRef ? null : Settings?.DefaultGalleryRef;
-            Settings = Settings! with { GalleryRefs = refs, DefaultGalleryRef = defaultRef };
+            Settings = Settings! with { GalleryRefs = refs };
             return Task.FromResult(Settings);
         }
 
-        public Task<StudioSettingsDto> SetDefaultGalleryItemAsync(TenantId tenantId, string? itemRef, CancellationToken cancellationToken)
+        public Task<StudioSettingsDto> ReorderGalleryAsync(TenantId tenantId, IReadOnlyList<string> order, CancellationToken cancellationToken)
         {
-            Settings = Settings! with { DefaultGalleryRef = itemRef };
+            Settings = Settings! with { GalleryRefs = order };
             return Task.FromResult(Settings);
         }
     }

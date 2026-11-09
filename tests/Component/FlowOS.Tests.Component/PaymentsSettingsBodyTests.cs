@@ -717,7 +717,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         public Task SetLogoAsync(TenantId tenantId, string? logoRef, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<StudioSettingsDto> AddGalleryItemAsync(TenantId tenantId, string contentType, Stream stream, long size, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<StudioSettingsDto> RemoveGalleryItemAsync(TenantId tenantId, string itemRef, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<StudioSettingsDto> SetDefaultGalleryItemAsync(TenantId tenantId, string? itemRef, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<StudioSettingsDto> ReorderGalleryAsync(TenantId tenantId, IReadOnlyList<string> order, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class FakePaymentProviderConnectionsClient(IReadOnlyList<PaymentProviderConnectionDto> connections) : IPaymentProviderConnectionsClient

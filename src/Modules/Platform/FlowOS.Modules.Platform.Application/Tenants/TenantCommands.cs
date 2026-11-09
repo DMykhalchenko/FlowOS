@@ -45,12 +45,12 @@ public sealed record SetTenantSocialLinkCommand(TenantId TenantId, SocialNetwork
 // the choice of verb on every caller for no invariant's sake.
 public sealed record SetTenantLogoCommand(TenantId TenantId, string? LogoRef);
 
-// #5501 — same shape as Practitioner's Add/Remove/SetDefaultGalleryItemCommand, mirrored onto Tenant.
+// #5501 — same shape as Practitioner's Add/Remove/ReorderGalleryCommand, mirrored onto Tenant.
 public sealed record AddTenantGalleryItemCommand(TenantId TenantId, MediaRef Item);
 public sealed record RemoveTenantGalleryItemCommand(TenantId TenantId, string ItemRef);
 
-// Null ItemRef un-designates, same convention as SetTenantLogoCommand's null LogoRef above.
-public sealed record SetDefaultTenantGalleryItemCommand(TenantId TenantId, string? ItemRef);
+// D52-P7(3): the whole new order of the gallery — a permutation of what is stored; the first photo is the cover.
+public sealed record ReorderTenantGalleryCommand(TenantId TenantId, IReadOnlyList<string> Order);
 public sealed record UpdateStudioSettingsCommand(
     TenantId TenantId,
     string Actor,

@@ -181,7 +181,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<SetTenantLogoHandler>();
         services.AddScoped<AddTenantGalleryItemHandler>();
         services.AddScoped<RemoveTenantGalleryItemHandler>();
-        services.AddScoped<SetDefaultTenantGalleryItemHandler>();
+        services.AddScoped<ReorderTenantGalleryHandler>();
         services.AddScoped<SetBillingContactEmailHandler>();
         services.AddScoped<SetStudioAboutHandler>();
         services.AddScoped<UpdateTenantAccentHandler>();
