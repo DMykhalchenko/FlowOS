@@ -27,6 +27,9 @@ public sealed class AnalyticsBoundaryTests : FlowOSTestContext
     [InlineData("/pricing", "/practitioners")]
     [InlineData("/", "/bring-flowos")]
     [InlineData("/practitioners", "/privacy")]
+    [InlineData("/me/feed", "/s/studio")]
+    [InlineData("/s/studio", "/calendar")]
+    [InlineData("/me/feed", "/help")]
     public void CrossingTheBoundary_ForcesAFullLoad(string from, string to)
     {
         var nav = Start(from);

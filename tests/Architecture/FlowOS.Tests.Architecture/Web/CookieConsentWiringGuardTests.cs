@@ -20,17 +20,18 @@ public sealed class CookieConsentWiringGuardTests
         Assert.Contains("js/consent.js", app);
     }
 
-    // DEC-331 / D40-K1,K3 — the notice and the GTM container meta are rendered by route. If either
-    // were put back outside the AnalyticsRoutes gate, GTM could load in the app, on /s, /p and in the
-    // widget, and a render test of one route would not notice.
+    // DEC-331 / D40-K1,K3, #10029 — the notice is rendered on the marketing routes only, the GTM container
+    // meta on marketing and app but never on `none` (/s, /p, /help, the booking, /embed/*). If either were
+    // put back outside the AnalyticsRoutes gate, GTM could load on /s, /p and in the widget, and a render
+    // test of one route would not notice.
     [Fact]
-    public void AppRazor_GatesTheNoticeAndTheGtmMeta_OnTheMarketingRoutes()
+    public void AppRazor_GatesTheNoticeOnMarketing_AndTheGtmMetaOffTheUntaggedRoutes()
     {
         var app = Read("src/Web/FlowOS.Web/Components/App.razor");
 
         Assert.Contains("AnalyticsRoutes.IsMarketing", app);
         Assert.Matches(@"@if \(ShowAnalytics\)\s*\{\s*@\*[^*]*\*@?[\s\S]{0,400}<CookieConsent />", app);
-        Assert.Matches(@"!string\.IsNullOrWhiteSpace\(gtmContainer\)\s*&&\s*ShowAnalytics", app);
+        Assert.Matches(@"!string\.IsNullOrWhiteSpace\(gtmContainer\)\s*&&\s*RouteKind\s*!=\s*FlowOS\.Web\.Analytics\.AnalyticsRouteKind\.None", app);
     }
 
     [Fact]
