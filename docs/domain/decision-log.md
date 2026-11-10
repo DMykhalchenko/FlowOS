@@ -7247,6 +7247,7 @@ broken one (#4788).
   path, the notification, and the session-invalidation mechanism. DEC-139's `AccountLock` source is NOT built
   here: the aggregate and `SubjectHidingChanged` belong to #6043, whose body already asks who creates it, and
   the wiring of this lock onto that source lands with it (or in a task blocked by it).
+- Delivered (#10012, layer 1/3): the wiring of §Next Action. `AccountControlHandler.LockAsync` / `UnlockAsync` now lock / clear the `AccountLock` source on `SubjectHiding` (the account id is the person's `PlatformActorId`) in the SAME unit of work as the account change and its audit entry, so one `SubjectHidingChanged` at level `Everywhere` is published per lock and the consumers of DEC-139 hide the person on the next drain. An account an operator locked BEFORE this change is mirrored by `AccountLockHidingBackfill` on start (idempotent; the operator is recorded as the unknown-operator sentinel, since the account does not hold who locked it), ahead of the projection seeding so its event is in the replayed log. **Not yet in force:** the direct `/p` of a person hidden `Everywhere`, and refusing a booking at the command (layers 2 and 3).
 
 ## DEC-142
 - Title: A nullable `PlatformActorId` recording WHO LAST ACTED on an `IPlatformGlobal` aggregate is audit

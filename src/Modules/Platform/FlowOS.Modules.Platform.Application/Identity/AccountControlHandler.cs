@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Audit;
+using FlowOS.Modules.Platform.Application.Hiding;
 using FlowOS.Modules.Platform.Domain.Audit;
+using FlowOS.Modules.Platform.Domain.Hiding;
 using FlowOS.Modules.Platform.Domain.Identity;
 
 namespace FlowOS.Modules.Platform.Application.Identity;
@@ -14,12 +17,16 @@ public sealed class AccountControlHandler
     private readonly IAccountControlStore _store;
     private readonly OperatorAuditTrail _audit;
     private readonly IAccountLockNotifier _notifier;
+    private readonly ISubjectHidingStore _hiding;
+    private readonly TimeProvider _clock;
 
-    public AccountControlHandler(IAccountControlStore store, OperatorAuditTrail audit, IAccountLockNotifier notifier)
+    public AccountControlHandler(IAccountControlStore store, OperatorAuditTrail audit, IAccountLockNotifier notifier, ISubjectHidingStore hiding, TimeProvider clock)
     {
         _store = store;
         _audit = audit;
         _notifier = notifier;
+        _hiding = hiding;
+        _clock = clock;
     }
 
     public async Task<AccountControlResult> LockAsync(LockAccountCommand command, CancellationToken cancellationToken)
@@ -35,6 +42,7 @@ public sealed class AccountControlHandler
             throw new InvalidOperationException("identity_control.cannot_lock_last_platform_owner");
 
         user.LockByOperator(kind, reason);
+        await LockHidingAsync(user.Id, command.Operator.Actor, cancellationToken).ConfigureAwait(false);
         _audit.StageChange(command.Operator, OperatorAuditActions.UsersLock, OperatorAuditSubjectKind.User, user.Id, null, reason);
         await _store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
@@ -52,6 +60,7 @@ public sealed class AccountControlHandler
         var user = await FindAsync(command.AccountId, cancellationToken).ConfigureAwait(false);
 
         user.UnlockByOperator();
+        await ClearHidingAsync(user.Id, cancellationToken).ConfigureAwait(false);
         _audit.StageChange(command.Operator, OperatorAuditActions.UsersUnlock, OperatorAuditSubjectKind.User, user.Id, null, reason);
         await _store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
@@ -97,6 +106,31 @@ public sealed class AccountControlHandler
         await _store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return new AccountControlResult(AccountNotificationOutcome.NotApplicable);
+    }
+
+    // #10012 / DEC-139 §1, DEC-141 — the operator's lock is the AccountLock SOURCE of the hiding layer: the same unit of work
+    // that locks the account hides the person everywhere, and publishes one SubjectHidingChanged. The account id IS the
+    // person's PlatformActorId. «Already locked» on the hiding row is not an error here: a lock the backfill had mirrored
+    // first, or a retried request, must not turn a valid operator action into a refusal.
+    private async Task LockHidingAsync(Guid accountId, PlatformActorId by, CancellationToken cancellationToken)
+    {
+        var actorId = PlatformActorId.From(accountId);
+        var hiding = await _hiding.FindAsync(actorId, cancellationToken).ConfigureAwait(false);
+        if (hiding is null)
+        {
+            hiding = SubjectHiding.For(actorId);
+            _hiding.Add(hiding);
+        }
+
+        if (!hiding.IsAccountLocked)
+            hiding.LockAccount(by, _clock.GetUtcNow());
+    }
+
+    private async Task ClearHidingAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        var hiding = await _hiding.FindAsync(PlatformActorId.From(accountId), cancellationToken).ConfigureAwait(false);
+        if (hiding is { IsAccountLocked: true })
+            hiding.ClearAccountLock(_clock.GetUtcNow());
     }
 
     private static string RequireReason(string? reason)

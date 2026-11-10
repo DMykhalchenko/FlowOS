@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Audit;
+using FlowOS.Modules.Platform.Domain.Hiding;
 using FlowOS.Modules.Platform.Domain.Identity;
 using Xunit;
 
@@ -24,10 +25,102 @@ public sealed class AccountControlHandlerTests
     private static (AccountControlHandler Handler, FakeAccountControlStore Store, RecordingOperatorAuditRepository Audit, FakeAccountLockNotifier Notifier)
         Build(params FlowOSUser[] users)
     {
+        var (handler, store, audit, notifier, _) = BuildWithHiding(users);
+        return (handler, store, audit, notifier);
+    }
+
+    private static (AccountControlHandler Handler, FakeAccountControlStore Store, RecordingOperatorAuditRepository Audit, FakeAccountLockNotifier Notifier, FakeSubjectHidingStore Hiding)
+        BuildWithHiding(params FlowOSUser[] users)
+    {
         var store = new FakeAccountControlStore(users);
         var audit = new RecordingOperatorAuditRepository();
         var notifier = new FakeAccountLockNotifier();
-        return (new AccountControlHandler(store, audit.Trail(), notifier), store, audit, notifier);
+        var hiding = new FakeSubjectHidingStore();
+        return (new AccountControlHandler(store, audit.Trail(), notifier, hiding, new FixedClock(new DateTimeOffset(2026, 11, 10, 12, 0, 0, TimeSpan.Zero))), store, audit, notifier, hiding);
+    }
+
+    // #10012 / DEC-139 — the operator's lock is the AccountLock source of the hiding layer: the same unit of work hides the person everywhere, with one event.
+    [Fact]
+    public async Task Lock_AlsoLocksTheHidingRow_AtLevelEverywhere_InTheSameCommit()
+    {
+        var user = NewUser();
+        var (handler, _, _, _, hiding) = BuildWithHiding(user);
+
+        await handler.LockAsync(Lock(user.Id), CancellationToken.None);
+
+        var row = Assert.Single(hiding.Rows);
+        Assert.Equal(PlatformActorId.From(user.Id), row.ActorId);
+        Assert.True(row.IsAccountLocked);
+        var changed = Assert.IsType<SubjectHidingChanged>(Assert.Single(row.DomainEvents));
+        Assert.Equal((HidingLevel.Everywhere, 1L), (changed.Level, changed.Version));
+        Assert.Equal(0, hiding.SaveCount);
+    }
+
+    [Fact]
+    public async Task Lock_OnAPersonAlreadyHiddenFromTheCatalogue_KeepsThatHide_AndRaisesTheLevelToEverywhere()
+    {
+        var user = NewUser();
+        var (handler, _, _, _, hiding) = BuildWithHiding(user);
+        var existing = SubjectHiding.For(PlatformActorId.From(user.Id));
+        existing.HideFromCatalogue(TestOperator.Context.Actor, DateTimeOffset.UnixEpoch);
+        hiding.Add(existing);
+
+        await handler.LockAsync(Lock(user.Id), CancellationToken.None);
+        await handler.UnlockAsync(new UnlockAccountCommand(TestOperator.Context, user.Id, Reason), CancellationToken.None);
+
+        Assert.False(existing.IsAccountLocked);
+        Assert.True(existing.IsCatalogueHidden);
+        Assert.Equal(HidingLevel.Catalogue, existing.EffectiveLevel);
+    }
+
+    [Fact]
+    public async Task Unlock_ClearsTheAccountLockOnTheHidingRow_AndRaisesTheLevelBack()
+    {
+        var user = NewUser();
+        var (handler, _, _, _, hiding) = BuildWithHiding(user);
+        await handler.LockAsync(Lock(user.Id), CancellationToken.None);
+
+        await handler.UnlockAsync(new UnlockAccountCommand(TestOperator.Context, user.Id, Reason), CancellationToken.None);
+
+        var row = Assert.Single(hiding.Rows);
+        Assert.False(row.IsAccountLocked);
+        Assert.Equal(HidingLevel.None, row.EffectiveLevel);
+        Assert.Equal(2L, row.Version);
+    }
+
+    // A refused lock leaves no hiding behind: the refusal comes before either change.
+    [Fact]
+    public async Task ARefusedLock_LeavesNoHidingRow()
+    {
+        var user = NewUser();
+        var (handler, store, _, _, hiding) = BuildWithHiding(user);
+        store.LastUsablePlatformOwners.Add(user.Id);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.LockAsync(Lock(user.Id), CancellationToken.None));
+
+        Assert.Empty(hiding.Rows);
+    }
+
+    // An account an operator locked before the lock drove the hiding layer is mirrored once; a second run finds nothing.
+    [Fact]
+    public async Task TheBackfill_MirrorsAnAlreadyLockedAccount_Once()
+    {
+        var locked = NewUser();
+        locked.LockByOperator(AccountLockKind.Violation, Reason);
+        var free = NewUser();
+        var store = new FakeAccountControlStore(locked, free);
+        var hiding = new FakeSubjectHidingStore();
+        var backfill = new AccountLockHidingBackfill(store, hiding, new FixedClock(DateTimeOffset.UnixEpoch));
+
+        var first = await backfill.RunAsync(CancellationToken.None);
+        var second = await backfill.RunAsync(CancellationToken.None);
+
+        Assert.Equal((1, 0), (first, second));
+        var row = Assert.Single(hiding.Rows);
+        Assert.Equal(PlatformActorId.From(locked.Id), row.ActorId);
+        Assert.Equal(HidingLevel.Everywhere, row.EffectiveLevel);
+        Assert.Single(row.DomainEvents);
+        Assert.Equal(1, hiding.SaveCount);
     }
 
     private static LockAccountCommand Lock(Guid accountId, AccountLockKind? kind = AccountLockKind.Violation, string reason = Reason) =>

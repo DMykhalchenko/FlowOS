@@ -23,6 +23,9 @@ internal sealed class FakeAccountControlStore : IAccountControlStore
     public Task<bool> IsLastUsablePlatformOwnerAsync(Guid accountId, CancellationToken cancellationToken) =>
         Task.FromResult(LastUsablePlatformOwners.Contains(accountId));
 
+    public Task<IReadOnlyList<Guid>> OperatorLockedAccountIdsAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Guid>>([.. _users.Values.Where(u => u.IsOperatorLocked).Select(u => u.Id)]);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken)
     {
         SaveCount++;

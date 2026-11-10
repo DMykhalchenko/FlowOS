@@ -318,6 +318,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Hiding.SubjectHidingC
 builder.Services.AddScoped<FlowOS.Web.Hiding.IHidingConsumer>(sp => sp.GetRequiredService<FlowOS.Web.Hiding.SubjectHidingChangedPractitionerHandler>());
 builder.Services.AddScoped<FlowOS.Web.Hiding.IHidingConsumer>(sp => sp.GetRequiredService<FlowOS.Web.Hiding.SubjectHidingChangedSchedulingHandler>());
 builder.Services.AddScoped<FlowOS.Web.Hiding.HidingProjectionSeeder>();
+builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.AccountLockHidingBackfill>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnStudentEnrolledHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnStepCompletedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnEnrollmentCompletedHandler>();
@@ -1635,6 +1636,8 @@ if (applyMigrations)
     await using var hidingScope = app.Services.CreateAsyncScope();
     try
     {
+        // #10012 — an account locked before the lock drove the hiding layer is mirrored first, so its SubjectHidingChanged is in the log the seeding replays.
+        await hidingScope.ServiceProvider.GetRequiredService<FlowOS.Modules.Platform.Application.Identity.AccountLockHidingBackfill>().RunAsync(CancellationToken.None);
         await hidingScope.ServiceProvider.GetRequiredService<FlowOS.Web.Hiding.HidingProjectionSeeder>().SeedAsync(CancellationToken.None);
     }
     catch (Exception ex)
