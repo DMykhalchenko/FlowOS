@@ -497,6 +497,56 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
 
         return scripts.Single(doc => doc.GetProperty("@type").GetString() is "LocalBusiness" or "SportsActivityLocation");
     }
+
+    // #9975, DEC-139 — through the whole HTTP pipeline, not a repository call: a person the operator hid from the CATALOGUE is out of /sitemap.xml and out of the directory, while their direct /p link keeps
+    // answering 200 (item 4). Every «out» carries its «in» control in the SAME test and the same app: the sitemap and the directory list the person before the hide, and another practitioner stays listed after it.
+    // The sitemap is output-cached per Host, so each read uses a Host of its own. The hide is cleared in a finally, because the world is shared by the class.
+    [Fact]
+    public async Task ACatalogueHiddenPerson_IsOutOfTheSitemapAndTheDirectory_ButTheirDirectLinkStillAnswers()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var profiles = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Practitioner.Application.Queries.IPractitionerProfileRepository>();
+        var projection = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Practitioner.Application.Hiding.IHiddenActorProjection>();
+        var person = (await profiles.FindBySlugAsync(PractitionerSlug.From("real-practitioner"), CancellationToken.None))!.ActorId;
+
+        async Task<string> GetAsync(string path, string host)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, path);
+            request.Headers.Host = host;
+            using var response = await _client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return await response.Content.ReadAsStringAsync();
+        }
+
+        await projection.MarkSeededAsync(CancellationToken.None);
+        await projection.ApplyAsync(person, FlowOS.BuildingBlocks.Application.Platform.HidingLevels.None, 1000, CancellationToken.None);
+
+        var sitemapBefore = await GetAsync("/sitemap.xml", "before-hide.test");
+        var directoryBefore = await GetAsync("/practitioners", "before-hide.test");
+        Assert.Contains("/p/real-practitioner", sitemapBefore);
+        Assert.Contains("Real Practitioner", directoryBefore);
+
+        try
+        {
+            await projection.ApplyAsync(person, FlowOS.BuildingBlocks.Application.Platform.HidingLevels.Catalogue, 1001, CancellationToken.None);
+
+            var sitemapAfter = await GetAsync("/sitemap.xml", "after-hide.test");
+            var directoryAfter = await GetAsync("/practitioners", "after-hide.test");
+            var direct = await GetAsync("/p/real-practitioner", "after-hide.test");
+
+            Assert.DoesNotContain("/p/real-practitioner", sitemapAfter);
+            Assert.DoesNotContain("Real Practitioner", directoryAfter);
+            Assert.Contains("Real Practitioner", direct);
+            // The control inside the hidden state: the sitemap is still a real sitemap with other entries, not an empty answer.
+            Assert.Contains("<url>", sitemapAfter);
+        }
+        finally
+        {
+            await projection.ApplyAsync(person, FlowOS.BuildingBlocks.Application.Platform.HidingLevels.None, 1002, CancellationToken.None);
+        }
+
+        Assert.Contains("/p/real-practitioner", await GetAsync("/sitemap.xml", "cleared.test"));
+    }
 }
 
 public sealed class PublicSurfaceWebFactory : WebApplicationFactory<Program>
