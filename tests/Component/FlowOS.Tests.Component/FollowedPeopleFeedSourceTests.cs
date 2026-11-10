@@ -129,6 +129,7 @@ public sealed class FollowedPeopleFeedSourceTests
         services.AddScoped(_ => taxonomyReader);
         services.AddScoped(_ => avatarClient);
         services.AddScoped<GetPublicOpenSlotsHandler>();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors, AllVisibleSchedulingHiddenActors>();
         // Not disposed here — FollowedPeopleFeedSource opens its OWN child scope per call (ADR-0014)
         // and needs the root provider to outlive this method; the test process tears it down on exit.
         var provider = services.BuildServiceProvider();

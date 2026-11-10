@@ -106,6 +106,7 @@ public sealed class PractitionerDiscoveryFeedSourceTests
         services.AddScoped<GetPractitionersByDisciplineHandler>();
         services.AddScoped<GetPractitionersByActorIdsHandler>();
         services.AddScoped<GetPublicOpenSlotsHandler>();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors, AllVisibleSchedulingHiddenActors>();
         services.AddScoped<GetConductedClassCountsQueryHandler>();
         using var provider = services.BuildServiceProvider();
 
@@ -187,6 +188,7 @@ public sealed class PractitionerDiscoveryFeedSourceTests
         services.AddScoped<GetPractitionersByDisciplineHandler>();
         services.AddScoped<GetPractitionersByActorIdsHandler>();
         services.AddScoped<GetPublicOpenSlotsHandler>();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors, AllVisibleSchedulingHiddenActors>();
         services.AddScoped<GetConductedClassCountsQueryHandler>();
         using var provider = services.BuildServiceProvider();
 
@@ -254,6 +256,7 @@ public sealed class PractitionerDiscoveryFeedSourceTests
         services.AddScoped<GetPractitionersByDisciplineHandler>();
         services.AddScoped<GetPractitionersByActorIdsHandler>();
         services.AddScoped<GetPublicOpenSlotsHandler>();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors, AllVisibleSchedulingHiddenActors>();
         services.AddScoped<GetConductedClassCountsQueryHandler>();
         using var provider = services.BuildServiceProvider();
 
@@ -331,6 +334,7 @@ public sealed class PractitionerDiscoveryFeedSourceTests
         services.AddScoped<GetPractitionersByDisciplineHandler>();
         services.AddScoped<GetPractitionersByActorIdsHandler>();
         services.AddScoped<GetPublicOpenSlotsHandler>();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors, AllVisibleSchedulingHiddenActors>();
         services.AddScoped<GetConductedClassCountsQueryHandler>();
         using var provider = services.BuildServiceProvider();
 
@@ -409,6 +413,7 @@ public sealed class PractitionerDiscoveryFeedSourceTests
         services.AddScoped<GetPractitionersByDisciplineHandler>();
         services.AddScoped<GetPractitionersByActorIdsHandler>();
         services.AddScoped<GetPublicOpenSlotsHandler>();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors, AllVisibleSchedulingHiddenActors>();
         services.AddScoped<GetConductedClassCountsQueryHandler>();
         using var provider = services.BuildServiceProvider();
 

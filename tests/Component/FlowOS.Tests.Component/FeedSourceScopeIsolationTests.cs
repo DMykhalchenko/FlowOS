@@ -166,6 +166,7 @@ public sealed class FeedSourceScopeIsolationTests
         services.AddScoped(_ => Substitute.For<IStudioCollaborationRepository>());
         services.AddScoped(_ => Substitute.For<IDisciplineTaxonomyReader>());
         services.AddScoped<GetPublicOpenSlotsHandler>();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors, AllVisibleSchedulingHiddenActors>();
         services.AddScoped<GetOwnPractitionerProfileHandler>();
         services.AddScoped<GetCollaborationsByActorHandler>();
         return services.BuildServiceProvider();
