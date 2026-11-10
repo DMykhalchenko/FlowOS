@@ -463,6 +463,8 @@ builder.Services.AddScoped<FlowOS.Web.Student.IStudentClient, FlowOS.Web.Student
 builder.Services.AddScoped<FlowOS.Web.Student.IAccountContactClient, FlowOS.Web.Student.AccountContactClient>();
 builder.Services.AddScoped<FlowOS.Web.Student.ITrustReflectionClient, FlowOS.Web.Student.TrustReflectionClient>();
 builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
+// D52-V2a (#9982) — the teacher's own visibility checklist and their new bookings by first source.
+builder.Services.AddScoped<FlowOS.Web.Practitioner.ITeacherVisibilityClient, FlowOS.Web.Practitioner.TeacherVisibilityClient>();
 builder.Services.AddScoped<IPractitionerDisciplineDetailClient>(sp => (PractitionerClient)sp.GetRequiredService<IPractitionerClient>());
 builder.Services.AddScoped<ITeacherActivationClient, TeacherActivationClient>();
 builder.Services.AddScoped<IPractitionerBookingPolicyClient, PractitionerBookingPolicyClient>();

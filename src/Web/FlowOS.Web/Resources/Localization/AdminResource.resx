@@ -8650,4 +8650,13 @@
   <data name="Visibility.NewBookingsCaption.Many" xml:space="preserve">
     <value>{0} new bookings in 4 weeks</value>
   </data>
+  <data name="Visibility.IntroTeacher" xml:space="preserve">
+    <value>What Google and the catalogue see on your teacher page. Each item opens the place where you change it.</value>
+  </data>
+  <data name="Visibility.Item.AboutMe" xml:space="preserve">
+    <value>About me</value>
+  </data>
+  <data name="Visibility.Item.Contact" xml:space="preserve">
+    <value>Contact in «Contact»</value>
+  </data>
 </root>

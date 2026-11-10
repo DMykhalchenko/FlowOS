@@ -8650,4 +8650,13 @@
   <data name="Visibility.NewBookingsCaption.Many" xml:space="preserve">
     <value>{0} нових записів за 4 тижні</value>
   </data>
+  <data name="Visibility.IntroTeacher" xml:space="preserve">
+    <value>Що бачать Google і каталог на вашій сторінці викладача. Кожен пункт відкриває місце, де його змінити.</value>
+  </data>
+  <data name="Visibility.Item.AboutMe" xml:space="preserve">
+    <value>Про мене</value>
+  </data>
+  <data name="Visibility.Item.Contact" xml:space="preserve">
+    <value>Контакт у «Зв'язок»</value>
+  </data>
 </root>

@@ -11,6 +11,7 @@
 @using FlowOS.Web.People
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Settings
+@using FlowOS.Web.SEO
 @using FlowOS.Web.Student
 @inject ShellGateState ShellGate
 @inject ActiveFacetRoles FacetRoles
@@ -18,6 +19,7 @@
 @inject IStudioSettingsClient StudioSettings
 @inject IStudentClient StudentClient
 @inject IPractitionerClient PractitionerClient
+@inject ITeacherVisibilityClient TeacherVisibilityClient
 @inject PractitionerGateState TeacherGate
 @inject AdminDisciplineGateState SpaceGate
 @inject NavigationManager Nav
@@ -61,7 +63,7 @@ else
     <div class="settings-surface flow-list-page @(_listOnly ? "is-list" : null)">
         <FlowMasterDetail DetailOpen="true">
             <Master>
-                <SettingsGroupList Title="@ListTitle" Groups="_groups" BackHref="@(_place is null ? null : FacetRoutes.Feed + "?menu=1")" BackLabel="@Shared["Menu.D.Back"]" Subtitle="@(_place is null ? null : Localizer["Settings.Title"].Value.ToLower(System.Globalization.CultureInfo.CurrentUICulture))" Mark="@PlaceMark" SquareMark="@(_place == SettingsPlace.Space)" />
+                <SettingsGroupList Title="@ListTitle" Groups="_groups" OnRowAction="OnRowAction" BackHref="@(_place is null ? null : FacetRoutes.Feed + "?menu=1")" BackLabel="@Shared["Menu.D.Back"]" Subtitle="@(_place is null ? null : Localizer["Settings.Title"].Value.ToLower(System.Globalization.CultureInfo.CurrentUICulture))" Mark="@PlaceMark" SquareMark="@(_place == SettingsPlace.Space)" />
             </Master>
             <Detail>
                 @* #9462 — «‹ Назад» stays where it is and the category's body is the one scroller (page-canon §2). *@
@@ -81,6 +83,11 @@ else
             </Detail>
         </FlowMasterDetail>
     </div>
+}
+
+@if (_visibilitySheetOpen && _teacherVisibility is { } openVisibility)
+{
+    <VisibilityChecklistSheet Teacher="true" Checklist="openVisibility.Checklist" NewBookings="openVisibility.NewBookings" OnClose="CloseVisibilitySheet" OnFix="FixVisibilityAsync" />
 }
 
 @code {
@@ -288,6 +295,10 @@ else
     // D52-P9 (boards SettingsPlaceTeach, DeskSettingsPlaceTeach): the teacher's gallery refs, for the «Галерея» row that opens the gallery editor.
     private IReadOnlyList<string> _galleryRefs = [];
 
+    // D52-V2a (#9982, boards SettingsPlaceTeach, VisibilityChecklistTeach): the teacher's checklist and their new bookings by first source; null = not read (the row is then not drawn).
+    private TeacherVisibility? _teacherVisibility;
+    private bool _visibilitySheetOpen;
+
     // The place the page is narrowed to — only while «Меню» owns the role groups, and only a place this person holds.
     private SettingsPlace? _place;
 
@@ -368,11 +379,15 @@ else
         string? spaceName = null;
         string? spaceLogoRef = null;
         IReadOnlyList<string> galleryRefs = [];
+        TeacherVisibility? teacherVisibility = null;
         if ((holdsTeacher || facet == AppFacet.Teacher) && ResolveActorId(user) is { } teacherId)
         {
             independent = await CollaborationClient.IsIndependentAsync(teacherId, CancellationToken.None);
             if (holdsTeacher)
+            {
                 galleryRefs = (await PractitionerClient.GetOwnProfileAsync(teacherId, CancellationToken.None))?.GalleryRefs ?? [];
+                teacherVisibility = await TeacherVisibilityClient.GetAsync(teacherId, CancellationToken.None);
+            }
         }
         // The «Простір: {name}» heading is loaded here, serialized before the shell mounts (#2908).
         if ((holdsHost || facet == AppFacet.Host) && tenantId is { } tid)
@@ -391,6 +406,7 @@ else
         _spaceName = spaceName;
         _spaceLogoRef = spaceLogoRef;
         _galleryRefs = galleryRefs;
+        _teacherVisibility = teacherVisibility;
         _context = new SettingsTreeContext(facet, independent, HasSpace: tenantId is not null, HoldsTeacher: holdsTeacher, HoldsHost: holdsHost);
         (_gateKind, _gateCategory) = gate;
         RaiseShellGate();
@@ -517,6 +533,16 @@ else
             // D52-P9: the first row of «Викладання» is the gallery — the first photos and how many there are; it opens the editor.
             if (_place == SettingsPlace.Teach)
                 placeRows = placeRows.Prepend(new SettingsRowView(Localizer["Settings.List.TeachGallery"].Value, GalleryRoute, IsActive: false, IsLocked: false, PreviewRefs: _galleryRefs, Count: _galleryRefs.Count > 0 ? _galleryRefs.Count : null));
+            // D52-V2a: under the gallery, «Видимість у пошуку · 4 з 6 ›» with the new bookings of four weeks — it opens the sheet.
+            if (_place == SettingsPlace.Teach && _teacherVisibility is { } visibility)
+            {
+                var visibilityRow = new SettingsRowView(
+                    Admin["Visibility.Heading"].Value, "#", IsActive: false, IsLocked: false,
+                    Sub: visibility.NewBookings is { } newBookings ? FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Admin, "Visibility.NewBookingsCaption", newBookings.Total) : null,
+                    Value: string.Format(System.Globalization.CultureInfo.CurrentCulture, Admin["Visibility.Count"].Value, visibility.Checklist.DoneCount, visibility.Checklist.Total),
+                    ValueIsOpen: !visibility.Checklist.IsComplete, Action: VisibilityAction);
+                placeRows = placeRows.Take(1).Append(visibilityRow).Concat(placeRows.Skip(1));
+            }
             _groups = [new SettingsGroupView(string.Empty, [.. placeRows])];
             return;
         }
@@ -536,6 +562,35 @@ else
                     IsActive: openRow == r,
                     IsLocked: _gateCategory is not null && (r.Route is not null || !SettingsList.VisibleCategories(r, _context).Contains(_gateCategory))))]))
             .Where(g => g.Rows.Count > 0)];
+    }
+
+    private const string VisibilityAction = "visibility";
+
+    private Task CloseVisibilitySheet()
+    {
+        _visibilitySheetOpen = false;
+        return Task.CompletedTask;
+    }
+
+    private void OnRowAction(string action)
+    {
+        if (action == VisibilityAction && _teacherVisibility is not null)
+            _visibilitySheetOpen = true;
+    }
+
+    // Each open item opens the place where it is fixed: the photo in the gallery editor, «Про мене», the contact and the page address in the profile, the directions in their own category, the classes in the wizard.
+    private Task FixVisibilityAsync(VisibilityItem item)
+    {
+        _visibilitySheetOpen = false;
+        var href = item switch
+        {
+            VisibilityItem.Photo => GalleryRoute,
+            VisibilityItem.Disciplines => "/settings?active=teach-disciplines",
+            VisibilityItem.ClassesInTwoWeeks => "/practitioner/events/new",
+            _ => "/settings?active=profile",
+        };
+        Nav.NavigateTo(href);
+        return Task.CompletedTask;
     }
 
     private const string GalleryRoute = "/practitioner/profile/edit?active=gallery&from=settings";

@@ -14,7 +14,7 @@
     <div class="vcs" data-testid="visibility-sheet">
         <p class="vcs-eyebrow">@Localizer["Visibility.Heading"]</p>
         <h2 class="vcs-title" data-testid="visibility-progress">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Visibility.Progress"].Value, Checklist.DoneCount, Checklist.Total)</h2>
-        <p class="vcs-intro">@Localizer["Visibility.Intro"]</p>
+        <p class="vcs-intro">@Localizer[Teacher ? "Visibility.IntroTeacher" : "Visibility.Intro"]</p>
         <ul class="vcs-list">
             @foreach (var item in Checklist.Items)
             {
@@ -77,7 +77,10 @@
 </FlowSheet>
 
 @code {
-    [Parameter, EditorRequired] public SpaceVisibilityChecklist Checklist { get; set; } = default!;
+    [Parameter, EditorRequired] public IVisibilityChecklist Checklist { get; set; } = default!;
+
+    /// <summary>The teacher's variant (board VisibilityChecklistTeach): its own intro line.</summary>
+    [Parameter] public bool Teacher { get; set; }
 
     /// <summary>«Нові записи · 4 тижні» by first source; null when it could not be read (the block is then not drawn, never a zero).</summary>
     [Parameter] public FirstTouchSources? NewBookings { get; set; }

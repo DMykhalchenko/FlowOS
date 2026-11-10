@@ -94,6 +94,17 @@ public sealed class BookingRepository : IBookingRepository
             .Select(b => new BookingAttributionRow(b.RequestedAtUtc, b.Attribution))
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<BookingAttributionRow>> GetAttributionRowsForSlotsAsync(IReadOnlyCollection<SlotId> slotIds, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
+    {
+        if (slotIds.Count == 0)
+            return [];
+
+        return await _db.Bookings.AsNoTracking()
+            .Where(b => b.RequestedAtUtc >= fromUtc && b.RequestedAtUtc < toUtc && slotIds.Contains(b.SlotId))
+            .Select(b => new BookingAttributionRow(b.RequestedAtUtc, b.Attribution))
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<int> CountConfirmedByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
         => _db.Bookings.CountAsync(
             b => b.TenantIdOrNull == tenantId

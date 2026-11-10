@@ -118,6 +118,76 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".sgl-row").Skip(1).SelectMany(r => r.QuerySelectorAll(".sgl-preview")));   // only the gallery row carries a preview
     }
 
+    private static FlowOS.Web.SEO.TeacherVisibilityChecklist TeacherChecklist(params FlowOS.Web.SEO.VisibilityItem[] open) =>
+        new([.. new[]
+        {
+            FlowOS.Web.SEO.VisibilityItem.Photo, FlowOS.Web.SEO.VisibilityItem.AboutMe, FlowOS.Web.SEO.VisibilityItem.Disciplines,
+            FlowOS.Web.SEO.VisibilityItem.Contact, FlowOS.Web.SEO.VisibilityItem.ClassesInTwoWeeks, FlowOS.Web.SEO.VisibilityItem.PageAddress,
+        }.Select(item => new FlowOS.Web.SEO.VisibilityItemState(item, !open.Contains(item), Count: item == FlowOS.Web.SEO.VisibilityItem.ClassesInTwoWeeks ? 24 : null))]);
+
+    private void TeacherVisibilityIs(FlowOS.Web.Practitioner.TeacherVisibility? visibility)
+    {
+        var client = Substitute.For<FlowOS.Web.Practitioner.ITeacherVisibilityClient>();
+        client.GetAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(visibility));
+        Services.RemoveAll<FlowOS.Web.Practitioner.ITeacherVisibilityClient>();
+        Services.AddSingleton(client);
+    }
+
+    // D52-V2a (boards SettingsPlaceTeach, VisibilityChecklistTeach): under the gallery, «Видимість у пошуку · 4 з 6 ›» with the new bookings of four weeks; no read, no row.
+    [Fact]
+    public void TeachPlace_ShowsTheVisibilityRowUnderTheGallery_WithTheCountAndTheNewBookings_AndNoneWhenNotRead()
+    {
+        MenuBoardOn();
+        TeacherVisibilityIs(new(TeacherChecklist(FlowOS.Web.SEO.VisibilityItem.Contact, FlowOS.Web.SEO.VisibilityItem.PageAddress),
+            new FlowOS.Web.Platform.FirstTouchSources([], [new FlowOS.Web.Platform.FirstTouchSourceRow(FlowOS.BuildingBlocks.Domain.Attribution.AttributionChannel.Organic, [0, 0, 3, 4])])));
+
+        var cut = RenderPage(uri: "/settings?place=teach");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=sgl-action-visibility]")));
+        var rows = cut.FindAll(".sgl-row");
+        Assert.Equal("/practitioner/profile/edit?active=gallery&from=settings", rows[0].GetAttribute("href"));
+        Assert.Equal("sgl-action-visibility", rows[1].GetAttribute("data-testid"));
+        Assert.Contains("4", rows[1].QuerySelector(".sgl-value")!.TextContent);
+        Assert.Contains("6", rows[1].QuerySelector(".sgl-value")!.TextContent);
+        Assert.NotNull(rows[1].QuerySelector(".sgl-value--open"));
+        Assert.Contains("7", rows[1].QuerySelector(".sgl-subline")!.TextContent);
+    }
+
+    [Fact]
+    public void TeachPlace_WithoutAVisibilityRead_HasNoVisibilityRow()
+    {
+        MenuBoardOn();
+        TeacherVisibilityIs(null);
+
+        var cut = RenderPage(uri: "/settings?place=teach");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
+        Assert.Empty(cut.FindAll("[data-testid=sgl-action-visibility]"));
+    }
+
+    [Fact]
+    public void TeachPlace_TheVisibilitySheet_ListsSixItems_AndAKeyOpensThePlaceThatFixesIt()
+    {
+        MenuBoardOn();
+        TeacherVisibilityIs(new(TeacherChecklist(FlowOS.Web.SEO.VisibilityItem.AboutMe, FlowOS.Web.SEO.VisibilityItem.Contact), null));
+        var cut = RenderPage(uri: "/settings?place=teach");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=sgl-action-visibility]")));
+
+        cut.FindComponent<FlowOS.Web.Components.Shared.SettingsGroupList>().Find("[data-testid=sgl-action-visibility]").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=visibility-sheet]")));
+
+        Assert.Equal(6, cut.FindAll(".vcs-item").Count);
+        Assert.Equal(2, cut.FindAll(".vcs-fix").Count);
+        Assert.Empty(cut.FindAll("[data-item=Description]"));          // the teacher has no «Опис» and no map items
+        Assert.Empty(cut.FindAll("[data-item=AddressOnMap]"));
+        Assert.Contains("teacher", cut.Find("[data-testid=visibility-sheet] .vcs-intro").TextContent);
+        Assert.Empty(cut.FindAll("[data-testid=visibility-new-bookings]"));   // not read → not drawn
+
+        cut.Find("[data-item=AboutMe] .vcs-fix").Click();
+
+        Assert.EndsWith("/settings?active=profile", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
+    }
+
     [Fact]
     public void TeachPlace_WithoutPhotos_StillOpensWithTheGalleryRow_NoThumbsNoCount()
     {
