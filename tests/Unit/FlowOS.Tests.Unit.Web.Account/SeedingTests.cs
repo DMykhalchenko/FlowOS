@@ -54,6 +54,8 @@ public class SeedingTests
     [InlineData("demo", "demo-help-articles")]
     [InlineData("demo", "verification-stand")]
     [InlineData("demo", "verification-stand-memberships")]
+    [InlineData("demo", "verification-stand-extras")]
+    [InlineData("dev-rich", "verification-stand-extras")]
     [InlineData("dev-rich", "verification-stand")]
     [InlineData("dev-rich", "demo-collaboration")]
     [InlineData("dev-rich", "demo-hoteling")]
@@ -91,6 +93,7 @@ public class SeedingTests
     [InlineData("demo-help-articles")]
     [InlineData("verification-stand")]
     [InlineData("verification-stand-memberships")]
+    [InlineData("verification-stand-extras")]
     public void SeedProfile_ReferenceProfile_IncludesPractitionerPlatformScenarios(string scenario)
         => Assert.Contains(scenario, SeedProfile.ScenariosFor("reference"));
 
@@ -444,4 +447,19 @@ public class SeedingTests
         Assert.All(emails, e => Assert.EndsWith("@" + VerificationStandScenario.EmailDomain, e));
         Assert.Equal(emails.Length, emails.Distinct().Count());
     }
+
+    // The cleanup tool finds what the stand made by the e-mail domain alone: an account outside it would be left behind.
+    [Fact]
+    public void VerificationStandExtrasScenario_EveryAccount_LivesUnderTheMarkerDomain()
+    {
+        string[] emails = [VerificationStandExtrasScenario.EmptyTeacherEmail, VerificationStandExtrasScenario.SoloTeacherEmail];
+
+        Assert.All(emails, e => Assert.EndsWith("@" + VerificationStandScenario.EmailDomain, e));
+        Assert.Equal(emails.Length, emails.Distinct().Count());
+    }
+
+    // «оплата на місці» is drawn only for a priced slot (VenuelessBookingPage): a zero price would put the stand back where it was.
+    [Fact]
+    public void VerificationStandExtrasScenario_TheClass_HasAPrice()
+        => Assert.True(VerificationStandExtrasScenario.ClassPriceKopecks > 0);
 }
