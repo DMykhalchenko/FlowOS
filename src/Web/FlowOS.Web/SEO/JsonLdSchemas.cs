@@ -223,6 +223,10 @@ internal static class JsonLdSchemas
 
     internal const int MaxEvents = 30;
 
+    /// <summary>The classes a crawler is shown: open, and starting inside the window. ONE definition — the visibility checklist (#9982) counts the same classes the markup names.</summary>
+    internal static IEnumerable<PublicClassSlot> UpcomingInWindow(IEnumerable<PublicClassSlot> slots, DateTimeOffset nowUtc) =>
+        slots.Where(s => s.Status == PublicClassStatus.Open && s.StartUtc >= nowUtc && s.StartUtc <= nowUtc + EventWindow);
+
     /// <summary>
     /// <c>ItemList</c> of <c>Event</c> for the classes a studio offers in the next 14 days (cap 30), or null when there is none (#9977, baseline §5). Each event: the start and end with the studio's own offset, the attendance mode from the
     /// class's format, a <c>location</c> (a <c>Place</c> with the address for a class in a room, a <c>VirtualLocation</c> whose url is the BOOKING page for an online one — never the meeting link, which never reaches this type — and both for a
@@ -232,8 +236,7 @@ internal static class JsonLdSchemas
     internal static string? EventList(IReadOnlyList<PublicClassSlot> slots, EventListContext context)
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById(context.TimeZoneId);
-        var upcoming = slots
-            .Where(s => s.Status == PublicClassStatus.Open && s.StartUtc >= context.NowUtc && s.StartUtc <= context.NowUtc + EventWindow)
+        var upcoming = UpcomingInWindow(slots, context.NowUtc)
             .OrderBy(s => s.StartUtc)
             .Take(MaxEvents)
             .ToList();
