@@ -1,15 +1,79 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* Canon: docs/ui/pages/help/spec.md — /help, the list of articles. Public: no sign-in (D52-H3). *@
+@* Canon: docs/ui/pages/help/spec.md · boards HelpIndex (390) and DeskHelpIndex (1440), D52-H3a / D52-V1 (#10025). /help: the h1, the one fact sentence (what is here and how many
+   articles — the same words as the page description), a search, the articles by role three at a time with «Усі N». Public: no sign-in (D52-H3). *@
 @page "/help"
 @layout ReadingLayout
 @attribute [AllowAnonymous]
+@using System.Globalization
 @using FlowOS.Web.Components.Pages.Help
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Help
 @using FlowOS.Web.Localization
+@inject IHelpCatalogue Catalogue
 @inject IStringLocalizer<PublicResource> Localizer
 
 <PageTitle>@Localizer["Help.PageTitle"]</PageTitle>
-<PublicPageMeta Title="@Localizer["Help.Title"]" Description="@Localizer["Help.Pick"]" />
+<PublicPageMeta Title="@Localizer["Help.Title"]" Description="@Facts" />
 
-<HelpFrame ListOnPhone="true">
-    <p class="hp-pick">@Localizer["Help.Pick"]</p>
-</HelpFrame>
+<div class="hi">
+    <div class="hi-column">
+        <a class="hi-back" href="/">@Localizer["Help.BackToApp"]</a>
+        <h1 class="hi-title">@Localizer["Help.Title"]</h1>
+        <p class="hi-facts">@Facts</p>
+        <input class="hf-search" type="search" inputmode="search" autocomplete="off"
+               placeholder="@Localizer["Help.Search"]" aria-label="@Localizer["Help.Search"]"
+               @bind="Query" @bind:event="oninput" />
+        @{
+            var found = Catalogue.Search(_query);
+            var searching = !string.IsNullOrWhiteSpace(_query);
+        }
+        @if (found.Count == 0)
+        {
+            <p class="hf-empty" role="status">@Localizer["Help.Empty"]</p>
+        }
+        <div class="hi-groups">
+            @foreach (var role in Enum.GetValues<HelpRole>())
+            {
+                var group = found.Where(a => a.Role == role).ToArray();
+                if (group.Length == 0)
+                {
+                    continue;
+                }
+                var open = searching || _expanded.Contains(role) || group.Length <= PerGroup;
+                <section class="hi-group" aria-labelledby="hi-g-@role">
+                    <div class="hi-group-head">
+                        <h2 id="hi-g-@role" class="hf-group">@Localizer[HelpArticleView.RoleKey(role)]</h2>
+                        <span class="hi-count">@Count(group.Length)</span>
+                    </div>
+                    @foreach (var article in open ? group : group.Take(PerGroup))
+                    {
+                        <a class="hf-link" href="/help/@article.Slug"><span>@article.Title</span><span class="hi-chev" aria-hidden="true">›</span></a>
+                    }
+                    @if (!open)
+                    {
+                        <button type="button" class="hi-all" @onclick="() => _expanded.Add(role)">@Localizer["Help.All", group.Length] ›</button>
+                    }
+                </section>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private const int PerGroup = 3;
+
+    private readonly HashSet<HelpRole> _expanded = [];
+    private string _query = string.Empty;
+
+    private string Query
+    {
+        get => _query;
+        set => _query = value ?? string.Empty;
+    }
+
+    // D52-V1: «Довідка FlowOS: як записатися, оплатити, створити заняття, здати зал — 24 статті.» — the count is the catalogue's own.
+    private string Facts => Localizer["Help.Facts", Count(Catalogue.All.Count)];
+
+    private string Count(int count) =>
+        string.Format(CultureInfo.CurrentUICulture, Localizer[ClassMoneyText.Plural(count, "Help.Articles")].Value, count);
+}

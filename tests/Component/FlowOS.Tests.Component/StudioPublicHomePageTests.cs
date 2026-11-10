@@ -505,7 +505,23 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         {
             Assert.Equal("Demo Studio", cut.Find(".pub-desk-name").TextContent.Trim());
             Assert.Equal("Studio · Київ", cut.Find(".pub-desk-eyebrow").TextContent.Replace("\u00A0", " ").Trim());
-            Assert.Equal("вул. Прикладна, 1", cut.Find(".pub-desk-sub").TextContent.Trim());
+            Assert.StartsWith("вул. Прикладна, 1, Київ. ", cut.Find(".pub-desk-sub").TextContent.Trim(), StringComparison.Ordinal);
+        });
+    }
+
+    // D52-V1 (#10025) — one sentence under the h1, the same words on the phone head and the desktop head, with the week's count in it.
+    [Fact]
+    public void TheFactSentence_StandsUnderTheName_OnThePhoneAndOnTheDesktop_WithTheSameWords()
+    {
+        var cut = RenderPage(slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var phone = cut.Find(".pub-hero-meta").TextContent.Trim();
+            var desk = cut.Find(".pub-desk-sub").TextContent.Trim();
+            Assert.Equal(phone, desk);
+            Assert.StartsWith("вул. Прикладна, 1, Київ. ", phone, StringComparison.Ordinal);
+            Assert.Contains("1 ", phone, StringComparison.Ordinal);
         });
     }
 

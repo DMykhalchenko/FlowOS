@@ -53,7 +53,7 @@
         var description = PublicMetaDescriptions.Practitioner(
             Localizer, System.Globalization.CultureInfo.CurrentUICulture, Profile.DisplayName,
             Profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, headTaxonomy)), Profile.City,
-            NextSession is { } next ? StudioTime.ToDisplay(next.StartUtc).ToString("d MMM, HH:mm") : null,
+            NextSession is { } next ? NextWhen(next.StartUtc, relative: false) : null,
             NextSession?.StudioName, NextSession?.PriceKopecks);
         var profileTitle = Profile.DisplayName + Localizer["PractitionerPublic.PageTitleSuffix"];
         var url = CanonicalUrl;
@@ -211,7 +211,7 @@ else
                     SectionsLabel="@Localizer["PractitionerPublic.HeroSectionsAria"]"
                     Sections="HeroSections"
                     Eyebrow="HeroEyebrow"
-                    Meta="@HeroMeta"
+                    Meta="@(FactsSentence ?? HeroMeta)"
                     Followers="@HeroFollowers"
                     BookHref="@NextSession?.BookingHrefOver(Slug)"
                     BookTitle="@Localizer["PractitionerPublic.HeroBook"]"
@@ -892,7 +892,28 @@ else
     private PublicDeskTab DeskTab(string id, string label, int? count) => new($"/p/{Slug}?tab={id}", label, count, id == SelectedTab);
 
     // «Віньяса · Скрипка · 9 занять · 128 підписників» — the disciplines and the class count of the phone's meta line, then the followers.
-    private string? DeskSubtitle => string.Join(" · ", new[] { HeroMeta, HeroFollowers }.Where(part => !string.IsNullOrEmpty(part))) is { Length: > 0 } line ? line : null;
+    // D52-V1 (#10025): the head's one sentence replaces this line (the counts are in the tabs); the line stays only for a profile that has nothing to say in a sentence.
+    private string? DeskSubtitle => FactsSentence ?? (string.Join(" · ", new[] { HeroMeta, HeroFollowers }.Where(part => !string.IsNullOrEmpty(part))) is { Length: > 0 } line ? line : null);
+
+    // «Віньяса і скрипка, Київ. Найближче заняття: сьогодні, 19:00, Простір Дихання, 300 ₴.» — the same builder as the meta description, with the day in words.
+    private string? FactsSentence => Profile is null
+        ? null
+        : PublicMetaDescriptions.PractitionerFacts(
+            Localizer, CultureInfo.CurrentUICulture, Profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, TaxonomyReader.GetAll())), Profile.City,
+            NextSession is { } next ? NextWhen(next.StartUtc, relative: true) : null, NextSession?.StudioName, NextSession?.PriceKopecks);
+
+    // The page says «сьогодні, 19:00» / «завтра, 19:00»; a description a crawler keeps says the date («12 лист., 19:00») — «today» would be wrong by the time it is read.
+    private string NextWhen(DateTimeOffset startUtc, bool relative)
+    {
+        var local = StudioTime.ToDisplay(startUtc);
+        var time = local.ToString("HH:mm", CultureInfo.InvariantCulture);
+        if (relative && local.Date == StudioTime.Today)
+            return $"{Localizer["StudioClasses.Today"].Value.ToLower(CultureInfo.CurrentUICulture)}, {time}";
+        if (relative && local.Date == StudioTime.Today.AddDays(1))
+            return $"{Localizer["StudioClasses.Tomorrow"].Value.ToLower(CultureInfo.CurrentUICulture)}, {time}";
+
+        return local.ToString("d MMM, HH:mm");
+    }
 
     // The same trial note the phone list says on its heading line, when it is true of every studio-backed class (#6745).
     private string? DeskTrialNote => CurrentTrialPlan.HeadingOffer is { } offer ? TrialLabel(offer) : null;

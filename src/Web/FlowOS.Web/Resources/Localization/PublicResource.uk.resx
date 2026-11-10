@@ -8070,6 +8070,24 @@
   <data name="Help.Pick" xml:space="preserve">
     <value>Оберіть статтю ліворуч.</value>
   </data>
+  <data name="Help.BackToApp" xml:space="preserve">
+    <value>‹ FlowOS</value>
+  </data>
+  <data name="Help.Facts" xml:space="preserve">
+    <value>Довідка FlowOS: як записатися, оплатити, створити заняття, здати зал — {0}.</value>
+  </data>
+  <data name="Help.All" xml:space="preserve">
+    <value>Усі {0}</value>
+  </data>
+  <data name="Help.ArticlesOne" xml:space="preserve">
+    <value>{0} стаття</value>
+  </data>
+  <data name="Help.ArticlesFew" xml:space="preserve">
+    <value>{0} статті</value>
+  </data>
+  <data name="Help.ArticlesMany" xml:space="preserve">
+    <value>{0} статей</value>
+  </data>
   <data name="Help.NotFound.Title" xml:space="preserve">
     <value>Такої статті немає</value>
   </data>
@@ -8113,13 +8131,13 @@
     <value>{0} занять на 14 днів</value>
   </data>
   <data name="Meta.FromPrice" xml:space="preserve">
-    <value>{0}, від {1} ₴</value>
+    <value>{0}, від {1} ₴</value>
   </data>
   <data name="Meta.TrialFree" xml:space="preserve">
     <value>Перше заняття — безкоштовно.</value>
   </data>
   <data name="Meta.TrialPrice" xml:space="preserve">
-    <value>Перше заняття — {0} ₴.</value>
+    <value>Перше заняття — {0} ₴.</value>
   </data>
   <data name="Meta.Schedule" xml:space="preserve">
     <value>Розклад {0}: {1}.</value>
