@@ -93,9 +93,10 @@ public sealed class HiddenActorSurfaceGuardTests
     {
         var text = File.ReadAllText(Path.Combine(RepoRoot, "src/Modules/Practitioner/FlowOS.Modules.Practitioner.Infrastructure/Persistence/EfPractitionerProfileRepository.cs"));
 
-        // The four list reads (by discipline, by actor ids, the public profiles, the search) each take the shared exclusion and return nothing while the projection is not ready.
-        Assert.Equal(4, CountOf(text, "await ExcludedFromListsAsync("));
-        Assert.Equal(4, CountOf(text, "if (!ready)"));
+        // The three list reads (by discipline, the public profiles, the search) each take the shared exclusion and return nothing while the projection is not ready. GetByActorIdsAsync is NOT one of them: it resolves
+        // people a caller already knows (conversations, collaboration candidates), so the public Discover fallback asks GetPractitionersByActorIdsQuery(PublicOnly) instead.
+        Assert.Equal(3, CountOf(text, "await ExcludedFromListsAsync("));
+        Assert.Equal(3, CountOf(text, "if (!ready)"));
     }
 
     private static IEnumerable<(string Path, bool Consults)> Sites()

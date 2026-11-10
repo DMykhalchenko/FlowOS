@@ -36,16 +36,20 @@ public sealed class PhoneSlugPublicListsTests(ScenarioWorld world) : IClassFixtu
 
         var listed = (await repository.ListPublicProfilesAsync(CancellationToken.None)).Select(p => p.ActorId).ToList();
         var searched = (await repository.SearchAsync(null, null, 0, 100, CancellationToken.None, nameContains: $"Ph{tag}")).Select(p => p.ActorId).ToList();
-        var byActors = (await repository.GetByActorIdsAsync([phone, normal], CancellationToken.None)).Select(p => p.ActorId).ToList();
+        var byActors = (await scope.ServiceProvider.GetRequiredService<GetPractitionersByActorIdsHandler>()
+            .HandleAsync(new GetPractitionersByActorIdsQuery([phone, normal], PublicOnly: true), CancellationToken.None)).Select(p => p.ActorId).ToList();
+        var knownPeople = (await repository.GetByActorIdsAsync([phone, normal], CancellationToken.None)).Select(p => p.ActorId).ToList();
         var byDiscipline = (await repository.GetByDisciplineAsync("Yoga", 0, 500, CancellationToken.None)).Select(p => p.ActorId).ToList();
 
         Assert.Contains(normal, listed);
         Assert.DoesNotContain(phone, listed);
         Assert.Equal([normal], searched);
-        Assert.Equal([normal], byActors);
+        Assert.Equal([normal.Value], byActors);
         Assert.Contains(normal, byDiscipline);
         Assert.DoesNotContain(phone, byDiscipline);
         Assert.NotNull(await repository.FindByActorAsync(phone, CancellationToken.None));
+        // Not a public list: the lookup of people a caller already knows (a conversation, a collaboration candidate) still returns the phone-slug profile.
+        Assert.Contains(phone, knownPeople);
     }
 
     private async Task SeedAsync(string tag, PlatformActorId actor, string storedSlug)
