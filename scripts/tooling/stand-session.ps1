@@ -14,11 +14,15 @@
 #>
 param(
     [Parameter(Mandatory)][string]$BaseUrl,
-    [Parameter(Mandatory)][string]$Email,
+    [string]$Email,
+    # Instead of signing in: print the text the stand "sent" to this synthetic +999 number (the code of a
+    # signed-out phone flow). Real numbers are refused by the server.
+    [string]$Phone,
     [int]$Minutes = 15
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $Email -and -not $Phone) { throw 'Give -Email (sign in) or -Phone (read the code sent to a synthetic number).' }
 if ($Minutes -lt 1 -or $Minutes -gt 60) { throw 'Minutes must be 1..60 — the server refuses a longer token.' }
 
 $secret = $env:FLOWOS_STAND_SECRET
@@ -28,9 +32,20 @@ if (-not $secret) {
 }
 if (-not $secret) { throw 'No stand secret: set FLOWOS_STAND_SECRET or put it in ~/.flowos/stand-secret.' }
 
+function Get-Signature([string]$Payload) {
+    $hmac = [System.Security.Cryptography.HMACSHA256]::new([Text.Encoding]::UTF8.GetBytes($secret))
+    ([BitConverter]::ToString($hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes($Payload))) -replace '-', '').ToLowerInvariant()
+}
+
 $exp = [DateTimeOffset]::UtcNow.AddMinutes($Minutes).ToUnixTimeSeconds()
-$hmac = [System.Security.Cryptography.HMACSHA256]::new([Text.Encoding]::UTF8.GetBytes($secret))
-$sig = ([BitConverter]::ToString($hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes("$($Email.Trim().ToLowerInvariant())|$exp"))) -replace '-', '').ToLowerInvariant()
+if ($Phone) {
+    $reply = Invoke-WebRequest -Method Post -Uri "$($BaseUrl.TrimEnd('/'))/account/stand-session/phone-code" `
+        -Body @{ phone = $Phone.Trim(); exp = $exp; sig = (Get-Signature "phone:$($Phone.Trim())|${exp}") } -SkipHttpErrorCheck
+    if ($reply.StatusCode -ne 200) { throw "no code for ${Phone}: HTTP $($reply.StatusCode)" }
+    return $reply.Content
+}
+
+$sig = Get-Signature "$($Email.Trim().ToLowerInvariant())|${exp}"
 
 $response = Invoke-WebRequest -Method Post -Uri "$($BaseUrl.TrimEnd('/'))/account/stand-session" `
     -Body @{ email = $Email; exp = $exp; sig = $sig } -SkipHttpErrorCheck -MaximumRedirection 0

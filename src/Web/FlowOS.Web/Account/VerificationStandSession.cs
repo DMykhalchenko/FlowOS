@@ -43,6 +43,29 @@ internal static class VerificationStandSession
         return CryptographicOperations.FixedTimeEquals(expected, given);
     }
 
+    // The phone-code read is signed over a different payload ("phone:" prefix) so a token minted to sign in as
+    // an account can never be replayed to read a code, nor the other way round.
+    public static string SignPhone(string secret, string phone, long expiresUnix) =>
+        Convert.ToHexStringLower(HMACSHA256.HashData(
+            Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(PhonePayload(phone, expiresUnix))));
+
+    public static bool VerifyPhone(string secret, string phone, long expiresUnix, string signature, DateTimeOffset now)
+    {
+        if (secret.Length < MinSecretLength || !FlowOS.Web.Seeding.SeedPhones.IsSynthetic(phone))
+            return false;
+
+        var expires = DateTimeOffset.FromUnixTimeSeconds(expiresUnix);
+        if (expires <= now || expires > now + MaxLifetime)
+            return false;
+
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.ASCII.GetBytes(SignPhone(secret, phone, expiresUnix)),
+            Encoding.ASCII.GetBytes(signature.ToLowerInvariant()));
+    }
+
+    private static string PhonePayload(string phone, long expiresUnix) =>
+        string.Create(System.Globalization.CultureInfo.InvariantCulture, $"phone:{phone.Trim()}|{expiresUnix}");
+
     private static string Payload(string email, long expiresUnix) =>
         string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{email.Trim().ToLowerInvariant()}|{expiresUnix}");
 }
