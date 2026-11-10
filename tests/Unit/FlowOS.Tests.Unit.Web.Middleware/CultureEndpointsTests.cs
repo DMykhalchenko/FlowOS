@@ -38,4 +38,25 @@ public sealed class CultureEndpointsTests
     [InlineData(null)]
     public void ResolveReturnUrl_RejectsNonLocal_FallingBackToRoot(string? input)
         => Assert.Equal("/", CultureEndpoints.ResolveReturnUrl(input));
+
+    // #9985 (a DAST finding, #9892) — a form on another site must not change the language. The browser says where a request came from.
+    [Theory]
+    [InlineData("cross-site", true)]
+    [InlineData("Cross-Site", true)]
+    [InlineData("same-site", true)]
+    [InlineData("same-origin", false)]
+    [InlineData("none", false)]
+    [InlineData("", false)]
+    public void IsFromAnotherSite_RefusesCrossSiteAndSameSite_AndLetsOurOwnPageAndATypedAddressThrough(string secFetchSite, bool refused)
+    {
+        var request = new Microsoft.AspNetCore.Http.DefaultHttpContext().Request;
+        if (secFetchSite.Length > 0)
+            request.Headers["Sec-Fetch-Site"] = secFetchSite;
+
+        Assert.Equal(refused, CultureEndpoints.IsFromAnotherSite(request));
+    }
+
+    [Fact]
+    public void IsFromAnotherSite_LetsARequestWithNoHeaderThrough_ItIsNotABrowsersCrossSiteForm()
+        => Assert.False(CultureEndpoints.IsFromAnotherSite(new Microsoft.AspNetCore.Http.DefaultHttpContext().Request));
 }

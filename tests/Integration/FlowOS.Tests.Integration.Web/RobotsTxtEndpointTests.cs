@@ -164,6 +164,48 @@ public sealed class SecureCookieEndpointTests
     }
 }
 
+public sealed class CultureSetCrossSiteEndpointTests
+{
+    private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string? secFetchSite)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/culture/set")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["culture"] = "en", ["returnUrl"] = "/pricing" }),
+        };
+        if (secFetchSite is not null)
+            request.Headers.Add("Sec-Fetch-Site", secFetchSite);
+
+        return await client.SendAsync(request);
+    }
+
+    private static bool SetsTheCultureCookie(HttpResponseMessage response) =>
+        response.Headers.TryGetValues("Set-Cookie", out var values) && values.Any(c => c.StartsWith(".AspNetCore.Culture=", StringComparison.Ordinal));
+
+    // #9985 (a DAST finding, #9892) — the language switch still works from our own page and from a typed address, and a form on another site is refused with
+    // no cookie written. Each refusal has its pass beside it in the same test, on the same running app.
+    [Fact]
+    public async Task ACrossSiteForm_IsRefused_AndOurOwnPageStillSwitchesTheLanguage()
+    {
+        await using var factory = new RobotsWebFactory("Production");
+        using var client = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var crossSite = await PostAsync(client, "cross-site");
+        var sameSite = await PostAsync(client, "same-site");
+        var sameOrigin = await PostAsync(client, "same-origin");
+        var typed = await PostAsync(client, "none");
+        var noHeader = await PostAsync(client, null);
+
+        Assert.False(SetsTheCultureCookie(crossSite));
+        Assert.False(SetsTheCultureCookie(sameSite));
+        Assert.NotEqual("/pricing", crossSite.Headers.Location?.OriginalString);
+        foreach (var allowed in new[] { sameOrigin, typed, noHeader })
+        {
+            Assert.True(SetsTheCultureCookie(allowed));
+            Assert.Equal("/pricing", allowed.Headers.Location?.OriginalString);
+        }
+    }
+}
+
 internal sealed class RobotsWebFactory(string environmentName) : WebApplicationFactory<Program>
 {
     private static readonly Dictionary<string, string?> FakeConnectionStrings = new()

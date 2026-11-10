@@ -284,6 +284,12 @@ three production hostnames in both modes.
 - **`Permissions-Policy` (#9987).** Set on every route except the Telegram Mini App: `camera`, `microphone`, `geolocation`, `payment` and `usb` denied — the
   features no page uses (a photo comes from the file picker, a place is an address, payment is a redirect). Clipboard and share are not listed: not denied
   by default, and used.
+- **`POST /culture/set` took no token and could change a signed-in user's language (#9985).** The form is posted from every layout, anonymous included, and
+  has no antiforgery token (`DisableAntiforgery`, on purpose), so a token was not the fix. The endpoint now reads the browser's own statement of where the
+  request came from: `Sec-Fetch-Site: cross-site` and `same-site` get a 403 and no cookie is written; `same-origin` (our own page), `none` (a typed or
+  bookmarked address) and a request with no such header (never a browser's cross-site form) work as before. It is a defence against a victim's browser, not
+  a lock against a hand-made request, which could have set its own cookie anyway. Pinned by an integration test that posts all five shapes to the running app,
+  and fails when the check is removed. `POST /ui/press-sound` has the same shape and the same exposure (a cosmetic preference); it was not changed here.
 - **No CAA record on the staging zone** (the same scan) is a DNS setting, not an application one: recorded for the owner, not changed here.
 
 **Not covered by a scanner, by design** — the manual runbook, `docs/process/pentest-runbook.md`:
