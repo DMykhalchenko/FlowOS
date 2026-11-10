@@ -205,3 +205,52 @@
     border-radius: var(--r-sm);
     text-decoration: none;
 }
+
+/* ── D52-V3 (#9981 b): «За джерелами» — channel rows with their bookings, the selected one's weeks beside it ───────── */
+.mt-src-grid { display: block; }
+
+.mt-src { list-style: none; margin: 0; padding: 0 20px; }
+
+.mt-src-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    border-bottom: 1px solid var(--line-row);
+    background: transparent;
+    font: 500 15px/1.2 var(--sans);
+    color: var(--sumi);
+    text-align: left;
+    cursor: pointer;
+}
+
+.mt-src-row--on { background: var(--paper-3); font-weight: 700; }
+.mt-src-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.mt-src-name { min-width: 0; }
+
+.mt-src-detail { padding: 14px 20px 0; }
+.mt-src-title { margin: 0 0 2px; font: 600 20px/1.1 var(--display); color: var(--sumi); }
+.mt-src-eyebrow { margin: 0 0 6px; font: 700 11px/1.2 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--sumi-3); }
+
+.mt-bars { display: block; width: 100%; max-width: 240px; height: auto; }
+.mt-bar { fill: var(--take); opacity: .45; }
+.mt-bar--now { opacity: 1; }
+
+.mt-bar-labels { display: flex; justify-content: space-between; max-width: 240px; font: 400 11px/1.2 var(--sans); color: var(--sumi-3); }
+.mt-bar-labels span { flex: 1; text-align: center; font-size: 10px; line-height: 1.25; }
+
+.mt-src-facts { margin: 10px 0 0; }
+.mt-src-facts div { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line-row); font: 400 14px/1.2 var(--sans); }
+.mt-src-facts dt { color: var(--sumi-2); }
+.mt-src-facts dd { margin: 0; font-weight: 700; color: var(--sumi); }
+
+.mt-src-note { margin: 12px 20px 0; font: 400 12px/1.45 var(--sans); color: var(--sumi-3); }
+.mt-src-empty { margin: 8px 20px 0; font: 400 14px/1.4 var(--sans); color: var(--sumi-2); }
+
+/* From 1024px the rows and the selected source's detail sit side by side (board PlatformMetricsAcquisition). */
+@media (min-width: 1024px) {
+    .mt-src-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; align-items: start; }
+}

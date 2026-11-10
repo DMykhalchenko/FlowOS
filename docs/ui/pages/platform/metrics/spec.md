@@ -9,7 +9,7 @@
 | **Layout** | `MainLayout` |
 | **Auth** | `[Authorize]` + an in-page graded check — **`AuthorizationPolicies.PlatformSupport`** for the page (`SupportAdmin`/`PlatformOperator`/`PlatformAdmin`/`PlatformOwner`, DEC-138), **`AuthorizationPolicies.PlatformAdmin`** additionally for the payment-funnel section alone (owner comment on #5990: reading platform data is Support, the funnel is Admin). This is the **first** `/platform/*` page to gate at the graded level rather than the flat `platform.admin` check every earlier page shipped with before the level policies existed (`docs/ui/pages/platform/studios/spec.md` names the same gap) — the policies (`PlatformSupport`/`PlatformOperator`/`PlatformOwner`) landed in #5977/#6015 and are tested (`PlatformRoleLevelPolicyTests`). Not a route attribute; same reasoning as every sibling page — see *Required states*. |
 | **Archetype** | Tenant-Desktop — a dashboard of aggregate counts, flat divided rows grouped by section. **Not a feed.** See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
-| **Board** | `canvas/PlatformMetrics.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Board** | `canvas/PlatformMetrics.html`, and `canvas/PlatformMetricsAcquisition.html` for the «За джерелами» section (D52-V3) — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | `./mockup.html` (page-canon §8a; sibling: [`../home/spec.md`](../home/spec.md) for the unknown-not-zero mechanism) |
 | **Status** | spec-done |
 
@@ -107,3 +107,15 @@ exists and genuinely means "a new person joined the platform" — the closest re
 outbox actually carries. Adding a studio-creation event, if the product wants that count specifically, is
 its own task (raise the event on `Tenant.Create`, which is itself a considered domain change, not a
 reporting one) — recorded here rather than silently worked around.
+
+## Fifth section — new bookings by first-touch source (#9981 b, D52-V3)
+
+`GetFirstTouchBookingsAsync` → `FirstTouchSources`: **new bookings over the last four weeks by the channel of the person's FIRST touch** (`AttributionChannelClassifier`: direct, search, maps, social, widget, QR, campaign, other sites), platform-wide,
+read at the page's own Support level, in its own scope and with its own failure («unknown», never a row of zeros — the same rule as the other four).
+
+- **Shape.** A list of channel rows, each a name and its total, the first one selected; beside it (from 1024px; under it on a phone) the selected source's four weeks as bars (the current week is the dark one and is still running) and two facts, the total and this week.
+  Four Monday-aligned weeks, UTC, the handler's own buckets — a booking is never counted in two of them.
+- **Sums only.** No booking, person, tenant or slot is in the answer. A channel with fewer than **3** bookings in the window has no row of its own: it is folded into «Інше». A channel with none is not a row.
+- **What the board draws and this section does not.** The board's columns «Візити» and «→ вхід», the pages people land on and the «сторінок в індексі» line need data the server does not have: it keeps no count of visits or sign-ins by source (views exist only in GA4, on the client), and
+  the index count is Search Console's. They come when a source exists; the section's note says plainly that visits and sign-ins by source are not counted, and no number is invented. The board's sample channels (Instagram, AI assistants) are the classifier's own set here.
+- **States.** No bookings in the window: one line saying so. A failed read: the «unknown» row with a Retry, which re-fetches only this section.
