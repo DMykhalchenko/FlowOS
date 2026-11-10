@@ -8,6 +8,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Scheduling.Application.Hiding;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -295,6 +296,12 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         // refuse the same way — folded into the one "nothing to book" answer like every other unbookable case,
         // so a guessed or forwarded link neither shows the session nor confirms it exists.
         if (slot.ByInvitation)
+            return new PublicSlotLookup(null, AlreadyStarted: false);
+
+        // #9975, DEC-139 — a class of someone hidden everywhere (an account lock) is not bookable at its direct address either, and a guessed or kept link neither shows it nor confirms it exists: the same «nothing to book»
+        // answer as every other unbookable case. While the hiding projection is not seeded this answers the same for every class (fail closed).
+        if ((await HiddenSlotFilter.WithoutHiddenAsync(
+                [slot], sp.GetRequiredService<ISchedulingHiddenActors>(), sp.GetRequiredService<IStudioInstructorRepository>(), cancellationToken).ConfigureAwait(false)).Count == 0)
             return new PublicSlotLookup(null, AlreadyStarted: false);
 
         // #3794 — the one reason worth naming: a still-open slot whose start time has passed. Anything

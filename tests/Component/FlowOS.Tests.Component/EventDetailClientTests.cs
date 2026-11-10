@@ -831,6 +831,27 @@ public sealed class EventDetailClientTests
         Assert.Equal(3, detail.Booked);
     }
 
+    // #9975, DEC-139 — the page of an event owned by someone hidden everywhere (an account lock) answers «not found»; another person being hidden, or nobody, leaves it as it was; a hiding projection that is not
+    // seeded counts every person as hidden. Each case reads the SAME venue-less slot, so «not found» cannot be a slot that was never there.
+    [Fact]
+    public async Task GetAsync_AnEventOfSomeoneHiddenEverywhere_IsNotFound_AndAnotherPersonBeingHiddenChangesNothing()
+    {
+        var ownerActorId = new PlatformActorId(Guid.NewGuid());
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedVenuelessSlot(ownerActorId, slotId, location: "Київ"));
+        var owner = PractitionerProfile.Create(ownerActorId, "Оксана Мельник");
+
+        EventDetailClient ClientHiding(FixedSchedulingHiddenActors hidden) => BuildClient(
+            slots, new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
+            extraServices: s => s.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors>(_ => hidden),
+            practitionerProfileRepository: new FakePractitionerProfileRepository(owner));
+
+        Assert.Null(await ClientHiding(FixedSchedulingHiddenActors.Hiding(ownerActorId)).GetAsync(slotId.Value, CancellationToken.None));
+        Assert.Null(await ClientHiding(FixedSchedulingHiddenActors.NotSeeded).GetAsync(slotId.Value, CancellationToken.None));
+        Assert.NotNull(await ClientHiding(FixedSchedulingHiddenActors.Hiding(new PlatformActorId(Guid.NewGuid()))).GetAsync(slotId.Value, CancellationToken.None));
+        Assert.NotNull(await ClientHiding(FixedSchedulingHiddenActors.Hiding()).GetAsync(slotId.Value, CancellationToken.None));
+    }
+
     [Fact]
     public async Task GetAsync_VenuelessSlot_OwnerActorIdNull_WhenViewerIsNotTheOwningPractitioner()
     {
@@ -1219,6 +1240,7 @@ public sealed class EventDetailClientTests
         FlowOS.Web.Profile.IPersonAvatarClient? personAvatar = null)
     {
         var services = new ServiceCollection();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors, AllVisibleSchedulingHiddenActors>();
         services.AddScoped<FlowOS.Web.Profile.IPersonAvatarClient>(_ => personAvatar ?? NoAvatar());
         services.AddScoped<GetEventDetailHandler>(_ =>
             new GetEventDetailHandler(slots, instructorRepository ?? new ThrowingStudioInstructorRepository(), new ThrowingHallRepository()));

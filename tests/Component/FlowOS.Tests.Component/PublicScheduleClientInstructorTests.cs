@@ -140,6 +140,41 @@ public sealed class PublicScheduleClientInstructorTests
         return slot;
     }
 
+    // #9975, DEC-139 — a class led by someone hidden everywhere is not bookable at its direct address either: the same «nothing to book» answer as any other unbookable class, so a kept link neither shows it nor
+    // confirms it exists. The two other classes of the SAME harness are the controls: another teacher's class and an unlinked teacher's class still answer, so «nothing» is not a fixture that built no slot.
+    // A hiding projection that is not seeded answers «nothing to book» for every class.
+    [Fact]
+    public async Task SlotDetail_OfAClassLedByAnActorHiddenEverywhere_IsNothingToBook()
+    {
+        var tenant = ActiveTenant();
+        var hiddenInstructor = StudioInstructor.Create(tenant.Id, "Ірина");
+        var hiddenActor = new PlatformActorId(Guid.NewGuid());
+        hiddenInstructor.LinkActor(hiddenActor);
+        var shownInstructor = StudioInstructor.Create(tenant.Id, "Маргарита");
+        shownInstructor.LinkActor(new PlatformActorId(Guid.NewGuid()));
+        var unlinkedInstructor = StudioInstructor.Create(tenant.Id, "Олена");
+        var ledByHidden = Slot(tenant.Id, hiddenInstructor.Id);
+        var ledByShown = Slot(tenant.Id, shownInstructor.Id);
+        var ledByUnlinked = Slot(tenant.Id, unlinkedInstructor.Id);
+
+        using var harness = Build(
+            tenant,
+            slots: [ledByHidden, ledByShown, ledByUnlinked],
+            roster: [hiddenInstructor, shownInstructor, unlinkedInstructor],
+            hidden: FixedSchedulingHiddenActors.Hiding(hiddenActor));
+
+        Assert.Null((await harness.Client.GetSlotDetailAsync(Slug, ledByHidden.Id.Value, CancellationToken.None)).Detail);
+        Assert.NotNull((await harness.Client.GetSlotDetailAsync(Slug, ledByShown.Id.Value, CancellationToken.None)).Detail);
+        Assert.NotNull((await harness.Client.GetSlotDetailAsync(Slug, ledByUnlinked.Id.Value, CancellationToken.None)).Detail);
+
+        using var notSeeded = Build(
+            tenant,
+            slots: [ledByShown],
+            roster: [shownInstructor],
+            hidden: FixedSchedulingHiddenActors.NotSeeded);
+        Assert.Null((await notSeeded.Client.GetSlotDetailAsync(Slug, ledByShown.Id.Value, CancellationToken.None)).Detail);
+    }
+
     private static async Task<PublicSlotDetail> DetailAsync(Harness harness, ScheduleSlot slot)
     {
         var lookup = await harness.Client.GetSlotDetailAsync(Slug, slot.Id.Value, CancellationToken.None);
@@ -165,7 +200,8 @@ public sealed class PublicScheduleClientInstructorTests
         Tenant tenant,
         IReadOnlyList<ScheduleSlot> slots,
         IReadOnlyList<StudioInstructor>? roster = null,
-        IReadOnlyDictionary<Guid, PractitionerProfile>? profiles = null) => new(tenant, slots, roster, profiles);
+        IReadOnlyDictionary<Guid, PractitionerProfile>? profiles = null,
+        FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors? hidden = null) => new(tenant, slots, roster, profiles, hidden);
 
     // The client resolves everything from a child scope (ADR-0014), so the doubles are wired through a
     // real ServiceProvider and it is handed the scope factory — the pattern StudioPublicHomeClientTests
@@ -180,7 +216,8 @@ public sealed class PublicScheduleClientInstructorTests
             Tenant tenant,
             IReadOnlyList<ScheduleSlot> slots,
             IReadOnlyList<StudioInstructor>? roster,
-            IReadOnlyDictionary<Guid, PractitionerProfile>? profiles)
+            IReadOnlyDictionary<Guid, PractitionerProfile>? profiles,
+            FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors? hidden = null)
         {
             var tenants = Substitute.For<ITenantRepository>();
             tenants.FindBySlugAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -202,6 +239,11 @@ public sealed class PublicScheduleClientInstructorTests
                     return Task.FromResult((roster ?? []).FirstOrDefault(i => i.Id.Value == id));
                 });
 
+            // #9975 — the hiding filter resolves a class's leader to a linked person by id.
+            instructors.GetByIdsAsync(Arg.Any<IReadOnlyList<StudioInstructorId>>(), Arg.Any<CancellationToken>())
+                .Returns(call => Task.FromResult<IReadOnlyList<StudioInstructor>>(
+                    [.. (roster ?? []).Where(i => ((IReadOnlyList<StudioInstructorId>)call[0]).Contains(i.Id))]));
+
             var practitionerProfiles = Substitute.For<IPractitionerProfileRepository>();
             practitionerProfiles.FindByActorAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
                 .Returns(call =>
@@ -219,6 +261,8 @@ public sealed class PublicScheduleClientInstructorTests
             var halls = Substitute.For<IHallRepository>();
 
             var services = new ServiceCollection();
+
+            services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors>(_ => hidden ?? new AllVisibleSchedulingHiddenActors());
             services.AddScoped(_ => tenants);
             services.AddScoped(_ => slotRepository);
             services.AddScoped(_ => instructors);

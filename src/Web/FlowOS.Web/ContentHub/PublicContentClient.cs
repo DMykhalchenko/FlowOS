@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Hiding;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -141,11 +143,16 @@ public sealed class PublicContentClient : IPublicContentClient
         var practitioners = sp.GetRequiredService<IPractitionerProfileRepository>();
         var platformPages = sp.GetRequiredService<GetPlatformContentPagesQueryHandler>();
 
+        // #9975, DEC-139 — a teacher hidden everywhere (an account lock) has no content page listed on a studio's public page; not seeded hides everyone.
+        var hiddenEverywhere = await sp.GetRequiredService<IPractitionerHiddenActors>()
+            .GetAsync(HidingLevels.Everywhere, ct).ConfigureAwait(false);
+
         var links = new List<StudioContentPageLink>();
         foreach (var instructor in instructors)
         {
             if (links.Count >= remaining) break;
             if (instructor.LinkedActorId is not { } linkedActorId) continue;
+            if (hiddenEverywhere.Hides(new PlatformActorId(linkedActorId))) continue;
 
             var profile = await practitioners
                 .FindByActorAsync(new PlatformActorId(linkedActorId), ct).ConfigureAwait(false);

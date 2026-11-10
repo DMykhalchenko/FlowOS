@@ -81,6 +81,50 @@ public sealed class PublicContentClientTests
         Assert.Equal($"/p/{profile.Slug.Value}/pages/pro-zasnovnytsyu", links[1].Href);
     }
 
+    // #9975, DEC-139 — a teacher hidden everywhere (an account lock) contributes no content page to a studio's public page; another teacher of the same studio still does (the control), and a projection that is not
+    // seeded contributes none for anyone.
+    [Fact]
+    public async Task ATeacherHiddenEverywhere_ContributesNoPages_WhileAnotherTeacherStillDoes()
+    {
+        var tenant = ActiveTenant();
+        PractitionerProfile Active(PlatformActorId actor, string name)
+        {
+            var profile = PractitionerProfile.Create(actor, name);
+            profile.AddDiscipline(new PractitionerDiscipline("Yoga", "Movement", DisciplineElement.Wood));
+            profile.Activate();
+            return profile;
+        }
+
+        var hiddenActor = new PlatformActorId(Guid.NewGuid());
+        var shownActor = new PlatformActorId(Guid.NewGuid());
+        var hiddenInstructor = StudioInstructor.Create(tenant.Id, "Ірина");
+        hiddenInstructor.LinkActor(hiddenActor);
+        var shownInstructor = StudioInstructor.Create(tenant.Id, "Маргарита");
+        shownInstructor.LinkActor(shownActor);
+        var profiles = new Dictionary<Guid, PractitionerProfile>
+        {
+            [hiddenActor.Value] = Active(hiddenActor, "Ірина Коваль"),
+            [shownActor.Value] = Active(shownActor, "Тестова Практикиня"),
+        };
+        var moment = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var page = new ContentPageListItemDto(Guid.NewGuid(), "pro-mene", "Про мене", "Published", moment, moment);
+
+        using var oneHidden = Build(tenant, roster: [hiddenInstructor, shownInstructor], profiles: profiles, platformPages: [page],
+            hidden: new HiddenPractitioners(new FlowOS.BuildingBlocks.Application.Platform.HiddenActorSet(true, [hiddenActor])));
+        var links = await oneHidden.Client.ListPublishedPagesAsync(TenantSlug, CancellationToken.None);
+        Assert.Single(links);
+        Assert.Equal($"/p/{profiles[shownActor.Value].Slug.Value}/pages/pro-mene", links[0].Href);
+
+        using var notSeeded = Build(tenant, roster: [shownInstructor], profiles: profiles, platformPages: [page],
+            hidden: new HiddenPractitioners(FlowOS.BuildingBlocks.Application.Platform.HiddenActorSet.NotReady));
+        Assert.Empty(await notSeeded.Client.ListPublishedPagesAsync(TenantSlug, CancellationToken.None));
+    }
+
+    private sealed class HiddenPractitioners(FlowOS.BuildingBlocks.Application.Platform.HiddenActorSet set) : FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors
+    {
+        public Task<FlowOS.BuildingBlocks.Application.Platform.HiddenActorSet> GetAsync(int minimumLevel, CancellationToken cancellationToken) => Task.FromResult(set);
+    }
+
     // Same activeness gate Викладачі already applies (StudioPublicHomeClientTests.Teachers_CarryTheProfileSlug_
     // OnlyWhenTheLinkedProfileIsActive): a Draft profile or an unlinked instructor must not leak a page onto a
     // public surface the profile itself has not gone public on yet.
@@ -204,8 +248,9 @@ public sealed class PublicContentClientTests
         IReadOnlyList<StudioInstructor>? roster = null,
         IReadOnlyDictionary<Guid, PractitionerProfile>? profiles = null,
         IReadOnlyList<ContentPageListItemDto>? platformPages = null,
-        IReadOnlyDictionary<string, ContentPage>? publishedPagesBySlug = null)
-        => new(tenant, tenantPages, roster, profiles, platformPages, publishedPagesBySlug);
+        IReadOnlyDictionary<string, ContentPage>? publishedPagesBySlug = null,
+        FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors? hidden = null)
+        => new(tenant, tenantPages, roster, profiles, platformPages, publishedPagesBySlug, hidden);
 
     // Same pattern StudioPublicHomeClientTests uses: real ServiceProvider, substituted repositories,
     // the client resolved from a child scope (ADR-0014) exactly as it resolves in production.
@@ -221,7 +266,8 @@ public sealed class PublicContentClientTests
             IReadOnlyList<StudioInstructor>? roster,
             IReadOnlyDictionary<Guid, PractitionerProfile>? profiles,
             IReadOnlyList<ContentPageListItemDto>? platformPages,
-            IReadOnlyDictionary<string, ContentPage>? publishedPagesBySlug = null)
+            IReadOnlyDictionary<string, ContentPage>? publishedPagesBySlug = null,
+            FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors? hidden = null)
         {
             var tenants = Substitute.For<ITenantRepository>();
             tenants.FindBySlugAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -258,6 +304,8 @@ public sealed class PublicContentClientTests
                     platformPages ?? [], (platformPages ?? []).Count, (PageRequest)call[2])));
 
             var services = new ServiceCollection();
+
+            services.AddScoped<FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors>(_ => hidden ?? new AllVisiblePractitionerHiddenActors());
             services.AddScoped(_ => tenants);
             services.AddScoped(_ => contentPages);
             services.AddScoped(_ => instructors);
