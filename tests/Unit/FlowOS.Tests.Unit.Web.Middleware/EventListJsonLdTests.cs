@@ -162,4 +162,54 @@ public sealed class EventListJsonLdTests
         Assert.Equal($"{Origin}/media/hall-photo", item.GetProperty("image").GetString());
         Assert.Equal("М'яка практика для початківців", item.GetProperty("description").GetString());
     }
+
+    // ── ONE class on its own booking page (#9977): the same rules as an item of the list ──
+
+    private static JsonElement Booked(string format = "InPerson", int capacity = 10, int available = 7, string? teacher = "Маргарита", bool nameable = true, long? price = 35_000)
+    {
+        var detail = new FlowOS.Web.Scheduling.PublicSlotDetail(
+            Guid.NewGuid(), "Ранкова Хатха", Now.AddHours(24), Now.AddHours(25), capacity, available, "Синтез", FlowOS.BuildingBlocks.Domain.Tenancy.TenantId.New(), default, price,
+            InstructorName: teacher, Format: format, InstructorNameableInMarkup: nameable, ImageUrl: "/media/cover", Description: "М'яка практика");
+        return JsonDocument.Parse(JsonLdSchemas.Event(detail, Context())).RootElement;
+    }
+
+    [Theory]
+    [InlineData("InPerson", "OfflineEventAttendanceMode")]
+    [InlineData("Online", "OnlineEventAttendanceMode")]
+    [InlineData("Hybrid", "MixedEventAttendanceMode")]
+    public void TheBookingPageEvent_SaysTheRealAttendanceMode_NotOfflineForEveryClass(string format, string expected) =>
+        Assert.Equal($"https://schema.org/{expected}", Booked(format).GetProperty("eventAttendanceMode").GetString());
+
+    [Fact]
+    public void TheBookingPageEvent_OfAnOnlineClass_HasAVirtualLocationOnTheBookingPage_AndNothingThatLooksLikeAMeetingLink()
+    {
+        var doc = Booked("Online");
+
+        var location = doc.GetProperty("location");
+        Assert.Equal("VirtualLocation", location.GetProperty("@type").GetString());
+        Assert.Contains("/s/syntez/book/", location.GetProperty("url").GetString());
+        Assert.DoesNotContain("meet", doc.GetRawText(), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("zoom", doc.GetRawText(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void TheBookingPageEvent_HasTheLocationTheOfferThePerformerAndThePicture()
+    {
+        var doc = Booked();
+
+        Assert.Equal("Place", doc.GetProperty("location").GetProperty("@type").GetString());
+        Assert.Equal("350", doc.GetProperty("offers").GetProperty("price").GetString());
+        Assert.Equal("https://schema.org/InStock", doc.GetProperty("offers").GetProperty("availability").GetString());
+        Assert.Equal("Маргарита", doc.GetProperty("performer").GetProperty("name").GetString());
+        Assert.Equal($"{Origin}/media/cover", doc.GetProperty("image").GetString());
+        Assert.Equal("М'яка практика", doc.GetProperty("description").GetString());
+        Assert.Equal("https://flowos.in.ua/s/syntez#business", doc.GetProperty("organizer").GetProperty("@id").GetString());
+    }
+
+    [Fact]
+    public void TheBookingPageEvent_ASoldOutClassIsSoldOut_AndAHiddenTeacherIsNotNamed()
+    {
+        Assert.Equal("https://schema.org/SoldOut", Booked(available: 0).GetProperty("offers").GetProperty("availability").GetString());
+        Assert.False(Booked(nameable: false).TryGetProperty("performer", out _));
+    }
 }

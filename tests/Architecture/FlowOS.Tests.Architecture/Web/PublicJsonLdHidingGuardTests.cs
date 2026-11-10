@@ -30,6 +30,23 @@ public sealed class PublicJsonLdHidingGuardTests
         ["src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor"] = "the studio's classes: from GetPublicClassCalendar, the performer behind InstructorNameableInMarkup",
     };
 
+    // Callers of the single Event (a class on its own booking page): the performer is behind the same flag, set by GetSlotDetailAsync from the projection.
+    private static readonly Dictionary<string, string> SingleEventCallers = new(StringComparer.Ordinal)
+    {
+        ["src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor"] = "the class's own booking page: the performer behind InstructorNameableInMarkup, set by GetSlotDetailAsync",
+    };
+
+    [Fact]
+    public void EveryCallerOfTheSingleEventIsDecided()
+    {
+        var undecided = Files()
+            .Where(f => f.Text.Contains("JsonLdSchemas.Event(", StringComparison.Ordinal) && !SingleEventCallers.ContainsKey(f.Path))
+            .Select(f => f.Path)
+            .ToList();
+
+        Assert.True(undecided.Count == 0, "These write a single Event without a decision about the hide — add the file to SingleEventCallers with the reason:\n" + string.Join("\n", undecided));
+    }
+
     [Fact]
     public void EveryCallerOfPersonMarkupIsDecided()
     {
@@ -79,6 +96,10 @@ public sealed class PublicJsonLdHidingGuardTests
         // The client is what turns the hiding projection into the flag.
         Assert.Contains("InstructorNameableInMarkup = false", client, StringComparison.Ordinal);
         Assert.Contains("IPractitionerHiddenActors", client, StringComparison.Ordinal);
+
+        // …and the booking page's single Event reads the flag GetSlotDetailAsync computes from the same projection.
+        Assert.Contains("instructorNameable = !(await", client, StringComparison.Ordinal);
+        Assert.Contains("instructorNameable);", client, StringComparison.Ordinal);
     }
 
     private static IEnumerable<(string Path, string Text)> Files()

@@ -65,7 +65,9 @@ public sealed record PublicSlotDetail(
     string Format = "InPerson",
     // #7439, DEC-259 / D52-P4 — the accent of the studio (`#rrggbb`) and the ink its key's text has; the booking sheet paints its main key with it. Null = the studio chose none.
     string? AccentHex = null,
-    string? AccentInkHex = null)
+    string? AccentInkHex = null,
+    // #9977, DEC-139 — whether the teacher may be NAMED in this page's structured data: false when the person is hidden from the catalogue (or the hiding projection is not seeded); the name on the card is untouched.
+    bool InstructorNameableInMarkup = true)
 {
     public bool IsOnline => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
 }
@@ -345,6 +347,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         string? instructorName = null;
         string? instructorProfileSlug = null;
         string? instructorAvatarUrl = null;
+        var instructorNameable = true;
         if (slot.InstructorId is { } instructorId)
         {
             var instructor = await sp.GetRequiredService<IStudioInstructorRepository>()
@@ -365,12 +368,16 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
                     .FindByActorAsync(linkedActorId, cancellationToken).ConfigureAwait(false);
                 if (profile is { IsLinkable: true })
                     instructorProfileSlug = profile.Slug.Value;
+
+                // #9977, DEC-139 — a teacher hidden from the catalogue (or any linked teacher while the projection is not seeded) stays on the card but is not named in the page's structured data.
+                instructorNameable = !(await sp.GetRequiredService<IPractitionerHiddenActors>()
+                    .GetAsync(HidingLevels.Catalogue, cancellationToken).ConfigureAwait(false)).Hides(linkedActorId);
             }
         }
 
         var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc, slot.Capacity ?? 0, available, tenant.Name, tenant.Id, slot.Owner, slot.PriceKopecks, slot.Discipline, imageUrl, slot.Description, instructorName, instructorProfileSlug,
             instructorAvatarUrl, string.IsNullOrEmpty(tenant.LogoRef) ? null : $"/media/{tenant.LogoRef}",
-            slot.EventType.ToString(), slot.Format.ToString(), tenant.Accent?.Hex, tenant.Accent?.InkHex);
+            slot.EventType.ToString(), slot.Format.ToString(), tenant.Accent?.Hex, tenant.Accent?.InkHex, instructorNameable);
         return new PublicSlotLookup(detail, AlreadyStarted: false);
     }
 

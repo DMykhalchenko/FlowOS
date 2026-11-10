@@ -89,7 +89,9 @@
             <meta property="og:image" content="@absoluteImageUrl" />
             <meta name="twitter:image" content="@absoluteImageUrl" />
         }
-        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Event(Slot.Title, Slot.StartUtc, Slot.EndUtc, eventUrl, Slot.StudioName, studioUrl))</script>
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Event(Slot, new JsonLdSchemas.EventListContext(
+            PublicSite.Origin(Nav.BaseUri), Slug, JsonLdSchemas.BusinessId(PublicSite.Origin(Nav.BaseUri), Slug), Slot.StudioName, _nap?.StreetAddress, _nap?.AddressLocality,
+            _nap?.Business?.TimeZoneId ?? StudioBusinessFacts.DefaultTimeZoneId, DateTimeOffset.MinValue)))</script>
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["Booking.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)), (Slot.StudioName + Localizer["Booking.BreadcrumbClassesSuffix"], studioUrl), (Localizer["Booking.BreadcrumbBookPrefix"] + Slot.Title, eventUrl)]))</script>
     }
 </HeadContent>
