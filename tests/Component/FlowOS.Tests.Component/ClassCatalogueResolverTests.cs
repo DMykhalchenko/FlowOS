@@ -54,6 +54,9 @@ public sealed class ClassCatalogueResolverTests
     {
         public Task<ClassCatalogueSupply> GetSupplyAsync(CancellationToken cancellationToken) =>
             Task.FromResult(new ClassCatalogueSupply(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(14), pages, pages.Sum(p => p.Classes), 0, new Dictionary<string, int>(), []));
+
+        public Task<ClassCataloguePageContent> GetPageAsync(ClassCatalogueTarget target, CancellationToken cancellationToken) =>
+            Task.FromResult(new ClassCataloguePageContent(target, [], 0, 0, null));
     }
 
     private static ClassCatalogueResolver On(ClassCatalogueIndexMemory memory, params ClassCataloguePage[] pages) =>

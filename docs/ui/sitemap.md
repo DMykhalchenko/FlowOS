@@ -44,6 +44,9 @@ with no generator is a second source of truth that only ever gets less true.
 |---|---|---|---|---|
 | `/` | `Home.razor` | `page` | LandingLayout | anon |
 | `/practitioners` | `Public/PractitionerDirectoryPage.razor` | `page` | LandingLayout | anon |
+| `/classes` | `Public/ClassCataloguePage.razor` | `page` | LandingLayout | anon — the class catalogue's index (#9976); behind the default-off `Release.Classes.Catalogue` (404 while off); 404 until a page exists, `noindex, follow` while Thin, in the sitemap only when Indexable |
+| `/classes/{City}` | `Public/ClassCataloguePage.razor` | `page` | LandingLayout | anon — a city's groups and nearest classes; `{City}` is a slug of `config/catalogues/cities.json`, a Thin city is `noindex, follow` |
+| `/classes/{City}/{Group}` | `Public/ClassCataloguePage.razor` | `page` | LandingLayout | anon — one discipline group in a city, or `online` for `{City}`; the class list by day; filters are query strings, never in the sitemap |
 | `/p/{Slug}` | `Public/PractitionerPublicProfilePage.razor` | `page` | LandingLayout | anon |
 | `/p/{ActorSlug}/pages/{PageSlug}` | `Public/PlatformContentPublicPage.razor` | `drill-in` | LandingLayout | anon |
 | `/pages/{TenantSlug}/{Slug}` | `Public/PublicContentPage.razor` | `drill-in` | LandingLayout | anon |

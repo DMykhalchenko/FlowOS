@@ -16,6 +16,7 @@ using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using FlowOS.Tests.TestKit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -114,6 +115,17 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
     /// "does not contain" assertion, and a sitemap listing one URL would look much like a correct one to
     /// an assertion that only checks for absences.
     /// </summary>
+    // #9976 — the class catalogue is advertised page by page, and only the pages the resolver calls Indexable: a Thin page answers but is in no sitemap. The resolver is a fixed three-page world here
+    // (the index and a city and a group Indexable, a second group Thin), so the assertion that the Thin one is absent is made against a sitemap that does hold its siblings.
+    [Fact]
+    public void Only_the_Indexable_pages_of_the_class_catalogue_are_advertised()
+    {
+        Assert.Contains(BaseUrl + "/classes", _locations);
+        Assert.Contains(BaseUrl + "/classes/kyiv", _locations);
+        Assert.Contains(BaseUrl + "/classes/kyiv/yoga", _locations);
+        Assert.DoesNotContain(BaseUrl + "/classes/kyiv/pilates-barre", _locations);
+    }
+
     [Fact]
     public void The_sitemap_was_actually_produced_and_parsed()
     {
@@ -380,6 +392,8 @@ internal sealed class SitemapWebFactory(string connectionString) : FlowOSWebFact
     // the rest are never touched by this request, and a DbContext that is never resolved never connects.
     protected override void ConfigureContexts(IServiceCollection services)
     {
+        services.RemoveAll<FlowOS.Web.ClassCatalogue.IClassCatalogueResolver>();
+        services.AddSingleton<FlowOS.Web.ClassCatalogue.IClassCatalogueResolver>(new FixedCatalogue());
         Repoint<PlatformDbContext>(services);
         Repoint<PractitionerDbContext>(services);
         Repoint<SchedulingDbContext>(services);
@@ -390,4 +404,22 @@ internal sealed class SitemapWebFactory(string connectionString) : FlowOSWebFact
     // So the assertions do not depend on the TestServer's host name.
     protected override IDictionary<string, string?> AdditionalConfiguration()
         => new Dictionary<string, string?> { ["Seo:BaseUrl"] = "https://sitemap.test" };
+}
+
+internal sealed class FixedCatalogue : FlowOS.Web.ClassCatalogue.IClassCatalogueResolver
+{
+    private static FlowOS.Web.ClassCatalogue.ClassCatalogueResolution Page(string? city, string? group, FlowOS.Web.ClassCatalogue.ClassCataloguePageState state) =>
+        new(new FlowOS.Web.ClassCatalogue.ClassCatalogueTarget(city, group), state, 12, 4);
+
+    public Task<FlowOS.Web.ClassCatalogue.ClassCatalogueResolution> ResolveAsync(FlowOS.Web.ClassCatalogue.ClassCatalogueTarget target, CancellationToken cancellationToken) =>
+        Task.FromResult(Page(target.City, target.Group, FlowOS.Web.ClassCatalogue.ClassCataloguePageState.Indexable));
+
+    public Task<IReadOnlyList<FlowOS.Web.ClassCatalogue.ClassCatalogueResolution>> ResolveAllAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<FlowOS.Web.ClassCatalogue.ClassCatalogueResolution>>(
+        [
+            Page(null, null, FlowOS.Web.ClassCatalogue.ClassCataloguePageState.Indexable),
+            Page("kyiv", null, FlowOS.Web.ClassCatalogue.ClassCataloguePageState.Indexable),
+            Page("kyiv", "yoga", FlowOS.Web.ClassCatalogue.ClassCataloguePageState.Indexable),
+            Page("kyiv", "pilates-barre", FlowOS.Web.ClassCatalogue.ClassCataloguePageState.Thin),
+        ]);
 }

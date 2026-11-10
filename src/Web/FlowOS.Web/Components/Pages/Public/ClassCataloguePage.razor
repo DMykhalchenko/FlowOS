@@ -1,0 +1,385 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Canon: docs/operations/visibility-baseline-2026-11.md §4 · boards ClassCatalogue, ClassCatalogueThin, ClassCatalogueOnline, ClassCatalogueIndex, DeskClassCatalogue, DeskClassCatalogueThin, DeskClassCatalogueCity,
+   DeskClassCatalogueIndex (D52-C13, #9976). The class catalogue: /classes (the cities and groups that have a page), /classes/{city} (a city's groups and its nearest classes), /classes/{city}/{group} and
+   /classes/online/{group} (the classes of one group, by day). Whether a page exists, and whether it may be indexed, is the resolver's decision (IClassCatalogueResolver) — the middleware answers an Absent page with a
+   404 before this component runs, so the not-found text below is only the answer to a race. *@
+@page "/classes"
+@page "/classes/{City}"
+@page "/classes/{City}/{Group}"
+@layout LandingLayout
+@attribute [AllowAnonymous]
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Catalogue
+@using FlowOS.Web.ClassCatalogue
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@inject IClassCatalogueResolver Resolver
+@inject IClassCatalogueClient Catalogue
+@inject ICityReference Cities
+@inject ICatalogueReader CatalogueReader
+@inject StudioTime StudioTime
+@inject TimeProvider Clock
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+
+@if (_resolution is not null && _page is not null)
+{
+    var canonical = PublicSite.Origin(Nav.BaseUri) + _resolution.CanonicalPath;
+    <PageTitle>@_title</PageTitle>
+    <HeadContent>
+        <meta name="description" content="@_opening" />
+        @if (_resolution.RobotsDirective is { } robots)
+        {
+            <meta name="robots" content="@robots" />
+        }
+        <meta property="og:title" content="@_title" />
+        <meta property="og:description" content="@_opening" />
+        <meta property="og:url" content="@canonical" />
+        <meta property="og:type" content="website" />
+        <link rel="canonical" href="@canonical" />
+    </HeadContent>
+}
+
+@if (_loading)
+{
+    <p class="cc-loading" aria-busy="true">@Localizer["StudioClasses.Loading"]</p>
+}
+else if (_resolution is null || _page is null || _text is null)
+{
+    <div class="cc-shell">
+        <p class="cc-empty" role="status">@Localizer["StudioClasses.NotFound"]</p>
+        <a class="cc-link" href="/">@Localizer["StudioClasses.BackToHome"]</a>
+    </div>
+}
+else
+{
+    var target = _resolution.Target;
+    <div class="cc-shell">
+        <nav class="cc-crumbs" aria-label="@Localizer["Catalogue.Crumbs"]">
+            <a href="/practitioners">@Localizer["Catalogue.CrumbCatalogue"]</a>
+            @if (target.City is null)
+            {
+                <span aria-hidden="true">›</span>
+                <span aria-current="page">@Localizer["Catalogue.H1.Root"]</span>
+            }
+            else if (target.City == ICityReference.OnlineSlug)
+            {
+                <span aria-hidden="true">›</span>
+                <span>@Localizer["Catalogue.CrumbOnline"]</span>
+                <span aria-hidden="true">›</span>
+                <span aria-current="page">@_text.GroupName(target.Group!)</span>
+            }
+            else
+            {
+                <span aria-hidden="true">›</span>
+                @if (target.Group is null)
+                {
+                    <span aria-current="page">@CityName(target.City)</span>
+                }
+                else
+                {
+                    <a href="/classes/@target.City">@CityName(target.City)</a>
+                    <span aria-hidden="true">›</span>
+                    <span aria-current="page">@_text.GroupName(target.Group)</span>
+                }
+            }
+        </nav>
+
+        <h1 class="cc-title">@_text.Heading(target)</h1>
+        <p class="cc-opening">@_opening</p>
+
+        <div class="cc-tabs">
+            <FlowSegmented Items="Tabs" ActiveIndex="0" ActiveIndexChanged="OpenTab" AriaLabel="@Localizer["Directory.Feed.AriaLabel"]" Class="cc-switch" />
+        </div>
+
+        @if (target.City is null)
+        {
+            @IndexBody
+        }
+        else if (target.Group is null)
+        {
+            @CityBody
+        }
+        else
+        {
+            @GroupBody
+        }
+    </div>
+}
+
+@code {
+    private const int PageSize = 60;
+
+    [Parameter] public string? City { get; set; }
+
+    [Parameter] public string? Group { get; set; }
+
+    private bool _loading = true;
+    private ClassCatalogueResolution? _resolution;
+    private ClassCataloguePageContent? _page;
+    private ClassCatalogueText? _text;
+    private string _title = string.Empty;
+    private string _opening = string.Empty;
+    private IReadOnlyList<ClassCatalogueResolution> _all = [];
+    private IReadOnlyDictionary<ClassCatalogueTarget, ClassCataloguePageContent> _contents = new Dictionary<ClassCatalogueTarget, ClassCataloguePageContent>();
+    private ClassCatalogueResolution? _cityPage;
+    private ClassCatalogueResolution? _onlinePage;
+    private int _visible = PageSize;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _visible = PageSize;
+        var culture = CultureInfo.CurrentUICulture;
+        var text = new ClassCatalogueText(Localizer, culture, Cities, CatalogueReader);
+        var target = ClassCatalogueTarget.TryParse(City, Group, Cities, CatalogueReader);
+        if (target is null)
+        {
+            _resolution = null;
+            _loading = false;
+            return;
+        }
+
+        var resolution = await Resolver.ResolveAsync(target, CancellationToken.None);
+        if (resolution.State == ClassCataloguePageState.Absent)
+        {
+            _resolution = null;
+            _loading = false;
+            return;
+        }
+
+        _all = await Resolver.ResolveAllAsync(CancellationToken.None);
+        var page = await Catalogue.GetPageAsync(target, CancellationToken.None);
+        _contents = await ContentsAsync(_all.Where(r => r.Target.City is not null && r.Target.Group is not null && (target.City is null || r.Target.City == target.City)).Select(r => r.Target));
+
+        // The opening of /classes is the sum over the pages that have one; every other page counts its own rows.
+        var classes = target.City is null ? resolution.Classes : page.Rows.Count;
+        _title = text.Title(target, classes);
+        _opening = target.City is null
+            ? text.RootOpening(classes, [.. _all.Where(r => r.Target.City is { } c && r.Target.Group is null).Select(r => r.Target.City!)], _all.Any(r => r.Target.City == ICityReference.OnlineSlug))
+            : text.Opening(page, StudioTime.ToDisplay(Clock.GetUtcNow()), StudioTime.ToDisplay);
+
+        _text = text;
+        _page = page;
+        _resolution = resolution;
+        _cityPage = target.Group is not null && target.City != ICityReference.OnlineSlug ? _all.FirstOrDefault(r => r.Target == new ClassCatalogueTarget(target.City, null)) : null;
+        _onlinePage = target.Group is not null && target.City != ICityReference.OnlineSlug ? _all.FirstOrDefault(r => r.Target == new ClassCatalogueTarget(ICityReference.OnlineSlug, target.Group)) : null;
+        _loading = false;
+    }
+
+    private async Task<IReadOnlyDictionary<ClassCatalogueTarget, ClassCataloguePageContent>> ContentsAsync(IEnumerable<ClassCatalogueTarget> targets)
+    {
+        var map = new Dictionary<ClassCatalogueTarget, ClassCataloguePageContent>();
+        foreach (var t in targets)
+            map[t] = await Catalogue.GetPageAsync(t, CancellationToken.None);
+
+        return map;
+    }
+
+    private string[] Tabs =>
+    [
+        $"{Localizer["Catalogue.Tab.Classes"]} {(_resolution is { Target.City: null } ? _resolution.Classes : _page!.Rows.Count).ToString(CultureInfo.CurrentCulture)}",
+        Localizer["Directory.Feed.All"],
+        Localizer["Directory.Feed.Teachers"],
+        Localizer["Directory.Feed.Spaces"],
+    ];
+
+    // The three tabs after «Заняття» are the directory's own switch; the catalogue is one more view of the same directory.
+    private void OpenTab(int index)
+    {
+        if (index == 0)
+            return;
+
+        Nav.NavigateTo(index switch { 1 => "/practitioners", 2 => "/practitioners?feed=teachers", _ => "/practitioners?feed=studios" });
+    }
+
+    private string CityName(string slug) => Cities.TryGetBySlug(slug, out var city) ? city.NameUk : slug;
+
+    private string Money(long kopecks) => ClassMoneyText.Sum(kopecks, CultureInfo.CurrentUICulture) + " ₴";
+
+    private string DayHeading(DateTime day)
+    {
+        var culture = CultureInfo.CurrentUICulture;
+        var today = StudioTime.Today;
+        var label = day.ToString("dddd, d MMMM", culture);
+        return day.Date == today ? $"{Localizer["Catalogue.Today"]} · {label}"
+            : day.Date == today.AddDays(1) ? $"{Localizer["Catalogue.Tomorrow"]} · {label}"
+            : char.ToUpper(label[0], culture) + label[1..];
+    }
+
+    private string? BookHref(ClassCatalogueRow row) =>
+        row.SpaceSlug is { } slug ? $"/s/{slug}/book/{row.SlotId}" : null;
+
+    private RenderFragment Rows(IReadOnlyList<ClassCatalogueRow> rows) => @<div class="cc-list">
+        @foreach (var day in rows.GroupBy(r => StudioTime.ToDisplay(r.StartUtc).Date))
+        {
+            <section class="cc-day">
+                <div class="cc-day-head">
+                    <h2 class="cc-day-name">@DayHeading(day.Key)</h2>
+                    <span class="cc-day-count">@_text!.Count("Catalogue.Classes", day.Count())</span>
+                </div>
+                @foreach (var row in day)
+                {
+                    var href = BookHref(row);
+                    <a class="cc-row" href="@href" aria-disabled="@(href is null ? "true" : null)">
+                        <span class="cc-time">@StudioTime.ToDisplay(row.StartUtc).ToString("HH:mm", CultureInfo.InvariantCulture)</span>
+                        <span class="cc-class">@row.Title</span>
+                        <span class="cc-who">
+                            @if (row.Teacher is { } teacher)
+                            {
+                                <span>@teacher</span>
+                            }
+                            @if (row.Online)
+                            {
+                                <span>@Localizer["Catalogue.OnlineSpace"]</span>
+                            }
+                            else if (row.SpaceName is { } space)
+                            {
+                                <span>@space</span>
+                                @if (!string.IsNullOrWhiteSpace(row.Street))
+                                {
+                                    <span class="cc-street">@row.Street</span>
+                                }
+                            }
+                        </span>
+                        <span class="cc-price">@(row.PriceKopecks switch { > 0 => Money(row.PriceKopecks!.Value), 0 => Localizer["Catalogue.Free"].Value, _ => string.Empty })</span>
+                        <span class="cc-book" aria-hidden="true">@Localizer["Catalogue.Book"]</span>
+                        <span class="cc-chev" aria-hidden="true">›</span>
+                    </a>
+                }
+            </section>
+        }
+    </div>;
+
+    private RenderFragment GroupBody => @<text>
+        @if (_page!.Rows.Count == 0)
+        {
+            <p class="cc-empty" role="status">@Localizer["Catalogue.Empty"]</p>
+        }
+        else
+        {
+            @Rows(_page.Rows.Take(_visible).ToList())
+            @if (_page.Rows.Count > _visible)
+            {
+                <button type="button" class="cc-more" @onclick="() => _visible += PageSize">@Localizer["Catalogue.More"]</button>
+            }
+        }
+        @if (_resolution!.State == ClassCataloguePageState.Thin)
+        {
+            var scope = $"{_text!.Locative(_resolution.Target.City!) }";
+            <p class="cc-thin" role="note">
+                @Localizer["Catalogue.Thin", ThinWhere()]
+                @if (_cityPage is not null || _onlinePage is not null)
+                {
+                    <span>@Localizer["Catalogue.ThinSee"]</span>
+                    @if (_cityPage is not null)
+                    {
+                        <a href="@_cityPage.CanonicalPath">@Localizer["Catalogue.ThinAll", scope]</a>
+                    }
+                    @if (_cityPage is not null && _onlinePage is not null)
+                    {
+                        <span>@Localizer["Catalogue.ThinOr"]</span>
+                    }
+                    @if (_onlinePage is not null)
+                    {
+                        <a href="@_onlinePage.CanonicalPath">@Localizer["Catalogue.ThinOnline", _text.GroupName(_resolution.Target.Group!).ToLower(CultureInfo.CurrentUICulture)]</a>
+                    }
+                    <span>.</span>
+                }
+            </p>
+        }
+    </text>;
+
+    // «з пілатесу у Києві» — the group in the genitive and the city in the locative, the same two words the opening is made of.
+    private string ThinWhere()
+    {
+        var target = _resolution!.Target;
+        var of = ClassCatalogueGroups.All(CatalogueReader).FirstOrDefault(g => g.Key == target.Group)?.ClassesOfUk ?? string.Empty;
+        return target.City == ICityReference.OnlineSlug ? of : $"{of} {_text!.Locative(target.City!)}";
+    }
+
+    private RenderFragment CityBody => @<text>
+        @{
+            var groups = _all.Where(r => r.Target.City == _resolution!.Target.City && r.Target.Group is not null).OrderByDescending(r => r.Classes).ToList();
+            var cards = groups.Where(g => g.State == ClassCataloguePageState.Indexable).ToList();
+            var rest = groups.Except(cards).ToList();
+        }
+        <div class="cc-cards">
+            @foreach (var g in cards)
+            {
+                <a class="cc-card" href="@g.CanonicalPath">
+                    <span class="cc-card-name">@_text!.GroupName(g.Target.Group!)</span>
+                    <span class="cc-card-line">@GroupLine(g)</span>
+                    <span class="cc-card-go">@Localizer["Catalogue.Details"] ›</span>
+                </a>
+            }
+            @if (rest.Count > 0)
+            {
+                <div class="cc-card cc-card--rest">
+                    <span class="cc-card-name">@Localizer["Catalogue.MoreGroups"]</span>
+                    @foreach (var g in rest)
+                    {
+                        <a class="cc-card-line" href="@g.CanonicalPath">@_text!.GroupName(g.Target.Group!) · @_text.Count("Catalogue.Classes", g.Classes)</a>
+                    }
+                </div>
+            }
+        </div>
+        @if (_page!.Rows.Count > 0)
+        {
+            <h2 class="cc-section">@Localizer["Catalogue.NearestHeading"]</h2>
+            @Rows(_page.Rows.Take(3).ToList())
+        }
+    </text>;
+
+    private string GroupLine(ClassCatalogueResolution g)
+    {
+        _contents.TryGetValue(g.Target, out var content);
+        var parts = new List<string> { Localizer["Catalogue.CityLine", _text!.Count("Catalogue.Classes", g.Classes)].Value, _text.Count("Catalogue.Teachers", g.Teachers) };
+        if (content is { Spaces: > 0 })
+            parts.Add(_text.Count("Catalogue.Spaces", content.Spaces));
+
+        return string.Join(" · ", parts);
+    }
+
+    private RenderFragment IndexBody => @<text>
+        <div class="cc-cards cc-cards--index">
+            @foreach (var city in _all.Where(r => r.Target.City is not null && r.Target.Group is null))
+            {
+                @IndexCard(CityName(city.Target.City!), city.Classes, city.Target.City!, city.CanonicalPath)
+            }
+            @{
+                var online = _all.Where(r => r.Target.City == ICityReference.OnlineSlug && r.Target.Group is not null).ToList();
+            }
+            @if (online.Count > 0)
+            {
+                <div class="cc-card">
+                    <span class="cc-card-name">@Localizer["Catalogue.OnlineTitle"]</span>
+                    <span class="cc-card-line">@Localizer["Catalogue.CityLine", _text!.Count("Catalogue.Classes", online.Sum(o => o.Classes))]</span>
+                    <span class="cc-chips">
+                        @foreach (var g in online)
+                        {
+                            <a class="cc-chip" href="@g.CanonicalPath">@_text.GroupName(g.Target.Group!) @g.Classes</a>
+                        }
+                    </span>
+                </div>
+            }
+        </div>
+        <p class="cc-foot">
+            @Localizer["Catalogue.Foot"]
+            <a class="cc-link" href="/bring-flowos">@Localizer["Catalogue.FootLink"] ›</a>
+        </p>
+    </text>;
+
+    private RenderFragment IndexCard(string name, int classes, string citySlug, string path) => @<div class="cc-card">
+        <a class="cc-card-name" href="@path">@name</a>
+        <span class="cc-card-line">@Localizer["Catalogue.CityLine", _text!.Count("Catalogue.Classes", classes)]</span>
+        <span class="cc-chips">
+            @foreach (var g in _all.Where(r => r.Target.City == citySlug && r.Target.Group is not null).OrderByDescending(r => r.Classes))
+            {
+                <a class="cc-chip" href="@g.CanonicalPath">@_text.GroupName(g.Target.Group!) @g.Classes</a>
+            }
+        </span>
+    </div>;
+}

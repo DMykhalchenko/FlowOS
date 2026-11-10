@@ -39,6 +39,8 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
         ["StudioShopPage.razor"] = "→ /s/{slug} (back to studio, header + empty-state action)",
         ["PublicContentPage.razor"] = "→ /s/{tenant} (back, via the tenant-name eyebrow)",
         ["PractitionerPublicProfilePage.razor"] = "→ /p/{slug}/pages/{page}, /s/{slug}/book/{id} (Sessions list, #4087), /s/{slug} (Where I teach list, #4087), /practitioners (back, via the eyebrow, #5690)",
+        // #9976 — the class catalogue is a landing page for the query «йога у Києві»: its rows go on to the space's booking page, its breadcrumbs back to the catalogue, its cards to the group pages (ClassCataloguePageTests).
+        ["ClassCataloguePage.razor"] = "rows → /s/{slug}/book/{id}; breadcrumbs → /practitioners and the city page; cards and chips → /classes/{city}/{group}",
         ["PlatformContentPublicPage.razor"] = "→ /p/{slug} (back-to-author)",
 
         // #3794 — [Authorize] → [AllowAnonymous], so an anonymous visitor can be told WHY a slot refuses

@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Catalogue;
+
+namespace FlowOS.Web.ClassCatalogue;
+
+/// <summary>
+/// One line of a catalogue page (visibility baseline §4.2): when, what, who teaches, where, how much. Names the teacher as the class itself does and carries no booking —
+/// nothing about who has booked is on a row, and a count of free places is a later layer's.
+/// </summary>
+public sealed record ClassCatalogueRow(
+    Guid SlotId,
+    DateTimeOffset StartUtc,
+    DateTimeOffset EndUtc,
+    string Title,
+    string Group,
+    string? Teacher,
+    string? SpaceSlug,
+    string? SpaceName,
+    string? Street,
+    long? PriceKopecks,
+    bool Online);
+
+/// <summary>What a page shows: its rows in time order and the figures its opening sentence is made of.</summary>
+public sealed record ClassCataloguePageContent(
+    ClassCatalogueTarget Target,
+    IReadOnlyList<ClassCatalogueRow> Rows,
+    int Teachers,
+    int Spaces,
+    long? MinPriceKopecks)
+{
+    public static ClassCataloguePageContent For(ClassCatalogueTarget target, IReadOnlyList<ClassCataloguePlaced> placed)
+    {
+        var rows = placed
+            .Where(p => Belongs(target, p))
+            .OrderBy(p => p.Slot.StartUtc)
+            .ThenBy(p => p.Slot.Title, StringComparer.Ordinal)
+            .Select(p => new ClassCatalogueRow(
+                p.Slot.SlotId, p.Slot.StartUtc, p.Slot.EndUtc, p.Slot.Title, p.Group,
+                string.IsNullOrWhiteSpace(p.Slot.InstructorDisplayName) ? null : p.Slot.InstructorDisplayName.Trim(),
+                p.Place?.Slug, p.Place?.Name, p.Place?.StreetAddress, p.Slot.PriceKopecks, p.City == ICityReference.OnlineSlug))
+            .ToList();
+
+        var teachers = placed.Where(p => Belongs(target, p))
+            .Select(p => p.Slot.InstructorActorId?.ToString("N") ?? p.Slot.OwnerActorId?.ToString("N") ?? p.Slot.InstructorDisplayName?.Trim().ToLowerInvariant())
+            .Where(t => !string.IsNullOrEmpty(t)).Distinct(StringComparer.Ordinal).Count();
+        var spaces = rows.Select(r => r.SpaceSlug).Where(s => s is not null).Distinct(StringComparer.Ordinal).Count();
+        var priced = rows.Where(r => r.PriceKopecks is > 0).Select(r => r.PriceKopecks!.Value).ToList();
+
+        return new ClassCataloguePageContent(target, rows, teachers, spaces, priced.Count == 0 ? null : priced.Min());
+    }
+
+    private static bool Belongs(ClassCatalogueTarget target, ClassCataloguePlaced p) =>
+        target.City is not null
+        && string.Equals(p.City, target.City, StringComparison.Ordinal)
+        && (target.Group is null || string.Equals(p.Group, target.Group, StringComparison.Ordinal));
+}

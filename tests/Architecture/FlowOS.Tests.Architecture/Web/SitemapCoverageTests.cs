@@ -57,6 +57,10 @@ public sealed class SitemapCoverageTests
         // requisites /pricing's disclosure block already renders.
         ["/contacts"] = "static — seller legal entity, registration, address, email, phone, support hours",
         // #9893 — the help centre (D52-H3): the list is static, each article is one entry from IHelpCatalogue.All (a slug the page renders is a slug the catalogue holds).
+        // #9976 — the class catalogue: enumerated from IClassCatalogueResolver.ResolveAllAsync, and only the pages that are Indexable (a Thin page answers but is in no sitemap; none exists while the flag is off).
+        ["/classes"] = "catalogue — the index, advertised when any page is Indexable",
+        ["/classes/{City}"] = "catalogue — one entry per Indexable city page",
+        ["/classes/{City}/{Group}"] = "catalogue — one entry per Indexable group page, and /classes/online/{group}",
         ["/help"] = "static — the help centre's list",
         ["/help/{Slug}"] = "one per article in IHelpCatalogue.All (the page's own lookup is IHelpCatalogue.Find)",
         ["/s/{Slug}"] = "one per LISTABLE studio — the catalog's own predicate, shared in code via IPublicStudioDirectoryClient.GetAllListableStudiosAsync",
