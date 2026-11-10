@@ -31,6 +31,12 @@ internal static class CultureEndpoints
         [FromForm] string culture,
         [FromForm] string? returnUrl)
     {
+        // #9985 (a DAST finding, #9892) — a page on another site must not be able to change the language of whoever visits it. The form carries
+        // no antiforgery token (it is posted from every layout, anonymous included), so the browser's own statement of where the request came from
+        // is read instead.
+        if (IsFromAnotherSite(context.Request))
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+
         var resolved = ResolveCulture(culture);
 
         context.Response.Cookies.Append(
@@ -62,6 +68,12 @@ internal static class CultureEndpoints
 
         return Results.LocalRedirect(ResolveReturnUrl(returnUrl));
     }
+
+    // Every browser that matters sends Sec-Fetch-Site on a form post: «same-origin» from our own page, «none» when the person typed or bookmarked the
+    // address. «cross-site» is another site's form, and «same-site» is a sibling subdomain, which is not ours to trust either. A request with no such
+    // header is not a browser's cross-site form (one always has it), so it is let through — this is a defence against a victim's browser, not a lock.
+    internal static bool IsFromAnotherSite(HttpRequest request) =>
+        request.Headers["Sec-Fetch-Site"].ToString().Trim().ToLowerInvariant() is "cross-site" or "same-site";
 
     // An unknown/blank culture (crafted POST) falls back to the default rather than pinning an
     // unsupported culture or 500-ing.
