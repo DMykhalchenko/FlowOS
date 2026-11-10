@@ -1,0 +1,70 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The sheet «Видимість у пошуку» (D52-V2, boards VisibilityChecklist / DeskVisibilityChecklist): a display-face count, one line, then eight rows with a mark, a name and a fact or a key. */
+.vcs { padding: 8px 22px 36px; }
+
+.vcs-eyebrow {
+    margin: 0 0 4px;
+    font: 700 11px/1.2 var(--sans);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.vcs-title {
+    margin: 0 0 6px;
+    font: 600 30px/1.05 var(--display);
+    color: var(--sumi);
+}
+
+.vcs-intro {
+    margin: 0 0 14px;
+    font: 400 14px/1.45 var(--sans);
+    color: var(--sumi-2);
+}
+
+.vcs-list { list-style: none; margin: 0; padding: 0; }
+
+.vcs-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 48px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.vcs-mark {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+}
+
+.vcs-mark--done { background: var(--take); color: var(--ink-on-take); }
+.vcs-mark--open { border: 1.5px solid var(--rose-ink); }
+
+.vcs-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.vcs-name { font: 500 16px/1.25 var(--sans); color: var(--sumi); }
+.vcs-sub { font: 400 13px/1.3 var(--sans); color: var(--rose-ink); }
+.vcs-fact { flex: none; font: 400 13px/1.2 var(--sans); color: var(--sumi-3); }
+
+.vcs-fix {
+    flex: none;
+    min-height: 44px;
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    font: 700 14px/1 var(--sans);
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.vcs-fix:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+/* From 1024px the sheet is a side panel (FlowSheetPanel's fsh-sheet--aside) that carries the board's own insets, so the body adds none. */
+@media (min-width: 1024px) {
+    .vcs { padding: 0; }
+}

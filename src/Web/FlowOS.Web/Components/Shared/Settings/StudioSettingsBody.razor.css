@@ -585,3 +585,10 @@
     color: var(--sumi-2);
     white-space: nowrap;
 }
+
+/* D52-V2 (#9982, board SpacePage): the count of «Видимість у пошуку» — terracotta while an item is open, green at all of them. */
+.ssb-vis { margin-bottom: 14px; }
+
+.ssb-vis-count { font-weight: 700; color: var(--rose-ink); }
+
+.ssb-vis-count--done { color: var(--take-ink); }

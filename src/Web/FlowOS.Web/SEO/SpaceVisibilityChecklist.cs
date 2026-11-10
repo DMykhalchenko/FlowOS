@@ -6,7 +6,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 namespace FlowOS.Web.SEO;
 
 /// <summary>The eight things a search engine and a map need from a space's page (D52-V2, #9982, baseline §8), in the order the sheet lists them.</summary>
-internal enum VisibilityItem
+public enum VisibilityItem
 {
     Photo = 0,
     Description = 1,
@@ -22,14 +22,14 @@ internal enum VisibilityItem
 /// <param name="Done">The fact is on the page and in the markup.</param>
 /// <param name="Count">For <see cref="VisibilityItem.ClassesInTwoWeeks"/> only: how many classes the markup names (the cap of the Event list is not applied here).</param>
 /// <param name="PageAddressIsPhone">For <see cref="VisibilityItem.PageAddress"/> only: the address of the page is a phone number, which is what makes it not done.</param>
-internal sealed record VisibilityItemState(VisibilityItem Item, bool Done, int? Count = null, bool PageAddressIsPhone = false);
+public sealed record VisibilityItemState(VisibilityItem Item, bool Done, int? Count = null, bool PageAddressIsPhone = false);
 
 /// <summary>
 /// The completeness checklist of a SPACE's public page (D52-V2, #9982). Every item is computed from the SAME facts the public page and its markup read — <see cref="StudioBusinessFacts"/> for the picture and the point,
 /// the tenant for the words, the address, the phone and the Google Maps link, the taught disciplines for the directions, and <see cref="JsonLdSchemas.UpcomingInWindow"/> for the classes — so «done» here means «a crawler reads it
 /// there», and there is no second definition to drift from the first.
 /// </summary>
-internal sealed record SpaceVisibilityChecklist(IReadOnlyList<VisibilityItemState> Items)
+public sealed record SpaceVisibilityChecklist(IReadOnlyList<VisibilityItemState> Items)
 {
     public int Total => Items.Count;
 

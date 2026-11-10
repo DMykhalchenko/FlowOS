@@ -1,0 +1,59 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D52-V2 (#9982, boards VisibilityChecklist, DeskVisibilityChecklist): the sheet «Видимість у пошуку». The count, one line of what it is for, then the eight items — a done one is a green check and the
+   fact beside it, an open one is an empty ring and «Додати ›» / «Змінити ›», which opens the place where it is fixed. The block «Перегляди сторінки · 28 днів» of the board is NOT drawn: the product has no
+   server-side count of page views by first source yet (#9982, DoD item 1), and a number that is invented is worse than no block. A FlowSheet (the one sheet): swipe, Escape and the scrim close it, and from
+   1024px it is the side panel. *@
+@using FlowOS.Web.Components
+@using FlowOS.Web.Profile
+@using FlowOS.Web.SEO
+@inject IStringLocalizer<AdminResource> Localizer
+
+<FlowSheet Label="@Localizer["Visibility.Heading"].Value" OnClose="OnClose" CssClass="fsh-sheet--aside">
+    <div class="vcs" data-testid="visibility-sheet">
+        <p class="vcs-eyebrow">@Localizer["Visibility.Heading"]</p>
+        <h2 class="vcs-title" data-testid="visibility-progress">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Visibility.Progress"].Value, Checklist.DoneCount, Checklist.Total)</h2>
+        <p class="vcs-intro">@Localizer["Visibility.Intro"]</p>
+        <ul class="vcs-list">
+            @foreach (var item in Checklist.Items)
+            {
+                <li class="vcs-item" data-item="@item.Item" data-done="@(item.Done ? "true" : "false")">
+                    <span class="@(item.Done ? "vcs-mark vcs-mark--done" : "vcs-mark vcs-mark--open")" role="img" aria-label="@Localizer[item.Done ? "Visibility.StateDone" : "Visibility.StateOpen"].Value">
+                        @if (item.Done)
+                        {
+                            <FlowIcon Name="check" Size="14" />
+                        }
+                    </span>
+                    <span class="vcs-text">
+                        <span class="vcs-name">@Localizer["Visibility.Item." + item.Item].Value</span>
+                        @if (item is { Done: false, PageAddressIsPhone: true })
+                        {
+                            <span class="vcs-sub">@Localizer["Visibility.PageAddressPhone"]</span>
+                        }
+                    </span>
+                    @if (item.Done)
+                    {
+                        @if (item.Count is { } count)
+                        {
+                            <span class="vcs-fact">@ProfileMetaFormatter.Plural(Localizer, "Visibility.Classes", count)</span>
+                        }
+                    }
+                    else
+                    {
+                        <button type="button" class="vcs-fix" @onclick="() => OnFix.InvokeAsync(item.Item)">
+                            @Localizer[item.PageAddressIsPhone ? "Visibility.Change" : "Visibility.Add"]
+                        </button>
+                    }
+                </li>
+            }
+        </ul>
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public SpaceVisibilityChecklist Checklist { get; set; } = default!;
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    /// <summary>The caller opens the place where this item is fixed (a sheet of the page, or another page).</summary>
+    [Parameter, EditorRequired] public EventCallback<VisibilityItem> OnFix { get; set; }
+}
