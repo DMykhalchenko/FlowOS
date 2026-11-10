@@ -19,6 +19,8 @@ Moved out of SKILL.md (#10046) — unchanged. EVERY account here is LOCAL; none 
 > was `0` when first measured (2026-08-06, #3667) specifically because that sweep predates whichever run
 > seeded the seventeen `demo-*` tenants above — re-run the count rather than trusting either snapshot.
 >
+> **Signing in WITHOUT a password or a hand-copied cookie (#10061).** `scripts/tooling/stand-session.ps1 -BaseUrl <url> -Email <seeded account>` mints a token for that one account (15 minutes, the server refuses more than an hour), posts it to `/account/stand-session` and prints `--cookie=<name>=<value>` for `cdpshot.js` (pass `''` `''` for email and password). The token is an HMAC over `email|expiry` made with a secret read from `$FLOWOS_STAND_SECRET` or `~/.flowos/stand-secret`; the secret is never printed and is not in any tracked file. **Where it exists:** only where `VerificationStand__Enabled=true` and `VerificationStand__Secret` (32+ characters) are set — a staging/local environment setting that is the owner's to make; everywhere else the route answers 404, and `Enabled` in Production aborts the boot. **What it reaches:** only seeded accounts (`@vstand.flowos.ua`, `@demo.flowos.ua`) — a real person's address is refused whatever the signature says. Measured locally: with the cookie `/me/feedback` answers 200, without it a redirect to sign-in; a wrong secret, a real address and a server without the flag each answer 404.
+>
 > **What the stand GUARANTEES** is its own demo tenant (`/s/demo-stand`), deliberately not «Синтез»,
 > carrying upcoming **paid**, booking-open classes that are topped up from *today* on every boot rather
 > than seeded once, so the stand cannot age out from under a walk-through:

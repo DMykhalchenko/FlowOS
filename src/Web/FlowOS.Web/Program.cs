@@ -547,6 +547,8 @@ builder.Services.Configure<FlowOS.Web.Attendance.ClassLifecycleOptions>(
 // configuration is a supported state, not a misconfiguration: the page renders its no-price form. A
 // PRESENT but malformed one is not, and ValidateOnStart is what makes that fail the host instead of
 // the render — /pricing is anonymous, so a lazy binding error would be a 500 on a public page.
+builder.Services.AddOptions<FlowOS.Web.Account.VerificationStandOptions>()
+    .Bind(builder.Configuration.GetSection(FlowOS.Web.Account.VerificationStandOptions.SectionName));
 builder.Services.AddOptions<FlowOS.Web.Pricing.PricingCatalogueOptions>()
     .Bind(builder.Configuration.GetSection(FlowOS.Web.Pricing.PricingCatalogueOptions.SectionName))
     .ValidateOnStart();
@@ -1862,6 +1864,7 @@ app.UseAntiforgery();
 app.UseMiddleware<TenantIdEnricherMiddleware>();
 
 app.MapAccountEndpoints();
+app.MapVerificationStandEndpoints();
 FlowOS.Web.Embed.BookingDoorEndpoints.MapBookingDoorEndpoints(app);
 app.MapPasskeyEndpoints();
 app.MapPhoneOtpEndpoints();
