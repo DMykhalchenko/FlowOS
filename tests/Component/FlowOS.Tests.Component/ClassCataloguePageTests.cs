@@ -234,6 +234,9 @@ public sealed class ClassCataloguePageTests : FlowOSTestContext
 
     private sealed class FakeClient : IClassCatalogueClient
     {
+        public Task<IReadOnlyList<ClassCataloguePlaced>> GetPlacedAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ClassCataloguePlaced>>([]);
+
         public Dictionary<ClassCatalogueTarget, ClassCataloguePageContent> Pages { get; } = [];
 
         public Task<ClassCatalogueSupply> GetSupplyAsync(CancellationToken cancellationToken) =>

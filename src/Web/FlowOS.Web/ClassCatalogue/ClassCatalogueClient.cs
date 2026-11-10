@@ -20,6 +20,9 @@ public interface IClassCatalogueClient
 
     /// <summary>The rows of one page — the classes the counts of <see cref="GetSupplyAsync"/> were made from, so a page cannot list a class its own number leaves out. The root page has none.</summary>
     Task<ClassCataloguePageContent> GetPageAsync(ClassCatalogueTarget target, CancellationToken cancellationToken);
+
+    /// <summary>Every class the catalogue placed, with its city, group, space and teacher — what the links into the catalogue (a space's, a teacher's) are chosen from.</summary>
+    Task<IReadOnlyList<ClassCataloguePlaced>> GetPlacedAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -38,6 +41,9 @@ internal sealed class ClassCatalogueClient(
 
     public async Task<ClassCatalogueSupply> GetSupplyAsync(CancellationToken cancellationToken) =>
         (await ReadAsync(cancellationToken).ConfigureAwait(false)).Supply;
+
+    public async Task<IReadOnlyList<ClassCataloguePlaced>> GetPlacedAsync(CancellationToken cancellationToken) =>
+        (await ReadAsync(cancellationToken).ConfigureAwait(false)).Classes;
 
     public async Task<ClassCataloguePageContent> GetPageAsync(ClassCatalogueTarget target, CancellationToken cancellationToken)
     {

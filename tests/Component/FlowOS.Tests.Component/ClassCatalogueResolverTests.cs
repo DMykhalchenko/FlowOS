@@ -52,6 +52,9 @@ public sealed class ClassCatalogueResolverTests
 
     private sealed class FakeCatalogue(params ClassCataloguePage[] pages) : IClassCatalogueClient
     {
+        public Task<IReadOnlyList<ClassCataloguePlaced>> GetPlacedAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ClassCataloguePlaced>>([]);
+
         public Task<ClassCatalogueSupply> GetSupplyAsync(CancellationToken cancellationToken) =>
             Task.FromResult(new ClassCatalogueSupply(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(14), pages, pages.Sum(p => p.Classes), 0, new Dictionary<string, int>(), []));
 

@@ -14,6 +14,7 @@
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.Extensions.Localization
 @inject IDiscoverClient Discover
+@inject FlowOS.Web.ClassCatalogue.IClassCatalogueLinks CatalogueLinks
 @inject IPublicStudioDirectoryClient Studios
 @inject FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader Catalogue
 @inject IStringLocalizer<FlowOS.Web.Localization.StudioConditionsResource> Conditions
@@ -348,6 +349,11 @@
     private const string FeedTeachers = "teachers";
     private const string FeedStudios = "studios";
 
+    // D52-C13 (#9976, 4d): the first tab of the switch leads to the class catalogue; it is drawn only while the catalogue has a page (not while the release flag is off).
+    private const string FeedClasses = "classes";
+
+    private bool _catalogueExists;
+
     private IReadOnlyList<(string Id, string Label)> _feeds = [];
 
     // Absent or unknown = «Усі», the canonical state (spec.md → Catalog cards).
@@ -520,6 +526,7 @@
     // longer has a special "load once on init" path.
     protected override async Task OnInitializedAsync()
     {
+        _catalogueExists = await CatalogueLinks.CatalogueExistsAsync(CancellationToken.None);
         _localities = await Studios.GetListableLocalitiesAsync(CancellationToken.None);
         _localityOptions = [.. _localities.Select(l => new PickerOption<string>(l, l))];
     }
@@ -528,6 +535,7 @@
     {
         _feeds =
         [
+            .. _catalogueExists ? [(FeedClasses, Localizer["Catalogue.Tab.Classes"].Value)] : Array.Empty<(string, string)>(),
             (FeedAll, Localizer["Directory.Feed.All"]),
             (FeedTeachers, Localizer["Directory.Feed.Teachers"]),
             (FeedStudios, Localizer["Directory.Feed.Spaces"]),
@@ -882,13 +890,21 @@
 
     private void OnFeedIndexChanged(int index) => OnFeedActivated(_feeds[index].Id);
 
-    private void OnFeedActivated(string feed) =>
+    private void OnFeedActivated(string feed)
+    {
+        if (feed == FeedClasses)
+        {
+            Nav.NavigateTo("/classes");
+            return;
+        }
+
         Nav.NavigateTo(
             Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
             {
                 ["feed"] = feed == FeedAll ? null : feed,
             }),
             replace: true);
+    }
 
     private void ToggleChip(bool? online = null, bool? today = null, bool? rental = null) =>
         Navigate(_disciplines, _locality, _name, online: online, today: today, rental: rental);

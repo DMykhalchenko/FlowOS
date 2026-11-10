@@ -1790,6 +1790,41 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         public Task ClearAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
     }
+
+    // #9976 4d (D52-C13) — the switch starts with «Заняття», which leads to the class catalogue, and only while the catalogue has a page.
+    [Fact]
+    public void TheSwitch_StartsWithTheClassCatalogue_WhenItExists_AndNavigatesThere()
+    {
+        Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueLinks>(_ => new CatalogueExists(true));
+
+        var cut = RenderAll();
+
+        var tabs = cut.FindAll(".pd-switch [role='tab'], .pd-switch button");
+        Assert.StartsWith("Classes", tabs[0].TextContent.Trim(), StringComparison.Ordinal);   // this suite runs in English
+        tabs[0].Click();
+        Assert.EndsWith("/classes", Navigation.Uri, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheSwitch_HasNoClassesTab_WhileThereIsNoCatalogue()
+    {
+        Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueLinks>(_ => new CatalogueExists(false));
+
+        var cut = RenderAll();
+
+        Assert.DoesNotContain(cut.FindAll(".pd-switch [role='tab'], .pd-switch button"), e => e.TextContent.Trim().StartsWith("Classes", StringComparison.Ordinal));
+    }
+
+    private sealed class CatalogueExists(bool exists) : FlowOS.Web.ClassCatalogue.IClassCatalogueLinks
+    {
+        public Task<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?> ForSpaceAsync(string spaceSlug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?>(null);
+
+        public Task<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?> ForTeacherAsync(string teacherSlug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?>(null);
+
+        public Task<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?> ForDirectionAsync(string directionKey, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?>(null);
+
+        public Task<bool> CatalogueExistsAsync(CancellationToken cancellationToken) => Task.FromResult(exists);
+    }
 }
 
 // #6252 — records what the page logged, so the refusal tests above can assert on a real log line. Mirrors

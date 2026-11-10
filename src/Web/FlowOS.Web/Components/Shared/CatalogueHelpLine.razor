@@ -1,0 +1,18 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D52-C13 (#9976, 4d; owner's answer 4): the help article «Як записатися на заняття» leads to the class catalogue — a line the APP renders conditionally, not a sentence of the article: while the catalogue has no page
+   (the release flag off, nothing yet to list) there is no line, so no article ever carries a link to a 404. *@
+@using FlowOS.Web.ClassCatalogue
+@using FlowOS.Web.Localization
+@inject IClassCatalogueLinks Links
+@inject IStringLocalizer<PublicResource> Localizer
+
+@if (_exists)
+{
+    <a class="chl" href="/classes">@Localizer["Catalogue.HelpLine"]</a>
+}
+
+@code {
+    private bool _exists;
+
+    protected override async Task OnInitializedAsync() => _exists = await Links.CatalogueExistsAsync(CancellationToken.None);
+}

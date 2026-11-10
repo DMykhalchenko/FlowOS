@@ -3,6 +3,7 @@
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IReleaseFlagGate ReleaseGate
+@inject FlowOS.Web.ClassCatalogue.IClassCatalogueLinks CatalogueLinks
 
 @* W20-06 «Напрями» (boards LandingDirections at 1440, LandingPhoneDirections at 390; D51-L2, L3, L5-L7): the nine directions of
    D49 from ONE list (LandingDirectionCatalogue), each leading to the catalogue filtered by it — «Знайти →» is
@@ -20,7 +21,7 @@
                 @foreach (var direction in LandingDirectionCatalogue.All)
                 {
                     <li class="ld-item">
-                        <a class="ld-link" href="/practitioners?dir=@direction.Key">
+                        <a class="ld-link" href="@HrefOf(direction)">
                             <span class="ld-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">@((MarkupString)direction.GlyphMarkup)</svg></span>
                             <span class="ld-text">
                                 <span class="ld-name">@Localizer[$"Home.Dir{direction.Number}Name"]</span>
@@ -57,6 +58,24 @@
 }
 
 @code {
+    // D52-C13 (#9976, 4d): a direction that has exactly one discipline group leads to that group's catalogue page — in the city with the most classes of it — when the page exists; every other direction keeps «Знайти →» in the directory.
+    private readonly Dictionary<string, string> _groupPages = new(StringComparer.Ordinal);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!ReleaseGate.IsEnabled(ReleaseFlags.LandingDirections))
+            return;
+
+        foreach (var direction in LandingDirectionCatalogue.All)
+        {
+            if (await CatalogueLinks.ForDirectionAsync(direction.Key, CancellationToken.None) is { } link)
+                _groupPages[direction.Key] = link.Path;
+        }
+    }
+
+    private string HrefOf(LandingDirection direction) =>
+        _groupPages.TryGetValue(direction.Key, out var page) ? page : $"/practitioners?dir={direction.Key}";
+
     // The same teacher door as the hero and the closing card (Home.razor TeachHref).
     private const string TeachHref = "/account/sign-in?mode=register&intent=teach";
 }

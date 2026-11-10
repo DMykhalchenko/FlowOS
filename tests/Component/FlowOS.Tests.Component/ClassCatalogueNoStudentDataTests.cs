@@ -57,6 +57,9 @@ public sealed class ClassCatalogueNoStudentDataTests : FlowOSTestContext
 
     private sealed class Client(ClassCatalogueTarget target) : IClassCatalogueClient
     {
+        public Task<IReadOnlyList<ClassCataloguePlaced>> GetPlacedAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ClassCataloguePlaced>>([]);
+
         public Task<ClassCatalogueSupply> GetSupplyAsync(CancellationToken cancellationToken) =>
             Task.FromResult(new ClassCatalogueSupply(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, [], 0, 0, new Dictionary<string, int>(), []));
 

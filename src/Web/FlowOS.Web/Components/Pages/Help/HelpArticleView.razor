@@ -70,6 +70,11 @@
             }
         </section>
 
+        @if (Article.Slug == BookAClassSlug)
+        {
+            <CatalogueHelpLine />
+        }
+
         @if (_related.Count > 0)
         {
             <nav class="hv-next" aria-labelledby="@NextId">
@@ -88,6 +93,9 @@
 
     /// <summary>The sheet's version (board HelpSheet): the title and the steps only.</summary>
     [Parameter] public bool Compact { get; set; }
+
+    // The one article that leads on to the class catalogue (#9976, 4d).
+    private const string BookAClassSlug = "book-a-class";
 
     private IReadOnlyList<HelpArticle> _related = [];
     private bool _voted;
