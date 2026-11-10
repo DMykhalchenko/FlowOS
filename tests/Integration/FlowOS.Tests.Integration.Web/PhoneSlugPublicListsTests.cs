@@ -26,7 +26,7 @@ public sealed class PhoneSlugPublicListsTests(ScenarioWorld world) : IClassFixtu
         var tag = Guid.NewGuid().ToString("N")[..8];
         var phone = PlatformActorId.New();
         var normal = PlatformActorId.New();
-        var phoneSlug = Random.Shared.NextInt64(10_000_000_000, 99_999_999_999).ToString();
+        var phoneSlug = "380" + string.Concat(Guid.NewGuid().ToByteArray().Take(8).Select(b => (b % 10).ToString()));
         await SeedAsync(tag, phone, phoneSlug);
         await SeedAsync(tag, normal, $"norm-{tag}");
         await using var provider = Provider();
