@@ -26,6 +26,8 @@ internal static class SeedProfile
     private static readonly string[] PractitionerPlatformScenarios =
     [
         "demo-collaboration",
+        // #10061: every collaboration state, paused included, for a board verification pass; its marker is the slug and the e-mail domain.
+        "verification-stand",
         "demo-hoteling",
         "demo-learning-plans",
         "demo-solo-teacher",
