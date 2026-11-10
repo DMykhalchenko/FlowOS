@@ -55,7 +55,16 @@ public sealed class PractitionerHidingProjectionSeeder
 
             foreach (var message in batch)
             {
-                await _handler.HandleAsync(message, cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    await _handler.HandleAsync(message, cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogError(ex, "Hiding projection (Practitioner) replay stopped at outbox message {Sequence}: the payload cannot be applied, so the projection stays not ready", message.Sequence);
+                    throw;
+                }
+
                 replayed++;
                 cursor = message.Sequence;
             }

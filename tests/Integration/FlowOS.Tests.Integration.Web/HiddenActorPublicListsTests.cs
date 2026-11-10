@@ -88,7 +88,6 @@ public sealed class HiddenActorPublicListsTests(ScenarioWorld world) : IClassFix
             .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Platform"] = world.ConnectionString })
             .Build();
         var services = new ServiceCollection();
-        services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IInternalActorDirectory, NoInternalActors>();
         services.AddPractitionerInfrastructure(configuration);
         return services.BuildServiceProvider();
