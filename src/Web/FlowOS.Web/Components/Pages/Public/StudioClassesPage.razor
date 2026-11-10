@@ -75,6 +75,11 @@
         {
             <script type="application/ld+json">@((MarkupString)events)</script>
         }
+        @* #9977 — the first class, as the page names it («Перше заняття — 300 ₴»), is a fact a newcomer searches for and it is already public: one more Offer, only when the trial policy is on, i.e. exactly when the page shows it. *@
+        @if (_trial.Enabled)
+        {
+            <script type="application/ld+json">@((MarkupString)JsonLdSchemas.FirstClassOffer(TrialSummary(), _trial.Mode == TrialPricingMode.Discounted ? _trial.DiscountedPriceKopecks!.Value : 0))</script>
+        }
     }
 </HeadContent>
 

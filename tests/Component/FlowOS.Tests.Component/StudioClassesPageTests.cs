@@ -107,6 +107,48 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.False(item.TryGetProperty("performer", out _));
     }
 
+    // #9977 — the first class, named as the page names it, is one Offer in the page's structured data — only when the trial policy is on, i.e. exactly when the page shows it. Free is a price of 0; a discounted one carries
+    // its price. The same page with the policy off is the control: no such Offer.
+    [Theory]
+    [InlineData(true, "Free", null, "0.00", "")]
+    [InlineData(true, "Discounted", 20_000L, "200.00", "200")]
+    public void TheClassesPage_NamesTheFirstClassAsAnOffer_WhenTheTrialPolicyIsOn(bool enabled, string mode, long? discounted, string price, string nameFragment)
+    {
+        var trial = new TrialClassPolicyResult(enabled, Enum.Parse<TrialPricingMode>(mode), discounted);
+        var cut = RenderPageWithHeadNapAndTrial(null, trial, Slot(OpenId, 10, 3, PublicClassStatus.Open));
+
+        JsonElement? found = null;
+        cut.WaitForAssertion(() =>
+        {
+            found = cut.FindAll("script[type='application/ld+json']")
+                .Select(script => (JsonElement?)JsonDocument.Parse(script.TextContent).RootElement)
+                .FirstOrDefault(doc => doc!.Value.GetProperty("@type").GetString() == "ItemList"
+                    && doc.Value.GetProperty("itemListElement")[0].GetProperty("item").GetProperty("@type").GetString() == "Offer");
+            Assert.NotNull(found);
+        });
+
+        var offer = found!.Value.GetProperty("itemListElement")[0].GetProperty("item");
+        // The name is the page's own wording (a resource, so its language is the test culture's); the discounted one carries its price in the words.
+        Assert.False(string.IsNullOrWhiteSpace(offer.GetProperty("name").GetString()));
+        Assert.Contains(nameFragment, offer.GetProperty("name").GetString());
+        Assert.Equal(price, offer.GetProperty("price").GetString());
+        Assert.Equal("UAH", offer.GetProperty("priceCurrency").GetString());
+    }
+
+    [Fact]
+    public void TheClassesPage_NamesNoFirstClassOffer_WhenTheTrialPolicyIsOff()
+    {
+        var cut = RenderPageWithHeadNapAndTrial(null, TrialClassPolicyResult.Disabled, Slot(OpenId, 10, 3, PublicClassStatus.Open, priceKopecks: 40_000));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("script[type='application/ld+json']")));
+        var offerLists = cut.FindAll("script[type='application/ld+json']")
+            .Select(script => JsonDocument.Parse(script.TextContent).RootElement)
+            .Where(doc => doc.GetProperty("@type").GetString() == "ItemList"
+                && doc.GetProperty("itemListElement").EnumerateArray().Any(e => e.GetProperty("item").GetProperty("@type").GetString() == "Offer"));
+
+        Assert.Empty(offerLists);
+    }
+
     // #9250 — board SpaceClasses: the first-class note is a non-interactive element in the lede block (the title row on a phone), and the
     // route link is the one marked for the address row.
     [Fact]
@@ -545,10 +587,12 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
     private IRenderedComponent<IComponent> RenderPageWithHead(params PublicClassSlot[] slots) => RenderPageWithHeadAndNap(null, slots);
 
-    private IRenderedComponent<IComponent> RenderPageWithHeadAndNap(StudioNapProfile? nap, params PublicClassSlot[] slots)
+    private IRenderedComponent<IComponent> RenderPageWithHeadAndNap(StudioNapProfile? nap, params PublicClassSlot[] slots) => RenderPageWithHeadNapAndTrial(nap, null, slots);
+
+    private IRenderedComponent<IComponent> RenderPageWithHeadNapAndTrial(StudioNapProfile? nap, TrialClassPolicyResult? trial, params PublicClassSlot[] slots)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient(slots, nap: nap));
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient(slots, nap: nap, trial: trial));
         return Render(builder =>
         {
             builder.OpenComponent<HeadOutlet>(0);

@@ -6,7 +6,7 @@ namespace FlowOS.Tests.Architecture.Web;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A ratchet over the places where JSON-LD can name a person: <c>JsonLdSchemas.Person</c> (the person's OWN page — the direct link keeps working at the Catalogue level) and the <c>performer</c> of an <c>Event</c>.
+/// A ratchet over the places where JSON-LD can name a person: <c>JsonLdSchemas.ProfilePage</c> (the person's OWN page — the direct link keeps working at the Catalogue level) and the <c>performer</c> of an <c>Event</c>.
 /// A new caller of either, or a new «Person» node written anywhere else under <c>src</c>, fails here until someone decides, in <see cref="PersonOwnPage"/> or <see cref="EventListCallers"/>, how the hide reaches it.
 /// </para>
 /// <para>
@@ -51,7 +51,7 @@ public sealed class PublicJsonLdHidingGuardTests
     public void EveryCallerOfPersonMarkupIsDecided()
     {
         var undecided = Files()
-            .Where(f => f.Text.Contains("JsonLdSchemas.Person(", StringComparison.Ordinal) && !PersonOwnPage.ContainsKey(f.Path))
+            .Where(f => (f.Text.Contains("JsonLdSchemas.ProfilePage(", StringComparison.Ordinal) || f.Text.Contains("JsonLdSchemas.Person(", StringComparison.Ordinal)) && !PersonOwnPage.ContainsKey(f.Path))
             .Select(f => f.Path)
             .ToList();
 
