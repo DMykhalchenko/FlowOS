@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* The sheet «Видимість у пошуку» (D52-V2, boards VisibilityChecklist / DeskVisibilityChecklist): a display-face count, one line, then eight rows with a mark, a name and a fact or a key. */
-.vcs { padding: 8px 22px 36px; }
+.vcs { padding: 8px 22px 104px; }
 
 .vcs-eyebrow {
     margin: 0 0 4px;
