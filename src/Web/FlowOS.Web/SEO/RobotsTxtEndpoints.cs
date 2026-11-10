@@ -25,21 +25,57 @@ internal static class RobotsTxtEndpoints
         }
 
         var baseUrl = ResolveBaseUrl(request, configuration);
-        var content = $"""
-            User-agent: *
-            Allow: /
-            Disallow: /admin/
-            Disallow: /api/
-            Disallow: /account/
-            Disallow: /s/*/book/
-            Disallow: /s/*/buy/
-            Disallow: /events/*/book/
-            Disallow: /b/
+        return Results.Content(ProductionContent(baseUrl), "text/plain");
+    }
 
-            Sitemap: {baseUrl}/sitemap.xml
-            """;
+    /// <summary>
+    /// The AI crawlers the owner allows to read the public pages (ruling 2026-11-09, visibility baseline §6.1).
+    /// Each is NAMED so the policy is stated by the application rather than implied by a missing line, and a
+    /// CDN-prepended block (baseline §2.7) cannot be mistaken for it.
+    /// </summary>
+    internal static readonly IReadOnlyList<string> NamedAiAgents =
+    [
+        "GPTBot",
+        "OAI-SearchBot",
+        "ChatGPT-User",
+        "ClaudeBot",
+        "Claude-SearchBot",
+        "Claude-User",
+        "PerplexityBot",
+        "Perplexity-User",
+        "Google-Extended",
+    ];
 
-        return Results.Content(content, "text/plain");
+    /// <summary>
+    /// What no crawler may fetch. Repeated in EVERY group: a crawler obeys only its most specific matching
+    /// group, so a named group that said just <c>Allow: /</c> would open the booking, account and short-link
+    /// paths to exactly the agents it names.
+    /// </summary>
+    internal static readonly IReadOnlyList<string> DisallowedPaths =
+    [
+        "/admin/",
+        "/api/",
+        "/account/",
+        "/s/*/book/",
+        "/s/*/buy/",
+        "/events/*/book/",
+        "/b/",
+    ];
+
+    internal static string ProductionContent(string baseUrl)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (var agent in NamedAiAgents.Append("*"))
+        {
+            sb.Append("User-agent: ").Append(agent).Append('\n');
+            sb.Append("Allow: /\n");
+            foreach (var path in DisallowedPaths)
+                sb.Append("Disallow: ").Append(path).Append('\n');
+            sb.Append('\n');
+        }
+
+        sb.Append("Sitemap: ").Append(baseUrl).Append("/sitemap.xml");
+        return sb.ToString();
     }
 
     private static string ResolveBaseUrl(HttpRequest request, IConfiguration configuration) =>

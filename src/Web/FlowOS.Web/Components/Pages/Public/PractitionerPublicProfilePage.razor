@@ -43,6 +43,12 @@
     }
     else if (Profile is not null)
     {
+        if (PractitionerSlug.LooksLikePhone(Slug))
+        {
+            @* #9974 — an address that is a phone number is never indexed, whatever links reach it; it stays up (a direct link works) until the slug is changed. *@
+            <meta name="robots" content="noindex, nofollow" />
+        }
+
         var description = Profile.DisplayName + Localizer["PractitionerPublic.MetaDescriptionSuffix"];
         var profileTitle = Profile.DisplayName + Localizer["PractitionerPublic.PageTitleSuffix"];
         var url = CanonicalUrl;

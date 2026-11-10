@@ -155,7 +155,7 @@ public sealed class PractitionerProfileHandlerTests
                 CancellationToken.None);
         // Deliberately left in Draft — never Activated.
 
-        var results = await new GetPractitionersByActorIdsHandler(repo)
+        var results = await new GetPractitionersByActorIdsHandler(repo, new AllVisibleHiddenActors())
             .HandleAsync(new GetPractitionersByActorIdsQuery([Actor]), CancellationToken.None);
 
         Assert.Empty(results);
@@ -174,7 +174,7 @@ public sealed class PractitionerProfileHandlerTests
         await new ActivatePractitionerProfileHandler(repo)
             .HandleAsync(new ActivatePractitionerProfileCommand(PractitionerProfileId.From(created.Id)), CancellationToken.None);
 
-        var results = await new GetPractitionersByActorIdsHandler(repo)
+        var results = await new GetPractitionersByActorIdsHandler(repo, new AllVisibleHiddenActors())
             .HandleAsync(new GetPractitionersByActorIdsQuery([Actor]), CancellationToken.None);
 
         Assert.Single(results);

@@ -34,7 +34,9 @@ public sealed class HiddenActorPublicListsTests(ScenarioWorld world) : IClassFix
         {
             Assert.Empty(await Ours(scope, tag, p => p.ListPublicProfilesAsync(CancellationToken.None)));
             Assert.Empty(await SearchAsync(scope, tag));
-            Assert.Empty(await scope.ServiceProvider.GetRequiredService<IPractitionerProfileRepository>().GetByActorIdsAsync([shown, hidden], CancellationToken.None));
+            Assert.Empty(await PublicByActorsAsync(scope, shown, hidden));
+            // The plain lookup of people the caller already knows (conversations, collaboration candidates) is not a public list: it answers while the projection is not seeded.
+            Assert.Equal(2, (await scope.ServiceProvider.GetRequiredService<IPractitionerProfileRepository>().GetByActorIdsAsync([shown, hidden], CancellationToken.None)).Count);
             Assert.NotNull(await scope.ServiceProvider.GetRequiredService<IPractitionerProfileRepository>().FindByActorAsync(hidden, CancellationToken.None));
             Assert.False((await scope.ServiceProvider.GetRequiredService<IPractitionerHiddenActors>().GetAsync(HidingLevels.Catalogue, CancellationToken.None)).Ready);
         }
@@ -47,7 +49,8 @@ public sealed class HiddenActorPublicListsTests(ScenarioWorld world) : IClassFix
         {
             Assert.Equal([shown], await ActorsOf(scope, tag));
             Assert.Equal([shown], (await SearchAsync(scope, tag)).Select(p => p.ActorId));
-            Assert.Equal([shown], (await scope.ServiceProvider.GetRequiredService<IPractitionerProfileRepository>().GetByActorIdsAsync([shown, hidden], CancellationToken.None)).Select(p => p.ActorId));
+            Assert.Equal([shown.Value], (await PublicByActorsAsync(scope, shown, hidden)).Select(p => p.ActorId));
+            Assert.Equal(2, (await scope.ServiceProvider.GetRequiredService<IPractitionerProfileRepository>().GetByActorIdsAsync([shown, hidden], CancellationToken.None)).Count);
             Assert.NotNull(await scope.ServiceProvider.GetRequiredService<IPractitionerProfileRepository>().FindByActorAsync(hidden, CancellationToken.None));
         }
 
@@ -112,6 +115,10 @@ public sealed class HiddenActorPublicListsTests(ScenarioWorld world) : IClassFix
     private static async Task<IReadOnlyList<PublicPractitionerRef>> Ours(
         IServiceScope scope, string tag, Func<IPractitionerProfileRepository, Task<IReadOnlyList<PublicPractitionerRef>>> read) =>
         [.. (await read(scope.ServiceProvider.GetRequiredService<IPractitionerProfileRepository>())).Where(r => r.Slug.StartsWith($"hid-{tag}-", StringComparison.Ordinal))];
+
+    private static async Task<IReadOnlyList<PractitionerProfileDto>> PublicByActorsAsync(IServiceScope scope, params PlatformActorId[] actors) =>
+        await scope.ServiceProvider.GetRequiredService<GetPractitionersByActorIdsHandler>()
+            .HandleAsync(new GetPractitionersByActorIdsQuery(actors, PublicOnly: true), CancellationToken.None);
 
     private static async Task<IReadOnlyList<PractitionerProfile>> SearchAsync(IServiceScope scope, string tag) =>
         await scope.ServiceProvider.GetRequiredService<IPractitionerProfileRepository>()

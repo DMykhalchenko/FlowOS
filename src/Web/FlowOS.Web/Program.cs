@@ -1867,6 +1867,7 @@ app.MapSitemapEndpoints();
 app.MapIcalFeedEndpoints();
 app.MapIcalSlotEndpoints();
 app.MapRobotsTxtEndpoint();
+app.MapLlmsTxtEndpoint();
 FlowOS.Web.SEO.IndexNow.IndexNowKeyEndpoints.MapIndexNowKeyEndpoint(app);
 app.MapTelegramWebhookEndpoints();
 app.MapPlatformTelegramWebhookEndpoints();

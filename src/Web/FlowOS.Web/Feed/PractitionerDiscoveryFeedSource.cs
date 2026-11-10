@@ -109,7 +109,7 @@ internal sealed class PractitionerDiscoveryFeedSource
         if (undeclaredInstructorIds.Count > 0)
         {
             var undeclared = await practitionersByActor
-                .HandleAsync(new GetPractitionersByActorIdsQuery(undeclaredInstructorIds), cancellationToken)
+                .HandleAsync(new GetPractitionersByActorIdsQuery(undeclaredInstructorIds, PublicOnly: true), cancellationToken)
                 .ConfigureAwait(false);
 
             foreach (var profile in undeclared)
