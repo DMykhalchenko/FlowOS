@@ -46,7 +46,7 @@ and captured the **gated `/me/feed`** (real feed data — the #2412 Favorites·L
 `/json/new` call uses HTTP **GET**, but Chrome ≥111 requires **PUT** for `/json/new`, so the tab is not
 auto-created. The launch therefore seeds one explicitly, once, before the shooter:
 `curl -s -X PUT "http://127.0.0.1:9222/json/new?about:blank"`. This lives in the *launch* step (where
-the host↔container difference already is), so `cdpshot.js` / `shot-all.js` stay untouched — consistent
+the host↔container difference already is), so `cdpshot.js` stays untouched — consistent
 with option (b)'s promise. (Alternatively, re-supplying the debug flags plus a trailing `about:blank` as
 container args also seeds a tab, but that overrides the image's own entrypoint defaults and is more
 fragile than the one-line PUT.)

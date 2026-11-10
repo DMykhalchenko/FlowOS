@@ -26,7 +26,7 @@ curl -s http://127.0.0.1:9222/json/version   # → "Browser":"Chrome/151…"
 
 **Pass the image no `--remote-debugging-*` arguments of your own.** `headless-shell` has its own entrypoint: Chrome listens on **9223** inside the container and `socat` forwards 9222 to it. Your arguments override the image's `CMD`, Chrome then binds `9222` directly (on `::1`), socat still knocks on 9223, and every CDP call fails with connection refused. The bare `-p` launch above is the one that works — verified independently on both hosts.
 
-`cdpshot.js` / `shot-all.js` are **unchanged** — they still connect to `127.0.0.1:9222`; only the *launch* flags and the base URL changed. Re-seed a page target (step 2) before each shooter run, since a shot navigates and closes its target.
+`cdpshot.js` is **unchanged** — they still connect to `127.0.0.1:9222`; only the *launch* flags and the base URL changed. Re-seed a page target (step 2) before each shooter run, since a shot navigates and closes its target.
 
 ### The second container — a browser that can hover (#4053)
 

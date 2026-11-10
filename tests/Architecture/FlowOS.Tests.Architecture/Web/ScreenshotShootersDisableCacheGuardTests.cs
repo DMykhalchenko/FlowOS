@@ -32,8 +32,6 @@ public sealed class ScreenshotShootersDisableCacheGuardTests
     // `neverCache(` — either path reaches Network.setCacheDisabled before the first navigation.
     [Theory]
     [InlineData("cdpshot.js")]
-    [InlineData("cropshot.js")]
-    [InlineData("shot-all.js")]
     [InlineData("claims.js")]
     [InlineData("crop-claims.js")]
     public void Shooter_DisablesTheBrowserCache(string shooter)

@@ -81,7 +81,7 @@ a repeated fixed element is future work if it turns out to matter for a specific
 
 Any caller still doing its own `captureBeyondViewport:true` (several one-off `probe-*.js` scripts do,
 predating this fix) is unaffected — this issue's scope was the two general-purpose shooters
-(`cdpshot.js`; `shot-all.js` was checked and never used `captureBeyondViewport`, so needed no change).
+(`cdpshot.js`; the sweep and matrix modes now live in it too, on the same `captureFullPage`).
 A probe hitting the same corruption should switch to `captureFullPage` rather than re-deriving the
 scroll-and-stitch logic inline.
 
