@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Hiding;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
@@ -48,18 +50,26 @@ public sealed class JoinWaitlistHandler
     private readonly IWaitlistRepository _waitlist;
     private readonly IBookingRepository _bookings;
     private readonly TimeProvider _clock;
+    private readonly ISlotHidingGate? _hidingGate;
 
-    public JoinWaitlistHandler(IWaitlistRepository waitlist, IBookingRepository bookings, TimeProvider? clock = null)
+    public JoinWaitlistHandler(IWaitlistRepository waitlist, IBookingRepository bookings, TimeProvider? clock = null, ISlotHidingGate? hidingGate = null)
     {
         _waitlist = waitlist;
         _bookings = bookings;
         _clock = clock ?? TimeProvider.System;
+        _hidingGate = hidingGate;
     }
 
     // #8654 — the duplicate check, the position read and the insert must not be separable by another joiner:
     // the same slot capacity lock CreateBookingHandler takes (#6178), so two joins of one slot are serialised.
-    public Task<WaitlistDto> HandleAsync(JoinWaitlistCommand command, CancellationToken cancellationToken)
-        => _bookings.ExecuteUnderSlotCapacityLockAsync(command.SlotId, ct => JoinAsync(command, ct), cancellationToken);
+    public async Task<WaitlistDto> HandleAsync(JoinWaitlistCommand command, CancellationToken cancellationToken)
+    {
+        // #10012, DEC-139 — a class of a person hidden everywhere is not there to be booked; the lists leave it out and so does the write.
+        if (_hidingGate is not null && await _hidingGate.IsHiddenAsync(command.SlotId, cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException(DomainErrorCodes.Booking.SlotNotFound);
+
+        return await _bookings.ExecuteUnderSlotCapacityLockAsync(command.SlotId, ct => JoinAsync(command, ct), cancellationToken).ConfigureAwait(false);
+    }
 
     private async Task<WaitlistDto> JoinAsync(JoinWaitlistCommand command, CancellationToken cancellationToken)
     {
