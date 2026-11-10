@@ -13,6 +13,7 @@
 @using FlowOS.Web.ClassCatalogue
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
+@using Microsoft.AspNetCore.Components
 @using FlowOS.Web.Scheduling
 @inject IClassCatalogueResolver Resolver
 @inject IClassCatalogueClient Catalogue
@@ -39,6 +40,13 @@
         <meta property="og:url" content="@canonical" />
         <meta property="og:type" content="website" />
         <link rel="canonical" href="@canonical" />
+        @* #9976 / #9977 — the breadcrumbs mirror the visible ones; an Indexable page that lists classes names them as Events, the first ones it shows, each in its own space's context. *@
+        <script type="application/ld+json">@((MarkupString)ClassCatalogueJsonLd.Breadcrumbs(_resolution.Target, PublicSite.Origin(Nav.BaseUri), _text!, Cities, Localizer["Catalogue.H1.Root"].Value, Localizer["Catalogue.CrumbCatalogue"].Value))</script>
+        @if (_resolution.State == ClassCataloguePageState.Indexable
+            && ClassCatalogueJsonLd.Events(_page, _resolution.Target.Group is null ? CityShown : PageSize, PublicSite.Origin(Nav.BaseUri), Cities) is { } events)
+        {
+            <script type="application/ld+json">@((MarkupString)events)</script>
+        }
     </HeadContent>
 }
 
@@ -111,6 +119,9 @@ else
 
 @code {
     private const int PageSize = 60;
+
+    // The city page shows its three nearest classes, and its markup names the same three.
+    private const int CityShown = 3;
 
     [Parameter] public string? City { get; set; }
 
@@ -413,7 +424,7 @@ else
         @if (_page!.Rows.Count > 0)
         {
             <h2 class="cc-section">@Localizer["Catalogue.NearestHeading"]</h2>
-            @Rows(_page.Rows.Take(3).ToList())
+            @Rows(_page.Rows.Take(CityShown).ToList())
         }
     </text>;
 

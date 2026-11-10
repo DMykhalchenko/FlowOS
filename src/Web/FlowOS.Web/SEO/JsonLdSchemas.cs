@@ -263,6 +263,36 @@ internal static class JsonLdSchemas
     }
 
     /// <summary>
+    /// <c>ItemList</c> of <c>Event</c> for a page of the class catalogue (#9976, baseline §5): the same <see cref="ClassEvent"/> as a studio's own list, but every class carries the context of ITS space, because
+    /// a catalogue page spans spaces. At most <see cref="MaxEvents"/>, in the order given; null when there is none. A class that has no consent to be named in markup names no performer — the catalogue has
+    /// no such consent to read, so it never does.
+    /// </summary>
+    internal static string? CatalogueEventList(IReadOnlyList<(ClassEventFacts Facts, EventListContext Context)> classes)
+    {
+        if (classes.Count == 0)
+            return null;
+
+        var items = new JsonArray();
+        var taken = classes.Take(MaxEvents).ToList();
+        for (var i = 0; i < taken.Count; i++)
+        {
+            items.Add(new JsonObject
+            {
+                ["@type"] = "ListItem",
+                ["position"] = i + 1,
+                ["item"] = ClassEvent(taken[i].Facts, taken[i].Context, TimeZoneInfo.FindSystemTimeZoneById(taken[i].Context.TimeZoneId)),
+            });
+        }
+
+        return new JsonObject
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "ItemList",
+            ["itemListElement"] = items,
+        }.ToJsonString(Indented);
+    }
+
+    /// <summary>
     /// ONE class as an <c>Event</c> on its own booking page (#9977): the same properties and the same rules as an item of <see cref="EventList"/> — the page used to say «offline» for every class, name no place, no offer and no performer.
     /// </summary>
     internal static string Event(PublicSlotDetail detail, EventListContext context)
