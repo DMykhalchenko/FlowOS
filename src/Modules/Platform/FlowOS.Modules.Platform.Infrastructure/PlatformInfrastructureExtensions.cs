@@ -56,6 +56,16 @@ public static class PlatformInfrastructureExtensions
             return JsonCatalogueReader.FromJson(documents);
         });
 
+        // #9976 — the cities that have a class-catalogue page; same shape, same fail-fast on a missing document.
+        services.AddSingleton<ICityReference>(_ =>
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "config", "catalogues", "cities.json");
+            return File.Exists(path)
+                ? JsonCityReference.FromJson(File.ReadAllText(path))
+                : throw new InvalidOperationException(
+                    $"Cities document not found at '{path}'. Ensure config/ ships to the app output directory.");
+        });
+
         services.AddDbContext<PlatformDbContext>(options =>
         {
             options.UseNpgsql(connectionString, npgsql =>

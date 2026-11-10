@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: Apache-2.0
+namespace FlowOS.BuildingBlocks.Domain.Catalogue;
+
+/// <summary>
+/// A city that has a class-catalogue page (#9976, visibility baseline §4.1). <c>Slug</c> is the URL segment
+/// (<c>kyiv</c>), <c>LocativeUk</c> the form a Ukrainian sentence needs («у Києві») — stored, never derived, because a
+/// declension cannot be computed from a name. <c>Aliases</c> are the spellings a geocoder returns for the same place.
+/// </summary>
+public sealed record City(string Slug, string NameUk, string LocativeUk, IReadOnlyList<string> Aliases);
