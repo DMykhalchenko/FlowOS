@@ -8626,4 +8626,28 @@
   <data name="PlatformMetrics.Source.Other" xml:space="preserve">
     <value>Other</value>
   </data>
+  <data name="Visibility.NewBookings" xml:space="preserve">
+    <value>New bookings · 4 weeks</value>
+  </data>
+  <data name="Visibility.NewBookingsNone" xml:space="preserve">
+    <value>No new bookings in the last 4 weeks.</value>
+  </data>
+  <data name="Visibility.NewBookingsLine.One" xml:space="preserve">
+    <value>{0} booking on your classes from a person who came for the first time · where they came from; a source under 3 goes into «Other»</value>
+  </data>
+  <data name="Visibility.NewBookingsLine.Few" xml:space="preserve">
+    <value>{0} bookings on your classes from people who came for the first time · where they came from; a source under 3 goes into «Other»</value>
+  </data>
+  <data name="Visibility.NewBookingsLine.Many" xml:space="preserve">
+    <value>{0} bookings on your classes from people who came for the first time · where they came from; a source under 3 goes into «Other»</value>
+  </data>
+  <data name="Visibility.NewBookingsCaption.One" xml:space="preserve">
+    <value>{0} new booking in 4 weeks</value>
+  </data>
+  <data name="Visibility.NewBookingsCaption.Few" xml:space="preserve">
+    <value>{0} new bookings in 4 weeks</value>
+  </data>
+  <data name="Visibility.NewBookingsCaption.Many" xml:space="preserve">
+    <value>{0} new bookings in 4 weeks</value>
+  </data>
 </root>

@@ -1396,6 +1396,55 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sfs")));
     }
 
+    private static FlowOS.Web.Platform.FirstTouchSources NewBookingsOf(params (FlowOS.BuildingBlocks.Domain.Attribution.AttributionChannel? Channel, int Count)[] rows) =>
+        new([new DateOnly(2026, 10, 19), new DateOnly(2026, 10, 26), new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 9)],
+            [.. rows.Select(r => new FlowOS.Web.Platform.FirstTouchSourceRow(r.Channel, [0, 0, 0, r.Count]))]);
+
+    // D52-V2a (#9982, board SpacePage / VisibilityChecklist): the row says «N нових записів за 4 тижні», and the sheet's block «Нові записи · 4 тижні» lists the sources with their counts. A read that failed draws neither — never a zero.
+    [Fact]
+    public void TheVisibilityRow_CarriesTheNewBookingsCaption_AndTheSheetListsTheSources()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        _settingsClient.Visibility = Checklist(FlowOS.Web.SEO.VisibilityItem.GoogleMapsLink);
+        _settingsClient.NewBookings = NewBookingsOf((FlowOS.BuildingBlocks.Domain.Attribution.AttributionChannel.Organic, 5), (FlowOS.BuildingBlocks.Domain.Attribution.AttributionChannel.Direct, 4), (null, 3));
+        var cut = RenderGalleryRow(Guid.NewGuid(), galleryRefs: null);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=visibility-row]")));
+
+        Assert.Contains("12", cut.Find("[data-testid=visibility-new-caption]").TextContent);
+
+        cut.Find("[data-testid=visibility-row]").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=visibility-new-bookings]")));
+
+        Assert.Equal(["Organic", "Direct", "Other"], cut.FindAll(".vcs-src-row").Select(r => r.GetAttribute("data-source") ?? "").ToArray());
+        Assert.Contains("12", cut.Find("[data-testid=visibility-new-line]").TextContent);
+        Assert.Equal("5", cut.Find("[data-source=Organic] .vcs-src-count").TextContent.Trim());
+    }
+
+    [Fact]
+    public void TheNewBookingsBlock_SaysSoWhenThereAreNone_AndIsAbsentWhenTheReadFailed()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        _settingsClient.Visibility = Checklist();
+        _settingsClient.NewBookings = NewBookingsOf();
+        var none = RenderGalleryRow(Guid.NewGuid(), galleryRefs: null);
+        none.WaitForAssertion(() => Assert.Single(none.FindAll("[data-testid=visibility-row]")));
+        Assert.Contains("0", none.Find("[data-testid=visibility-new-caption]").TextContent);
+        none.Find("[data-testid=visibility-row]").Click();
+        none.WaitForAssertion(() => Assert.NotEmpty(none.FindAll("[data-testid=visibility-new-empty]")));
+        Assert.Empty(none.FindAll(".vcs-src-row"));
+
+        var failed = new StudioSettingsPageTests();
+        failed.JSInterop.Mode = JSRuntimeMode.Loose;
+        failed._settingsClient.Visibility = Checklist();
+        failed._settingsClient.NewBookings = null;
+        var cut = failed.RenderGalleryRow(Guid.NewGuid(), galleryRefs: null);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=visibility-row]")));
+        Assert.Empty(cut.FindAll("[data-testid=visibility-new-caption]"));
+        cut.Find("[data-testid=visibility-row]").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=visibility-sheet]")));
+        Assert.Empty(cut.FindAll("[data-testid=visibility-new-bookings]"));
+    }
+
     // #7444, D52-P7 (boards SpacePage, SpaceEditGallery): the gallery is one row «Галерея  5 з 12 ›» that opens a sheet with the grid; there is no inline section.
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> OpenGallerySheet(IReadOnlyList<string>? refs)
     {
@@ -1487,6 +1536,10 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     {
         public StudioSettingsDto? Settings { get; set; }
         public FlowOS.Web.SEO.SpaceVisibilityChecklist? Visibility { get; set; }
+        public FlowOS.Web.Platform.FirstTouchSources? NewBookings { get; set; }
+
+        public Task<FlowOS.Web.Platform.FirstTouchSources?> GetNewBookingsBySourceAsync(TenantId tenantId, CancellationToken cancellationToken) =>
+            Task.FromResult(NewBookings);
 
         public Task<FlowOS.Web.SEO.SpaceVisibilityChecklist?> GetVisibilityChecklistAsync(TenantId tenantId, CancellationToken cancellationToken) =>
             Task.FromResult(Visibility);
