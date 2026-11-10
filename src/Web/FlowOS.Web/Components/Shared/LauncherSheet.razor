@@ -403,6 +403,16 @@ else
     // «Усе про …» is the second level of one place: the groups in place of its tiles, «‹» back to them (boards MenuPlaces*All). Picking another place closes it.
     private bool _showAll;
 
+    // #10048 — the desktop board's tiles and rows report the same «workspace_tile_open» as the phone grid (#6275, DEC-331 exception), the place standing for the facet.
+    private const string TileOpenEvent = "workspace_tile_open";
+
+    private static string FacetOf(MenuPlaceKind place) => place switch
+    {
+        MenuPlaceKind.Teaching => "teacher",
+        MenuPlaceKind.Space => "host",
+        _ => "student",
+    };
+
     private void OpenAll() => _showAll = true;
 
     private void CloseAll() => _showAll = false;
@@ -413,7 +423,7 @@ else
     private RenderFragment PlaceTiles(MenuPlaceKind place) => @<text>
         @foreach (var tile in MenuTileRules.Pick(TileCandidates(place), TileFallback(place)))
         {
-            <a class="dp-tile" href="@tile.Href" @onclick="NavigateAsync"><FlowIcon Name="@tile.Icon" Size="24" Decorative="true" />@if (tile.Badge is not null){<span class="dp-t-n">@tile.Badge</span>}<span class="dp-t-name">@tile.Label</span></a>
+            <a class="dp-tile" href="@tile.Href" @onclick="NavigateAsync" data-track-click="@TileOpenEvent" data-track-click-facet="@FacetOf(place)" data-track-click-tile="@tile.Id"><FlowIcon Name="@tile.Icon" Size="24" Decorative="true" />@if (tile.Badge is not null){<span class="dp-t-n">@tile.Badge</span>}<span class="dp-t-name">@tile.Label</span></a>
         }
     </text>;
 
@@ -504,7 +514,7 @@ else
             <div class="dp-ar-list">
                 @foreach (var row in group.Rows)
                 {
-                    <a class="dp-ar" href="@row.Href" @onclick="NavigateAsync"><span class="dp-ar-lb">@row.Label</span>@if (row.Count is > 0){<span class="dp-ar-n">@row.Count</span>}<FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
+                    <a class="dp-ar" href="@row.Href" @onclick="NavigateAsync" data-track-click="@TileOpenEvent" data-track-click-facet="@FacetOf(Place)" data-track-click-tile="@("row:" + row.Href)"><span class="dp-ar-lb">@row.Label</span>@if (row.Count is > 0){<span class="dp-ar-n">@row.Count</span>}<FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
                 }
             </div>
         }
