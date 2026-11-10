@@ -25,6 +25,11 @@ public interface IBookingRepository
     // graph is platform-scoped (mirrors GetStudentFeedQuery, DEC-031/033). Self-service only:
     // scoped by the caller's own ClientId, never used for cross-tenant listing of OTHER clients.
     Task<IReadOnlyList<BookingAggregate>> GetByClientAcrossTenantsAsync(ClientId clientId, CancellationToken cancellationToken);
+
+    // #9981 — the request time and stored attribution of every booking requested in [from, to), for the first-touch counts.
+    // tenant null = every tenant, BY DESIGN (the operator's platform-wide read); a tenant narrows to its own bookings. Two columns,
+    // no booking aggregate loaded, nothing identifying leaves the repository.
+    Task<IReadOnlyList<BookingAttributionRow>> GetAttributionRowsAsync(TenantId? tenant, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken);
     Task<int> CountConfirmedByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken);
 
     // #3257 — the SlotIds of a client's CONFIRMED bookings in THIS tenant, for per-discipline trial
