@@ -50,6 +50,10 @@ internal sealed class PublicSurfaceExistenceMiddleware
     private static readonly Regex HelpArticleRoute =
         new(@"^/help/(?<slug>[^/]+)/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    // #9976 — the class catalogue: /classes, /classes/{city}, /classes/{city}/{group} (and /classes/online/{group}). Whether a page exists is the resolver's decision, not a lookup.
+    private static readonly Regex ClassCatalogueRoute =
+        new(@"^/classes(?:/(?<city>[^/]+)(?:/(?<group>[^/]+))?)?/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     private static readonly Regex StudioClassesRoute =
         new(@"^/s/(?<slug>[^/]+)/classes/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -104,6 +108,9 @@ internal sealed class PublicSurfaceExistenceMiddleware
         IPublicPlatformContentClient platformContentPages,
         IHelpCatalogue help,
         FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors hiddenActors,
+        FlowOS.Web.ClassCatalogue.IClassCatalogueResolver catalogue,
+        FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference cities,
+        FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader catalogueReader,
         IStringLocalizer<PublicResource> localizer)
     {
         var path = context.Request.Path.Value ?? string.Empty;
@@ -131,6 +138,32 @@ internal sealed class PublicSurfaceExistenceMiddleware
             // leaving the entry actually retirable, instead of retirable only in a comment.
             context.Response.Headers.CacheControl = "public, max-age=86400";
             context.Response.Redirect(moved + context.Request.QueryString, permanent: true);
+            return;
+        }
+
+        // #9976 — a catalogue page answers its own state: Absent (or a path that names no page) is a 404 written here, ahead of Blazor, for the reason above; a page whose address is not its canonical
+        // one (a capital, a trailing slash) moves permanently to it; and a Thin page says «noindex, follow» in a header as well as in its markup, so a crawler that never reads the head hears it too.
+        if (ClassCatalogueRoute.Match(path) is { Success: true } catalogueRoute)
+        {
+            var target = FlowOS.Web.ClassCatalogue.ClassCatalogueTarget.TryParse(
+                catalogueRoute.Groups["city"].Value, catalogueRoute.Groups["group"].Value, cities, catalogueReader);
+            var resolution = target is null ? null : await catalogue.ResolveAsync(target, context.RequestAborted).ConfigureAwait(false);
+            if (resolution is null || resolution.State == FlowOS.Web.ClassCatalogue.ClassCataloguePageState.Absent)
+            {
+                await PublicNotFoundResponse.WriteAsync(context, localizer).ConfigureAwait(false);
+                return;
+            }
+
+            if (!string.Equals(path, resolution.CanonicalPath, StringComparison.Ordinal))
+            {
+                context.Response.Redirect(resolution.CanonicalPath + context.Request.QueryString, permanent: true);
+                return;
+            }
+
+            if (resolution.RobotsDirective is { } directive)
+                context.Response.Headers["X-Robots-Tag"] = directive;
+
+            await _next(context).ConfigureAwait(false);
             return;
         }
 

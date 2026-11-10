@@ -35,12 +35,23 @@ public static class ClassCatalogueSupplyBuilder
         IReadOnlyDictionary<Guid, ListablePlaceRef> placesByTenant,
         ICityReference cities,
         ICatalogueReader catalogue,
+        IDisciplineTaxonomyReader taxonomy) =>
+        Place(fromUtc, toUtc, slots, placesByTenant, cities, catalogue, taxonomy).Supply;
+
+    /// <summary>The same decision as <see cref="Build"/>, keeping the classes it placed — the rows of a page are exactly the classes the counts were made from, so they cannot disagree.</summary>
+    public static ClassCataloguePlacement Place(
+        DateTimeOffset fromUtc,
+        DateTimeOffset toUtc,
+        IReadOnlyList<PublicSlotDto> slots,
+        IReadOnlyDictionary<Guid, ListablePlaceRef> placesByTenant,
+        ICityReference cities,
+        ICatalogueReader catalogue,
         IDisciplineTaxonomyReader taxonomy)
     {
         var confidential = taxonomy.GetAll().Where(e => e.Confidential).Select(e => e.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var notPlaced = new Dictionary<string, int>(StringComparer.Ordinal);
         var unknownLocalities = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-        var placed = new List<(string City, string Group, string? Teacher)>();
+        var placed = new List<(string City, string Group, string? Teacher, PublicSlotDto Slot, ListablePlaceRef? Place)>();
 
         void Skip(string reason) => notPlaced[reason] = notPlaced.GetValueOrDefault(reason) + 1;
 
@@ -65,6 +76,7 @@ public static class ClassCatalogueSupplyBuilder
             }
 
             string? city;
+            ListablePlaceRef? classPlace = null;
             if (string.Equals(slot.Format, nameof(ClassFormat.Online), StringComparison.Ordinal))
             {
                 // Online classes are one page per group, wherever the teacher or the space is; a venue-less teacher belongs here.
@@ -75,6 +87,8 @@ public static class ClassCatalogueSupplyBuilder
                 }
 
                 city = ICityReference.OnlineSlug;
+                if (slot.TenantId is { } onlineOwner)
+                    classPlace = placesByTenant[onlineOwner];
             }
             else if (slot.TenantId is not { } tenant)
             {
@@ -96,9 +110,10 @@ public static class ClassCatalogueSupplyBuilder
             else
             {
                 city = resolved.Slug;
+                classPlace = place;
             }
 
-            placed.Add((city, group.Key, TeacherKey(slot)));
+            placed.Add((city, group.Key, TeacherKey(slot), slot, classPlace));
         }
 
         var pages = new List<ClassCataloguePage>();
@@ -112,11 +127,12 @@ public static class ClassCatalogueSupplyBuilder
                 pages.Add(Page(byCity.Key, byGroup.Key, byGroup));
         }
 
-        return new ClassCatalogueSupply(
+        var supply = new ClassCatalogueSupply(
             fromUtc, toUtc, pages, slots.Count, slots.Count - placed.Count, notPlaced, [.. unknownLocalities]);
+        return new ClassCataloguePlacement(supply, [.. placed.Select(p => new ClassCataloguePlaced(p.City, p.Group, p.Slot, p.Place))]);
     }
 
-    private static ClassCataloguePage Page(string city, string? group, IEnumerable<(string City, string Group, string? Teacher)> classes)
+    private static ClassCataloguePage Page(string city, string? group, IEnumerable<(string City, string Group, string? Teacher, PublicSlotDto Slot, ListablePlaceRef? Place)> classes)
     {
         var list = classes.ToList();
         return new ClassCataloguePage(city, group, list.Count, list.Select(c => c.Teacher).Where(t => t is not null).Distinct(StringComparer.Ordinal).Count());

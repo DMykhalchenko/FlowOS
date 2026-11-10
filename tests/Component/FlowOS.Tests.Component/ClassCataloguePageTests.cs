@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
+using Bunit;
+using FlowOS.BuildingBlocks.Domain.Catalogue;
+using FlowOS.Modules.Platform.Infrastructure.Catalogue;
+using FlowOS.Web.ClassCatalogue;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+using CataloguePage = FlowOS.Web.Components.Pages.Public.ClassCataloguePage;
+
+namespace FlowOS.Tests.Component;
+
+// #9976 layer 4 — the class catalogue page (boards ClassCatalogue*, DeskClassCatalogue*): its h1 and opening are the templates' words, its rows lead on to the space's booking page, its breadcrumbs back to the
+// catalogue, its cards and chips to the group pages — the edges the storefront discovery graph owes it — and a Thin page says so and offers the pages that exist.
+public sealed class ClassCataloguePageTests : FlowOSTestContext
+{
+    private static readonly JsonCityReference Cities = JsonCityReference.FromJson("""
+        { "version": "v1", "cities": [ { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [] } ] }
+        """);
+
+    private readonly CultureInfo _before = CultureInfo.CurrentUICulture;
+    private readonly FakeClient _client = new();
+    private readonly List<ClassCatalogueResolution> _pages = [];
+
+    public ClassCataloguePageTests()
+    {
+        CultureInfo.CurrentUICulture = new CultureInfo("uk");
+        Services.AddSingleton<ICityReference>(Cities);
+        Services.AddSingleton<IClassCatalogueClient>(_client);
+        Services.AddSingleton<IClassCatalogueResolver>(new FakeResolver(_pages));
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        CultureInfo.CurrentUICulture = _before;
+        base.Dispose(disposing);
+    }
+
+    private static readonly DateTimeOffset Day = new(2026, 11, 11, 10, 0, 0, TimeSpan.Zero);
+
+    private static ClassCatalogueRow Row(int minutes, string title = "Вечірня віньяса") =>
+        new(Guid.NewGuid(), Day.AddMinutes(minutes), Day.AddHours(1), title, "yoga", "Марія Бондар", "prostir", "Простір Дихання", "вул. Сагайдачного, 12", 35_000, false);
+
+    private void Page(ClassCatalogueTarget target, ClassCataloguePageState state, int classes, int teachers, IReadOnlyList<ClassCatalogueRow>? rows = null)
+    {
+        _pages.Add(new ClassCatalogueResolution(target, state, classes, teachers));
+        _client.Pages[target] = new ClassCataloguePageContent(target, rows ?? [], teachers, 1, 35_000);
+    }
+
+    [Fact]
+    public void AGroupPage_HasTheH1AndTheOpening_AndEachRowLeadsOnToTheBookingPageOfItsSpace()
+    {
+        var rows = new[] { Row(0), Row(30, "Хатха") };
+        Page(new ClassCatalogueTarget("kyiv", "yoga"), ClassCataloguePageState.Indexable, 12, 4, rows);
+
+        var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "yoga"));
+
+        Assert.Equal("Йога у Києві", cut.Find("h1.cc-title").TextContent.Trim());
+        Assert.StartsWith("2 заняття з йоги у Києві на найближчі 14 днів: 4 викладачі, 1 простір, від 350", cut.Find(".cc-opening").TextContent, StringComparison.Ordinal);
+        var links = cut.FindAll("a.cc-row").Select(a => a.GetAttribute("href")).ToList();
+        Assert.Equal(rows.Select(r => $"/s/prostir/book/{r.SlotId}"), links);
+        Assert.Equal("/practitioners", cut.Find(".cc-crumbs a").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void ARowOfATeacherWithNoSpace_IsNotALink_ButStillShowsItsTime()
+    {
+        var target = new ClassCatalogueTarget("online", "yoga");
+        var online = Row(0) with { SpaceSlug = null, SpaceName = null, Street = null, Online = true };
+        Page(target, ClassCataloguePageState.Thin, 1, 1, [online]);
+
+        var cut = Render<CataloguePage>(p => p.Add(c => c.City, "online").Add(c => c.Group, "yoga"));
+
+        var row = cut.Find("a.cc-row");
+        Assert.Null(row.GetAttribute("href"));
+        Assert.Contains("Онлайн", row.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AThinGroupPage_SaysSo_AndOffersTheCityAndTheOnlinePageThatExist()
+    {
+        Page(new ClassCatalogueTarget("kyiv", "pilates-barre"), ClassCataloguePageState.Thin, 1, 1, [Row(0, "Пілатес на мат")]);
+        Page(new ClassCatalogueTarget("kyiv", null), ClassCataloguePageState.Indexable, 20, 5);
+        Page(new ClassCatalogueTarget("online", "pilates-barre"), ClassCataloguePageState.Thin, 3, 1);
+
+        var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "pilates-barre"));
+
+        var note = cut.Find(".cc-thin");
+        Assert.Contains("Поки що мало занять", note.TextContent, StringComparison.Ordinal);
+        Assert.Equal(["/classes/kyiv", "/classes/online/pilates-barre"], note.QuerySelectorAll("a").Select(a => a.GetAttribute("href")));
+    }
+
+    [Fact]
+    public void AThinPage_OffersNoLinkToAPageThatDoesNotExist()
+    {
+        Page(new ClassCatalogueTarget("kyiv", "pilates-barre"), ClassCataloguePageState.Thin, 1, 1, [Row(0)]);
+
+        var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "pilates-barre"));
+
+        Assert.Empty(cut.Find(".cc-thin").QuerySelectorAll("a"));
+    }
+
+    [Fact]
+    public void AnIndexableGroupPage_HasNoThinNote()
+    {
+        Page(new ClassCatalogueTarget("kyiv", "yoga"), ClassCataloguePageState.Indexable, 12, 4, [Row(0)]);
+
+        var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "yoga"));
+
+        Assert.Empty(cut.FindAll(".cc-thin"));
+    }
+
+    [Fact]
+    public void ACityPage_LeadsOnToItsGroupPages_ThroughCardsForIndexableOnesAndLinksForTheRest()
+    {
+        Page(new ClassCatalogueTarget("kyiv", null), ClassCataloguePageState.Indexable, 30, 8, [Row(0)]);
+        Page(new ClassCatalogueTarget("kyiv", "yoga"), ClassCataloguePageState.Indexable, 23, 6);
+        Page(new ClassCatalogueTarget("kyiv", "pilates-barre"), ClassCataloguePageState.Thin, 2, 1);
+
+        var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv"));
+
+        Assert.Equal("Заняття у Києві", cut.Find("h1.cc-title").TextContent.Trim());
+        Assert.Equal(["/classes/kyiv/yoga", "/classes/kyiv/pilates-barre"], cut.FindAll("a.cc-card, .cc-card--rest a").Select(a => a.GetAttribute("href")));
+    }
+
+    [Fact]
+    public void TheIndexPage_ListsTheCitiesThatHaveAPage_WithTheirGroupsAsChips()
+    {
+        Page(new ClassCatalogueTarget(null, null), ClassCataloguePageState.Indexable, 51, 9);
+        Page(new ClassCatalogueTarget("kyiv", null), ClassCataloguePageState.Indexable, 51, 9);
+        Page(new ClassCatalogueTarget("kyiv", "yoga"), ClassCataloguePageState.Indexable, 23, 6);
+
+        var cut = Render<CataloguePage>();
+
+        Assert.Equal("Заняття", cut.Find("h1.cc-title").TextContent.Trim());
+        Assert.Equal("/classes/kyiv", cut.Find("a.cc-card-name").GetAttribute("href"));
+        Assert.Equal("/classes/kyiv/yoga", cut.Find("a.cc-chip").GetAttribute("href"));
+        Assert.Contains("Міста з’являються тут", cut.Find(".cc-foot").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AListLongerThanASheet_ShowsSixtyRows_AndTheRestAfterTheButton()
+    {
+        var rows = Enumerable.Range(0, 75).Select(i => Row(i)).ToArray();
+        Page(new ClassCatalogueTarget("kyiv", "yoga"), ClassCataloguePageState.Indexable, 75, 6, rows);
+
+        var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "yoga"));
+
+        Assert.Equal(60, cut.FindAll("a.cc-row").Count);
+        cut.Find("button.cc-more").Click();
+        Assert.Equal(75, cut.FindAll("a.cc-row").Count);
+        Assert.Empty(cut.FindAll("button.cc-more"));
+    }
+
+    [Fact]
+    public void APageThatIsNotThere_SaysSo_AndOffersTheWayHome()
+    {
+        var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "yoga"));
+
+        Assert.Empty(cut.FindAll("h1"));
+        Assert.Equal("/", cut.Find("a.cc-link").GetAttribute("href"));
+    }
+
+    private sealed class FakeClient : IClassCatalogueClient
+    {
+        public Dictionary<ClassCatalogueTarget, ClassCataloguePageContent> Pages { get; } = [];
+
+        public Task<ClassCatalogueSupply> GetSupplyAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(new ClassCatalogueSupply(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, [], 0, 0, new Dictionary<string, int>(), []));
+
+        public Task<ClassCataloguePageContent> GetPageAsync(ClassCatalogueTarget target, CancellationToken cancellationToken) =>
+            Task.FromResult(Pages.TryGetValue(target, out var page) ? page : new ClassCataloguePageContent(target, [], 0, 0, null));
+    }
+
+    private sealed class FakeResolver(List<ClassCatalogueResolution> pages) : IClassCatalogueResolver
+    {
+        public Task<ClassCatalogueResolution> ResolveAsync(ClassCatalogueTarget target, CancellationToken cancellationToken) =>
+            Task.FromResult(pages.FirstOrDefault(p => p.Target == target) ?? new ClassCatalogueResolution(target, ClassCataloguePageState.Absent, 0, 0));
+
+        public Task<IReadOnlyList<ClassCatalogueResolution>> ResolveAllAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ClassCatalogueResolution>>(pages);
+    }
+}

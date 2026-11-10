@@ -178,6 +178,33 @@ public sealed class ClassCatalogueSupplyBuilderTests
         Assert.DoesNotContain("Kyiv studio", text);
         Assert.DoesNotContain("Сагайдачного", text);
     }
+
+    // #9976 layer 4 — the rows of a page are the classes its counts were made from, so a page cannot list a class its own number leaves out.
+    [Fact]
+    public void Place_KeepsTheClassesBehindTheCounts_WithTheirCityGroupAndPlace()
+    {
+        var slots = new[] { Slot("Vinyasa", KyivTenant), Slot("Salsa", KyivTenant), Slot("Vinyasa", LvivTenant), Slot("Unheard Of", KyivTenant) };
+
+        var placement = ClassCatalogueSupplyBuilder.Place(From, To, slots, Places, Cities, Catalogue, new Taxonomy());
+
+        Assert.Equal(3, placement.Classes.Count);
+        Assert.Equal(placement.Supply.ClassesConsidered - placement.Supply.NotPlaced, placement.Classes.Count);
+        var kyivYoga = Assert.Single(placement.Classes, c => c.City == "kyiv" && c.Group == "yoga");
+        Assert.Equal("kyiv-studio", kyivYoga.Place!.Slug);
+        Assert.Equal(Page(placement.Supply, "kyiv", "yoga").Classes, placement.Classes.Count(c => c.City == "kyiv" && c.Group == "yoga"));
+    }
+
+    [Fact]
+    public void Place_AnOnlineClassOfATeacherWithNoSpace_HasNoPlace()
+    {
+        var online = Slot("Vinyasa", null, "Online", teacher: Guid.NewGuid());
+
+        var placement = ClassCatalogueSupplyBuilder.Place(From, To, [online], Places, Cities, Catalogue, new Taxonomy());
+
+        var placed = Assert.Single(placement.Classes);
+        Assert.Equal("online", placed.City);
+        Assert.Null(placed.Place);
+    }
 }
 
 public sealed class ClassCatalogueThresholdsTests
@@ -217,4 +244,5 @@ public sealed class ClassCatalogueThresholdsTests
         Assert.Equal(ClassCataloguePageState.Thin, ClassCatalogueThresholds.Evaluate(6, 2));
         Assert.Equal(ClassCataloguePageState.Indexable, ClassCatalogueThresholds.Evaluate(6, 2, wasIndexable: true));
     }
+
 }

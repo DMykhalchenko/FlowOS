@@ -8088,6 +8088,144 @@
   <data name="Help.ArticlesMany" xml:space="preserve">
     <value>{0} статей</value>
   </data>
+  <data name="Catalogue.H1.Root" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Catalogue.H1.City" xml:space="preserve">
+    <value>Заняття {0}</value>
+  </data>
+  <data name="Catalogue.H1.Group" xml:space="preserve">
+    <value>{0} {1}</value>
+  </data>
+  <data name="Catalogue.H1.Online" xml:space="preserve">
+    <value>Онлайн-{0}</value>
+  </data>
+  <data name="Catalogue.Title" xml:space="preserve">
+    <value>{0}: {1} на два тижні — FlowOS</value>
+  </data>
+  <data name="Catalogue.TitleSuffix" xml:space="preserve">
+    <value> — FlowOS</value>
+  </data>
+  <data name="Catalogue.ClassesOne" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="Catalogue.ClassesFew" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="Catalogue.ClassesMany" xml:space="preserve">
+    <value>{0} занять</value>
+  </data>
+  <data name="Catalogue.OnlineClassesOne" xml:space="preserve">
+    <value>{0} онлайн-заняття</value>
+  </data>
+  <data name="Catalogue.OnlineClassesFew" xml:space="preserve">
+    <value>{0} онлайн-заняття</value>
+  </data>
+  <data name="Catalogue.OnlineClassesMany" xml:space="preserve">
+    <value>{0} онлайн-занять</value>
+  </data>
+  <data name="Catalogue.TeachersOne" xml:space="preserve">
+    <value>{0} викладач</value>
+  </data>
+  <data name="Catalogue.TeachersFew" xml:space="preserve">
+    <value>{0} викладачі</value>
+  </data>
+  <data name="Catalogue.TeachersMany" xml:space="preserve">
+    <value>{0} викладачів</value>
+  </data>
+  <data name="Catalogue.SpacesOne" xml:space="preserve">
+    <value>{0} простір</value>
+  </data>
+  <data name="Catalogue.SpacesFew" xml:space="preserve">
+    <value>{0} простори</value>
+  </data>
+  <data name="Catalogue.SpacesMany" xml:space="preserve">
+    <value>{0} просторів</value>
+  </data>
+  <data name="Catalogue.Window" xml:space="preserve">
+    <value>на найближчі 14 днів</value>
+  </data>
+  <data name="Catalogue.FromPrice" xml:space="preserve">
+    <value>від {0} ₴</value>
+  </data>
+  <data name="Catalogue.Nearest" xml:space="preserve">
+    <value>Найближче — {0}.</value>
+  </data>
+  <data name="Catalogue.Today" xml:space="preserve">
+    <value>Сьогодні</value>
+  </data>
+  <data name="Catalogue.Tomorrow" xml:space="preserve">
+    <value>Завтра</value>
+  </data>
+  <data name="Catalogue.Online" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
+  <data name="Catalogue.AndOnline" xml:space="preserve">
+    <value>й онлайн</value>
+  </data>
+  <data name="Catalogue.Crumbs" xml:space="preserve">
+    <value>Навігація</value>
+  </data>
+  <data name="Catalogue.CrumbCatalogue" xml:space="preserve">
+    <value>Каталог</value>
+  </data>
+  <data name="Catalogue.CrumbOnline" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="Catalogue.OnlineTitle" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="Catalogue.OnlineSpace" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="Catalogue.Tab.Classes" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Catalogue.Book" xml:space="preserve">
+    <value>Записатися</value>
+  </data>
+  <data name="Catalogue.More" xml:space="preserve">
+    <value>Показати ще дні</value>
+  </data>
+  <data name="Catalogue.Free" xml:space="preserve">
+    <value>безкоштовно</value>
+  </data>
+  <data name="Catalogue.Empty" xml:space="preserve">
+    <value>Поки що тут немає занять.</value>
+  </data>
+  <data name="Catalogue.Thin" xml:space="preserve">
+    <value>Поки що мало занять {0}.</value>
+  </data>
+  <data name="Catalogue.ThinSee" xml:space="preserve">
+    <value>Подивіться</value>
+  </data>
+  <data name="Catalogue.ThinAll" xml:space="preserve">
+    <value>усі заняття {0}</value>
+  </data>
+  <data name="Catalogue.ThinOr" xml:space="preserve">
+    <value>або</value>
+  </data>
+  <data name="Catalogue.ThinOnline" xml:space="preserve">
+    <value>онлайн-{0}</value>
+  </data>
+  <data name="Catalogue.Details" xml:space="preserve">
+    <value>Дивитися</value>
+  </data>
+  <data name="Catalogue.MoreGroups" xml:space="preserve">
+    <value>Ще напрями</value>
+  </data>
+  <data name="Catalogue.NearestHeading" xml:space="preserve">
+    <value>Найближчі</value>
+  </data>
+  <data name="Catalogue.CityLine" xml:space="preserve">
+    <value>{0} на 14 днів</value>
+  </data>
+  <data name="Catalogue.Foot" xml:space="preserve">
+    <value>Міста з’являються тут, коли там набирається розклад. Ведете заняття в іншому місті?</value>
+  </data>
+  <data name="Catalogue.FootLink" xml:space="preserve">
+    <value>Додайте свій розклад</value>
+  </data>
   <data name="Help.NotFound.Title" xml:space="preserve">
     <value>Такої статті немає</value>
   </data>
