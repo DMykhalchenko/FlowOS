@@ -53,7 +53,13 @@ function Expand-StandSessionHeader {
     }
 
     $reply = & $Post "$($BaseUrl.TrimEnd('/'))/account/stand-session" $access @{ email = $email; exp = $exp; sig = $sig }
-    if ($reply.Status -ne 204) { throw "stand sign-in refused: HTTP $($reply.Status)." }
+    if ($reply.Status -ne 204) {
+        # The stand answers every refusal with a bare 404 (no body, no redirect), so the two causes are told apart by the status alone.
+        $why = if ($reply.Status -ge 300 -and $reply.Status -lt 400) { 'redirected: Cloudflare Access did not accept the service token' }
+               elseif ($reply.Status -eq 404) { 'the route is off on that host, the signature was wrong, or the account is not a seeded stand account' }
+               else { 'unexpected answer' }
+        throw "stand sign-in refused: HTTP $($reply.Status) ($why)."
+    }
     $cookie = @($reply.SetCookie) | Where-Object { $_ -match '^\.AspNetCore\.|^FlowOS' } | Select-Object -First 1
     if (-not $cookie) { throw 'stand sign-in answered, but no session cookie came back.' }
 
