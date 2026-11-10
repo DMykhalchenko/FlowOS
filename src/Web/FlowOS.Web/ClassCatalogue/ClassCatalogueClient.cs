@@ -2,6 +2,10 @@
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Platform;
 using Microsoft.Extensions.Caching.Memory;
@@ -70,6 +74,7 @@ internal sealed class ClassCatalogueClient(
             sp.GetRequiredService<ICatalogueReader>(),
             sp.GetRequiredService<IDisciplineTaxonomyReader>());
 
+        placement = await WithSeatsAndTrialAsync(sp, placement, cancellationToken).ConfigureAwait(false);
         var supply = placement.Supply;
 
         // A locality with no entry has no page and is logged, never transliterated on the fly (§4.1). One line per read, names only.
@@ -77,5 +82,35 @@ internal sealed class ClassCatalogueClient(
             logger.LogInformation("Class catalogue: {Count} listable localities are not in the city list: {Localities}", supply.UnknownLocalities.Count, string.Join(" | ", supply.UnknownLocalities));
 
         return placement;
+    }
+
+    // The two facts a row adds to the slot (#9976 4b): the seats still free — capacity minus the confirmed bookings, counted for every placed class in one read, which is the only
+    // thing a page derives from students and is already public on the studio page — and what the first class costs at the hosting space, from that space's own trial policy.
+    private static async Task<ClassCataloguePlacement> WithSeatsAndTrialAsync(IServiceProvider sp, ClassCataloguePlacement placement, CancellationToken cancellationToken)
+    {
+        if (placement.Classes.Count == 0)
+            return placement;
+
+        var confirmed = await sp.GetRequiredService<IBookingRepository>()
+            .CountConfirmedForSlotsAsync([.. placement.Classes.Select(c => new SlotId(c.Slot.SlotId))], cancellationToken).ConfigureAwait(false);
+
+        var trials = new Dictionary<Guid, TrialClassPolicyResult>();
+        var policy = sp.GetRequiredService<GetTrialClassPolicyQueryHandler>();
+        foreach (var tenant in placement.Classes.Select(c => c.Slot.TenantId).Where(t => t is not null).Select(t => t!.Value).Distinct())
+            trials[tenant] = await policy.HandleAsync(new GetTrialClassPolicyQuery(new TenantId(tenant)), cancellationToken).ConfigureAwait(false);
+
+        return placement with
+        {
+            Classes =
+            [
+                .. placement.Classes.Select(c => c with
+                {
+                    FreeSeats = c.Slot.Capacity > 0 ? Math.Max(0, c.Slot.Capacity - confirmed.GetValueOrDefault(new SlotId(c.Slot.SlotId))) : null,
+                    TrialKopecks = c.Slot.TenantId is { } t && trials.TryGetValue(t, out var trial) && trial.Enabled
+                        ? (trial.DiscountedPriceKopecks is > 0 ? trial.DiscountedPriceKopecks : 0)
+                        : null,
+                }),
+            ],
+        };
     }
 }

@@ -5,7 +5,14 @@ using FlowOS.Web.Platform;
 namespace FlowOS.Web.ClassCatalogue;
 
 /// <summary>One class the catalogue placed on a page: which city and group it belongs to, the public slot, and the listable place that hosts it (null for a teacher's own online class).</summary>
-public sealed record ClassCataloguePlaced(string City, string Group, PublicSlotDto Slot, ListablePlaceRef? Place);
+public sealed record ClassCataloguePlaced(string City, string Group, PublicSlotDto Slot, ListablePlaceRef? Place)
+{
+    /// <summary>Seats still free (capacity minus confirmed bookings); null when the class declares no capacity. A count of free places is the only thing a page derives from students (baseline §4.2).</summary>
+    public int? FreeSeats { get; init; }
+
+    /// <summary>What the first class costs at the hosting space: null when the space offers no trial, 0 when it is free, else the discounted price in kopecks.</summary>
+    public long? TrialKopecks { get; init; }
+}
 
 /// <summary>The supply of the catalogue together with the classes behind its counts.</summary>
 public sealed record ClassCataloguePlacement(ClassCatalogueSupply Supply, IReadOnlyList<ClassCataloguePlaced> Classes);
