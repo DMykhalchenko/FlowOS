@@ -1703,10 +1703,10 @@ app.UseForwardedHeaders();
 // #9987 (a DAST finding, #9892) — every deployed environment is served over https and reached only through the tunnel (web is published on
 // 127.0.0.1 alone), yet measured on staging the app answers a request that says X-Forwarded-Proto: https with an antiforgery cookie that is NOT
 // Secure, i.e. it still believes the request is plain http, while the same build honours the header on a developer machine. Until that is
-// understood the scheme is stated rather than inferred: outside Development and the local Container a request IS https. The Secure
+// understood the scheme is stated rather than inferred: in Production, Staging and Demo a request IS https. The Secure
 // attribute then follows from what is true, and the antiforgery service (which refuses a Secure cookie on a request it thinks is not
 // SSL) has no request to refuse.
-if (!(app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Container")))
+if (FlowOS.Web.Security.SecureCookiePolicy.IsServedOverHttps(app.Environment))
 {
     app.Use((context, next) =>
     {

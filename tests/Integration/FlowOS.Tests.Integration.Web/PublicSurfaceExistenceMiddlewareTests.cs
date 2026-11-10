@@ -60,6 +60,8 @@ public sealed class PublicSurfaceWorld : IAsyncLifetime
 
     public PublicSurfaceWebFactory Factory { get; private set; } = default!;
 
+    public string ConnectionString { get; private set; } = "";
+
     public HttpClient Client { get; private set; } = default!;
 
     public async Task InitializeAsync()
@@ -100,6 +102,7 @@ public sealed class PublicSurfaceWorld : IAsyncLifetime
 
         await SeedAsync(connectionString);
 
+        ConnectionString = connectionString;
         Factory = new PublicSurfaceWebFactory(connectionString);
         Client = Factory.CreateClient();
     }
@@ -432,20 +435,30 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
         Assert.Equal("/practitioners?q=yoga", withQuery.Headers.Location?.ToString());
     }
 
-    // #9987 (a DAST finding, #9892) — measured on staging, a page that sets the antiforgery cookie sent it WITHOUT Secure. A deployed environment ("Test" is
-    // one: only Development and the local Container are plain-http on purpose) now states its requests are https, so the attribute follows from what is
-    // true. This client talks plain http with no forwarded header — the state the app was measured in. The control in the same test: the cookie is there.
+    // #9987 (a DAST finding, #9892) — measured on staging, a page that sets the antiforgery cookie sent it WITHOUT Secure. A deployed environment now
+    // states its requests are https, so the attribute follows from what is true. This client talks plain http with no forwarded header — the state the app
+    // was measured in — against the same database as every other test here, in the Staging environment. The control in the same test: the cookie is there,
+    // and the same page in the "Test" environment (plain http on purpose) sends it without the flag, so the flag is not a side effect of the host.
     [Fact]
-    public async Task ADeployedEnvironment_SendsTheAntiforgeryCookieSecure_EvenForAPlainHttpRequest()
+    public async Task AStagingHost_SendsTheAntiforgeryCookieSecure_EvenForAPlainHttpRequest_AndATestHostDoesNot()
     {
-        var response = await _client.GetAsync("/pricing");
-        var antiforgery = response.Headers.TryGetValues("Set-Cookie", out var values)
-            ? values.Where(c => c.Contains(".AspNetCore.Antiforgery", StringComparison.Ordinal)).ToList()
-            : [];
+        static List<string> Antiforgery(HttpResponseMessage response) =>
+            response.Headers.TryGetValues("Set-Cookie", out var values)
+                ? values.Where(c => c.Contains(".AspNetCore.Antiforgery", StringComparison.Ordinal)).ToList()
+                : [];
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.NotEmpty(antiforgery);
-        Assert.All(antiforgery, c => Assert.Contains("secure", c, StringComparison.OrdinalIgnoreCase));
+        await using var staging = new PublicSurfaceWebFactory(world.ConnectionString, "Staging");
+        using var stagingClient = staging.CreateClient();
+        var onStaging = await stagingClient.GetAsync("/pricing");
+        // A fresh client: the class shares one, and a client that already holds the cookie is not sent it again.
+        using var testClient = _factory.CreateClient();
+        var onTest = await testClient.GetAsync("/pricing");
+
+        Assert.Equal(HttpStatusCode.OK, onStaging.StatusCode);
+        Assert.NotEmpty(Antiforgery(onStaging));
+        Assert.All(Antiforgery(onStaging), c => Assert.Contains("secure", c, StringComparison.OrdinalIgnoreCase));
+        Assert.NotEmpty(Antiforgery(onTest));
+        Assert.All(Antiforgery(onTest), c => Assert.DoesNotContain("secure", c, StringComparison.OrdinalIgnoreCase));
     }
 
     // #3898 — the reference studio's slug was corrected from `sintez` to `syntez`, and the old address is
@@ -645,11 +658,17 @@ public sealed class PublicSurfaceWebFactory : WebApplicationFactory<Program>
     private readonly string _keyRoot =
         Path.Combine(Path.GetTempPath(), "flowos-public404-tests", Guid.NewGuid().ToString("N"));
 
-    internal PublicSurfaceWebFactory(string connectionString) => _connectionString = connectionString;
+    private readonly string _environmentName;
+
+    internal PublicSurfaceWebFactory(string connectionString, string environmentName = "Test")
+    {
+        _connectionString = connectionString;
+        _environmentName = environmentName;
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Test");
+        builder.UseEnvironment(_environmentName);
         builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(ConnectionStrings()));
 
         builder.ConfigureTestServices(services =>
