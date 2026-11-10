@@ -45,9 +45,13 @@ public sealed class ScreenshotShootersDisableCacheGuardTests
         var callsDirectly = source.Contains("Network.setCacheDisabled", StringComparison.Ordinal);
         var usesSharedTransport = source.Contains("require('./_cdp')", StringComparison.Ordinal)
             && (source.Contains("setup(", StringComparison.Ordinal) || source.Contains("neverCache(", StringComparison.Ordinal));
+        // #10046: a shooter may sit one layer higher, on _harness.js, whose open() runs _cdp.js's setup()
+        // (asserted by SharedHarnessModule_RunsTheTransportSetup below) before the first navigation.
+        var usesHarness = source.Contains("require('./_harness')", StringComparison.Ordinal)
+            && source.Contains(".open(", StringComparison.Ordinal);
 
         Assert.True(
-            callsDirectly || usesSharedTransport,
+            callsDirectly || usesSharedTransport || usesHarness,
             $"{shooter} no longer disables the browser cache (directly, or via _cdp.js's setup/neverCache), " +
             $"so it can photograph a STALE stylesheet after a rebuild — a screenshot that certifies the " +
             $"wrong bytes (#3013, hit live on #2944).");
@@ -80,6 +84,21 @@ public sealed class ScreenshotShootersDisableCacheGuardTests
         Assert.True(
             source.Contains("Network.enable", StringComparison.Ordinal),
             "_cdp.js calls Network.setCacheDisabled without enabling the Network domain, so the command does nothing.");
+    }
+
+    // #10046: _harness.js is the layer probes and cdpshot.js now import. The cache is disabled in _cdp.js's
+    // setup(); a harness that stopped calling it would take that guarantee from every shooter above it.
+    [Fact]
+    public void SharedHarnessModule_RunsTheTransportSetup()
+    {
+        var path = Path.Combine(FindRepoRoot(), ".claude", "skills", "verify", "scripts", "_harness.js");
+        Assert.True(File.Exists(path), "_harness.js is missing — the verify skill's shared harness (#10046) moved without this guard following.");
+
+        var source = File.ReadAllText(path);
+        Assert.True(
+            source.Contains("C.setup(", StringComparison.Ordinal),
+            "_harness.js no longer calls the transport's setup(), so open() leaves the browser cache on — every shooter " +
+            "built on it can photograph a STALE stylesheet (#3013).");
     }
 
     private static string FindRepoRoot()
