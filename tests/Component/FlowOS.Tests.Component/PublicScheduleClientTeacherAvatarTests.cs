@@ -30,11 +30,53 @@ public sealed class PublicScheduleClientTeacherAvatarTests
         return i;
     }
 
-    private static ServiceProvider Provider(IReadOnlyList<StudioInstructor> roster, IPersonAvatarClient avatars)
+    private static ServiceProvider Provider(
+        IReadOnlyList<StudioInstructor> roster, IPersonAvatarClient avatars, FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors? hidden = null)
     {
         var repo = Substitute.For<IStudioInstructorRepository>();
         repo.GetByTenantAsync(Tenant, Arg.Any<CancellationToken>()).Returns(roster);
-        return new ServiceCollection().AddSingleton(repo).AddSingleton(avatars).BuildServiceProvider();
+        return new ServiceCollection().AddSingleton(repo).AddSingleton(avatars)
+            .AddSingleton(hidden ?? new AllVisiblePractitionerHiddenActors())
+            .BuildServiceProvider();
+    }
+
+    private sealed class HiddenPractitioners(FlowOS.BuildingBlocks.Application.Platform.HiddenActorSet set) : FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors
+    {
+        public Task<FlowOS.BuildingBlocks.Application.Platform.HiddenActorSet> GetAsync(int minimumLevel, CancellationToken cancellationToken) => Task.FromResult(set);
+    }
+
+    // #9977, DEC-139 — a teacher hidden from the CATALOGUE keeps the class and the name on its card, but is not named in the page's structured data (a performer in JSON-LD is what search and AI answers read);
+    // another teacher of the same window and an unlinked roster person are named. A projection that is not seeded withholds every linked teacher.
+    [Fact]
+    public async Task ATeacherHiddenFromTheCatalogue_IsKeptOnTheCard_ButNotNameableInMarkup()
+    {
+        var hiddenActor = new PlatformActorId(Guid.NewGuid());
+        var hiddenTeacher = Linked("Ada", hiddenActor);
+        var shownTeacher = Linked("Grace", new PlatformActorId(Guid.NewGuid()));
+        var unlinked = StudioInstructor.Create(Tenant, "Linus");
+        var avatars = Substitute.For<IPersonAvatarClient>();
+        avatars.GetManyAsync(Arg.Any<IReadOnlyCollection<PlatformActorId>>(), Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, string>());
+        using var sp = Provider([hiddenTeacher, shownTeacher, unlinked], avatars,
+            new HiddenPractitioners(new FlowOS.BuildingBlocks.Application.Platform.HiddenActorSet(true, [hiddenActor])));
+
+        var result = await PublicScheduleClient.WithTeacherAvatarsAsync(sp, Tenant, [SlotBy(hiddenTeacher), SlotBy(shownTeacher), SlotBy(unlinked)], CancellationToken.None);
+
+        Assert.Equal(["Ada", "Grace", "Linus"], result.Select(s => s.InstructorName));
+        Assert.Equal([false, true, true], result.Select(s => s.InstructorNameableInMarkup));
+    }
+
+    [Fact]
+    public async Task AHidingProjectionThatIsNotSeeded_WithholdsEveryLinkedTeacherFromMarkup_ButNotAnUnlinkedOne()
+    {
+        var linked = Linked("Ada", new PlatformActorId(Guid.NewGuid()));
+        var unlinked = StudioInstructor.Create(Tenant, "Linus");
+        var avatars = Substitute.For<IPersonAvatarClient>();
+        avatars.GetManyAsync(Arg.Any<IReadOnlyCollection<PlatformActorId>>(), Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, string>());
+        using var sp = Provider([linked, unlinked], avatars, new HiddenPractitioners(FlowOS.BuildingBlocks.Application.Platform.HiddenActorSet.NotReady));
+
+        var result = await PublicScheduleClient.WithTeacherAvatarsAsync(sp, Tenant, [SlotBy(linked), SlotBy(unlinked)], CancellationToken.None);
+
+        Assert.Equal([false, true], result.Select(s => s.InstructorNameableInMarkup));
     }
 
     [Fact]

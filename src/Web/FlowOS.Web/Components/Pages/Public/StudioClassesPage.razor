@@ -66,6 +66,15 @@
         {
             <script type="application/ld+json">@((MarkupString)JsonLdSchemas.ServiceList(StudioName, url, offered))</script>
         }
+        @* #9977 — the classes themselves, where a crawler may read them (the booking page is Disallowed): an ItemList of Event for the next 14 days (cap 30), organised by the business's own @id. *@
+        var origin = PublicSite.Origin(Nav.BaseUri);
+        var events = JsonLdSchemas.EventList(_slots, new JsonLdSchemas.EventListContext(
+            origin, Slug, JsonLdSchemas.BusinessId(origin, Slug), StudioName, _nap?.StreetAddress, _nap?.AddressLocality,
+            _nap?.Business?.TimeZoneId ?? StudioBusinessFacts.DefaultTimeZoneId, Clock.GetUtcNow()));
+        @if (events is not null)
+        {
+            <script type="application/ld+json">@((MarkupString)events)</script>
+        }
     }
 </HeadContent>
 

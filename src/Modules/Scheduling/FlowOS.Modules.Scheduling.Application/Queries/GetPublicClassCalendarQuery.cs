@@ -143,4 +143,7 @@ public sealed record PublicClassSlot(
     string EventType = "Class",
     // #7178 / DEC-163 — "InPerson" | "Online". Online: the card says «Онлайн» where a hall would be. Only the format
     // travels, never the meeting link (DEC-163 п.4: the link is for a confirmed participant, not a public card).
-    string Format = "InPerson");
+    string Format = "InPerson",
+    // #9977, DEC-139 — whether the teacher may be NAMED in public MARKUP (JSON-LD): false when the person behind the class is hidden from the catalogue (or the hiding projection is not seeded). The class and the name on its
+    // card are untouched (a catalogue hide keeps classes, DEC-139 item 4); only a structured-data «performer» is withheld, because the markup is what search and AI answers read. Set by the Web layer, which holds the projection.
+    bool InstructorNameableInMarkup = true);
