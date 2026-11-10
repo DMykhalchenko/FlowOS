@@ -432,6 +432,22 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
         Assert.Equal("/practitioners?q=yoga", withQuery.Headers.Location?.ToString());
     }
 
+    // #9987 (a DAST finding, #9892) — measured on staging, a page that sets the antiforgery cookie sent it WITHOUT Secure. A deployed environment ("Test" is
+    // one: only Development and the local Container are plain-http on purpose) now states its requests are https, so the attribute follows from what is
+    // true. This client talks plain http with no forwarded header — the state the app was measured in. The control in the same test: the cookie is there.
+    [Fact]
+    public async Task ADeployedEnvironment_SendsTheAntiforgeryCookieSecure_EvenForAPlainHttpRequest()
+    {
+        var response = await _client.GetAsync("/pricing");
+        var antiforgery = response.Headers.TryGetValues("Set-Cookie", out var values)
+            ? values.Where(c => c.Contains(".AspNetCore.Antiforgery", StringComparison.Ordinal)).ToList()
+            : [];
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotEmpty(antiforgery);
+        Assert.All(antiforgery, c => Assert.Contains("secure", c, StringComparison.OrdinalIgnoreCase));
+    }
+
     // #3898 — the reference studio's slug was corrected from `sintez` to `syntez`, and the old address is
     // the one printed in its Instagram/Facebook bios. It must move, not break: the same branch that would
     // have written the 404 answers 301 instead, carrying the rest of the path (deep links keep their

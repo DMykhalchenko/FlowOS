@@ -17,6 +17,8 @@ internal sealed class SecurityHeadersMiddleware
     // 'self', which is the point of scoping it by path instead of relaxing the app-wide header.
     private const string MiniAppPathPrefix = "/telegram-miniapp";
 
+    internal const string PermissionsPolicy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
+
     // Telegram's own origins, enumerated rather than wildcarded: these are the only pages allowed to
     // frame a FlowOS surface. A wildcard here would hand clickjacking to anyone on a telegram.org
     // subdomain, which is a different risk from "Telegram may embed us".
@@ -92,6 +94,15 @@ internal sealed class SecurityHeadersMiddleware
 
         var isMiniApp = context.Request.Path.StartsWithSegments(
             MiniAppPathPrefix, StringComparison.OrdinalIgnoreCase);
+
+        // #9987 (a DAST finding, #9892) — the browser features this app has no use for are switched off, so a script that
+        // ever got onto a page cannot ask for them. The list is what FlowOS does NOT do: no page opens the camera or the
+        // microphone (a photo is chosen from the file picker), reads the position (a studio's place is an address, not the
+        // visitor's), calls the Payment Request API (payment is a redirect to the bank's page) or talks to a USB device.
+        // Clipboard and share are not listed: they are not denied by default and the app uses both. The Mini App is the one
+        // surface that is not ours to restrict — Telegram's own bridge runs there — and keeps the widened policy below.
+        if (!isMiniApp)
+            headers["Permissions-Policy"] = PermissionsPolicy;
 
         if (isMiniApp)
         {
