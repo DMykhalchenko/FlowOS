@@ -917,6 +917,8 @@ public sealed class StudioPublicHomeClientTests
             services.AddScoped(_ => membershipPlans);
             services.AddScoped(_ => trialPolicies);
             services.AddScoped<GetAvailableSlotsHandler>();
+            // #9977 — the business markup reads the disciplines the space teaches; the catalogue that names their direction is the harness's own, registered where the conditions are.
+            services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Modules.Scheduling.Application.Queries.ITenantTaughtDisciplinesReader>());
             services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors, AllVisibleSchedulingHiddenActors>();
             services.AddScoped<GetStudioInstructorsHandler>();
             services.AddScoped<GetMembershipPlansHandler>();

@@ -465,6 +465,38 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
         Assert.Equal("/s/syntez", followed.RequestMessage?.RequestUri?.AbsolutePath);
     }
 
+
+    // #9977 — one business is ONE entity on both pages that describe it: the front door and /s/{slug}/classes carry a LocalBusiness with the SAME @id, read out of the prerendered HTML (not a component render),
+    // so what a crawler reads is what is asserted. The studio seeded here has no coordinates or picture, so those properties must be absent rather than empty.
+    [Fact]
+    public async Task TheFrontDoorAndTheClassesPage_CarryOneLocalBusiness_WithTheSameId()
+    {
+        var home = await BusinessJsonLdAsync("/s/real-studio");
+        var classes = await BusinessJsonLdAsync("/s/real-studio/classes");
+
+        Assert.EndsWith("/s/real-studio#business", home.GetProperty("@id").GetString());
+        Assert.Equal(home.GetProperty("@id").GetString(), classes.GetProperty("@id").GetString());
+        Assert.Equal("Real Studio", home.GetProperty("name").GetString());
+        Assert.Equal(home.GetProperty("url").GetString(), classes.GetProperty("url").GetString());
+        foreach (var absent in new[] { "geo", "image", "sameAs" })
+        {
+            Assert.False(home.TryGetProperty(absent, out _), $"{absent} must be omitted when the studio has no data for it");
+            Assert.False(classes.TryGetProperty(absent, out _), $"{absent} must be omitted when the studio has no data for it");
+        }
+    }
+
+    private async Task<System.Text.Json.JsonElement> BusinessJsonLdAsync(string path)
+    {
+        var response = await _client.GetAsync(path);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+
+        var scripts = System.Text.RegularExpressions.Regex.Matches(html, "<script type=\"application/ld(?:\\+|&#x2B;)json\"[^>]*>(.*?)</script>", System.Text.RegularExpressions.RegexOptions.Singleline)
+            .Select(m => System.Text.Json.JsonDocument.Parse(m.Groups[1].Value).RootElement)
+            .ToList();
+
+        return scripts.Single(doc => doc.GetProperty("@type").GetString() is "LocalBusiness" or "SportsActivityLocation");
+    }
 }
 
 public sealed class PublicSurfaceWebFactory : WebApplicationFactory<Program>

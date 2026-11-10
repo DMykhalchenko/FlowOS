@@ -70,7 +70,9 @@
         @* #7637 / DEC-343 — LocalBusiness on the front door; it used to exist only on /s/{slug}/classes.
            The same four facts the hero already shows (name, address, telephone, the map link), so the
            markup describes what the page SHOWS. Null address parts are simply omitted by the schema. *@
-        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.LocalBusiness(_home.Name, CanonicalUrl, _home.StreetAddress, _home.AddressLocality, _home.Telephone, _home.GoogleBusinessProfileUrl))</script>
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.LocalBusiness(
+            _home.Name, CanonicalUrl, JsonLdSchemas.BusinessId(PublicSite.Origin(Nav.BaseUri), _home.Slug), _home.StreetAddress, _home.AddressLocality, _home.Telephone, _home.GoogleBusinessProfileUrl,
+            _home.Business, _home.Business?.ImageRef is { } imageRef ? PublicSite.Origin(Nav.BaseUri) + "/media/" + imageRef : null))</script>
         @* #3740/#3963 — structured data must describe what the page SHOWS: only when at least one plan
            renders as a row does the markup exist, matching the region's own render gate above exactly. *@
         @if (_home.Plans.Count > 0)

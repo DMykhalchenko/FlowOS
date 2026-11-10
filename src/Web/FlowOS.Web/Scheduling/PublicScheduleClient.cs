@@ -16,6 +16,8 @@ using FlowOS.Web.Profile;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
+using FlowOS.Web.SEO;
+
 namespace FlowOS.Web.Scheduling;
 
 public sealed record PublicSlotDetail(
@@ -89,7 +91,9 @@ public sealed record StudioNapProfile(
     DateTimeOffset? BookingOpensAtUtc = null,
     // #4086 — the studio's brand mark, as the opaque media ref; the header composes `/media/{ref}`.
     // Trailing and defaulted for the same reason as the gate above.
-    string? LogoRef = null);
+    string? LogoRef = null,
+    // #9977 — what the business markup adds to name, address and phone; one value for both pages that describe the studio.
+    FlowOS.Web.SEO.StudioBusinessFacts? Business = null);
 
 // #4087 — a practitioner's own upcoming bookable classes across every studio they teach at, for the
 // public profile's "Sessions" list. TenantSlug/StudioName are joined here (not left to the caller) —
@@ -433,7 +437,8 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
             tenant.GoogleBusinessProfileUrl,
             tenant.IsBookingOpen(now),
             tenant.BookingOpensAtUtc,
-            tenant.LogoRef);
+            tenant.LogoRef,
+            await StudioBusinessFacts.ReadAsync(scope.ServiceProvider, tenant, cancellationToken).ConfigureAwait(false));
     }
 
     // #5456 — read-only status lookup, same handler PublicCalendarFeedClient.GetStudioStatusAsync reads

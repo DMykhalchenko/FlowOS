@@ -41,6 +41,93 @@ internal static class JsonLdSchemas
         return obj.ToJsonString(Indented);
     }
 
+    /// <summary>
+    /// The studio's <c>LocalBusiness</c> as ONE entity (#9977): the same <paramref name="id"/> on <c>/s/{slug}</c> and on <c>/s/{slug}/classes</c>, with the picture, the coordinates, the country, the studio's own accounts,
+    /// a map link with its tracking parameters removed, and <c>SportsActivityLocation</c> when every discipline is movement-body. A property with no data is omitted, never emitted empty.
+    /// </summary>
+    internal static string LocalBusiness(
+        string name,
+        string url,
+        string id,
+        string? streetAddress,
+        string? addressLocality,
+        string? telephone,
+        string? hasMap,
+        StudioBusinessFacts? facts,
+        string? absoluteImageUrl,
+        string addressCountry = "UA")
+    {
+        var obj = new JsonObject
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = facts is { IsSportsActivityLocation: true } ? "SportsActivityLocation" : "LocalBusiness",
+            ["@id"] = id,
+            ["name"] = name,
+            ["url"] = url,
+        };
+
+        if (absoluteImageUrl is not null) obj["image"] = absoluteImageUrl;
+
+        // addressCountry only makes sense inside an address, so a studio with no street and no locality has no address node at all.
+        if (streetAddress is not null || addressLocality is not null)
+        {
+            var address = new JsonObject { ["@type"] = "PostalAddress" };
+            if (streetAddress is not null) address["streetAddress"] = streetAddress;
+            if (addressLocality is not null) address["addressLocality"] = addressLocality;
+            address["addressCountry"] = addressCountry;
+            obj["address"] = address;
+        }
+
+        if (facts is { Latitude: { } latitude, Longitude: { } longitude })
+        {
+            obj["geo"] = new JsonObject
+            {
+                ["@type"] = "GeoCoordinates",
+                ["latitude"] = latitude,
+                ["longitude"] = longitude,
+            };
+        }
+
+        if (telephone is not null) obj["telephone"] = telephone;
+
+        var cleanMap = hasMap is null ? null : WithoutTrackingParameters(hasMap);
+        if (cleanMap is not null) obj["hasMap"] = cleanMap;
+
+        if (facts is { SameAs.Count: > 0 })
+            obj["sameAs"] = new JsonArray(facts.SameAs.Select(u => JsonValue.Create(u)).ToArray<JsonNode?>());
+
+        return obj.ToJsonString(Indented);
+    }
+
+    /// <summary>The business entity's address: the studio's page with a fragment, the same on every page that describes it.</summary>
+    internal static string BusinessId(string origin, string slug) => $"{origin}/s/{slug}#business";
+
+    private static readonly string[] TrackingPrefixes = ["utm_"];
+
+    private static readonly HashSet<string> TrackingNames = new(StringComparer.OrdinalIgnoreCase) { "fbclid", "gclid", "gbraid", "wbraid", "msclkid", "yclid", "mc_cid", "mc_eid", "igshid" };
+
+    /// <summary>
+    /// The URL without its tracking parameters (a map link copied from a campaign carries <c>utm_*</c>, <c>fbclid</c>, <c>gclid</c>…); every other parameter stays, because a map link's own parameters are what points at the place.
+    /// A value that is not an absolute URL is returned as it came — it is not this method's business to repair it.
+    /// </summary>
+    internal static string WithoutTrackingParameters(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || string.IsNullOrEmpty(uri.Query))
+            return url;
+
+        var kept = uri.Query.TrimStart('?')
+            .Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Where(pair =>
+            {
+                var name = Uri.UnescapeDataString(pair.Split('=', 2)[0]);
+                return !TrackingNames.Contains(name) && !TrackingPrefixes.Any(p => name.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+            })
+            .ToArray();
+
+        var builder = new UriBuilder(uri) { Query = string.Join('&', kept) };
+        return builder.Uri.AbsoluteUri;
+    }
+
     internal static string Person(string name, string url, IReadOnlyList<string> disciplines)
     {
         var obj = new JsonObject

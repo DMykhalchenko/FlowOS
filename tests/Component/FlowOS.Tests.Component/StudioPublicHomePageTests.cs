@@ -45,11 +45,11 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     }
 
     // <HeadContent> reaches the markup only alongside a <HeadOutlet> (StudioClassesPageTests, #3963).
-    private IRenderedComponent<IComponent> RenderPageWithHead(string? telephone = null, string? mapUrl = null)
+    private IRenderedComponent<IComponent> RenderPageWithHead(string? telephone = null, string? mapUrl = null, FlowOS.Web.SEO.StudioBusinessFacts? business = null)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddSingleton<IStudioPublicHomeClient>(
-            new FakeStudioPublicHomeClient([], [], [], true, null, telephone: telephone, mapUrl: mapUrl));
+            new FakeStudioPublicHomeClient([], [], [], true, null, telephone: telephone, mapUrl: mapUrl, business: business));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
         return Render(builder =>
         {
@@ -66,7 +66,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         foreach (var script in cut.FindAll("script[type='application/ld+json']"))
         {
             var doc = JsonDocument.Parse(script.TextContent).RootElement;
-            if (doc.GetProperty("@type").GetString() == "LocalBusiness")
+            if (doc.GetProperty("@type").GetString() is "LocalBusiness" or "SportsActivityLocation")
                 return doc;
         }
 
@@ -88,6 +88,27 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         Assert.Equal("Київ", business.GetProperty("address").GetProperty("addressLocality").GetString());
         Assert.Equal("+380441234567", business.GetProperty("telephone").GetString());
         Assert.Equal("https://maps.example/demo", business.GetProperty("hasMap").GetString());
+    }
+
+    // #9977 — the front door and /s/{slug}/classes describe ONE business: the same @id, the picture, the coordinates, the country, the studio's own accounts, a map link without tracking parameters, and the
+    // movement-body subtype. The classes page's own test carries the same @id.
+    [Fact]
+    public void FrontDoor_CarriesTheBusinessAsOneEntity_WithItsPictureCoordinatesAccountsAndSubtype()
+    {
+        var cut = RenderPageWithHead(
+            mapUrl: "https://maps.example/demo?cid=1&utm_source=ig&fbclid=x",
+            business: new FlowOS.Web.SEO.StudioBusinessFacts("cover-ref", 50.4501, 30.5234, ["https://instagram.com/demo"], IsSportsActivityLocation: true));
+
+        cut.WaitForAssertion(() => Assert.NotNull(LocalBusiness(cut)));
+        var business = LocalBusiness(cut)!.Value;
+
+        Assert.Equal("SportsActivityLocation", business.GetProperty("@type").GetString());
+        Assert.EndsWith($"/s/{Slug}#business", business.GetProperty("@id").GetString());
+        Assert.EndsWith("/media/cover-ref", business.GetProperty("image").GetString());
+        Assert.Equal(50.4501, business.GetProperty("geo").GetProperty("latitude").GetDouble());
+        Assert.Equal("UA", business.GetProperty("address").GetProperty("addressCountry").GetString());
+        Assert.Equal(["https://instagram.com/demo"], business.GetProperty("sameAs").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal("https://maps.example/demo?cid=1", business.GetProperty("hasMap").GetString());
     }
 
     // The control: a space with no telephone and no map link must not invent them — an absent field is
@@ -1218,13 +1239,14 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         AvailableSlotDto[] slots, StudioPublicTeacher[] teachers, MembershipPlanDto[] plans, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc,
         string? logoRef = null, TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
         StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
-        StudioPublicConditions? conditions = null, StudioPublicHall[]? halls = null, StudioPublicSocialLink[]? socials = null, string? addressNote = null) : IStudioPublicHomeClient
+        StudioPublicConditions? conditions = null, StudioPublicHall[]? halls = null, StudioPublicSocialLink[]? socials = null, string? addressNote = null,
+        FlowOS.Web.SEO.StudioBusinessFacts? business = null) : IStudioPublicHomeClient
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
                 "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", telephone, mapUrl,
                 slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages,
-                RentingTeachers: rentingTeachers, Conditions: conditions, Halls: halls, SocialLinks: socials, AddressNote: addressNote));
+                RentingTeachers: rentingTeachers, Conditions: conditions, Halls: halls, SocialLinks: socials, AddressNote: addressNote, Business: business));
     }
 
     private sealed class FakePublicContentClient : IPublicContentClient
