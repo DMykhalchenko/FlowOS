@@ -21,8 +21,15 @@
 // redirect away entirely). Combined with --theme this is the only way to get an anonymous dark shot,
 // which is exactly what the public-surface epic (#3598) needs. Pass an empty email/password ('' '')
 // alongside it, or any placeholder — both are ignored.
+// --cookie=name=value (repeatable, #10040) — shoot a signed-in route WITHOUT typing a password into the
+// script: the operator hands in the session cookie (copy it from the browser's own signed-in tab) and the
+// login + gate-pass steps are skipped. The email/password arguments are then ignored (pass '' ''). The
+// cookie goes in over CDP only, never into the URL; it is set Secure when the base URL is https.
+// innerWidth is ASSERTED against <W> before every capture, as --theme is: the Claude-in-Chrome window
+// ignores resize_window (measured 2026-11-10, #10039: innerWidth stayed 1850), and a wide page shot
+// under a "390px" label is the same mislabelled evidence a wrong theme is.
 const fs = require('fs');
-const { connect, setup, nav, sleep, fillAndSubmitLogin, isDisciplinesGateActive, passDisciplinesGate, setDeviceMetrics, setTheme, assertPointerMedia, captureFullPage } = require('./_cdp');
+const { connect, setup, nav, sleep, fillAndSubmitLogin, isDisciplinesGateActive, passDisciplinesGate, setDeviceMetrics, setTheme, evaluate, assertPointerMedia, captureFullPage } = require('./_cdp');
 
 const args = process.argv.slice(2);
 const SETTLE_MS = Number(process.env.FLOWOS_SHOT_SETTLE) || 1800;
@@ -31,8 +38,9 @@ const theme = themeArg ? themeArg.slice('--theme='.length) : null;
 const hoverArg = args.find(a => a.startsWith('--hover='));
 const hover = hoverArg ? hoverArg.slice('--hover='.length) : null;
 const isPublic = args.includes('--public');
+const cookieArgs = args.filter(a => a.startsWith('--cookie='));
 const [port, base, email, pass, outDir, vp, ...routes] =
-  args.filter(a => a !== themeArg && a !== hoverArg && a !== '--public');
+  args.filter(a => a !== themeArg && a !== hoverArg && a !== '--public' && !cookieArgs.includes(a));
 const [W, H] = vp.split('x').map(Number);
 
 if (theme !== null && theme !== 'light' && theme !== 'dark') {
@@ -78,6 +86,15 @@ async function main() {
     if (theme !== null)
       readTheme = await setTheme(send, base, theme);   // re-set: the theme cookie was just cleared
     console.log('public mode: cookies cleared, no login attempted');
+  } else if (cookieArgs.length > 0) {
+    const url = new URL(base);
+    for (const c of cookieArgs) {
+      const kv = c.slice('--cookie='.length);
+      const i = kv.indexOf('=');
+      if (i < 1) { console.error('ERR --cookie must be name=value'); process.exit(1); }
+      await send('Network.setCookie', { name: kv.slice(0, i), value: kv.slice(i + 1), domain: url.hostname, path: '/', secure: url.protocol === 'https:', httpOnly: true });
+    }
+    console.log(`cookie mode: ${cookieArgs.length} cookie(s) set, login skipped`);
   } else {
     // 1) go somewhere that requires auth → app redirects to the login page
     await nav(send, base + '/me/feed');
@@ -111,6 +128,13 @@ async function main() {
     // had measured it correctly. Raise it per-run for a route that loads over the circuit rather than
     // slowing every shot: FLOWOS_SHOT_SETTLE=4000 node cdpshot.js …
     await sleep(SETTLE_MS);
+
+    const innerWidth = await evaluate(send, 'window.innerWidth');
+    if (innerWidth !== W) {
+      console.error(`ERR innerWidth is ${innerWidth} on ${route}, asked ${W} — refusing to shoot a mislabelled screenshot`);
+      process.exit(1);
+    }
+    console.log(`width ok on ${route}: innerWidth=${innerWidth}`);
 
     // Assert the theme BEFORE capturing, per route — a redirect (the disciplines gate, an admin
     // tenant gate) reloads the document, and this is the only moment the claim "this PNG is dark" can
