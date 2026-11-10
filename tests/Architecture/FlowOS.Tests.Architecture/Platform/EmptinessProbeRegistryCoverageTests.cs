@@ -123,6 +123,8 @@ public sealed class EmptinessProbeRegistryCoverageTests
         // probe above; this projection holds nothing of their own and is rebuilt by replay.
         ["FlowOS.Modules.Practitioner.Domain.Hiding.HiddenActor"] =
             "a projection of Platform.SubjectHiding (covered there), rebuilt from the outbox log — not the person's own data",
+        ["FlowOS.Modules.Scheduling.Domain.Hiding.HiddenActor"] =
+            "the Scheduling module's copy of the same projection of Platform.SubjectHiding (covered there), rebuilt from the outbox log — not the person's own data",
         // Attendance — TrustSubjectRef-carrying rows ARE probed by AttendanceOccurrenceEmptinessProbe
         // (occurrence_parts.subject, occurrence_issued_signals.signaller/subject,
         // occurrence_composed_ledger_edges.from_subject/to_subject); invisible to THIS scan because the
