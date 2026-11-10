@@ -44,6 +44,89 @@ public sealed class RobotsTxtEndpointTests
     }
 }
 
+public sealed class AiCrawlerPolicyEndpointTests
+{
+    private static readonly string[] Agents =
+    [
+        "GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot",
+        "Claude-User", "PerplexityBot", "Perplexity-User", "Google-Extended",
+    ];
+
+    // #9978 — the policy (owner ruling 2026-11-09) is stated by the application. A crawler obeys only its
+    // most specific group, so every named group must repeat the full Disallow list: a group that said just
+    // `Allow: /` would open /account/, /s/*/book/ and /b/ to exactly the agents it names.
+    [Fact]
+    public async Task Production_NamesEachAiAgent_AndEachGroupRepeatsTheFullDisallowList()
+    {
+        await using var factory = new RobotsWebFactory("Production");
+        using var client = factory.CreateClient();
+
+        var body = await client.GetStringAsync("/robots.txt");
+        var groups = body.Split("\n\n", StringSplitOptions.RemoveEmptyEntries);
+
+        foreach (var agent in Agents)
+        {
+            var group = groups.SingleOrDefault(g => g.StartsWith($"User-agent: {agent}\n", StringComparison.Ordinal));
+            Assert.True(group is not null, $"{agent} has no group of its own.");
+            Assert.Contains("Allow: /\n", group + "\n");
+            foreach (var path in new[] { "/admin/", "/api/", "/account/", "/s/*/book/", "/s/*/buy/", "/events/*/book/", "/b/" })
+                Assert.Contains($"Disallow: {path}", group);
+            Assert.DoesNotContain("Disallow: /\n", group + "\n");
+        }
+
+        var wildcard = groups.Single(g => g.StartsWith("User-agent: *\n", StringComparison.Ordinal));
+        Assert.Contains("Disallow: /account/", wildcard);
+        Assert.Contains("Sitemap: ", body);
+    }
+
+    [Fact]
+    public async Task Staging_StillDisallowsEveryone_AndNamesNoAgent()
+    {
+        await using var factory = new RobotsWebFactory("Staging");
+        using var client = factory.CreateClient();
+
+        var body = await client.GetStringAsync("/robots.txt");
+
+        Assert.Equal("User-agent: *\nDisallow: /", body.Replace("\r\n", "\n").Trim());
+        foreach (var agent in Agents)
+            Assert.DoesNotContain(agent, body);
+    }
+
+    [Fact]
+    public async Task LlmsTxt_OnProduction_IsMarkdownInUkrainian_AndLinksNoPersonOrSpace()
+    {
+        await using var factory = new RobotsWebFactory("Production");
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync("/llms.txt");
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/markdown", response.Content.Headers.ContentType?.MediaType);
+        Assert.StartsWith("# FlowOS", body);
+        Assert.Contains("/practitioners", body);
+        Assert.Contains("Довідка", body);
+        Assert.DoesNotContain("/p/", body);
+        Assert.DoesNotContain("/s/", body);
+    }
+
+    [Fact]
+    public async Task LlmsTxt_OnStaging_DoesNotExist()
+    {
+        await using var factory = new RobotsWebFactory("Staging");
+        using var client = factory.CreateClient();
+
+        using var noRedirect = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await noRedirect.GetAsync("/llms.txt");
+
+        // Not served: the endpoint answers 404, which the status-code branch may still turn into a redirect
+        // (#9973 changes that separately). What must hold on a stand is that the markdown never comes back.
+        Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotEqual("text/markdown", response.Content.Headers.ContentType?.MediaType);
+    }
+}
+
 internal sealed class RobotsWebFactory(string environmentName) : WebApplicationFactory<Program>
 {
     private static readonly Dictionary<string, string?> FakeConnectionStrings = new()
