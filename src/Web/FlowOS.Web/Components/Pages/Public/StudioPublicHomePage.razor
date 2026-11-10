@@ -43,11 +43,10 @@
 <HeadContent>
     @if (_home is not null)
     {
-        var weekEnd = Clock.GetUtcNow().AddDays(7);
-        var week = _home.UpcomingSlots.Where(s => s.StartUtc < weekEnd).ToList();
+        var (weekCount, weekMinPrice) = WeekFigures(_home);
         var description = PublicMetaDescriptions.StudioHome(
             Localizer, System.Globalization.CultureInfo.CurrentUICulture, _home.Name, _home.StreetAddress, _home.AddressLocality,
-            week.Count, week.Where(s => s.PriceKopecks is > 0).Select(s => s.PriceKopecks).DefaultIfEmpty().Min(), _home.Trial);
+            weekCount, weekMinPrice, _home.Trial);
         var title = _home.Name + Localizer["StudioHome.PageTitleSuffix"];
         <meta name="description" content="@description" />
         <meta property="og:title" content="@title" />
@@ -113,6 +112,7 @@ else
                     SectionsLabel="@Localizer["StudioHome.HeroSectionsAria"]"
                     Sections="HeroSections"
                     Eyebrow="HeroEyebrow"
+                    Meta="@FactsSentence"
                     BookHref="@SchedSheetHref"
                     BookTitle="@(_home.IsBookingOpen ? Localizer["PractitionerPublic.HeroBook"] : Localizer["StudioHome.PrimaryCtaPreview"])"
                     BookWhen="@HeroBookWhen"
@@ -135,7 +135,7 @@ else
                      MarkSrc="@LogoUrl"
                      MarkInitials="@StudioInitials"
                      Eyebrow="HeroEyebrow"
-                     Subtitle="@_home.StreetAddress"
+                     Subtitle="@FactsSentence"
                      ShareLabel="@Localizer["PractitionerPublic.HeroShareAria"]"
                      ShareIcon="@(_justCopied ? "check" : "share")"
                      OnShare="ShareAsync"
@@ -385,6 +385,27 @@ else
     // The first screen (PublicHero). The photo is the studio's first published image — its curated gallery first, then a
     // hall's — else the nearest class's own image; no photo draws the board's empty state, not a stand-in.
     private string? HeroPhotoSrc => _home?.GalleryImagesOrEmpty.FirstOrDefault() ?? ImageUrl;
+
+    // D52-V1 (#10025): the one sentence under the h1 — who / where / how many this week / how much — and the same words (behind the name) are the meta description.
+    private string? FactsSentence
+    {
+        get
+        {
+            if (_home is null)
+                return null;
+
+            var (count, minPrice) = WeekFigures(_home);
+            return PublicMetaDescriptions.StudioFacts(
+                Localizer, CultureInfo.CurrentUICulture, _home.StreetAddress, _home.AddressLocality, count, minPrice, _home.Trial);
+        }
+    }
+
+    private (int Count, long? MinPriceKopecks) WeekFigures(StudioPublicHome home)
+    {
+        var weekEnd = Clock.GetUtcNow().AddDays(7);
+        var week = home.UpcomingSlots.Where(s => s.StartUtc < weekEnd).ToList();
+        return (week.Count, week.Where(s => s.PriceKopecks is > 0).Select(s => s.PriceKopecks).DefaultIfEmpty().Min());
+    }
 
     private string SchedSheetHref => $"/s/{Slug}?sheet={SchedSheet}";
 

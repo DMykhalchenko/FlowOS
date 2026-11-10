@@ -53,7 +53,7 @@ public sealed class PublicMetaDescriptionsTests : FlowOSTestContext
         var text = PublicMetaDescriptions.StudioHome(L, Uk, "Простір Дихання", "вул. Сагайдачного, 12", "Київ", 5, 30_000, Free);
 
         Assert.Equal(
-            "Простір Дихання — вул. Сагайдачного, 12, Київ. 5 занять цього тижня, від 300 ₴. Перше заняття — безкоштовно.",
+            "Простір Дихання — вул. Сагайдачного, 12, Київ. 5 занять цього тижня, від 300 ₴. Перше заняття — безкоштовно.",
             text);
     });
 
@@ -64,7 +64,7 @@ public sealed class PublicMetaDescriptionsTests : FlowOSTestContext
         var discounted = PublicMetaDescriptions.StudioHome(L, Uk, "Простір Дихання", null, null, 0, null, new(true, TrialPricingMode.Discounted, 15_050));
 
         Assert.Equal("Простір Дихання — Київ. 3 заняття цього тижня.", noPrice);
-        Assert.Equal("Перше заняття — 150,50 ₴.", discounted);
+        Assert.Equal("Перше заняття — 150,50 ₴.", discounted);
         Assert.DoesNotContain("безкоштовно", discounted);
     });
 
@@ -90,10 +90,10 @@ public sealed class PublicMetaDescriptionsTests : FlowOSTestContext
     [Fact]
     public void Practitioner_NamesDisciplinesCityAndTheNextClass() => InUkrainian(() =>
     {
-        var text = PublicMetaDescriptions.Practitioner(L, Uk, "Олена Коваль", ["Хатха-йога", "Пілатес"], "Київ", "13 лист., 19:00", "Простір Дихання", 30_000);
+        var text = PublicMetaDescriptions.Practitioner(L, Uk, "Олена Коваль", ["Хатха-йога", "Пілатес"], "Київ", "13 лист., 19:00", "Простір Дихання", 30_000);
         var bare = PublicMetaDescriptions.Practitioner(L, Uk, "Олена Коваль", [], null, null, null, null);
 
-        Assert.Equal("Олена Коваль — Хатха-йога, Пілатес, Київ. Найближче заняття: 13 лист., 19:00, Простір Дихання, 300 ₴.", text);
+        Assert.Equal("Олена Коваль — Хатха-йога, Пілатес, Київ. Найближче заняття: 13 лист., 19:00, Простір Дихання, 300 ₴.", text);
         Assert.Equal("Олена Коваль" + L["PractitionerPublic.MetaDescriptionSuffix"].Value, bare);
     });
 
@@ -103,4 +103,45 @@ public sealed class PublicMetaDescriptionsTests : FlowOSTestContext
     [InlineData("Ціни", null, null, "Ціни")]
     public void ContentTitle_IsPageSpaceCity_WithEachMissingPartDropped(string title, string? space, string? city, string expected) =>
         Assert.Equal(expected, PublicMetaDescriptions.ContentTitle(title, space, city));
+
+    // D52-V1 (#10025): the visible sentence and the meta description are one builder — the description is «{Name} — » + the sentence.
+    [Fact]
+    public void StudioFacts_IsTheDescriptionWithoutTheName() => InUkrainian(() =>
+    {
+        var facts = PublicMetaDescriptions.StudioFacts(L, Uk, "вул. Сагайдачного, 12", "Київ", 24, 25_000, Free);
+
+        Assert.Equal("вул. Сагайдачного, 12, Київ. 24 заняття цього тижня, від 250\u00A0₴. Перше заняття — безкоштовно.", facts);
+        Assert.Equal("Простір Дихання — " + facts, PublicMetaDescriptions.StudioHome(L, Uk, "Простір Дихання", "вул. Сагайдачного, 12", "Київ", 24, 25_000, Free));
+    });
+
+    [Fact]
+    public void StudioFacts_WithNothingToSay_IsNull() => InUkrainian(() =>
+        Assert.Null(PublicMetaDescriptions.StudioFacts(L, Uk, null, null, 0, null, null)));
+
+    [Fact]
+    public void StudioFacts_WithoutAnAddress_DropsTheNameLeadAndKeepsTheCount() => InUkrainian(() =>
+    {
+        Assert.Equal("5 занять цього тижня.", PublicMetaDescriptions.StudioFacts(L, Uk, null, null, 5, null, null));
+        Assert.Equal("5 занять цього тижня.", PublicMetaDescriptions.StudioHome(L, Uk, "Простір", null, null, 5, null, null));
+    });
+
+    [Fact]
+    public void PractitionerFacts_EndsAtTheCity_WhenThereIsNoNearestClass() => InUkrainian(() =>
+    {
+        var facts = PublicMetaDescriptions.PractitionerFacts(L, Uk, ["Віньяса", "Скрипка"], "Київ", null, null, null);
+
+        Assert.Equal("Віньяса, Скрипка, Київ.", facts);
+    });
+
+    [Fact]
+    public void PractitionerFacts_KeepsTheDayAndTheTimeAndThePriceOnOneLine() => InUkrainian(() =>
+    {
+        var facts = PublicMetaDescriptions.PractitionerFacts(L, Uk, ["Віньяса"], "Київ", "сьогодні, 19:00", "Простір Дихання", 30_000);
+
+        Assert.Equal("Віньяса, Київ. Найближче заняття: сьогодні,\u00A019:00, Простір Дихання, 300\u00A0₴.", facts);
+    });
+
+    [Fact]
+    public void PractitionerFacts_WithNothingKnown_IsNull() => InUkrainian(() =>
+        Assert.Null(PublicMetaDescriptions.PractitionerFacts(L, Uk, [], null, null, null, null)));
 }

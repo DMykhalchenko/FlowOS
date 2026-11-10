@@ -1,6 +1,149 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-.hp-pick {
-    margin: 0;
+/* Boards HelpIndex (390) and DeskHelpIndex (1440): one column on the phone, a 960-px column with the role groups side by side from 1024 px. */
+.hi {
+    min-height: 100dvh;
+    box-sizing: border-box;
+    padding: 18px 16px max(30px, env(safe-area-inset-bottom));
+    color: var(--sumi);
+    background: var(--bg-grad);
+}
+
+.hi-column {
+    max-width: 960px;
+    margin: 0 auto;
+}
+
+.hi-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+.hi-title {
+    margin: 4px 0 0;
+    font-family: var(--display);
+    font-size: 36px;
+    font-weight: 600;
+    line-height: 1.05;
+}
+
+.hi-facts {
+    margin: 8px 0 16px;
     font-size: var(--text-md);
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.hf-search {
+    box-sizing: border-box;
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 22px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--key-face-fill);
+    box-shadow: var(--key-press);
+    font: inherit;
+    font-size: 16px;
+    color: var(--sumi);
+}
+
+.hf-search::placeholder {
     color: var(--sumi-3);
+}
+
+.hf-search:focus-visible,
+.hi-all:focus-visible,
+.hf-link:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.hf-empty {
+    margin: 14px 0 0;
+    color: var(--sumi-3);
+}
+
+.hi-groups {
+    display: grid;
+    grid-template-columns: 1fr;
+    column-gap: 40px;
+}
+
+.hi-group {
+    margin-top: 22px;
+}
+
+.hi-group-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+.hf-group {
+    margin: 0;
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.hi-count {
+    font-size: var(--text-xs);
+    color: var(--sumi-3);
+}
+
+.hf-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 44px;
+    border-bottom: 1px solid var(--line-row);
+    font-size: var(--text-md);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.hi-chev {
+    color: var(--sumi-3);
+}
+
+.hi-all {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .hf-link:hover {
+        color: var(--take-ink);
+    }
+}
+
+@media (min-width: 1024px) {
+    .hi {
+        padding-top: 40px;
+    }
+
+    .hi-groups {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .hi-facts {
+        max-width: 560px;
+    }
 }

@@ -138,6 +138,10 @@ Identical in kind to `pages/p/[Slug]/spec.md`, and it is a hard rule, not a pref
 - Anything shown here must already be public somewhere else. That is what makes this page safe
   to aggregate — and it is the same reasoning the listing ruling rests on (below).
 
+## The first sentence (D52-V1, #10025)
+
+Under the h1 — the phone `Meta` of PublicHero, the desktop `pub-desk-sub` — stands ONE sentence built by `PublicMetaDescriptions.StudioFacts`: «{вулиця}, {місто}. {N} занять цього тижня, від {min} ₴. Перше заняття — {trial} ₴.» A clause with no data is dropped; the prices carry a no-break space before ₴. The page does not repeat its name; the meta description is «{Назва} — » + the same sentence (`StudioHome`), one builder. The studio's directions and district are not on the public read model, so the clause is not drawn until they are.
+
 ## Page regions
 
 Order is the reading order on mobile; the web variant keeps hero · CTA · **Про студію** · gallery in the
