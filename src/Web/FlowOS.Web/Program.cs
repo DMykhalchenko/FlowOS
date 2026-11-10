@@ -417,6 +417,8 @@ builder.Services.AddScoped<IPublicScheduleClient, PublicScheduleClient>();
 builder.Services.AddScoped<IStudioPublicHomeClient, StudioPublicHomeClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IPublicStudioDirectoryClient, FlowOS.Web.Platform.PublicStudioDirectoryClient>();
 builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueClient, FlowOS.Web.ClassCatalogue.ClassCatalogueClient>();
+builder.Services.AddSingleton<FlowOS.Web.ClassCatalogue.IClassCatalogueIndexMemory, FlowOS.Web.ClassCatalogue.ClassCatalogueIndexMemory>();
+builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueResolver, FlowOS.Web.ClassCatalogue.ClassCatalogueResolver>();
 builder.Services.AddScoped<FlowOS.Web.Platform.INearbyStudioDirectoryClient, FlowOS.Web.Platform.NearbyStudioDirectoryClient>();
 builder.Services.AddScoped<IStudentBookingClient, StudentBookingClient>();
 builder.Services.AddScoped<IStudentWaitlistClient, StudentWaitlistClient>();
