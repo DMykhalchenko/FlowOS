@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using FlowOS.BuildingBlocks.Domain.Monetary;
 using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Queries;
 
 namespace FlowOS.Web.SEO;
 
@@ -169,6 +170,132 @@ internal static class JsonLdSchemas
         };
         return obj.ToJsonString(Indented);
     }
+
+    /// <summary>What an <c>Event</c> list needs besides the classes: where it is, who organises it, in which zone it is written, and what time it is.</summary>
+    internal sealed record EventListContext(
+        string Origin,
+        string Slug,
+        string BusinessId,
+        string StudioName,
+        string? StreetAddress,
+        string? AddressLocality,
+        string TimeZoneId,
+        DateTimeOffset NowUtc);
+
+    /// <summary>The window and the cap of the classes the list names (baseline §5): the next 14 days, at most 30.</summary>
+    internal static readonly TimeSpan EventWindow = TimeSpan.FromDays(14);
+
+    internal const int MaxEvents = 30;
+
+    /// <summary>
+    /// <c>ItemList</c> of <c>Event</c> for the classes a studio offers in the next 14 days (cap 30), or null when there is none (#9977, baseline §5). Each event: the start and end with the studio's own offset, the attendance mode from the
+    /// class's format, a <c>location</c> (a <c>Place</c> with the address for a class in a room, a <c>VirtualLocation</c> whose url is the BOOKING page for an online one — never the meeting link, which never reaches this type — and both for a
+    /// hybrid one), an <c>Offer</c> with the price, <c>UAH</c> and availability from the free places, the organiser by the business's <c>@id</c>, a <c>performer</c> only when the teacher may be named in markup, the image and the description.
+    /// A property with no data is omitted, never emitted empty.
+    /// </summary>
+    internal static string? EventList(IReadOnlyList<PublicClassSlot> slots, EventListContext context)
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(context.TimeZoneId);
+        var upcoming = slots
+            .Where(s => s.Status == PublicClassStatus.Open && s.StartUtc >= context.NowUtc && s.StartUtc <= context.NowUtc + EventWindow)
+            .OrderBy(s => s.StartUtc)
+            .Take(MaxEvents)
+            .ToList();
+        if (upcoming.Count == 0)
+            return null;
+
+        var items = new JsonArray();
+        for (var i = 0; i < upcoming.Count; i++)
+        {
+            items.Add(new JsonObject
+            {
+                ["@type"] = "ListItem",
+                ["position"] = i + 1,
+                ["item"] = ClassEvent(upcoming[i], context, zone),
+            });
+        }
+
+        return new JsonObject
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "ItemList",
+            ["itemListElement"] = items,
+        }.ToJsonString(Indented);
+    }
+
+    private static JsonObject ClassEvent(PublicClassSlot slot, EventListContext context, TimeZoneInfo zone)
+    {
+        var bookingUrl = $"{context.Origin}/s/{context.Slug}/book/{slot.Id}";
+        var online = slot.Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
+        var hybrid = slot.Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Hybrid);
+
+        var obj = new JsonObject
+        {
+            ["@type"] = "Event",
+            ["name"] = slot.Title,
+            ["startDate"] = LocalIso(slot.StartUtc, zone),
+            ["endDate"] = LocalIso(slot.EndUtc, zone),
+            ["url"] = bookingUrl,
+            ["eventStatus"] = "https://schema.org/EventScheduled",
+            ["eventAttendanceMode"] = online
+                ? "https://schema.org/OnlineEventAttendanceMode"
+                : hybrid ? "https://schema.org/MixedEventAttendanceMode" : "https://schema.org/OfflineEventAttendanceMode",
+        };
+
+        var place = online ? null : ClassPlace(slot, context);
+        var virtualLocation = online || hybrid ? new JsonObject { ["@type"] = "VirtualLocation", ["url"] = bookingUrl } : null;
+        if (place is not null && virtualLocation is not null)
+            obj["location"] = new JsonArray(place, virtualLocation);
+        else if (place is not null)
+            obj["location"] = place;
+        else if (virtualLocation is not null)
+            obj["location"] = virtualLocation;
+
+        if (slot.PriceKopecks is { } kopecks)
+        {
+            obj["offers"] = new JsonObject
+            {
+                ["@type"] = "Offer",
+                ["url"] = bookingUrl,
+                ["price"] = (kopecks / 100m).ToString("0.##", CultureInfo.InvariantCulture),
+                ["priceCurrency"] = "UAH",
+                ["availability"] = slot.Capacity - slot.BookedCount > 0 ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
+            };
+        }
+
+        obj["organizer"] = new JsonObject { ["@id"] = context.BusinessId };
+
+        if (slot.InstructorName is { Length: > 0 } performer && slot.InstructorNameableInMarkup)
+            obj["performer"] = new JsonObject { ["@type"] = "Person", ["name"] = performer };
+
+        if (slot.ImageUrl is { Length: > 0 } image)
+            obj["image"] = image.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? image : context.Origin + image;
+
+        if (slot.Description is { Length: > 0 } description)
+            obj["description"] = description;
+
+        return obj;
+    }
+
+    // A class in a room is a Place named for the room (else the studio), with the studio's address when it has one; a class with no address data still has the Place — Google requires a location.
+    private static JsonObject ClassPlace(PublicClassSlot slot, EventListContext context)
+    {
+        var place = new JsonObject { ["@type"] = "Place", ["name"] = slot.HallName is { Length: > 0 } hall ? $"{context.StudioName}, {hall}" : context.StudioName };
+        if (context.StreetAddress is not null || context.AddressLocality is not null)
+        {
+            var address = new JsonObject { ["@type"] = "PostalAddress" };
+            if (context.StreetAddress is not null) address["streetAddress"] = context.StreetAddress;
+            if (context.AddressLocality is not null) address["addressLocality"] = context.AddressLocality;
+            address["addressCountry"] = "UA";
+            place["address"] = address;
+        }
+
+        return place;
+    }
+
+    // ISO 8601 with the studio's own offset («+02:00» / «+03:00»), not UTC: a crawler reads the local time a person would.
+    private static string LocalIso(DateTimeOffset utc, TimeZoneInfo zone) =>
+        TimeZoneInfo.ConvertTime(utc, zone).ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture);
 
     internal static string BreadcrumbList(IReadOnlyList<(string Name, string Url)> items)
     {

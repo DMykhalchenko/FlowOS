@@ -8,6 +8,8 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.Modules.Practitioner.Application.Hiding;
 using FlowOS.Modules.Scheduling.Application.Hiding;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -262,12 +264,19 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         var avatars = await sp.GetRequiredService<IPersonAvatarClient>()
             .GetManyAsync(actorByInstructor.Values.Distinct().ToList(), cancellationToken).ConfigureAwait(false);
 
+        // #9977, DEC-139 — a teacher hidden from the catalogue (or any teacher while the projection is not seeded) stays on the card, but is not named in the page's structured data.
+        var hidden = await sp.GetRequiredService<IPractitionerHiddenActors>()
+            .GetAsync(HidingLevels.Catalogue, cancellationToken).ConfigureAwait(false);
+
         return slots
-            .Select(s => s.InstructorId is { } id
-                && actorByInstructor.TryGetValue(id, out var actor)
-                && avatars.TryGetValue(actor.Value, out var avatarRef)
-                    ? s with { TeacherAvatarRef = avatarRef }
-                    : s)
+            .Select(s =>
+            {
+                if (s.InstructorId is not { } id || !actorByInstructor.TryGetValue(id, out var actor))
+                    return s;
+
+                var withFace = avatars.TryGetValue(actor.Value, out var avatarRef) ? s with { TeacherAvatarRef = avatarRef } : s;
+                return hidden.Hides(actor) ? withFace with { InstructorNameableInMarkup = false } : withFace;
+            })
             .ToList();
     }
 

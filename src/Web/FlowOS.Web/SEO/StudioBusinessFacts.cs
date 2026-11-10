@@ -18,8 +18,12 @@ public sealed record StudioBusinessFacts(
     double? Latitude,
     double? Longitude,
     IReadOnlyList<string> SameAs,
-    bool IsSportsActivityLocation)
+    bool IsSportsActivityLocation,
+    string TimeZoneId = StudioBusinessFacts.DefaultTimeZoneId)
 {
+    /// <summary>The zone a studio's class times are written in when the tenant carries none (every studio is in Ukraine today).</summary>
+    public const string DefaultTimeZoneId = "Europe/Kyiv";
+
     /// <summary>The direction of the catalogue whose spaces are «a sports location» for schema.org (a yoga or dance space; not a gym, not a club).</summary>
     public const string MovementBodyDirection = "movement-body";
 
@@ -36,7 +40,8 @@ public sealed record StudioBusinessFacts(
             tenant.Coordinates?.Latitude,
             tenant.Coordinates?.Longitude,
             [.. tenant.SocialLinks.Select(l => l.Url)],
-            IsMovementBodyOnly(taughtDisciplines, catalogue));
+            IsMovementBodyOnly(taughtDisciplines, catalogue),
+            string.IsNullOrWhiteSpace(tenant.TimeZoneId) ? DefaultTimeZoneId : tenant.TimeZoneId);
 
     // A discipline the catalogue does not know, or one with no direction, is NOT movement-body: the subtype is claimed only when every discipline is known to be.
     internal static bool IsMovementBodyOnly(IReadOnlyList<string> taughtDisciplines, ICatalogueReader catalogue) =>

@@ -79,6 +79,34 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Equal("https://maps.google.com/?cid=1", business.GetProperty("hasMap").GetString());
     }
 
+    // #9977 — the classes themselves, where a crawler may read them: an ItemList of Event for the next 14 days, organised by the business's own @id (the booking page, where the Event used to live, is Disallowed). The class
+    // beyond the window is the control: one ItemList, one event. A teacher withheld from markup is not named as performer.
+    [Fact]
+    public void TheClassesPage_EmitsAnItemListOfEvent_ForTheNext14Days_OrganisedByTheBusinessId()
+    {
+        var inWindow = Slot(OpenId, 10, 3, PublicClassStatus.Open, priceKopecks: 40_000) with { InstructorName = "Ada Lovelace", InstructorNameableInMarkup = false };
+        var beyond = Slot(Guid.NewGuid(), 10, 3, PublicClassStatus.Open) with { StartUtc = inWindow.StartUtc.AddDays(30), EndUtc = inWindow.StartUtc.AddDays(30).AddHours(1) };
+        var cut = RenderPageWithHeadAndNap(new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, null), inWindow, beyond);
+
+        JsonElement? found = null;
+        cut.WaitForAssertion(() =>
+        {
+            found = cut.FindAll("script[type='application/ld+json']")
+                .Select(script => (JsonElement?)JsonDocument.Parse(script.TextContent).RootElement)
+                .FirstOrDefault(doc => doc!.Value.GetProperty("@type").GetString() == "ItemList"
+                    && doc.Value.GetProperty("itemListElement")[0].GetProperty("item").GetProperty("@type").GetString() == "Event");
+            Assert.NotNull(found);
+        });
+
+        var items = found!.Value.GetProperty("itemListElement").EnumerateArray().ToList();
+        var item = Assert.Single(items).GetProperty("item");
+        Assert.EndsWith($"/book/{OpenId}", item.GetProperty("url").GetString());
+        Assert.EndsWith("/s/demo-studio#business", item.GetProperty("organizer").GetProperty("@id").GetString());
+        Assert.Equal("UAH", item.GetProperty("offers").GetProperty("priceCurrency").GetString());
+        Assert.Equal("12 Khreshchatyk St", item.GetProperty("location").GetProperty("address").GetProperty("streetAddress").GetString());
+        Assert.False(item.TryGetProperty("performer", out _));
+    }
+
     // #9250 — board SpaceClasses: the first-class note is a non-interactive element in the lede block (the title row on a phone), and the
     // route link is the one marked for the address row.
     [Fact]
