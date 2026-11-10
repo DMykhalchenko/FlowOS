@@ -8,15 +8,15 @@ H.run(async () => {
   const s = await H.open({ ...a, mobile: true });
   await s.goto('/me/feed', { settle: 3500 });
   console.log('needs-action rows:', await s.eval(`[...document.querySelectorAll('.na-row')].map(r => r.getAttribute('data-action-type') + ': ' + r.innerText.replace(/\\n/g,' | ')).join(' || ')`));
-  await shot('needs-action');
+  await s.shot('needs-action');
   await s.clickWhere(`() => document.querySelector('.na-row[data-action-type="SlotHostingRequest"]')`, 'the request row');
   console.log('sheet:', await s.eval(`(document.querySelector('.hrs')||{}).innerText?.replace(/\\n/g,' | ')`));
   console.log('dock keys:', await s.eval(`[...document.querySelectorAll('.dock-wrap button')].map(b => b.textContent.trim() + (b.disabled ? ' (disabled)' : '')).join(' | ')`));
-  await shot('sheet');
+  await s.shot('sheet');
   const key = answer === 'decline' ? 'Відхилити' : 'Підтвердити';
   await s.clickWhere(`() => [...document.querySelectorAll('.dock-wrap button')].find(b => b.textContent.trim() === ${JSON.stringify(key)})`, key);
   await s.sleep(1500);
   console.log('after:', await s.eval(`[...document.querySelectorAll('.na-row')].map(r => r.getAttribute('data-action-type')).join(',') || '(no rows)'`), '| sheet open:', await s.eval(`!!document.querySelector('.hrs')`));
-  await shot('after');
+  await s.shot('after');
   s.close();
 });
