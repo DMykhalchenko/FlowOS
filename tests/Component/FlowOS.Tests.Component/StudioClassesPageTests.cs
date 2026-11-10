@@ -51,6 +51,34 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Contains("google.com/maps/dir", links[0].GetAttribute("href"));
     }
 
+    // #9977 — /s/{slug}/classes describes the SAME business as the front door: one @id (the studio's page with #business), its url is the studio's page and not the classes list, and a movement-body space is a
+    // SportsActivityLocation; the map link has lost its tracking parameters.
+    [Fact]
+    public void TheBusinessMarkup_IsTheSameEntityAsTheFrontDoors()
+    {
+        var nap = new StudioNapProfile(
+            "Demo Studio", "12 Khreshchatyk St", "Kyiv", null, "https://maps.google.com/?cid=1&utm_source=ig",
+            Business: new FlowOS.Web.SEO.StudioBusinessFacts("cover-ref", 50.4501, 30.5234, ["https://t.me/demo"], IsSportsActivityLocation: true));
+        var cut = RenderPageWithHeadAndNap(nap, Slot(OpenId, 10, 3, PublicClassStatus.Open));
+
+        JsonElement? found = null;
+        cut.WaitForAssertion(() =>
+        {
+            found = cut.FindAll("script[type='application/ld+json']")
+                .Select(script => (JsonElement?)JsonDocument.Parse(script.TextContent).RootElement)
+                .FirstOrDefault(doc => doc!.Value.GetProperty("@type").GetString() is "LocalBusiness" or "SportsActivityLocation");
+            Assert.NotNull(found);
+        });
+        var business = found!.Value;
+
+        Assert.Equal("SportsActivityLocation", business.GetProperty("@type").GetString());
+        Assert.EndsWith("#business", business.GetProperty("@id").GetString());
+        Assert.EndsWith("/s/" + business.GetProperty("@id").GetString()!.Split("/s/")[1].Split('#')[0], business.GetProperty("url").GetString());
+        Assert.DoesNotContain("/classes", business.GetProperty("url").GetString());
+        Assert.EndsWith("/media/cover-ref", business.GetProperty("image").GetString());
+        Assert.Equal("https://maps.google.com/?cid=1", business.GetProperty("hasMap").GetString());
+    }
+
     // #9250 — board SpaceClasses: the first-class note is a non-interactive element in the lede block (the title row on a phone), and the
     // route link is the one marked for the address row.
     [Fact]
@@ -487,10 +515,12 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     // page had been telling a human the price and a crawler nothing. <HeadContent> reaches the markup only
     // alongside a <HeadOutlet> (the technique PractitionerDirectoryPageTests uses for its meta assertions).
 
-    private IRenderedComponent<IComponent> RenderPageWithHead(params PublicClassSlot[] slots)
+    private IRenderedComponent<IComponent> RenderPageWithHead(params PublicClassSlot[] slots) => RenderPageWithHeadAndNap(null, slots);
+
+    private IRenderedComponent<IComponent> RenderPageWithHeadAndNap(StudioNapProfile? nap, params PublicClassSlot[] slots)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient(slots));
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient(slots, nap: nap));
         return Render(builder =>
         {
             builder.OpenComponent<HeadOutlet>(0);

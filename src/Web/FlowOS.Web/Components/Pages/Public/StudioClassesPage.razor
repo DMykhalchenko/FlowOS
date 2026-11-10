@@ -47,7 +47,9 @@
             <meta name="twitter:image" content="@absoluteImageUrl" />
         }
         <link rel="canonical" href="@url" />
-        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.LocalBusiness(StudioName, url, _nap?.StreetAddress, _nap?.AddressLocality, _nap?.Telephone, _nap?.GoogleBusinessProfileUrl))</script>
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.LocalBusiness(
+            StudioName, PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug, JsonLdSchemas.BusinessId(PublicSite.Origin(Nav.BaseUri), Slug), _nap?.StreetAddress, _nap?.AddressLocality, _nap?.Telephone, _nap?.GoogleBusinessProfileUrl,
+            _nap?.Business, _nap?.Business?.ImageRef is { } imageRef ? PublicSite.Origin(Nav.BaseUri) + "/media/" + imageRef : null))</script>
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["StudioClasses.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)), (classesTitle, url)]))</script>
         @* #3963 — the price the card shows, in the field a crawler reads. Same projection, no second
            count: `PriceKopecks` is the value `Price(slot)` renders below. A CANCELLED slot is excluded

@@ -105,7 +105,9 @@ public sealed record StudioPublicHome(
     string? AccentHex = null,
     string? AccentInkHex = null,
     // D52-P8, #7444 — «Уточнення» of the address (floor, yard, entrance), shown after the address on the space's public lines; null is none.
-    string? AddressNote = null)
+    string? AddressNote = null,
+    // #9977 — what the business markup adds to name, address and phone; the same value /s/{slug}/classes carries, so one business is one entity on both pages.
+    FlowOS.Web.SEO.StudioBusinessFacts? Business = null)
 {
     public IReadOnlyList<StudioPublicHall> HallsOrEmpty => Halls ?? [];
 
@@ -389,7 +391,8 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             await ComposeHallsAsync(sp, tenant.Id, halls, cancellationToken).ConfigureAwait(false),
             tenant.Accent?.Hex,
             tenant.Accent?.InkHex,
-            tenant.AddressNote);
+            tenant.AddressNote,
+            await FlowOS.Web.SEO.StudioBusinessFacts.ReadAsync(sp, tenant, cancellationToken).ConfigureAwait(false));
     }
 
     // #8485 — the halls for rent. The searcher is nobody (an anonymous visitor): «безкоштовно для мене» is not drawn on the public page.
