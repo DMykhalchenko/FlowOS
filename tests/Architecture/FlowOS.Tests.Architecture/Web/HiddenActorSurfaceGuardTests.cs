@@ -18,7 +18,7 @@ public sealed class HiddenActorSurfaceGuardTests
     private static readonly string RepoRoot = FindRepoRoot();
 
     // What counts as consulting the projection: the repository's shared exclusion, or the module port a Web client reads directly.
-    private static readonly string[] Consults = ["ExcludedFromListsAsync", "IPractitionerHiddenActors"];
+    private static readonly string[] Consults = ["ExcludedFromListsAsync", "IPractitionerHiddenActors", "ISchedulingHiddenActors"];
 
     // Decided: these read the status for a reason that is not a public list.
     private static readonly Dictionary<string, string> NotASurface = new(StringComparer.Ordinal)
@@ -39,7 +39,6 @@ public sealed class HiddenActorSurfaceGuardTests
         ["src/Web/FlowOS.Web/ContentHub/PublicContentClient.cs"] = "layer 3: public content pages of a hidden person",
         ["src/Web/FlowOS.Web/Leasing/HostLeaseClient.cs"] = "layer 2: the practitioner link on a studio's lease row",
         ["src/Web/FlowOS.Web/Scheduling/PublicScheduleClient.cs"] = "layer 2: teacher links on the public schedule",
-        ["src/Web/FlowOS.Web/Scheduling/StudioPublicHomeClient.cs"] = "layer 2: teacher lists on /s",
         ["src/Web/FlowOS.Web/Scheduling/EventDetailClient.cs"] = "layer 2: the teacher of an event",
     };
 

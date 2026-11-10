@@ -107,6 +107,7 @@ public sealed class PractitionerDiscoveryFeedSourceTests
         services.AddScoped<GetPractitionersByActorIdsHandler>();
         services.AddScoped<FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors, AllVisiblePractitionerHiddenActors>();
         services.AddScoped<GetPublicOpenSlotsHandler>();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors, AllVisibleSchedulingHiddenActors>();
         services.AddScoped<GetConductedClassCountsQueryHandler>();
         using var provider = services.BuildServiceProvider();
 
@@ -189,6 +190,7 @@ public sealed class PractitionerDiscoveryFeedSourceTests
         services.AddScoped<GetPractitionersByActorIdsHandler>();
         services.AddScoped<FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors, AllVisiblePractitionerHiddenActors>();
         services.AddScoped<GetPublicOpenSlotsHandler>();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors, AllVisibleSchedulingHiddenActors>();
         services.AddScoped<GetConductedClassCountsQueryHandler>();
         using var provider = services.BuildServiceProvider();
 
@@ -257,6 +259,7 @@ public sealed class PractitionerDiscoveryFeedSourceTests
         services.AddScoped<GetPractitionersByActorIdsHandler>();
         services.AddScoped<FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors, AllVisiblePractitionerHiddenActors>();
         services.AddScoped<GetPublicOpenSlotsHandler>();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors, AllVisibleSchedulingHiddenActors>();
         services.AddScoped<GetConductedClassCountsQueryHandler>();
         using var provider = services.BuildServiceProvider();
 
@@ -335,6 +338,7 @@ public sealed class PractitionerDiscoveryFeedSourceTests
         services.AddScoped<GetPractitionersByActorIdsHandler>();
         services.AddScoped<FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors, AllVisiblePractitionerHiddenActors>();
         services.AddScoped<GetPublicOpenSlotsHandler>();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors, AllVisibleSchedulingHiddenActors>();
         services.AddScoped<GetConductedClassCountsQueryHandler>();
         using var provider = services.BuildServiceProvider();
 
@@ -414,6 +418,7 @@ public sealed class PractitionerDiscoveryFeedSourceTests
         services.AddScoped<GetPractitionersByActorIdsHandler>();
         services.AddScoped<FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors, AllVisiblePractitionerHiddenActors>();
         services.AddScoped<GetPublicOpenSlotsHandler>();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors, AllVisibleSchedulingHiddenActors>();
         services.AddScoped<GetConductedClassCountsQueryHandler>();
         using var provider = services.BuildServiceProvider();
 

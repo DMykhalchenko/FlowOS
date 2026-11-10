@@ -119,7 +119,7 @@ public sealed class GetPublicOpenSlotsHandlerTests
         foreach (var s in slots)
             await slotRepo.AddAsync(s, CancellationToken.None);
 
-        var handler = new GetPublicOpenSlotsHandler(slotRepo, instructorRepo);
+        var handler = new GetPublicOpenSlotsHandler(slotRepo, instructorRepo, new AllVisibleHiddenActors());
         return await handler.HandleAsync(
             new GetPublicOpenSlotsQuery(Now.AddMinutes(-5), Later.AddHours(1), disciplines),
             CancellationToken.None);

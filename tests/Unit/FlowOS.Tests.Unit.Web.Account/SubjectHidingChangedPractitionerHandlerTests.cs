@@ -25,7 +25,7 @@ public sealed class SubjectHidingChangedPractitionerHandlerTests
     {
         var actor = PlatformActorId.New();
         var projection = new RecordingProjection();
-        var handler = new SubjectHidingChangedPractitionerHandler(new ApplySubjectHidingChangedHandler(projection));
+        var handler = new SubjectHidingChangedPractitionerHandler(new ApplySubjectHidingChangedHandler(projection), projection);
         var written = new SubjectHidingChanged(actor, HidingLevel.Everywhere, 7, DateTimeOffset.UnixEpoch);
 
         await handler.HandleAsync(Message(written), CancellationToken.None);
@@ -36,15 +36,18 @@ public sealed class SubjectHidingChangedPractitionerHandlerTests
 
     [Fact]
     public void EventType_IsThePlatformEventsFullName() =>
-        Assert.Equal(typeof(SubjectHidingChanged).FullName, new SubjectHidingChangedPractitionerHandler(new ApplySubjectHidingChangedHandler(new RecordingProjection())).EventType);
+        Assert.Equal(typeof(SubjectHidingChanged).FullName, Handler(new RecordingProjection()).EventType);
 
     [Fact]
     public async Task Handle_AnUnreadablePayload_Throws_SoTheDrainRetriesAndNothingIsSilentlyDropped()
     {
-        var handler = new SubjectHidingChangedPractitionerHandler(new ApplySubjectHidingChangedHandler(new RecordingProjection()));
+        var handler = Handler(new RecordingProjection());
 
         await Assert.ThrowsAnyAsync<Exception>(() => handler.HandleAsync(OutboxMessage.For(null, typeof(SubjectHidingChanged).FullName!, "null", DateTimeOffset.UnixEpoch), CancellationToken.None));
     }
+
+    private static SubjectHidingChangedPractitionerHandler Handler(RecordingProjection projection) =>
+        new(new ApplySubjectHidingChangedHandler(projection), projection);
 
     private static OutboxMessage Message(SubjectHidingChanged written) =>
         OutboxMessage.For(null, typeof(SubjectHidingChanged).FullName!, JsonSerializer.Serialize(written, written.GetType()), written.OccurredAtUtc);

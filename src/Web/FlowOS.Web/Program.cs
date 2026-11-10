@@ -309,10 +309,14 @@ builder.Services.AddScoped<FlowOS.Web.Gamification.GamificationTriggerService>()
 // #6533 — LearningPaths' points triggers, moved out of LearningPaths.Infrastructure's deleted
 // GamificationPointsAdapter/IPointsPort indirection: the outbox already drains StudentEnrolled/
 // StepCompleted/EnrollmentCompleted universally, so Gamification just needs a consumer for each.
-// #9975, DEC-139 — the Practitioner module's consumer of SubjectHidingChanged (feeds its local hidden-actors projection) and the replay that seeds it.
+// #9975, DEC-139 — each consuming module's consumer of SubjectHidingChanged (it feeds that module's local hidden-actors projection) and the one replay that seeds them all.
 builder.Services.AddScoped<FlowOS.Web.Hiding.SubjectHidingChangedPractitionerHandler>();
+builder.Services.AddScoped<FlowOS.Web.Hiding.SubjectHidingChangedSchedulingHandler>();
 builder.Services.AddScoped<IOutboxEventHandler>(sp => sp.GetRequiredService<FlowOS.Web.Hiding.SubjectHidingChangedPractitionerHandler>());
-builder.Services.AddScoped<FlowOS.Web.Hiding.PractitionerHidingProjectionSeeder>();
+builder.Services.AddScoped<IOutboxEventHandler>(sp => sp.GetRequiredService<FlowOS.Web.Hiding.SubjectHidingChangedSchedulingHandler>());
+builder.Services.AddScoped<FlowOS.Web.Hiding.IHidingConsumer>(sp => sp.GetRequiredService<FlowOS.Web.Hiding.SubjectHidingChangedPractitionerHandler>());
+builder.Services.AddScoped<FlowOS.Web.Hiding.IHidingConsumer>(sp => sp.GetRequiredService<FlowOS.Web.Hiding.SubjectHidingChangedSchedulingHandler>());
+builder.Services.AddScoped<FlowOS.Web.Hiding.HidingProjectionSeeder>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnStudentEnrolledHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnStepCompletedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnEnrollmentCompletedHandler>();
@@ -1629,11 +1633,11 @@ if (applyMigrations)
     await using var hidingScope = app.Services.CreateAsyncScope();
     try
     {
-        await hidingScope.ServiceProvider.GetRequiredService<FlowOS.Web.Hiding.PractitionerHidingProjectionSeeder>().SeedAsync(CancellationToken.None);
+        await hidingScope.ServiceProvider.GetRequiredService<FlowOS.Web.Hiding.HidingProjectionSeeder>().SeedAsync(CancellationToken.None);
     }
     catch (Exception ex)
     {
-        app.Logger.LogError(ex, "Hiding projection (Practitioner) could not be seeded; public lists stay empty until it is (DEC-139 item 8)");
+        app.Logger.LogError(ex, "Hiding projections could not be seeded; the public reads that use them stay empty until they are (DEC-139 item 8)");
     }
 }
 

@@ -917,6 +917,7 @@ public sealed class StudioPublicHomeClientTests
             services.AddScoped(_ => membershipPlans);
             services.AddScoped(_ => trialPolicies);
             services.AddScoped<GetAvailableSlotsHandler>();
+            services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors, AllVisibleSchedulingHiddenActors>();
             services.AddScoped<GetStudioInstructorsHandler>();
             services.AddScoped<GetMembershipPlansHandler>();
             services.AddScoped<GetTrialClassPolicyQueryHandler>();

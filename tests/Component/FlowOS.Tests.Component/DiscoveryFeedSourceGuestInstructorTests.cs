@@ -142,6 +142,7 @@ public sealed class DiscoveryFeedSourceGuestInstructorTests
         services.AddScoped(_ => profiles);
         services.AddScoped(_ => collaborationRepo);
         services.AddScoped<GetPublicOpenSlotsHandler>();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors, AllVisibleSchedulingHiddenActors>();
         services.AddScoped<GetOwnPractitionerProfileHandler>();
         services.AddScoped<GetCollaborationsByActorHandler>();
         services.AddScoped(_ => Substitute.For<IDisciplineTaxonomyReader>());

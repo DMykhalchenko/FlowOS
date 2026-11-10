@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.Hiding;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -19,6 +20,8 @@ public sealed class SchedulingDbContext : DbContext
     public SchedulingDbContext(DbContextOptions<SchedulingDbContext> options) : base(options) { }
 
     public DbSet<ScheduleSlot> ScheduleSlots => Set<ScheduleSlot>();
+    public DbSet<HiddenActor> HiddenActors => Set<HiddenActor>();
+    public DbSet<HidingProjectionState> HidingProjectionStates => Set<HidingProjectionState>();
     public DbSet<SlotHostingRequest> SlotHostingRequests => Set<SlotHostingRequest>();
     public DbSet<SubstitutionRequest> SubstitutionRequests => Set<SubstitutionRequest>();
     public DbSet<StudioInstructor> StudioInstructors => Set<StudioInstructor>();
@@ -99,6 +102,10 @@ public sealed class SchedulingDbContext : DbContext
         base.OnModelCreating(builder);
 
         builder.AddOutbox(ownsMigration: false);
+
+        // #9975, DEC-139 — this module's local projection of hidden actors.
+        builder.ApplyConfiguration(new HiddenActorConfiguration());
+        builder.ApplyConfiguration(new HidingProjectionStateConfiguration());
 
         // ADR-0029 / #8795 — the exclusion constraints of ScheduleSlot (hall, instructor) need GiST over plain equality types.
         builder.HasPostgresExtension("btree_gist");

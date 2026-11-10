@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Contact;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -14,6 +15,7 @@ using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Scheduling.Application.Hiding;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Profile;
 using Microsoft.Extensions.DependencyInjection;
@@ -230,6 +232,12 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
         var teachers = await sp.GetRequiredService<GetStudioInstructorsHandler>()
             .HandleAsync(new GetStudioInstructorsQuery(tenant.Id), cancellationToken).ConfigureAwait(false);
 
+        // #9975, DEC-139 — a teacher hidden everywhere (an account lock) is on no public teacher list. A roster person with no linked account has no actor to hide and stays; a projection that is not seeded
+        // hides every linked person (fail closed).
+        var hiddenEverywhere = await sp.GetRequiredService<ISchedulingHiddenActors>()
+            .GetAsync(HidingLevels.Everywhere, cancellationToken).ConfigureAwait(false);
+        teachers = [.. teachers.Where(t => t.LinkedActorId is not { } linked || !hiddenEverywhere.Hides(new PlatformActorId(linked)))];
+
         var practitioners = sp.GetRequiredService<IPractitionerProfileRepository>();
 
         // #5537 — a LINKED instructor's face is the PERSON'S (FlowOSUser.AvatarRef, #2681 "одне
@@ -310,7 +318,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
         {
             var profile = await practitioners
                 .FindByActorAsync(new PlatformActorId(actorId), cancellationToken).ConfigureAwait(false);
-            if (profile is { IsLinkable: true })
+            if (profile is { IsLinkable: true } && !hiddenEverywhere.Hides(new PlatformActorId(actorId)))
                 profilesByActor[actorId] = profile;
         }
 

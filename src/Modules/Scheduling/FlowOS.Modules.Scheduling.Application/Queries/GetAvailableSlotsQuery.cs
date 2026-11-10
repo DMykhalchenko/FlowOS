@@ -2,6 +2,8 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
+using FlowOS.Modules.Scheduling.Application.Hiding;
+
 namespace FlowOS.Modules.Scheduling.Application.Queries;
 
 public sealed record GetAvailableSlotsQuery(TenantId TenantId, DateTimeOffset From, DateTimeOffset To);
@@ -11,12 +13,14 @@ public sealed class GetAvailableSlotsHandler
     private readonly IScheduleSlotRepository _repository;
     private readonly IStudioInstructorRepository _instructors;
     private readonly IHallRepository _halls;
+    private readonly ISchedulingHiddenActors _hiddenActors;
 
-    public GetAvailableSlotsHandler(IScheduleSlotRepository repository, IStudioInstructorRepository instructors, IHallRepository halls)
+    public GetAvailableSlotsHandler(IScheduleSlotRepository repository, IStudioInstructorRepository instructors, IHallRepository halls, ISchedulingHiddenActors hiddenActors)
     {
         _repository = repository;
         _instructors = instructors;
         _halls = halls;
+        _hiddenActors = hiddenActors;
     }
 
     public async Task<IReadOnlyList<AvailableSlotDto>> HandleAsync(
@@ -28,6 +32,9 @@ public sealed class GetAvailableSlotsHandler
         var slots = (await _repository
             .GetBookingOpenByDateRangeAsync(query.TenantId, query.From, query.To, cancellationToken)
             .ConfigureAwait(false)).Where(s => !s.ByInvitation).ToList();
+
+        // #9975, DEC-139 — a class of someone hidden everywhere is not offered.
+        slots = [.. await HiddenSlotFilter.WithoutHiddenAsync(slots, _hiddenActors, _instructors, cancellationToken).ConfigureAwait(false)];
 
         // #3635 — the roster is read ONCE per call and mapped in memory, not looked up per slot: a week of
         // classes is many slots over a handful of teachers, and a lookup per row would be the same query

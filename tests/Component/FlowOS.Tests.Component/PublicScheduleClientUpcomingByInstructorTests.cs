@@ -161,6 +161,7 @@ public sealed class PublicScheduleClientUpcomingByInstructorTests
             services.AddScoped(_ => instructors);
             services.AddScoped(_ => trialPolicies);
             services.AddScoped<GetPublicOpenSlotsHandler>();
+            services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors, AllVisibleSchedulingHiddenActors>();
             services.AddScoped<GetTrialClassPolicyQueryHandler>();
 
             _provider = services.BuildServiceProvider();
