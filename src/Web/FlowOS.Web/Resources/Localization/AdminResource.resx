@@ -8452,6 +8452,9 @@
   <data name="StudioSettings.NameHint" xml:space="preserve">
     <value>Only the name changes. The address of the page stays, so links and QR codes keep working.</value>
   </data>
+  <data name="StudioSettings.LogoFormats" xml:space="preserve">
+    <value>JPEG, PNG, WebP · up to 10 MB</value>
+  </data>
   <data name="StudioSettings.LogoHint" xml:space="preserve">
     <value>Without a logo the letters of the name are shown instead.</value>
   </data>
