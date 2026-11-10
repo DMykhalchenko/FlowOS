@@ -47,7 +47,8 @@ public sealed class ClassCatalogueNoStudentDataTests : FlowOSTestContext
 
             Assert.Contains("1 місце", cut.Markup, StringComparison.Ordinal);   // the control: the one derived figure is on the page
             Assert.DoesNotMatch(@"[\w.+-]+@[\w-]+\.[\w.]+", cut.Markup);
-            Assert.DoesNotMatch(@"\+?\d[\d\s()-]{8,}\d", cut.Markup.Replace("&#160;", " "));
+            // A phone number as people write one (+380…, or a national 0XX XXX XX XX) — not any long run of digits: the markup carries GUIDs, whose digits are not a phone.
+            Assert.DoesNotMatch(@"\+380[\d\s()-]{9,}|(?<![\w-])0\d{2}[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?![\w-])", cut.Markup.Replace("&#160;", " "));
         }
         finally
         {
