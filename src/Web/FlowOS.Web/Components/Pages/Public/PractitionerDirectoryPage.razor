@@ -35,8 +35,11 @@
     <meta property="og:description" content="@Localizer["Directory.MetaDescription"]" />
     <meta property="og:url" content="@CanonicalUrl" />
     <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary" />
+    @* #9979 — the one public page without a card image: it shares as the platform card, like every page that has no photo of its own. *@
+    <meta property="og:image" content="@FlowOS.Web.SEO.SocialImage.Default(PublicSite.Origin(Nav.BaseUri))" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="@Localizer["Directory.Title"]" />
+    <meta name="twitter:image" content="@FlowOS.Web.SEO.SocialImage.Default(PublicSite.Origin(Nav.BaseUri))" />
     <meta name="twitter:description" content="@Localizer["Directory.MetaDescription"]" />
     @* Canonical is the UNFILTERED route on purpose: the filter permutations are views of one page,
        not pages of their own (spec.md → SEO). *@

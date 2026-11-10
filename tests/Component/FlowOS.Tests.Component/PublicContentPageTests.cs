@@ -194,6 +194,47 @@ public sealed class PublicContentPageTests : FlowOSTestContext
         });
     }
 
+    // #9979 — «{Page title} — {Space}, {city}»; a title the host wrote into the page's SEO field (#4845) is theirs and wins.
+    // One HeadOutlet per test: the section registry allows a single subscriber per context.
+    private Bunit.IRenderedComponent<Microsoft.AspNetCore.Components.IComponent> RenderWithHead()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        return Render(builder =>
+        {
+            builder.OpenComponent<HeadOutlet>(0);
+            builder.CloseComponent();
+            builder.OpenComponent<PublicContentPage>(1);
+            builder.AddAttribute(2, nameof(PublicContentPage.TenantSlug), "studio1");
+            builder.AddAttribute(3, nameof(PublicContentPage.Slug), "about");
+            builder.CloseComponent();
+        });
+    }
+
+    [Fact]
+    public void TheTitle_IsPageSpaceCity()
+    {
+        _client.Page = MakePage("about", "Ціни", "Body") with { TenantName = "Простір Дихання", TenantCity = "Київ" };
+
+        var cut = RenderWithHead();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Ціни — Простір Дихання, Київ", cut.Find("meta[property='og:title']").GetAttribute("content"));
+            Assert.Equal("Ціни — Простір Дихання, Київ", cut.Find("meta[name='twitter:title']").GetAttribute("content"));
+        });
+    }
+
+    [Fact]
+    public void TheTitle_ThatTheHostWroteIntoTheSeoField_Wins()
+    {
+        _client.Page = MakePage("about", "Ціни", "Body", metaTitle: "Ціни на йогу в Києві") with { TenantName = "Простір Дихання", TenantCity = "Київ" };
+
+        var cut = RenderWithHead();
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("Ціни на йогу в Києві", cut.Find("meta[property='og:title']").GetAttribute("content")));
+    }
+
     [Fact]
     public void Emits_Og_Image_Meta_When_Present()
     {

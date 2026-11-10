@@ -13,12 +13,12 @@
 @inject ILogger<PublicContentPage> Logger
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
-<PageTitle>@(Page?.EffectiveTitle ?? Localizer["PublicContent.NotFound.Title"].Value)</PageTitle>
+<PageTitle>@(PageTitleText ?? Localizer["PublicContent.NotFound.Title"].Value)</PageTitle>
 <HeadContent>
     @if (Page is not null)
     {
         <meta name="description" content="@Page.EffectiveDescription" />
-        <meta property="og:title" content="@Page.EffectiveTitle" />
+        <meta property="og:title" content="@PageTitleText" />
         <meta property="og:description" content="@Page.EffectiveDescription" />
         <meta property="og:type" content="article" />
         <meta property="og:url" content="@CanonicalUrl" />
@@ -26,7 +26,7 @@
         @* #3757 — this was the one og:*-complete surface missing twitter:* entirely, so a link shared
            to Twitter/X degraded to a bare og:* fallback while every other public page carried a card. *@
         <meta name="twitter:card" content="summary" />
-        <meta name="twitter:title" content="@Page.EffectiveTitle" />
+        <meta name="twitter:title" content="@PageTitleText" />
         <meta name="twitter:description" content="@Page.EffectiveDescription" />
         <link rel="canonical" href="@CanonicalUrl" />
     }
@@ -73,6 +73,14 @@ else if (Page is not null)
 }
 
 @code {
+    // #9979 — «{Page title} — {Space}, {city}». A title the host wrote into the page's SEO field (#4845) is theirs and wins: it is
+    // told apart by differing from the page's own title, which is what EffectiveTitle falls back to.
+    private string? PageTitleText => Page is null
+        ? null
+        : !string.Equals(Page.EffectiveTitle, Page.Title, StringComparison.Ordinal)
+            ? Page.EffectiveTitle
+            : PublicMetaDescriptions.ContentTitle(Page.Title, Page.TenantName, Page.TenantCity);
+
     [Parameter] public string TenantSlug { get; set; } = "";
     [Parameter] public string Slug { get; set; } = "";
 

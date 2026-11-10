@@ -21,6 +21,9 @@ public sealed record PublicContentPageDto(
     /// <summary>Owning studio/tenant display name, composed by the client for public branding chrome (#2227). Not part of the ContentHub aggregate.</summary>
     public string? TenantName { get; init; }
 
+    /// <summary>The studio's city (<c>Tenant.AddressLocality</c>), composed by the client beside <see cref="TenantName"/> for the page title (#9979).</summary>
+    public string? TenantCity { get; init; }
+
     /// <summary>The date of the last edit — the «оновлено» of the content page template (DEC-314).</summary>
     public DateTimeOffset? UpdatedAt { get; init; }
 

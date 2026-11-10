@@ -29,6 +29,7 @@
 @inject IStringLocalizer<StudioConditionsResource> Conditions
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IJSRuntime JS
+@inject TimeProvider Clock
 @implements IAsyncDisposable
 
 @* #3629 — the studio's public front door: the link a studio puts in its Instagram bio.
@@ -42,7 +43,11 @@
 <HeadContent>
     @if (_home is not null)
     {
-        var description = _home.Name + Localizer["StudioHome.MetaDescriptionSuffix"];
+        var weekEnd = Clock.GetUtcNow().AddDays(7);
+        var week = _home.UpcomingSlots.Where(s => s.StartUtc < weekEnd).ToList();
+        var description = PublicMetaDescriptions.StudioHome(
+            Localizer, System.Globalization.CultureInfo.CurrentUICulture, _home.Name, _home.StreetAddress, _home.AddressLocality,
+            week.Count, week.Where(s => s.PriceKopecks is > 0).Select(s => s.PriceKopecks).DefaultIfEmpty().Min(), _home.Trial);
         var title = _home.Name + Localizer["StudioHome.PageTitleSuffix"];
         <meta name="description" content="@description" />
         <meta property="og:title" content="@title" />
@@ -122,7 +127,7 @@ else
     @* #7570 / D36-S1 (board DeskSpacePublic) — from 48rem the page is the shared two-column frame: the photo, the head, the tabs of
        the BUILT sections only, the open tab's panel, «Записатися» and «В обране». A tab is a place in the URL (`?tab=…`), so it works
        before the circuit and can be shared. The phone shell below it is hidden from 48rem, as this frame is below it. *@
-    <PublicDeskFrame PanelOpen="@PanelOpen" Title="@_home.Name"
+    <PublicDeskFrame PanelOpen="@PanelOpen" Title="@_home.Name" PhoneHeroPresent="true"
                      PhotoSrc="@HeroPhotoSrc"
                      PhotoPlaceholder="@Localizer["StudioHome.HeroPhotoPlaceholder"]"
                      MarkSrc="@LogoUrl"
