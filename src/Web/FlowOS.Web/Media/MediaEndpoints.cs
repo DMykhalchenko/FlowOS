@@ -28,7 +28,7 @@ internal static class MediaEndpoints
             string? variant,
             ClaimsPrincipal user,
             HttpContext http,
-            IMediaStore store,
+            MediaVariantResolver resolver,
             CancellationToken ct) =>
         {
             if (!MediaScope.TryFromKey(reference, out var owner))
@@ -40,7 +40,7 @@ internal static class MediaEndpoints
             if (!TryParseVariant(variant, out var mediaVariant))
                 return Results.NotFound();
 
-            var content = await store.GetAsync(MediaRef.From(reference), mediaVariant, ct);
+            var content = await resolver.ResolveAsync(MediaRef.From(reference), mediaVariant, ct);
             if (content is null)
                 return Results.NotFound();
 

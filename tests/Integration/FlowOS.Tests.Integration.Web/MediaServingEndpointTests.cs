@@ -187,6 +187,26 @@ public sealed class MediaServingEndpointTests(MediaServingWebFactory factory) : 
         Assert.Equal(TimeSpan.FromDays(1), response.Headers.CacheControl?.MaxAge);
     }
 
+    [Fact]
+    public async Task ResizedVariantOfAnOldUpload_IsRenderedFromTheOriginalAndServedAsWebp()
+    {
+        var scope = MediaScope.ForPlatform(new PlatformActorId(Guid.NewGuid()));
+        var reference = MediaRef.From(scope.ToKey(Guid.NewGuid()));
+        using var bitmap = new SkiaSharp.SKBitmap(2400, 1600);
+        bitmap.Erase(SkiaSharp.SKColors.SteelBlue);
+        using var image = SkiaSharp.SKImage.FromBitmap(bitmap);
+        using var encoded = image.Encode(SkiaSharp.SKEncodedImageFormat.Jpeg, 90);
+        var original = new MediaContent(encoded.ToArray(), "image/jpeg");
+        await _factory.Services.GetRequiredService<IMediaStore>().PutAsync(reference, MediaVariant.Original, original);
+
+        using var client = _factory.CreateClient();
+        var response = await client.SendAsync(Request(reference, tenant: null, variant: "medium"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("image/webp", response.Content.Headers.ContentType?.MediaType);
+        Assert.True((await response.Content.ReadAsByteArrayAsync()).Length < original.Length);
+    }
+
     private static HttpRequestMessage Request(MediaRef reference, TenantId? tenant, string? variant = null)
     {
         var path = $"/media/{reference.Key}";

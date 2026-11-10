@@ -30,9 +30,16 @@ public sealed class MediaUploadServiceTests
     }
 
     private static MediaUploadService Service(IMediaStore store) =>
-        new(store, new PassthroughMediaVariantGenerator(), new MediaUploadPolicy { MaxSizeBytes = 1_000, AllowedContentTypes = ["image/png"] });
+        new(store, new SkiaMediaVariantGenerator(), new MediaUploadPolicy { MaxSizeBytes = 100_000, AllowedContentTypes = ["image/png"] });
 
-    private static MediaContent Png() => new([1, 2, 3, 4], "image/png");
+    private static MediaContent Png()
+    {
+        using var bitmap = new SkiaSharp.SKBitmap(1000, 600);
+        bitmap.Erase(SkiaSharp.SKColors.SteelBlue);
+        using var image = SkiaSharp.SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        return new MediaContent(data.ToArray(), "image/png");
+    }
 
     private static readonly MediaScope Scope = MediaScope.ForTenant(TenantId.New());
 

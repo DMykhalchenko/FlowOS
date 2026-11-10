@@ -20,7 +20,8 @@ public static class MediaServiceCollectionExtensions
         services.Configure<MediaUploadPolicy>(configuration.GetSection("Media:Upload"));
         services.AddSingleton(sp => sp.GetRequiredService<IOptions<MediaUploadPolicy>>().Value);
 
-        services.AddSingleton<IMediaVariantGenerator, PassthroughMediaVariantGenerator>();
+        services.AddSingleton<IMediaVariantGenerator, SkiaMediaVariantGenerator>();
+        services.AddScoped<MediaVariantResolver>();
         services.AddScoped<MediaUploadService>();
 
         if (string.Equals(configuration["Media:Store"], "r2", StringComparison.OrdinalIgnoreCase))

@@ -69,6 +69,11 @@ decision must be **cheap and safe** and must not lock the domain to a storage ch
 **4. Variants — generated on upload (cheap + predictable).**
 - A small fixed set (e.g. original + thumbnail) produced at upload time and
   addressed by `MediaRef` variant; no on-demand transform infra.
+- **Amendment (#9972):** the set is original + four WebP widths (see `MediaRenditions`). One
+  narrow exception to "no on-demand transform": a variant missing for an asset uploaded before
+  real resizing is rendered once from the original on first read and stored (`MediaVariantResolver`),
+  so existing photos need no backfill job. Still bounded — only the fixed widths, only for an
+  existing asset, only once.
 
 **5. Ownership scope mirrors the owner (DEC-032).**
 - Platform-scoped media (avatars on PractitionerProfile/StudentProfile) vs
