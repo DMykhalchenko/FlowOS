@@ -36,6 +36,24 @@ public sealed class PublicJsonLdHidingGuardTests
         ["src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor"] = "the class's own booking page: the performer behind InstructorNameableInMarkup, set by GetSlotDetailAsync",
     };
 
+    // Callers of the Article: it names an author, so each is decided. The practitioner's page answers only for a profile the lookup returns (a person hidden everywhere is not returned); the space's page names the space, not a person.
+    private static readonly Dictionary<string, string> ArticleCallers = new(StringComparer.Ordinal)
+    {
+        ["src/Web/FlowOS.Web/Components/Pages/Public/PlatformContentPublicPage.razor"] = "a practitioner's page: the author is the profile the visibility-gated lookup returned; no profile, no page, no markup",
+        ["src/Web/FlowOS.Web/Components/Pages/Public/PublicContentPage.razor"] = "a space's page: the author is the space",
+    };
+
+    [Fact]
+    public void EveryCallerOfTheArticleIsDecided()
+    {
+        var undecided = Files()
+            .Where(f => f.Text.Contains("JsonLdSchemas.Article(", StringComparison.Ordinal) && !ArticleCallers.ContainsKey(f.Path))
+            .Select(f => f.Path)
+            .ToList();
+
+        Assert.True(undecided.Count == 0, "These write an Article (and so an author) without a decision about the hide — add the file to ArticleCallers with the reason:\n" + string.Join("\n", undecided));
+    }
+
     [Fact]
     public void EveryCallerOfTheSingleEventIsDecided()
     {

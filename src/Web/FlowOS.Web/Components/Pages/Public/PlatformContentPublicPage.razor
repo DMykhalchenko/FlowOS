@@ -53,6 +53,19 @@ else
         <meta name="twitter:title" content="@_page.EffectiveTitle" />
         <meta name="twitter:description" content="@_page.EffectiveDescription" />
         <link rel="canonical" href="@CanonicalUrl" />
+        @if (!PractitionerSlug.LooksLikePhone(ActorSlug))
+        {
+            @* #9977 — the page as an Article (the author is the practitioner whose own page this is, which answers only while they are visible) and the way back up. *@
+            <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Article(new JsonLdSchemas.ArticleFacts(
+                _page.EffectiveTitle, _page.EffectiveDescription, CanonicalUrl,
+                SocialImage.Resolve(PublicSite.BaseUri(Nav.BaseUri), _page.EffectiveOgImageUrl, _page.EffectiveOgImageMediaRef),
+                _page.PublishedAt, _page.UpdatedAt ?? _page.PublishedAt,
+                _authorName, $"{PublicSite.Origin(Nav.BaseUri)}/p/{ActorSlug}", AuthorIsPerson: true)))</script>
+            <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([
+                (Localizer["PractitionerPublic.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)),
+                (_authorName ?? ActorSlug, $"{PublicSite.Origin(Nav.BaseUri)}/p/{ActorSlug}"),
+                (_page.Title, CanonicalUrl)]))</script>
+        }
     </HeadContent>
 
     <ContentPageView Page="_page"

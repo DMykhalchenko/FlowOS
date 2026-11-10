@@ -506,6 +506,58 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
         Assert.False(person.TryGetProperty("sameAs", out _), "no accounts were set, so sameAs must be omitted");
     }
 
+    private async Task<List<System.Text.Json.JsonElement>> AllJsonLdAsync(string path)
+    {
+        var response = await _client.GetAsync(path);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+        return System.Text.RegularExpressions.Regex.Matches(html, "<script type=\"application/ld(?:\\+|&#x2B;)json\"[^>]*>(.*?)</script>", System.Text.RegularExpressions.RegexOptions.Singleline)
+            .Select(m => System.Text.Json.JsonDocument.Parse(m.Groups[1].Value).RootElement.Clone())
+            .ToList();
+    }
+
+    // #9977 — the landing names the platform (Organization + WebSite, both spellings), read out of the prerendered HTML.
+    [Fact]
+    public async Task TheLanding_NamesThePlatform_AsAnOrganizationAndAWebSite()
+    {
+        var docs = await AllJsonLdAsync("/");
+
+        var org = docs.Single(d => d.GetProperty("@type").GetString() == "Organization");
+        var site = docs.Single(d => d.GetProperty("@type").GetString() == "WebSite");
+        Assert.Equal("Flow OS", org.GetProperty("alternateName").GetString());
+        Assert.Equal("Flow OS", site.GetProperty("alternateName").GetString());
+        Assert.EndsWith("/apple-touch-icon.png", org.GetProperty("logo").GetString());
+        Assert.False(site.TryGetProperty("potentialAction", out _));
+    }
+
+    // #9977 — a practitioner's content page is an Article by that practitioner, with the way back up.
+    [Fact]
+    public async Task ThePractitionersContentPage_IsAnArticle_WithABreadcrumbBackToTheirPage()
+    {
+        var docs = await AllJsonLdAsync("/p/real-practitioner/pages/about-me");
+
+        var article = docs.Single(d => d.GetProperty("@type").GetString() == "Article");
+        Assert.Equal("Person", article.GetProperty("author").GetProperty("@type").GetString());
+        Assert.Equal("Real Practitioner", article.GetProperty("author").GetProperty("name").GetString());
+        Assert.EndsWith("/p/real-practitioner/pages/about-me", article.GetProperty("url").GetString());
+        var crumbs = docs.Single(d => d.GetProperty("@type").GetString() == "BreadcrumbList").GetProperty("itemListElement").EnumerateArray().ToList();
+        Assert.Equal(3, crumbs.Count);
+        Assert.EndsWith("/p/real-practitioner", crumbs[1].GetProperty("item").GetString());
+    }
+
+    // #9977 — a help article has a breadcrumb (home, the help index, itself) and no HowTo/FAQPage (owner 10.11).
+    [Fact]
+    public async Task AHelpArticle_HasABreadcrumb_AndNoHowTo()
+    {
+        var docs = await AllJsonLdAsync("/help/book-a-class");
+
+        var crumbs = docs.Single(d => d.GetProperty("@type").GetString() == "BreadcrumbList").GetProperty("itemListElement").EnumerateArray().ToList();
+        Assert.Equal(3, crumbs.Count);
+        Assert.EndsWith("/help", crumbs[1].GetProperty("item").GetString());
+        Assert.EndsWith("/help/book-a-class", crumbs[2].GetProperty("item").GetString());
+        Assert.DoesNotContain(docs, d => d.GetProperty("@type").GetString() is "HowTo" or "FAQPage");
+    }
+
     private async Task<System.Text.Json.JsonElement> BusinessJsonLdAsync(string path)
     {
         var response = await _client.GetAsync(path);

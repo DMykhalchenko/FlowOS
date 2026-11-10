@@ -29,6 +29,16 @@
         <meta name="twitter:title" content="@PageTitleText" />
         <meta name="twitter:description" content="@Page.EffectiveDescription" />
         <link rel="canonical" href="@CanonicalUrl" />
+        @* #9977 — the page as an Article (the author is the space) and the way back up. *@
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Article(new JsonLdSchemas.ArticleFacts(
+            PageTitleText ?? Page.Title, Page.EffectiveDescription, CanonicalUrl,
+            SocialImage.Resolve(PublicSite.BaseUri(Nav.BaseUri), Page.EffectiveOgImageUrl, Page.EffectiveOgImageMediaRef),
+            Page.PublishedAt, Page.UpdatedAt ?? Page.PublishedAt,
+            Page.TenantName, string.IsNullOrWhiteSpace(Page.TenantName) ? null : $"{PublicSite.Origin(Nav.BaseUri)}/s/{TenantSlug}", AuthorIsPerson: false)))</script>
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList(
+            string.IsNullOrWhiteSpace(Page.TenantName)
+                ? [(Localizer["PractitionerPublic.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)), (Page.Title, CanonicalUrl)]
+                : [(Localizer["PractitionerPublic.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)), (Page.TenantName, $"{PublicSite.Origin(Nav.BaseUri)}/s/{TenantSlug}"), (Page.Title, CanonicalUrl)]))</script>
     }
 </HeadContent>
 
