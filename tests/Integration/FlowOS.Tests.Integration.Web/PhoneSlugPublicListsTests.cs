@@ -1,0 +1,78 @@
+using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Practitioner.Application.Hiding;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Practitioner.Infrastructure;
+using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+using FlowOS.Tests.TestKit;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Web;
+
+/// <summary>
+/// #9974 against a real database: a profile whose slug is shaped like a phone number (a row written before #6937) is left out of every list a public surface reads — the sitemap's profile list, the search, the
+/// by-actor fallback and the discipline rows — while the direct lookup still finds it (its page answers, with noindex). A profile with a normal slug is listed as before.
+/// </summary>
+[Trait("Category", "RequiresContainer")]
+public sealed class PhoneSlugPublicListsTests(ScenarioWorld world) : IClassFixture<ScenarioWorld>
+{
+    [Fact]
+    public async Task APhoneShapedSlug_IsInNoPublicList_ButTheDirectLookupStillFindsIt()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var phone = PlatformActorId.New();
+        var normal = PlatformActorId.New();
+        var phoneSlug = Random.Shared.NextInt64(10_000_000_000, 99_999_999_999).ToString();
+        await SeedAsync(tag, phone, phoneSlug);
+        await SeedAsync(tag, normal, $"norm-{tag}");
+        await using var provider = Provider();
+        using var scope = provider.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IHiddenActorProjection>().MarkSeededAsync(CancellationToken.None);
+        var repository = scope.ServiceProvider.GetRequiredService<IPractitionerProfileRepository>();
+
+        var listed = (await repository.ListPublicProfilesAsync(CancellationToken.None)).Select(p => p.ActorId).ToList();
+        var searched = (await repository.SearchAsync(null, null, 0, 100, CancellationToken.None, nameContains: $"Ph{tag}")).Select(p => p.ActorId).ToList();
+        var byActors = (await repository.GetByActorIdsAsync([phone, normal], CancellationToken.None)).Select(p => p.ActorId).ToList();
+        var byDiscipline = (await repository.GetByDisciplineAsync("Yoga", 0, 500, CancellationToken.None)).Select(p => p.ActorId).ToList();
+
+        Assert.Contains(normal, listed);
+        Assert.DoesNotContain(phone, listed);
+        Assert.Equal([normal], searched);
+        Assert.Equal([normal], byActors);
+        Assert.Contains(normal, byDiscipline);
+        Assert.DoesNotContain(phone, byDiscipline);
+        Assert.NotNull(await repository.FindByActorAsync(phone, CancellationToken.None));
+    }
+
+    private async Task SeedAsync(string tag, PlatformActorId actor, string storedSlug)
+    {
+        await using var db = new PractitionerDbContext(world.OptionsFor<PractitionerDbContext>());
+        var profile = PractitionerProfile.Create(actor, $"Ph{tag} {storedSlug[..3]}");
+        profile.SetSlug(PractitionerSlug.FromStored(storedSlug));
+        profile.AddDiscipline(new PractitionerDiscipline("Yoga", "Movement", DisciplineElement.Water));
+        profile.Activate();
+        db.PractitionerProfiles.Add(profile);
+        await db.SaveChangesAsync();
+    }
+
+    private ServiceProvider Provider()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Platform"] = world.ConnectionString })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddSingleton<IInternalActorDirectory, NoInternalActors>();
+        services.AddPractitionerInfrastructure(configuration);
+        return services.BuildServiceProvider();
+    }
+
+    private sealed class NoInternalActors : IInternalActorDirectory
+    {
+        public Task<IReadOnlyCollection<PlatformActorId>> GetInternalActorIdsAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyCollection<PlatformActorId>>([]);
+    }
+}

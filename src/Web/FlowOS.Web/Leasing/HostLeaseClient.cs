@@ -308,7 +308,7 @@ public sealed class HostLeaseClient : IHostLeaseClient
             var profile = await profiles.FindByActorAsync(actorId, cancellationToken).ConfigureAwait(false);
             resolved[actorId.Value] = (
                 profile?.DisplayName,
-                profile is { Status: PractitionerStatus.Active } ? profile.Slug.Value : null);
+                profile is { IsLinkable: true } ? profile.Slug.Value : null);
         }
 
         return resolved;

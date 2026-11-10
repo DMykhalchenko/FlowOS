@@ -26,6 +26,11 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     public PractitionerSlug Slug { get; private set; }
     public PractitionerStatus Status { get; private set; }
 
+    // #9974 — the ONE predicate for «a public surface may link to this profile or list it»: the profile is Active AND its address is not shaped like a phone number (#6937 refuses such a slug for
+    // a new profile, but rows written before that rule exist). A catalogue card, a studio's teacher row, an event's leader link and a sitemap entry all ask this, so no surface can keep a rule of its own.
+    // The direct /p page still answers; it carries noindex until the slug is changed.
+    public bool IsLinkable => Status == PractitionerStatus.Active && !PractitionerSlug.LooksLikePhone(Slug.Value);
+
     // NO AVATAR HERE. A face belongs to the PERSON (#2681, owner ruling 2026-07-14: «залишаємо одне
     // обличчя»), and it now lives on `FlowOSUser.AvatarRef` alone.
     //

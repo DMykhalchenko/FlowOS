@@ -394,7 +394,7 @@ public sealed class EventDetailClient : IEventDetailClient
                 var venuelessProfile = await sp.GetRequiredService<IPractitionerProfileRepository>()
                     .FindByActorAsync(new PlatformActorId(venuelessInstructorActorId), cancellationToken)
                     .ConfigureAwait(false);
-                if (venuelessProfile is { Status: PractitionerStatus.Active })
+                if (venuelessProfile is { IsLinkable: true })
                     venuelessInstructorProfileSlug = venuelessProfile.Slug.Value;
             }
 
@@ -476,7 +476,7 @@ public sealed class EventDetailClient : IEventDetailClient
             var profile = await sp.GetRequiredService<IPractitionerProfileRepository>()
                 .FindByActorAsync(new PlatformActorId(instructorActorId), cancellationToken)
                 .ConfigureAwait(false);
-            if (profile is { Status: PractitionerStatus.Active })
+            if (profile is { IsLinkable: true })
                 instructorProfileSlug = profile.Slug.Value;
         }
 

@@ -262,7 +262,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             {
                 var profile = await practitioners
                     .FindByActorAsync(new PlatformActorId(linkedActorId), cancellationToken).ConfigureAwait(false);
-                if (profile is { Status: PractitionerStatus.Active })
+                if (profile is { IsLinkable: true })
                     profileSlug = profile.Slug.Value;
             }
 
@@ -310,7 +310,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
         {
             var profile = await practitioners
                 .FindByActorAsync(new PlatformActorId(actorId), cancellationToken).ConfigureAwait(false);
-            if (profile is { Status: PractitionerStatus.Active })
+            if (profile is { IsLinkable: true })
                 profilesByActor[actorId] = profile;
         }
 

@@ -58,6 +58,19 @@ public sealed class HiddenActorSurfaceGuardTests
     }
 
     [Fact]
+    public void EverySurfaceDecidesPublicByTheOnePredicate_NotByTheRawStatus()
+    {
+        // #9974 — «public» is PractitionerProfile.IsLinkable (Active and not a phone-shaped slug). A surface that reads the raw status links to a phone number.
+        var rawOnly = Sites()
+            .Where(s => !NotASurface.ContainsKey(s.Path))
+            .Where(s => !File.ReadAllText(Path.Combine(RepoRoot, s.Path)).Contains("IsLinkable", StringComparison.Ordinal))
+            .Select(s => s.Path)
+            .ToList();
+
+        Assert.True(rawOnly.Count == 0, "These decide «public» by the raw PractitionerStatus.Active; use PractitionerProfile.IsLinkable (#9974):\n" + string.Join("\n", rawOnly));
+    }
+
+    [Fact]
     public void ThePendingListOnlyShrinks_AnEntryThatNowConsultsOrNoLongerExistsIsDeleted()
     {
         var sites = Sites().ToDictionary(s => s.Path, s => s.Consults);
@@ -95,7 +108,8 @@ public sealed class HiddenActorSurfaceGuardTests
                 continue;
 
             var text = File.ReadAllText(file);
-            if (!text.Contains("PractitionerStatus.Active", StringComparison.Ordinal))
+            // #9974 — a site that asks IsLinkable (Active and a non-phone slug) is still a site that decides «public»: the hiding projection is as much its business as before.
+            if (!text.Contains("PractitionerStatus.Active", StringComparison.Ordinal) && !text.Contains("IsLinkable", StringComparison.Ordinal))
                 continue;
 
             yield return (Path.GetRelativePath(RepoRoot, file).Replace('\\', '/'), Consults.Any(c => text.Contains(c, StringComparison.Ordinal)));

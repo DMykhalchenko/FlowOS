@@ -74,6 +74,7 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
             .ConfigureAwait(false);
 
         return [.. profiles
+            .Where(p => !PractitionerSlug.LooksLikePhone(p.Slug.Value))
             .Where(p => p.Disciplines.Any(d => string.Equals(d.Name, disciplineName, StringComparison.OrdinalIgnoreCase)))
             .Skip(skip)
             .Take(take)];
@@ -95,12 +96,15 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
         if (!ready)
             return [];
 
-        return await _db.PractitionerProfiles
+        // #9974 — `Slug` is converter-mapped, so the phone-shaped slug is dropped in memory, after the SQL did the rest.
+        var found = await _db.PractitionerProfiles
             .Where(p => actorIds.Contains(p.ActorId)
                         && !internalActors.Contains(p.ActorId)
                         && p.Status == PractitionerStatus.Active)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+
+        return [.. found.Where(p => p.IsLinkable)];
     }
 
     public async Task<IReadOnlyList<PublicPractitionerRef>> ListPublicProfilesAsync(CancellationToken cancellationToken)
@@ -119,8 +123,9 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+        // #9974 — a phone-shaped slug is not a public profile address: it leaves the sitemap's content-page enumeration and IndexNow with it, not only the sitemap's own filter.
         return rows
-            .Where(row => !string.IsNullOrWhiteSpace(row.Slug.Value))
+            .Where(row => !string.IsNullOrWhiteSpace(row.Slug.Value) && !PractitionerSlug.LooksLikePhone(row.Slug.Value))
             .Select(row => new PublicPractitionerRef(row.ActorId, row.Slug.Value))
             .ToList();
     }
@@ -153,7 +158,8 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        IEnumerable<PractitionerProfile> filtered = active;
+        // #9974 — left out of the catalogue and its search until the slug is changed: a card that cannot be opened is worse than none, and a link to a phone number is the leak.
+        IEnumerable<PractitionerProfile> filtered = active.Where(p => !PractitionerSlug.LooksLikePhone(p.Slug.Value));
 
         if (profileIdAllowList is { Count: > 0 })
             filtered = filtered.Where(p => profileIdAllowList.Contains(p.Id));
