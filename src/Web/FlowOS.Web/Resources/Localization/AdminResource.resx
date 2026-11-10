@@ -8515,4 +8515,64 @@
   <data name="StudioSettings.AddressCityLabel" xml:space="preserve">
     <value>City, district</value>
   </data>
+  <data name="Visibility.Heading" xml:space="preserve">
+    <value>Visibility in search</value>
+  </data>
+  <data name="Visibility.Count" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Visibility.Progress" xml:space="preserve">
+    <value>{0} of {1} done</value>
+  </data>
+  <data name="Visibility.Intro" xml:space="preserve">
+    <value>What Google and the catalogue see on your page. Each item opens the place where you change it.</value>
+  </data>
+  <data name="Visibility.Item.Photo" xml:space="preserve">
+    <value>Main photo</value>
+  </data>
+  <data name="Visibility.Item.Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Visibility.Item.AddressOnMap" xml:space="preserve">
+    <value>Address with a point on the map</value>
+  </data>
+  <data name="Visibility.Item.Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="Visibility.Item.Disciplines" xml:space="preserve">
+    <value>Disciplines</value>
+  </data>
+  <data name="Visibility.Item.ClassesInTwoWeeks" xml:space="preserve">
+    <value>Classes in the next 14 days</value>
+  </data>
+  <data name="Visibility.Item.GoogleMapsLink" xml:space="preserve">
+    <value>Google Maps link</value>
+  </data>
+  <data name="Visibility.Item.PageAddress" xml:space="preserve">
+    <value>Page address</value>
+  </data>
+  <data name="Visibility.Classes.One" xml:space="preserve">
+    <value>{0} class</value>
+  </data>
+  <data name="Visibility.Classes.Few" xml:space="preserve">
+    <value>{0} classes</value>
+  </data>
+  <data name="Visibility.Classes.Many" xml:space="preserve">
+    <value>{0} classes</value>
+  </data>
+  <data name="Visibility.PageAddressPhone" xml:space="preserve">
+    <value>now — a phone number</value>
+  </data>
+  <data name="Visibility.Add" xml:space="preserve">
+    <value>Add ›</value>
+  </data>
+  <data name="Visibility.Change" xml:space="preserve">
+    <value>Change ›</value>
+  </data>
+  <data name="Visibility.StateDone" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Visibility.StateOpen" xml:space="preserve">
+    <value>Not done yet</value>
+  </data>
 </root>

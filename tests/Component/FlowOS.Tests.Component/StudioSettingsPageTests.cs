@@ -1286,6 +1286,67 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         return RenderStudioSettingsPage(tenantId);
     }
 
+    private static FlowOS.Web.SEO.SpaceVisibilityChecklist Checklist(params FlowOS.Web.SEO.VisibilityItem[] open) =>
+        new([.. Enum.GetValues<FlowOS.Web.SEO.VisibilityItem>().Select(item => new FlowOS.Web.SEO.VisibilityItemState(
+            item, !open.Contains(item), Count: item == FlowOS.Web.SEO.VisibilityItem.ClassesInTwoWeeks ? 24 : null,
+            PageAddressIsPhone: item == FlowOS.Web.SEO.VisibilityItem.PageAddress && open.Contains(item)))]);
+
+    // D52-V2 (#9982, boards SpacePage / VisibilityChecklist): «Видимість у пошуку · N з 8 ›» sits under the preview and above «Профіль», and opens the sheet. No checklist, no row — the page is whole without it.
+    [Fact]
+    public void TheVisibilityRow_ShowsTheCount_AboveTheProfile_AndIsAbsentWithoutAChecklist()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        _settingsClient.Visibility = Checklist(FlowOS.Web.SEO.VisibilityItem.GoogleMapsLink, FlowOS.Web.SEO.VisibilityItem.PageAddress);
+        var cut = RenderGalleryRow(Guid.NewGuid(), galleryRefs: null);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=visibility-row]")));
+
+        Assert.Contains("6", cut.Find("[data-testid=visibility-count]").TextContent);
+        Assert.Contains("8", cut.Find("[data-testid=visibility-count]").TextContent);
+        Assert.DoesNotContain("ssb-vis-count--done", cut.Find("[data-testid=visibility-count]").ClassName);
+        Assert.True(cut.Markup.IndexOf("data-testid=\"visibility-row\"", StringComparison.Ordinal) < cut.Markup.IndexOf("ssb-prof-head", StringComparison.Ordinal));
+
+        var without = new StudioSettingsPageTests();
+        without.JSInterop.Mode = JSRuntimeMode.Loose;
+        var bare = without.RenderGalleryRow(Guid.NewGuid(), galleryRefs: null);
+        bare.WaitForAssertion(() => Assert.Single(bare.FindAll("[data-testid=gallery-row]")));
+        Assert.Empty(bare.FindAll("[data-testid=visibility-row]"));
+    }
+
+    [Fact]
+    public void TheVisibilityCountIsGreen_WhenEverythingIsDone()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        _settingsClient.Visibility = Checklist();
+        var cut = RenderGalleryRow(Guid.NewGuid(), galleryRefs: null);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=visibility-row]")));
+
+        Assert.Contains("ssb-vis-count--done", cut.Find("[data-testid=visibility-count]").ClassName);
+    }
+
+    [Fact]
+    public void TheVisibilitySheet_ListsEightItems_WithAKeyOnlyOnTheOpenOnes_AndTheKeyOpensThePlaceThatFixesIt()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        _settingsClient.Visibility = Checklist(FlowOS.Web.SEO.VisibilityItem.Description, FlowOS.Web.SEO.VisibilityItem.PageAddress);
+        var cut = RenderGalleryRow(Guid.NewGuid(), galleryRefs: null);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=visibility-row]")));
+        cut.Find("[data-testid=visibility-row]").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=visibility-sheet]")));
+
+        var items = cut.FindAll(".vcs-item");
+        Assert.Equal(8, items.Count);
+        Assert.Equal(2, cut.FindAll(".vcs-fix").Count);
+        Assert.Equal(6, cut.FindAll(".vcs-mark--done").Count);
+        Assert.Contains("24", cut.Find("[data-item=ClassesInTwoWeeks] .vcs-fact").TextContent);
+        // The page address that is a phone number says so, and its key is «Змінити», not «Додати».
+        Assert.NotEmpty(cut.FindAll("[data-item=PageAddress] .vcs-sub"));
+
+        // «Опис» is open: its key opens the same sheet the row «Опис» opens.
+        cut.Find("[data-item=Description] .vcs-fix").Click();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=visibility-sheet]")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sfs")));
+    }
+
     // #7444, D52-P7 (boards SpacePage, SpaceEditGallery): the gallery is one row «Галерея  5 з 12 ›» that opens a sheet with the grid; there is no inline section.
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> OpenGallerySheet(IReadOnlyList<string>? refs)
     {
@@ -1376,6 +1437,10 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     private sealed class FakeStudioSettingsClient : IStudioSettingsClient
     {
         public StudioSettingsDto? Settings { get; set; }
+        public FlowOS.Web.SEO.SpaceVisibilityChecklist? Visibility { get; set; }
+
+        public Task<FlowOS.Web.SEO.SpaceVisibilityChecklist?> GetVisibilityChecklistAsync(TenantId tenantId, CancellationToken cancellationToken) =>
+            Task.FromResult(Visibility);
         public bool? GoogleEnabled { get; private set; }
         public bool? FacebookEnabled { get; private set; }
         public bool UpdateCalled { get; private set; }

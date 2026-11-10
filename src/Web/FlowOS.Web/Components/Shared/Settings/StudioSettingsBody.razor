@@ -15,6 +15,7 @@
    control is its own explanation, and a refusal explains itself inline. *@
 
 @using FlowOS.Web.Profile
+@using FlowOS.Web.SEO
 @using FlowOS.Web.Settings
 @using FlowOS.BuildingBlocks.Domain.Contact
 @using FlowOS.BuildingBlocks.Domain.Geo
@@ -72,6 +73,18 @@
         @* #7444, DEC-259 / D52-P4 (board SpacePage) — the preview of the «Записатися» key and the accent that paints it; each colour saves itself (#2648). *@
         <SpaceAccentBlock Name="@_settings.Name" Locality="@_settings.AddressLocality" AccentHex="@_settings.AccentHex" OnPick="OnAccentPickedAsync">
             <AfterPreview>
+                @* D52-V2 (#9982, board SpacePage): «Видимість у пошуку · N з 8 ›» straight under the preview, above «Профіль» — the terracotta count while an item is open, green at 8 з 8; it opens the sheet. The views
+                   line of the board is not drawn: there is no server-side count of page views yet. *@
+                @if (_visibility is { } visibility)
+                {
+                    <div class="ssb-prof ssb-vis">
+                        <button type="button" class="ssb-prof-row" @onclick="OpenVisibilitySheet" data-testid="visibility-row">
+                            <span class="ssb-prof-text"><span class="ssb-prof-title">@Localizer["Visibility.Heading"]</span></span>
+                            <span class="@(visibility.IsComplete ? "ssb-prof-val ssb-vis-count ssb-vis-count--done" : "ssb-prof-val ssb-vis-count")" data-testid="visibility-count">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Visibility.Count"].Value, visibility.DoneCount, visibility.Total)</span>
+                            <span class="ssb-prof-chev" aria-hidden="true"><FlowIcon Name="chevron-right" Size="17" /></span>
+                        </button>
+                    </div>
+                }
                 @* D52-P6 (board SpacePage): «Профіль» — a row per field, each opening its own sheet (SpaceEditName, SpaceEditLogo, SpaceEditAbout). *@
                 <div class="ssb-prof-head"><span class="lbl">@Localizer["StudioSettings.ProfileHeading"]</span></div>
                 <div class="ssb-prof">
@@ -193,6 +206,9 @@
                 break;
             case SpaceSheet.Address when _tenantId is { } addressTenant && _settings is not null:
                 <SpaceAddressSheet Tenant="addressTenant" Settings="_settings" OnChanged="OnAddressChangedAsync" OnClose="CloseSheetAsync" />
+                break;
+            case SpaceSheet.Visibility when _visibility is { } openVisibility:
+                <VisibilityChecklistSheet Checklist="openVisibility" OnClose="CloseSheetAsync" OnFix="FixVisibilityAsync" />
                 break;
             case SpaceSheet.Gallery when _tenantId is { } galleryTenant:
                 <SpaceGallerySheet Tenant="galleryTenant" Refs="_galleryRefs" OnChanged="OnGalleryChanged" OnClose="CloseSheetAsync" />
@@ -356,7 +372,7 @@
     private string _about = string.Empty;
 
     // D52-P6: which row's sheet is open, and what the sheet holds before «Зберегти» (the drafts are never the saved value).
-    private enum SpaceSheet { None, Name, Logo, About, Contacts, Gallery, Address }
+    private enum SpaceSheet { None, Name, Logo, About, Contacts, Gallery, Address, Visibility }
     private SpaceSheet _sheet = SpaceSheet.None;
     private string _nameDraft = string.Empty;
     private string _aboutDraft = string.Empty;
@@ -476,6 +492,7 @@
         await Task.WhenAll(settingsTask, slugTask);
         _settings = settingsTask.Result;
         _publicSlug = slugTask.Result;
+        await LoadVisibilityAsync();
         RegisterViewAction();
         if (_settings is not null)
         {
@@ -809,6 +826,54 @@
     private string GalleryRowValue => ProfileMetaFormatter.Plural(Localizer, "StudioSettings.GalleryRowPhotos", _galleryRefs.Count);
 
     private void OpenGallerySheet() => _sheet = SpaceSheet.Gallery;
+
+    // D52-V2 (#9982): the checklist is read through its own scope; a read that fails costs the row (the page is whole without it), never the settings.
+    private SpaceVisibilityChecklist? _visibility;
+
+    private async Task LoadVisibilityAsync()
+    {
+        if (_tenantId is null) return;
+        try
+        {
+            _visibility = await SettingsClient.GetVisibilityChecklistAsync(_tenantId.Value, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Visibility checklist could not be read for tenant {TenantId}", _tenantId);
+            _visibility = null;
+        }
+    }
+
+    private void OpenVisibilitySheet() => _sheet = SpaceSheet.Visibility;
+
+    // Each open item opens the place where it is fixed: a sheet of this page, or the page that owns it.
+    private Task FixVisibilityAsync(VisibilityItem item)
+    {
+        switch (item)
+        {
+            case VisibilityItem.Photo:
+                _sheet = SpaceSheet.Gallery;
+                break;
+            case VisibilityItem.Description:
+                OpenAboutSheet();
+                break;
+            case VisibilityItem.AddressOnMap:
+                OpenAddressSheet();
+                break;
+            case VisibilityItem.Phone:
+            case VisibilityItem.GoogleMapsLink:
+                OpenContactsSheet();
+                break;
+            case VisibilityItem.Disciplines:
+                Nav.NavigateTo("/settings?active=space-disciplines");
+                break;
+            case VisibilityItem.ClassesInTwoWeeks:
+                Nav.NavigateTo("/practitioner/events/new");
+                break;
+        }
+
+        return Task.CompletedTask;
+    }
 
     // The sheet writes to the server itself (a new photo at once, the order on «Зберегти») and reports what the server now holds.
     private void OnGalleryChanged(StudioSettingsDto settings)

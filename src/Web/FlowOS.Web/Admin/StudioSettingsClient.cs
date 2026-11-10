@@ -58,6 +58,13 @@ public sealed record SocialLinkDto(string Network, string Url);
 public interface IStudioSettingsClient
 {
     Task<StudioSettingsDto?> GetAsync(TenantId tenantId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// #9982, D52-V2 — the eight things a search engine and a map need from the space's page, each read from the facts the public page and its markup read (null when the space is gone). Its own scope, so the
+    /// reads that feed it (tenant, taught disciplines, the public calendar of the next two weeks) never share a context with the page's other calls (ADR-0014).
+    /// </summary>
+    Task<FlowOS.Web.SEO.SpaceVisibilityChecklist?> GetVisibilityChecklistAsync(TenantId tenantId, CancellationToken cancellationToken) =>
+        Task.FromResult<FlowOS.Web.SEO.SpaceVisibilityChecklist?>(null);
     Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, double? latitude, double? longitude, CancellationToken cancellationToken);
     Task SetGoogleSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken);
     Task SetFacebookSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken);
@@ -128,6 +135,28 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         var repository = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
         var tenant = await repository.FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
         return tenant is null ? null : ToDto(tenant);
+    }
+
+    public async Task<FlowOS.Web.SEO.SpaceVisibilityChecklist?> GetVisibilityChecklistAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var tenant = await sp.GetRequiredService<ITenantRepository>().FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        if (tenant is null)
+            return null;
+
+        var taught = await sp.GetRequiredService<FlowOS.Modules.Scheduling.Application.Queries.ITenantTaughtDisciplinesReader>().GetAsync(tenant.Id, cancellationToken).ConfigureAwait(false);
+        var facts = FlowOS.Web.SEO.StudioBusinessFacts.From(tenant, taught, sp.GetRequiredService<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>());
+
+        // The same read the public classes page and its Event list make, over the same window.
+        var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
+        var bookings = sp.GetRequiredService<FlowOS.Modules.Booking.Application.Queries.IBookingRepository>();
+        var slots = await sp.GetRequiredService<FlowOS.Modules.Scheduling.Application.Queries.GetPublicClassCalendarHandler>().HandleAsync(
+            new FlowOS.Modules.Scheduling.Application.Queries.GetPublicClassCalendarQuery(tenant.Id, now, now + FlowOS.Web.SEO.JsonLdSchemas.EventWindow),
+            id => bookings.CountConfirmedForSlotAsync(tenant.Id, new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(id), cancellationToken),
+            cancellationToken).ConfigureAwait(false);
+
+        return FlowOS.Web.SEO.SpaceVisibilityChecklist.For(tenant, facts, taught, slots, now);
     }
 
     public async Task SetSocialLinkAsync(TenantId tenantId, SocialNetwork network, string? value, CancellationToken cancellationToken)

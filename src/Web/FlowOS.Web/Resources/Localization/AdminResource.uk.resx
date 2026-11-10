@@ -8515,4 +8515,64 @@
   <data name="StudioSettings.AddressCityLabel" xml:space="preserve">
     <value>Місто, район</value>
   </data>
+  <data name="Visibility.Heading" xml:space="preserve">
+    <value>Видимість у пошуку</value>
+  </data>
+  <data name="Visibility.Count" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="Visibility.Progress" xml:space="preserve">
+    <value>{0} з {1} готово</value>
+  </data>
+  <data name="Visibility.Intro" xml:space="preserve">
+    <value>Що бачать Google і каталог на вашій сторінці. Кожен пункт відкриває місце, де його змінити.</value>
+  </data>
+  <data name="Visibility.Item.Photo" xml:space="preserve">
+    <value>Головне фото</value>
+  </data>
+  <data name="Visibility.Item.Description" xml:space="preserve">
+    <value>Опис</value>
+  </data>
+  <data name="Visibility.Item.AddressOnMap" xml:space="preserve">
+    <value>Адреса з точкою на мапі</value>
+  </data>
+  <data name="Visibility.Item.Phone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="Visibility.Item.Disciplines" xml:space="preserve">
+    <value>Напрями</value>
+  </data>
+  <data name="Visibility.Item.ClassesInTwoWeeks" xml:space="preserve">
+    <value>Заняття на 14 днів</value>
+  </data>
+  <data name="Visibility.Item.GoogleMapsLink" xml:space="preserve">
+    <value>Посилання на Google Maps</value>
+  </data>
+  <data name="Visibility.Item.PageAddress" xml:space="preserve">
+    <value>Адреса сторінки</value>
+  </data>
+  <data name="Visibility.Classes.One" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="Visibility.Classes.Few" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="Visibility.Classes.Many" xml:space="preserve">
+    <value>{0} занять</value>
+  </data>
+  <data name="Visibility.PageAddressPhone" xml:space="preserve">
+    <value>зараз — номер телефону</value>
+  </data>
+  <data name="Visibility.Add" xml:space="preserve">
+    <value>Додати ›</value>
+  </data>
+  <data name="Visibility.Change" xml:space="preserve">
+    <value>Змінити ›</value>
+  </data>
+  <data name="Visibility.StateDone" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Visibility.StateOpen" xml:space="preserve">
+    <value>Ще не зроблено</value>
+  </data>
 </root>
