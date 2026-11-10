@@ -176,6 +176,12 @@ generated in tens of milliseconds locally). What would reopen it: measured crawl
 
 **How to verify (staging).** Click from `/practitioners` to `/me/feed` and watch the network for `collect`; then open `/me/feed` directly and compare. If the first sends `collect` and the second does not, the cause is confirmed and the fix is in the loader (stop GA4 from counting history changes on non-marketing routes — a `send_page_view: false` config with an explicit page_view only on public routes, or unload on leaving a public route).
 
+**The audit of GA4 and GTM that followed (Danylo, owner's browser, read-only).**
+- **The app routes come from the `prod` stream.** One GA4 property holds two streams, `staging` and `prod`; Pages split by Stream name puts `/calendar` 34, `/me/feed` 32 and `/admin/schedule/new` 9 entirely in `prod` — staging is not mixed into the figures.
+- **The mechanism is stronger than a guess.** Enhanced measurement → Page views is **on** for the `prod` stream, and by default it counts browser-history changes. So after a Blazor enhanced navigation from a public page, GTM stays in the DOM and sends a `page_view` for `/me/feed`. (Still to be confirmed by the staging click test above.)
+- **`workspace_tile_open` is not a leak but a documented exception (#6275)** — an event that lives only on app routes and contradicts DEC-331. It goes to the owner as a **question, not a defect**: remove the event, or record DEC-331's exception.
+- **The containers have diverged.** Prod GTM-TG6KJGSG v5 has only the Google tag and two event tags (`generate_lead`, `signup_complete`); staging GTM-PD358J4X v4 has the full set, with `view_storefront`, `begin_booking`, `complete_booking`, `workspace_tile_open`. Yet `view_storefront`, `begin_booking` and `complete_booking` DO arrive in prod GA4 — **their delivery path is not established.** Check it in Tag Assistant preview on prod **before any change to the container**, or a change risks double counting.
+
 **Filed:** FlowOS#10029 (bug). The two KPI readings (30 and 90 days, 2026-12-09 and 2027-02-07) are layers of #9981 and are written into the baseline file, the last one carrying `Closes #9981`.
 
 ## Attribution Model
