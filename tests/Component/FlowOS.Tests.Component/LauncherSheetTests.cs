@@ -561,6 +561,46 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal(["/onboarding/host"], cut.FindAll("a.dp-start").Select(a => a.GetAttribute("href")!).ToArray());   // «Стати викладачем» is not offered to one who teaches
     }
 
+    // #10048 — the desktop board reports «workspace_tile_open» like the phone grid (#6275): every place tile and every «Усе про …» row carries the event, its facet and its tile.
+    [Fact]
+    public void MenuBoard_PlaceTiles_CarryTheTrackingAttributes_WithTheirFacetAndTileId()
+    {
+        MenuBoardOn();
+        GivenPractitionerProfile(has: true);
+        var cut = Render(PersonIn(null, PersonSurface("Марія")));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#dp-h-teaching")));
+        var tiles = cut.FindAll("section[aria-labelledby='dp-h-teaching'] .dp-tile:not(.dp-tile--wide)");
+        Assert.NotEmpty(tiles);
+        Assert.All(tiles, a =>
+        {
+            Assert.Equal("workspace_tile_open", a.GetAttribute("data-track-click"));
+            Assert.Equal("teacher", a.GetAttribute("data-track-click-facet"));
+            Assert.False(string.IsNullOrEmpty(a.GetAttribute("data-track-click-tile")));
+        });
+        var students = tiles.Single(a => a.GetAttribute("href") == "/practitioner/students");
+        Assert.Equal("my-students", students.GetAttribute("data-track-click-tile"));
+    }
+
+    [Fact]
+    public void MenuBoard_AllScreenRows_CarryTheTrackingAttributes_WithTheirFacet()
+    {
+        MenuBoardOn();
+        GivenPractitionerProfile(has: true);
+        var cut = Render(PersonIn(null, PersonSurface("Марія")));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#dp-h-teaching")));
+        cut.Find("section[aria-labelledby='dp-h-teaching'] button.dp-pill").Click();
+        var rows = cut.FindAll("a.dp-ar:not(.dp-ar--settings)");
+        Assert.NotEmpty(rows);
+        Assert.All(rows, a =>
+        {
+            Assert.Equal("workspace_tile_open", a.GetAttribute("data-track-click"));
+            Assert.Equal("teacher", a.GetAttribute("data-track-click-facet"));
+            Assert.Equal("row:" + a.GetAttribute("href"), a.GetAttribute("data-track-click-tile"));
+        });
+    }
+
     [Fact]
     public void MenuBoard_AStudentWithoutAProfile_HasNoTeachingGroup()
     {
