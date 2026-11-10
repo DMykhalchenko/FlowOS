@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using FlowOS.BuildingBlocks.Domain.Monetary;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.SEO;
 
@@ -143,34 +144,6 @@ internal static class JsonLdSchemas
         return obj.ToJsonString(Indented);
     }
 
-    internal static string Event(
-        string name,
-        DateTimeOffset startDate,
-        DateTimeOffset endDate,
-        string eventUrl,
-        string organizerName,
-        string organizerUrl)
-    {
-        var obj = new JsonObject
-        {
-            ["@context"] = "https://schema.org",
-            ["@type"] = "Event",
-            ["name"] = name,
-            ["startDate"] = startDate.ToString("O"),
-            ["endDate"] = endDate.ToString("O"),
-            ["url"] = eventUrl,
-            ["eventStatus"] = "https://schema.org/EventScheduled",
-            ["eventAttendanceMode"] = "https://schema.org/OfflineEventAttendanceMode",
-            ["organizer"] = new JsonObject
-            {
-                ["@type"] = "Organization",
-                ["name"] = organizerName,
-                ["url"] = organizerUrl,
-            },
-        };
-        return obj.ToJsonString(Indented);
-    }
-
     /// <summary>What an <c>Event</c> list needs besides the classes: where it is, who organises it, in which zone it is written, and what time it is.</summary>
     internal sealed record EventListContext(
         string Origin,
@@ -211,7 +184,7 @@ internal static class JsonLdSchemas
             {
                 ["@type"] = "ListItem",
                 ["position"] = i + 1,
-                ["item"] = ClassEvent(upcoming[i], context, zone),
+                ["item"] = ClassEvent(ClassEventFacts.From(upcoming[i]), context, zone),
             });
         }
 
@@ -223,7 +196,35 @@ internal static class JsonLdSchemas
         }.ToJsonString(Indented);
     }
 
-    private static JsonObject ClassEvent(PublicClassSlot slot, EventListContext context, TimeZoneInfo zone)
+    /// <summary>
+    /// ONE class as an <c>Event</c> on its own booking page (#9977): the same properties and the same rules as an item of <see cref="EventList"/> — the page used to say «offline» for every class, name no place, no offer and no performer.
+    /// </summary>
+    internal static string Event(PublicSlotDetail detail, EventListContext context)
+    {
+        var obj = ClassEvent(ClassEventFacts.From(detail), context, TimeZoneInfo.FindSystemTimeZoneById(context.TimeZoneId));
+        var withContext = new JsonObject { ["@context"] = "https://schema.org" };
+        foreach (var property in obj.ToList())
+        {
+            obj.Remove(property.Key);
+            withContext[property.Key] = property.Value;
+        }
+
+        return withContext.ToJsonString(Indented);
+    }
+
+    /// <summary>What one event needs, whichever read it came from (the classes list or the booking page's own slot).</summary>
+    internal sealed record ClassEventFacts(
+        Guid Id, string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Capacity, int Booked, long? PriceKopecks,
+        string? InstructorName, bool InstructorNameableInMarkup, string? ImageUrl, string? Description, string? HallName, string Format)
+    {
+        public static ClassEventFacts From(PublicClassSlot s) => new(
+            s.Id, s.Title, s.StartUtc, s.EndUtc, s.Capacity, s.BookedCount, s.PriceKopecks, s.InstructorName, s.InstructorNameableInMarkup, s.ImageUrl, s.Description, s.HallName, s.Format);
+
+        public static ClassEventFacts From(PublicSlotDetail d) => new(
+            d.Id, d.Title, d.StartUtc, d.EndUtc, d.Capacity, d.Capacity - d.Available, d.PriceKopecks, d.InstructorName, d.InstructorNameableInMarkup, d.ImageUrl, d.Description, null, d.Format);
+    }
+
+    private static JsonObject ClassEvent(ClassEventFacts slot, EventListContext context, TimeZoneInfo zone)
     {
         var bookingUrl = $"{context.Origin}/s/{context.Slug}/book/{slot.Id}";
         var online = slot.Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
@@ -259,7 +260,7 @@ internal static class JsonLdSchemas
                 ["url"] = bookingUrl,
                 ["price"] = (kopecks / 100m).ToString("0.##", CultureInfo.InvariantCulture),
                 ["priceCurrency"] = "UAH",
-                ["availability"] = slot.Capacity - slot.BookedCount > 0 ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
+                ["availability"] = slot.Capacity - slot.Booked > 0 ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
             };
         }
 
@@ -278,7 +279,7 @@ internal static class JsonLdSchemas
     }
 
     // A class in a room is a Place named for the room (else the studio), with the studio's address when it has one; a class with no address data still has the Place — Google requires a location.
-    private static JsonObject ClassPlace(PublicClassSlot slot, EventListContext context)
+    private static JsonObject ClassPlace(ClassEventFacts slot, EventListContext context)
     {
         var place = new JsonObject { ["@type"] = "Place", ["name"] = slot.HallName is { Length: > 0 } hall ? $"{context.StudioName}, {hall}" : context.StudioName };
         if (context.StreetAddress is not null || context.AddressLocality is not null)

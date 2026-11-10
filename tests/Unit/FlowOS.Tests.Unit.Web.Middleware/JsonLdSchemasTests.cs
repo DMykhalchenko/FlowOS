@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Web.Scheduling;
 using FlowOS.Web.SEO;
 using Xunit;
 
@@ -51,20 +52,21 @@ public sealed class JsonLdSchemasTests
     // ── Event ──────────────────────────────────────────────────────────────
 
     [Fact]
-    public void Event_includes_iso8601_dates_and_organizer()
+    public void Event_names_the_class_with_the_studios_offset_and_the_organiser_by_id()
     {
-        var start = new DateTimeOffset(2026, 6, 15, 10, 0, 0, TimeSpan.Zero);
-        var end = new DateTimeOffset(2026, 6, 15, 11, 0, 0, TimeSpan.Zero);
-        var json = JsonLdSchemas.Event("Morning Flow", start, end,
-            "https://example.com/s/yoga/book/abc",
-            "Yoga Studio", "https://example.com/s/yoga/classes");
-        var doc = Parse(json).RootElement;
+        var detail = new PublicSlotDetail(
+            Guid.NewGuid(), "Morning Flow", new DateTimeOffset(2026, 6, 15, 7, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 6, 15, 8, 0, 0, TimeSpan.Zero), 10, 4, "Yoga Studio",
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId.New(), default, 30_000);
+        var context = new JsonLdSchemas.EventListContext(
+            "https://example.com", "yoga", JsonLdSchemas.BusinessId("https://example.com", "yoga"), "Yoga Studio", "1 Main St", "Kyiv", "Europe/Kyiv", DateTimeOffset.UnixEpoch);
 
+        var doc = Parse(JsonLdSchemas.Event(detail, context)).RootElement;
+
+        Assert.Equal("https://schema.org", doc.GetProperty("@context").GetString());
         Assert.Equal("Event", doc.GetProperty("@type").GetString());
         Assert.Equal("Morning Flow", doc.GetProperty("name").GetString());
-        Assert.Contains("2026-06-15", doc.GetProperty("startDate").GetString());
-        Assert.Contains("2026-06-15", doc.GetProperty("endDate").GetString());
-        Assert.Equal("Yoga Studio", doc.GetProperty("organizer").GetProperty("name").GetString());
+        Assert.Equal("2026-06-15T10:00:00+03:00", doc.GetProperty("startDate").GetString());
+        Assert.Equal("https://example.com/yoga#business".Replace("/yoga#", "/s/yoga#"), doc.GetProperty("organizer").GetProperty("@id").GetString());
     }
 
     // ── BreadcrumbList ─────────────────────────────────────────────────────
@@ -179,7 +181,9 @@ public sealed class JsonLdSchemasTests
         {
             JsonLdSchemas.LocalBusiness("N", "https://example.com"),
             JsonLdSchemas.Person("N", "https://example.com", ["Yoga"]),
-            JsonLdSchemas.Event("N", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), "https://example.com", "Org", "https://example.com"),
+            JsonLdSchemas.Event(
+                new PublicSlotDetail(Guid.NewGuid(), "N", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddHours(1), 1, 1, "Org", FlowOS.BuildingBlocks.Domain.Tenancy.TenantId.New(), default, null),
+                new JsonLdSchemas.EventListContext("https://example.com", "s", "https://example.com/s/s#business", "Org", null, null, "Europe/Kyiv", DateTimeOffset.UnixEpoch)),
             JsonLdSchemas.BreadcrumbList([("Home", "https://example.com")]),
             JsonLdSchemas.ServiceList("N", "https://example.com", [new PublicServiceOffering("Svc", 12345)]),
             JsonLdSchemas.MembershipOffers([MembershipPlan("N", 56000)]),
