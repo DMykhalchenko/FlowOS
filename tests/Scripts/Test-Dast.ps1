@@ -111,7 +111,7 @@ Assert-True ($script:posted.Uri -eq 'https://staging.test/account/stand-session'
 Assert-True ($script:posted.Headers['CF-Access-Client-Id'] -eq 'id-1' -and $script:posted.Headers.Count -eq 2) 'the POST carries the Cloudflare Access service token, nothing else'
 Assert-True ($script:posted.Body.email -eq 'stand.host@demo.flowos.ua' -and $script:posted.Body.exp -eq 1800000900 -and $script:posted.Body.sig -eq $expected) 'the body is the lower-cased e-mail, a 15-minute expiry and the signature'
 
-foreach ($case in @(@{ Label = 'a refusal (404)'; Reply = @{ Status = 404; SetCookie = @() }; Match = 'HTTP 404' }, @{ Label = 'an answer with no cookie'; Reply = @{ Status = 204; SetCookie = @('other=1') }; Match = 'no session cookie' })) {
+foreach ($case in @(@{ Label = 'a refusal (404)'; Reply = @{ Status = 404; SetCookie = @() }; Match = 'HTTP 404 \(the route is off' }, @{ Label = 'a Cloudflare Access redirect (302)'; Reply = @{ Status = 302; SetCookie = @() }; Match = 'Cloudflare Access did not accept' }, @{ Label = 'an answer with no cookie'; Reply = @{ Status = 204; SetCookie = @('other=1') }; Match = 'no session cookie' })) {
     $reply = $case.Reply
     $post = { param($Uri, $Headers, $Body) $reply }.GetNewClosure()
     $msg = ''
