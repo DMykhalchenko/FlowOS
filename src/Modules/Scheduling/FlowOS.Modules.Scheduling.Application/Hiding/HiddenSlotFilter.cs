@@ -22,16 +22,29 @@ namespace FlowOS.Modules.Scheduling.Application.Hiding;
 /// </remarks>
 public static class HiddenSlotFilter
 {
+    public static Task<IReadOnlyList<ScheduleSlot>> WithoutHiddenAsync(
+        IReadOnlyList<ScheduleSlot> slots,
+        ISchedulingHiddenActors hiddenActors,
+        IStudioInstructorRepository instructors,
+        CancellationToken cancellationToken) =>
+        WithoutHiddenAsync(slots, hiddenActors, instructors, HidingLevels.Everywhere, cancellationToken);
+
+    /// <summary>
+    /// The same filter at a chosen level (DEC-139): a surface that is a CATALOGUE of people and classes (the class catalogue,
+    /// #9976) drops everyone hidden at <see cref="HidingLevels.Catalogue"/> or above, where the public schedules drop only
+    /// those hidden everywhere.
+    /// </summary>
     public static async Task<IReadOnlyList<ScheduleSlot>> WithoutHiddenAsync(
         IReadOnlyList<ScheduleSlot> slots,
         ISchedulingHiddenActors hiddenActors,
         IStudioInstructorRepository instructors,
+        int level,
         CancellationToken cancellationToken)
     {
         if (slots.Count == 0)
             return slots;
 
-        var hidden = await hiddenActors.GetAsync(HidingLevels.Everywhere, cancellationToken).ConfigureAwait(false);
+        var hidden = await hiddenActors.GetAsync(level, cancellationToken).ConfigureAwait(false);
         if (!hidden.Ready)
             return [];
 

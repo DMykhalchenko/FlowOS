@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.Modules.Scheduling.Application.Hiding;
 namespace FlowOS.Modules.Scheduling.Application.Queries;
@@ -18,7 +19,10 @@ namespace FlowOS.Modules.Scheduling.Application.Queries;
 public sealed record GetPublicOpenSlotsQuery(
     DateTimeOffset From,
     DateTimeOffset To,
-    IReadOnlyList<string>? Disciplines = null);
+    IReadOnlyList<string>? Disciplines = null,
+    // #9976, DEC-139 — the level a hidden teacher is dropped at. The default is the public schedules' (hidden EVERYWHERE);
+    // the class catalogue is a catalogue and passes HidingLevels.Catalogue, so a teacher hidden from the catalogue is not on it.
+    int HideLevel = HidingLevels.Everywhere);
 
 public sealed class GetPublicOpenSlotsHandler
 {
@@ -44,7 +48,7 @@ public sealed class GetPublicOpenSlotsHandler
             .ConfigureAwait(false)).Where(s => !s.ByInvitation).ToList();
 
         // #9975, DEC-139 — a class of someone hidden everywhere is not a public offer.
-        slots = [.. await HiddenSlotFilter.WithoutHiddenAsync(slots, _hiddenActors, _instructors, cancellationToken).ConfigureAwait(false)];
+        slots = [.. await HiddenSlotFilter.WithoutHiddenAsync(slots, _hiddenActors, _instructors, query.HideLevel, cancellationToken).ConfigureAwait(false)];
 
         // A slot with no discipline matches no chosen discipline, so a hard filter drops it. That is the
         // honest reading of the rule, and it makes an un-disciplined slot invisible in discovery rather

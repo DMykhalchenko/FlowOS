@@ -127,6 +127,25 @@ public sealed class AiCrawlerPolicyEndpointTests
     }
 }
 
+public sealed class ClassCatalogueSupplyEndpointTests
+{
+    // #9976 — the operator's read of the catalogue's supply is for a platform admin only. A caller who is not signed in gets no counts: not a 200, not a body that
+    // names a page. (The positive half — what an admin sees — is the builder's unit tests; the policy itself is the platform's, exercised by its own tests.)
+    [Fact]
+    public async Task AnAnonymousCaller_GetsNoCounts()
+    {
+        await using var factory = new RobotsWebFactory("Production");
+        using var client = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await client.GetAsync("/api/platform/class-catalogue/supply");
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.DoesNotContain("\"pages\"", body);
+        Assert.DoesNotContain("thresholds", body);
+    }
+}
+
 internal sealed class RobotsWebFactory(string environmentName) : WebApplicationFactory<Program>
 {
     private static readonly Dictionary<string, string?> FakeConnectionStrings = new()
