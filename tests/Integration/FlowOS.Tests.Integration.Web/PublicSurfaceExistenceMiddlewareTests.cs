@@ -461,6 +461,26 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
         Assert.All(Antiforgery(onTest), c => Assert.DoesNotContain("secure", c, StringComparison.OrdinalIgnoreCase));
     }
 
+    // #9986 (a DAST finding, #9892) — a rendered page carried TWO Content-Security-Policy headers: ours, and Blazor's own `frame-ancestors 'self'`. Two policies
+    // intersect, so Blazor's would have beaten the studio origins the booking widget's framed page declares. A response carries one policy, and it is ours.
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/pricing")]
+    [InlineData("/practitioners")]
+    [InlineData("/s/real-studio")]
+    public async Task ARenderedPage_CarriesOneContentSecurityPolicy_TheApplications(string path)
+    {
+        using var client = _factory.CreateClient();
+
+        var response = await client.GetAsync(path);
+        var policies = response.Headers.TryGetValues("Content-Security-Policy", out var values) ? values.ToList() : [];
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var policy = Assert.Single(policies);
+        Assert.StartsWith("default-src 'none'", policy);
+        Assert.Contains("frame-ancestors 'none'", policy);
+    }
+
     // #3898 — the reference studio's slug was corrected from `sintez` to `syntez`, and the old address is
     // the one printed in its Instagram/Facebook bios. It must move, not break: the same branch that would
     // have written the 404 answers 301 instead, carrying the rest of the path (deep links keep their

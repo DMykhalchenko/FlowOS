@@ -1930,6 +1930,10 @@ app.MapHealthChecks("/health/migrations", new() { Predicate = FlowOS.Web.Observa
 app.MapBadgeEndpoints();
 app.MapCircuitTelemetryEndpoints();
 app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode();
+    // #9986 (a DAST finding, #9892) — the second Content-Security-Policy header on every page was this: Blazor adds `Content-Security-Policy: frame-ancestors 'self'`
+    // to its own endpoints by default. SecurityHeadersMiddleware already states the app's policy, including `frame-ancestors` — 'none' everywhere, the studio's own
+    // declared origins on the booking widget's framed page (ADR-0024). Two policies INTERSECT, so Blazor's 'self' would have beaten a studio's list: a widget on
+    // the studio's own site is not 'self'. One policy, in one place, is what the middleware is for; Blazor's is switched off.
+    .AddInteractiveServerRenderMode(options => options.ContentSecurityFrameAncestorsPolicy = null);
 
 app.Run();

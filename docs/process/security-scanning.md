@@ -290,6 +290,13 @@ three production hostnames in both modes.
   bookmarked address) and a request with no such header (never a browser's cross-site form) work as before. It is a defence against a victim's browser, not
   a lock against a hand-made request, which could have set its own cookie anyway. Pinned by an integration test that posts all five shapes to the running app,
   and fails when the check is removed. `POST /ui/press-sound` has the same shape and the same exposure (a cosmetic preference); it was not changed here.
+- **Two `Content-Security-Policy` headers on every rendered page (#9986).** Counted on staging route by route: two on each page that Blazor renders (`/`, `/pricing`,
+  `/practitioners`, `/s/…`, `/embed/s/…`, `/error/404`), one on static files, `robots.txt`, `sitemap.xml`, `/media` and the Mini App. The second was
+  `Content-Security-Policy: frame-ancestors 'self'` — **Blazor's own default for its endpoints**, not an edge or proxy rule (the web container answered it
+  directly). Two policies intersect, so it did not weaken ours, but it would have beaten the studio origins the booking widget's framed page declares
+  (ADR-0024): a widget on a studio's own site is not `'self'`. `SecurityHeadersMiddleware` is the one place the policy is stated, so Blazor's is switched off
+  (`ContentSecurityFrameAncestorsPolicy = null`) and a response carries one. The ZAP notice about directives «missing from the header» came from that second,
+  one-directive policy and goes with it. Pinned by an integration test that counts the header on four rendered pages and fails when the default returns.
 - **No CAA record on the staging zone** (the same scan) is a DNS setting, not an application one: recorded for the owner, not changed here.
 
 **Not covered by a scanner, by design** — the manual runbook, `docs/process/pentest-runbook.md`:
