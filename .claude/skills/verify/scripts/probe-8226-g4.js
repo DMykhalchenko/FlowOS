@@ -2,10 +2,9 @@
 // #8226 group 4 — board vs real screen: a clipped screenshot of each and the computed styles of the title, the primary action, the first input and the logo.
 // Usage: node probe-8226-g4.js <wsPort> <appBase> <boardBase> <outDir> <W>x<H> <shotId,...|all>   (accounts are the demo-seed logins below)
 const fs = require('fs');
-const { connect, setup, nav, sleep, evaluate, fillAndSubmitLogin, setDeviceMetrics, setTheme } = require('./_cdp');
-
-const [port, base, boards, outDir, vp, only] = process.argv.slice(2);
-const [W, H] = vp.split('x').map(Number);
+const Hn = require('./_harness');
+const a = Hn.args(['port', 'base', 'boards', 'outDir', 'vp', 'only']);
+const { base, boards, outDir, vp, only, W, H } = a;
 const STUDENT = ['s2.student@demo.flowos.ua', 'Demo!S2#2026'];
 
 // id, board (phone) , desk board, live route, account, optional pre-step run in the page
@@ -53,45 +52,40 @@ const MEASURE = `(() => {
 
 const CLIP = `(() => { const el = document.querySelector('#dc-root [data-sc-name] > div') || document.body; const r = el.getBoundingClientRect(); return JSON.stringify({ x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height }); })()`;
 
-async function shoot(send, out, clipJs) {
-  const clip = clipJs ? JSON.parse(await evaluate(send, clipJs)) : { x: 0, y: 0, width: W, height: H };
-  const shot = await send('Page.captureScreenshot', { format: 'png', clip: { ...clip, scale: 2 } });
-  fs.writeFileSync(out, Buffer.from(shot.data, 'base64'));
-}
-
 async function main() {
-  fs.mkdirSync(outDir, { recursive: true });
-  const { ws, send } = await connect(port);
-  await setup(send);
-  await setTheme(send, base, 'light');
-  await setDeviceMetrics(send, W, H, { mobile: W < 1024 });
-  const wanted = only === 'all' ? SHOTS : SHOTS.filter(s => only.split(',').includes(s.id));
+  const s = await Hn.open({ ...a, theme: 'light', auth: 'none', mobile: W < 1024 });
+  const { send } = s;
+  const evaluate = (_, e) => s.eval(e);
+  async function shoot(out, clipJs) {
+    const clip = clipJs ? JSON.parse(await evaluate(send, clipJs)) : { x: 0, y: 0, width: W, height: H };
+    const shot = await send('Page.captureScreenshot', { format: 'png', clip: { ...clip, scale: 2 } });
+    fs.writeFileSync(out, Buffer.from(shot.data, 'base64'));
+  }
+  const wanted = only === 'all' ? SHOTS : SHOTS.filter(x => only.split(',').includes(x.id));
+  s.check('the requested shot ids exist', wanted.length > 0, only);
   let signed = null;
   const result = {};
-  for (const s of wanted) {
+  for (const x of wanted) {
     // account switch: clear cookies, log in once per account
-    const who = s.account ? s.account[0] : null;
+    const who = x.account ? x.account[0] : null;
     if (who !== signed) {
       await send('Network.clearBrowserCookies');
       signed = who;
-      if (s.account) {
-        await nav(send, base + '/me/feed'); await sleep(1500);
-        await fillAndSubmitLogin(send, s.account[0], s.account[1]); await sleep(3000);
-        await setDeviceMetrics(send, W, H, { mobile: W < 1024 });
-      }
+      if (x.account) await Hn.authenticate(send, { base, email: x.account[0], pass: x.account[1], theme: 'light', loginSettleMs: 3000 });
     }
-    await nav(send, base + s.route); await sleep(2200);
-    if (s.step) { await evaluate(send, s.step); await sleep(1200); }
-    await shoot(send, `${outDir}/${s.id}-live-${vp}.png`, null);
+    await s.goto(x.route, { settle: 2200 });
+    if (x.step) { await evaluate(send, x.step); await s.sleep(1200); }
+    await shoot(`${outDir}/${x.id}-live-${vp}.png`, null);
     const liveM = await evaluate(send, MEASURE);
-    const bname = (W >= 1024 && s.desk) ? s.desk : s.board;
-    await nav(send, `${boards}/${bname}.html`); await sleep(2500);
-    await shoot(send, `${outDir}/${s.id}-board-${vp}.png`, CLIP);
+    const bname = (W >= 1024 && x.desk) ? x.desk : x.board;
+    await s.goto(`${boards}/${bname}.html`, { settle: 2500, checkWidth: false, checkTheme: false });
+    await shoot(`${outDir}/${x.id}-board-${vp}.png`, CLIP);
     const boardM = await evaluate(send, MEASURE);
-    result[s.id] = { board: bname, boardM: JSON.parse(boardM), liveM: JSON.parse(liveM), url: s.route };
-    console.log('done', s.id, bname);
+    s.check(`${x.id}: the board ${bname} measured`, JSON.parse(boardM).artboard.w > 0);
+    result[x.id] = { board: bname, boardM: JSON.parse(boardM), liveM: JSON.parse(liveM), url: x.route };
+    console.log('done', x.id, bname);
   }
   fs.writeFileSync(`${outDir}/measure-${vp}.json`, JSON.stringify(result, null, 1));
-  ws.close(); process.exit(0);
+  s.close();
 }
-main().catch(e => { console.error('ERR', e.message); process.exit(1); });
+Hn.run(main);

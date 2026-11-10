@@ -4,9 +4,11 @@
 // fire OnSetDefault/OnRemove — not silently land on the outer .gallery container.
 //
 // Usage: node probe-5542-gallery-click.js <wsPort> <baseUrl> <email> <password> <filePath1> <filePath2>
-const { connect, setup, nav, evaluate, sleep, fillAndSubmitLogin, clickSelector, setDeviceMetrics } = require('./_cdp');
+const H = require('./_harness');
+const { evaluate, sleep, clickSelector } = H;
 
-const [port, base, email, pass, file1, file2] = process.argv.slice(2);
+const a = H.args(['port', 'base', 'email', 'pass', 'file1', 'file2']);
+const { file1, file2 } = a;
 
 // The gallery editor lives behind SettingsShell's category ring/list — "bio" is the initial ActiveId,
 // not "gallery", so the drum (and its file input) isn't in the DOM until this category is activated.
@@ -43,19 +45,11 @@ async function uploadOne(send, filePath) {
 }
 
 async function main() {
-  const { ws, send } = await connect(port);
-  await setup(send, { dom: true });
   // Wide (≥880px) is required so SettingsShell renders the .ss-list master beside the detail body
   // rather than the narrow ring-only layout — the master list is what clickByText below drives.
-  await setDeviceMetrics(send, 1440, 900, { mobile: false });
-
-  await nav(send, base + '/me/feed');
-  await sleep(1500);
-  await fillAndSubmitLogin(send, email, pass);
-  await sleep(2000);
-
-  await nav(send, base + '/practitioner/profile/edit');
-  await sleep(2500);
+  const s = await H.open({ ...a, vp: '1440x900', dom: true, mobile: false, loginSettleMs: 2000 });
+  const { ws, send } = s;
+  await s.goto('/practitioner/profile/edit');
 
   const activated = (await clickByText(send, '.ss-li', 'Галерея')) || (await clickByText(send, '.fr .fr-item, .fr button', 'Галерея'));
   if (!activated) { console.error('FAIL: could not find the "Галерея" settings category to activate'); ws.close(); process.exit(1); }
