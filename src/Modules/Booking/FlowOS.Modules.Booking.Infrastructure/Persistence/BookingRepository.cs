@@ -88,6 +88,12 @@ public sealed class BookingRepository : IBookingRepository
             .OrderBy(b => b.Id)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<BookingAttributionRow>> GetAttributionRowsAsync(TenantId? tenant, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
+        => await _db.Bookings.AsNoTracking()
+            .Where(b => b.RequestedAtUtc >= fromUtc && b.RequestedAtUtc < toUtc && (tenant == null || b.TenantIdOrNull == tenant))
+            .Select(b => new BookingAttributionRow(b.RequestedAtUtc, b.Attribution))
+            .ToListAsync(cancellationToken);
+
     public Task<int> CountConfirmedByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
         => _db.Bookings.CountAsync(
             b => b.TenantIdOrNull == tenantId

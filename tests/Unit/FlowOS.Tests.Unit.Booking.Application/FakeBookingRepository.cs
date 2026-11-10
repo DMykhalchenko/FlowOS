@@ -35,6 +35,7 @@ internal sealed class FakeBookingRepository : IBookingRepository
         => Task.FromResult<IReadOnlyList<SlotId>>(
             _store.Where(b => b.TenantId == tenantId && b.ClientId == clientId && b.Status == BookingStatus.Confirmed)
                   .Select(b => b.SlotId).Distinct().ToList());
+    public Task<IReadOnlyList<FlowOS.Modules.Booking.Application.Queries.BookingAttributionRow>> GetAttributionRowsAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? tenant, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken ct) => throw new NotSupportedException();
 
     public Task<IReadOnlyList<BookingAggregate>> GetByClientAcrossTenantsAsync(ClientId clientId, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<BookingAggregate>>(_store.Where(b => b.ClientId == clientId).ToList());

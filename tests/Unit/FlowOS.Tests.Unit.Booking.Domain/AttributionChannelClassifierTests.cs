@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Attribution;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Booking.Domain;
+
+// #9981 — the first-touch classifier. «Organic» is the number the baseline needs: a referring host that is a search
+// engine AND a link with no campaign tag of its own. The host lists are the definition, so each is pinned here.
+public sealed class AttributionChannelClassifierTests
+{
+    private static AttributionChannel Of(string? source = null, string? medium = null, string? campaign = null, string? host = null) =>
+        AttributionChannelClassifier.Classify(AttributionInfo.Capture(source, medium, campaign, null, null, host));
+
+    [Fact]
+    public void NoAttribution_IsDirect() => Assert.Equal(AttributionChannel.Direct, AttributionChannelClassifier.Classify(null));
+
+    [Theory]
+    [InlineData("google.com")]
+    [InlineData("www.google.com")]
+    [InlineData("www.google.com.ua")]
+    [InlineData("google.de")]
+    [InlineData("bing.com")]
+    [InlineData("www.bing.com")]
+    [InlineData("duckduckgo.com")]
+    [InlineData("search.brave.com")]
+    [InlineData("search.yahoo.com")]
+    [InlineData("yandex.ua")]
+    [InlineData("search.ukr.net")]
+    [InlineData("ecosia.org")]
+    [InlineData("com.google.android.googlequicksearchbox")]
+    public void ASearchEngineHost_WithNoCampaignTag_IsOrganic(string host) =>
+        Assert.Equal(AttributionChannel.Organic, Of(host: host));
+
+    [Theory]
+    [InlineData("notgoogle.com")]
+    [InlineData("google.com.evil.example")]
+    [InlineData("mybing.com")]
+    [InlineData("example.org")]
+    public void ASiteThatIsNotASearchEngine_IsAReferral(string host) =>
+        Assert.Equal(AttributionChannel.Referral, Of(host: host));
+
+    [Fact]
+    public void ASearchEngineHost_WithACampaignTagOfItsOwn_IsTheCampaign_NotOrganic()
+    {
+        // The issue's rule is «a search engine AND no utm»: a paid or newsletter link that happens to come from google is not organic.
+        Assert.Equal(AttributionChannel.Campaign, Of(source: "newsletter", medium: "email", host: "www.google.com"));
+        Assert.Equal(AttributionChannel.Campaign, Of(campaign: "spring", host: "www.google.com"));
+    }
+
+    [Fact]
+    public void AnExplicitOrganicMedium_IsOrganic() => Assert.Equal(AttributionChannel.Organic, Of(source: "google", medium: "organic"));
+
+    [Theory]
+    [InlineData("maps.google.com")]
+    [InlineData("maps.apple.com")]
+    [InlineData("maps.app.goo.gl")]
+    public void AMapsHost_IsMaps(string host) => Assert.Equal(AttributionChannel.Maps, Of(host: host));
+
+    [Fact]
+    public void AMapsTag_IsMaps() => Assert.Equal(AttributionChannel.Maps, Of(source: "gbp", medium: "profile"));
+
+    [Theory]
+    [InlineData("l.instagram.com")]
+    [InlineData("instagram.com")]
+    [InlineData("l.facebook.com")]
+    [InlineData("t.me")]
+    [InlineData("web.telegram.org")]
+    [InlineData("t.co")]
+    public void ASocialHost_IsSocial(string host) => Assert.Equal(AttributionChannel.Social, Of(host: host));
+
+    [Fact]
+    public void TheLinkTheProfileShareOffers_IsSocial() =>
+        Assert.Equal(AttributionChannel.Social, Of(source: "instagram", medium: "social", campaign: "profile"));
+
+    [Fact]
+    public void TheWidgetAndTheQrCode_AreNamedByTheirTag()
+    {
+        Assert.Equal(AttributionChannel.Widget, Of(source: "widget", host: "studio.example"));
+        Assert.Equal(AttributionChannel.Widget, Of(medium: "widget"));
+        Assert.Equal(AttributionChannel.Qr, Of(source: "qr", medium: "print"));
+        Assert.Equal(AttributionChannel.Qr, Of(medium: "qr"));
+    }
+
+    [Fact]
+    public void AnyOtherTaggedLink_IsACampaign() =>
+        Assert.Equal(AttributionChannel.Campaign, Of(source: "newsletter", medium: "email", campaign: "nov"));
+
+    [Fact]
+    public void TheTagIsReadCaseInsensitively() =>
+        Assert.Equal(AttributionChannel.Social, Of(source: "Instagram", medium: "SOCIAL"));
+}
