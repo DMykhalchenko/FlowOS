@@ -343,7 +343,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
 
                 var profile = await sp.GetRequiredService<IPractitionerProfileRepository>()
                     .FindByActorAsync(linkedActorId, cancellationToken).ConfigureAwait(false);
-                if (profile is { Status: PractitionerStatus.Active })
+                if (profile is { IsLinkable: true })
                     instructorProfileSlug = profile.Slug.Value;
             }
         }

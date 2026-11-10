@@ -149,7 +149,7 @@ public sealed class PublicContentClient : IPublicContentClient
 
             var profile = await practitioners
                 .FindByActorAsync(new PlatformActorId(linkedActorId), ct).ConfigureAwait(false);
-            if (profile is not { Status: PractitionerStatus.Active }) continue;
+            if (profile is not { IsLinkable: true }) continue;
 
             var pages = await platformPages.HandleAsync(
                 new GetPlatformContentPagesQuery(

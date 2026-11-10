@@ -58,6 +58,19 @@ public sealed class HiddenActorSurfaceGuardTests
     }
 
     [Fact]
+    public void EverySurfaceDecidesPublicByTheOnePredicate_NotByTheRawStatus()
+    {
+        // #9974 — «public» is PractitionerProfile.IsLinkable (Active and not a phone-shaped slug). A surface that reads the raw status links to a phone number.
+        var rawOnly = Sites()
+            .Where(s => !NotASurface.ContainsKey(s.Path))
+            .Where(s => !File.ReadAllText(Path.Combine(RepoRoot, s.Path)).Contains("IsLinkable", StringComparison.Ordinal))
+            .Select(s => s.Path)
+            .ToList();
+
+        Assert.True(rawOnly.Count == 0, "These decide «public» by the raw PractitionerStatus.Active; use PractitionerProfile.IsLinkable (#9974):\n" + string.Join("\n", rawOnly));
+    }
+
+    [Fact]
     public void ThePendingListOnlyShrinks_AnEntryThatNowConsultsOrNoLongerExistsIsDeleted()
     {
         var sites = Sites().ToDictionary(s => s.Path, s => s.Consults);
@@ -80,9 +93,10 @@ public sealed class HiddenActorSurfaceGuardTests
     {
         var text = File.ReadAllText(Path.Combine(RepoRoot, "src/Modules/Practitioner/FlowOS.Modules.Practitioner.Infrastructure/Persistence/EfPractitionerProfileRepository.cs"));
 
-        // The four list reads (by discipline, by actor ids, the public profiles, the search) each take the shared exclusion and return nothing while the projection is not ready.
-        Assert.Equal(4, CountOf(text, "await ExcludedFromListsAsync("));
-        Assert.Equal(4, CountOf(text, "if (!ready)"));
+        // The three list reads (by discipline, the public profiles, the search) each take the shared exclusion and return nothing while the projection is not ready. GetByActorIdsAsync is NOT one of them: it resolves
+        // people a caller already knows (conversations, collaboration candidates), so the public Discover fallback asks GetPractitionersByActorIdsQuery(PublicOnly) instead.
+        Assert.Equal(3, CountOf(text, "await ExcludedFromListsAsync("));
+        Assert.Equal(3, CountOf(text, "if (!ready)"));
     }
 
     private static IEnumerable<(string Path, bool Consults)> Sites()
@@ -95,7 +109,8 @@ public sealed class HiddenActorSurfaceGuardTests
                 continue;
 
             var text = File.ReadAllText(file);
-            if (!text.Contains("PractitionerStatus.Active", StringComparison.Ordinal))
+            // #9974 — a site that asks IsLinkable (Active and a non-phone slug) is still a site that decides «public»: the hiding projection is as much its business as before.
+            if (!text.Contains("PractitionerStatus.Active", StringComparison.Ordinal) && !text.Contains("IsLinkable", StringComparison.Ordinal))
                 continue;
 
             yield return (Path.GetRelativePath(RepoRoot, file).Replace('\\', '/'), Consults.Any(c => text.Contains(c, StringComparison.Ordinal)));

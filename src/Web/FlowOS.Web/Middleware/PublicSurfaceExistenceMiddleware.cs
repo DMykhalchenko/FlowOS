@@ -80,6 +80,15 @@ internal sealed class PublicSurfaceExistenceMiddleware
 
     public PublicSurfaceExistenceMiddleware(RequestDelegate next) => _next = next;
 
+    private static bool IsPhoneShapedProfilePath(string path)
+    {
+        var match = PractitionerContentPageRoute.Match(path);
+        if (!match.Success)
+            match = PractitionerProfileRoute.Match(path);
+
+        return match.Success && PractitionerSlug.LooksLikePhone(match.Groups["slug"].Value);
+    }
+
     public async Task InvokeAsync(
         HttpContext context,
         ITenantRepository tenants,
@@ -89,6 +98,11 @@ internal sealed class PublicSurfaceExistenceMiddleware
         IStringLocalizer<PublicResource> localizer)
     {
         var path = context.Request.Path.Value ?? string.Empty;
+
+        // #9974 — a profile or content page under an address that is a phone number is never indexed: the page carries the meta, and this header says the same to a crawler that never reads the HTML head.
+        // Sent before anything else is decided, so it rides on the page, a redirect and a 404 alike.
+        if (IsPhoneShapedProfilePath(path))
+            context.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
 
         var moved = await RenamedSlugTargetAsync(path, tenants, context.RequestAborted).ConfigureAwait(false);
         if (moved is not null)

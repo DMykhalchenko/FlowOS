@@ -38,9 +38,12 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
     // #9975, DEC-139 — the same four list reads also leave out whoever the operator hid from the catalogue (level Catalogue or above, the local projection), and they
     // return NOTHING while that projection has not been seeded: «not ready» hides everyone (item 8), because the opposite failure lists a hidden person. The direct link
     // is the single-profile read below, which keeps working for a hidden practitioner (item 4).
+    private async Task<IReadOnlyList<PlatformActorId>> InternalActorsAsync(CancellationToken cancellationToken)
+        => [.. await _internalActors.GetInternalActorIdsAsync(cancellationToken).ConfigureAwait(false)];
+
     private async Task<(bool Ready, IReadOnlyList<PlatformActorId> Excluded)> ExcludedFromListsAsync(CancellationToken cancellationToken)
     {
-        var internalActors = await _internalActors.GetInternalActorIdsAsync(cancellationToken).ConfigureAwait(false);
+        var internalActors = await InternalActorsAsync(cancellationToken).ConfigureAwait(false);
         var hidden = await _hiddenActors.GetAsync(HidingLevels.Catalogue, cancellationToken).ConfigureAwait(false);
         return (hidden.Ready, [.. internalActors.Concat(hidden.Hidden).Distinct()]);
     }
@@ -74,6 +77,7 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
             .ConfigureAwait(false);
 
         return [.. profiles
+            .Where(p => !PractitionerSlug.LooksLikePhone(p.Slug.Value))
             .Where(p => p.Disciplines.Any(d => string.Equals(d.Name, disciplineName, StringComparison.OrdinalIgnoreCase)))
             .Skip(skip)
             .Take(take)];
@@ -91,9 +95,10 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
     {
         if (actorIds.Count == 0) return [];
 
-        var (ready, internalActors) = await ExcludedFromListsAsync(cancellationToken).ConfigureAwait(false);
-        if (!ready)
-            return [];
+        // Not a public list: conversations, session interests, collaboration candidates and the leader invitation resolve people they already know through this, so it keeps the Active-only rule and the
+        // service-account exclusion and nothing else. What a PUBLIC surface also leaves out (an operator's catalogue hide, a phone-shaped slug, an unseeded projection) is GetPractitionersByActorIdsQuery's
+        // PublicOnly (#9975, #9974).
+        var internalActors = await InternalActorsAsync(cancellationToken).ConfigureAwait(false);
 
         return await _db.PractitionerProfiles
             .Where(p => actorIds.Contains(p.ActorId)
@@ -119,8 +124,9 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+        // #9974 — a phone-shaped slug is not a public profile address: it leaves the sitemap's content-page enumeration and IndexNow with it, not only the sitemap's own filter.
         return rows
-            .Where(row => !string.IsNullOrWhiteSpace(row.Slug.Value))
+            .Where(row => !string.IsNullOrWhiteSpace(row.Slug.Value) && !PractitionerSlug.LooksLikePhone(row.Slug.Value))
             .Select(row => new PublicPractitionerRef(row.ActorId, row.Slug.Value))
             .ToList();
     }
@@ -153,7 +159,8 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        IEnumerable<PractitionerProfile> filtered = active;
+        // #9974 — left out of the catalogue and its search until the slug is changed: a card that cannot be opened is worse than none, and a link to a phone number is the leak.
+        IEnumerable<PractitionerProfile> filtered = active.Where(p => p.IsLinkable);
 
         if (profileIdAllowList is { Count: > 0 })
             filtered = filtered.Where(p => profileIdAllowList.Contains(p.Id));
