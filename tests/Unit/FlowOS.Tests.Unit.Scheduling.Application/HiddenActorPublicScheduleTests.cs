@@ -83,6 +83,40 @@ public sealed class HiddenActorPublicScheduleTests
         Assert.Empty(available);
     }
 
+    // #9976, DEC-139 item 4 — the class catalogue is a catalogue: a teacher hidden only from the catalogue (level 1) is not on it, yet is still
+    // on the public schedules, which drop only the hidden-everywhere (level 2). The double honours the level asked for, which FixedHiddenActors does not.
+    [Fact]
+    public async Task ATeacherHiddenOnlyFromTheCatalogue_IsOffTheCatalogueRead_AndStillOnTheDefaultOne()
+    {
+        var world = await WorldAsync();
+        var hiddenAtCatalogue = new LevelAwareHiddenActors(world.HiddenActor, HidingLevels.Catalogue);
+        var handler = new GetPublicOpenSlotsHandler(world.Slots, world.Instructors, hiddenAtCatalogue);
+
+        var asCatalogue = await handler.HandleAsync(new GetPublicOpenSlotsQuery(From, To, HideLevel: HidingLevels.Catalogue), CancellationToken.None);
+        var asSchedule = await handler.HandleAsync(new GetPublicOpenSlotsQuery(From, To), CancellationToken.None);
+
+        Assert.Equal([world.Shown.Id.Value], asCatalogue.Select(s => s.SlotId));
+        Assert.Equivalent(new[] { world.Shown.Id.Value, world.Hidden.Id.Value }, asSchedule.Select(s => s.SlotId));
+    }
+
+    [Fact]
+    public async Task TheCatalogueRead_ReturnsNothing_WhenTheProjectionCannotSayYet()
+    {
+        var world = await WorldAsync();
+
+        var result = await new GetPublicOpenSlotsHandler(world.Slots, world.Instructors, new FixedHiddenActors(HiddenActorSet.NotReady))
+            .HandleAsync(new GetPublicOpenSlotsQuery(From, To, HideLevel: HidingLevels.Catalogue), CancellationToken.None);
+
+        Assert.Empty(result);
+    }
+
+    private sealed class LevelAwareHiddenActors(PlatformActorId actor, int hiddenAtLevel) : ISchedulingHiddenActors
+    {
+        // «The actors held AT OR ABOVE minimumLevel»: an actor hidden at level 1 is in the set asked for level 1, not in the set asked for level 2.
+        public Task<HiddenActorSet> GetAsync(int minimumLevel, CancellationToken cancellationToken) =>
+            Task.FromResult(new HiddenActorSet(true, minimumLevel <= hiddenAtLevel ? [actor] : []));
+    }
+
     private static ISchedulingHiddenActors Hidden(PlatformActorId actor) => new FixedHiddenActors(new HiddenActorSet(true, [actor]));
 
     private static async Task<World> WorldAsync()

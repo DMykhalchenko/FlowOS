@@ -1757,6 +1757,9 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         public Task<IReadOnlyList<TenantId>> GetListableTenantIdsAsync(string addressLocality, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
+        public Task<IReadOnlyList<ListablePlaceRef>> GetAllListablePlacesAsync(CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public Task<IReadOnlyList<ListableStudioRef>> GetAllListableStudiosAsync(
             CancellationToken cancellationToken)
         {
