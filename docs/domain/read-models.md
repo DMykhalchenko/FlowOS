@@ -265,3 +265,20 @@ What one person is to one occurrence — leads it, is booked on it, is queued fo
 **Rebuild and check:** `OccurrenceRelationRebuilder` resets the table and replays the outbox log through those handlers; the check is the same run in a transaction that is rolled back, and reports what is missing, extra or changed. Started at boot by the setting `Scheduling:OccurrenceRelations:Rebuild` = `check` or `rebuild` (off when unset). A rebuild commits only when no handler failed.
 
 On production the owner turns `rebuild` on at promotion; `check` may be left on. The web is one container (AGENTS.md → Production), so two runs cannot overlap today — **when there is more than one replica, a run must first take a lock**, or two replicas will delete and rebuild the same table at once.
+
+## HiddenActor — the local hiding projection (DEC-139, #9975)
+
+Who a module's public reads must not show, kept **inside each consuming module** and built from the outbox event `SubjectHidingChanged` (Platform). The module reads its own table; **no query goes into Platform**. Two modules keep one today, with the same shape:
+
+| Module | Tables | Read by | Level it answers for |
+|---|---|---|---|
+| Practitioner | `practitioner.hidden_actors`, `practitioner.hiding_projection_state` | `/practitioners`, its search, the discipline rows, the Discover fallback, `/sitemap.xml` and IndexNow (through `ListPublicProfilesAsync`), the studio's content links | Catalogue and above (the catalogue lists), Everywhere (content links) |
+| Scheduling | `scheduling.hidden_actors`, `scheduling.hiding_projection_state` | the public open-slots, class-calendar and available-slots reads, the direct class page, the event page, the teacher lists on `/s` | Everywhere |
+
+- **Row:** `actor_id`, `level` (0 none, 1 Catalogue, 2 Everywhere — the numbers `HidingLevel` pins), `version`. `IPlatformOwned`: a person, no `TenantId`. A row at level 0 is **kept**, not deleted: its version is what stops an older, redelivered event from hiding a cleared person again.
+- **Written** by one atomic, version-guarded upsert (`INSERT … ON CONFLICT … DO UPDATE … WHERE version < EXCLUDED.version`): a repeated or older event changes nothing, so redelivery and out-of-order arrival are safe (DEC-139 item 7). The consumers are `SubjectHidingChangedPractitionerHandler` and `SubjectHidingChangedSchedulingHandler` in `src/Web/FlowOS.Web/Hiding/` — the composition root, because a module may not reference a sibling; each declares its own payload, so neither module sees Platform's types.
+- **Seeded** by `HidingProjectionSeeder`: at start, for every consumer not yet seeded, it replays the `SubjectHidingChanged` events of the outbox log in `Sequence` order and then marks that module's `hiding_projection_state` row. A hide recorded before a consumer existed therefore takes effect on the first start after it ships. A failed replay logs the outbox `Sequence` it stopped at and leaves that module not seeded; the others still seed.
+- **Fail closed** (DEC-139 item 8): an actor with **no row** is visible; a projection that is **not seeded** treats **every** actor as hidden, so every public read that uses it returns nothing. `/health/deep` names the modules not seeded (`hiding-projections`).
+- **Not every read of a person is a public list.** `GetByActorIdsAsync` (conversations, session interests, collaboration candidates, the leader invitation) resolves people a caller already knows and applies none of this; the public Discover fallback asks `GetPractitionersByActorIdsQuery(PublicOnly: true)` instead (#9974/#9975).
+- **Guard:** `HiddenActorSurfaceGuardTests` — every file under `src` that decides «public» by `PractitionerStatus.Active` or `PractitionerProfile.IsLinkable` consults a projection or sits on a named list of decided files, with the reason. It is textual, and it only sees files that read the status.
+
