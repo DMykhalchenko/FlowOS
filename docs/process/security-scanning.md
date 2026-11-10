@@ -255,7 +255,10 @@ so instead of printing a green.
   path — no query string, no response body. A confirmed finding becomes an issue **without exploitation
   steps in the title**; details go to the owner, not the issue or the chat.
 - **The credential is not on a command line.** `FLOWOS_DAST_HEADERS` (the Cloudflare Access service
-  token and the session cookie, one `Name: value` per line) is written to a file for the containers and
+  token and the session, one `Name: value` per line — the session is either a hand-copied `Cookie:` that expires, or, preferably,
+  `X-Flowos-Stand-Session: <seeded account e-mail>;<stand secret>`, which `dast-stand-session.ps1` exchanges for a fresh cookie of that
+  account at run time through `/account/stand-session` of the verification stand (#10061); the pseudo-header and the secret never reach
+  the scan or the log, the endpoint exists only on staging and local, and the server accepts only a seeded stand account) is written to a file for the containers and
   deleted when the run ends.
 
 **Refusal observed**, both directions, passive mode, against a local control (2026-11-09):
