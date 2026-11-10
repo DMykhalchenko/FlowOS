@@ -17,7 +17,7 @@
     - only an allow-listed host is scanned (staging, loopback). Production is refused with exit 3, passively or actively.
     - paths in dast-exclusions.txt are never requested (SMS, email, payments, webhooks).
     - ZAP runs at 2 threads per host with a 200 ms delay and an active scan of at most 45 minutes (5 per rule); Nuclei at 25 requests per second, High and Critical templates only, so staging is not brought down.
-  FLOWOS_DAST_HEADERS (one «Name: value» per line) is the credential: the Cloudflare Access service token and the session cookie. It is written to a file in -OutDir for the containers (mode 0644, because the ZAP
+  FLOWOS_DAST_HEADERS (one «Name: value» per line) is the credential: the Cloudflare Access service token and the session — a hand-copied `Cookie:` or, better, `X-Flowos-Stand-Session: <seeded account e-mail>;<stand secret>`, which is exchanged for a fresh session cookie at run time (dast-stand-session.ps1). It is written to a file in -OutDir for the containers (mode 0644, because the ZAP
   user is not the node user) and deleted when the run ends; it is never put on a command line.
 
   -EvaluateOnly  reads the reports already in -OutDir and prints the verdict; nothing is scanned (used by tests/Scripts/Test-Dast.ps1).
@@ -123,6 +123,10 @@ if (-not $IsWindows) { & chmod 0777 $OutDir }
 
 $headers = @()
 if ($env:FLOWOS_DAST_HEADERS) { $headers = @($env:FLOWOS_DAST_HEADERS -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^[A-Za-z0-9-]+:\s*\S' }) }
+# A `X-Flowos-Stand-Session: <account>;<secret>` line is turned into a fresh `Cookie:` here (dast-stand-session.ps1); a hand-copied Cookie still works without it.
+. (Join-Path $PSScriptRoot 'dast-stand-session.ps1')
+try { $headers = @(Expand-StandSessionHeader -Headers $headers -BaseUrl $BaseUrl) }
+catch { Write-Host "STAND SESSION: $($_.Exception.Message)"; exit 2 }
 $excludes = @(Get-Content $ExclusionsFile | Where-Object { $_.Trim() -and -not $_.TrimStart().StartsWith('#') } | ForEach-Object { $_.Trim() })
 
 $props = @('scanner.threadPerHost=2', 'scanner.delayInMs=200', 'spider.maxDuration=5')

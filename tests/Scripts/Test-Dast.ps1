@@ -84,5 +84,44 @@ foreach ($mode in 'passive', 'active') {
     }
 }
 
+# ── the stand session (#9892 with #10061): a pseudo-header becomes a fresh Cookie at run time ─────────────────────────────────────────────
+. (Join-Path $PSScriptRoot "../../scripts/security/dast-stand-session.ps1")
+$secret = 'test-secret-do-not-use-xyz'
+$now = 1800000000
+$cf = @('CF-Access-Client-Id: id-1', 'CF-Access-Client-Secret: cf-secret-1')
+$pseudo = 'X-Flowos-Stand-Session: Stand.Host@demo.flowos.ua;' + $secret
+$script:posted = $null
+$ok = { param($Uri, $Headers, $Body) $script:posted = @{ Uri = $Uri; Headers = $Headers; Body = $Body }; @{ Status = 204; SetCookie = @('.AspNetCore.Identity.Application=sess123; path=/; secure; httponly') } }
+
+# the signature is the stand's: lower-case hex HMAC-SHA256 of «email|exp» — compared with an independent computation
+$hm = [System.Security.Cryptography.HMACSHA256]::new([Text.Encoding]::UTF8.GetBytes($secret))
+$expected = ([BitConverter]::ToString($hm.ComputeHash([Text.Encoding]::UTF8.GetBytes('stand.host@demo.flowos.ua|1800000900'))) -replace '-', '').ToLowerInvariant()
+Assert-True ((Get-StandSessionSignature -Secret $secret -Payload 'stand.host@demo.flowos.ua|1800000900') -eq $expected) 'the stand signature is HMAC-SHA256 hex of «email|exp»'
+
+$plain = @('Cookie: manual=1') + $cf
+Assert-True ((Expand-StandSessionHeader -Headers $plain -BaseUrl 'https://staging.test' -NowUnix $now) -join '|' -eq ($plain -join '|')) 'control: with no pseudo-header the headers are untouched (the manual cookie still works)'
+
+$out = Expand-StandSessionHeader -Headers ($cf + @('Cookie: manual=1', $pseudo)) -BaseUrl 'https://staging.test/' -Post $ok -NowUnix $now
+Assert-True ($out -contains 'Cookie: .AspNetCore.Identity.Application=sess123') 'the session cookie of the 204 answer becomes the Cookie header'
+Assert-True (-not ($out | Where-Object { $_ -like 'Cookie: manual*' })) 'the stand session replaces a manual cookie'
+Assert-True (-not ($out | Where-Object { $_ -like 'X-Flowos-Stand-Session*' })) 'the pseudo-header is never passed on to the scan'
+Assert-True (-not (($out -join "`n").Contains($secret))) 'the stand secret appears nowhere in the headers that reach the scan'
+Assert-True ($out -contains 'CF-Access-Client-Id: id-1') 'the Cloudflare Access headers are kept for the scan'
+Assert-True ($script:posted.Uri -eq 'https://staging.test/account/stand-session') 'it posts to /account/stand-session of the target'
+Assert-True ($script:posted.Headers['CF-Access-Client-Id'] -eq 'id-1' -and $script:posted.Headers.Count -eq 2) 'the POST carries the Cloudflare Access service token, nothing else'
+Assert-True ($script:posted.Body.email -eq 'stand.host@demo.flowos.ua' -and $script:posted.Body.exp -eq 1800000900 -and $script:posted.Body.sig -eq $expected) 'the body is the lower-cased e-mail, a 15-minute expiry and the signature'
+
+foreach ($case in @(@{ Label = 'a refusal (404)'; Reply = @{ Status = 404; SetCookie = @() }; Match = 'HTTP 404' }, @{ Label = 'an answer with no cookie'; Reply = @{ Status = 204; SetCookie = @('other=1') }; Match = 'no session cookie' })) {
+    $reply = $case.Reply
+    $post = { param($Uri, $Headers, $Body) $reply }.GetNewClosure()
+    $msg = ''
+    try { Expand-StandSessionHeader -Headers @($pseudo) -BaseUrl 'https://staging.test' -Post $post -NowUnix $now | Out-Null } catch { $msg = $_.Exception.Message }
+    Assert-True ($msg -match $case.Match -and -not $msg.Contains($secret)) "$($case.Label) fails loudly and never names the secret (got «$msg»)"
+}
+
+$msg = ''
+try { Expand-StandSessionHeader -Headers @('X-Flowos-Stand-Session: no-separator') -BaseUrl 'https://staging.test' -Post $ok -NowUnix $now | Out-Null } catch { $msg = $_.Exception.Message }
+Assert-True ($msg -match '<e-mail>;<secret>') 'a malformed pseudo-header is refused with the shape it wants'
+
 if ($failures -gt 0) { Write-Host "$failures failure(s)" -ForegroundColor Red; exit 1 }
 Write-Host "all passed" -ForegroundColor Green
