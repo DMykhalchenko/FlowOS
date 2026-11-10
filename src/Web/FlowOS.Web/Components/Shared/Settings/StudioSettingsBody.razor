@@ -242,6 +242,8 @@
                         }
                     </div>
                     <p class="ssb-sheet-hint">@Localizer["StudioSettings.LogoHint"]</p>
+                    @* D52-P7(6): the formats and the size are said BEFORE a file is chosen, on the board's second hint line (SpaceEditLogo, DeskSpaceEditLogo). *@
+                    <p class="ssb-sheet-hint">@Localizer["StudioSettings.LogoFormats"]</p>
                     @if (_logoError is not null)
                     {
                         <p class="ssb-msg" role="alert">@_logoError</p>

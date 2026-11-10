@@ -1199,6 +1199,55 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         });
     }
 
+    // D52-P7(3)(6), #9865 — the space has ONE «Галерея»: a row with the count, a sheet whose «Додати» tile says the formats, the size and the number BEFORE a file is
+    // chosen, and no second row for a cover (the first photo is the cover).
+    [Fact]
+    public void TheSpaceGallery_IsOneRowAndOneSheet_TheAddTileSaysTheLimits_AndThereIsNoCoverRow()
+    {
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Demo Studio", "1 St", "Kyiv", "123", null, "UTC",
+            IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false, GalleryRefs: ["t.a.1", "t.a.2"]);
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+        JSInterop.Mode = JSRuntimeMode.Loose; // the tile grid attaches its drag script
+        var cut = RenderStudioSettingsPage(Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid='gallery-row']")));
+        // Control for the absence below: the page rendered its rows.
+        Assert.Equal(3, cut.FindAll(".ssb-prof button").Count);
+        Assert.DoesNotContain("Обкладинка", cut.Markup, StringComparison.Ordinal);
+
+        cut.Find("[data-testid='gallery-row']").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("2", cut.Find(".sgs-sub").TextContent, StringComparison.Ordinal);
+            Assert.Contains("12", cut.Find(".sgs-sub").TextContent, StringComparison.Ordinal);
+            var limits = cut.FindAll(".sgs-add-hint span").Select(x => x.TextContent.Trim()).ToList();
+            Assert.Equal(3, limits.Count);
+            Assert.Contains("JPEG, PNG, WebP", limits[0], StringComparison.Ordinal);
+            Assert.Contains("10", limits[1], StringComparison.Ordinal);
+            Assert.Contains("12", limits[2], StringComparison.Ordinal);
+            Assert.DoesNotContain("Обкладинка", cut.Markup, StringComparison.Ordinal);
+        });
+    }
+
+    // D52-P7(6), #9865 — the sheet says the formats and the size BEFORE a file is chosen: the board's second hint line, under «Без логотипа…».
+    [Fact]
+    public void TheLogoSheet_SaysTheFormatsAndTheSizeBeforeAFileIsChosen()
+    {
+        var cut = RenderLogoRow(Guid.NewGuid(), logoRef: null);
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ssb-prof button").Count));
+        OpenRow(cut, 1);
+
+        cut.WaitForAssertion(() =>
+        {
+            var hints = cut.FindAll(".ssb-sheet-hint").Select(h => h.TextContent.Trim()).ToList();
+            Assert.Contains(hints, h => h.Contains("JPEG, PNG, WebP", StringComparison.Ordinal) && h.Contains("10", StringComparison.Ordinal));
+            // The control: the older hint is still there, so the formats line is an addition, not a replacement.
+            Assert.True(hints.Count >= 2);
+        });
+    }
+
     [Fact]
     public void Logo_ShowsTheMark_AndOffersRemove()
     {
