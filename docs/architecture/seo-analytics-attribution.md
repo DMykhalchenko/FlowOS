@@ -160,6 +160,24 @@ banner), so a shared cache would also need a `Vary`/bypass on the session cookie
 generated in tens of milliseconds locally). What would reopen it: measured crawl stats showing the server, not the 429, is the bottleneck. Then the order is: no antiforgery token on an anonymous render of a public page, a `Vary`-safe short public cache
 (`s-maxage` of minutes) on anonymous requests only, and a test that a signed-in request is never served from it.
 
+## GA4 second read after DEC-331 (#9981 c, 2026-11-10)
+
+**What was read.** The production GA4 property, **read-only**, in the owner's browser (Danylo, with the owner). Nothing was changed in GA4, GTM or Cloudflare. The question (baseline §2.3): are app routes still arriving in GA4 after DEC-331 limited the tag layer to the public marketing and legal routes?
+
+| Window | `page_view` | App routes that still arrive | Events |
+|---|---|---|---|
+| **2026-10-21 – 11-09** (starts after #7606 closed on 14.10) | 211 | `/calendar` 34, `/me/feed` 32, `/admin/schedule/new` 9, `/me/notifications` 5 | `workspace_tile_open` 1 (an app event); `view_storefront` 23 and `begin_booking` 5 arrive, **from the public `/s` pages, so legitimate** |
+| **2026-11-02 – 11-09** (second window, to exclude «not yet deployed») | — | `/me/feed` 4, `/calendar` 2 | — |
+
+**Reading.** App routes keep arriving **after** the ruling reached production, so this is a real leak, not a deployment lag. `view_storefront` and `begin_booking` still arrive and are correct (they come from `/s`).
+
+**Hypothesis — not verified.** The server does not render the GTM loader on app routes (`App.razor`: `ShowAnalytics`, `AnalyticsRoutes`). But `gtm-loader.js` loads GTM once after consent and **nothing unloads it**: it has no route filter and no teardown. A visitor who reaches the app from a public page by Blazor
+*enhanced navigation* (for example `/practitioners` → `/me/feed`) keeps GTM on the page, and GA4's enhanced measurement («page changes based on browser history events») counts the history change as a `page_view` of the app route. This reading of the loader is from the code; the GA4 side of it is the hypothesis.
+
+**How to verify (staging).** Click from `/practitioners` to `/me/feed` and watch the network for `collect`; then open `/me/feed` directly and compare. If the first sends `collect` and the second does not, the cause is confirmed and the fix is in the loader (stop GA4 from counting history changes on non-marketing routes — a `send_page_view: false` config with an explicit page_view only on public routes, or unload on leaving a public route).
+
+**Filed:** FlowOS#10029 (bug). The two KPI readings (30 and 90 days, 2026-12-09 and 2027-02-07) are layers of #9981 and are written into the baseline file, the last one carrying `Closes #9981`.
+
 ## Attribution Model
 
 - **First-touch + last-touch** captured via UTM parameters and referrer on entry, persisted for the session and through to conversion (signup/booking/subscribe).
