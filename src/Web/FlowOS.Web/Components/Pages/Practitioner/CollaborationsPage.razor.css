@@ -25,6 +25,14 @@
     padding: calc(var(--cl-gutter) + var(--space-4) - 12px) var(--space-4) 0;
 }
 
+/* #9439 — board Collaborations draws the rows at x = 16, width 358 on a 390 phone. The shell's width already leaves the gutter (16) on each side, so its own 16 of side padding made the column x = 32, width 326 (measured on staging, light and dark). From 768 px the board's frame is a different one (DeskCollaborations) and the old room stays. */
+@media (max-width: 767.98px) {
+    .cl-shell {
+        padding-left: 0;
+        padding-right: 0;
+    }
+}
+
 .cl-kicker {
     margin: 0 0 4px;
     font: 700 11px/1.2 var(--sans);

@@ -5,6 +5,19 @@
     padding: 14px 16px max(32px, env(safe-area-inset-bottom));
 }
 
+/* #8297 — board WhatsNew draws the column at x = 16 on a 390 phone: the content area already gives the 16 sides, so the shell's own 16 made it 32 (measured on staging, light and dark). From 768 px the board is silent and the old room stays. */
+@media (max-width: 767.98px) {
+    .wn-shell {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    /* The back link is the shared one (its own 16 of side padding): with the column at x = 16 its text would stay at 32 and no longer share the title's edge. */
+    .wn-back ::deep .sbl {
+        padding-inline: 0;
+    }
+}
+
 .wn-title {
     margin: 0;
     font-family: var(--display);
