@@ -278,6 +278,14 @@ spaces. Search Console shows the demand exists and where FlowOS stands without s
   counts only, at `GET /api/platform/class-catalogue/supply` (platform admin): **the owner reads it on a stand with real supply before layer 3 fixes the constants** (§4.3).
   There are no routes yet.
 
+  **Delivered (#9976, layer 3 — the part with no pixels).** The release flag `Release.Classes.Catalogue` is declared (default off; on at staging, off in production and
+  demo — the flowos-ops list and the three stand composes carry it, flowos-ops#2710). `ClassCatalogueTarget.TryParse` is the one definition of which URL is a catalogue
+  page — a city of the list or `online`, a group that has a page, nothing else; `/classes/online` alone and a single discipline are not pages — with the lower-case canonical
+  path. `IClassCatalogueResolver` is the one decision about a page, for the page, the sitemap and the index alike: **Absent** (404) · **Thin** (`noindex, follow`, in no
+  sitemap) · **Indexable**, the keep-line (5 classes and 2 teachers) remembered per page in memory (a restart forgets it and costs at worst a Thin page until it climbs back),
+  `/classes` existing when any page does and indexable when a child is. While the flag is off every page is Absent and nothing is listed. What is NOT here: the page bodies, the
+  filters, the sitemap entries and the links — they wait for the boards of §4.8 (D52-C13/C13a).
+
 ### 4.2 What a page is made of
 
 Source: `ScheduleSlot` (public shape `PublicClassSlot`), across tenants, through one Web-layer client

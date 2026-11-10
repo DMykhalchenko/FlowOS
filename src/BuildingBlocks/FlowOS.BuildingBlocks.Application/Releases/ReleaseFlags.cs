@@ -264,5 +264,16 @@ public static class ReleaseFlags
         purpose: "The landing's «Напрями» section and its bar item (#7688, D51). Dark until the owner has checked it on staging against the boards and the "
             + "«Знайти →» links to /practitioners?dir= with a real click.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard, LandingDirections];
+    /// <summary>The class catalogue — <c>/classes</c>, <c>/classes/{city}</c>, <c>/classes/{city}/{group}</c>, <c>/classes/online/{group}</c> (#9976, visibility baseline §4). A page type FlowOS does not have
+    /// yet: classes across spaces, with an existence threshold (Absent 404 / Thin noindex / Indexable in the sitemap). It merges dark because the page bodies wait for their boards (D52-C13/C13a,
+    /// the owner's approval) and because the thresholds are fixed from the real supply, which the operator reads first (<c>GET /api/platform/class-catalogue/supply</c>). While it is off the routes are
+    /// unknown routes (a 404), no link to them is drawn and no sitemap entry names them. Flipped on by the owner after the supply print and the boards; the flag goes with the last guard of §4.7 green.</summary>
+    public static readonly ReleaseFlag ClassesCatalogue = new(
+        name: "Release.Classes.Catalogue",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The class catalogue /classes/{city}/{group} (#9976): classes across spaces with an existence threshold. Dark until the boards of §4.8 are approved and the owner has read the "
+            + "real supply and fixed the thresholds; then the flag goes.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard, LandingDirections, ClassesCatalogue];
 }
