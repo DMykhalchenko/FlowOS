@@ -57,13 +57,14 @@ public sealed class ClassCataloguePageTests : FlowOSTestContext
 
         Assert.Equal("Йога у Києві", cut.Find("h1.cc-title").TextContent.Trim());
         Assert.StartsWith("2 заняття з йоги у Києві на найближчі 14 днів: 4 викладачі, 1 простір, від 350", cut.Find(".cc-opening").TextContent, StringComparison.Ordinal);
-        var links = cut.FindAll("a.cc-row").Select(a => a.GetAttribute("href")).ToList();
+        var links = cut.FindAll(".cc-row a.cc-class").Select(a => a.GetAttribute("href")).ToList();
         Assert.Equal(rows.Select(r => $"/s/prostir/book/{r.SlotId}"), links);
         Assert.Equal("/practitioners", cut.Find(".cc-crumbs a").GetAttribute("href"));
     }
 
+    // #9976 layer 4c — a teacher's own online class has no space: it books on the slug-less door, as the public schedules do.
     [Fact]
-    public void ARowOfATeacherWithNoSpace_IsNotALink_ButStillShowsItsTime()
+    public void ARowOfATeacherWithNoSpace_BooksOnTheSlugLessDoor()
     {
         var target = new ClassCatalogueTarget("online", "yoga");
         var online = Row(0) with { SpaceSlug = null, SpaceName = null, Street = null, Online = true };
@@ -71,9 +72,32 @@ public sealed class ClassCataloguePageTests : FlowOSTestContext
 
         var cut = Render<CataloguePage>(p => p.Add(c => c.City, "online").Add(c => c.Group, "yoga"));
 
-        var row = cut.Find("a.cc-row");
-        Assert.Null(row.GetAttribute("href"));
-        Assert.Contains("Онлайн", row.TextContent, StringComparison.Ordinal);
+        Assert.Equal($"/events/{online.SlotId}/book", cut.Find(".cc-row a.cc-class").GetAttribute("href"));
+        Assert.Contains("Онлайн", cut.Find(".cc-row").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ATeacherWithAnActiveProfile_IsALinkToIt_AndOneWithNoneIsPlainText()
+    {
+        var rows = new[] { Row(0) with { TeacherSlug = "maria-bondar" }, Row(30) with { Teacher = "Без сторінки", TeacherSlug = null } };
+        Page(new ClassCatalogueTarget("kyiv", "yoga"), ClassCataloguePageState.Indexable, 12, 4, rows);
+
+        var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "yoga"));
+
+        var link = Assert.Single(cut.FindAll("a.cc-teacher"));
+        Assert.Equal("/p/maria-bondar", link.GetAttribute("href"));
+        Assert.Equal("Марія Бондар", link.TextContent.Trim());
+        Assert.Contains(cut.FindAll("span.cc-teacher"), t => t.TextContent.Trim() == "Без сторінки");
+    }
+
+    [Fact]
+    public void ARowNeverNestsALinkInsideALink()
+    {
+        Page(new ClassCatalogueTarget("kyiv", "yoga"), ClassCataloguePageState.Indexable, 12, 4, [Row(0) with { TeacherSlug = "maria-bondar" }]);
+
+        var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "yoga"));
+
+        Assert.Empty(cut.FindAll("a a"));
     }
 
     [Fact]
@@ -146,9 +170,9 @@ public sealed class ClassCataloguePageTests : FlowOSTestContext
 
         var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "yoga"));
 
-        Assert.Equal(60, cut.FindAll("a.cc-row").Count);
+        Assert.Equal(60, cut.FindAll(".cc-row").Count);
         cut.Find("button.cc-more").Click();
-        Assert.Equal(75, cut.FindAll("a.cc-row").Count);
+        Assert.Equal(75, cut.FindAll(".cc-row").Count);
         Assert.Empty(cut.FindAll("button.cc-more"));
     }
 
@@ -190,7 +214,7 @@ public sealed class ClassCataloguePageTests : FlowOSTestContext
         Assert.Equal("/classes/kyiv/yoga", chips["Хатха"].GetAttribute("href"));
         Assert.Equal("true", chips["Хатха"].GetAttribute("aria-pressed"));
         Assert.Equal("/classes/kyiv/yoga?d=Hatha&free=1", chips["Є місця"].GetAttribute("href"));
-        Assert.Single(cut.FindAll("a.cc-row"));
+        Assert.Single(cut.FindAll(".cc-row"));
     }
 
     [Fact]
@@ -202,7 +226,7 @@ public sealed class ClassCataloguePageTests : FlowOSTestContext
         Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("/classes/kyiv/yoga?free=1");
         var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "yoga"));
 
-        Assert.Empty(cut.FindAll("a.cc-row"));
+        Assert.Empty(cut.FindAll(".cc-row"));
         Assert.Contains("За цими фільтрами занять немає", cut.Find(".cc-nothing").TextContent, StringComparison.Ordinal);
         Assert.Contains("Найближче", cut.Find(".cc-nothing-line").TextContent, StringComparison.Ordinal);
         Assert.Equal("/classes/kyiv/yoga", cut.Find("a.cc-key").GetAttribute("href"));

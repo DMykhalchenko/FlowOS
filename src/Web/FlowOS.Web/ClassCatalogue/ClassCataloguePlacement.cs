@@ -12,6 +12,9 @@ public sealed record ClassCataloguePlaced(string City, string Group, PublicSlotD
 
     /// <summary>What the first class costs at the hosting space: null when the space offers no trial, 0 when it is free, else the discounted price in kopecks.</summary>
     public long? TrialKopecks { get; init; }
+
+    /// <summary>The slug of the teacher's public profile — only an Active, listed one (the same list the sitemap reads), so a link never leads to a page that answers 404 or is not indexed; null otherwise.</summary>
+    public string? TeacherSlug { get; init; }
 }
 
 /// <summary>The supply of the catalogue together with the classes behind its counts.</summary>

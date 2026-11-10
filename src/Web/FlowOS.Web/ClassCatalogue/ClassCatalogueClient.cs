@@ -6,6 +6,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Platform;
 using Microsoft.Extensions.Caching.Memory;
@@ -85,7 +86,7 @@ internal sealed class ClassCatalogueClient(
     }
 
     // The two facts a row adds to the slot (#9976 4b): the seats still free — capacity minus the confirmed bookings, counted for every placed class in one read, which is the only
-    // thing a page derives from students and is already public on the studio page — and what the first class costs at the hosting space, from that space's own trial policy.
+    // thing a page derives from students and is already public on the studio page — the teacher's public profile, and what the first class costs at the hosting space, from that space's own trial policy.
     private static async Task<ClassCataloguePlacement> WithSeatsAndTrialAsync(IServiceProvider sp, ClassCataloguePlacement placement, CancellationToken cancellationToken)
     {
         if (placement.Classes.Count == 0)
@@ -99,12 +100,16 @@ internal sealed class ClassCatalogueClient(
         foreach (var tenant in placement.Classes.Select(c => c.Slot.TenantId).Where(t => t is not null).Select(t => t!.Value).Distinct())
             trials[tenant] = await policy.HandleAsync(new GetTrialClassPolicyQuery(new TenantId(tenant)), cancellationToken).ConfigureAwait(false);
 
+        var slugs = (await sp.GetRequiredService<IPractitionerProfileRepository>().ListPublicProfilesAsync(cancellationToken).ConfigureAwait(false))
+            .ToDictionary(r => r.ActorId.Value, r => r.Slug);
+
         return placement with
         {
             Classes =
             [
                 .. placement.Classes.Select(c => c with
                 {
+                    TeacherSlug = (c.Slot.InstructorActorId ?? c.Slot.OwnerActorId) is { } teacher && slugs.TryGetValue(teacher, out var slug) ? slug : null,
                     FreeSeats = c.Slot.Capacity > 0 ? Math.Max(0, c.Slot.Capacity - confirmed.GetValueOrDefault(new SlotId(c.Slot.SlotId))) : null,
                     TrialKopecks = c.Slot.TenantId is { } t && trials.TryGetValue(t, out var trial) && trial.Enabled
                         ? (trial.DiscountedPriceKopecks is > 0 ? trial.DiscountedPriceKopecks : 0)
