@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Online;
+using FlowOS.Modules.Scheduling.Application.Hiding;
 namespace FlowOS.Modules.Scheduling.Application.Queries;
 
 // Platform-wide discovery (#1496): all BookingOpen slots regardless of tenant,
@@ -23,11 +24,13 @@ public sealed class GetPublicOpenSlotsHandler
 {
     private readonly IScheduleSlotRepository _slots;
     private readonly IStudioInstructorRepository _instructors;
+    private readonly ISchedulingHiddenActors _hiddenActors;
 
-    public GetPublicOpenSlotsHandler(IScheduleSlotRepository slots, IStudioInstructorRepository instructors)
+    public GetPublicOpenSlotsHandler(IScheduleSlotRepository slots, IStudioInstructorRepository instructors, ISchedulingHiddenActors hiddenActors)
     {
         _slots = slots;
         _instructors = instructors;
+        _hiddenActors = hiddenActors;
     }
 
     public async Task<IReadOnlyList<PublicSlotDto>> HandleAsync(
@@ -39,6 +42,9 @@ public sealed class GetPublicOpenSlotsHandler
         var slots = (await _slots
             .GetAllBookingOpenByDateRangeAsync(query.From, query.To, cancellationToken)
             .ConfigureAwait(false)).Where(s => !s.ByInvitation).ToList();
+
+        // #9975, DEC-139 — a class of someone hidden everywhere is not a public offer.
+        slots = [.. await HiddenSlotFilter.WithoutHiddenAsync(slots, _hiddenActors, _instructors, cancellationToken).ConfigureAwait(false)];
 
         // A slot with no discipline matches no chosen discipline, so a hard filter drops it. That is the
         // honest reading of the rule, and it makes an un-disciplined slot invisible in discovery rather

@@ -28,6 +28,11 @@ public static class SchedulingInfrastructureExtensions
             .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning)));
 
         services.AddScoped<IScheduleSlotRepository, ScheduleSlotRepository>();
+        // #9975, DEC-139 — this module's local projection of hidden actors: one class answers both the write (the handler) and the read (the public schedules).
+        services.AddScoped<EfHiddenActorProjection>();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.IHiddenActorProjection>(sp => sp.GetRequiredService<EfHiddenActorProjection>());
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors>(sp => sp.GetRequiredService<EfHiddenActorProjection>());
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ApplySubjectHidingChangedHandler>();
         // #7347 — the alarm sweep reads the classes in an alarm across tenants; the same scoped repository answers both.
         services.AddScoped<IAlarmedSlotReader>(sp => (ScheduleSlotRepository)sp.GetRequiredService<IScheduleSlotRepository>());
         services.AddScoped<ISlotHostingRequestRepository, SlotHostingRequestRepository>();

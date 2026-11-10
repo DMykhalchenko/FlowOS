@@ -869,6 +869,43 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                     b.ToTable("substitution_requests", "scheduling");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Scheduling.Domain.Hiding.HiddenActor", b =>
+                {
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("integer")
+                        .HasColumnName("level");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("ActorId");
+
+                    b.HasIndex("Level")
+                        .HasDatabaseName("ix_hidden_actors_level");
+
+                    b.ToTable("hidden_actors", "scheduling");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Scheduling.Domain.Hiding.HidingProjectionState", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("SeededAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("seeded_at_utc");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("hiding_projection_state", "scheduling");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Scheduling.Infrastructure.Persistence.SlotLeaderWindow", b =>
                 {
                     b.Property<Guid>("SlotId")

@@ -13,11 +13,22 @@ namespace FlowOS.Web.Hiding;
 /// here, so Practitioner never sees Platform's types, and the level is carried as the number <c>HidingLevel</c> pins (None 0, Catalogue 1, Everywhere 2).
 /// </summary>
 /// <remarks>The projection ignores a version at or below the one it holds, so at-least-once redelivery and out-of-order arrival cannot hide a cleared person again.</remarks>
-public sealed class SubjectHidingChangedPractitionerHandler : IOutboxEventHandler
+public sealed class SubjectHidingChangedPractitionerHandler : IHidingConsumer
 {
     private readonly ApplySubjectHidingChangedHandler _apply;
+    private readonly IHiddenActorProjection _projection;
 
-    public SubjectHidingChangedPractitionerHandler(ApplySubjectHidingChangedHandler apply) => _apply = apply;
+    public SubjectHidingChangedPractitionerHandler(ApplySubjectHidingChangedHandler apply, IHiddenActorProjection projection)
+    {
+        _apply = apply;
+        _projection = projection;
+    }
+
+    public string Module => "practitioner";
+
+    public Task<bool> IsSeededAsync(CancellationToken cancellationToken) => _projection.IsSeededAsync(cancellationToken);
+
+    public Task MarkSeededAsync(CancellationToken cancellationToken) => _projection.MarkSeededAsync(cancellationToken);
 
     public string EventType => typeof(SubjectHidingChanged).FullName!;
 

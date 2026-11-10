@@ -2,6 +2,8 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 
+using FlowOS.Modules.Scheduling.Application.Hiding;
+
 namespace FlowOS.Modules.Scheduling.Application.Queries;
 
 // #2846 — the public event calendar's read: every bookable slot in a window, WITH capacity and booked
@@ -16,12 +18,14 @@ public sealed class GetPublicClassCalendarHandler
     private readonly IScheduleSlotRepository _repository;
     private readonly IStudioInstructorRepository _instructors;
     private readonly IHallRepository _halls;
+    private readonly ISchedulingHiddenActors _hiddenActors;
 
-    public GetPublicClassCalendarHandler(IScheduleSlotRepository repository, IStudioInstructorRepository instructors, IHallRepository halls)
+    public GetPublicClassCalendarHandler(IScheduleSlotRepository repository, IStudioInstructorRepository instructors, IHallRepository halls, ISchedulingHiddenActors hiddenActors)
     {
         _repository = repository;
         _instructors = instructors;
         _halls = halls;
+        _hiddenActors = hiddenActors;
     }
 
     public async Task<IReadOnlyList<PublicClassSlot>> HandleAsync(
@@ -32,6 +36,9 @@ public sealed class GetPublicClassCalendarHandler
         var slots = await _repository
             .GetInWindowAsync(query.TenantId, query.From, query.To, cancellationToken)
             .ConfigureAwait(false);
+
+        // #9975, DEC-139 — a class of someone hidden everywhere is not on a public calendar.
+        slots = await HiddenSlotFilter.WithoutHiddenAsync(slots, _hiddenActors, _instructors, cancellationToken).ConfigureAwait(false);
 
         // #3635 — read the roster ONCE per call, not per slot: a window of classes is many slots over a
         // handful of teachers. Same module owns both, so this crosses no boundary.

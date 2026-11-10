@@ -59,7 +59,7 @@ public sealed class ByInvitationVisibilityTests
     {
         var (repo, individual, group) = await SeedMixedAsync();
 
-        var result = await new GetPublicOpenSlotsHandler(repo, new FakeStudioInstructorRepository())
+        var result = await new GetPublicOpenSlotsHandler(repo, new FakeStudioInstructorRepository(), new AllVisibleHiddenActors())
             .HandleAsync(new GetPublicOpenSlotsQuery(From, To), CancellationToken.None);
 
         Assert.Equal("Individual", result.Single(s => s.SlotId == individual.Id.Value).EventType);
@@ -71,7 +71,7 @@ public sealed class ByInvitationVisibilityTests
     {
         var (repo, individual, group) = await SeedMixedAsync();
 
-        var result = await new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository())
+        var result = await new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository(), new AllVisibleHiddenActors())
             .HandleAsync(new GetPublicClassCalendarQuery(Tenant, From, To), _ => Task.FromResult(0), CancellationToken.None);
 
         Assert.Equal("Individual", result.Single(s => s.Id == individual.Id.Value).EventType);
@@ -105,7 +105,7 @@ public sealed class ByInvitationVisibilityTests
     {
         var (repo, _, open) = await SeedAsync();
 
-        var result = await new GetPublicOpenSlotsHandler(repo, new FakeStudioInstructorRepository())
+        var result = await new GetPublicOpenSlotsHandler(repo, new FakeStudioInstructorRepository(), new AllVisibleHiddenActors())
             .HandleAsync(new GetPublicOpenSlotsQuery(From, To), CancellationToken.None);
 
         Assert.Equal(open.Id.Value, Assert.Single(result).SlotId);
@@ -116,7 +116,7 @@ public sealed class ByInvitationVisibilityTests
     {
         var (repo, _, open) = await SeedAsync();
 
-        var result = await new GetAvailableSlotsHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository())
+        var result = await new GetAvailableSlotsHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository(), new AllVisibleHiddenActors())
             .HandleAsync(new GetAvailableSlotsQuery(Tenant, From, To), _ => Task.FromResult(0), CancellationToken.None);
 
         Assert.Equal(open.Id.Value, Assert.Single(result).Id);
@@ -127,7 +127,7 @@ public sealed class ByInvitationVisibilityTests
     {
         var (repo, _, open) = await SeedAsync();
 
-        var result = await new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository())
+        var result = await new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository(), new AllVisibleHiddenActors())
             .HandleAsync(new GetPublicClassCalendarQuery(Tenant, From, To), _ => Task.FromResult(0), CancellationToken.None);
 
         Assert.Equal(open.Id.Value, Assert.Single(result).Id);
@@ -187,7 +187,7 @@ public sealed class ByInvitationVisibilityTests
         await repo.AddAsync(Individual(other, byInvitation: false), CancellationToken.None);
 
         var listed = await repo.ListTenantIdsWithBookingOpenSlotAsync([Tenant, other], From, To, CancellationToken.None);
-        var forThisStudio = await new GetAvailableSlotsHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository())
+        var forThisStudio = await new GetAvailableSlotsHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository(), new AllVisibleHiddenActors())
             .HandleAsync(new GetAvailableSlotsQuery(Tenant, From, To), _ => Task.FromResult(0), CancellationToken.None);
 
         Assert.Equal(new HashSet<TenantId> { other }, listed);
