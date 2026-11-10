@@ -83,7 +83,7 @@ module.exports = [
   // page. Node globals alone report those as undefined, which is a false finding about a real and
   // correct pattern.
   {
-    files: ['.claude/skills/verify/scripts/*.js', 'docs/ui/redesign/*.js', 'lighthouserc.js', '*.config.js'],
+    files: ['.claude/skills/verify/scripts/**/*.js', 'docs/ui/redesign/*.js', 'lighthouserc.js', '*.config.js'],
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'commonjs',

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Claims — who can reach what: the studio mark, the reflection door, a teacher booking their own class, privacy requests. Split out of claims.js (#10046); the runner and the claim shapes are documented there.
 
-const { CRASH_BANNER_SELECTOR, openBookableEvent } = require('./_shared');
+const { CRASH_BANNER_SELECTOR } = require('./_shared');
 
 module.exports = [
   // #4086 — THE SLOT THAT WAS SPECCED FOR A YEAR AND NEVER EXISTED.
