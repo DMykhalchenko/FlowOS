@@ -11,13 +11,8 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 internal sealed class EfHiddenActorProjection : IHiddenActorProjection, IPractitionerHiddenActors
 {
     private readonly PractitionerDbContext _db;
-    private readonly TimeProvider _clock;
 
-    public EfHiddenActorProjection(PractitionerDbContext db, TimeProvider clock)
-    {
-        _db = db;
-        _clock = clock;
-    }
+    public EfHiddenActorProjection(PractitionerDbContext db) => _db = db;
 
     // One atomic statement, not a load-modify-save: two events for the same actor delivered at once (the live drain and the start-up replay can overlap) cannot lose the higher version,
     // because the update only happens where the stored version is OLDER (ADR-0029: a constraint-style mechanism, not a row lock). A repeated or older event matches no row and changes nothing.
@@ -32,12 +27,12 @@ internal sealed class EfHiddenActorProjection : IHiddenActorProjection, IPractit
             """,
             cancellationToken).ConfigureAwait(false);
 
-    // Set once: a second mark keeps the first moment.
+    // Set once: a second mark keeps the first moment. The moment is the database's own clock, so the projection needs nothing but its context.
     public async Task MarkSeededAsync(CancellationToken cancellationToken) =>
         await _db.Database.ExecuteSqlInterpolatedAsync(
             $"""
             INSERT INTO practitioner.hiding_projection_state (id, seeded_at_utc)
-            VALUES ({HidingProjectionState.SingleRowId}, {_clock.GetUtcNow()})
+            VALUES ({HidingProjectionState.SingleRowId}, now())
             ON CONFLICT (id) DO UPDATE
                 SET seeded_at_utc = COALESCE(practitioner.hiding_projection_state.seeded_at_utc, EXCLUDED.seeded_at_utc)
             """,
