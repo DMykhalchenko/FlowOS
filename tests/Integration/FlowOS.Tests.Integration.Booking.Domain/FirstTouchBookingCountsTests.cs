@@ -124,4 +124,32 @@ public sealed class FirstTouchBookingCountsTests(SharedPostgresContainer postgre
 
         Assert.Empty(weeks);
     }
+
+    // #9982 / D52-V2a — a teacher's own read: only the bookings of the NAMED classes, whatever tenant holds them; another class's bookings (another teacher's, in the same studio) are not in it, and an empty set is no bookings at all.
+    [Fact]
+    public async Task ASlotScopedRead_SeesOnlyTheBookingsOfTheNamedClasses_InAnyTenant()
+    {
+        var studioA = TenantId.New();
+        var studioB = TenantId.New();
+        var mine = BookingAggregate.Create(studioA, ClientId.New(), SlotId.New(), false, false, true, ClassStart, WeekOne, From(host: "google.com"));
+        var mineElsewhere = BookingAggregate.Create(studioB, ClientId.New(), SlotId.New(), false, false, true, ClassStart, WeekOne.AddHours(1), From(source: "instagram", medium: "social"));
+        var someoneElses = Booking(studioA, WeekOne.AddHours(2), From(host: "google.com"));
+        await SaveAsync(mine, mineElsewhere, someoneElses);
+
+        async Task<IReadOnlyList<FirstTouchWeek>> ForSlotsAsync(params SlotId[] slots)
+        {
+            await using var ctx = new BookingDbContext(Options());
+            return await new GetFirstTouchBookingCountsQueryHandler(new BookingRepository(ctx))
+                .HandleAsync(new GetFirstTouchBookingCountsQuery(WeekOne.AddDays(-1), WeekTwo) { Slots = slots }, CancellationToken.None);
+        }
+
+        var weeks = await ForSlotsAsync(mine.SlotId, mineElsewhere.SlotId);
+
+        var week = Assert.Single(weeks);
+        Assert.Equal(2, week.Total);
+        Assert.Equal(1, week.Bookings[AttributionChannel.Organic]);
+        Assert.Equal(1, week.Bookings[AttributionChannel.Social]);
+        Assert.Empty(await ForSlotsAsync());
+        Assert.Equal(1, Assert.Single(await ForSlotsAsync(someoneElses.SlotId)).Total);
+    }
 }

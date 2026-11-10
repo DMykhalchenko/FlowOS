@@ -1336,7 +1336,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     }
 
     private static FlowOS.Web.SEO.SpaceVisibilityChecklist Checklist(params FlowOS.Web.SEO.VisibilityItem[] open) =>
-        new([.. Enum.GetValues<FlowOS.Web.SEO.VisibilityItem>().Select(item => new FlowOS.Web.SEO.VisibilityItemState(
+        new([.. Enum.GetValues<FlowOS.Web.SEO.VisibilityItem>().Where(item => item <= FlowOS.Web.SEO.VisibilityItem.PageAddress).Select(item => new FlowOS.Web.SEO.VisibilityItemState(
             item, !open.Contains(item), Count: item == FlowOS.Web.SEO.VisibilityItem.ClassesInTwoWeeks ? 24 : null,
             PageAddressIsPhone: item == FlowOS.Web.SEO.VisibilityItem.PageAddress && open.Contains(item)))]);
 

@@ -30,6 +30,10 @@ public interface IBookingRepository
     // tenant null = every tenant, BY DESIGN (the operator's platform-wide read); a tenant narrows to its own bookings. Two columns,
     // no booking aggregate loaded, nothing identifying leaves the repository.
     Task<IReadOnlyList<BookingAttributionRow>> GetAttributionRowsAsync(TenantId? tenant, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken);
+
+    // #9982 / D52-V2a — the same two columns for the bookings of SPECIFIC classes: a teacher's own classes, wherever they are held. The caller (the Web host, which can read Scheduling) names the slots; nothing here knows whose they are.
+    Task<IReadOnlyList<BookingAttributionRow>> GetAttributionRowsForSlotsAsync(IReadOnlyCollection<SlotId> slotIds, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken);
+
     Task<int> CountConfirmedByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken);
 
     // #3257 — the SlotIds of a client's CONFIRMED bookings in THIS tenant, for per-discipline trial

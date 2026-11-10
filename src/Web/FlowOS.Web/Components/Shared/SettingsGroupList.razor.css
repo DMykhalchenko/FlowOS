@@ -160,6 +160,39 @@
     color: var(--sumi-3);
 }
 
+/* D52-V2a (board SettingsPlaceTeach): the row that opens a sheet — a button drawn as the list's own row, a second line under the label and a value before the chevron (terracotta while an item is open). */
+.sgl-row--action {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-row);
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.sgl-text {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.sgl-subline {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.sgl-value {
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.sgl-value--open { color: var(--rose-ink); }
+
 @media (min-width: 768px) {
     .sgl-row:has(.sgl-preview) {
         min-height: 50px;

@@ -430,6 +430,8 @@ public abstract class FlowOSTestContext : BunitContext
         // an unconfigured substitute returns a null profile, i.e. "no profile → plain empty message". A test
         // needing a real profile registers its own after base setup (last registration wins).
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>());
+        // D52-V2a (#9982): SettingsPage reads the teacher's visibility; an unconfigured substitute answers «none» — no row. A test about the row registers its own.
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.ITeacherVisibilityClient>());
         // LauncherSheet's tiles read their facts (today's class, the next one, plans, rent) through IMenuFactsReader; an empty answer is the default, a test about a tile replaces it.
         var menuFacts = NSubstitute.Substitute.For<FlowOS.Web.Feed.IMenuFactsReader>();
         NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(menuFacts.ReadAsync(default, default, default, default), Task.FromResult(FlowOS.Web.Feed.MenuFacts.Empty));

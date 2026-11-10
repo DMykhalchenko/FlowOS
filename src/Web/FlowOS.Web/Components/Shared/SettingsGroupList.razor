@@ -43,6 +43,24 @@
                     <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
                 </span>
             }
+            else if (row.Action is { } action)
+            {
+                @* D52-V2a (board SettingsPlaceTeach): a row that opens a sheet of the page — «Видимість у пошуку · 4 з 6 ›». *@
+                <button type="button" class="sgl-row sgl-row--action" data-testid="@("sgl-action-" + action)" @onclick="() => OnRowAction.InvokeAsync(action)">
+                    <span class="sgl-text">
+                        <span class="sgl-label">@row.Label</span>
+                        @if (row.Sub is { } sub)
+                        {
+                            <span class="sgl-subline">@sub</span>
+                        }
+                    </span>
+                    @if (row.Value is { } value)
+                    {
+                        <span class="@(row.ValueIsOpen ? "sgl-value sgl-value--open" : "sgl-value")">@value</span>
+                    }
+                    <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+                </button>
+            }
             else
             {
                 <a class="sgl-row @(row.IsActive ? "is-active" : null)" href="@row.Href" aria-current="@(row.IsActive ? "page" : null)">
@@ -72,6 +90,9 @@
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
     [Parameter, EditorRequired] public IReadOnlyList<SettingsGroupView> Groups { get; set; } = [];
+
+    /// <summary>A row with an <c>Action</c> raises it here (a sheet of the page, not a route).</summary>
+    [Parameter] public EventCallback<string> OnRowAction { get; set; }
 
     [Parameter] public string? BackHref { get; set; }
 
