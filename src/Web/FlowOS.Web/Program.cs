@@ -253,6 +253,7 @@ builder.Services.AddOptions<FlowOS.Web.Studios.ReferenceTenantOptions>()
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.ReferenceSyntezScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoBookableStandScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoCollaborationScenario>();
+builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.VerificationStandScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoHotelingScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoLearningPlansScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoSoloTeacherScenario>();

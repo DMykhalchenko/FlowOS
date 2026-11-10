@@ -52,6 +52,8 @@ public class SeedingTests
     [InlineData("demo", "demo-teacher-students")]
     [InlineData("demo", "demo-studio-clients")]
     [InlineData("demo", "demo-help-articles")]
+    [InlineData("demo", "verification-stand")]
+    [InlineData("dev-rich", "verification-stand")]
     [InlineData("dev-rich", "demo-collaboration")]
     [InlineData("dev-rich", "demo-hoteling")]
     [InlineData("dev-rich", "demo-learning-plans")]
@@ -86,6 +88,7 @@ public class SeedingTests
     [InlineData("demo-teacher-students")]
     [InlineData("demo-studio-clients")]
     [InlineData("demo-help-articles")]
+    [InlineData("verification-stand")]
     public void SeedProfile_ReferenceProfile_IncludesPractitionerPlatformScenarios(string scenario)
         => Assert.Contains(scenario, SeedProfile.ScenariosFor("reference"));
 
@@ -397,5 +400,22 @@ public class SeedingTests
         public bool FailFast { get; } = failFast;
         public Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
             => throw new InvalidOperationException($"{Name} seed: boom");
+    }
+
+    // #10061 — the stand's test-data marker is its slug and its e-mail domain; the cleanup layer finds
+    // what the scenario made by those two names alone, so an account outside the domain would be left behind.
+    [Fact]
+    public void VerificationStandScenario_EveryAccount_LivesUnderTheMarkerDomain()
+    {
+        string[] emails =
+        [
+            VerificationStandScenario.HostEmail, VerificationStandScenario.ActiveTeacherEmail,
+            VerificationStandScenario.InvitedTeacherEmail, VerificationStandScenario.RequestingTeacherEmail,
+            VerificationStandScenario.PausedByStudioTeacherEmail, VerificationStandScenario.PausedByTeacherTeacherEmail,
+            VerificationStandScenario.EndedTeacherEmail,
+        ];
+
+        Assert.All(emails, e => Assert.EndsWith("@" + VerificationStandScenario.EmailDomain, e));
+        Assert.Equal(emails.Length, emails.Distinct().Count());
     }
 }

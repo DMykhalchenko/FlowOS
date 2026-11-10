@@ -38,7 +38,7 @@ Production environment throws at startup (fail loudly, never seed prod).
 
 #### Practitioner-platform scenarios (#6764)
 
-Six scenarios, in both `demo` and `reference`. Five provision their own tenant or account and need nothing from the others; `demo-teacher-students` reads the studio-less teacher that `demo-solo-teacher` creates and throws `seed.solo_teacher_missing` if it is absent. All
+Seven scenarios, in both `demo` and `reference`. Five provision their own tenant or account and need nothing from the others; `demo-teacher-students` reads the studio-less teacher that `demo-solo-teacher` creates and throws `seed.solo_teacher_missing` if it is absent. All
 accounts use the `@demo.flowos.ua` domain, a phone from `SeedPhones`, and the password `Demo!People#2026`.
 
 | Scenario | Marker | What it seeds |
@@ -49,6 +49,7 @@ accounts use the `@demo.flowos.ua` domain, a phone from `SeedPhones`, and the pa
 | `demo-solo-teacher` | account `solo.teacher@…` | a teacher with no studio (DEC-147): a venue-less class and a teacher-owned plan (DEC-146 (item 5 is DEC-154's)) with two students enrolled by person |
 | `demo-teacher-students` | account `interest.open@…` | for the solo teacher: session-interest requests (open, acknowledged, declined, withdrawn — one student each, the open-request limit is per student) and teacher → student invitations (pending, revoked, accepted) |
 | `demo-studio-clients` | tenant `demo-crm` | a studio's clients: unlimited membership, counted membership, inactive, and inactivated-then-reactivated |
+| `verification-stand` | tenant `vstand` | #10061 — a studio with one teacher in each collaboration state a board verification measures, **paused included** (by the studio and by the teacher, since `PausedBy` decides who may resume): active, invited, requested, paused ×2, ended. **Test data by construction:** the slug `vstand` and the e-mail domain `vstand.flowos.ua` are its marker, so everything it made is found by those two names; no address, no class, no real phone. First layer of the verification stand (membership states, cleanup, guarded sign-in and the `+999` SMS code follow in the stack of #10061) |
 
 **Rent is raised by the real path, not inserted.** `demo-hoteling` creates the classes through
 `CreateScheduleSlotHandler` under a live grant, and `RentChargeOnScheduleCreatedHandler` raises the
