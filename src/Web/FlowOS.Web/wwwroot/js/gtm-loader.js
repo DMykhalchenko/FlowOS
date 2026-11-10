@@ -15,7 +15,18 @@
         return m && m.content ? m.content.trim() : '';
     })();
 
+    // #10029 — the kind of route this document was rendered for (marketing | app), set by App.razor from
+    // AnalyticsRoutes, the one list. It goes into the dataLayer BEFORE gtm.js, so the container's first
+    // evaluation already sees it: the Google tag sends page_view only for `marketing`. The server forces
+    // a new document whenever the kind changes (AnalyticsBoundary), so it holds for the document's life
+    // and Blazor's enhanced navigation inside the app (a History Change in GTM) finds `app` still set.
+    var routeKind = (function () {
+        var m = document.querySelector('meta[name="flowos-route-kind"]');
+        return m && m.content ? m.content.trim() : '';
+    })();
+
     window.dataLayer = window.dataLayer || [];
+    if (container && routeKind) window.dataLayer.push({ route_kind: routeKind });
     function gtag() { window.dataLayer.push(arguments); }
 
     // Consent Mode: denied by default, before GTM/GA4 sees anything. wait_for_update gives a returning

@@ -30,13 +30,16 @@
     <link rel="stylesheet" href="FlowOS.Web.styles.css?v=@FlowOS.Web.AssetVersion.Current" />
     @* GTM container id from config (empty in dev/base → the whole tag layer no-ops). gtm-loader.js
        reads it here and loads GTM only after analytics consent (#2636). Not hard-coded; per-env. *@
-    @* DEC-331 / D40-A1,K1,K3 — the container meta, and with it the loader, exist only on the public
-       marketing and legal routes (AnalyticsRoutes). Without the meta gtm-loader.js no-ops, so the app,
-       /s, /p, the guest booking and /embed/* never request GTM. *@
+    @* DEC-331 / D40-A1,K1,K3, #10029 — the container meta, and with it the loader, exist on the public
+       marketing and legal routes and in the app (AnalyticsRoutes). The route kind rides beside it, and
+       gtm-loader.js puts it into the dataLayer before gtm.js: the Google tag sends page_view only for
+       `marketing`, so an app route never reaches GA4, while «Меню»'s workspace_tile_open does. Without the
+       meta gtm-loader.js no-ops, so /s, /p, /help, the guest booking and /embed/* never request GTM. *@
     @{ var gtmContainer = Configuration["Analytics:Gtm:ContainerId"]; }
-    @if (!string.IsNullOrWhiteSpace(gtmContainer) && ShowAnalytics)
+    @if (!string.IsNullOrWhiteSpace(gtmContainer) && RouteKind != FlowOS.Web.Analytics.AnalyticsRouteKind.None)
     {
         <meta name="flowos-gtm-container" content="@gtmContainer" />
+        <meta name="flowos-route-kind" content="@FlowOS.Web.Analytics.AnalyticsRoutes.RouteKindName(RouteKind)" />
     }
     @* #3825 — a non-production stand (Staging, Demo, …) is told to search once here, not by a
        `<HeadContent>` written per layout/page: Blazor's HeadOutlet keeps only the LAST HeadContent
@@ -189,6 +192,11 @@
     // is never a marketing path, so this also keeps both out of the framed widget (K3).
     private bool ShowAnalytics =>
         HttpContext is not null && FlowOS.Web.Analytics.AnalyticsRoutes.IsMarketing(HttpContext.Request.Path);
+
+    private FlowOS.Web.Analytics.AnalyticsRouteKind RouteKind =>
+        HttpContext is null
+            ? FlowOS.Web.Analytics.AnalyticsRouteKind.None
+            : FlowOS.Web.Analytics.AnalyticsRoutes.KindOf(HttpContext.Request.Path);
 
     private bool IsEmbed =>
         HttpContext?.Request.Path.StartsWithSegments(FlowOS.Web.Embed.EmbedCulture.PathPrefix, StringComparison.OrdinalIgnoreCase) == true;

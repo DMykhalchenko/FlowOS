@@ -283,6 +283,13 @@ See `docs/architecture/seo-geo-local-discovery-guide.md` for the SEO/structured-
 - **Attribution.** No GA identifier is passed into the app; the first-touch UTM attribution without personal data (`attribution.js`, `FlowOSUser.Attribution`, `BookingSource`, `WidgetAttribution`, `ConversionLead.Attribution`) stays.
 - **The audit of the tags in the GTM container** is the owner's operational action.
 
+## #10029 delta — the app carries the container, but not `page_view` (owner 2026-11-10)
+
+- **Why.** GA4 still received `/calendar`, `/me/feed` and `/admin/schedule/new` from the `prod` stream (Enhanced measurement «Page views based on browser history» counts a History Change), and `workspace_tile_open` — the owner's explicit exception to DEC-331, kept on «Меню» — had no way to reach GA4 from the app.
+- **What.** `AnalyticsRoutes.KindOf` gives every route one of three kinds: `marketing` (the list above), `app` (everything else), `none` (`/s`, `/p`, `/help`, the guest booking, `/embed/*`). `App.razor` renders `flowos-gtm-container` and `flowos-route-kind` on `marketing` and `app` — never on `none` — and the cookie notice on `marketing` only. `gtm-loader.js` pushes `{route_kind}` into the dataLayer **before** `gtm.js`. The list of marketing routes stays one list, in code; GTM holds no copy.
+- **The kind holds for the document's life.** `AnalyticsBoundary` makes a change of kind (any pair of the three) a full document load, so inside one document `route_kind` cannot go stale, and an enhanced navigation within the app reaches GTM with `app` still set.
+- **GTM side (the owner's, in the owner's browser, on staging first).** The Google tag's `page_view` fires only when `route_kind = marketing` (the History Change trigger included); `workspace_tile_open` is the only tag that fires on `app`. A visitor who never consented loads nothing: the notice is not shown in the app, the container loads only on a consent already stored.
+
 ## D43 delta (DEC-340…DEC-343, owner 2026-10-13, #7630)
 
 - **The mark of the entry point.** Every entry point the product produces appends `utm_source=<qr|button|widget|maps|tg|link>` and `utm_medium=flowos`; there is no separate `src` field and `AttributionInfo` is not changed. A UTM the owner put into a link himself is the first touch and wins; the mark fills only the empty fields. No GA and no personal data (DEC-332).

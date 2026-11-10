@@ -52,6 +52,25 @@ public sealed class GtmTagLayerGuardTests
     }
 
     [Fact]
+    public void GtmLoader_PutsRouteKindIntoTheDataLayerBeforeGtmLoads()
+    {
+        var js = Read("src/Web/FlowOS.Web/wwwroot/js/gtm-loader.js");
+        Assert.Contains("meta[name=\"flowos-route-kind\"]", js);
+        Assert.Contains("push({ route_kind: routeKind })", js);
+        // Before loadGtm() injects gtm.js, so the container's first evaluation already sees it.
+        Assert.True(js.IndexOf("route_kind: routeKind", StringComparison.Ordinal)
+            < js.IndexOf("function loadGtm", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AppRazor_RendersTheRouteKindBesideTheContainer()
+    {
+        var app = Read("src/Web/FlowOS.Web/Components/App.razor");
+        Assert.Contains("flowos-route-kind", app);
+        Assert.Contains("AnalyticsRoutes.KindOf", app);
+    }
+
+    [Fact]
     public void BaseConfig_HasEmptyContainerId_SoDevAndBaseNoOp()
     {
         var appsettings = Read("src/Web/FlowOS.Web/appsettings.json");

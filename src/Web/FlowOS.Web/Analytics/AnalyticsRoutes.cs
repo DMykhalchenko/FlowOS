@@ -3,13 +3,31 @@ using Microsoft.AspNetCore.Http;
 
 namespace FlowOS.Web.Analytics;
 
+/// <summary>What a route is to the tag layer (DEC-331, #10029).</summary>
+public enum AnalyticsRouteKind
+{
+    /// <summary>No container, no notice: <c>/s</c>, <c>/p</c>, <c>/help</c>, the guest booking and <c>/embed/*</c>.</summary>
+    None,
+
+    /// <summary>The public marketing and legal pages: container, notice and <c>page_view</c>.</summary>
+    Marketing,
+
+    /// <summary>The app: the container only (after a consent already given), no notice, and the container
+    /// sends no <c>page_view</c> — only the owner's exception, <c>workspace_tile_open</c> from «Меню».</summary>
+    App,
+}
+
 /// <summary>
-/// The routes where the GTM container and the cookie notice may appear (DEC-331, D40-A1/K1/K3):
-/// the public marketing pages and the legal pages. Everywhere else — the app, <c>/s</c>, <c>/p</c>,
-/// the guest booking and <c>/embed/*</c> — neither is rendered, so no third-party tag can run there.
+/// The one list of routes for the tag layer (DEC-331, D40-A1/K1/K3, #10029). The cookie notice and
+/// <c>page_view</c> belong to the public marketing and legal pages only. The app carries the container so
+/// <c>workspace_tile_open</c> can reach GA4, tagged <c>route_kind=app</c> so the Google tag sends no
+/// <c>page_view</c> there. <c>/s</c>, <c>/p</c>, <c>/help</c>, the guest booking and <c>/embed/*</c> carry
+/// nothing, so no third-party tag can run there.
 /// </summary>
 public static class AnalyticsRoutes
 {
+    private static readonly string[] UntaggedPrefixes = ["/s", "/p", "/help", "/embed"];
+
     private static readonly HashSet<string> MarketingPaths = new(StringComparer.OrdinalIgnoreCase)
     {
         "/",
@@ -24,6 +42,28 @@ public static class AnalyticsRoutes
         "/contacts",
         "/feedback",
     };
+
+    public static AnalyticsRouteKind KindOf(PathString path)
+    {
+        if (IsMarketing(path))
+            return AnalyticsRouteKind.Marketing;
+
+        foreach (var prefix in UntaggedPrefixes)
+        {
+            if (path.StartsWithSegments(prefix, StringComparison.OrdinalIgnoreCase))
+                return AnalyticsRouteKind.None;
+        }
+
+        return AnalyticsRouteKind.App;
+    }
+
+    public static string RouteKindName(AnalyticsRouteKind kind) =>
+        kind switch
+        {
+            AnalyticsRouteKind.Marketing => "marketing",
+            AnalyticsRouteKind.App => "app",
+            _ => "none",
+        };
 
     public static bool IsMarketing(PathString path)
     {

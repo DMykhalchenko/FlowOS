@@ -30,6 +30,7 @@ public sealed class AnalyticsRoutesTests
     [InlineData("/s/studio")]
     [InlineData("/s/studio/book/3f2c1b9e-0000-0000-0000-000000000000")]
     [InlineData("/p/teacher")]
+    [InlineData("/help")]
     [InlineData("/embed/s/studio")]
     [InlineData("/embed/v2")]
     [InlineData("/account/sign-in")]
@@ -37,4 +38,27 @@ public sealed class AnalyticsRoutesTests
     [InlineData("/discover")]
     public void AppStorefrontBookingAndEmbedRoutes_NeverCarryIt(string path) =>
         Assert.False(AnalyticsRoutes.IsMarketing(new PathString(path)));
+
+    [Theory]
+    [InlineData("/", AnalyticsRouteKind.Marketing)]
+    [InlineData("/practitioners", AnalyticsRouteKind.Marketing)]
+    [InlineData("/me/feed", AnalyticsRouteKind.App)]
+    [InlineData("/calendar", AnalyticsRouteKind.App)]
+    [InlineData("/admin/schedule/new", AnalyticsRouteKind.App)]
+    [InlineData("/practitioner/schedule", AnalyticsRouteKind.App)]
+    [InlineData("/s", AnalyticsRouteKind.None)]
+    [InlineData("/s/studio", AnalyticsRouteKind.None)]
+    [InlineData("/s/studio/book/3f2c1b9e-0000-0000-0000-000000000000", AnalyticsRouteKind.None)]
+    [InlineData("/p/teacher", AnalyticsRouteKind.None)]
+    [InlineData("/help", AnalyticsRouteKind.None)]
+    [InlineData("/help/articles/x", AnalyticsRouteKind.None)]
+    [InlineData("/embed/s/studio", AnalyticsRouteKind.None)]
+    public void KindOf_SeparatesMarketingFromTheAppFromTheUntagged(string path, AnalyticsRouteKind expected) =>
+        Assert.Equal(expected, AnalyticsRoutes.KindOf(new PathString(path)));
+
+    [Theory]
+    [InlineData("/pricing")]
+    [InlineData("/practitioners")]
+    public void ASegmentPrefixIsNotAStringPrefix(string path) =>
+        Assert.Equal(AnalyticsRouteKind.Marketing, AnalyticsRoutes.KindOf(new PathString(path)));
 }
