@@ -389,7 +389,7 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
     // everything would pass the negatives alone.
     [Theory]
     [InlineData("/classes")]
-    [InlineData("/llms.txt")]
+    [InlineData("/no-such-file.txt")]
     [InlineData("/no/such/route/at/all")]
     public async Task UnknownRoute_Answers404InPlace_WithNoRedirectAndNoindex(string path)
     {
