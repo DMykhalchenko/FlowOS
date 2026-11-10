@@ -57,7 +57,7 @@ public sealed class ClassCatalogueListabilityTests
         Assert.Equal(["the one that belongs"], content.Rows.Select(r => r.Title));
         Assert.Equal(1, placement.Supply.Pages.Single(p => p.City == "kyiv" && p.Group == "yoga").Classes);
         Assert.Equal(4, placement.Supply.NotPlaced);
-        Assert.Empty(placement.Classes.Where(c => c.Slot.Title.StartsWith("a ", StringComparison.Ordinal)));
+        Assert.DoesNotContain(placement.Classes, c => c.Slot.Title.StartsWith("a ", StringComparison.Ordinal));
     }
 
     [Fact]
