@@ -16,25 +16,48 @@ namespace FlowOS.Web.SEO;
 /// </summary>
 internal static class PublicMetaDescriptions
 {
+    /// <summary>
+    /// The sentence under the h1 of /s/{slug} (D52-V1, #10025): «{street}, {city}. {N занять} цього тижня, від {min} ₴. Перше заняття — {trial} ₴.» — the page does not repeat its
+    /// own name, and the meta description is this same text behind «{Name} — » (<see cref="StudioHome"/>), so the two never drift. A clause with no data is dropped; null when none has any.
+    /// </summary>
+    internal static string? StudioFacts(
+        IStringLocalizer<PublicResource> l, CultureInfo culture, string? street, string? city,
+        int classesThisWeek, long? minPriceKopecks, TrialClassPolicyResult? trial)
+    {
+        var sentences = StudioSentences(l, culture, street, city, classesThisWeek, minPriceKopecks, trial);
+        return sentences.Count == 0 ? null : string.Join(' ', sentences.Select(x => x.Text));
+    }
+
     /// <summary>/s/{slug}: «{Name} — {street}, {city}. {N занять} цього тижня, від {min} ₴. Перше заняття — {trial} ₴.»</summary>
     internal static string StudioHome(
         IStringLocalizer<PublicResource> l, CultureInfo culture, string name, string? street, string? city,
         int classesThisWeek, long? minPriceKopecks, TrialClassPolicyResult? trial)
     {
-        var sentences = new List<string>();
+        var sentences = StudioSentences(l, culture, street, city, classesThisWeek, minPriceKopecks, trial);
+        if (sentences.Count == 0)
+            return name + l["StudioHome.MetaDescriptionSuffix"].Value;
+
+        return string.Join(' ', sentences.Select(x => x.IsAddress ? $"{name} — {x.Text}" : x.Text));
+    }
+
+    private static List<(string Text, bool IsAddress)> StudioSentences(
+        IStringLocalizer<PublicResource> l, CultureInfo culture, string? street, string? city,
+        int classesThisWeek, long? minPriceKopecks, TrialClassPolicyResult? trial)
+    {
+        var sentences = new List<(string, bool)>();
         if (Join(street, city) is { } address)
-            sentences.Add($"{name} — {address}.");
+            sentences.Add((address + ".", true));
 
         if (classesThisWeek > 0)
         {
             var count = string.Format(culture, l[ClassMoneyText.Plural(classesThisWeek, "Meta.WeekClasses")].Value, classesThisWeek);
-            sentences.Add(FromPrice(l, culture, count, minPriceKopecks) + ".");
+            sentences.Add((FromPrice(l, culture, count, minPriceKopecks) + ".", false));
         }
 
         if (TrialSentence(l, culture, trial) is { } trialSentence)
-            sentences.Add(trialSentence);
+            sentences.Add((trialSentence, false));
 
-        return sentences.Count == 0 ? name + l["StudioHome.MetaDescriptionSuffix"].Value : string.Join(' ', sentences);
+        return sentences;
     }
 
     /// <summary>/s/{slug}/classes: «Розклад {Name}: {N занять} на 14 днів. {street}, {city}. Запис онлайн.»</summary>
@@ -53,27 +76,50 @@ internal static class PublicMetaDescriptions
         return string.Join(' ', sentences);
     }
 
+    /// <summary>
+    /// The sentence under the h1 of /p/{slug} (D52-V1, #10025): «{disciplines}, {city}. Найближче заняття: {day}, {time}, {space}, {price} ₴.»; the meta description is this same text behind
+    /// «{Name} — » (<see cref="Practitioner"/>). With no nearest class it ends at the city; null when nothing is known. The day and the time are written by the caller (the page says «сьогодні»,
+    /// a description that a crawler keeps says the date), and every space inside them is a no-break one so a line never splits «19:00» from its day.
+    /// </summary>
+    internal static string? PractitionerFacts(
+        IStringLocalizer<PublicResource> l, CultureInfo culture, IEnumerable<string> disciplines, string? city,
+        string? nextWhen, string? nextSpace, long? nextPriceKopecks)
+    {
+        var sentences = PractitionerSentences(l, culture, disciplines, city, nextWhen, nextSpace, nextPriceKopecks);
+        return sentences.Count == 0 ? null : string.Join(' ', sentences.Select(x => x.Text));
+    }
+
     /// <summary>/p/{slug}: «{Name} — {disciplines}, {city}. Найближче заняття: {day}, {time}, {space}, {price} ₴.»</summary>
     internal static string Practitioner(
         IStringLocalizer<PublicResource> l, CultureInfo culture, string name, IEnumerable<string> disciplines, string? city,
         string? nextWhen, string? nextSpace, long? nextPriceKopecks)
     {
-        var sentences = new List<string>();
-        var about = Join(string.Join(", ", disciplines.Where(d => !string.IsNullOrWhiteSpace(d))), city);
-        if (about is not null)
-            sentences.Add($"{name} — {about}.");
+        var sentences = PractitionerSentences(l, culture, disciplines, city, nextWhen, nextSpace, nextPriceKopecks);
+        if (sentences.Count == 0)
+            return name + l["PractitionerPublic.MetaDescriptionSuffix"].Value;
+
+        return string.Join(' ', sentences.Select(x => x.IsAbout ? $"{name} — {x.Text}" : x.Text));
+    }
+
+    private static List<(string Text, bool IsAbout)> PractitionerSentences(
+        IStringLocalizer<PublicResource> l, CultureInfo culture, IEnumerable<string> disciplines, string? city,
+        string? nextWhen, string? nextSpace, long? nextPriceKopecks)
+    {
+        var sentences = new List<(string, bool)>();
+        if (Join(string.Join(", ", disciplines.Where(d => !string.IsNullOrWhiteSpace(d))), city) is { } about)
+            sentences.Add((about + ".", true));
 
         if (nextWhen is not null)
         {
-            var parts = new List<string> { nextWhen };
+            var parts = new List<string> { nextWhen.Replace(' ', NoBreakSpace) };
             if (!string.IsNullOrWhiteSpace(nextSpace))
                 parts.Add(nextSpace);
             if (nextPriceKopecks is > 0)
                 parts.Add(Price(culture, nextPriceKopecks.Value));
-            sentences.Add(string.Format(culture, l["Meta.NextClass"].Value, string.Join(", ", parts)) + ".");
+            sentences.Add((string.Format(culture, l["Meta.NextClass"].Value, string.Join(", ", parts)) + ".", false));
         }
 
-        return sentences.Count == 0 ? name + l["PractitionerPublic.MetaDescriptionSuffix"].Value : string.Join(' ', sentences);
+        return sentences;
     }
 
     /// <summary>The page title of a content page: «{Page title} — {Space}, {city}»; a part with no data is dropped.</summary>
@@ -95,7 +141,9 @@ internal static class PublicMetaDescriptions
         _ => l["Meta.TrialFree"].Value,
     };
 
-    private static string Price(CultureInfo culture, long kopecks) => ClassMoneyText.Sum(kopecks, culture) + " ₴";
+    private static string Price(CultureInfo culture, long kopecks) => ClassMoneyText.Sum(kopecks, culture) + NoBreakSpace + "₴";
+
+    private const char NoBreakSpace = '\u00A0';
 
     private static string? Join(params string?[] parts)
     {

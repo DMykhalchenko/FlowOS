@@ -44,6 +44,10 @@ Step pictures are **screenshots of the real screen, not drawn**: the staging E2E
 
 **Staleness.** The manifest names the `commit` of the stand it photographed. `scripts/tooling/help-check.ps1 -Staleness` asks git whether a page an article describes changed after that commit — the page changed and the picture did not is a finding, not a silent decay; `-Changed` is the same pairing for the text (a page changed, its article did not).
 
+## The index `/help` (boards HelpIndex, DeskHelpIndex · D52-H3a, D52-V1)
+
+The h1 «Довідка», one fact sentence — «Довідка FlowOS: як записатися, оплатити, створити заняття, здати зал — {N} статей.», where {N} is the catalogue's own count with its Ukrainian plural — and the same words as the page description; a search; the articles by role, three a role and «Усі N ›» (a role with three or fewer has no button; a search shows every match). From 1024 px the role groups stand side by side in a 960-px column. The roles drawn on the board that the catalogue does not have (the board's «Обліковий запис») are not drawn: a group exists only when an article of that role does (#10025).
+
 ## The «?» key and the sheet «Довідка» (board HelpSheet)
 
 * **The key** — `FlowHelpKey` in the app header's action row (`MainLayout`, authenticated shell): a round 44-px key with a «?», the header's own key style (D52-K2: raised glyph; pressed in while the sheet is open), accessible name «Довідка про цю сторінку». It is drawn **only on a page an article speaks of** (below) — a key that opens nothing would be a dead key.

@@ -130,6 +130,10 @@ hard rule for this page:
 
 ---
 
+## The first sentence (D52-V1, #10025)
+
+Under the h1 — phone `Meta`, desktop `pub-desk-sub` — stands ONE sentence built by `PublicMetaDescriptions.PractitionerFacts`: «{напрями}, {місто}. Найближче заняття: {день}, {час}, {простір}, {ціна} ₴.»; with no nearest class it ends at the city, and with nothing known the old «напрями · N занять» line stays. It replaces the head's counts and followers on 1440 (the numbers are in the tabs). The page says the day in words («сьогодні, 19:00»); the meta description, which a crawler keeps, says the date — one builder, the caller writes the day. Every space inside the day and time and before ₴ is a no-break one.
+
 ## Archetype and layout
 
 **Tenant-Mobile archetype** (`archetypes.md` §4.1), designed from 375px up;

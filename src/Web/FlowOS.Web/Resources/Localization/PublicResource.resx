@@ -8067,6 +8067,24 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Help.Pick" xml:space="preserve">
     <value>Pick an article on the left.</value>
   </data>
+  <data name="Help.BackToApp" xml:space="preserve">
+    <value>‹ FlowOS</value>
+  </data>
+  <data name="Help.Facts" xml:space="preserve">
+    <value>FlowOS help: how to book, pay, create a class, rent out a hall — {0}.</value>
+  </data>
+  <data name="Help.All" xml:space="preserve">
+    <value>All {0}</value>
+  </data>
+  <data name="Help.ArticlesOne" xml:space="preserve">
+    <value>{0} article</value>
+  </data>
+  <data name="Help.ArticlesFew" xml:space="preserve">
+    <value>{0} articles</value>
+  </data>
+  <data name="Help.ArticlesMany" xml:space="preserve">
+    <value>{0} articles</value>
+  </data>
   <data name="Help.NotFound.Title" xml:space="preserve">
     <value>There is no such article</value>
   </data>
@@ -8110,13 +8128,13 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>{0} classes in the next 14 days</value>
   </data>
   <data name="Meta.FromPrice" xml:space="preserve">
-    <value>{0}, from {1} ₴</value>
+    <value>{0}, from {1} ₴</value>
   </data>
   <data name="Meta.TrialFree" xml:space="preserve">
     <value>The first class is free.</value>
   </data>
   <data name="Meta.TrialPrice" xml:space="preserve">
-    <value>First class — {0} ₴.</value>
+    <value>First class — {0} ₴.</value>
   </data>
   <data name="Meta.Schedule" xml:space="preserve">
     <value>{0} schedule: {1}.</value>

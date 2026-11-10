@@ -78,6 +78,22 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
     }
 
 
+    // D52-V1 (#10025) — under the h1 stands one sentence, the same on the phone head and the desktop head; with no nearest class it ends at the city.
+    [Fact]
+    public void FactSentence_EndsAtTheCity_WithNoNearestClass_AndIsTheSameOnThePhoneAndTheDesktop()
+    {
+        _client.Profile = new PublicPractitionerProfileDto(Guid.NewGuid(), Guid.NewGuid(), "Teacher Daria", "slug",
+            [new DisciplineDto("Vinyasa", "Wood", "Wood")], [], null, City: "Київ");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Vinyasa, Київ.", cut.Find(".pub-hero-meta").TextContent.Trim());
+            Assert.Equal("Vinyasa, Київ.", cut.Find(".pub-desk-sub").TextContent.Trim());
+        });
+    }
+
     // D49-D4 (#9311, board TeachDiscPublic) — «Веду»: the starred first with the year, the rest, an own one marked «своя»,
     // «Для кого», «Освіта й сертифікати» as rows. A teacher who wrote none of it keeps the meta line alone.
     [Fact]

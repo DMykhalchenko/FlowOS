@@ -27,13 +27,43 @@ public sealed class HelpPagesTests : FlowOSTestContext
         base.Dispose(disposing);
     }
 
+    // D52-V1 / D52-H3a (#10025) — the h1 and the one fact sentence with the catalogue's own article count.
+    [Fact]
+    public void Index_StandsOnTheH1_AndTheFactSentenceCarriesTheArticleCount()
+    {
+        var cut = Render<HelpIndexPage>();
+
+        Assert.Equal("Довідка", cut.Find("h1.hi-title").TextContent.Trim());
+        var count = Services.GetRequiredService<IHelpCatalogue>().All.Count;
+        Assert.StartsWith("Довідка FlowOS: як записатися, оплатити, створити заняття, здати зал — " + count + " ", cut.Find(".hi-facts").TextContent, StringComparison.Ordinal);
+        Assert.EndsWith(".", cut.Find(".hi-facts").TextContent.Trim(), StringComparison.Ordinal);
+    }
+
+    // The board draws three articles a role and «Усі N»; a role with more shows the button, a role with three or fewer does not.
+    [Fact]
+    public void Index_ShowsThreeArticlesARole_AndAllOfThemAfterTheButton()
+    {
+        var cut = Render<HelpIndexPage>();
+        var teaching = cut.FindAll(".hi-group").Single(g => g.QuerySelector(".hf-group")!.TextContent.Contains("ВИКЛАДАННЯ", StringComparison.OrdinalIgnoreCase));
+
+        Assert.Equal(3, teaching.QuerySelectorAll("a.hf-link").Length);
+        Assert.Equal("Усі 4 ›", teaching.QuerySelector("button.hi-all")!.TextContent.Trim());
+        Assert.Empty(cut.FindAll(".hi-group").Single(g => g.QuerySelector(".hf-group")!.TextContent.Contains("НАВЧАННЯ", StringComparison.OrdinalIgnoreCase)).QuerySelectorAll("button.hi-all"));
+
+        cut.Find("button.hi-all").Click();
+
+        var opened = cut.FindAll(".hi-group").Single(g => g.QuerySelector(".hf-group")!.TextContent.Contains("ВИКЛАДАННЯ", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(4, opened.QuerySelectorAll("a.hf-link").Length);
+        Assert.Empty(opened.QuerySelectorAll("button.hi-all"));
+    }
+
     [Fact]
     public void Index_ListsEveryArticleUnderItsRole_AsLinksToTheirPages()
     {
         var cut = Render<HelpIndexPage>();
 
         var link = cut.Find("a.hf-link[href='/help/create-series']");
-        Assert.Equal("Як створити серію занять", link.TextContent.Trim());
+        Assert.Equal("Як створити серію занять", link.QuerySelector("span")!.TextContent.Trim());
         Assert.Contains(cut.FindAll(".hf-group"), g => g.TextContent.Contains("ВИКЛАДАННЯ", StringComparison.Ordinal));
         Assert.Empty(cut.FindAll("[aria-current='page']"));
     }
