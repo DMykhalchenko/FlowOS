@@ -52,6 +52,8 @@ ignored the dark theme because it hardcoded hex literals — invisible in a ligh
 was open (#2449, #2460).
 
 **Use [`claims.js`](claims.js)** — a CLAIM RUNNER, not a screenshotter. Each check is an
+
+> **Where claims live (#10046).** `claims.js` is the runner and the CLI (unchanged: `node claims.js <port> <baseUrl> <outDir> [idSubstring]`). The claims themselves are in `claims/<area>.js` — `access`, `sweeps`, `public-pages`, `theme`, `consent`, `booking`, `profile`, `feed` — each exporting an array. **To add a claim**, put it in the area it belongs to and add its id to `ORDER` in `claims/index.js`; the order is part of the output, and `index.js` throws if an area holds a claim the list lacks (or the reverse), so a claim cannot be dropped silently. A helper used by one area stays in that file; one used by several goes in `claims/_shared.js`.
 assertion about the live DOM/CSS with a **PASS / FAIL / INCONCLUSIVE** verdict and evidence
 (a screenshot is captured automatically for every non-PASS result), not just a picture to eyeball:
 
