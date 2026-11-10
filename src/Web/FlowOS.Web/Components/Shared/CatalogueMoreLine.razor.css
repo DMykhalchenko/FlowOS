@@ -1,0 +1,22 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.cml {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 6px;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+.cml:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+@media (hover: hover) {
+    .cml:hover {
+        text-decoration: underline;
+    }
+}

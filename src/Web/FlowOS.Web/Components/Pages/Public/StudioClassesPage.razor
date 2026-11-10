@@ -367,6 +367,8 @@ else
         </div>
         }
 
+        <CatalogueMoreLine SpaceSlug="@Slug" />
+
         @* #3518 — embedded studio-location map, under the days on both boards. Omitted cleanly (no broken/empty embed) when the tenant has no
            usable address or no platform Maps key is configured, the same omission posture as the LocalBusiness hasMap JSON-LD field above.
            lazy-loaded so it never blocks the rest of the page. *@

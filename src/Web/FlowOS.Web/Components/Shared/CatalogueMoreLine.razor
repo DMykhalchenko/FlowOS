@@ -1,0 +1,25 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D52-C13 (#9976, layer 4d; boards SpaceSched, DeskSpacePublic, SpaceClasses, DeskSpaceClasses, DeskPublic): «Ще йога у Києві ›» under a schedule — the group with the most classes of the space (or the teacher), in its city,
+   leading to that catalogue page. Drawn only when that page exists; with the catalogue not built, or the space with no class on it, nothing is drawn at all. *@
+@using FlowOS.Web.ClassCatalogue
+@inject IClassCatalogueLinks Links
+
+@if (_link is not null)
+{
+    <a class="cml" href="@_link.Path">@_link.Label</a>
+}
+
+@code {
+    [Parameter] public string? SpaceSlug { get; set; }
+
+    [Parameter] public string? TeacherSlug { get; set; }
+
+    private ClassCatalogueLink? _link;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _link = SpaceSlug is not null
+            ? await Links.ForSpaceAsync(SpaceSlug, CancellationToken.None)
+            : TeacherSlug is not null ? await Links.ForTeacherAsync(TeacherSlug, CancellationToken.None) : null;
+    }
+}

@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.chl {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 8px 0 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+.chl:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

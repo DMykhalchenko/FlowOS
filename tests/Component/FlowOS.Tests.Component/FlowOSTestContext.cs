@@ -493,6 +493,8 @@ public abstract class FlowOSTestContext : BunitContext
         // #8142 — the sums behind a class row's money lines; a test that wants lines registers its own.
         Services.AddScoped<FlowOS.Web.Notifications.ActionItems.IClassMoneyClient, NullClassMoneyClient>();
         Services.TryAddSingleton<TimeProvider>(TimeProvider.System);
+        // #9976 4d — the links into the class catalogue: none unless a test says so, so no page draws a «Ще йога у Києві» line.
+        Services.TryAddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueLinks, NullClassCatalogueLinks>();
         // #8317 — «Із ваших занять» on the space's disciplines; no classes unless a test says so.
         Services.TryAddScoped<FlowOS.Web.Scheduling.ISpaceTaughtDisciplinesClient, NullSpaceTaughtDisciplinesClient>();
         // «Для кого» on /p (#9311) names the audiences through the catalogue; the real document, as in production.
@@ -1688,5 +1690,16 @@ public abstract class FlowOSTestContext : BunitContext
     private sealed class NullSpaceTaughtDisciplinesClient : FlowOS.Web.Scheduling.ISpaceTaughtDisciplinesClient
     {
         public Task<IReadOnlyList<string>> GetAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<string>>([]);
+    }
+
+    private sealed class NullClassCatalogueLinks : FlowOS.Web.ClassCatalogue.IClassCatalogueLinks
+    {
+        public Task<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?> ForSpaceAsync(string spaceSlug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?>(null);
+
+        public Task<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?> ForTeacherAsync(string teacherSlug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?>(null);
+
+        public Task<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?> ForDirectionAsync(string directionKey, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?>(null);
+
+        public Task<bool> CatalogueExistsAsync(CancellationToken cancellationToken) => Task.FromResult(false);
     }
 }

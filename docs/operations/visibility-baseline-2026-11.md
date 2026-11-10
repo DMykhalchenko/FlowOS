@@ -286,6 +286,18 @@ spaces. Search Console shows the demand exists and where FlowOS stands without s
   `/classes` existing when any page does and indexable when a child is. While the flag is off every page is Absent and nothing is listed. What is NOT here: the page bodies, the
   filters, the sitemap entries and the links — they wait for the boards of §4.8 (D52-C13/C13a).
 
+  **Delivered (#9976, layer 4 — the pages, in six layers).** The four routes render by the ratified boards (D52-C13, #10028; the link boards #10052) behind `Release.Classes.Catalogue`: `ClassCatalogueText` builds
+  the title, the h1 and the opening from data (§4.5) — the opening is also the meta description; the rows are the classes the counts were made from (`ClassCatalogueSupplyBuilder.Place`), with free seats, the
+  first-class price of the space, the teacher's link to an Active profile and — for a teacher's own online class — the slug-less booking door; the filters (`?d`, `?day`, `?free`, `?trial`, `?teacher`) are query
+  strings, the canonical stays the unfiltered path, and there is **no level filter** (a class carries no level in the data). `PublicSurfaceExistenceMiddleware` answers a catalogue address with the resolver's
+  state ahead of Blazor — a 404 for Absent or an address that names no page, `X-Robots-Tag: noindex, follow` for Thin, a 301 to the canonical for a capital or a trailing slash — and the sitemap lists the
+  Indexable pages only, with no `lastmod`. `BreadcrumbList` is on every page and an `ItemList` of `Event` on an Indexable one (no performer, no booker). The links into the catalogue (`IClassCatalogueLinks`): a
+  space's and a teacher's «Ще {група} {місто} ›» under the schedule on `/s/{slug}`, `/s/{slug}/classes` and `/p/{slug}`; the directory's first tab «Заняття»; a landing chip of a direction that has exactly one group
+  page leads to that page in the city with the most classes of it (a direction with several groups or none keeps «Знайти →» in the directory); and a line in the help article «Як записатися на заняття» —
+  each drawn only while its target is not Absent. The guards of §4.7 are `ClassCatalogueHidingGuardTests`, `ClassCatalogueListabilityTests`, `ClassCatalogueNoStudentDataTests`, with the threshold and the
+  answers pinned in `ClassCatalogueResolverTests`, `ClassCatalogueStateAnswerTests` and `SitemapEndpointTests`. **What is left is the owner's:** read `GET /api/platform/class-catalogue/supply` on a stand with
+  real supply, ratify the constants and the `classesOfUk` phrases (`_ownerReview` in the taxonomy), and turn the flag on.
+
 ### 4.2 What a page is made of
 
 Source: `ScheduleSlot` (public shape `PublicClassSlot`), across tenants, through one Web-layer client
