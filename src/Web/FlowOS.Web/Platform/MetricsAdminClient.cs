@@ -148,10 +148,7 @@ public sealed class MetricsAdminClient : IMetricsAdminClient
             var now = _clock.GetUtcNow();
 
             // Four Monday-aligned weeks, the last one the current (partial) week: the handler's own buckets, so a booking is never counted in two of them.
-            var today = DateOnly.FromDateTime(now.UtcDateTime);
-            var thisMonday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
-            var firstWeek = thisMonday.AddDays(-7 * (FirstTouchSources.WeekCount - 1));
-            var from = new DateTimeOffset(firstWeek.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+            var (firstWeek, from) = FirstTouchSources.WindowAt(now);
 
             var weeks = await handler.HandleAsync(new GetFirstTouchBookingCountsQuery(from, now), cancellationToken).ConfigureAwait(false);
             return MetricSection<FirstTouchSources>.Ok(FirstTouchSources.From(weeks, firstWeek));

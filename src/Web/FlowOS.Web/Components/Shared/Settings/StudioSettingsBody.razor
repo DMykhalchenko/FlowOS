@@ -79,7 +79,7 @@
                 {
                     <div class="ssb-prof ssb-vis">
                         <button type="button" class="ssb-prof-row" @onclick="OpenVisibilitySheet" data-testid="visibility-row">
-                            <span class="ssb-prof-text"><span class="ssb-prof-title">@Localizer["Visibility.Heading"]</span></span>
+                            <span class="ssb-prof-text"><span class="ssb-prof-title">@Localizer["Visibility.Heading"]</span>@if (_newBookings is { } newBookings){<span class="ssb-prof-sub" data-testid="visibility-new-caption">@ProfileMetaFormatter.Plural(Localizer, "Visibility.NewBookingsCaption", newBookings.Total)</span>}</span>
                             <span class="@(visibility.IsComplete ? "ssb-prof-val ssb-vis-count ssb-vis-count--done" : "ssb-prof-val ssb-vis-count")" data-testid="visibility-count">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Visibility.Count"].Value, visibility.DoneCount, visibility.Total)</span>
                             <span class="ssb-prof-chev" aria-hidden="true"><FlowIcon Name="chevron-right" Size="17" /></span>
                         </button>
@@ -208,7 +208,7 @@
                 <SpaceAddressSheet Tenant="addressTenant" Settings="_settings" OnChanged="OnAddressChangedAsync" OnClose="CloseSheetAsync" />
                 break;
             case SpaceSheet.Visibility when _visibility is { } openVisibility:
-                <VisibilityChecklistSheet Checklist="openVisibility" OnClose="CloseSheetAsync" OnFix="FixVisibilityAsync" />
+                <VisibilityChecklistSheet Checklist="openVisibility" NewBookings="_newBookings" OnClose="CloseSheetAsync" OnFix="FixVisibilityAsync" />
                 break;
             case SpaceSheet.Gallery when _tenantId is { } galleryTenant:
                 <SpaceGallerySheet Tenant="galleryTenant" Refs="_galleryRefs" OnChanged="OnGalleryChanged" OnClose="CloseSheetAsync" />
@@ -831,6 +831,7 @@
 
     // D52-V2 (#9982): the checklist is read through its own scope; a read that fails costs the row (the page is whole without it), never the settings.
     private SpaceVisibilityChecklist? _visibility;
+    private FlowOS.Web.Platform.FirstTouchSources? _newBookings;
 
     private async Task LoadVisibilityAsync()
     {
@@ -838,11 +839,13 @@
         try
         {
             _visibility = await SettingsClient.GetVisibilityChecklistAsync(_tenantId.Value, CancellationToken.None);
+            _newBookings = await SettingsClient.GetNewBookingsBySourceAsync(_tenantId.Value, CancellationToken.None);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.LogWarning(ex, "Visibility checklist could not be read for tenant {TenantId}", _tenantId);
             _visibility = null;
+            _newBookings = null;
         }
     }
 

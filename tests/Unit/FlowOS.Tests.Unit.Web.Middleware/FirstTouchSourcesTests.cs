@@ -74,4 +74,19 @@ public sealed class FirstTouchSourcesTests
 
         Assert.Equal(3, Assert.Single(sources.Rows).Total);
     }
+
+    // The window every reader shares: four Monday-aligned weeks ending with the current one; a Monday is its own week, a Sunday still belongs to the week that began six days before.
+    [Theory]
+    [InlineData("2026-11-09T00:00:00Z", "2026-10-19")]
+    [InlineData("2026-11-10T13:45:00Z", "2026-10-19")]
+    [InlineData("2026-11-15T23:59:00Z", "2026-10-19")]
+    [InlineData("2026-11-16T00:00:00Z", "2026-10-26")]
+    public void TheWindowIsTheFourMondaysEndingWithTheCurrentWeek(string now, string firstWeek)
+    {
+        var (first, from) = FirstTouchSources.WindowAt(DateTimeOffset.Parse(now, System.Globalization.CultureInfo.InvariantCulture));
+
+        Assert.Equal(DateOnly.Parse(firstWeek, System.Globalization.CultureInfo.InvariantCulture), first);
+        Assert.Equal(new DateTimeOffset(first.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), from);
+        Assert.Equal(DayOfWeek.Monday, first.DayOfWeek);
+    }
 }

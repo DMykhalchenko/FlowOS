@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* The sheet «Видимість у пошуку» (D52-V2, boards VisibilityChecklist / DeskVisibilityChecklist): a display-face count, one line, then eight rows with a mark, a name and a fact or a key. */
-.vcs { padding: 8px 22px 36px; }
+.vcs { padding: 8px 22px 104px; }
 
 .vcs-eyebrow {
     margin: 0 0 4px;
@@ -63,6 +63,14 @@
 }
 
 .vcs-fix:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+/* D52-V2a: «Нові записи · 4 тижні» — a channel, a bar of its share of the biggest, and its count. */
+.vcs-new { margin-top: 22px; }
+.vcs-src { list-style: none; margin: 0; padding: 0; }
+.vcs-src-row { display: grid; grid-template-columns: minmax(84px, 120px) 1fr 28px; align-items: center; gap: 10px; min-height: 30px; font: 400 14px/1.2 var(--sans); color: var(--sumi); }
+.vcs-src-bar { display: block; width: 100%; height: 8px; }
+.vcs-src-bar rect { fill: var(--take); opacity: .6; }
+.vcs-src-count { text-align: right; font-weight: 700; }
 
 /* From 1024px the sheet is a side panel (FlowSheetPanel's fsh-sheet--aside) that carries the board's own insets, so the body adds none. */
 @media (min-width: 1024px) {

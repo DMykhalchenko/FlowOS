@@ -8626,4 +8626,28 @@
   <data name="PlatformMetrics.Source.Other" xml:space="preserve">
     <value>Інше</value>
   </data>
+  <data name="Visibility.NewBookings" xml:space="preserve">
+    <value>Нові записи · 4 тижні</value>
+  </data>
+  <data name="Visibility.NewBookingsNone" xml:space="preserve">
+    <value>За 4 тижні нових записів не було.</value>
+  </data>
+  <data name="Visibility.NewBookingsLine.One" xml:space="preserve">
+    <value>{0} запис на ваші заняття від людини, яка прийшла вперше · звідки прийшла; джерело менше 3 — в «Інше»</value>
+  </data>
+  <data name="Visibility.NewBookingsLine.Few" xml:space="preserve">
+    <value>{0} записи на ваші заняття від людей, які прийшли вперше · звідки прийшли; джерело менше 3 — в «Інше»</value>
+  </data>
+  <data name="Visibility.NewBookingsLine.Many" xml:space="preserve">
+    <value>{0} записів на ваші заняття від людей, які прийшли вперше · звідки прийшли; джерело менше 3 — в «Інше»</value>
+  </data>
+  <data name="Visibility.NewBookingsCaption.One" xml:space="preserve">
+    <value>{0} новий запис за 4 тижні</value>
+  </data>
+  <data name="Visibility.NewBookingsCaption.Few" xml:space="preserve">
+    <value>{0} нові записи за 4 тижні</value>
+  </data>
+  <data name="Visibility.NewBookingsCaption.Many" xml:space="preserve">
+    <value>{0} нових записів за 4 тижні</value>
+  </data>
 </root>

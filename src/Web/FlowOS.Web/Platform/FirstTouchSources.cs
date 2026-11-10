@@ -22,6 +22,15 @@ public sealed record FirstTouchSources(IReadOnlyList<DateOnly> Weeks, IReadOnlyL
 
     public int Total => Rows.Sum(r => r.Total);
 
+    /// <summary>The window every reader of this uses: four Monday-aligned weeks (UTC), the last one the current, still running. <c>FromUtc</c> is the first Monday at 00:00.</summary>
+    public static (DateOnly FirstWeek, DateTimeOffset FromUtc) WindowAt(DateTimeOffset now)
+    {
+        var today = DateOnly.FromDateTime(now.UtcDateTime);
+        var thisMonday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+        var firstWeek = thisMonday.AddDays(-7 * (WeekCount - 1));
+        return (firstWeek, new DateTimeOffset(firstWeek.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero));
+    }
+
     /// <summary>Builds the four weeks starting at <paramref name="firstWeek"/> (a Monday) from what the booking read returned.</summary>
     public static FirstTouchSources From(IReadOnlyList<FirstTouchWeek> read, DateOnly firstWeek)
     {

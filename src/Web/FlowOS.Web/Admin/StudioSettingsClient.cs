@@ -65,6 +65,13 @@ public interface IStudioSettingsClient
     /// </summary>
     Task<FlowOS.Web.SEO.SpaceVisibilityChecklist?> GetVisibilityChecklistAsync(TenantId tenantId, CancellationToken cancellationToken) =>
         Task.FromResult<FlowOS.Web.SEO.SpaceVisibilityChecklist?>(null);
+
+    /// <summary>
+    /// D52-V2a (#9982) — «Нові записи · 4 тижні»: this space's own new bookings over the last four weeks by the channel of the person's first touch (the same data and window as <c>/platform/metrics</c>, narrowed to the tenant).
+    /// Sums only; a source under 3 is folded into «Інше». Null when it could not be read — the screen then omits the line rather than drawing a zero.
+    /// </summary>
+    Task<FlowOS.Web.Platform.FirstTouchSources?> GetNewBookingsBySourceAsync(TenantId tenantId, CancellationToken cancellationToken) =>
+        Task.FromResult<FlowOS.Web.Platform.FirstTouchSources?>(null);
     Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, double? latitude, double? longitude, CancellationToken cancellationToken);
     Task SetGoogleSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken);
     Task SetFacebookSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken);
@@ -157,6 +164,25 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
             cancellationToken).ConfigureAwait(false);
 
         return FlowOS.Web.SEO.SpaceVisibilityChecklist.For(tenant, facts, taught, slots, now);
+    }
+
+    public async Task<FlowOS.Web.Platform.FirstTouchSources?> GetNewBookingsBySourceAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var sp = scope.ServiceProvider;
+            var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
+            var (firstWeek, from) = FlowOS.Web.Platform.FirstTouchSources.WindowAt(now);
+            var weeks = await sp.GetRequiredService<FlowOS.Modules.Booking.Application.Queries.GetFirstTouchBookingCountsQueryHandler>()
+                .HandleAsync(new FlowOS.Modules.Booking.Application.Queries.GetFirstTouchBookingCountsQuery(from, now, tenantId), cancellationToken).ConfigureAwait(false);
+            return FlowOS.Web.Platform.FirstTouchSources.From(weeks, firstWeek);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The line is a garnish of the checklist: a failed read costs it, never the settings.
+            return null;
+        }
     }
 
     public async Task SetSocialLinkAsync(TenantId tenantId, SocialNetwork network, string? value, CancellationToken cancellationToken)

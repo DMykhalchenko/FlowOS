@@ -1,9 +1,11 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* D52-V2 (#9982, boards VisibilityChecklist, DeskVisibilityChecklist): the sheet «Видимість у пошуку». The count, one line of what it is for, then the eight items — a done one is a green check and the
-   fact beside it, an open one is an empty ring and «Додати ›» / «Змінити ›», which opens the place where it is fixed. The block «Перегляди сторінки · 28 днів» of the board is NOT drawn: the product has no
-   server-side count of page views by first source yet (#9982, DoD item 1), and a number that is invented is worse than no block. A FlowSheet (the one sheet): swipe, Escape and the scrim close it, and from
-   1024px it is the side panel. *@
+@* D52-V2 / D52-V2a (#9982, boards VisibilityChecklist, DeskVisibilityChecklist): the sheet «Видимість у пошуку». The count, one line of what it is for, then the items — a done one is a green check and the
+   fact beside it, an open one is an empty ring and «Додати ›» / «Змінити ›», which opens the place where it is fixed. Below, «Нові записи · 4 тижні»: this space's own new bookings by the channel of the person's
+   first touch (the data of /platform/metrics, narrowed to the space; a source under 3 is in «Інше») — it replaced the views block, because the product keeps no server-side count of page views. A FlowSheet
+   (the one sheet): swipe, Escape and the scrim close it, and from 1024px it is the side panel. *@
 @using FlowOS.Web.Components
+@using System.Globalization
+@using FlowOS.Web.Platform
 @using FlowOS.Web.Profile
 @using FlowOS.Web.SEO
 @inject IStringLocalizer<AdminResource> Localizer
@@ -46,11 +48,39 @@
                 </li>
             }
         </ul>
+        @if (NewBookings is { } sources)
+        {
+            <section class="vcs-new" data-testid="visibility-new-bookings" aria-labelledby="vcs-new-title">
+                <p id="vcs-new-title" class="vcs-eyebrow">@Localizer["Visibility.NewBookings"]</p>
+                @if (sources.Rows.Count == 0)
+                {
+                    <p class="vcs-intro" data-testid="visibility-new-empty">@Localizer["Visibility.NewBookingsNone"]</p>
+                }
+                else
+                {
+                    <p class="vcs-intro" data-testid="visibility-new-line">@ProfileMetaFormatter.Plural(Localizer, "Visibility.NewBookingsLine", sources.Total)</p>
+                    var max = Math.Max(1, sources.Rows.Max(r => r.Total));
+                    <ul class="vcs-src" role="list">
+                        @foreach (var row in sources.Rows)
+                        {
+                            <li class="vcs-src-row" data-source="@(row.Channel?.ToString() ?? "Other")">
+                                <span class="vcs-src-name">@Localizer["PlatformMetrics.Source." + (row.Channel?.ToString() ?? "Other")]</span>
+                                <svg class="vcs-src-bar" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="@((int)Math.Round(100.0 * row.Total / max))" height="8" rx="4" /></svg>
+                                <span class="vcs-src-count">@row.Total.ToString("N0", CultureInfo.CurrentCulture)</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        }
     </div>
 </FlowSheet>
 
 @code {
     [Parameter, EditorRequired] public SpaceVisibilityChecklist Checklist { get; set; } = default!;
+
+    /// <summary>«Нові записи · 4 тижні» by first source; null when it could not be read (the block is then not drawn, never a zero).</summary>
+    [Parameter] public FirstTouchSources? NewBookings { get; set; }
 
     [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
 
