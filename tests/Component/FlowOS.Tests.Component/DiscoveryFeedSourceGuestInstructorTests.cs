@@ -103,9 +103,26 @@ public sealed class DiscoveryFeedSourceGuestInstructorTests
         return collaboration;
     }
 
+    // #9975, DEC-139 — the discovery feed lists a class through the public open-slots read, so a class led by a person hidden everywhere is not in it; the SAME feed with nobody hidden lists it (the control),
+    // and a feed whose hiding projection is not seeded lists nothing.
+    [Fact]
+    public async Task AClassLedByAPersonHiddenEverywhere_IsNotInTheFeed_WhileTheSameClassWithNobodyHiddenIs()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+
+        var visible = await GetAsync(actorId, collaborations: [], hidden: new AllVisibleSchedulingHiddenActors());
+        var hidden = await GetAsync(actorId, collaborations: [], hidden: FixedSchedulingHiddenActors.Hiding(actorId));
+        var notSeeded = await GetAsync(actorId, collaborations: [], hidden: FixedSchedulingHiddenActors.NotSeeded);
+
+        Assert.Single(visible);
+        Assert.Empty(hidden);
+        Assert.Empty(notSeeded);
+    }
+
     private static async Task<IReadOnlyList<DiscoverySlotFeedItemDto>> GetAsync(
         PlatformActorId instructorActorId, IReadOnlyList<StudioCollaboration> collaborations,
-        TenantId? viewerTenantId = null)
+        TenantId? viewerTenantId = null,
+        FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors? hidden = null)
     {
         var instructor = StudioInstructor.Create(HostTenant, "Гостя");
         instructor.LinkActor(instructorActorId);
@@ -142,7 +159,7 @@ public sealed class DiscoveryFeedSourceGuestInstructorTests
         services.AddScoped(_ => profiles);
         services.AddScoped(_ => collaborationRepo);
         services.AddScoped<GetPublicOpenSlotsHandler>();
-        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors, AllVisibleSchedulingHiddenActors>();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors>(_ => hidden ?? new AllVisibleSchedulingHiddenActors());
         services.AddScoped<GetOwnPractitionerProfileHandler>();
         services.AddScoped<GetCollaborationsByActorHandler>();
         services.AddScoped(_ => Substitute.For<IDisciplineTaxonomyReader>());
