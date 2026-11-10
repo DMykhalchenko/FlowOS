@@ -53,6 +53,7 @@ public class SeedingTests
     [InlineData("demo", "demo-studio-clients")]
     [InlineData("demo", "demo-help-articles")]
     [InlineData("demo", "verification-stand")]
+    [InlineData("demo", "verification-stand-memberships")]
     [InlineData("dev-rich", "verification-stand")]
     [InlineData("dev-rich", "demo-collaboration")]
     [InlineData("dev-rich", "demo-hoteling")]
@@ -89,6 +90,7 @@ public class SeedingTests
     [InlineData("demo-studio-clients")]
     [InlineData("demo-help-articles")]
     [InlineData("verification-stand")]
+    [InlineData("verification-stand-memberships")]
     public void SeedProfile_ReferenceProfile_IncludesPractitionerPlatformScenarios(string scenario)
         => Assert.Contains(scenario, SeedProfile.ScenariosFor("reference"));
 
@@ -413,6 +415,30 @@ public class SeedingTests
             VerificationStandScenario.InvitedTeacherEmail, VerificationStandScenario.RequestingTeacherEmail,
             VerificationStandScenario.PausedByStudioTeacherEmail, VerificationStandScenario.PausedByTeacherTeacherEmail,
             VerificationStandScenario.EndedTeacherEmail,
+        ];
+
+        Assert.All(emails, e => Assert.EndsWith("@" + VerificationStandScenario.EmailDomain, e));
+        Assert.Equal(emails.Length, emails.Distinct().Count());
+    }
+
+    // The memberships scenario needs the tenant the stand scenario creates, and returns silently without it.
+    [Fact]
+    public void SeedProfile_Reference_RunsTheStandBeforeItsMemberships()
+    {
+        var scenarios = SeedProfile.ScenariosFor("reference").ToList();
+
+        Assert.True(scenarios.IndexOf("verification-stand") >= 0);
+        Assert.True(scenarios.IndexOf("verification-stand") < scenarios.IndexOf("verification-stand-memberships"));
+    }
+
+    [Fact]
+    public void VerificationStandMembershipsScenario_EveryClient_LivesUnderTheMarkerDomain()
+    {
+        string[] emails =
+        [
+            VerificationStandMembershipsScenario.ActiveClientEmail, VerificationStandMembershipsScenario.UnlimitedClientEmail,
+            VerificationStandMembershipsScenario.SuspendedClientEmail, VerificationStandMembershipsScenario.LapsedClientEmail,
+            VerificationStandMembershipsScenario.NoMembershipClientEmail,
         ];
 
         Assert.All(emails, e => Assert.EndsWith("@" + VerificationStandScenario.EmailDomain, e));

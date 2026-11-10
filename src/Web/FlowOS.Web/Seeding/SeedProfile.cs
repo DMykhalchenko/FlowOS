@@ -28,6 +28,7 @@ internal static class SeedProfile
         "demo-collaboration",
         // #10061: every collaboration state, paused included, for a board verification pass; its marker is the slug and the e-mail domain.
         "verification-stand",
+        "verification-stand-memberships",
         "demo-hoteling",
         "demo-learning-plans",
         "demo-solo-teacher",
