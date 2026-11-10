@@ -161,6 +161,53 @@ public sealed class ClassCataloguePageTests : FlowOSTestContext
         Assert.Equal("/", cut.Find("a.cc-link").GetAttribute("href"));
     }
 
+
+    // #9976 layer 4b — seats, the trial price and the filters of the board, as links that carry one query value each.
+    [Fact]
+    public void ARow_SaysItsFreeSeats_AndTheFirstClassPriceOfItsSpace()
+    {
+        var rows = new[] { Row(0) with { FreeSeats = 4, TrialKopecks = 15_000 }, Row(30) with { FreeSeats = 0 }, Row(60) with { TrialKopecks = 0 } };
+        Page(new ClassCatalogueTarget("kyiv", "yoga"), ClassCataloguePageState.Indexable, 12, 4, rows);
+
+        var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "yoga"));
+
+        var seats = cut.FindAll(".cc-seats").Select(e => e.TextContent.Trim()).ToList();
+        Assert.Equal(["4 місця", "повно"], seats);
+        Assert.Equal(["перше — 150\u00A0₴", "перше — безкоштовно"], cut.FindAll(".cc-trial").Select(e => e.TextContent.Trim()));
+    }
+
+    [Fact]
+    public void TheChips_AreLinksToTheSamePageWithOneQueryValue_AndAChipThatIsOnLinksBackWithoutIt()
+    {
+        var rows = new[] { Row(0) with { Discipline = "Hatha" }, Row(30) with { Discipline = "Vinyasa" } };
+        Page(new ClassCatalogueTarget("kyiv", "yoga"), ClassCataloguePageState.Indexable, 12, 4, rows);
+
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("/classes/kyiv/yoga?d=Hatha");
+        var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "yoga"));
+
+        var chips = cut.FindAll("a.cc-chip").ToDictionary(a => a.TextContent.Trim(), a => a);
+        Assert.Equal("/classes/kyiv/yoga?d=Vinyasa", chips["Віньяса"].GetAttribute("href"));
+        Assert.Equal("/classes/kyiv/yoga", chips["Хатха"].GetAttribute("href"));
+        Assert.Equal("true", chips["Хатха"].GetAttribute("aria-pressed"));
+        Assert.Equal("/classes/kyiv/yoga?d=Hatha&free=1", chips["Є місця"].GetAttribute("href"));
+        Assert.Single(cut.FindAll("a.cc-row"));
+    }
+
+    [Fact]
+    public void AFilterThatLeavesNothing_SaysSo_OffersTheNearestClass_AndAWayBack()
+    {
+        var rows = new[] { Row(0) with { FreeSeats = 0 } };
+        Page(new ClassCatalogueTarget("kyiv", "yoga"), ClassCataloguePageState.Indexable, 12, 4, rows);
+
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("/classes/kyiv/yoga?free=1");
+        var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "yoga"));
+
+        Assert.Empty(cut.FindAll("a.cc-row"));
+        Assert.Contains("За цими фільтрами занять немає", cut.Find(".cc-nothing").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Найближче", cut.Find(".cc-nothing-line").TextContent, StringComparison.Ordinal);
+        Assert.Equal("/classes/kyiv/yoga", cut.Find("a.cc-key").GetAttribute("href"));
+    }
+
     private sealed class FakeClient : IClassCatalogueClient
     {
         public Dictionary<ClassCatalogueTarget, ClassCataloguePageContent> Pages { get; } = [];

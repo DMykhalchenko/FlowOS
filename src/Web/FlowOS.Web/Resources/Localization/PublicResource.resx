@@ -8223,6 +8223,48 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Catalogue.FootLink" xml:space="preserve">
     <value>Add your timetable</value>
   </data>
+  <data name="Catalogue.SeatsOne" xml:space="preserve">
+    <value>{0} seat</value>
+  </data>
+  <data name="Catalogue.SeatsFew" xml:space="preserve">
+    <value>{0} seats</value>
+  </data>
+  <data name="Catalogue.SeatsMany" xml:space="preserve">
+    <value>{0} seats</value>
+  </data>
+  <data name="Catalogue.Full" xml:space="preserve">
+    <value>full</value>
+  </data>
+  <data name="Catalogue.Trial" xml:space="preserve">
+    <value>first — {0}</value>
+  </data>
+  <data name="Catalogue.NothingForFilter" xml:space="preserve">
+    <value>No classes match these filters.</value>
+  </data>
+  <data name="Catalogue.ResetFilters" xml:space="preserve">
+    <value>Reset filters</value>
+  </data>
+  <data name="Catalogue.FiltersLabel" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="Catalogue.AllDirections" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Catalogue.Day.today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Catalogue.Day.tomorrow" xml:space="preserve">
+    <value>Tomorrow</value>
+  </data>
+  <data name="Catalogue.Day.weekend" xml:space="preserve">
+    <value>Weekend</value>
+  </data>
+  <data name="Catalogue.FreeSeats" xml:space="preserve">
+    <value>Seats left</value>
+  </data>
+  <data name="Catalogue.TrialFilter" xml:space="preserve">
+    <value>First class discount</value>
+  </data>
   <data name="Help.NotFound.Title" xml:space="preserve">
     <value>There is no such article</value>
   </data>

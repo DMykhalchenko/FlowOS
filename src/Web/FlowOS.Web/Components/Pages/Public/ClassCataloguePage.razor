@@ -116,6 +116,22 @@ else
 
     [Parameter] public string? Group { get; set; }
 
+    // §4.4: filters are query strings only; the page's canonical stays the unfiltered path.
+    [SupplyParameterFromQuery(Name = "d")] public string? DisciplineQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "day")] public string? DayQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "free")] public string? FreeQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "trial")] public string? TrialQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "teacher")] public string? TeacherQuery { get; set; }
+
+    private ClassCatalogueFilter Filter => ClassCatalogueFilter.From(DisciplineQuery, DayQuery, FreeQuery, TrialQuery, TeacherQuery);
+
+    private IReadOnlyList<ClassCatalogueRow> FilteredRows =>
+        Filter.Apply(_page!.Rows, utc => StudioTime.ToDisplay(utc).Date, StudioTime.Today);
+
     private bool _loading = true;
     private ClassCatalogueResolution? _resolution;
     private ClassCataloguePageContent? _page;
@@ -229,22 +245,32 @@ else
                         <span class="cc-who">
                             @if (row.Teacher is { } teacher)
                             {
-                                <span>@teacher</span>
+                                <span class="cc-teacher">@teacher</span>
                             }
                             @if (row.Online)
                             {
-                                <span>@Localizer["Catalogue.OnlineSpace"]</span>
+                                <span class="cc-space">@Localizer["Catalogue.OnlineSpace"]</span>
                             }
                             else if (row.SpaceName is { } space)
                             {
-                                <span>@space</span>
+                                <span class="cc-space">@space</span>
                                 @if (!string.IsNullOrWhiteSpace(row.Street))
                                 {
                                     <span class="cc-street">@row.Street</span>
                                 }
                             }
                         </span>
-                        <span class="cc-price">@(row.PriceKopecks switch { > 0 => Money(row.PriceKopecks!.Value), 0 => Localizer["Catalogue.Free"].Value, _ => string.Empty })</span>
+                        <span class="cc-price">
+                            <span class="cc-sum">@(row.PriceKopecks switch { > 0 => Money(row.PriceKopecks!.Value), 0 => Localizer["Catalogue.Free"].Value, _ => string.Empty })</span>
+                            @if (row.TrialKopecks is { } trial)
+                            {
+                                <span class="cc-trial">@Localizer["Catalogue.Trial", trial > 0 ? Money(trial) : Localizer["Catalogue.Free"].Value]</span>
+                            }
+                            @if (row.FreeSeats is { } seats)
+                            {
+                                <span class="cc-seats @(seats == 0 ? "cc-seats--full" : null)">@(seats > 0 ? _text!.Count("Catalogue.Seats", seats) : Localizer["Catalogue.Full"].Value)</span>
+                            }
+                        </span>
                         <span class="cc-book" aria-hidden="true">@Localizer["Catalogue.Book"]</span>
                         <span class="cc-chev" aria-hidden="true">›</span>
                     </a>
@@ -253,15 +279,66 @@ else
         }
     </div>;
 
+    // The filters as links: a chip is the same page with one query value changed, so it works before the circuit and can be shared (§4.4). A chip that is on, links to the page without it.
+    private string FilterHref(ClassCatalogueFilter f)
+    {
+        var query = new List<string>();
+        if (f.Discipline is not null) query.Add("d=" + Uri.EscapeDataString(f.Discipline));
+        if (f.Day is { } day) query.Add("day=" + ClassCatalogueFilter.DayKey(day));
+        if (f.FreeSeats) query.Add("free=1");
+        if (f.Trial) query.Add("trial=1");
+        if (f.Teacher is not null) query.Add("teacher=" + Uri.EscapeDataString(f.Teacher));
+        return _resolution!.CanonicalPath + (query.Count == 0 ? string.Empty : "?" + string.Join('&', query));
+    }
+
+    private string DisciplineName(string key) => CatalogueReader.TryGet(CatalogueKind.Discipline, key, out var entry) ? entry.NameUk : key;
+
+    private RenderFragment Chip(string label, bool on, ClassCatalogueFilter next) => @<a class="cc-chip @(on ? "cc-chip--on" : null)" href="@FilterHref(next)" aria-pressed="@(on ? "true" : "false")">@label</a>;
+
+    private RenderFragment Chips => @<div class="cc-filters" role="group" aria-label="@Localizer["Catalogue.FiltersLabel"]">
+        @{
+            var f = Filter;
+            var disciplines = _page!.Rows.Where(r => r.Discipline is not null).GroupBy(r => r.Discipline!, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList();
+        }
+        @if (disciplines.Count > 1)
+        {
+            @Chip(Localizer["Catalogue.AllDirections"], f.Discipline is null, f with { Discipline = null })
+            @foreach (var d in disciplines)
+            {
+                var on = string.Equals(f.Discipline, d, StringComparison.OrdinalIgnoreCase);
+                @Chip(DisciplineName(d), on, f with { Discipline = on ? null : d })
+            }
+        }
+        @foreach (var day in new[] { ClassCatalogueDay.Today, ClassCatalogueDay.Tomorrow, ClassCatalogueDay.Weekend })
+        {
+            var on = f.Day == day;
+            @Chip(Localizer["Catalogue.Day." + ClassCatalogueFilter.DayKey(day)], on, f with { Day = on ? null : day })
+        }
+        @Chip(Localizer["Catalogue.FreeSeats"], f.FreeSeats, f with { FreeSeats = !f.FreeSeats })
+        @Chip(Localizer["Catalogue.TrialFilter"], f.Trial, f with { Trial = !f.Trial })
+    </div>;
+
     private RenderFragment GroupBody => @<text>
+        @if (_page!.Rows.Count > 0)
+        {
+            @Chips
+        }
         @if (_page!.Rows.Count == 0)
         {
             <p class="cc-empty" role="status">@Localizer["Catalogue.Empty"]</p>
         }
+        else if (FilteredRows.Count == 0)
+        {
+            <div class="cc-nothing" role="status">
+                <p class="cc-nothing-title">@Localizer["Catalogue.NothingForFilter"]</p>
+                <p class="cc-nothing-line">@_text!.NearestLine(_page.Rows[0], StudioTime.ToDisplay(Clock.GetUtcNow()), StudioTime.ToDisplay)</p>
+                <a class="cc-key" href="@FilterHref(ClassCatalogueFilter.None)">@Localizer["Catalogue.ResetFilters"]</a>
+            </div>
+        }
         else
         {
-            @Rows(_page.Rows.Take(_visible).ToList())
-            @if (_page.Rows.Count > _visible)
+            @Rows(FilteredRows.Take(_visible).ToList())
+            @if (FilteredRows.Count > _visible)
             {
                 <button type="button" class="cc-more" @onclick="() => _visible += PageSize">@Localizer["Catalogue.More"]</button>
             }

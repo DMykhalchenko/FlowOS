@@ -84,6 +84,9 @@ internal sealed class ClassCatalogueText(IStringLocalizer<PublicResource> l, Cul
     private string ClassesOf(string group) =>
         ClassCatalogueGroups.All(catalogue).FirstOrDefault(g => g.Key == group)?.ClassesOfUk ?? string.Empty;
 
+    /// <summary>«Найближче — сьогодні, 19:00, Простір Дихання.» of one row, for the page that has nothing under its filters.</summary>
+    public string? NearestLine(ClassCatalogueRow first, DateTimeOffset todayStartLocal, Func<DateTimeOffset, DateTimeOffset> toLocal) => Nearest(first, todayStartLocal, toLocal);
+
     // «Найближче — сьогодні, 19:00, Простір Дихання.» — the day in words, the time and the place, spaced so a line never splits «19:00» from its day.
     private string? Nearest(ClassCatalogueRow first, DateTimeOffset todayStartLocal, Func<DateTimeOffset, DateTimeOffset> toLocal)
     {
