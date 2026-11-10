@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Booking.Application.Hiding;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
@@ -27,15 +29,21 @@ public sealed class CreateVenuelessBookingHandler
 {
     private readonly IBookingRepository _repository;
     private readonly TimeProvider _clock;
+    private readonly ISlotHidingGate? _hidingGate;
 
-    public CreateVenuelessBookingHandler(IBookingRepository repository, TimeProvider? clock = null)
+    public CreateVenuelessBookingHandler(IBookingRepository repository, TimeProvider? clock = null, ISlotHidingGate? hidingGate = null)
     {
         _repository = repository;
         _clock = clock ?? TimeProvider.System;
+        _hidingGate = hidingGate;
     }
 
     public async Task<VenuelessBookingDto> HandleAsync(CreateVenuelessBookingCommand command, CancellationToken cancellationToken)
     {
+        // #10012, DEC-139 — a class of a person hidden everywhere is not there to be booked; the lists leave it out and so does the write.
+        if (_hidingGate is not null && await _hidingGate.IsHiddenAsync(command.SlotId, cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException(DomainErrorCodes.Booking.SlotNotFound);
+
         // #6178 — same lock as CreateBookingHandler: the count and the save it justifies are one step.
         return await _repository.ExecuteUnderSlotCapacityLockAsync(command.SlotId, async ct =>
         {

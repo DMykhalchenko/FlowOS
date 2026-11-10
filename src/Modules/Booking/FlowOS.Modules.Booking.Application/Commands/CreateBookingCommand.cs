@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Hiding;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
@@ -55,21 +57,28 @@ public sealed class CreateBookingHandler
     private readonly IBookingRepository _repository;
     private readonly IMembershipValidationPort? _membershipValidation;
     private readonly TimeProvider _clock;
+    private readonly ISlotHidingGate? _hidingGate;
 
     // The clock defaults, unlike SlotStartUtc: a missing clock cannot disable the guard, it only falls back
     // to real time, so the "silent opt-out" argument that makes SlotStartUtc required does not apply here.
     public CreateBookingHandler(
         IBookingRepository repository,
         IMembershipValidationPort? membershipValidation = null,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        ISlotHidingGate? hidingGate = null)
     {
         _repository = repository;
         _membershipValidation = membershipValidation;
         _clock = clock ?? TimeProvider.System;
+        _hidingGate = hidingGate;
     }
 
     public async Task<BookingDto> HandleAsync(CreateBookingCommand command, CancellationToken cancellationToken)
     {
+        // #10012, DEC-139 — a class of a person hidden everywhere is not there to be booked; the lists leave it out and so does the write.
+        if (_hidingGate is not null && await _hidingGate.IsHiddenAsync(command.SlotId, cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException(DomainErrorCodes.Booking.SlotNotFound);
+
         if (_membershipValidation is not null)
         {
             await _membershipValidation.ValidateForBookingAsync(command.TenantId, command.MembershipId, command.SlotId.Value, cancellationToken)

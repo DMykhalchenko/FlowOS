@@ -327,6 +327,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsRe
 
 // Cross-module adapters — live in the web host, the only layer that may reference both modules.
 builder.Services.AddScoped<IMembershipValidationPort, MembershipValidationAdapter>();
+// #10012 — the booking write asks the same hiding read the lists use.
+builder.Services.AddScoped<FlowOS.Modules.Booking.Application.Hiding.ISlotHidingGate, FlowOS.Web.Adapters.SlotHidingGate>();
 builder.Services.AddScoped<IMembershipConsumePort, MembershipConsumeAdapter>();
 // #3120 — consumption at seal. Both seal handlers take this as a REQUIRED dependency, so losing this
 // line makes them unresolvable: sealing fails visibly rather than succeeding while charging nobody.
