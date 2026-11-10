@@ -1,9 +1,11 @@
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Audit;
+using FlowOS.Modules.Platform.Application.Hiding;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Application.Merges;
 using FlowOS.Modules.Platform.Domain.Audit;
+using FlowOS.Modules.Platform.Domain.Hiding;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Merges;
 using FlowOS.Modules.Telegram.Application.Ports;
@@ -36,6 +38,8 @@ public sealed class UsersAdminClientTests
     {
         var services = new ServiceCollection();
         services.AddSingleton<IAccountControlStore>(_store);
+        services.AddSingleton<ISubjectHidingStore>(new FakeHidingStore());
+        services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IOperatorAuditRepository>(_operatorAudit);
         services.AddScoped<OperatorAuditTrail>();
         services.AddSingleton<IAccountLockNotifier>(_notifier);
@@ -161,6 +165,24 @@ public sealed class UsersAdminClientTests
 
         public Task<bool> IsLastUsablePlatformOwnerAsync(Guid accountId, CancellationToken cancellationToken) =>
             Throw ? throw new NullReferenceException("store down") : Task.FromResult(LastOwners.Contains(accountId));
+
+        public Task<IReadOnlyList<Guid>> OperatorLockedAccountIdsAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Guid>>([.. Users.Values.Where(u => u.IsOperatorLocked).Select(u => u.Id)]);
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    private sealed class FakeHidingStore : ISubjectHidingStore
+    {
+        private readonly List<SubjectHiding> _rows = [];
+
+        public Task<SubjectHiding?> FindAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
+            Task.FromResult(_rows.FirstOrDefault(r => r.ActorId == actorId));
+
+        public void Add(SubjectHiding hiding) => _rows.Add(hiding);
+
+        public Task<IReadOnlySet<Guid>> CatalogueHiddenAmongAsync(IReadOnlyCollection<Guid> actorIds, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlySet<Guid>>(new HashSet<Guid>());
 
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }

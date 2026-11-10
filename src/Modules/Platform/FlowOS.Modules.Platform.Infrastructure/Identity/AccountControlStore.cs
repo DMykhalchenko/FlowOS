@@ -52,5 +52,13 @@ internal sealed class AccountControlStore : IAccountControlStore
         return !anotherUsableOwner;
     }
 
+    public async Task<IReadOnlyList<Guid>> OperatorLockedAccountIdsAsync(CancellationToken cancellationToken) =>
+        await _db.Set<FlowOSUser>()
+            .AsNoTracking()
+            .Where(u => u.OperatorLockKind != null)
+            .Select(u => u.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) => _db.SaveChangesAsync(cancellationToken);
 }

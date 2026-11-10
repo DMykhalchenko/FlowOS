@@ -127,24 +127,4 @@ public sealed class CatalogueHideHandlerTests
 
         Assert.Equal(HidingLevel.Everywhere, store.Rows[0].EffectiveLevel);
     }
-
-    private sealed class FakeSubjectHidingStore : ISubjectHidingStore
-    {
-        public List<SubjectHiding> Rows { get; } = [];
-        public int SaveCount { get; private set; }
-
-        public Task<SubjectHiding?> FindAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
-            Task.FromResult(Rows.FirstOrDefault(r => r.ActorId == actorId));
-
-        public void Add(SubjectHiding hiding) => Rows.Add(hiding);
-
-        public Task<IReadOnlySet<Guid>> CatalogueHiddenAmongAsync(IReadOnlyCollection<Guid> actorIds, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlySet<Guid>>(Rows.Where(r => r.IsCatalogueHidden && actorIds.Contains(r.ActorId.Value)).Select(r => r.ActorId.Value).ToHashSet());
-
-        public Task SaveChangesAsync(CancellationToken cancellationToken)
-        {
-            SaveCount++;
-            return Task.CompletedTask;
-        }
-    }
 }

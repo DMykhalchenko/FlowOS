@@ -19,5 +19,8 @@ public interface IAccountControlStore
     /// </summary>
     Task<bool> IsLastUsablePlatformOwnerAsync(Guid accountId, CancellationToken cancellationToken);
 
+    /// <summary>The accounts an operator has locked and not unlocked — the set the hiding layer must mirror (#10012).</summary>
+    Task<IReadOnlyList<Guid>> OperatorLockedAccountIdsAsync(CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
