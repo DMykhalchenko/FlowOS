@@ -299,3 +299,33 @@
 @media (min-width: 1024px) {
     .fu-crop-cancel { display: inline-flex; }
 }
+
+/* #10072, boards UploadUploading / UploadError — while the framed photo travels to the server: the stage dims under a veil, the status line says what is happening, the framing controls step aside. */
+.fu-crop--busy {
+    position: relative;
+}
+
+.fu-crop--busy::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--paper) 45%, transparent);
+    pointer-events: none;
+}
+
+.fu-hidden {
+    display: none;
+}
+
+.fu-uploading {
+    margin: 12px 0 0;
+    color: var(--sumi-2, var(--sumi));
+    font-size: .9375rem;
+    line-height: 1.38;
+}
+
+.fu-apply-error {
+    margin: 12px 0 0;
+    font-size: .9375rem;
+}

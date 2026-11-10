@@ -5,6 +5,7 @@
 @using FlowOS.Web.Localization
 @inject IJSRuntime JS
 @inject IStringLocalizer<SharedResource> Loc
+@inject ILogger<FlowUpload> Logger
 
 @* FlowUpload (#2662) — THE upload control. It did not exist, and that is why nothing looked alike.
 
@@ -66,7 +67,7 @@
         <FlowSheet Label="@CropText" OnClose="CancelCropAsync" OnOpened="PaintCropAsync">
             @* #3072 — the stage IS the destination frame: the photo moves BEHIND it. Nothing is drawn on
                top of the photo, because the person is positioning it, not selecting a region of it. *@
-            <div class="fu-crop" id="@_stageId" data-aspect="@CropAspect" data-no-swipe tabindex="0" role="group" aria-label="@StageText">
+            <div class="fu-crop@(_applying ? " fu-crop--busy" : null)" id="@_stageId" data-aspect="@CropAspect" data-no-swipe tabindex="0" role="group" aria-label="@StageText">
                 <img class="fu-crop-img" alt="" draggable="false" />
                 @if (CropShape == Shared.CropShape.Square)
                 {
@@ -86,7 +87,7 @@
             </div>
             @* #9156 — rotate and flip act on the picked photo in the browser; nothing here talks to the server,
                so the original still never crosses the wire. Delegated listeners in app.js (no inline handler). *@
-            <div class="fu-crop-tools">
+            <div class="fu-crop-tools@(_applying ? " fu-hidden" : null)">
                 <button type="button" class="fu-crop-tool" data-action="rotate" data-stage="@_stageId" aria-label="@RotateText">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"></path><path d="M4 4.5V9h4.5"></path></svg>
                     <span>@RotateText</span>
@@ -98,7 +99,7 @@
             </div>
             @if (CropShape == Shared.CropShape.Free)
             {
-                <div class="fu-ratios" role="group" aria-label="@RatiosText" data-stage="@_stageId">
+                <div class="fu-ratios@(_applying ? " fu-hidden" : null)" role="group" aria-label="@RatiosText" data-stage="@_stageId">
                     <button type="button" class="fu-ratio" data-ratio="free" data-stage="@_stageId" aria-pressed="true">@RatioFreeText</button>
                     @foreach (var (name, label, value) in RatioPresets)
                     {
@@ -106,15 +107,24 @@
                     }
                 </div>
             }
-            <div class="fu-zoom">
+            <div class="fu-zoom@(_applying ? " fu-hidden" : null)">
                 <label class="fu-zoom-cap" for="@_zoomId">@ZoomText</label>
                 @* Opens at the floor — `cover` — so the photo starts at the most the frame can show and
                    magnifying is something the person does on purpose, never a side effect of framing. *@
                 <FlowSlider class="fu-zoom-range" id="@_zoomId" data-stage="@_stageId"
                             Min="0" Max="100" Value="0" Step="1" aria-label="@ZoomText" />
             </div>
-            <p class="fu-crop-hint fu-crop-hint--touch">@(CropHint ?? HintTouchText)</p>
-            <p class="fu-crop-hint fu-crop-hint--keys">@HintKeysText</p>
+            <p class="fu-crop-hint fu-crop-hint--touch@(_applying ? " fu-hidden" : null)">@(CropHint ?? HintTouchText)</p>
+            <p class="fu-crop-hint fu-crop-hint--keys@(_applying ? " fu-hidden" : null)">@HintKeysText</p>
+            @* D52-P7 boards UploadUploading / UploadError: the framed photo travels to the server over the live connection, which on a slow link takes long enough to look like nothing happened. The stage dims, the line says so, «Готово» is off; the controls stay in the DOM (display:none) because the apply call has already read them. No spinner — spec §5. *@
+            @if (_applying)
+            {
+                <p class="fu-uploading" role="status">@Loc["Common.Upload.Uploading"]</p>
+            }
+            @if (_applyFailed)
+            {
+                <p class="fu-error fu-apply-error" role="alert">@Loc["Common.Upload.Failed"]</p>
+            }
             <div class="fu-crop-acts">
                 <button type="button" class="fu-trigger" @onclick="ConfirmCropAsync" disabled="@_applying">
                     <span class="fu-label">@ConfirmText</span>
@@ -248,6 +258,10 @@
     private readonly string _zoomId = $"fuz-{Guid.NewGuid():N}";
     private bool _cropping;
     private bool _applying;
+    private bool _applyFailed;
+
+    // The framed photo (up to ~13 MB as base64) comes back to the server through the circuit. A stalled link would otherwise leave «Готово» disabled for ever.
+    private static readonly TimeSpan ApplyTimeout = TimeSpan.FromSeconds(120);
     private string _pickedName = string.Empty;
     private string _pickedType = "image/jpeg";
 
@@ -319,9 +333,22 @@
             return;
 
         _applying = true;
+        _applyFailed = false;
         try
         {
-            var base64 = await JS.InvokeAsync<string?>("flowosCrop.apply", _stageId, _pickedType, 0.92);
+            string? base64;
+            try
+            {
+                using var timeout = new CancellationTokenSource(ApplyTimeout);
+                base64 = await JS.InvokeAsync<string?>("flowosCrop.apply", timeout.Token, _stageId, _pickedType, 0.92);
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or JSException or TimeoutException)
+            {
+                // Left unhandled this tore the circuit down (TaskCanceledException from JSRuntime.InvokeAsync, #10072). The sheet stays open so the person can press «Готово» again.
+                Logger.LogWarning(ex, "Framed photo did not reach the server within {Seconds} s or the circuit dropped", ApplyTimeout.TotalSeconds);
+                _applyFailed = true;
+                return;
+            }
 
             // The browser could not decode what was picked. Closing with a rejection the caller can phrase
             // is the only honest end: leaving the sheet open over an empty stage, which is what the first

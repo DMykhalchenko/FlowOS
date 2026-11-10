@@ -67,6 +67,12 @@
   <data name="Common.Crop.Confirm" xml:space="preserve">
     <value>Готово</value>
   </data>
+  <data name="Common.Upload.Uploading" xml:space="preserve">
+    <value>Завантажую фото…</value>
+  </data>
+  <data name="Common.Upload.Failed" xml:space="preserve">
+    <value>Не вдалося додати фото. Перевірте зв’язок і спробуйте ще раз.</value>
+  </data>
   <data name="Common.Crop.Title" xml:space="preserve">
     <value>Кадрування фото</value>
   </data>

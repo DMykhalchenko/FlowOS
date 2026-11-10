@@ -103,3 +103,28 @@
 .gre-active .gre-tile:not(.gre-dragging) {
     opacity: .85;
 }
+
+/* #10072, boards GalleryEditUploading / DeskGalleryEditUploading — the tile of a photo that has not landed: the paper tile under the same veil as UploadUploading, its number as the only content. */
+.gre-pending {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--sumi) 70%, var(--paper));
+}
+
+.gre-pending::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--paper) 45%, transparent);
+}
+
+.gre-pending-cap {
+    position: relative;
+    z-index: 1;
+    color: var(--paper);
+    font-size: .65625rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
