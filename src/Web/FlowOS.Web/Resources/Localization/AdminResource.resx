@@ -8578,4 +8578,52 @@
   <data name="Visibility.StateOpen" xml:space="preserve">
     <value>Not done yet</value>
   </data>
+  <data name="PlatformMetrics.Sources" xml:space="preserve">
+    <value>New bookings by first-touch source</value>
+  </data>
+  <data name="PlatformMetrics.SourcesWindow" xml:space="preserve">
+    <value>Last 4 weeks, the current one still running</value>
+  </data>
+  <data name="PlatformMetrics.SourcesEmpty" xml:space="preserve">
+    <value>No new bookings in this period.</value>
+  </data>
+  <data name="PlatformMetrics.SourcesByWeek" xml:space="preserve">
+    <value>By week</value>
+  </data>
+  <data name="PlatformMetrics.SourcesTotal" xml:space="preserve">
+    <value>Total over 4 weeks</value>
+  </data>
+  <data name="PlatformMetrics.SourcesThisWeek" xml:space="preserve">
+    <value>This week (still running)</value>
+  </data>
+  <data name="PlatformMetrics.SourcesNote" xml:space="preserve">
+    <value>First touch is where the person came from the first time (referrer and utm, kept until the booking). Sums only, no names; a source with fewer than 3 bookings goes into «Other». Visits and sign-ins by source are not here: the server does not count them.</value>
+  </data>
+  <data name="PlatformMetrics.Source.Direct" xml:space="preserve">
+    <value>Direct link</value>
+  </data>
+  <data name="PlatformMetrics.Source.Organic" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="PlatformMetrics.Source.Maps" xml:space="preserve">
+    <value>Maps</value>
+  </data>
+  <data name="PlatformMetrics.Source.Social" xml:space="preserve">
+    <value>Social</value>
+  </data>
+  <data name="PlatformMetrics.Source.Widget" xml:space="preserve">
+    <value>Widget</value>
+  </data>
+  <data name="PlatformMetrics.Source.Qr" xml:space="preserve">
+    <value>QR code</value>
+  </data>
+  <data name="PlatformMetrics.Source.Campaign" xml:space="preserve">
+    <value>Campaigns</value>
+  </data>
+  <data name="PlatformMetrics.Source.Referral" xml:space="preserve">
+    <value>Other sites</value>
+  </data>
+  <data name="PlatformMetrics.Source.Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
 </root>

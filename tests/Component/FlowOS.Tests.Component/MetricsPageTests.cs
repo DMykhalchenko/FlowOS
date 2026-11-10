@@ -97,6 +97,51 @@ public sealed class MetricsPageTests : FlowOSTestContext
         Assert.Equal(2, _client.StudioCalls); // initial load + retry
     }
 
+    private static FirstTouchSources Sources() => new(
+        [new DateOnly(2026, 10, 12), new DateOnly(2026, 10, 19), new DateOnly(2026, 10, 26), new DateOnly(2026, 11, 2)],
+        [
+            new FirstTouchSourceRow(FlowOS.BuildingBlocks.Domain.Attribution.AttributionChannel.Organic, [2, 3, 5, 8]),
+            new FirstTouchSourceRow(FlowOS.BuildingBlocks.Domain.Attribution.AttributionChannel.Direct, [4, 1, 1, 2]),
+            new FirstTouchSourceRow(null, [0, 1, 0, 1]),
+        ]);
+
+    // D52-V3 (#9981 b, board PlatformMetricsAcquisition): the first source is selected, its four weeks beside it; another row selects another. Without sources it says so, and a failed read is unknown with a Retry, not a row of zeros.
+    [Fact]
+    public void TheSourcesTable_ListsTheChannels_SelectsTheFirst_AndAnotherRowChangesTheDetail()
+    {
+        _client.Sources = MetricSection<FirstTouchSources>.Ok(Sources());
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll("[data-testid=source-row]").Count));
+
+        Assert.Contains("Search", cut.Find("[data-testid=source-detail]").TextContent);
+        Assert.Equal("18", cut.Find("[data-testid=source-total]").TextContent.Trim());
+        Assert.Equal(4, cut.FindAll("[data-testid=source-detail] rect.mt-bar").Count);
+        Assert.Equal("true", cut.Find("[data-source=Organic]").GetAttribute("aria-pressed"));
+
+        cut.Find("[data-source=Direct]").Click();
+
+        Assert.Contains("Direct link", cut.Find("[data-testid=source-detail]").TextContent);
+        Assert.Equal("8", cut.Find("[data-testid=source-total]").TextContent.Trim());
+        Assert.Equal("false", cut.Find("[data-source=Organic]").GetAttribute("aria-pressed"));
+        // The columns that do not exist are not drawn: a row is a name and a count — no visits, no sign-ins.
+        Assert.Equal(6, cut.FindAll("[data-testid=source-row] > span").Count);
+    }
+
+    [Fact]
+    public void TheSourcesTable_SaysSoWhenThereAreNoBookings_AndAFailedReadIsUnknownNotZero()
+    {
+        _client.Sources = MetricSection<FirstTouchSources>.Ok(new FirstTouchSources([], []));
+        var empty = RenderPage();
+        empty.WaitForAssertion(() => Assert.NotEmpty(empty.FindAll("[data-testid=sources-empty]")));
+        Assert.Empty(empty.FindAll("[data-testid=source-row]"));
+
+        _client.Sources = MetricSection<FirstTouchSources>.Unknown();
+        var failed = RenderPage();
+        failed.WaitForAssertion(() => Assert.NotEmpty(failed.FindAll("button.mt-retry")));
+        Assert.Empty(failed.FindAll("[data-testid=source-row]"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage() =>
         Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, AuthState())
@@ -122,6 +167,10 @@ public sealed class MetricsPageTests : FlowOSTestContext
         public MetricSection<long> Signups { get; set; } = MetricSection<long>.Ok(0, DateTimeOffset.UtcNow);
         public MetricSection<PaymentFunnelCounts> Funnel { get; set; } =
             MetricSection<PaymentFunnelCounts>.Ok(new PaymentFunnelCounts(0, 0, 0, 0), DateTimeOffset.UtcNow);
+
+        public MetricSection<FirstTouchSources> Sources { get; set; } = MetricSection<FirstTouchSources>.Ok(new FirstTouchSources([], []));
+
+        public Task<MetricSection<FirstTouchSources>> GetFirstTouchBookingsAsync(CancellationToken cancellationToken) => Task.FromResult(Sources);
 
         public int StudioCalls { get; private set; }
         public int SubscriptionCalls { get; private set; }

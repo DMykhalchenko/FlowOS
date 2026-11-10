@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Analytics;
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
@@ -48,6 +49,12 @@ public interface IMetricsAdminClient
     /// be trusted to hide (owner comment on #5990).
     /// </summary>
     Task<MetricSection<PaymentFunnelCounts>> GetPaymentFunnelAsync(ClaimsPrincipal caller, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// New bookings by the channel of their first touch over the last four weeks (D52-V3, #9981 b) — sums only, platform-wide, read at the same Support level as the page. Its own scope, and its own failure:
+    /// a failed read is «unknown», never a row of zeros.
+    /// </summary>
+    Task<MetricSection<FirstTouchSources>> GetFirstTouchBookingsAsync(CancellationToken cancellationToken);
 }
 
 public sealed record PaymentFunnelCounts(long Created, long Completed, long Failed, long Expired);
@@ -129,6 +136,30 @@ public sealed class MetricsAdminClient : IMetricsAdminClient
         {
             _logger.LogError(ex, "Reading the new-practitioners rollup for the platform metrics page failed");
             return MetricSection<long>.Unknown();
+        }
+    }
+
+    public async Task<MetricSection<FirstTouchSources>> GetFirstTouchBookingsAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var handler = scope.ServiceProvider.GetRequiredService<GetFirstTouchBookingCountsQueryHandler>();
+            var now = _clock.GetUtcNow();
+
+            // Four Monday-aligned weeks, the last one the current (partial) week: the handler's own buckets, so a booking is never counted in two of them.
+            var today = DateOnly.FromDateTime(now.UtcDateTime);
+            var thisMonday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+            var firstWeek = thisMonday.AddDays(-7 * (FirstTouchSources.WeekCount - 1));
+            var from = new DateTimeOffset(firstWeek.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+
+            var weeks = await handler.HandleAsync(new GetFirstTouchBookingCountsQuery(from, now), cancellationToken).ConfigureAwait(false);
+            return MetricSection<FirstTouchSources>.Ok(FirstTouchSources.From(weeks, firstWeek));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Reading bookings by first touch for the platform metrics page failed");
+            return MetricSection<FirstTouchSources>.Unknown();
         }
     }
 

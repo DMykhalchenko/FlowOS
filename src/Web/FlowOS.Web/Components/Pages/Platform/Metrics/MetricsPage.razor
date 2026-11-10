@@ -2,6 +2,7 @@
 @page "/platform/metrics"
 @attribute [Authorize]
 @using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Attribution
 @using FlowOS.Web.Components.Pages.Platform.Home
 @using FlowOS.Modules.Platform.Domain.Subscriptions
 @using FlowOS.Modules.Platform.Domain.Tenants
@@ -52,6 +53,7 @@
         @SubscriptionSection()
         @SignupsSection()
         @FunnelSection()
+        @SourcesSection()
     }
 </section>
 
@@ -66,6 +68,8 @@
     private MetricSection<IReadOnlyDictionary<SubscriptionStatus, int>>? _subscriptions;
     private MetricSection<long>? _signups;
     private MetricSection<PaymentFunnelCounts>? _funnel;
+    private MetricSection<FirstTouchSources>? _sources;
+    private string? _selectedSource;
 
     protected override async Task OnInitializedAsync()
     {
@@ -93,18 +97,21 @@
         var subscriptions = Metrics.GetSubscriptionCountsAsync(CancellationToken.None);
         var signups = Metrics.GetSignupsAsync(CancellationToken.None);
         var funnel = Metrics.GetPaymentFunnelAsync(_user, CancellationToken.None);
-        await Task.WhenAll(studios, subscriptions, signups, funnel);
+        var sources = Metrics.GetFirstTouchBookingsAsync(CancellationToken.None);
+        await Task.WhenAll(studios, subscriptions, signups, funnel, sources);
 
         _studios = await studios;
         _subscriptions = await subscriptions;
         _signups = await signups;
         _funnel = await funnel;
+        _sources = await sources;
         _state = PageState.Ready;
     }
 
     private async Task RetryStudiosAsync() { _studios = await Metrics.GetStudioCountsAsync(CancellationToken.None); }
     private async Task RetrySubscriptionsAsync() { _subscriptions = await Metrics.GetSubscriptionCountsAsync(CancellationToken.None); }
     private async Task RetrySignupsAsync() { _signups = await Metrics.GetSignupsAsync(CancellationToken.None); }
+    private async Task RetrySourcesAsync() { _sources = await Metrics.GetFirstTouchBookingsAsync(CancellationToken.None); }
     private async Task RetryFunnelAsync() { _funnel = await Metrics.GetPaymentFunnelAsync(_user, CancellationToken.None); }
 
     private RenderFragment StudioSection() => @<text>
@@ -180,6 +187,70 @@
             @UnknownRow(RetryFunnelAsync)
         }
     </text>;
+
+    // D52-V3 (#9981 b, board PlatformMetricsAcquisition): «За джерелами» — new bookings by the channel of the person's FIRST touch, the first source selected, its weeks beside it. Only the column that exists is drawn:
+    // the server keeps no count of visits or sign-ins by source, so the board's «Візити» and «→ вхід» are not here (the note says so).
+    private RenderFragment SourcesSection() => @<text>
+        <h2 class="mt-group">@Localizer["PlatformMetrics.Sources"]</h2>
+        @if (_sources!.Access == MetricAccess.Ok)
+        {
+            var sources = _sources.Value!;
+            <p class="mt-fresh">@Localizer["PlatformMetrics.SourcesWindow"]</p>
+            @if (sources.Rows.Count == 0)
+            {
+                <p class="mt-src-empty" data-testid="sources-empty">@Localizer["PlatformMetrics.SourcesEmpty"]</p>
+            }
+            else
+            {
+                var selected = sources.Rows.FirstOrDefault(r => SourceKey(r) == _selectedSource) ?? sources.Rows[0];
+                <div class="mt-src-grid">
+                    <ul class="mt-src" role="list">
+                        @foreach (var row in sources.Rows)
+                        {
+                            var isSelected = SourceKey(row) == SourceKey(selected);
+                            <li>
+                                <button type="button" class="@(isSelected ? "mt-src-row mt-src-row--on" : "mt-src-row")" aria-pressed="@(isSelected ? "true" : "false")" data-testid="source-row" data-source="@SourceKey(row)" @onclick="() => _selectedSource = SourceKey(row)">
+                                    <span class="mt-src-name">@SourceName(row.Channel)</span>
+                                    <span class="mt-count">@row.Total.ToString("N0", CultureInfo.CurrentCulture)</span>
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                    <div class="mt-src-detail" data-testid="source-detail">
+                        <h3 class="mt-src-title">@SourceName(selected.Channel)</h3>
+                        <p class="mt-src-eyebrow">@Localizer["PlatformMetrics.SourcesByWeek"]</p>
+                        @{ var max = Math.Max(1, selected.Weekly.Max()); }
+                        <svg class="mt-bars" viewBox="0 0 120 64" role="img" aria-label="@Localizer["PlatformMetrics.SourcesByWeek"]">
+                            @for (var i = 0; i < selected.Weekly.Count; i++)
+                            {
+                                var h = (int)Math.Round(60.0 * selected.Weekly[i] / max);
+                                <rect class="@(i == selected.Weekly.Count - 1 ? "mt-bar mt-bar--now" : "mt-bar")" x="@(6 + 30 * i)" y="@(62 - h)" width="20" height="@h" rx="2" data-week="@i" data-count="@selected.Weekly[i]" />
+                            }
+                        </svg>
+                        <div class="mt-bar-labels">
+                            @foreach (var week in sources.Weeks)
+                            {
+                                <span>@week.ToString("d MMM", CultureInfo.CurrentCulture)</span>
+                            }
+                        </div>
+                        <dl class="mt-src-facts">
+                            <div><dt>@Localizer["PlatformMetrics.SourcesTotal"]</dt><dd data-testid="source-total">@selected.Total.ToString("N0", CultureInfo.CurrentCulture)</dd></div>
+                            <div><dt>@Localizer["PlatformMetrics.SourcesThisWeek"]</dt><dd>@selected.Weekly[^1].ToString("N0", CultureInfo.CurrentCulture)</dd></div>
+                        </dl>
+                    </div>
+                </div>
+                <p class="mt-src-note">@Localizer["PlatformMetrics.SourcesNote"]</p>
+            }
+        }
+        else
+        {
+            @UnknownRow(RetrySourcesAsync)
+        }
+    </text>;
+
+    private static string SourceKey(FirstTouchSourceRow row) => row.Channel?.ToString() ?? "Other";
+
+    private string SourceName(AttributionChannel? channel) => Localizer["PlatformMetrics.Source." + (channel?.ToString() ?? "Other")].Value;
 
     private RenderFragment CountRow(string name, long count) => @<div class="mt-row">
         <span class="mt-name"><i class="mt-dot" aria-hidden="true"></i>@name</span>

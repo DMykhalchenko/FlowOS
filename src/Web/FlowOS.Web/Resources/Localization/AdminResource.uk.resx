@@ -8578,4 +8578,52 @@
   <data name="Visibility.StateOpen" xml:space="preserve">
     <value>Ще не зроблено</value>
   </data>
+  <data name="PlatformMetrics.Sources" xml:space="preserve">
+    <value>Нові записи за джерелом першого дотику</value>
+  </data>
+  <data name="PlatformMetrics.SourcesWindow" xml:space="preserve">
+    <value>Останні 4 тижні, поточний ще триває</value>
+  </data>
+  <data name="PlatformMetrics.SourcesEmpty" xml:space="preserve">
+    <value>За цей час нових записів немає.</value>
+  </data>
+  <data name="PlatformMetrics.SourcesByWeek" xml:space="preserve">
+    <value>По тижнях</value>
+  </data>
+  <data name="PlatformMetrics.SourcesTotal" xml:space="preserve">
+    <value>Усього за 4 тижні</value>
+  </data>
+  <data name="PlatformMetrics.SourcesThisWeek" xml:space="preserve">
+    <value>Цей тиждень (ще триває)</value>
+  </data>
+  <data name="PlatformMetrics.SourcesNote" xml:space="preserve">
+    <value>Перший дотик — звідки людина прийшла вперше (реферер і utm, зберігаються до запису). Лише суми, без імен; джерело з менш ніж 3 записами входить в «Інше». Візитів і входів за джерелом тут немає: сервер їх не рахує.</value>
+  </data>
+  <data name="PlatformMetrics.Source.Direct" xml:space="preserve">
+    <value>Пряме посилання</value>
+  </data>
+  <data name="PlatformMetrics.Source.Organic" xml:space="preserve">
+    <value>Пошук</value>
+  </data>
+  <data name="PlatformMetrics.Source.Maps" xml:space="preserve">
+    <value>Карти</value>
+  </data>
+  <data name="PlatformMetrics.Source.Social" xml:space="preserve">
+    <value>Соцмережі</value>
+  </data>
+  <data name="PlatformMetrics.Source.Widget" xml:space="preserve">
+    <value>Віджет</value>
+  </data>
+  <data name="PlatformMetrics.Source.Qr" xml:space="preserve">
+    <value>QR-код</value>
+  </data>
+  <data name="PlatformMetrics.Source.Campaign" xml:space="preserve">
+    <value>Кампанії</value>
+  </data>
+  <data name="PlatformMetrics.Source.Referral" xml:space="preserve">
+    <value>Інші сайти</value>
+  </data>
+  <data name="PlatformMetrics.Source.Other" xml:space="preserve">
+    <value>Інше</value>
+  </data>
 </root>
