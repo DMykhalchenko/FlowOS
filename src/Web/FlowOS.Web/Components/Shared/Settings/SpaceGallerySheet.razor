@@ -4,6 +4,7 @@
    with ★ is the cover (DEC-177) — framed 16:9 for the space's hero, every other photo freely. The tiles are a working copy: a removal and the order are staged and
    written by «Зберегти» (removals, then the new order); «Скасувати» throws them away. A NEW photo is written the moment its crop is confirmed — the bytes have to go to
    the server to be a photo at all — and then stands in the working copy like any other. *@
+@using System.Diagnostics
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
@@ -24,12 +25,17 @@
             <p class="sgs-sub">@string.Format(Localizer["GalleryEdit.Count"].Value, _order.Count, MaxItems)</p>
         }
 
+        @if (_uploading)
+        {
+            <p class="flow-inline-message" role="status">@Shared["Common.Upload.Uploading"]</p>
+        }
+
         @if (!string.IsNullOrWhiteSpace(_message))
         {
             <p class="@MessageClass" role="@(_messageKind == MessageKind.Success ? "status" : "alert")">@_message</p>
         }
 
-        <GalleryTileGrid Refs="_order" CanAdd="@(_order.Count < MaxItems)" OnMove="MoveAsync" OnRemove="RemoveItem">
+        <GalleryTileGrid Refs="_order" Pending="_uploading" CanAdd="@(_order.Count < MaxItems)" OnMove="MoveAsync" OnRemove="RemoveItem">
             <AddContent>
                 <FlowUpload Label="@Localizer["MediaLibrary.AddPhoto"].Value"
                             CropShape="@(_order.Count == 0 ? CropShape.Wide : CropShape.Free)"
@@ -76,6 +82,9 @@
 
     private const int MaxItems = PhotoLimits.MaxGalleryPhotos;
     private const long MaxFileBytes = PhotoLimits.MaxBytes;
+
+    // The storing leg after the bytes have arrived; a link that stalls mid-call would otherwise leave the tile pending for ever.
+    private static readonly TimeSpan UploadTimeout = TimeSpan.FromSeconds(60);
 
     private List<string> _server = [];
     private List<string> _order = [];
@@ -129,7 +138,11 @@
         try
         {
             using var stream = new MemoryStream(image.Bytes);
-            var settings = await SettingsClient.AddGalleryItemAsync(Tenant, image.ContentType, stream, image.Bytes.LongLength, CancellationToken.None);
+            using var timeout = new CancellationTokenSource(UploadTimeout);
+            var clock = Stopwatch.StartNew();
+            Logger.LogInformation("Space gallery upload started: {Bytes} bytes, {ContentType}", image.Bytes.LongLength, image.ContentType);
+            var settings = await SettingsClient.AddGalleryItemAsync(Tenant, image.ContentType, stream, image.Bytes.LongLength, timeout.Token);
+            Logger.LogInformation("Space gallery upload stored in {ElapsedMs} ms", clock.ElapsedMilliseconds);
 
             // The new photo is whatever the server now holds that it did not before; it stands last in the working copy.
             var held = settings.GalleryRefs?.ToList() ?? [];
@@ -141,6 +154,11 @@
         catch (InvalidOperationException ex)
         {
             ShowError(DomainErrorLocalizer.Localize(ex.Message), isClientRejection: true);
+        }
+        catch (OperationCanceledException)
+        {
+            Logger.LogWarning("Space gallery upload gave up after {Seconds} s: {Bytes} bytes", UploadTimeout.TotalSeconds, image.Bytes.LongLength);
+            ShowError(Shared["Common.Upload.Failed"], isClientRejection: false);
         }
         catch (Exception ex)
         {

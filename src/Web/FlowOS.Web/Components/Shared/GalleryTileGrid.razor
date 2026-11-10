@@ -33,6 +33,13 @@
                 }
             </li>
         }
+        @if (Pending)
+        {
+            @* Boards GalleryEditUploading / DeskGalleryEditUploading (#10072): the photo being uploaded holds its place, dimmed, no spinner (FlowUpload spec §5). *@
+            <li class="gre-tile gre-pending" aria-busy="true">
+                <span class="gre-pending-cap">@string.Format(Localizer["GalleryEdit.PhotoN"].Value, Refs.Count + 1)</span>
+            </li>
+        }
         @if (AddContent is not null && CanAdd)
         {
             <li class="gre-add">@AddContent</li>
@@ -48,6 +55,9 @@
 
     /// <summary>The last tile: the add trigger. Absent when no more photos can be added.</summary>
     [Parameter] public RenderFragment? AddContent { get; set; }
+
+    /// <summary>A photo is on its way to the server: its tile stands after the last one, dimmed.</summary>
+    [Parameter] public bool Pending { get; set; }
 
     /// <summary>False at the cap: the add tile is not drawn at all.</summary>
     [Parameter] public bool CanAdd { get; set; } = true;

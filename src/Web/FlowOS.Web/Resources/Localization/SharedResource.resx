@@ -67,6 +67,12 @@
   <data name="Common.Crop.Confirm" xml:space="preserve">
     <value>Done</value>
   </data>
+  <data name="Common.Upload.Uploading" xml:space="preserve">
+    <value>Uploading the photo…</value>
+  </data>
+  <data name="Common.Upload.Failed" xml:space="preserve">
+    <value>Could not add the photo. Check your connection and try again.</value>
+  </data>
   <data name="Common.Crop.Title" xml:space="preserve">
     <value>Crop photo</value>
   </data>

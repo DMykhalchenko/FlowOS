@@ -5,6 +5,7 @@
    server to be a photo at all — and then stands in the working copy like any other, so cancelling does not take it back; removing its tile and saving does.
    The page hands its hero preview the working order through OnOrderChanged. *@
 
+@using System.Diagnostics
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Components
@@ -42,12 +43,17 @@ else
             <p class="pge-sub">@string.Format(Localizer["GalleryEdit.Count"].Value, _order.Count, MaxItems)</p>
         }
 
+        @if (_uploading)
+        {
+            <p class="flow-inline-message" role="status">@Shared["Common.Upload.Uploading"]</p>
+        }
+
         @if (!string.IsNullOrWhiteSpace(_message))
         {
             <p class="@MessageClass" role="@(_messageKind == MessageKind.Success ? "status" : "alert")">@_message</p>
         }
 
-        <GalleryTileGrid Refs="_order" CanAdd="@(_order.Count < MaxItems)" OnMove="MoveAsync" OnRemove="RemoveItem">
+        <GalleryTileGrid Refs="_order" Pending="_uploading" CanAdd="@(_order.Count < MaxItems)" OnMove="MoveAsync" OnRemove="RemoveItem">
             <AddContent>
                 <FlowUpload Label="@Localizer["MediaLibrary.AddPhoto"].Value"
                             CropShape="@(IsCoverNext ? CropShape.Portrait : CropShape.Free)"
@@ -100,6 +106,9 @@ else
 
     private const int MaxItems = PhotoLimits.MaxGalleryPhotos;
     private const long MaxFileBytes = PhotoLimits.MaxBytes;
+
+    // The storing leg after the bytes have arrived; a link that stalls mid-call would otherwise leave the tile pending for ever.
+    private static readonly TimeSpan UploadTimeout = TimeSpan.FromSeconds(60);
 
     // What the server holds, and the working copy the tiles show. They differ by the staged removals and the staged order.
     private List<string> _server = [];
@@ -228,8 +237,12 @@ else
             }
 
             using var stream = new MemoryStream(image.Bytes);
+            using var timeout = new CancellationTokenSource(UploadTimeout);
+            var clock = Stopwatch.StartNew();
+            Logger.LogInformation("Gallery upload started: {Bytes} bytes, {ContentType}", image.Bytes.LongLength, image.ContentType);
             var profile = await PractitionerClient.AddGalleryItemAsync(
-                actorId.Value, image.ContentType, stream, image.Bytes.LongLength, CancellationToken.None);
+                actorId.Value, image.ContentType, stream, image.Bytes.LongLength, timeout.Token);
+            Logger.LogInformation("Gallery upload stored in {ElapsedMs} ms", clock.ElapsedMilliseconds);
 
             // The new photo is whatever the server now holds that it did not before; it stands last in the working copy.
             var added = profile.GalleryRefs.Where(r => !_server.Contains(r, StringComparer.Ordinal)).ToList();
@@ -240,6 +253,11 @@ else
         catch (InvalidOperationException ex)
         {
             ShowError(DomainErrorLocalizer.Localize(ex.Message), isClientRejection: true);
+        }
+        catch (OperationCanceledException)
+        {
+            Logger.LogWarning("Gallery upload gave up after {Seconds} s: {Bytes} bytes", UploadTimeout.TotalSeconds, image.Bytes.LongLength);
+            ShowError(Shared["Common.Upload.Failed"], isClientRejection: false);
         }
         catch (Exception ex)
         {
