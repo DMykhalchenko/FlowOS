@@ -6103,14 +6103,11 @@
   <data name="PractDir.StatusHidden" xml:space="preserve">
     <value>Hidden from catalogue</value>
   </data>
-  <data name="PractDir.NotInForce" xml:space="preserve">
-    <value>Recorded — not yet in force: platform discovery does not read it yet. The direct link works.</value>
-  </data>
   <data name="PractDir.Hide.Title" xml:space="preserve">
     <value>Hide from catalogue</value>
   </data>
   <data name="PractDir.Hide.Lead" xml:space="preserve">
-    <value>The practitioner will disappear from search and the catalogue once platform discovery reads this. The direct profile link keeps working; bookings and publishing continue. The practitioner’s own settings and status are not changed, so restoring brings back exactly what was there.</value>
+    <value>The practitioner will disappear from search, the catalogue and the sitemap. The direct profile link keeps working; bookings and publishing continue. The practitioner’s own settings and status are not changed, so restoring brings back exactly what was there.</value>
   </data>
   <data name="PractDir.Restore.Title" xml:space="preserve">
     <value>Restore to catalogue</value>

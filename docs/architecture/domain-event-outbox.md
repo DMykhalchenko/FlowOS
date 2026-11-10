@@ -218,6 +218,18 @@ wrong in this project more than once, and it does not decay slowly: it more than
 
 **Superseded — a historical figure, do not quote it.** No count is kept in this document; run the census command above for a current one. The runs below are kept for their method and their controls only.
 
+Last run 2026-11-10 (#9975): **231 consumers over 110 event types** (controls held: 231 rows against 231
+registrations, nothing `UNRESOLVED`; the count is about 150 above the 2026-09-21 run's, and this run did not
+investigate why, so do not read a trend into the two numbers). The reason for the run:
+`SubjectHidingChanged`, which had a producer and **no consumer** (baseline G3), now has **two** — Practitioner and
+Scheduling (`SubjectHidingChangedPractitionerHandler`, `SubjectHidingChangedSchedulingHandler`, each feeding its own
+local hidden-actors projection, `docs/domain/read-models.md`). **The control caught a defect on the way:** the first
+version registered both handlers by factory (`AddScoped<IOutboxEventHandler>(sp => …)`), and the census read **229
+rows against 231 registrations** with no `SubjectHidingChanged` row — the command starts from the two-argument form
+and cannot see a handler registered any other way. They are now registered in the form it counts. **A consumer
+registered by factory is one this census cannot count**, so register in the two-argument form, or extend the command
+first.
+
 Last run 2026-09-21 (#5971): **79 consumers over 45 event types** (controls held: 79 rows against 79
 registrations, nothing `UNRESOLVED`). The defined-event-type count and the per-module split were **not**
 re-measured in that run; the 2026-09-14 figures below remain the last full measurement. #5971 added two of the

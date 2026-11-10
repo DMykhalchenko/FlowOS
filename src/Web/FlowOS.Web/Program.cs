@@ -312,8 +312,9 @@ builder.Services.AddScoped<FlowOS.Web.Gamification.GamificationTriggerService>()
 // #9975, DEC-139 — each consuming module's consumer of SubjectHidingChanged (it feeds that module's local hidden-actors projection) and the one replay that seeds them all.
 builder.Services.AddScoped<FlowOS.Web.Hiding.SubjectHidingChangedPractitionerHandler>();
 builder.Services.AddScoped<FlowOS.Web.Hiding.SubjectHidingChangedSchedulingHandler>();
-builder.Services.AddScoped<IOutboxEventHandler>(sp => sp.GetRequiredService<FlowOS.Web.Hiding.SubjectHidingChangedPractitionerHandler>());
-builder.Services.AddScoped<IOutboxEventHandler>(sp => sp.GetRequiredService<FlowOS.Web.Hiding.SubjectHidingChangedSchedulingHandler>());
+// Registered in the two-argument form and not by factory: the consumer census in docs/architecture/domain-event-outbox.md starts from exactly that form, so a handler registered any other way is one it cannot count.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Hiding.SubjectHidingChangedPractitionerHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Hiding.SubjectHidingChangedSchedulingHandler>();
 builder.Services.AddScoped<FlowOS.Web.Hiding.IHidingConsumer>(sp => sp.GetRequiredService<FlowOS.Web.Hiding.SubjectHidingChangedPractitionerHandler>());
 builder.Services.AddScoped<FlowOS.Web.Hiding.IHidingConsumer>(sp => sp.GetRequiredService<FlowOS.Web.Hiding.SubjectHidingChangedSchedulingHandler>());
 builder.Services.AddScoped<FlowOS.Web.Hiding.HidingProjectionSeeder>();

@@ -402,11 +402,6 @@
                                 }
                             </span>
                         </a>
-                        @if (_hidden.Contains(practitioner.ActorId))
-                        {
-                            @* Recorded is not in force — until discover reads SubjectHidingChanged the hide changes no surface. *@
-                            <p class="pd-fact">@Localizer["PractDir.NotInForce"]</p>
-                        }
                         <button type="button" class="pd-key pd-act" disabled="@_isBusy" @onclick="() => OpenChange(practitioner)">
                             @Localizer[_hidden.Contains(practitioner.ActorId) ? "PractDir.RestoreKey" : "PractDir.HideKey"]
                         </button>
