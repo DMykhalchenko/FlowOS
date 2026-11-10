@@ -73,4 +73,16 @@ public sealed class ClassCataloguePageContentTests
 
         Assert.Empty(page.Rows);
     }
+
+    [Fact]
+    public void ARowCarriesItsTeachersProfileSlug_AndTheSeatsAndTrialOfItsClass()
+    {
+        var placed = Placed("kyiv", "yoga", 1, Guid.NewGuid()) with { TeacherSlug = "maria-bondar", FreeSeats = 3, TrialKopecks = 15_000 };
+
+        var row = Assert.Single(ClassCataloguePageContent.For(new ClassCatalogueTarget("kyiv", "yoga"), [placed]).Rows);
+
+        Assert.Equal("maria-bondar", row.TeacherSlug);
+        Assert.Equal(3, row.FreeSeats);
+        Assert.Equal(15_000, row.TrialKopecks);
+    }
 }

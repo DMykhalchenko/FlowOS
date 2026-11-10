@@ -225,8 +225,9 @@ else
             : char.ToUpper(label[0], culture) + label[1..];
     }
 
-    private string? BookHref(ClassCatalogueRow row) =>
-        row.SpaceSlug is { } slug ? $"/s/{slug}/book/{row.SlotId}" : null;
+    // A class of a space books on the space's page; a teacher's own class, with no space, on the slug-less door (the same two addresses the public schedules use).
+    private static string BookHref(ClassCatalogueRow row) =>
+        row.SpaceSlug is { } slug ? $"/s/{slug}/book/{row.SlotId}" : $"/events/{row.SlotId}/book";
 
     private RenderFragment Rows(IReadOnlyList<ClassCatalogueRow> rows) => @<div class="cc-list">
         @foreach (var day in rows.GroupBy(r => StudioTime.ToDisplay(r.StartUtc).Date))
@@ -238,14 +239,20 @@ else
                 </div>
                 @foreach (var row in day)
                 {
-                    var href = BookHref(row);
-                    <a class="cc-row" href="@href" aria-disabled="@(href is null ? "true" : null)">
+                    <div class="cc-row">
                         <span class="cc-time">@StudioTime.ToDisplay(row.StartUtc).ToString("HH:mm", CultureInfo.InvariantCulture)</span>
-                        <span class="cc-class">@row.Title</span>
+                        <a class="cc-class" href="@BookHref(row)">@row.Title</a>
                         <span class="cc-who">
                             @if (row.Teacher is { } teacher)
                             {
-                                <span class="cc-teacher">@teacher</span>
+                                @if (row.TeacherSlug is { } profile)
+                                {
+                                    <a class="cc-teacher" href="/p/@profile">@teacher</a>
+                                }
+                                else
+                                {
+                                    <span class="cc-teacher">@teacher</span>
+                                }
                             }
                             @if (row.Online)
                             {
@@ -273,7 +280,7 @@ else
                         </span>
                         <span class="cc-book" aria-hidden="true">@Localizer["Catalogue.Book"]</span>
                         <span class="cc-chev" aria-hidden="true">›</span>
-                    </a>
+                    </div>
                 }
             </section>
         }
