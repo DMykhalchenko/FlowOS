@@ -132,6 +132,34 @@ Recorded here rather than silently built or silently skipped, per this doc's own
 
 **Consent gate.** `dataLayer.push` is always safe — it is a plain array append. GTM is loaded (and therefore any event delivered to GA4) **only after** the visitor grants analytics consent (`flowos:consent-changed`, from the consent banner #3340); before that, events queue in `dataLayer` and are never sent. Default is denied (Consent Mode).
 
+## Crawl budget and the cache headers of public HTML (#9980)
+
+Subject: the application at this commit; production was **not** touched (read-only rule). The production observation this answers — «about 25 anonymous GETs in a minute from one address drew 429; every public page answers `no-cache, no-store`» — is
+`docs/operations/visibility-baseline-2026-11.md` §2.4, G10.
+
+### Which layer limits
+
+| Question | Answer | How known |
+|---|---|---|
+| Does the **application** limit public HTML? | **No.** Its limits are *named* policies attached to endpoint groups: `anonymous` (60 / minute / address) on the `/public/{tenantSlug}` API groups and `/studios`; tight per-address caps on forms, OTP and sign-in doors (`conversion`, `feedback`, `booking-phone-otp-*`, `booking-guest-register`, `geo-*`, `account-*`, `telegram-signin`). No page, no `/sitemap.xml`, no `/robots.txt` carries one, and no `GlobalLimiter` is set. The key everywhere is the client address, read from `CF-Connecting-IP` first (the tunnel hides the real one). | `Security/SecurityExtensions.cs` (`AddFlowOsRateLimiting`), `NoGlobalRateLimiterGuardTests` |
+| What does a crawler-shaped request get from the application? | 200. 150 GETs in a row with a Googlebot `User-Agent` over `/`, `/practitioners`, `/p/{slug}` all answered 200 (local dev server, and as an integration test through the whole pipeline). | `PublicSurfaceExistenceMiddlewareTests.APublicPageBurstThatIsCrawlerShaped_IsNeverRateLimitedByTheApplication` |
+| So who answered **429 at ~25 a minute**? | **Not the application** — its only per-address browsing budget is 60 / minute and it is not on pages. By elimination it is the edge (Cloudflare: a rate-limiting rule, or a bot rule). The edge's key and budget are a dashboard setting nobody in this repository can read. | inference, stated as one |
+| Is a verified search crawler exempt at the edge? | **Unknown from here.** | owner list below |
+
+**Owner, in the Cloudflare dashboard (the application cannot do this):** (1) Security → WAF → Rate limiting rules: is there a rule matching all paths, and what are its expression, characteristics (IP?) and threshold; if so, scope it to exclude the known-bot
+category (`cf.client.bot`) or the sitemap's paths. (2) Security → Bots: Bot Fight Mode / Super Bot Fight Mode — «verified bots» must be *allowed*, not challenged. (3) Re-run the 25-requests-a-minute probe against `/s/syntez` after the change, with a
+Googlebot `User-Agent` (an exemption keyed on verified bot status will *not* apply to a spoofed one, so a 429 there is expected and is not a failure). The sitemap is 32 URLs today.
+
+### Caching public HTML — decision: **deliberately none, for now**
+
+Measured on the local dev server: every public page (`/`, `/practitioners`, `/p/{slug}`) answers `Cache-Control: no-cache, no-store, max-age=0` + `Pragma: no-cache` **and sets the `.AspNetCore.Antiforgery.*` cookie**; `/sitemap.xml` and `/robots.txt`
+carry no cache header. The pair (the header and an antiforgery cookie on an anonymous GET) is what ASP.NET Core does when a response renders an antiforgery token, so the no-store is a consequence of the token, not a chosen policy.
+
+Why it stays: (1) a response that sets a cookie must not be shared by an intermediary, so a public cache needs the token off anonymous renders first; (2) the same URL renders differently for a signed-in viewer (the owner of a page sees the draft
+banner), so a shared cache would also need a `Vary`/bypass on the session cookie — exactly the cross-viewer leak #9553 found and fixed on the output cache; (3) a search crawler does not need it: Google revalidates with its own schedule and the page is fast (HTML
+generated in tens of milliseconds locally). What would reopen it: measured crawl stats showing the server, not the 429, is the bottleneck. Then the order is: no antiforgery token on an anonymous render of a public page, a `Vary`-safe short public cache
+(`s-maxage` of minutes) on anonymous requests only, and a test that a signed-in request is never served from it.
+
 ## Attribution Model
 
 - **First-touch + last-touch** captured via UTM parameters and referrer on entry, persisted for the session and through to conversion (signup/booking/subscribe).

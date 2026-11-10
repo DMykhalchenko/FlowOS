@@ -670,6 +670,27 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
         Assert.Contains("/p/real-practitioner", await GetAsync("/sitemap.xml", "cleared.test"));
     }
 
+    // #9980 — the application does not rate-limit public HTML. A crawler reads a sitemap's worth of pages in one go (32 URLs today, more with the catalogue), and the only application limiter, «anonymous» (60 / minute / address),
+    // is attached to the /public API groups and /studios, never to a page. 150 requests in a row, with a search-crawler User-Agent, over three kinds of public page, all answer 200.
+    // Limit of this test, stated: it shows pages answer 200 under a burst, not that a limiter is live in this world (the named policies are proven to limit by AccountDoorRateLimitTests, and NoGlobalRateLimiterGuardTests pins that none is global).
+    [Fact]
+    public async Task APublicPageBurstThatIsCrawlerShaped_IsNeverRateLimitedByTheApplication()
+    {
+        string[] pages = ["/p/real-practitioner", "/practitioners", "/"];
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < 150; i++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, pages[i % pages.Length]);
+            request.Headers.UserAgent.ParseAdd("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)");
+            request.Headers.Add("CF-Connecting-IP", "203.0.113.77");
+            using var response = await _client.SendAsync(request);
+            statuses.Add(response.StatusCode);
+        }
+
+        Assert.DoesNotContain(HttpStatusCode.TooManyRequests, statuses);
+        Assert.All(statuses, status => Assert.Equal(HttpStatusCode.OK, status));
+    }
+
     // The projection ignores a version at or below the one it holds, and the world (and so the person) is shared by the class: every test that moves the hide takes its version from here, whatever order the tests run in.
     private static long _hidingVersion = 1000;
 
