@@ -304,7 +304,7 @@ function selfTest() {
   // exist anywhere" reports this as fine; that false "fine" is what let the stale selector survive
   // undetected in production for #4346/#4347 to find by hand.
   const knownStaleSelector = '.disc-gate .chips .chip:not(.chip--on)';
-  const knownWiredSelector = '.disc-gate .dms-rows .dms-row:not(.dms-on) input[type="checkbox"]';
+  const knownWiredSelector = '.auth-fields .pw-forgot a.auth-forgot';
 
   const results = [
     { name: 'bogus selector is reported missing', ok: checkSelectorScoped(bogusSelector, byComponent, looseFiles) !== null },

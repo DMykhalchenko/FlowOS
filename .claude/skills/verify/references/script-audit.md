@@ -1,0 +1,48 @@
+# Script audit (#10046)
+
+Every script under `scripts/`, its callers, and what happens to it. Retired scripts stay in git
+history (`git log --diff-filter=D -- .claude/skills/verify/scripts/probe-<N>-*.js`).
+
+## Rule for a one-off `probe-<issue>-*.js`
+
+| Issue / PR state | Referenced from a doc, a test comment or a guard | Verdict |
+|---|---|---|
+| closed or merged | no | **retired** — the fix is on `main` and a probe nobody calls guards nothing |
+| closed or merged | yes | **kept** until the harness layer migrates it onto `_harness.js` |
+| open | — | **kept** — its issue is still moving |
+
+227 numbered probes (1.1 MB of 1.2 MB) fell under the first row.
+
+## Shared scripts
+
+| Script | Callers | Verdict |
+|---|---|---|
+| `_cdp.js` | every other script, `docs/ui/redesign/shot-surfaces.js` | keep — becomes the core of `_harness.js` |
+| `claims.js` (190 KB) | SKILL.md, `check-drift.js`, hooks docs | keep — split into per-area modules (later layer) |
+| `cdpshot.js` | SKILL.md, CLAUDE.md, `canon-remind.py` | keep — the one screenshot entry point |
+| `check-drift.js` | SKILL.md, `references/check-drift.md` | keep — extended to the new layout |
+| `screenshot.js`, `shoot-matrix.js`, `shot-all.js`, `cropshot.js`, `crop-claims.js` | SKILL.md, `references/*` | merge into `cdpshot.js` flags (later layer) |
+| `role-persistence.js` | `route-map.md` only | decide in the harness layer |
+| `shot-7121-platform-messenger.js`, `_scrollshot.js` | none | **retired** |
+
+## Kept probes
+
+Referenced: `4129-theme-at-login` (SKILL.md worked example), `5267-sheet-email-detail`
+(check-drift), `5542-gallery-click` (Gallery spec), `6932-resume-timeline` (security.md),
+`7251-loader`, `7263-handoff-attribution`, `7265-attribution-cookie-restored` (unit-test
+comments), `8293-calendar-phone-layout`, `page-width` (architecture guard).
+
+Open issue: `7258`, `7431-*` (6), `8226-*` (6).
+
+Unreferenced without an issue number — `fab-under-menu`, `menu-open` — decided when probes move onto the shared harness.
+
+`dock-more` and `detail-panel` were **retired** too: `check-drift.js` showed their selectors
+(`.dms-key`, `.facet-opt`, `.fc-open`) no longer exist in `src/Web`, so they could only pass or fail
+for the wrong reason.
+
+## check-drift state
+
+On `main` it exited 2 with 111 findings and its `--self-test` failed: the positive control used
+`.disc-gate …`, a component deleted from `src/Web`. After this layer: the control uses a selector
+that exists today, and the remaining findings are in `claims.js`, `_cdp.js` and `probe-7431-rented.js`
+(`disc-gate`, `cls-book-btn`, `ss`, `ev-opt`, `msg`) — fixed in the layers that touch those files.
