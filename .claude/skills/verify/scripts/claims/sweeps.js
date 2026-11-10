@@ -12,16 +12,16 @@ module.exports = [
   {
     id: 'no-crash-banner-admin-settings',
     kind: 'page',
-    description: '/admin/settings renders the settings shell, not the ErrorBoundary fallback (#2453 regression)',
+    description: '/admin/settings renders the settings surface (/admin/settings redirects to /settings), not the ErrorBoundary fallback (#2453 regression)',
     route: '/admin/settings',
     account: 'host',
     type: 'single',
     async run(ctx) {
       const crashed = await ctx.exists(CRASH_BANNER_SELECTOR);
       if (crashed) return { verdict: 'FAIL', evidence: `${CRASH_BANNER_SELECTOR} is present — page rendered the ErrorBoundary fallback instead of content.` };
-      const shellPresent = await ctx.exists('div.ss');
-      if (!shellPresent) return { verdict: 'INCONCLUSIVE', evidence: 'No crash banner, but SettingsShell root (div.ss) also absent — page may still be loading (stg-loading) or gated; cannot confirm success.' };
-      return { verdict: 'PASS', evidence: 'No ErrorBoundary fallback; SettingsShell root rendered.' };
+      const shellPresent = await ctx.exists('div.settings-surface');
+      if (!shellPresent) return { verdict: 'INCONCLUSIVE', evidence: 'No crash banner, but settings surface root (div.settings-surface) also absent — page may still be loading (stg-loading) or gated; cannot confirm success.' };
+      return { verdict: 'PASS', evidence: 'No ErrorBoundary fallback; settings surface root rendered.' };
     },
   },
   {
@@ -35,12 +35,6 @@ module.exports = [
     async run(ctx) {
       const crashed = await ctx.exists(CRASH_BANNER_SELECTOR);
       if (crashed) return { verdict: 'FAIL', evidence: `${CRASH_BANNER_SELECTOR} is present on ${ctx.route}.` };
-      // A route that redirects to the disciplines onboarding gate instead of rendering its own
-      // content has NO crash banner either — "no crash" alone would falsely PASS a claim about
-      // *this route's* content. Caught live during design: s7.host has no seeded disciplines, so
-      // /admin/schedule and /admin/crm silently redirected to the gate and still "passed".
-      const gated = await ctx.exists('.disc-gate');
-      if (gated) return { verdict: 'INCONCLUSIVE', evidence: `Redirected to the disciplines onboarding gate instead of rendering ${ctx.route} — this account has no seeded disciplines, so the route's own content is unobservable.` };
       return { verdict: 'PASS', evidence: `No ErrorBoundary fallback on ${ctx.route}.` };
     },
   },

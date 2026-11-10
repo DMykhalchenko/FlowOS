@@ -15,7 +15,7 @@
 //
 // Usage: node probe-4129-theme-at-login.js <cdpPort> <baseUrl> <email> <password>
 
-const { connect, setup, nav, evaluate, sleep, fillAndSubmitLogin, passDisciplinesGate } = require('./_cdp.js');
+const { connect, setup, nav, evaluate, sleep, fillAndSubmitLogin } = require('./_cdp.js');
 
 const [, , port = '9222', baseUrl = 'http://host.containers.internal:5000',
   email = 's2.student@demo.flowos.ua', password = 'Demo!S2#2026'] = process.argv;
@@ -55,8 +55,6 @@ async function leg(send, scheme) {
   const auth = JSON.parse(await evaluate(send, READ));
 
   await fillAndSubmitLogin(send, email, password);
-  await sleep(3000);
-  await passDisciplinesGate(send);
   await sleep(1500);
   const authed = JSON.parse(await evaluate(send, READ));
 

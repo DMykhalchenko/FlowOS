@@ -326,7 +326,7 @@ function selfTest() {
     { name: 'compound selector, non-anchor #id token: known-good is NOT reported missing (#5282)', ok: checkSelectorScoped(knownGoodCompoundIdSelector, byComponent, looseFiles) === null },
     { name: 'compound selector, non-anchor #id token: unknown id IS reported missing (#5282)', ok: checkSelectorScoped(knownBadCompoundIdSelector, byComponent, looseFiles) !== null },
     { name: 'known-good path is NOT reported missing', ok: checkPath(knownGoodPath) === true },
-    { name: 'the sweep reaches the split layout: claims/booking.js and claims/index.js are scanned (#10046)', ok: ['booking.js', 'index.js'].every((n) => listScriptFiles().some((f) => f.endsWith(path.join('claims', n)))) },
+    { name: 'the sweep reaches the split layout: claims/consent.js and claims/index.js are scanned (#10046)', ok: ['consent.js', 'index.js'].every((n) => listScriptFiles().some((f) => f.endsWith(path.join('claims', n)))) },
     { name: 'the actual #4346/#4347 stale selector IS reported missing (reachability, not global search)', ok: checkSelectorScoped(knownStaleSelector, byComponent, looseFiles) !== null },
     { name: 'the CURRENT wired selector is NOT reported missing', ok: checkSelectorScoped(knownWiredSelector, byComponent, looseFiles) === null },
   ];

@@ -2,7 +2,7 @@
 //
 // cdpshot.js, cropshot.js, shot-all.js, claims.js, role-persistence.js and crop-claims.js each used
 // to carry their own copy of the /json/list -> ws connect dance, the cache-disable + cookie-clear
-// pair, the login-form fill, the disciplines gate-pass, and the click-by-selector helper. A fix to
+// pair, the login-form fill, and the click-by-selector helper. A fix to
 // that shared half used to land in one file and silently miss the rest (#3013 was fixed in three
 // shooters and the doc claimed "all three" the day a fourth already existed with none of them).
 // Import from here instead of re-typing any of it — a new shooter that does not use this module
@@ -201,7 +201,7 @@ async function clickSelector(send, selector, nth = 0) {
 // it found none. DEC-121 retired that field: the door is ONE phone input, and email/password now live
 // inside the auth sheet, two real clicks away. So the selector matched nothing on every run, and
 // 'no-form' — the string that now meant "the door changed under us" — was the SAME string callers
-// read as "already signed in". cdpshot.js and shot-all.js discarded the value and photographed the
+// read as "already signed in". cdpshot.js and the old shot-all discarded the value and photographed the
 // sign-in page; claims.js evaluated Definition-of-Done claims against a logged-OUT page. Measured
 // 2026-09-07: the same probe landed on /account/sign-in with 0 ring tabs through this helper, and on
 // the host facet with 16 ring cells through a sheet-aware sign-in.
@@ -256,34 +256,6 @@ async function fillAndSubmitLogin(send, email, pass) {
       return 'ok';
   }
   throw new Error(`fillAndSubmitLogin: submitted as ${email} but the sign-in door is still on screen after 12s — wrong credentials, or the post never landed`);
-}
-
-async function isDisciplinesGateActive(send) {
-  return (await evaluate(send, `!!document.querySelector('.disc-gate')`)) === true;
-}
-
-// passDisciplinesGate(send) — best-effort pass of the STUDENT disciplines onboarding hard-gate
-// (#176), selected by STRUCTURE (`.disc-gate .dms-rows .dms-row input[type="checkbox"]` /
-// `.dk-act--save`), never by discipline-name text — a text match silently breaks under Ukrainian
-// localization or any discipline-list change. Returns whether `.disc-gate` is actually gone
-// afterward, instead of assuming the click worked — a caller can then warn loudly rather than
-// silently screenshot the still-gated page. NOTE: this selector is the STUDENT gate; the admin/host
-// gate is a different surface (the settings drum at /admin/settings/disciplines) and this pass is a
-// no-op there (#3115).
-//
-// #4347 — was `.disc-gate .chips .chip:not(.chip--on)`, which FlowOS#4104 retired: DisciplineChips
-// was replaced by DisciplineMultiSelect (`.dms-rows > .dms-row`, a FlowCheckbox `<label>` wrapping a
-// native `<input type="checkbox">`), and this helper kept clicking a selector that no longer exists
-// anywhere in the tree — silently, since clickSelector's own zero-match case is not an error here.
-async function passDisciplinesGate(send) {
-  if (!await isDisciplinesGateActive(send)) return true;
-  await clickSelector(send, '.disc-gate .dms-rows .dms-row:not(.dms-on) input[type="checkbox"]', 0);
-  await sleep(1200);
-  await clickSelector(send, '.disc-gate .dms-rows .dms-row:not(.dms-on) input[type="checkbox"]', 0); // re-query: the first click re-renders the list
-  await sleep(1200);
-  await clickSelector(send, '.dk-act--save');
-  await sleep(3500);
-  return !(await isDisciplinesGateActive(send));
 }
 
 // captureFullPage(send, w, h, opts) — flowos-ops#1092: full-page capture that never asks the browser
@@ -401,6 +373,5 @@ module.exports = {
   httpGet, wsConnect, connect, sleep, evaluate,
   enableDomains, neverCache, clearCookies, setup, setTheme,
   nav, clickSelector, fillAndSubmitLogin,
-  isDisciplinesGateActive, passDisciplinesGate,
   setDeviceMetrics, readPointerMedia, assertPointerMedia, captureFullPage,
 };

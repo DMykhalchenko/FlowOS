@@ -45,6 +45,6 @@ H.run(async () => {
   if (process.env.NOPUBLISH) { s.close(); return; }
   const created = await s.clickWhere(`() => [...document.querySelectorAll('.dock-wrap button')].find(b => /Створити/.test(b.textContent))`, 'Створити');
   await s.sleep(2500);
-  console.log('created clicked:', created, '| url:', await s.eval('location.pathname'), '| alerts:', await s.eval(`[...document.querySelectorAll('[role="alert"], .msg, .flow-msg, .create-msg')].map(e => e.innerText.trim()).filter(Boolean).join(' || ')`));
+  console.log('created clicked:', created, '| url:', await s.eval('location.pathname'), '| alerts:', await s.eval(`[...document.querySelectorAll('[role="alert"]')].map(e => e.innerText.trim()).filter(Boolean).join(' || ')`));
   s.close();
 });
