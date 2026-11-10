@@ -1,6 +1,6 @@
 # Catching drift in these scripts themselves — `check-drift.js` (#4347)
 
-The selectors and paths `_cdp.js`/`claims.js`/`shot-all.js` and `.claude/hooks/*.sh` assert against
+The selectors and paths `_cdp.js`/`_harness.js`/`claims/*.js`/`cdpshot.js` and `.claude/hooks/*.sh` assert against
 are ordinary strings — nothing stops the component or route they name from being renamed or removed
 out from under them, silently, the way FlowOS#4104 stranded `passDisciplinesGate`'s `.chips .chip`
 selector for weeks before #4346/#4347 found it by hand. `node .claude/skills/verify/scripts/check-drift.js`

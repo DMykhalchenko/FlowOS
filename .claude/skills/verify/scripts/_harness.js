@@ -33,7 +33,8 @@ const sleep = C.sleep;
 const checks = [];
 
 // args(names, defaults) — positional CLI -> object, plus the flags every shooter shares.
-// A name `vp` is read as <W>x<H> and also yields W and H. Flags: --theme= --hover= --cookie= (repeatable) --public.
+// A name `vp` is read as <W>x<H> and also yields W and H. Flags: --theme= --hover= --cookie= (repeatable) --public,
+// and the shooter's own --matrix --sheet --pick= --manifest[=].
 function args(names, defaults = {}) {
   const argv = process.argv.slice(2);
   const flags = argv.filter(a => a.startsWith('--'));
@@ -45,9 +46,11 @@ function args(names, defaults = {}) {
     else if (f.startsWith('--theme=')) out.theme = f.slice(8);
     else if (f.startsWith('--hover=')) out.hover = f.slice(8);
     else if (f.startsWith('--cookie=')) out.cookies.push(f.slice(9));
+    else if (f === '--matrix' || f === '--sheet' || f === '--manifest') out[f.slice(2)] = true;
+    else if (f.startsWith('--pick=') || f.startsWith('--manifest=')) out[f.slice(2, f.indexOf('='))] = f.slice(f.indexOf('=') + 1);
     else throw new Error(`unknown flag ${f}`);
   }
-  if (out.theme && out.theme !== 'light' && out.theme !== 'dark') throw new Error(`theme must be light or dark, got "${out.theme}"`);
+  if (out.theme && out.theme !== 'both' && !out.theme.split(',').every(t => t === 'light' || t === 'dark')) throw new Error(`theme must be light, dark, light,dark or both, got "${out.theme}"`);
   if (out.hover && out.hover !== 'hover' && out.hover !== 'none') throw new Error(`hover must be hover or none, got "${out.hover}"`);
   if (out.vp) { const [W, H] = String(out.vp).split('x').map(Number); out.W = W; out.H = H; }
   return out;
@@ -89,7 +92,7 @@ async function open(o) {
   const { ws, send } = await C.connect(o.port ?? 9222);
   await C.setup(send, { dom: !!o.dom });
   if (o.hover) { const m = await C.assertPointerMedia(send, o.hover); console.log(`pointer ok: hover=${m.hover} pointer=${m.pointer}`); }
-  const readTheme = o.theme ? await C.setTheme(send, o.base, o.theme) : null;
+  let readTheme = o.theme ? await C.setTheme(send, o.base, o.theme) : null;
   const s = {
     send, ws, base: o.base, W: o.W, H: o.H, theme: o.theme ?? null, outDir: o.outDir, vp: o.vp, settle: o.settle ?? 2500,
     sleep, eval: expr => C.evaluate(send, expr),
@@ -104,6 +107,8 @@ async function open(o) {
   };
   if (o.W) await s.viewport(o.W, o.H, { mobile: s.mobile });
 
+  // setTheme(theme) — switch theme on a LIVE session (the matrix shoots light then dark on one login).
+  s.setTheme = async t => { readTheme = await C.setTheme(send, o.base, t); s.theme = t; };
   s.assertWidth = async where => {
     if (!s.W) return;
     const w = await s.eval('window.innerWidth');

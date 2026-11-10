@@ -115,5 +115,5 @@ trusting it**; a probe that has not been seen to fail is not evidence.
 
 **This is now part of the UI Definition-of-Done** — before calling UI work verified, run
 `claims.js` (or the specific claims relevant to the surface touched) in addition to, not instead
-of, `cdpshot.js`/`shot-all.js` screenshots for visual review.
+of, `cdpshot.js` screenshots for visual review.
 
