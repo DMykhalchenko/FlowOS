@@ -9,6 +9,7 @@ using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Components;
 using FlowOS.Web.ContentHub;
+using FlowOS.Web.Help;
 using FlowOS.Web.Localization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
@@ -43,6 +44,12 @@ namespace FlowOS.Web.Middleware;
 // same "edge written down, never built" shape #3720 already fixed five instances of.
 internal sealed class PublicSurfaceExistenceMiddleware
 {
+    private static readonly Regex DiscoverRoute =
+        new(@"^/discover/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex HelpArticleRoute =
+        new(@"^/help/(?<slug>[^/]+)/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     private static readonly Regex StudioClassesRoute =
         new(@"^/s/(?<slug>[^/]+)/classes/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -95,6 +102,7 @@ internal sealed class PublicSurfaceExistenceMiddleware
         IPractitionerProfileRepository practitioners,
         IPublicContentClient contentPages,
         IPublicPlatformContentClient platformContentPages,
+        IHelpCatalogue help,
         IStringLocalizer<PublicResource> localizer)
     {
         var path = context.Request.Path.Value ?? string.Empty;
@@ -103,6 +111,16 @@ internal sealed class PublicSurfaceExistenceMiddleware
         // Sent before anything else is decided, so it rides on the page, a redirect and a 404 alike.
         if (IsPhoneShapedProfilePath(path))
             context.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
+
+        // #9973 — the catalogue is /practitioners (#8449); this route is kept only for links written before
+        // that. Answered here, ahead of Blazor, as a permanent redirect: the component it used to render
+        // navigated client-side, which a crawler sees as a 302.
+        if (DiscoverRoute.IsMatch(path))
+        {
+            context.Response.Headers.CacheControl = "public, max-age=86400";
+            context.Response.Redirect("/practitioners" + context.Request.QueryString, permanent: true);
+            return;
+        }
 
         var moved = await RenamedSlugTargetAsync(path, tenants, context.RequestAborted).ConfigureAwait(false);
         if (moved is not null)
@@ -115,15 +133,13 @@ internal sealed class PublicSurfaceExistenceMiddleware
             return;
         }
 
-        var exists = await ResolveAsync(path, tenants, practitioners, contentPages, platformContentPages, () => ViewerActorAsync(context), context.RequestAborted)
+        var exists = await ResolveAsync(path, tenants, practitioners, contentPages, platformContentPages, help, () => ViewerActorAsync(context), context.RequestAborted)
             .ConfigureAwait(false);
 
         // null = not one of the routes this middleware governs; fall through to Blazor as normal.
         if (exists == false)
         {
-            context.Response.StatusCode = StatusCodes.Status404NotFound;
-            context.Response.ContentType = "text/html; charset=utf-8";
-            await context.Response.WriteAsync(Render(localizer), context.RequestAborted).ConfigureAwait(false);
+            await PublicNotFoundResponse.WriteAsync(context, localizer).ConfigureAwait(false);
             return;
         }
 
@@ -171,48 +187,6 @@ internal sealed class PublicSurfaceExistenceMiddleware
             .ToUriComponent();
     }
 
-    private static string Render(IStringLocalizer<PublicResource> localizer)
-    {
-        var title = WebUtility.HtmlEncode(localizer["PublicNotFound.PageTitle"].Value);
-        var body = WebUtility.HtmlEncode(localizer["PublicNotFound.Body"].Value);
-        var backHome = WebUtility.HtmlEncode(localizer["PublicNotFound.BackHome"].Value);
-        var v = AssetVersion.Current;
-
-        return $$"""
-            <!doctype html>
-            <html>
-            <head>
-              <meta charset="utf-8" />
-              <meta name="viewport" content="width=device-width, initial-scale=1" />
-              <meta name="robots" content="noindex" />
-              <title>{{title}}</title>
-              <link rel="stylesheet" href="/css/radzen-theme.css?v={{v}}" />
-              <link rel="stylesheet" href="/css/app.css?v={{v}}" />
-              <style>
-                .public-404 {
-                  min-height: 100dvh;
-                  display: flex;
-                  flex-direction: column;
-                  align-items: center;
-                  justify-content: center;
-                  gap: 1rem;
-                  padding: 2rem;
-                  text-align: center;
-                  color: var(--sumi, #2a2620);
-                  background: var(--paper, #e8ddc8);
-                }
-                .public-404 a { color: inherit; }
-              </style>
-            </head>
-            <body>
-              <div class="public-404">
-                <p>{{body}}</p>
-                <a href="/">{{backHome}}</a>
-              </div>
-            </body>
-            </html>
-            """;
-    }
 
     // D52-P10 — who is looking, read from the sign-in cookie itself because this middleware runs BEFORE authentication. Asked only for a profile that is not Active.
     private static async Task<Guid?> ViewerActorAsync(HttpContext context)
@@ -228,9 +202,14 @@ internal sealed class PublicSurfaceExistenceMiddleware
         IPractitionerProfileRepository practitioners,
         IPublicContentClient contentPages,
         IPublicPlatformContentClient platformContentPages,
+        IHelpCatalogue help,
         Func<Task<Guid?>> viewerActor,
         CancellationToken cancellationToken)
     {
+        // #9973 — an unknown article slug answered 200 with «Такої статті немає»; the catalogue is in memory.
+        if (HelpArticleRoute.Match(path) is { Success: true } article)
+            return help.Find(article.Groups["slug"].Value) is not null;
+
         var studioMatch = StudioClassesRoute.Match(path) is { Success: true } classes ? classes
             : StudioShopRoute.Match(path) is { Success: true } shop ? shop
             : StudioHomeRoute.Match(path);

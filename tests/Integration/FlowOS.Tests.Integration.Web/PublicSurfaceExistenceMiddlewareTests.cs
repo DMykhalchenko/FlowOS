@@ -383,6 +383,55 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
         Assert.NotEqual(HttpStatusCode.NotFound, booking.StatusCode);
     }
 
+    // #9973 — an unknown route answered 302 -> /error/404 -> 200: a soft 404 a crawler indexes as a real page.
+    // It now answers 404 where it stands, with the noindex not-found body and no redirect. The positive
+    // control is in the same test (the home page, the same client): a pipeline that answered 404 to
+    // everything would pass the negatives alone.
+    [Theory]
+    [InlineData("/classes")]
+    [InlineData("/no-such-file.txt")]
+    [InlineData("/no/such/route/at/all")]
+    public async Task UnknownRoute_Answers404InPlace_WithNoRedirectAndNoindex(string path)
+    {
+        using var noRedirectClient = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var unknown = await noRedirectClient.GetAsync(path);
+        var home = await noRedirectClient.GetAsync("/");
+
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Null(unknown.Headers.Location);
+        Assert.Contains("noindex", unknown.Headers.GetValues("X-Robots-Tag"));
+        Assert.Contains("noindex", await unknown.Content.ReadAsStringAsync());
+        Assert.NotEqual(HttpStatusCode.NotFound, home.StatusCode);
+    }
+
+    [Fact]
+    public async Task UnknownHelpArticle_Answers404WithNoindex_AndARealOneStill200()
+    {
+        var real = _factory.Services.GetRequiredService<FlowOS.Web.Help.IHelpCatalogue>().All[0].Slug;
+        using var noRedirectClient = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var unknown = await noRedirectClient.GetAsync("/help/nope");
+        var known = await noRedirectClient.GetAsync($"/help/{real}");
+
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Contains("noindex", unknown.Headers.GetValues("X-Robots-Tag"));
+        Assert.Equal(HttpStatusCode.OK, known.StatusCode);
+    }
+
+    [Fact]
+    public async Task Discover_Answers301ToThePractitionersCatalogue_KeepingTheQuery()
+    {
+        using var noRedirectClient = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var plain = await noRedirectClient.GetAsync("/discover");
+        var withQuery = await noRedirectClient.GetAsync("/discover?q=yoga");
+
+        Assert.Equal(HttpStatusCode.MovedPermanently, plain.StatusCode);
+        Assert.Equal("/practitioners", plain.Headers.Location?.ToString());
+        Assert.Equal("/practitioners?q=yoga", withQuery.Headers.Location?.ToString());
+    }
+
     // #3898 — the reference studio's slug was corrected from `sintez` to `syntez`, and the old address is
     // the one printed in its Instagram/Facebook bios. It must move, not break: the same branch that would
     // have written the 404 answers 301 instead, carrying the rest of the path (deep links keep their

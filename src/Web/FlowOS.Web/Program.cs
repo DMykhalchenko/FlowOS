@@ -1707,7 +1707,8 @@ app.UseForwardedHeaders();
 app.UseWhen(
     context => context.Request.Path.StartsWithSegments("/s")
             || context.Request.Path.StartsWithSegments("/p")
-            || context.Request.Path.StartsWithSegments("/pages"),
+            || context.Request.Path.StartsWithSegments("/pages")
+            || context.Request.Path.StartsWithSegments("/help"),
     branch => branch.UseFlowOsRequestLocalization());
 
 // #3719 — resolves whether a public storefront/profile/content-page slug exists BEFORE the request
@@ -1748,7 +1749,22 @@ app.UseWhen(
             // error page still fails the handshake, but it makes "refused" indistinguishable from
             // "the app redirected somewhere" in Meta's dashboard and in our own probes.
             && !context.Request.Path.StartsWithSegments("/messenger/webhook"),
-    branch => branch.UseStatusCodePagesWithRedirects("/error/{0}"));
+    branch =>
+    {
+        branch.UseStatusCodePagesWithRedirects("/error/{0}");
+
+        // #9973 — an unknown route answered 302 -> /error/404 -> 200, a soft 404 a crawler indexes. This one is
+        // registered AFTER the redirect above, so it sits inside it and sees a 404 first: it answers in place
+        // with the public not-found body, and the redirect (which only acts on a response with no body yet)
+        // then has nothing left to do. Every other status falls through to the redirect, unchanged.
+        branch.UseStatusCodePages(async status =>
+        {
+            var http = status.HttpContext;
+            if (http.Response.StatusCode == StatusCodes.Status404NotFound)
+                await PublicNotFoundResponse.WriteAsync(
+                    http, http.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<PublicResource>>());
+        });
+    });
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
 // #2971 — serve the Telegram Mini App's directory URL as its index.html. A bot's Web App URL is

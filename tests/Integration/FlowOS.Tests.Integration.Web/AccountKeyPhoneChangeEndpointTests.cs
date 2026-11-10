@@ -501,10 +501,8 @@ public sealed class AccountKeyPhoneChangeEndpointTests(AccountKeyPhoneChangeWebF
         Assert.Null(await users.FindByNameAsync(ClaimedNumber));
     }
 
-    // The endpoint 404s, and the assertion is on the LANDING rather than the status because
-    // UseStatusCodePagesWithRedirects("/error/{0}") turns that 404 into a 302 for every path outside
-    // /media, /api and the storefront prefixes (Program.cs) — /account is not one of them. Asserting
-    // NotFound directly fails against correct behaviour (MessengerPageConnectDoorTests hit the same thing).
+    // #9973 — a route that does not exist answers 404 where it stands. It used to answer 302 -> /error/404, which is why
+    // this asserted the landing rather than the status.
     [Fact]
     public async Task UpdatePhoneNumberDoor_NoLongerExists()
     {
@@ -513,8 +511,8 @@ public sealed class AccountKeyPhoneChangeEndpointTests(AccountKeyPhoneChangeWebF
         using var client = NewClient();
         var response = await PostAsync(client, userId, "/account/update-phone-number", ("PhoneNumber", "+380671111199"));
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.StartsWith("/error/404", response.Headers.Location!.OriginalString, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Null(response.Headers.Location);
     }
 
     private async Task<(Guid UserId, AccountPhoneKey Key)> SeedUserAsync(

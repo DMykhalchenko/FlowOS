@@ -200,9 +200,8 @@ public sealed class MessengerPageConnectDoorTests
 
         var response = await client.GetAsync("/connect/messenger-page/tiktok/start");
 
-        var target = Location(response);
-        Assert.StartsWith("/error/404", target, StringComparison.Ordinal);
-        Assert.DoesNotContain("messenger=unconfigured", target, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Null(response.Headers.Location);
     }
 
     private static HttpClient HostClient(WebApplicationFactory<Program> factory)
