@@ -270,7 +270,7 @@ public sealed class SlotDetailTests : FlowOSTestContext
         var detail = new SlotHostDetailDto(Guid.NewGuid(), "Olena", null, null, null, null, TeacherAvatarRef: "face-ref");
         var cut = RenderWithHostDetail(detail);
 
-        cut.WaitForAssertion(() => Assert.Equal("/media/face-ref", cut.Find(".sld-face image").GetAttribute("href")));
+        cut.WaitForAssertion(() => Assert.Equal("/media/face-ref?variant=thumbnail", cut.Find(".sld-face image").GetAttribute("href")));
     }
 
     [Fact]

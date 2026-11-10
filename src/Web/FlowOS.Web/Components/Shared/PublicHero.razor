@@ -9,7 +9,10 @@
 <section class="@RootClass" aria-label="@Title">
     @if (CurrentPhoto is { } photo)
     {
-        <img class="pub-hero-photo" src="@photo" alt="" />
+        @* #9972 — the first screen is the page's LCP: eager and high priority, sized from the rendition ladder. From 48rem
+           this frame is hidden for PublicDeskFrame's, so there it asks for the smallest rendition (sizes 1px). *@
+        <img class="pub-hero-photo" src="@MediaImage.Src(photo)" srcset="@MediaImage.SrcSet(photo)" sizes="(min-width: 48rem) 1px, 100vw"
+             fetchpriority="high" decoding="async" alt="" />
     }
     else
     {

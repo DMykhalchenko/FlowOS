@@ -29,19 +29,19 @@ public sealed class PublicHeroPagerTests : FlowOSTestContext
         var cut = RenderHero(Trio);
 
         cut.FindAll(".pub-hero-dot")[0].KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" });
-        Assert.Equal("/media/a", cut.Find(".pub-hero-photo").GetAttribute("src"));
+        Assert.Equal("/media/a?variant=medium", cut.Find(".pub-hero-photo").GetAttribute("src"));
 
         cut.FindAll(".pub-hero-dot")[0].KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
-        Assert.Equal("/media/b", cut.Find(".pub-hero-photo").GetAttribute("src"));
+        Assert.Equal("/media/b?variant=medium", cut.Find(".pub-hero-photo").GetAttribute("src"));
 
         cut.FindAll(".pub-hero-dot")[1].KeyDown(new KeyboardEventArgs { Key = "End" });
-        Assert.Equal("/media/c", cut.Find(".pub-hero-photo").GetAttribute("src"));
+        Assert.Equal("/media/c?variant=medium", cut.Find(".pub-hero-photo").GetAttribute("src"));
 
         cut.FindAll(".pub-hero-dot")[2].KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
-        Assert.Equal("/media/c", cut.Find(".pub-hero-photo").GetAttribute("src"));
+        Assert.Equal("/media/c?variant=medium", cut.Find(".pub-hero-photo").GetAttribute("src"));
 
         cut.FindAll(".pub-hero-dot")[2].KeyDown(new KeyboardEventArgs { Key = "Home" });
-        Assert.Equal("/media/a", cut.Find(".pub-hero-photo").GetAttribute("src"));
+        Assert.Equal("/media/a?variant=medium", cut.Find(".pub-hero-photo").GetAttribute("src"));
     }
 
     // Roving tabindex: only the current tab is in the tab order.
@@ -62,11 +62,11 @@ public sealed class PublicHeroPagerTests : FlowOSTestContext
     {
         var cut = RenderHero(Trio);
         cut.FindAll(".pub-hero-dot")[2].Click();
-        Assert.Equal("/media/c", cut.Find(".pub-hero-photo").GetAttribute("src"));
+        Assert.Equal("/media/c?variant=medium", cut.Find(".pub-hero-photo").GetAttribute("src"));
 
         cut.Render(p => p.Add(c => c.Photos, ["/media/x", "/media/y"]));
 
-        Assert.Equal("/media/x", cut.Find(".pub-hero-photo").GetAttribute("src"));
+        Assert.Equal("/media/x?variant=medium", cut.Find(".pub-hero-photo").GetAttribute("src"));
         Assert.Equal("true", cut.FindAll(".pub-hero-dot")[0].GetAttribute("aria-selected"));
     }
 }
