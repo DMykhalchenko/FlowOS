@@ -66,7 +66,7 @@ public sealed class PublicContentClient : IPublicContentClient
         var page = await handler.HandleAsync(
             new GetPublishedPageBySlugQuery(tenant.Id, pageSlug), cancellationToken).ConfigureAwait(false);
 
-        return page is null ? null : ResolveTenantFactCtas(page, tenant) with { TenantName = tenant.Name };
+        return page is null ? null : ResolveTenantFactCtas(page, tenant) with { TenantName = tenant.Name, TenantCity = tenant.AddressLocality };
     }
 
     // DEC-100 / #4593: a CTA block that ADDRESSES a tenant fact carries no href of its own — it is

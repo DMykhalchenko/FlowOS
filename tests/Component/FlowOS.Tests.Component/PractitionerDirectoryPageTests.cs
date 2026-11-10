@@ -366,9 +366,12 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
             Assert.Single(cut.FindAll("meta[property='og:description']"));
             Assert.Single(cut.FindAll("meta[property='og:url']"));
             Assert.Equal("website", cut.Find("meta[property='og:type']").GetAttribute("content"));
-            Assert.Equal("summary", cut.Find("meta[name='twitter:card']").GetAttribute("content"));
+            Assert.Equal("summary_large_image", cut.Find("meta[name='twitter:card']").GetAttribute("content"));
             Assert.Single(cut.FindAll("meta[name='twitter:title']"));
             Assert.Single(cut.FindAll("meta[name='twitter:description']"));
+            // #9979 — the one public page that shared with no picture.
+            Assert.EndsWith("/brand/og-default.png", cut.Find("meta[property='og:image']").GetAttribute("content"));
+            Assert.Equal(cut.Find("meta[property='og:image']").GetAttribute("content"), cut.Find("meta[name='twitter:image']").GetAttribute("content"));
         });
     }
 

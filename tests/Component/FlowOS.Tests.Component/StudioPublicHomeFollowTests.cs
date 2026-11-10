@@ -68,8 +68,12 @@ public sealed class StudioPublicHomeFollowTests : FlowOSTestContext
         Setup();
         var cut = RenderAs(new ClaimsPrincipal(new ClaimsIdentity()));
 
-        cut.WaitForElement("h1.pub-desk-name");
+        cut.WaitForElement(".pub-desk-name");
         Assert.Empty(cut.FindAll("button.pub-desk-fav"));
+        // #9979 — /s renders the phone hero AND the desktop frame; exactly one of them is an <h1>, the other a level-1 heading by role.
+        Assert.Single(cut.FindAll("h1"));
+        Assert.Equal("1", cut.Find("p.pub-desk-name").GetAttribute("aria-level"));
+        Assert.Equal("heading", cut.Find("p.pub-desk-name").GetAttribute("role"));
     }
 
     [Fact]
@@ -78,8 +82,12 @@ public sealed class StudioPublicHomeFollowTests : FlowOSTestContext
         Setup();
         var cut = RenderAs(Viewer(Guid.NewGuid(), hostOfTenant: Tenant));
 
-        cut.WaitForElement("h1.pub-desk-name");
+        cut.WaitForElement(".pub-desk-name");
         Assert.Empty(cut.FindAll("button.pub-desk-fav"));
+        // #9979 — /s renders the phone hero AND the desktop frame; exactly one of them is an <h1>, the other a level-1 heading by role.
+        Assert.Single(cut.FindAll("h1"));
+        Assert.Equal("1", cut.Find("p.pub-desk-name").GetAttribute("aria-level"));
+        Assert.Equal("heading", cut.Find("p.pub-desk-name").GetAttribute("role"));
     }
 
     [Fact]

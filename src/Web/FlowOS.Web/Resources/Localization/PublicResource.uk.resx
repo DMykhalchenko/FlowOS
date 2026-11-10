@@ -8094,4 +8094,40 @@
   <data name="Help.Sheet.OpenFull" xml:space="preserve">
     <value>Відкрити повністю ›</value>
   </data>
+  <data name="Meta.WeekClassesOne" xml:space="preserve">
+    <value>{0} заняття цього тижня</value>
+  </data>
+  <data name="Meta.WeekClassesFew" xml:space="preserve">
+    <value>{0} заняття цього тижня</value>
+  </data>
+  <data name="Meta.WeekClassesMany" xml:space="preserve">
+    <value>{0} занять цього тижня</value>
+  </data>
+  <data name="Meta.TwoWeekClassesOne" xml:space="preserve">
+    <value>{0} заняття на 14 днів</value>
+  </data>
+  <data name="Meta.TwoWeekClassesFew" xml:space="preserve">
+    <value>{0} заняття на 14 днів</value>
+  </data>
+  <data name="Meta.TwoWeekClassesMany" xml:space="preserve">
+    <value>{0} занять на 14 днів</value>
+  </data>
+  <data name="Meta.FromPrice" xml:space="preserve">
+    <value>{0}, від {1} ₴</value>
+  </data>
+  <data name="Meta.TrialFree" xml:space="preserve">
+    <value>Перше заняття — безкоштовно.</value>
+  </data>
+  <data name="Meta.TrialPrice" xml:space="preserve">
+    <value>Перше заняття — {0} ₴.</value>
+  </data>
+  <data name="Meta.Schedule" xml:space="preserve">
+    <value>Розклад {0}: {1}.</value>
+  </data>
+  <data name="Meta.BookOnline" xml:space="preserve">
+    <value>Запис онлайн.</value>
+  </data>
+  <data name="Meta.NextClass" xml:space="preserve">
+    <value>Найближче заняття: {0}</value>
+  </data>
 </root>

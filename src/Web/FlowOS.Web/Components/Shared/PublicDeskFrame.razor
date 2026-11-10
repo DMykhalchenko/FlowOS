@@ -57,16 +57,18 @@
                         <span>@Eyebrow[i]</span>
                     }
                 </div>
-                <h1 class="pub-desk-name">
-                    @if (TitleHref is not null)
-                    {
-                        <a class="pub-desk-name-link" href="@TitleHref">@Title</a>
-                    }
-                    else
-                    {
-                        @Title
-                    }
-                </h1>
+                @* #9979 — one <h1> per document. /s and /p render the phone front door (PublicHero) AND this frame, and CSS hides one of them, so a crawler
+                    saw two. Where PublicHero is also in the HTML (PhoneHeroPresent) this one is a level-1 heading by role, not by tag: assistive technology
+                    still reads it as the page's heading at 48rem and up, where PublicHero is display:none, and the class carries all of its styling, so no
+                    pixel moves. A page with no PublicHero (the classes list) keeps the real <h1>. *@
+                @if (PhoneHeroPresent)
+                {
+                    <p class="pub-desk-name" role="heading" aria-level="1">@NameInner</p>
+                }
+                else
+                {
+                    <h1 class="pub-desk-name">@NameInner</h1>
+                }
             </div>
         </header>
         @if (!string.IsNullOrEmpty(Subtitle))
@@ -140,6 +142,20 @@
     [Parameter, EditorRequired] public string Title { get; set; } = "";
 
     // The name as a link (a child route's way back to its front door, #3720); null keeps it plain text.
+    /// <summary>True on a page that also renders PublicHero (/s, /p): its h1 is the document's, this heading is level 1 by role only.</summary>
+    [Parameter] public bool PhoneHeroPresent { get; set; }
+
+    private RenderFragment NameInner => @<text>
+        @if (TitleHref is not null)
+        {
+            <a class="pub-desk-name-link" href="@TitleHref">@Title</a>
+        }
+        else
+        {
+            @Title
+        }
+    </text>;
+
     [Parameter] public string? TitleHref { get; set; }
 
     // True for a child route whose phone page is this same frame (boards SpaceClasses / DeskSpaceClasses, #8390): below 48rem the photo

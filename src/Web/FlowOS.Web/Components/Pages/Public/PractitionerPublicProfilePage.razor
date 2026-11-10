@@ -49,7 +49,12 @@
             <meta name="robots" content="noindex, nofollow" />
         }
 
-        var description = Profile.DisplayName + Localizer["PractitionerPublic.MetaDescriptionSuffix"];
+        var headTaxonomy = TaxonomyReader.GetAll();
+        var description = PublicMetaDescriptions.Practitioner(
+            Localizer, System.Globalization.CultureInfo.CurrentUICulture, Profile.DisplayName,
+            Profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, headTaxonomy)), Profile.City,
+            NextSession is { } next ? StudioTime.ToDisplay(next.StartUtc).ToString("d MMM, HH:mm") : null,
+            NextSession?.StudioName, NextSession?.PriceKopecks);
         var profileTitle = Profile.DisplayName + Localizer["PractitionerPublic.PageTitleSuffix"];
         var url = CanonicalUrl;
         <meta name="description" content="@description" />
@@ -86,7 +91,7 @@ else
        (PublicDeskFrame, built for /s in #8718): the photo, the head, the tabs of the BUILT sections, the open tab's panel and «Записатися» /
        «В обране» at the foot. A tab is a place in the URL (`?tab=sched|about|gallery|contact`). The phone page below is hidden from 48rem, as this
        frame is below it. *@
-    <PublicDeskFrame PanelOpen="@(BookSession is not null)" Title="@Profile.DisplayName"
+    <PublicDeskFrame PanelOpen="@(BookSession is not null)" Title="@Profile.DisplayName" PhoneHeroPresent="true"
                      PhotoSrc="@HeroPhotoSrc"
                      PhotoEditHref="@OwnerGalleryHref"
                      PhotoEditLabel="@Localizer["PractitionerPublic.HeroEditGalleryAria"]"
