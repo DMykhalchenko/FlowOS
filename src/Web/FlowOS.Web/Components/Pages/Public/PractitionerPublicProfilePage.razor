@@ -73,7 +73,11 @@
         <meta property="og:image" content="@(AvatarUrl ?? SocialImage.Default(PublicSite.BaseUri(Nav.BaseUri)))" />
         <meta name="twitter:image" content="@(AvatarUrl ?? SocialImage.Default(PublicSite.BaseUri(Nav.BaseUri)))" />
         <link rel="canonical" href="@url" />
-        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Person(Profile.DisplayName, url, Profile.Disciplines.Select(d => d.Name).ToList()))</script>
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.ProfilePage(new JsonLdSchemas.PersonFacts(
+            Profile.DisplayName, url, AvatarUrl, Profile.Bio,
+            Profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, headTaxonomy)).ToList(),
+            _studios.Where(s => !string.IsNullOrWhiteSpace(s.TenantSlug)).Select(s => JsonLdSchemas.BusinessId(PublicSite.Origin(Nav.BaseUri), s.TenantSlug!)).ToList(),
+            (Profile.SocialLinks ?? []).Select(l => l.Url).ToList())))</script>
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["PractitionerPublic.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)), (Profile.DisplayName, url)]))</script>
     }
 </HeadContent>

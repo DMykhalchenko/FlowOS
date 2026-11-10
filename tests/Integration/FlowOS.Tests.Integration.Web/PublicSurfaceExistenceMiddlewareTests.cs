@@ -485,6 +485,27 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
         }
     }
 
+    // #9977 — the person's own page names them as a ProfilePage whose mainEntity is a Person with an @id of its own, read out of the PRERENDERED HTML; knowsAbout is in the page's language, not the stored discipline key.
+    [Fact]
+    public async Task ThePractitionersPage_IsAProfilePage_WithAPersonOfItsOwnId_AndKnowsAboutInTheDisplayLanguage()
+    {
+        var response = await _client.GetAsync("/p/real-practitioner");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+        var page = System.Text.RegularExpressions.Regex.Matches(html, "<script type=\"application/ld(?:\\+|&#x2B;)json\"[^>]*>(.*?)</script>", System.Text.RegularExpressions.RegexOptions.Singleline)
+            .Select(m => System.Text.Json.JsonDocument.Parse(m.Groups[1].Value).RootElement)
+            .Single(doc => doc.GetProperty("@type").GetString() == "ProfilePage");
+
+        var person = page.GetProperty("mainEntity");
+        Assert.Equal("Person", person.GetProperty("@type").GetString());
+        Assert.EndsWith("/p/real-practitioner#person", person.GetProperty("@id").GetString());
+        Assert.Equal("Real Practitioner", person.GetProperty("name").GetString());
+        var knows = person.GetProperty("knowsAbout").EnumerateArray().Select(e => e.GetString()).ToList();
+        Assert.NotEmpty(knows);
+        Assert.DoesNotContain("Yoga", knows);
+        Assert.False(person.TryGetProperty("sameAs", out _), "no accounts were set, so sameAs must be omitted");
+    }
+
     private async Task<System.Text.Json.JsonElement> BusinessJsonLdAsync(string path)
     {
         var response = await _client.GetAsync(path);

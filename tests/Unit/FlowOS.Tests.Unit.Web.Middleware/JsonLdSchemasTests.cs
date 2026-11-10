@@ -25,28 +25,27 @@ public sealed class JsonLdSchemasTests
         Assert.Equal("https://example.com/s/yoga/classes", doc.GetProperty("url").GetString());
     }
 
-    // ── Person ─────────────────────────────────────────────────────────────
+    // ── Person (inside ProfilePage, #9977 — the full property set is in PersonProfilePageJsonLdTests) ──
 
     [Fact]
-    public void Person_includes_disciplines_as_knowsAbout()
+    public void ProfilePage_wraps_the_person_with_knowsAbout()
     {
-        var json = JsonLdSchemas.Person("Anna Koval", "https://example.com/p/anna", ["Yoga", "Pilates"]);
+        var json = JsonLdSchemas.ProfilePage(new JsonLdSchemas.PersonFacts("Anna Koval", "https://example.com/p/anna", null, null, ["Йога", "Пілатес"], [], []));
         var doc = Parse(json).RootElement;
 
-        Assert.Equal("Person", doc.GetProperty("@type").GetString());
-        Assert.Equal("Anna Koval", doc.GetProperty("name").GetString());
-        var knows = doc.GetProperty("knowsAbout").EnumerateArray().Select(e => e.GetString()).ToList();
-        Assert.Contains("Yoga", knows);
-        Assert.Contains("Pilates", knows);
+        Assert.Equal("ProfilePage", doc.GetProperty("@type").GetString());
+        var person = doc.GetProperty("mainEntity");
+        Assert.Equal("Person", person.GetProperty("@type").GetString());
+        Assert.Equal("Anna Koval", person.GetProperty("name").GetString());
+        Assert.Equal(["Йога", "Пілатес"], person.GetProperty("knowsAbout").EnumerateArray().Select(e => e.GetString()));
     }
 
     [Fact]
-    public void Person_omits_knowsAbout_when_no_disciplines()
+    public void ProfilePage_omits_knowsAbout_when_no_disciplines()
     {
-        var json = JsonLdSchemas.Person("Anna Koval", "https://example.com/p/anna", []);
-        var doc = Parse(json).RootElement;
+        var json = JsonLdSchemas.ProfilePage(new JsonLdSchemas.PersonFacts("Anna Koval", "https://example.com/p/anna", null, null, [], [], []));
 
-        Assert.False(doc.TryGetProperty("knowsAbout", out _));
+        Assert.False(Parse(json).RootElement.GetProperty("mainEntity").TryGetProperty("knowsAbout", out _));
     }
 
     // ── Event ──────────────────────────────────────────────────────────────
@@ -180,7 +179,7 @@ public sealed class JsonLdSchemasTests
         var schemas = new[]
         {
             JsonLdSchemas.LocalBusiness("N", "https://example.com"),
-            JsonLdSchemas.Person("N", "https://example.com", ["Yoga"]),
+            JsonLdSchemas.ProfilePage(new JsonLdSchemas.PersonFacts("N", "https://example.com", null, null, ["Yoga"], [], [])),
             JsonLdSchemas.Event(
                 new PublicSlotDetail(Guid.NewGuid(), "N", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddHours(1), 1, 1, "Org", FlowOS.BuildingBlocks.Domain.Tenancy.TenantId.New(), default, null),
                 new JsonLdSchemas.EventListContext("https://example.com", "s", "https://example.com/s/s#business", "Org", null, null, "Europe/Kyiv", DateTimeOffset.UnixEpoch)),

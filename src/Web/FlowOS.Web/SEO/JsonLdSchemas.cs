@@ -130,18 +130,81 @@ internal static class JsonLdSchemas
         return builder.Uri.AbsoluteUri;
     }
 
-    internal static string Person(string name, string url, IReadOnlyList<string> disciplines)
+    /// <summary>What a person's own page says about them in structured data (#9977, baseline §5).</summary>
+    /// <param name="Name">The display name.</param>
+    /// <param name="Url">The canonical address of the page; the entity's <c>@id</c> is this address with <c>#person</c>.</param>
+    /// <param name="ImageUrl">The absolute address of the face, or null.</param>
+    /// <param name="Bio">The whole bio: only its first sentence travels.</param>
+    /// <param name="KnowsAbout">The disciplines by their display names IN THE PAGE'S LANGUAGE (Ukrainian), not the stored keys.</param>
+    /// <param name="AffiliationBusinessIds">The <c>@id</c>s of the spaces this person teaches at (active collaborations) — the businesses described on <c>/s/{slug}</c>.</param>
+    /// <param name="SameAs">The person's own public accounts.</param>
+    internal sealed record PersonFacts(
+        string Name,
+        string Url,
+        string? ImageUrl,
+        string? Bio,
+        IReadOnlyList<string> KnowsAbout,
+        IReadOnlyList<string> AffiliationBusinessIds,
+        IReadOnlyList<string> SameAs);
+
+    /// <summary>
+    /// A <c>ProfilePage</c> whose <c>mainEntity</c> is the <c>Person</c>: an <c>@id</c>, the face, the first sentence of the bio, <c>knowsAbout</c> in the page's language, <c>affiliation</c> to the spaces they teach at by those spaces'
+    /// <c>@id</c>, and their own accounts. A property with no data is omitted, never emitted empty. This is the person's OWN page: the direct link keeps answering for a catalogue-hidden person (DEC-139 item 4); no other page uses it.
+    /// </summary>
+    internal static string ProfilePage(PersonFacts facts)
     {
-        var obj = new JsonObject
+        var person = new JsonObject
+        {
+            ["@type"] = "Person",
+            ["@id"] = facts.Url + "#person",
+            ["name"] = facts.Name,
+            ["url"] = facts.Url,
+        };
+
+        if (facts.ImageUrl is { Length: > 0 }) person["image"] = facts.ImageUrl;
+        if (FirstSentence(facts.Bio) is { } description) person["description"] = description;
+        if (facts.KnowsAbout.Count > 0)
+            person["knowsAbout"] = new JsonArray(facts.KnowsAbout.Select(d => JsonValue.Create(d)).ToArray<JsonNode?>());
+        if (facts.AffiliationBusinessIds.Count > 0)
+            person["affiliation"] = new JsonArray(facts.AffiliationBusinessIds.Select(id => (JsonNode?)new JsonObject { ["@id"] = id }).ToArray());
+        if (facts.SameAs.Count > 0)
+            person["sameAs"] = new JsonArray(facts.SameAs.Select(u => JsonValue.Create(u)).ToArray<JsonNode?>());
+
+        return new JsonObject
         {
             ["@context"] = "https://schema.org",
-            ["@type"] = "Person",
-            ["name"] = name,
-            ["url"] = url,
-        };
-        if (disciplines.Count > 0)
-            obj["knowsAbout"] = new JsonArray(disciplines.Select(d => JsonValue.Create(d)).ToArray<JsonNode?>());
-        return obj.ToJsonString(Indented);
+            ["@type"] = "ProfilePage",
+            ["mainEntity"] = person,
+        }.ToJsonString(Indented);
+    }
+
+    private const int MaxDescriptionLength = 300;
+
+    /// <summary>The first sentence of a bio, at most 300 characters (cut at a word), or null when there is none.</summary>
+    internal static string? FirstSentence(string? bio)
+    {
+        if (string.IsNullOrWhiteSpace(bio))
+            return null;
+
+        var text = bio.Trim();
+        var end = -1;
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] is '\n' or '\r' || (text[i] is '.' or '!' or '?' or '…' && (i == text.Length - 1 || char.IsWhiteSpace(text[i + 1]))))
+            {
+                end = i;
+                break;
+            }
+        }
+
+        var sentence = (end < 0 ? text : text[..(text[end] is '\n' or '\r' ? end : end + 1)]).Trim();
+        if (sentence.Length > MaxDescriptionLength)
+        {
+            var cut = sentence.LastIndexOf(' ', MaxDescriptionLength);
+            sentence = sentence[..(cut > 0 ? cut : MaxDescriptionLength)].TrimEnd(',', ';', ':', ' ') + "…";
+        }
+
+        return sentence.Length == 0 ? null : sentence;
     }
 
     /// <summary>What an <c>Event</c> list needs besides the classes: where it is, who organises it, in which zone it is written, and what time it is.</summary>
@@ -363,7 +426,10 @@ internal static class JsonLdSchemas
     // the rows render from — one source, not a second count. No AggregateOffer collapse here: unlike
     // ServiceList's repeated class titles, a plan catalog is authored and each row is already its own
     // distinct offering, so there is nothing to group.
-    internal static string MembershipOffers(IReadOnlyList<MembershipPlanDto> plans)
+    /// <summary>The first class as an <c>Offer</c> on its own (#9977): the page that SHOWS it («Перше заняття — 300 ₴», only when the trial policy is on) names it in markup.</summary>
+    internal static string FirstClassOffer(string name, long kopecks) => MembershipOffers([], (name, kopecks));
+
+    internal static string MembershipOffers(IReadOnlyList<MembershipPlanDto> plans, (string Name, long Kopecks)? firstClass = null)
     {
         var elements = plans.Select((plan, i) => (JsonNode?)new JsonObject
         {
@@ -376,13 +442,30 @@ internal static class JsonLdSchemas
                 ["price"] = Price(plan.PriceKopecks),
                 ["priceCurrency"] = Currency,
             },
-        }).ToArray();
+        }).ToList();
+
+        // #9977 — the first class, named as the page names it («Перше заняття — 300 ₴»), as one more Offer of the same list: it is the fact a newcomer searches for, and it is already public. Free is a price of 0.
+        if (firstClass is { } first)
+        {
+            elements.Add(new JsonObject
+            {
+                ["@type"] = "ListItem",
+                ["position"] = elements.Count + 1,
+                ["item"] = new JsonObject
+                {
+                    ["@type"] = "Offer",
+                    ["name"] = first.Name,
+                    ["price"] = Price(first.Kopecks),
+                    ["priceCurrency"] = Currency,
+                },
+            });
+        }
 
         var obj = new JsonObject
         {
             ["@context"] = "https://schema.org",
             ["@type"] = "ItemList",
-            ["itemListElement"] = new JsonArray(elements),
+            ["itemListElement"] = new JsonArray(elements.ToArray()),
         };
         return obj.ToJsonString(Indented);
     }
