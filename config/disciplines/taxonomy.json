@@ -2,6 +2,7 @@
   "version": "v4",
   "_note": "DEC-353 (D49 D1–D11). Three levels: direction -> family -> discipline. The stored 'name' is the key and is NOT renamed (PractitionerDiscipline, ScheduleSlot.Discipline, DisciplineMastery). 'element' (Wood/Fire/Earth/Metal/Water) is the pill colour (D49-D9). New in v4: per-discipline 'direction', 'family', 'nameEn', optional 'synonyms'; a top-level 'directions' section. Content is owner-checked (#7667).",
   "_ownerReview": {
+    "classes-of-uk": "#9976 — classesOfUk is the complement of «занять» on the class-catalogue page (\"{N занять} з йоги\"). Thirteen groups carry one today, written by an agent as PROPOSALS: please confirm or correct the phrasing, especially languages (з вивчення мов), mind-breath (з практик розуму і дихання), skills (з навчальних навичок) and arts-crafts (з мистецтва й ремесел). A group without the field has no catalogue page.",
     "families-missing": "D49-D2 names directions and families for Рух і тіло, Психологічна підтримка, Перша допомога й безпека, Реабілітація only. The five directions music, arts-crafts, languages, mind-breath, skills have NO families in the source — their disciplines carry 'family': '' and a direction only. Owner to define families (then assign), or confirm these directions are flat.",
     "ambiguous-direction": "Entries whose direction is a judgement, not fixed by the source — confirm or move: Sound Healing (mind-breath? music? psychological-support), Thai Yoga Massage (mobility-stretching? rehabilitation), Archery (skills? movement-body/martial-arts), Gardening (arts-crafts? skills), Acting (arts-crafts? music/performing), Art Therapy (placed psychological-support/art-therapy per D49-D2).",
     "power-yoga-synonym": "DoD asks the synonym 'power yoga' to find Віньяса (Vinyasa). 'Power Yoga' also exists as its own discipline (element Fire). Both coexist: a search for 'power yoga' matches the Power Yoga entry AND the Vinyasa synonym. Confirm this is intended, or drop the synonym.",
@@ -11,20 +12,20 @@
     {
       "key": "movement-body", "nameUk": "Рух і тіло", "nameEn": "Movement & Body",
       "families": [
-        { "key": "yoga", "nameUk": "Йога", "nameEn": "Yoga" },
-        { "key": "pilates-barre", "nameUk": "Пілатес і барре", "nameEn": "Pilates & Barre" },
-        { "key": "dance", "nameUk": "Танець", "nameEn": "Dance" },
-        { "key": "martial-arts", "nameUk": "Бойові мистецтва", "nameEn": "Martial Arts" },
-        { "key": "mobility-stretching", "nameUk": "Мобільність і стретчинг", "nameEn": "Mobility & Stretching" },
-        { "key": "qigong-taichi", "nameUk": "Цигун і тайцзі", "nameEn": "Qigong & Tai Chi" },
-        { "key": "fitness", "nameUk": "Фітнес", "nameEn": "Fitness" }
+        { "key": "yoga", "nameUk": "Йога", "nameEn": "Yoga", "classesOfUk": "з йоги" },
+        { "key": "pilates-barre", "nameUk": "Пілатес і барре", "nameEn": "Pilates & Barre", "classesOfUk": "з пілатесу і барре" },
+        { "key": "dance", "nameUk": "Танець", "nameEn": "Dance", "classesOfUk": "з танців" },
+        { "key": "martial-arts", "nameUk": "Бойові мистецтва", "nameEn": "Martial Arts", "classesOfUk": "з бойових мистецтв" },
+        { "key": "mobility-stretching", "nameUk": "Мобільність і стретчинг", "nameEn": "Mobility & Stretching", "classesOfUk": "з мобільності й стретчингу" },
+        { "key": "qigong-taichi", "nameUk": "Цигун і тайцзі", "nameEn": "Qigong & Tai Chi", "classesOfUk": "з цигуну і тайцзі" },
+        { "key": "fitness", "nameUk": "Фітнес", "nameEn": "Fitness", "classesOfUk": "з фітнесу" }
       ]
     },
     {
       "key": "psychological-support", "nameUk": "Психологічна підтримка", "nameEn": "Psychological Support",
       "families": [
         { "key": "support-groups", "nameUk": "Групи підтримки", "nameEn": "Support Groups" },
-        { "key": "art-therapy", "nameUk": "Арт-терапія", "nameEn": "Art Therapy" },
+        { "key": "art-therapy", "nameUk": "Арт-терапія", "nameEn": "Art Therapy", "classesOfUk": "з арт-терапії" },
         { "key": "psychoeducation", "nameUk": "Психоедукація", "nameEn": "Psychoeducation" },
         { "key": "stress-loss", "nameUk": "Робота зі стресом і втратою", "nameEn": "Stress & Loss" },
         { "key": "children-support", "nameUk": "Підтримка дітей", "nameEn": "Children's Support" }
@@ -48,11 +49,11 @@
         { "key": "breath-body-recovery", "nameUk": "Дихання й тіло для відновлення", "nameEn": "Breath & Body for Recovery" }
       ]
     },
-    { "key": "music", "nameUk": "Музика", "nameEn": "Music", "families": [], "_todo": "families — owner (D49-D2 lists none)" },
-    { "key": "arts-crafts", "nameUk": "Мистецтво й ремесла", "nameEn": "Arts & Crafts", "families": [], "_todo": "families — owner (D49-D2 lists none)" },
-    { "key": "languages", "nameUk": "Мови", "nameEn": "Languages", "families": [], "_todo": "families — owner (D49-D2 lists none)" },
-    { "key": "mind-breath", "nameUk": "Розум і дихання", "nameEn": "Mind & Breath", "families": [], "_todo": "families — owner (D49-D2 lists none)" },
-    { "key": "skills", "nameUk": "Навички", "nameEn": "Skills", "families": [], "_todo": "families — owner (D49-D2 lists none)" }
+    { "key": "music", "nameUk": "Музика", "nameEn": "Music", "classesOfUk": "з музики", "families": [], "_todo": "families — owner (D49-D2 lists none)" },
+    { "key": "arts-crafts", "nameUk": "Мистецтво й ремесла", "nameEn": "Arts & Crafts", "classesOfUk": "з мистецтва й ремесел", "families": [], "_todo": "families — owner (D49-D2 lists none)" },
+    { "key": "languages", "nameUk": "Мови", "nameEn": "Languages", "classesOfUk": "з вивчення мов", "families": [], "_todo": "families — owner (D49-D2 lists none)" },
+    { "key": "mind-breath", "nameUk": "Розум і дихання", "nameEn": "Mind & Breath", "classesOfUk": "з практик розуму і дихання", "families": [], "_todo": "families — owner (D49-D2 lists none)" },
+    { "key": "skills", "nameUk": "Навички", "nameEn": "Skills", "classesOfUk": "з навчальних навичок", "families": [], "_todo": "families — owner (D49-D2 lists none)" }
   ],
   "audiences": [
     { "key": "audience.beginners", "nameUk": "Початківці", "nameEn": "Beginners" },

@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Attribution;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.Booking.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
+
+namespace FlowOS.Tests.Integration.Booking.Domain;
+
+// #9981 — the weekly first-touch counts, against a real PostgreSQL: the jsonb attribution column round-trips into a channel,
+// the window is half-open, and a tenant-scoped read sees only its own bookings while the operator's (tenant null) sees all.
+// The answer carries counts only; its type has no field a tenant, a person or a slot could ride in.
+[Trait("Category", "RequiresContainer")]
+[Collection(BookingPostgresCollection.Name)]
+public sealed class FirstTouchBookingCountsTests(SharedPostgresContainer postgres) : IAsyncLifetime
+{
+    // Monday 2026-11-02 and the Monday after it.
+    private static readonly DateTimeOffset WeekOne = new(2026, 11, 2, 9, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset WeekTwo = WeekOne.AddDays(7);
+    private static readonly DateTimeOffset ClassStart = new(2026, 12, 1, 18, 0, 0, TimeSpan.Zero);
+
+    private string _connectionString = "";
+
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"booking_first_touch_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+        await using var ctx = new BookingDbContext(Options());
+        await ctx.Database.MigrateAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private DbContextOptions<BookingDbContext> Options() =>
+        new DbContextOptionsBuilder<BookingDbContext>().UseNpgsql(_connectionString).Options;
+
+    private static BookingAggregate Booking(TenantId tenant, DateTimeOffset requestedAt, AttributionInfo? attribution) =>
+        BookingAggregate.Create(
+            tenant, ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: ClassStart, nowUtc: requestedAt, attribution: attribution);
+
+    private static AttributionInfo From(string? source = null, string? medium = null, string? host = null) =>
+        AttributionInfo.Capture(source, medium, null, null, null, host)!.Value;
+
+    private async Task SaveAsync(params BookingAggregate[] bookings)
+    {
+        await using var ctx = new BookingDbContext(Options());
+        var repository = new BookingRepository(ctx);
+        foreach (var booking in bookings)
+            await repository.AddAsync(booking, CancellationToken.None);
+        await repository.SaveChangesAsync(CancellationToken.None);
+    }
+
+    private async Task<IReadOnlyList<FirstTouchWeek>> CountsAsync(TenantId? tenant, DateTimeOffset from, DateTimeOffset to)
+    {
+        await using var ctx = new BookingDbContext(Options());
+        var handler = new GetFirstTouchBookingCountsQueryHandler(new BookingRepository(ctx));
+        return await handler.HandleAsync(new GetFirstTouchBookingCountsQuery(from, to, tenant), CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task BookingsAreCountedPerWeekAndChannel_FromTheStoredAttribution()
+    {
+        var tenant = TenantId.New();
+        await SaveAsync(
+            Booking(tenant, WeekOne, From(host: "www.google.com")),
+            Booking(tenant, WeekOne.AddHours(3), From(host: "bing.com")),
+            Booking(tenant, WeekOne.AddDays(2), From(source: "instagram", medium: "social")),
+            Booking(tenant, WeekOne.AddDays(3), null),
+            Booking(tenant, WeekTwo, From(source: "qr", medium: "print")));
+
+        var weeks = await CountsAsync(tenant, WeekOne.AddDays(-1), WeekTwo.AddDays(6));
+
+        Assert.Equal([new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 9)], weeks.Select(w => w.WeekStart));
+        Assert.Equal(2, weeks[0].Bookings[AttributionChannel.Organic]);
+        Assert.Equal(1, weeks[0].Bookings[AttributionChannel.Social]);
+        Assert.Equal(1, weeks[0].Bookings[AttributionChannel.Direct]);
+        Assert.Equal(4, weeks[0].Total);
+        Assert.Equal(1, weeks[1].Bookings[AttributionChannel.Qr]);
+        Assert.Equal(0, weeks[1].Bookings[AttributionChannel.Organic]);
+    }
+
+    [Fact]
+    public async Task TheWindowIsHalfOpen_ABookingAtTheEndInstantBelongsToTheNextRead()
+    {
+        var tenant = TenantId.New();
+        await SaveAsync(Booking(tenant, WeekOne, From(host: "google.com")), Booking(tenant, WeekTwo, From(host: "google.com")));
+
+        var weeks = await CountsAsync(tenant, WeekOne, WeekTwo);
+
+        Assert.Single(weeks);
+        Assert.Equal(1, weeks[0].Total);
+    }
+
+    [Fact]
+    public async Task ATenantScopedRead_SeesOnlyItsOwnBookings_AndTheOperatorsReadSeesEveryTenants()
+    {
+        var studioA = TenantId.New();
+        var studioB = TenantId.New();
+        await SaveAsync(
+            Booking(studioA, WeekOne, From(host: "google.com")),
+            Booking(studioB, WeekOne, From(host: "google.com")),
+            Booking(studioB, WeekOne.AddHours(1), From(host: "google.com")));
+
+        var forA = await CountsAsync(studioA, WeekOne.AddDays(-1), WeekTwo);
+        var forB = await CountsAsync(studioB, WeekOne.AddDays(-1), WeekTwo);
+        var operatorRead = await CountsAsync(null, WeekOne.AddDays(-1), WeekTwo);
+
+        Assert.Equal(1, forA.Single().Bookings[AttributionChannel.Organic]);
+        Assert.Equal(2, forB.Single().Bookings[AttributionChannel.Organic]);
+        Assert.Equal(3, operatorRead.Single().Bookings[AttributionChannel.Organic]);
+    }
+
+    [Fact]
+    public async Task ATenantWithNoBookings_GetsNothing_NotAnotherTenantsNumbers()
+    {
+        await SaveAsync(Booking(TenantId.New(), WeekOne, From(host: "google.com")));
+
+        var weeks = await CountsAsync(TenantId.New(), WeekOne.AddDays(-1), WeekTwo);
+
+        Assert.Empty(weeks);
+    }
+}

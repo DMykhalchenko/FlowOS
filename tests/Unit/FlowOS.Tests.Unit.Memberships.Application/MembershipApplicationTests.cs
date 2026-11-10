@@ -61,6 +61,7 @@ file sealed class FakeBookingRepository : IBookingRepository
         => Task.FromResult<IReadOnlyList<BookingAggregate>>(_store.Where(b => b.TenantId == t && b.ClientId == c).Skip(skip).Take(take).ToList());
     public Task<int> CountByClientAsync(TenantId t, BkgClientId c, CancellationToken ct)
         => Task.FromResult(_store.Count(b => b.TenantId == t && b.ClientId == c));
+    public Task<IReadOnlyList<FlowOS.Modules.Booking.Application.Queries.BookingAttributionRow>> GetAttributionRowsAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? tenant, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken ct) => throw new NotSupportedException();
     public Task<IReadOnlyList<BookingAggregate>> GetByClientAcrossTenantsAsync(BkgClientId c, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<BookingAggregate>>(_store.Where(b => b.ClientId == c).ToList());
     public Task<int> CountConfirmedByClientAsync(TenantId t, BkgClientId c, CancellationToken ct)

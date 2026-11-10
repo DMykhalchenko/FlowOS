@@ -1,0 +1,18 @@
+{
+  "version": "v1",
+  "_note": "#9976. The cities that have a class-catalogue page (visibility baseline §4.1). 'slug' is the URL segment; 'locativeUk' is the form a Ukrainian sentence needs and is written, never derived; 'aliases' are the spellings a geocoder returns for the same place (Tenant.AddressLocality is free text). A locality that matches nothing here has no catalogue page. 'online' is a reserved slug, not a city. The list is the owner's to extend: a city is added by writing it here and shipping.",
+  "cities": [
+    { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": ["Kyiv", "Kiev", "Киев"] },
+    { "slug": "lviv", "nameUk": "Львів", "locativeUk": "у Львові", "aliases": ["Lviv", "Lvov", "Львов"] },
+    { "slug": "kharkiv", "nameUk": "Харків", "locativeUk": "у Харкові", "aliases": ["Kharkiv", "Kharkov", "Харьков"] },
+    { "slug": "odesa", "nameUk": "Одеса", "locativeUk": "в Одесі", "aliases": ["Odesa", "Odessa", "Одесса"] },
+    { "slug": "dnipro", "nameUk": "Дніпро", "locativeUk": "у Дніпрі", "aliases": ["Dnipro", "Dnepr", "Dnipropetrovsk", "Днепр", "Дніпропетровськ"] },
+    { "slug": "zaporizhzhia", "nameUk": "Запоріжжя", "locativeUk": "у Запоріжжі", "aliases": ["Zaporizhzhia", "Zaporozhye", "Запорожье"] },
+    { "slug": "vinnytsia", "nameUk": "Вінниця", "locativeUk": "у Вінниці", "aliases": ["Vinnytsia", "Vinnitsa", "Винница"] },
+    { "slug": "poltava", "nameUk": "Полтава", "locativeUk": "у Полтаві", "aliases": ["Poltava"] },
+    { "slug": "chernihiv", "nameUk": "Чернігів", "locativeUk": "у Чернігові", "aliases": ["Chernihiv", "Chernigov", "Чернигов"] },
+    { "slug": "ivano-frankivsk", "nameUk": "Івано-Франківськ", "locativeUk": "в Івано-Франківську", "aliases": ["Ivano-Frankivsk", "Ivano Frankivsk", "Ивано-Франковск"] },
+    { "slug": "uzhhorod", "nameUk": "Ужгород", "locativeUk": "в Ужгороді", "aliases": ["Uzhhorod", "Uzhgorod", "Ужгород"] },
+    { "slug": "chernivtsi", "nameUk": "Чернівці", "locativeUk": "у Чернівцях", "aliases": ["Chernivtsi", "Chernovtsy", "Черновцы"] }
+  ]
+}

@@ -71,6 +71,7 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<GetBookingsForSlotsQueryHandler>();
         services.AddScoped<GetClientBookingsAcrossTenantsQueryHandler>();
         services.AddScoped<GetClientBookingCountsQueryHandler>();
+        services.AddScoped<GetFirstTouchBookingCountsQueryHandler>();
         services.AddScoped<JoinWaitlistHandler>();
         services.AddScoped<LeaveWaitlistHandler>();
         services.AddScoped<PromoteFromWaitlistHandler>();
