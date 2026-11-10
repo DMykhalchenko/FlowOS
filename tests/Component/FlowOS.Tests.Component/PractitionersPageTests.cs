@@ -76,7 +76,7 @@ public sealed class PractitionersPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void AHiddenRow_KeepsItsStatusPill_AddsAHiddenPill_AndSaysTheHideIsNotYetInForce()
+    public void AHiddenRow_KeepsItsStatusPill_AddsAHiddenPill_AndCarriesNoNoteThatTheHideIsNotInForce()
     {
         var hidden = Item("Ірина", PractitionerStatus.Active);
         _client.Page = Page(hidden, Item("Олена", PractitionerStatus.Active));
@@ -88,7 +88,8 @@ public sealed class PractitionersPageTests : FlowOSTestContext
         var row = cut.FindAll("li.pd-row-item")[0];
         Assert.Contains("Active", row.QuerySelector("a.pd-row")!.TextContent, StringComparison.Ordinal);
         Assert.Contains("Hidden from catalogue", row.QuerySelector("a.pd-row")!.TextContent, StringComparison.Ordinal);
-        Assert.Contains("not yet in force", row.QuerySelector("p.pd-fact")!.TextContent, StringComparison.Ordinal);
+        // #9975 — the hide is in force on every public surface now (the catalogue, its search, the sitemap, the public schedules), so neither row says it is «recorded, not yet in force».
+        Assert.Null(row.QuerySelector("p.pd-fact"));
         Assert.Contains("Restore to catalogue", row.QuerySelector("button.pd-act")!.TextContent, StringComparison.Ordinal);
         Assert.Null(cut.FindAll("li.pd-row-item")[1].QuerySelector("p.pd-fact"));
         Assert.Contains("1 hidden from the catalogue", cut.Find("p.pd-sub").TextContent, StringComparison.Ordinal);
@@ -156,7 +157,7 @@ public sealed class PractitionersPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TheHideSheet_SaysBeforeConfirming_ThatTheHideIsOnlyRecorded()
+    public void TheHideSheet_CarriesNoNoteThatTheHideIsOnlyRecorded_BecauseItIsInForce()
     {
         _client.Page = Page(Item("Ірина", PractitionerStatus.Active));
         var cut = Render();
@@ -164,7 +165,9 @@ public sealed class PractitionersPageTests : FlowOSTestContext
 
         cut.Find("button.pd-act").Click();
 
-        Assert.Contains("not yet in force", cut.Find(".chs").TextContent, StringComparison.Ordinal);
+        // The sheet still opens with its reason field (the control), and says nothing of «recorded, not yet in force» (#9975).
+        Assert.NotNull(cut.Find(".chs").QuerySelector("textarea, input"));
+        Assert.DoesNotContain("in force", cut.Find(".chs").TextContent, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

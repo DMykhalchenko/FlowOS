@@ -20,13 +20,17 @@
 @inject IDisciplineTaxonomyReader Taxonomy
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IJSRuntime JS
+@inject TimeProvider Clock
 @implements IAsyncDisposable
 
 <PageTitle>@(StudioName is not null ? StudioName + Localizer["StudioClasses.ClassesSuffix"] : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
     @if (StudioName is not null)
     {
-        var description = StudioName + Localizer["StudioClasses.MetaDescriptionSuffix"];
+        var horizon = Clock.GetUtcNow().AddDays(14);
+        var description = PublicMetaDescriptions.StudioClasses(
+            Localizer, System.Globalization.CultureInfo.CurrentUICulture, StudioName, _nap?.StreetAddress, _nap?.AddressLocality,
+            _slots.Count(s => s.StartUtc < horizon));
         var classesTitle = StudioName + Localizer["StudioClasses.ClassesSuffix"];
         var url = PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug + "/classes";
         <meta name="description" content="@description" />

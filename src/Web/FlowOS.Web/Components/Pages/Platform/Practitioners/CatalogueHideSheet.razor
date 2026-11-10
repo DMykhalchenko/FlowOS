@@ -24,12 +24,6 @@
     </label>
     <p id="chs-reason-hint" class="chs-hint">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["PractDir.Hide.ReasonMin"].Value, MinReasonLength)</p>
 
-    @* Recorded is not in force: said before the operator confirms, not discovered afterwards. *@
-    @if (Hide)
-    {
-        <p class="chs-hint" role="note">@Localizer["PractDir.NotInForce"]</p>
-    }
-
     @if (!string.IsNullOrWhiteSpace(Error))
     {
         <p class="flow-inline-message flow-inline-message-error" role="alert">@Error</p>

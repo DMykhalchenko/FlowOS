@@ -50,6 +50,9 @@
     {
         <meta name="robots" content="noindex, nofollow" />
     }
+    @* #9979 — the site and the language, said once for every page. og:locale follows the page's own language (the cookie / user culture the request resolved), so an English page does not claim uk_UA. *@
+    <meta property="og:site_name" content="FlowOS" />
+    <meta property="og:locale" content="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk" ? "uk_UA" : "en_US")" />
     <HeadOutlet @rendermode="InteractiveServer" />
 </head>
 <body>

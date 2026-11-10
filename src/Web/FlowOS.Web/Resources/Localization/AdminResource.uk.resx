@@ -6103,14 +6103,11 @@
   <data name="PractDir.StatusHidden" xml:space="preserve">
     <value>Схований з каталогу</value>
   </data>
-  <data name="PractDir.NotInForce" xml:space="preserve">
-    <value>Записано — ще не діє: пошук платформи цього поки не читає. Пряме посилання працює.</value>
-  </data>
   <data name="PractDir.Hide.Title" xml:space="preserve">
     <value>Сховати з каталогу</value>
   </data>
   <data name="PractDir.Hide.Lead" xml:space="preserve">
-    <value>Практик зникне з пошуку й каталогу, щойно пошук платформи це прочитає. Пряме посилання на профіль працює, записи й публікації тривають. Налаштування й статус самого практика не змінюються, тож повернення відновлює все як було.</value>
+    <value>Практик зникне з пошуку, каталогу та карти сайту. Пряме посилання на профіль працює, записи й публікації тривають. Налаштування й статус самого практика не змінюються, тож повернення відновлює все як було.</value>
   </data>
   <data name="PractDir.Restore.Title" xml:space="preserve">
     <value>Повернути в каталог</value>

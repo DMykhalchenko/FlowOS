@@ -8091,4 +8091,40 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Help.Sheet.OpenFull" xml:space="preserve">
     <value>Open in full ›</value>
   </data>
+  <data name="Meta.WeekClassesOne" xml:space="preserve">
+    <value>{0} class this week</value>
+  </data>
+  <data name="Meta.WeekClassesFew" xml:space="preserve">
+    <value>{0} classes this week</value>
+  </data>
+  <data name="Meta.WeekClassesMany" xml:space="preserve">
+    <value>{0} classes this week</value>
+  </data>
+  <data name="Meta.TwoWeekClassesOne" xml:space="preserve">
+    <value>{0} class in the next 14 days</value>
+  </data>
+  <data name="Meta.TwoWeekClassesFew" xml:space="preserve">
+    <value>{0} classes in the next 14 days</value>
+  </data>
+  <data name="Meta.TwoWeekClassesMany" xml:space="preserve">
+    <value>{0} classes in the next 14 days</value>
+  </data>
+  <data name="Meta.FromPrice" xml:space="preserve">
+    <value>{0}, from {1} ₴</value>
+  </data>
+  <data name="Meta.TrialFree" xml:space="preserve">
+    <value>The first class is free.</value>
+  </data>
+  <data name="Meta.TrialPrice" xml:space="preserve">
+    <value>First class — {0} ₴.</value>
+  </data>
+  <data name="Meta.Schedule" xml:space="preserve">
+    <value>{0} schedule: {1}.</value>
+  </data>
+  <data name="Meta.BookOnline" xml:space="preserve">
+    <value>Book online.</value>
+  </data>
+  <data name="Meta.NextClass" xml:space="preserve">
+    <value>Next class: {0}</value>
+  </data>
 </root>
