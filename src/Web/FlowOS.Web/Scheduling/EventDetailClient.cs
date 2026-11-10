@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Online;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
@@ -18,6 +19,7 @@ using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using Microsoft.Extensions.Logging;
+using FlowOS.Modules.Scheduling.Application.Hiding;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
@@ -378,6 +380,14 @@ public sealed class EventDetailClient : IEventDetailClient
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken)
             .ConfigureAwait(false);
         if (detail is null)
+            return null;
+
+        // #9975, DEC-139 — the page of an event led or owned by someone hidden everywhere (an account lock) answers «not found». Decided per person: an event with no person behind it is not touched, and while the
+        // hiding projection is not seeded every person counts as hidden (fail closed).
+        var hiddenEverywhere = await sp.GetRequiredService<ISchedulingHiddenActors>()
+            .GetAsync(HidingLevels.Everywhere, cancellationToken).ConfigureAwait(false);
+        if ((detail.InstructorActorId is { } leaderActorId && hiddenEverywhere.Hides(new PlatformActorId(leaderActorId)))
+            || (detail.Owner.Kind == SlotOwnerKind.Practitioner && hiddenEverywhere.Hides(new PlatformActorId(detail.Owner.Id))))
             return null;
 
         // #6523 — a venue-less slot (DEC-107/109) has no tenant, so nothing below this branch

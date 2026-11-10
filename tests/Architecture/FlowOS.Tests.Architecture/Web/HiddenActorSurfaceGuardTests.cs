@@ -31,15 +31,12 @@ public sealed class HiddenActorSurfaceGuardTests
         ["src/Web/FlowOS.Web/Components/AccountSurface.cs"] = "the signed-in person's own account menu, not a list others read",
         ["src/Web/FlowOS.Web/Profile/ProfileHeroClient.cs"] = "the person's own profile page header",
         ["src/Web/FlowOS.Web/Components/Pages/Platform/Practitioners/PractitionersPage.razor"] = "the operator page that sets the hide",
+        ["src/Web/FlowOS.Web/Leasing/HostLeaseClient.cs"] = "an authenticated studio screen: the host sees the grantee of its own lease, with a link to a profile it already knows",
     };
 
-    // Waiting for its layer of #9975 (the schedule / feed / discover layers read the Everywhere level). Shrinks; empty at the last layer.
+    // Waiting for its layer of #9975. Shrinks; empty at the last layer — layer 3 (#9975) moved the three public clients onto the projection and decided the lease row below.
     private static readonly Dictionary<string, string> Pending = new(StringComparer.Ordinal)
     {
-        ["src/Web/FlowOS.Web/ContentHub/PublicContentClient.cs"] = "layer 3: public content pages of a hidden person",
-        ["src/Web/FlowOS.Web/Leasing/HostLeaseClient.cs"] = "layer 2: the practitioner link on a studio's lease row",
-        ["src/Web/FlowOS.Web/Scheduling/PublicScheduleClient.cs"] = "layer 2: teacher links on the public schedule",
-        ["src/Web/FlowOS.Web/Scheduling/EventDetailClient.cs"] = "layer 2: the teacher of an event",
     };
 
     [Fact]
