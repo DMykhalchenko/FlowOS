@@ -21,8 +21,9 @@ history (`git log --diff-filter=D -- .claude/skills/verify/scripts/probe-<N>-*.j
 | `claims.js` (190 KB) | SKILL.md, `check-drift.js`, hooks docs | keep — runner and CLI only (33 KB); claims in `claims/<area>.js` (layer 3) |
 | `cdpshot.js` | SKILL.md, CLAUDE.md, `canon-remind.py` | keep — the one screenshot entry point |
 | `check-drift.js` | SKILL.md, `references/check-drift.md` | keep — extended to the new layout |
-| `screenshot.js`, `shoot-matrix.js`, `shot-all.js`, `cropshot.js`, `crop-claims.js` | SKILL.md, `references/*` | merge into `cdpshot.js` flags (later layer) |
-| `role-persistence.js` | `route-map.md` only | decide in the harness layer |
+| `screenshot.js`, `shoot-matrix.js`, `shot-all.js`, `cropshot.js` | SKILL.md, `references/*` | **merged** into `cdpshot.js` flags (layer 4) |
+| `crop-claims.js` | `route-map.md`, comments in the crop tests | keep — a claim script (crop arithmetic on a real image), not a shooter |
+| `role-persistence.js` | `route-map.md` only | **retired** (layer 5): the login it carried was retired by DEC-121 and `.rfm-current`, `.fr-next`, `.active-role-rows` exist nowhere in `src/Web` — it could only fail for the wrong reason |
 | `shot-7121-platform-messenger.js`, `_scrollshot.js` | none | **retired** |
 
 ## Kept probes
@@ -84,3 +85,42 @@ evaluated without the runner) and after (`require('./claims/index')`) was serial
 function as its source text — **429 lines each, byte-identical, 33 claims in the same order**
 (`cmp` exit 0). That proves the moved code is unchanged; it does **not** replace a live run, which needs
 a dev server newer than the sources (`claims.js`'s own preflight refuses a stale one) — see the PR.
+
+## Layer 4 — one screenshot entry point
+
+`cdpshot.js` on the harness; `matrix`, `--sheet`, `--manifest`, `--pick` replace `shoot-matrix.js`, `shot-all.js`,
+`cropshot.js`; `screenshot.js` (Playwright, does not launch on this host) is gone. SKILL.md 22.7 KB → 6.8 KB; flags in
+`references/screenshots.md`.
+
+## Layer 5 — drift fixed, controls, speed
+
+**check-drift: exit 0, `--self-test` exit 0** (it was 111 findings and a failing self-test on `main` before layer 1).
+
+| Where | What was stale | What was done |
+|---|---|---|
+| `.disc-gate` (`_cdp.js`, `claims/feed.js` ×2, `claims/sweeps.js`) | the disciplines hard-gate is gone from `src/Web` | `isDisciplinesGateActive`/`passDisciplinesGate` and the claims' "redirected to the gate" branches removed |
+| `claims/sweeps.js` `div.ss` | `/admin/settings` is now a redirect to `/settings` (`.settings-surface`) | the claim checks `div.settings-surface`: **4 INCONCLUSIVE → 4 PASS** (live) |
+| `claims/booking.js` (4 claims: `booking-step-is-reachable-not-buried`, `booking-actually-books`, `trial-badge-*` ×2) | `.ev-opt`, `.cls-book-btn` exist nowhere in `src/Web`; every run was INCONCLUSIVE | **retired**; the end-to-end claim "booking actually books" has no replacement on the redesigned flow — recorded on the PR |
+| `probe-7431-rented.js` | `.msg`, `.flow-msg`, `.create-msg` | alert lookup narrowed to `[role="alert"]` |
+| `role-persistence.js` | see above | retired |
+
+Still INCONCLUSIVE before and after, reason named, not touched: `feed-record-payment-row-opens-its-sheet` (no `.fd-pay > .asr`
+trigger on the payments group) and `cover-file-input-is-visually-hidden` (no `.cs-cover-input` on `/admin/schedule/new?type=series`).
+
+**Negative control per retained script** — the harness's own (`open()` runs it; `harness-selftest.js` proves the refusals)
+covers every probe that imports `_harness.js`. The scripts that keep their own shape each state theirs:
+`probe-4129` (both theme legs must report their own scheme and the painted background), `probe-5267` (the door is
+asserted before every case), `probe-7251` (the same snippet on an origin the studio never declared), `probe-7263` (a bare-URL
+booking beside the hand-off one), `probe-7265` (the cookie is written on the first landing, then cleared), `probe-7258`
+(`N=0` shows the sampling noise), `probe-6932` and `crop-claims.js` (named in their headers).
+
+**Speed** (same host, same server, same routes, measured 2026-11-10):
+
+| Run | Before | After |
+|---|---|---|
+| `shoot-matrix` → `cdpshot matrix` (2 routes × 2 sizes × 2 themes, 8 PNGs) | 42 s (four processes, four logins) | 24 s (one login), twice 24 s |
+| `shot-all` → `cdpshot --manifest` (20 shots, 3 accounts) | 94 s | 90 s |
+| full `claims.js` (152 verdicts) | 667 s | 656 s (layer 3) |
+
+Not done: running viewports in parallel. The sweep and claims runs are dominated by fixed settles after each navigation, on one
+page target; parallel targets would need one login each and would race the shared cookie jar of the container. Not measured, so not claimed.

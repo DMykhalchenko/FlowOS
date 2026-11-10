@@ -61,8 +61,6 @@ module.exports = [
     type: 'multi-route',
     viewports: ['mobile'],
     async run(ctx) {
-      const gated = await ctx.exists('.disc-gate');
-      if (gated) return { verdict: 'INCONCLUSIVE', evidence: `Redirected to the disciplines gate — ${ctx.route} is unobservable for this account.` };
 
       // A trigger area with nothing in it proves nothing: say so rather than passing. (The guard-over-an-
       // empty-set trap this file has been bitten by twice.)
@@ -103,8 +101,6 @@ module.exports = [
     type: 'single',
     viewports: ['mobile'],
     async run(ctx) {
-      if (await ctx.exists('.disc-gate'))
-        return { verdict: 'INCONCLUSIVE', evidence: 'Disciplines gate — the payments group is unobservable for this account.' };
       if (!await ctx.waitFor(`document.querySelectorAll('.fd-pay > .asr').length > 0`, 8000))
         return { verdict: 'INCONCLUSIVE', evidence: 'No AssistRow trigger in the payments group — wrong facet, or the trigger is gone entirely.' };
       // nth=0 is «Записати» (the sheet); nth=1 is «Новий чек» (a plain link out). Positional, because
@@ -141,8 +137,6 @@ module.exports = [
     type: 'single',
     viewports: ['desktop'],
     async run(ctx) {
-      if (await ctx.exists('.disc-gate'))
-        return { verdict: 'INCONCLUSIVE', evidence: 'Disciplines gate — the create-slot form is unobservable for this account.' };
       if (!await ctx.waitFor(`!!document.querySelector('.cs-cover-input')`, 6000))
         return { verdict: 'INCONCLUSIVE', evidence: 'No .cs-cover-input on the page — form did not render or the control was removed.' };
 

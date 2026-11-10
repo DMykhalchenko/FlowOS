@@ -9,7 +9,6 @@ const sweeps = require('./sweeps');
 const public_pages = require('./public-pages');
 const theme = require('./theme');
 const consent = require('./consent');
-const booking = require('./booking');
 const profile = require('./profile');
 const feed = require('./feed');
 
@@ -32,8 +31,6 @@ const ORDER = [
   'consent-banner-does-not-capture-the-auth-language-switcher',
   'consent-version-bump-actually-re-asks',
   'plate-background-changes-with-theme',
-  'booking-step-is-reachable-not-buried',
-  'booking-actually-books',
   'profile-nebula-is-full-bleed-and-edge-free',
   'public-profile-avatar-is-cropped-to-the-ring-not-its-intrinsic-size',
   'gallery-drum-opens-on-focus',
@@ -42,15 +39,13 @@ const ORDER = [
   'feed-record-payment-row-opens-its-sheet',
   'cover-file-input-is-visually-hidden',
   'feed-top-plates-dissolve-by-tone',
-  'trial-badge-shows-for-an-eligible-newcomer',
-  'trial-badge-hidden-for-a-returning-student',
   'scrollbar-canon-is-one-global-rule',
   'gallery-scrolls-on-vertical-wheel',
   'muted-ink-clears-aa-when-composited',
 ];
 
 const byId = new Map();
-for (const c of [...access, ...sweeps, ...public_pages, ...theme, ...consent, ...booking, ...profile, ...feed]) {
+for (const c of [...access, ...sweeps, ...public_pages, ...theme, ...consent, ...profile, ...feed]) {
   if (byId.has(c.id)) throw new Error(`claims: id "${c.id}" is defined twice`);
   byId.set(c.id, c);
 }
