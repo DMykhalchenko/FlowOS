@@ -64,7 +64,7 @@
                #5462), the SVG `<image>` fired immediately regardless of the attribute. Kept as harmless
                future-proofing, not an active defer mechanism; explicit x/y/width/height above already
                fix the box either way, so there is no layout shift to guard against. *@
-            <image href="@ImageSrc" x="@_imgXY" y="@_imgXY" width="@_imgWH" height="@_imgWH"
+            <image href="@MediaImage.Src(ImageSrc, MediaVariant.Thumbnail)" x="@_imgXY" y="@_imgXY" width="@_imgWH" height="@_imgWH"
                    preserveAspectRatio="xMidYMid slice" clip-path="url(#nbi-@_uid)"
                    loading="lazy" decoding="async" />
         }

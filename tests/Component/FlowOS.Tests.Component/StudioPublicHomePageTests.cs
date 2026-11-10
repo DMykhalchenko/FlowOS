@@ -333,7 +333,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             var photoSlot = rows[0];
             var img = photoSlot.QuerySelector("image");
             Assert.NotNull(img);
-            Assert.Equal("/media/margo.jpg", img!.GetAttribute("href"));
+            Assert.Equal("/media/margo.jpg?variant=thumbnail", img!.GetAttribute("href"));
             Assert.Null(photoSlot.QuerySelector("text"));
 
             var initialSlot = rows[1];
@@ -683,7 +683,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var img = cut.Find(".gallery-img");
-            Assert.Equal("/media/hall-1.jpg", img.GetAttribute("src"));
+            Assert.Equal("/media/hall-1.jpg?variant=medium", img.GetAttribute("src"));
             Assert.Equal("lazy", img.GetAttribute("loading"));
 
             // Reading order on the phone page: the studio's own text, then the photographs (spec → Page regions).

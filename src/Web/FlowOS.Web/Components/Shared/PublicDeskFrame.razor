@@ -8,7 +8,9 @@
     <div class="pub-desk-photo">
         @if (PhotoSrc is not null)
         {
-            <img class="pub-desk-photo-img" src="@PhotoSrc" alt="" />
+            @* #9972 — hidden below 48rem (PublicHero is the phone screen), so lazy: a browser does not fetch a lazy image it never lays out. *@
+            <img class="pub-desk-photo-img" src="@MediaImage.Src(PhotoSrc)" srcset="@MediaImage.SrcSet(PhotoSrc)" sizes="(min-width: 48rem) 46vw, 1px"
+                 loading="lazy" decoding="async" alt="" />
         }
         else
         {

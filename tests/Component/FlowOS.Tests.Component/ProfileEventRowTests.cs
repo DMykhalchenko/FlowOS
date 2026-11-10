@@ -68,7 +68,7 @@ public sealed class ProfileEventRowTests : FlowOSTestContext
             .Add(p => p.AvatarRef, "p.abc123.def456"));
 
         var img = cut.Find("image");
-        Assert.Equal("/media/p.abc123.def456", img.GetAttribute("href"));
+        Assert.Equal("/media/p.abc123.def456?variant=thumbnail", img.GetAttribute("href"));
     }
 
     [Fact]

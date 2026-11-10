@@ -13,7 +13,7 @@
     <a class="cc-cover" href="@Href" tabindex="-1" aria-hidden="true">
         @if (HasPhoto)
         {
-            <img class="cc-photo" src="@CoverSrc" alt="" loading="lazy" decoding="async" />
+            <img class="cc-photo" src="@MediaImage.Src(CoverSrc, MediaVariant.Small)" srcset="@MediaImage.SrcSet(CoverSrc)" sizes="(min-width: 48rem) 360px, 100vw" alt="" loading="lazy" decoding="async" />
         }
         else
         {
@@ -31,7 +31,7 @@
                 <span class="cc-av cc-av--sq">
                     @if (!string.IsNullOrWhiteSpace(ImageSrc))
                     {
-                        <img class="cc-logo" src="@ImageSrc" alt="" loading="lazy" decoding="async" />
+                        <img class="cc-logo" src="@MediaImage.Src(ImageSrc, MediaVariant.Thumbnail)" alt="" loading="lazy" decoding="async" />
                     }
                     else
                     {

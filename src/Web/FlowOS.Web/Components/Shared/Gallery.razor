@@ -15,7 +15,7 @@
         var itemRef = ItemRefOf(src);
         <div class="gallery-cell" role="listitem" data-gallery-focus="@(i == FocusIndex ? "true" : null)">
             <div class="gallery-thumb">
-                <img class="gallery-img" src="@src" alt="@(Alt ?? Label)" loading="lazy" />
+                <img class="gallery-img" src="@MediaImage.Src(src)" srcset="@MediaImage.SrcSet(src)" sizes="(min-width: 48rem) 360px, 80vw" alt="@(Alt ?? Label)" loading="lazy" decoding="async" />
                 @if (Editable)
                 {
                     @* #3310 — the designation's STATE and its CONTROL are the same object: a compact chip,

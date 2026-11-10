@@ -432,7 +432,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
 
-        cut.WaitForAssertion(() => Assert.Equal("/media/g.first", cut.Find(".pub-hero-photo").GetAttribute("src")));
+        cut.WaitForAssertion(() => Assert.Equal("/media/g.first?variant=medium", cut.Find(".pub-hero-photo").GetAttribute("src")));
     }
 
     // #7319 layer 1 (D13-P1, D19-S5) — one dot per photo, the main photo first and current; a tap shows another.
@@ -446,11 +446,11 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pub-hero-dot").Count));
         Assert.Equal("tablist", cut.Find(".pub-hero-dots").GetAttribute("role"));
         Assert.Equal("true", cut.FindAll(".pub-hero-dot")[0].GetAttribute("aria-selected"));
-        Assert.Equal("/media/g.first", cut.Find(".pub-hero-photo").GetAttribute("src"));
+        Assert.Equal("/media/g.first?variant=medium", cut.Find(".pub-hero-photo").GetAttribute("src"));
 
         cut.FindAll(".pub-hero-dot")[2].Click();
 
-        Assert.Equal("/media/g.third", cut.Find(".pub-hero-photo").GetAttribute("src"));
+        Assert.Equal("/media/g.third?variant=medium", cut.Find(".pub-hero-photo").GetAttribute("src"));
         Assert.Equal("true", cut.FindAll(".pub-hero-dot")[2].GetAttribute("aria-selected"));
         Assert.Equal("false", cut.FindAll(".pub-hero-dot")[0].GetAttribute("aria-selected"));
     }
@@ -463,7 +463,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
 
-        cut.WaitForAssertion(() => Assert.Equal("/media/g.only", cut.Find(".pub-hero-photo").GetAttribute("src")));
+        cut.WaitForAssertion(() => Assert.Equal("/media/g.only?variant=medium", cut.Find(".pub-hero-photo").GetAttribute("src")));
         Assert.Empty(cut.FindAll(".pub-hero-dots"));
     }
 
