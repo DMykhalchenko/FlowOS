@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -143,6 +144,23 @@ public sealed class ClassCatalogueSupplyEndpointTests
         Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
         Assert.DoesNotContain("\"pages\"", body);
         Assert.DoesNotContain("thresholds", body);
+    }
+}
+
+public sealed class SecureCookieEndpointTests
+{
+    // #9987 (a DAST finding, #9892) — on a deployed environment the cookies carry Secure whatever scheme the app thinks the request had. The test host
+    // answers over plain http, which is exactly the state behind the tunnel; if the flag followed the request, the header below would not have it.
+    [Fact]
+    public async Task OnAStagingHost_TheSessionCookieIsConfiguredSecure()
+    {
+        await using var factory = new RobotsWebFactory("Staging");
+
+        var session = factory.Services
+            .GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions>>()
+            .Get(Microsoft.AspNetCore.Identity.IdentityConstants.ApplicationScheme);
+
+        Assert.Equal(Microsoft.AspNetCore.Http.CookieSecurePolicy.Always, session.Cookie.SecurePolicy);
     }
 }
 

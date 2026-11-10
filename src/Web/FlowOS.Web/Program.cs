@@ -365,8 +365,12 @@ builder.Services.AddScoped<ISuspendedSpaceClient, SuspendedSpaceClient>();
 builder.Services.AddScoped<IClientPermissionCheck, ClientPermissionCheck>();
 builder.Services.AddScoped<IPlatformAdminGate, PlatformAdminGate>();
 builder.Services.AddScoped<IPlatformRoleGate, PlatformRoleGate>();
+// #9987 (a DAST finding, #9892) — the session and the antiforgery cookie are Secure wherever the site is served over https (SecureCookiePolicy).
+var cookieSecurePolicy = FlowOS.Web.Security.SecureCookiePolicy.For(builder.Environment);
+builder.Services.AddAntiforgery(options => options.Cookie.SecurePolicy = cookieSecurePolicy);
 builder.Services.ConfigureApplicationCookie(options =>
 {
+    options.Cookie.SecurePolicy = cookieSecurePolicy;
     options.LoginPath = "/account/sign-in";
     options.AccessDeniedPath = "/error/403";
     options.ReturnUrlParameter = "returnUrl";
@@ -1698,6 +1702,21 @@ if (applyMigrations)
 // URL generation, the `secure` cookie decision) reads Request.Scheme, and this is what makes that
 // scheme reflect the browser's https rather than the tunnel's plain http hop.
 app.UseForwardedHeaders();
+
+// #9987 (a DAST finding, #9892) — every deployed environment is served over https and reached only through the tunnel (web is published on
+// 127.0.0.1 alone), yet measured on staging the app answers a request that says X-Forwarded-Proto: https with an antiforgery cookie that is NOT
+// Secure, i.e. it still believes the request is plain http, while the same build honours the header on a developer machine. Until that is
+// understood the scheme is stated rather than inferred: in Production, Staging and Demo a request IS https. The Secure
+// attribute then follows from what is true, and the antiforgery service (which refuses a Secure cookie on a request it thinks is not
+// SSL) has no request to refuse.
+if (FlowOS.Web.Security.SecureCookiePolicy.IsServedOverHttps(app.Environment))
+{
+    app.Use((context, next) =>
+    {
+        context.Request.Scheme = Uri.UriSchemeHttps;
+        return next(context);
+    });
+}
 
 // #4380 — PublicSurfaceExistenceMiddleware below can write its localized 404 body and short-circuit
 // the pipeline before the full-precedence UseFlowOsRequestLocalization() below (after UseAuthentication)

@@ -271,6 +271,21 @@ so instead of printing a green.
 High confidence does not block), exit 4 for a missing and for an unreadable report, and the refusal of
 three production hostnames in both modes.
 
+**What the first scan found, and what was done (#9987, #9985, #9986).**
+
+- **Cookies without `Secure` (#9987).** Measured on staging: a page that sets the antiforgery cookie sent it with no `Secure`, **even for a request that
+  carries `X-Forwarded-Proto: https`** — while the same build, run on a developer machine, honours that header. The cause on staging was not found
+  (the forwarded-headers options are as the code states them). So the scheme of a deployed environment is now stated, not inferred (`Program.cs`, after
+  `UseForwardedHeaders`): in Production, Staging and Demo a request **is** https, and `SecureCookiePolicy` makes the session and the
+  antiforgery cookie `Always` Secure there (Development, the local Container and the test hosts talk plain http on purpose and keep `SameAsRequest`). Both halves are needed: `Always` alone makes the antiforgery service refuse a request it thinks is not SSL —
+  it logs an error and sends no cookie at all, which is worse than an unmarked one. If the unexplained discrepancy matters later (the app is ever exposed
+  directly over http), this is the line to revisit. Pinned by `SecureCookiePolicyTests` (each environment) and an integration test that asks a
+  plain-http request to a Staging host for the antiforgery cookie, requires `secure`, and shows the same page on a test host sends it without; the test fails without the scheme line.
+- **`Permissions-Policy` (#9987).** Set on every route except the Telegram Mini App: `camera`, `microphone`, `geolocation`, `payment` and `usb` denied — the
+  features no page uses (a photo comes from the file picker, a place is an address, payment is a redirect). Clipboard and share are not listed: not denied
+  by default, and used.
+- **No CAA record on the staging zone** (the same scan) is a DNS setting, not an application one: recorded for the owner, not changed here.
+
 **Not covered by a scanner, by design** — the manual runbook, `docs/process/pentest-runbook.md`:
 Burp, the SignalR circuit, ASVS L2, the paywall, webhook forgery. A scanner does not understand that
 swapping an id in a circuit message is the attack.
