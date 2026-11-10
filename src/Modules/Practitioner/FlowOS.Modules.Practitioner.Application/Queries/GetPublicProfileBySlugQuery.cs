@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.Modules.Practitioner.Application.Hiding;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 
@@ -9,9 +11,13 @@ public sealed record GetPublicProfileBySlugQuery(string Slug);
 public sealed class GetPublicProfileBySlugHandler
 {
     private readonly IPractitionerProfileRepository _profiles;
+    private readonly IPractitionerHiddenActors _hiddenActors;
 
-    public GetPublicProfileBySlugHandler(IPractitionerProfileRepository profiles)
-        => _profiles = profiles;
+    public GetPublicProfileBySlugHandler(IPractitionerProfileRepository profiles, IPractitionerHiddenActors hiddenActors)
+    {
+        _profiles = profiles;
+        _hiddenActors = hiddenActors;
+    }
 
     public async Task<PublicPractitionerProfileDto?> HandleAsync(
         GetPublicProfileBySlugQuery query,
@@ -26,6 +32,11 @@ public sealed class GetPublicProfileBySlugHandler
         var profile = await _profiles.FindBySlugAsync(slug, cancellationToken).ConfigureAwait(false);
 
         if (profile is null || profile.Status != PractitionerStatus.Active)
+            return null;
+
+        // #10012, DEC-139 item 4 — a person hidden EVERYWHERE (a locked account) has no direct link either; at Catalogue the link still answers. Not seeded fails closed (item 8).
+        var hiddenEverywhere = await _hiddenActors.GetAsync(HidingLevels.Everywhere, cancellationToken).ConfigureAwait(false);
+        if (hiddenEverywhere.Hides(profile.ActorId))
             return null;
 
         return PublicPractitionerProfileDto.From(profile);

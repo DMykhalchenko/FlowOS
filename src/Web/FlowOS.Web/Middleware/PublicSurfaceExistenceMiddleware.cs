@@ -103,6 +103,7 @@ internal sealed class PublicSurfaceExistenceMiddleware
         IPublicContentClient contentPages,
         IPublicPlatformContentClient platformContentPages,
         IHelpCatalogue help,
+        FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors hiddenActors,
         IStringLocalizer<PublicResource> localizer)
     {
         var path = context.Request.Path.Value ?? string.Empty;
@@ -133,7 +134,7 @@ internal sealed class PublicSurfaceExistenceMiddleware
             return;
         }
 
-        var exists = await ResolveAsync(path, tenants, practitioners, contentPages, platformContentPages, help, () => ViewerActorAsync(context), context.RequestAborted)
+        var exists = await ResolveAsync(path, tenants, practitioners, contentPages, platformContentPages, help, hiddenActors, () => ViewerActorAsync(context), context.RequestAborted)
             .ConfigureAwait(false);
 
         // null = not one of the routes this middleware governs; fall through to Blazor as normal.
@@ -203,6 +204,7 @@ internal sealed class PublicSurfaceExistenceMiddleware
         IPublicContentClient contentPages,
         IPublicPlatformContentClient platformContentPages,
         IHelpCatalogue help,
+        FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors hiddenActors,
         Func<Task<Guid?>> viewerActor,
         CancellationToken cancellationToken)
     {
@@ -236,6 +238,9 @@ internal sealed class PublicSurfaceExistenceMiddleware
             if (profile is not { Status: PractitionerStatus.Active })
                 return false;
 
+            if (await HiddenEverywhereAsync(hiddenActors, profile.ActorId, cancellationToken).ConfigureAwait(false))
+                return false;
+
             var page = await platformContentPages.GetPublishedPageAsync(
                 profile.ActorId, practitionerPageMatch.Groups["page"].Value, cancellationToken).ConfigureAwait(false);
             return page is not null;
@@ -249,6 +254,11 @@ internal sealed class PublicSurfaceExistenceMiddleware
 
             var profile = await practitioners.FindBySlugAsync(profileSlug, cancellationToken)
                 .ConfigureAwait(false);
+
+            // #10012, DEC-139 item 4 — a person hidden Everywhere (a locked account) has no page at all, not even for its owner; at Catalogue the direct link answers.
+            if (profile is not null && await HiddenEverywhereAsync(hiddenActors, profile.ActorId, cancellationToken).ConfigureAwait(false))
+                return false;
+
             if (profile is { Status: PractitionerStatus.Active })
                 return true;
 
@@ -268,4 +278,11 @@ internal sealed class PublicSurfaceExistenceMiddleware
 
         return null;
     }
+
+    // Not seeded reads as hidden (DEC-139 item 8): the opposite failure serves a person the platform meant to take down.
+    private static async Task<bool> HiddenEverywhereAsync(
+        FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors hiddenActors,
+        FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId,
+        CancellationToken cancellationToken) =>
+        (await hiddenActors.GetAsync(FlowOS.BuildingBlocks.Application.Platform.HidingLevels.Everywhere, cancellationToken).ConfigureAwait(false)).Hides(actorId);
 }

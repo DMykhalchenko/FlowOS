@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using Xunit;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -142,7 +143,7 @@ public sealed class SlugHandlerTests
         await AddProfileAsync("Hanna Yoga");
         var before = _repository.FindBySlugCalls;
 
-        var result = await new GetPublicProfileBySlugHandler(_repository)
+        var result = await new GetPublicProfileBySlugHandler(_repository, new FakePractitionerHiddenActors())
             .HandleAsync(new GetPublicProfileBySlugQuery(slug), CancellationToken.None);
 
         Assert.Null(result);
@@ -163,10 +164,29 @@ public sealed class SlugHandlerTests
         profile.AddDiscipline(new PractitionerDiscipline("Hatha Yoga", "Yoga", DisciplineElement.Earth));
         profile.Activate();
 
-        var result = await new GetPublicProfileBySlugHandler(_repository)
+        var result = await new GetPublicProfileBySlugHandler(_repository, new FakePractitionerHiddenActors())
             .HandleAsync(new GetPublicProfileBySlugQuery(profile.Slug.Value), CancellationToken.None);
 
         Assert.NotNull(result);
+    }
+
+    // #10012, DEC-139 item 4 — the direct link answers for a person hidden from the CATALOGUE and answers nothing for one hidden EVERYWHERE (a locked account); not seeded fails closed (item 8).
+    // Each «nothing» is read beside its «answers» on the same profile, so a handler that returned null for every reason could not pass.
+    [Fact]
+    public async Task GetPublicProfileBySlug_AnswersAtCatalogue_AndNothingAtEverywhere_OrWhenTheProjectionIsNotSeeded()
+    {
+        var profile = await AddProfileAsync("Hanna Yoga");
+        profile.AddDiscipline(new PractitionerDiscipline("Hatha Yoga", "Yoga", DisciplineElement.Earth));
+        profile.Activate();
+        var query = new GetPublicProfileBySlugQuery(profile.Slug.Value);
+
+        async Task<PublicPractitionerProfileDto?> Ask(FakePractitionerHiddenActors hidden) =>
+            await new GetPublicProfileBySlugHandler(_repository, hidden).HandleAsync(query, CancellationToken.None);
+
+        Assert.NotNull(await Ask(new FakePractitionerHiddenActors()));
+        Assert.NotNull(await Ask(new FakePractitionerHiddenActors().Hide(profile.ActorId, HidingLevels.Catalogue)));
+        Assert.Null(await Ask(new FakePractitionerHiddenActors().Hide(profile.ActorId, HidingLevels.Everywhere)));
+        Assert.Null(await Ask(new FakePractitionerHiddenActors { Ready = false }));
     }
 
     private async Task<PractitionerProfile> AddProfileAsync(string displayName)
