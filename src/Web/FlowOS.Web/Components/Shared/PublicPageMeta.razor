@@ -18,12 +18,16 @@
     <meta name="twitter:description" content="@Description" />
     <meta name="twitter:image" content="@SocialImage.Default(Origin)" />
     <link rel="canonical" href="@CanonicalUrl" />
+    @* #9977 — HeadOutlet keeps only the LAST HeadContent (App.razor), so whatever else a page puts in <head> (its JSON-LD) goes through here, not through a second HeadContent that this one would silently replace. *@
+    @ChildContent
 </HeadContent>
 
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = "";
 
     [Parameter, EditorRequired] public string Description { get; set; } = "";
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private string Origin => PublicSite.BaseUri(Navigation.BaseUri);
 

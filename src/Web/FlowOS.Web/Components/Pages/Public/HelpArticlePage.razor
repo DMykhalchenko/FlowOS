@@ -6,8 +6,11 @@
 @using FlowOS.Web.Components.Pages.Help
 @using FlowOS.Web.Help
 @using FlowOS.Web.Localization
+@using FlowOS.Web.SEO
 @inject IHelpCatalogue Catalogue
+@inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 @if (_article is null)
 {
@@ -23,7 +26,13 @@
 else
 {
     <PageTitle>@_article.Title — FlowOS</PageTitle>
-    <PublicPageMeta Title="@_article.Title" Description="@_article.Steps[0].Text" />
+    <PublicPageMeta Title="@_article.Title" Description="@_article.Steps[0].Text">
+        @* #9977 — the way back up: home, the help index, this article. No HowTo and no FAQPage (owner 10.11): the steps are not a question and its answer. *@
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([
+            (Localizer["PractitionerPublic.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)),
+            (Localizer["Help.Title"].Value, PublicSite.Origin(Nav.BaseUri) + "/help"),
+            (_article.Title, $"{PublicSite.Origin(Nav.BaseUri)}/help/{_article.Slug}")]))</script>
+    </PublicPageMeta>
     <HelpFrame CurrentSlug="@_article.Slug">
         <HelpArticleView Article="_article" />
     </HelpFrame>

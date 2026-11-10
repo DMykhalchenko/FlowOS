@@ -361,6 +361,89 @@ internal static class JsonLdSchemas
     private static string LocalIso(DateTimeOffset utc, TimeZoneInfo zone) =>
         TimeZoneInfo.ConvertTime(utc, zone).ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture);
 
+    internal const string PlatformName = "FlowOS";
+    internal const string PlatformAlternateName = "Flow OS";
+
+    /// <summary>The platform itself on the landing (#9977): its name and the spelling people type, the origin, a square logo. No <c>sameAs</c> — the platform has no public account of its own on record, and a property with no data is omitted.</summary>
+    internal static string Organization(string origin, string logoUrl)
+    {
+        var obj = new JsonObject
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "Organization",
+            ["@id"] = origin + "/#organization",
+            ["name"] = PlatformName,
+            ["alternateName"] = PlatformAlternateName,
+            ["url"] = origin + "/",
+            ["logo"] = logoUrl,
+        };
+        return obj.ToJsonString(Indented);
+    }
+
+    /// <summary>The site as a <c>WebSite</c> with the same two names. No <c>SearchAction</c>: the site has no search a crawler could be pointed at.</summary>
+    internal static string WebSite(string origin)
+    {
+        var obj = new JsonObject
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "WebSite",
+            ["@id"] = origin + "/#website",
+            ["name"] = PlatformName,
+            ["alternateName"] = PlatformAlternateName,
+            ["url"] = origin + "/",
+            ["publisher"] = new JsonObject { ["@id"] = origin + "/#organization" },
+        };
+        return obj.ToJsonString(Indented);
+    }
+
+    internal const int MaxHeadlineLength = 110;
+
+    /// <summary>One published content page (#9977). <paramref name="AuthorIsPerson"/> says whether the page belongs to a practitioner (a <c>Person</c>) or to a space (an <c>Organization</c>).</summary>
+    internal sealed record ArticleFacts(
+        string Headline,
+        string Description,
+        string Url,
+        string ImageUrl,
+        DateTimeOffset? DatePublished,
+        DateTimeOffset? DateModified,
+        string? AuthorName,
+        string? AuthorUrl,
+        bool AuthorIsPerson);
+
+    /// <summary><c>Article</c> for a content page: headline cut to schema.org's 110 characters, both dates in UTC when the page has them, the author only when it has a name. Nothing is invented for a missing date.</summary>
+    internal static string Article(ArticleFacts facts)
+    {
+        var obj = new JsonObject
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "Article",
+            ["mainEntityOfPage"] = facts.Url,
+            ["headline"] = facts.Headline.Length <= MaxHeadlineLength ? facts.Headline : facts.Headline[..(MaxHeadlineLength - 1)].TrimEnd() + "…",
+            ["url"] = facts.Url,
+            ["image"] = facts.ImageUrl,
+        };
+
+        if (!string.IsNullOrWhiteSpace(facts.Description)) obj["description"] = facts.Description;
+        if (facts.DatePublished is { } published) obj["datePublished"] = UtcIso(published);
+        if (facts.DateModified is { } modified) obj["dateModified"] = UtcIso(modified);
+
+        if (!string.IsNullOrWhiteSpace(facts.AuthorName))
+        {
+            var author = new JsonObject
+            {
+                ["@type"] = facts.AuthorIsPerson ? "Person" : "Organization",
+                ["name"] = facts.AuthorName,
+            };
+            if (facts.AuthorUrl is not null) author["url"] = facts.AuthorUrl;
+            obj["author"] = author;
+        }
+
+        return obj.ToJsonString(Indented);
+    }
+
+    private static string UtcIso(DateTimeOffset moment) =>
+        moment.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+
     internal static string BreadcrumbList(IReadOnlyList<(string Name, string Url)> items)
     {
         var elements = items.Select((item, i) => (JsonNode?)new JsonObject

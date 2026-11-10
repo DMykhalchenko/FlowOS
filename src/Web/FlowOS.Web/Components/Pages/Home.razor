@@ -27,6 +27,9 @@
     <meta name="twitter:title" content="@Localizer["Home.PageTitle"]" />
     <meta name="twitter:description" content="@Localizer["Home.MetaTwitterDescription"]" />
     <link rel="canonical" href="@PublicSite.BaseUri(Navigation.BaseUri)" />
+    @* #9977 — the platform as an entity: its name and the spelling people type, the logo, the site. No SearchAction (there is no search), no sameAs (no account of its own on record). *@
+    <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Organization(PublicSite.Origin(Navigation.BaseUri), PublicSite.Origin(Navigation.BaseUri) + "/apple-touch-icon.png"))</script>
+    <script type="application/ld+json">@((MarkupString)JsonLdSchemas.WebSite(PublicSite.Origin(Navigation.BaseUri)))</script>
 </HeadContent>
 
 @* #3612 — the banner and the #lp-main landmark are LandingLayout's, shared with every public page.
