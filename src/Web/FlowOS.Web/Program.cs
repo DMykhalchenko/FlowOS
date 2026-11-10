@@ -123,6 +123,27 @@ builder.Host.UseSerilog((ctx, cfg) =>
 });
 
 builder.Services.AddPlatformInfrastructure(builder.Configuration);
+// #10061 — on a stand with VerificationStand enabled, a synthetic +999 number is not sent to the SMS provider
+// (it would refuse it) but kept for the verification pass to read. Never in Production; MapVerificationStandEndpoints
+// aborts the boot for the same combination, this just keeps the decoration from being wired there at all.
+if (builder.Configuration.GetValue<bool>($"{FlowOS.Web.Account.VerificationStandOptions.SectionName}:Enabled")
+    && !builder.Environment.IsProduction())
+{
+    var smsSender = builder.Services.Last(d => d.ServiceType == typeof(FlowOS.Modules.Platform.Application.Identity.ISmsSender));
+    var innerFactory = smsSender.ImplementationFactory
+        ?? throw new InvalidOperationException("verification_stand.sms_sender_not_factory_registered");
+    builder.Services.Remove(smsSender);
+    builder.Services.AddSingleton<FlowOS.Web.Account.SyntheticSmsOutbox>();
+    builder.Services.Add(ServiceDescriptor.Describe(
+        typeof(FlowOS.Modules.Platform.Application.Identity.ISmsSender),
+        sp => new FlowOS.Web.Account.SyntheticPhoneSmsSender(
+            (FlowOS.Modules.Platform.Application.Identity.ISmsSender)innerFactory(sp),
+            sp.GetRequiredService<FlowOS.Web.Account.SyntheticSmsOutbox>()),
+        smsSender.Lifetime));
+    builder.Services.Replace(ServiceDescriptor.Singleton<
+        FlowOS.Modules.Platform.Application.Identity.ISmsChannelAvailability,
+        FlowOS.Web.Account.StandSmsChannelAvailability>());
+}
 // #5421 — AddPlatformInfrastructure registers the social providers; this decides what the person sees
 // when one of them refuses the token exchange. Without it the refusal is an unhandled exception.
 builder.Services.AddSocialAuthRemoteFailureHandling();

@@ -38,7 +38,28 @@ internal static class VerificationStandEndpoints
            .RequireRateLimiting("account-login")
            .DisableAntiforgery();
 
+        app.MapPost("/account/stand-session/phone-code", HandleStandPhoneCode)
+           .AllowAnonymous()
+           .RequireRateLimiting("account-login")
+           .DisableAntiforgery();
+
         return app;
+    }
+
+    // The text the stand "sent" to a synthetic number, for a pass that drives a signed-out phone flow. Same
+    // gate as the sign-in above: a signed, short-lived token, and only a synthetic number is ever answered.
+    private static IResult HandleStandPhoneCode(
+        IOptions<VerificationStandOptions> options,
+        SyntheticSmsOutbox outbox,
+        TimeProvider clock,
+        [Microsoft.AspNetCore.Mvc.FromForm] StandPhoneCodeRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Phone) || string.IsNullOrWhiteSpace(request.Sig)
+            || !VerificationStandSession.VerifyPhone(
+                options.Value.Secret, request.Phone.Trim(), request.Exp, request.Sig, clock.GetUtcNow()))
+            return Results.NotFound();
+
+        return outbox.Latest(request.Phone.Trim()) is { } text ? Results.Text(text) : Results.NotFound();
     }
 
     private static async Task<IResult> HandleStandSession(
@@ -62,4 +83,6 @@ internal static class VerificationStandEndpoints
     }
 
     internal sealed record StandSessionRequest(string Email, long Exp, string Sig);
+
+    internal sealed record StandPhoneCodeRequest(string Phone, long Exp, string Sig);
 }
