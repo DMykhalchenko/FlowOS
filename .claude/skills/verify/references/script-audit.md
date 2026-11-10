@@ -18,7 +18,7 @@ history (`git log --diff-filter=D -- .claude/skills/verify/scripts/probe-<N>-*.j
 | Script | Callers | Verdict |
 |---|---|---|
 | `_cdp.js` | every other script, `docs/ui/redesign/shot-surfaces.js` | keep — becomes the core of `_harness.js` |
-| `claims.js` (190 KB) | SKILL.md, `check-drift.js`, hooks docs | keep — split into per-area modules (later layer) |
+| `claims.js` (190 KB) | SKILL.md, `check-drift.js`, hooks docs | keep — runner and CLI only (33 KB); claims in `claims/<area>.js` (layer 3) |
 | `cdpshot.js` | SKILL.md, CLAUDE.md, `canon-remind.py` | keep — the one screenshot entry point |
 | `check-drift.js` | SKILL.md, `references/check-drift.md` | keep — extended to the new layout |
 | `screenshot.js`, `shoot-matrix.js`, `shot-all.js`, `cropshot.js`, `crop-claims.js` | SKILL.md, `references/*` | merge into `cdpshot.js` flags (later layer) |
@@ -70,3 +70,17 @@ Findings that surfaced while migrating, not hidden: `probe-8293` measured `.ff-f
 #9616 — its filter-button measurements were dropped; against the demo account `s7.host` it still
 reports a day header over the empty month at 360x640 (`no day header over the empty day`), which is
 the probe doing its job, not a harness fault.
+
+## Layer 3 — `claims.js` split
+
+`claims.js` 190 KB → 33 KB (accounts, matrix, preflight, runner; same CLI). The 33 claims moved,
+verbatim, into `claims/{access,sweeps,public-pages,theme,consent,booking,profile,feed}.js`; helpers used by
+one area went into it, helpers used by several into `claims/_shared.js`; `claims/index.js` states the
+run order and throws if an area and the list disagree. `check-drift.js` now walks `claims/` and its
+self-test proves it (a claims file missing from the sweep fails it).
+
+Equivalence, measured: the list of claims before (`git show` of the previous `claims.js`, CLAIMS array
+evaluated without the runner) and after (`require('./claims/index')`) was serialised with every
+function as its source text — **429 lines each, byte-identical, 33 claims in the same order**
+(`cmp` exit 0). That proves the moved code is unchanged; it does **not** replace a live run, which needs
+a dev server newer than the sources (`claims.js`'s own preflight refuses a stale one) — see the PR.

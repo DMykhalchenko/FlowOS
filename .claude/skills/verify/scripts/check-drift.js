@@ -89,6 +89,17 @@ function listFiles(dir, extensions) {
     .map((f) => path.join(dir, f));
 }
 
+// The verify scripts are no longer one flat folder: claims.js keeps the runner and the claims sit in
+// claims/<area>.js (#10046). One level of subdirectory is walked, so a split cannot move a stale
+// selector out of the sweep's sight.
+function listScriptFiles() {
+  const top = listFiles(SKILLS_VERIFY_DIR, ['.js']);
+  const nested = fs.existsSync(SKILLS_VERIFY_DIR)
+    ? fs.readdirSync(SKILLS_VERIFY_DIR, { withFileTypes: true }).filter((e) => e.isDirectory()).flatMap((e) => listFiles(path.join(SKILLS_VERIFY_DIR, e.name), ['.js']))
+    : [];
+  return [...top, ...nested].filter((f) => path.basename(f) !== 'check-drift.js');
+}
+
 // ── src/Web index: every .razor file's text, its matching .razor.css, and the component tags it
 //    references — built once, reused for every selector this run checks ──────────────────────────
 
@@ -245,7 +256,7 @@ function sweep() {
   // Excludes itself: the self-test fixtures below are deliberately-bogus literals, not assertions
   // about the app, and would otherwise flag as drift against its own checker.
   const files = [
-    ...listFiles(SKILLS_VERIFY_DIR, ['.js']).filter((f) => path.basename(f) !== 'check-drift.js'),
+    ...listScriptFiles(),
     ...listFiles(HOOKS_DIR, ['.sh']),
   ];
   const byComponent = buildIndex();
@@ -315,6 +326,7 @@ function selfTest() {
     { name: 'compound selector, non-anchor #id token: known-good is NOT reported missing (#5282)', ok: checkSelectorScoped(knownGoodCompoundIdSelector, byComponent, looseFiles) === null },
     { name: 'compound selector, non-anchor #id token: unknown id IS reported missing (#5282)', ok: checkSelectorScoped(knownBadCompoundIdSelector, byComponent, looseFiles) !== null },
     { name: 'known-good path is NOT reported missing', ok: checkPath(knownGoodPath) === true },
+    { name: 'the sweep reaches the split layout: claims/booking.js and claims/index.js are scanned (#10046)', ok: ['booking.js', 'index.js'].every((n) => listScriptFiles().some((f) => f.endsWith(path.join('claims', n)))) },
     { name: 'the actual #4346/#4347 stale selector IS reported missing (reachability, not global search)', ok: checkSelectorScoped(knownStaleSelector, byComponent, looseFiles) !== null },
     { name: 'the CURRENT wired selector is NOT reported missing', ok: checkSelectorScoped(knownWiredSelector, byComponent, looseFiles) === null },
   ];
@@ -340,7 +352,7 @@ if (process.argv.includes('--self-test')) {
 
 const findings = sweep();
 if (findings.length === 0) {
-  console.log('check-drift: no stale selector/path assertions found in .claude/skills/verify/scripts/*.js or .claude/hooks/*.sh.');
+  console.log('check-drift: no stale selector/path assertions found in .claude/skills/verify/scripts/**.js or .claude/hooks/*.sh.');
   process.exit(0);
 }
 
