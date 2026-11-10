@@ -8452,6 +8452,9 @@
   <data name="StudioSettings.NameHint" xml:space="preserve">
     <value>Зміниться лише назва. Адреса сторінки лишається, посилання й QR не ламаються.</value>
   </data>
+  <data name="StudioSettings.LogoFormats" xml:space="preserve">
+    <value>JPEG, PNG, WebP · до 10 МБ</value>
+  </data>
   <data name="StudioSettings.LogoHint" xml:space="preserve">
     <value>Без логотипа замість нього показано літери назви.</value>
   </data>
