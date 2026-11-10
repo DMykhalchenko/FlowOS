@@ -72,11 +72,12 @@ public sealed partial class JsonCatalogueReader : ICatalogueReader
                 var families = (raw.Families ?? []).Select(f => new CatalogueFamily(
                     Required(f.Key, $"family key of direction '{key}'"),
                     Required(f.NameUk, $"nameUk of family '{f.Key}'"),
-                    Required(f.NameEn, $"nameEn of family '{f.Key}'"))).ToList();
+                    Required(f.NameEn, $"nameEn of family '{f.Key}'"),
+                    NullIfBlank(f.ClassesOfUk))).ToList();
                 if (families.Select(f => f.Key).Distinct(StringComparer.OrdinalIgnoreCase).Count() != families.Count)
                     throw new InvalidOperationException($"Direction '{key}' has a duplicated family.");
                 groups.Add(new CatalogueGroup(key, CatalogueKind.Discipline,
-                    Required(raw.NameUk, $"nameUk of direction '{key}'"), Required(raw.NameEn, $"nameEn of direction '{key}'"), families));
+                    Required(raw.NameUk, $"nameUk of direction '{key}'"), Required(raw.NameEn, $"nameEn of direction '{key}'"), families, NullIfBlank(raw.ClassesOfUk)));
             }
 
             foreach (var raw in doc.Audiences ?? [])
@@ -188,6 +189,8 @@ public sealed partial class JsonCatalogueReader : ICatalogueReader
         all.Add(entry);
     }
 
+    private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
     private static string Required(string? value, string what) =>
         string.IsNullOrWhiteSpace(value)
             ? throw new InvalidOperationException($"Catalogue config has a blank {what}.")
@@ -196,8 +199,8 @@ public sealed partial class JsonCatalogueReader : ICatalogueReader
     private sealed record Document(string? Version, IReadOnlyList<RawDiscipline>? Disciplines, IReadOnlyList<RawGroup>? Groups, IReadOnlyList<RawEntry>? Entries,
         IReadOnlyList<RawDirection>? Directions = null, IReadOnlyList<RawAudience>? Audiences = null);
     private sealed record RawDiscipline(string? Name, string? Element, string? NameUk, string? NameEn = null, string? Direction = null, string? Family = null, IReadOnlyList<string>? Synonyms = null);
-    private sealed record RawDirection(string? Key, string? NameUk, string? NameEn, IReadOnlyList<RawFamily>? Families);
-    private sealed record RawFamily(string? Key, string? NameUk, string? NameEn);
+    private sealed record RawDirection(string? Key, string? NameUk, string? NameEn, IReadOnlyList<RawFamily>? Families, string? ClassesOfUk = null);
+    private sealed record RawFamily(string? Key, string? NameUk, string? NameEn, string? ClassesOfUk = null);
     private sealed record RawAudience(string? Key, string? NameUk, string? NameEn);
     private sealed record RawGroup(string? Key, string? Kind, string? NameUk, string? NameEn);
     private sealed record RawEntry(string? Key, string? Kind, string? NameUk, string? NameEn, string? Group, IReadOnlyList<string>? Synonyms, string? Presentation, string? Detail, IReadOnlyList<string>? DetailOptions, int? Pinned = null);

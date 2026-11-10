@@ -263,6 +263,13 @@ spaces. Search Console shows the demand exists and where FlowOS stands without s
 - The discipline group needs one more form for Ukrainian sentences: `classesOfUk` («з йоги»). Stored
   in the taxonomy, not derived.
 
+  **Delivered (#9976, layer 1).** `ICityReference` (contract in `BuildingBlocks`, `JsonCityReference` and
+  `config/catalogues/cities.json` in Platform) lists twelve cities with their locative and the spellings a
+  geocoder returns; a locality is matched whole, after dropping «м.» and anything after a comma, never by
+  prefix (`Київська область` is not Київ). `classesOfUk` is in `taxonomy.json` for the thirteen page groups
+  that hold a discipline today (`ClassCatalogueGroups` lists them and maps a discipline to its group); the
+  phrases are proposals for the owner to ratify, listed in `_ownerReview`. A group with no form has no page.
+
 ### 4.2 What a page is made of
 
 Source: `ScheduleSlot` (public shape `PublicClassSlot`), across tenants, through one Web-layer client
