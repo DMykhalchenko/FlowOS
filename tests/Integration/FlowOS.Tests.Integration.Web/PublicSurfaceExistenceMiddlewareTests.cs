@@ -621,7 +621,7 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
         }
 
         await projection.MarkSeededAsync(CancellationToken.None);
-        await projection.ApplyAsync(person, FlowOS.BuildingBlocks.Application.Platform.HidingLevels.None, 1000, CancellationToken.None);
+        await projection.ApplyAsync(person, FlowOS.BuildingBlocks.Application.Platform.HidingLevels.None, NextHidingVersion(), CancellationToken.None);
 
         var sitemapBefore = await GetAsync("/sitemap.xml", "before-hide.test");
         var directoryBefore = await GetAsync("/practitioners", "before-hide.test");
@@ -630,7 +630,7 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
 
         try
         {
-            await projection.ApplyAsync(person, FlowOS.BuildingBlocks.Application.Platform.HidingLevels.Catalogue, 1001, CancellationToken.None);
+            await projection.ApplyAsync(person, FlowOS.BuildingBlocks.Application.Platform.HidingLevels.Catalogue, NextHidingVersion(), CancellationToken.None);
 
             var sitemapAfter = await GetAsync("/sitemap.xml", "after-hide.test");
             var directoryAfter = await GetAsync("/practitioners", "after-hide.test");
@@ -644,10 +644,52 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
         }
         finally
         {
-            await projection.ApplyAsync(person, FlowOS.BuildingBlocks.Application.Platform.HidingLevels.None, 1002, CancellationToken.None);
+            await projection.ApplyAsync(person, FlowOS.BuildingBlocks.Application.Platform.HidingLevels.None, NextHidingVersion(), CancellationToken.None);
         }
 
         Assert.Contains("/p/real-practitioner", await GetAsync("/sitemap.xml", "cleared.test"));
+    }
+
+    // The projection ignores a version at or below the one it holds, and the world (and so the person) is shared by the class: every test that moves the hide takes its version from here, whatever order the tests run in.
+    private static long _hidingVersion = 1000;
+
+    private static long NextHidingVersion() => Interlocked.Increment(ref _hidingVersion);
+
+    // #10012, DEC-139 item 4 — a person hidden EVERYWHERE (a locked account) has no direct link: /p/{slug} and its content page answer 404 through the whole pipeline, while the same person at Catalogue and at None
+    // answers 200 on the same app. Every 404 is read beside its 200 control, and the state is put back in a finally because the world is shared by the class.
+    [Fact]
+    public async Task APersonHiddenEverywhere_HasNoDirectLink_WhileCatalogueAndNoneStillAnswer()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var profiles = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Practitioner.Application.Queries.IPractitionerProfileRepository>();
+        var projection = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Practitioner.Application.Hiding.IHiddenActorProjection>();
+        var person = (await profiles.FindBySlugAsync(PractitionerSlug.From("real-practitioner"), CancellationToken.None))!.ActorId;
+
+        async Task<(HttpStatusCode Profile, HttpStatusCode Page)> StatusAsync()
+        {
+            using var profileResponse = await _client.GetAsync("/p/real-practitioner");
+            using var pageResponse = await _client.GetAsync("/p/real-practitioner/pages/about-me");
+            return (profileResponse.StatusCode, pageResponse.StatusCode);
+        }
+
+        await projection.MarkSeededAsync(CancellationToken.None);
+        await projection.ApplyAsync(person, FlowOS.BuildingBlocks.Application.Platform.HidingLevels.None, NextHidingVersion(), CancellationToken.None);
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), await StatusAsync());
+
+        try
+        {
+            await projection.ApplyAsync(person, FlowOS.BuildingBlocks.Application.Platform.HidingLevels.Catalogue, NextHidingVersion(), CancellationToken.None);
+            Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), await StatusAsync());
+
+            await projection.ApplyAsync(person, FlowOS.BuildingBlocks.Application.Platform.HidingLevels.Everywhere, NextHidingVersion(), CancellationToken.None);
+            Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), await StatusAsync());
+        }
+        finally
+        {
+            await projection.ApplyAsync(person, FlowOS.BuildingBlocks.Application.Platform.HidingLevels.None, NextHidingVersion(), CancellationToken.None);
+        }
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), await StatusAsync());
     }
 }
 
