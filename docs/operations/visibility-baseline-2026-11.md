@@ -270,6 +270,14 @@ spaces. Search Console shows the demand exists and where FlowOS stands without s
   that hold a discipline today (`ClassCatalogueGroups` lists them and maps a discipline to its group); the
   phrases are proposals for the owner to ratify, listed in `_ownerReview`. A group with no form has no page.
 
+  **Delivered (#9976, layer 2).** `IClassCatalogueClient` composes the single listability rule (`IPublicStudioDirectoryClient.GetAllListablePlacesAsync`, the
+  same `SelectListableAsync` the sitemap uses) with `GetPublicOpenSlotsHandler` over the next 14 days, **hiding read at the Catalogue level**
+  (`GetPublicOpenSlotsQuery.HideLevel`; the public schedules keep dropping only the hidden-everywhere). `ClassCatalogueSupplyBuilder` puts each class on a
+  page or says why not — no discipline · confidential discipline · no page group · tenant not listable · locality not in the city list · in-person with no
+  venue — and `ClassCatalogueThresholds` holds the line in one type (10 classes and 3 teachers; kept down to 5 and 2). An operator reads the result,
+  counts only, at `GET /api/platform/class-catalogue/supply` (platform admin): **the owner reads it on a stand with real supply before layer 3 fixes the constants** (§4.3).
+  There are no routes yet.
+
 ### 4.2 What a page is made of
 
 Source: `ScheduleSlot` (public shape `PublicClassSlot`), across tenants, through one Web-layer client

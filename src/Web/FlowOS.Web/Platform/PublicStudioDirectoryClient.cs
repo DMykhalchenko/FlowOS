@@ -70,6 +70,11 @@ public interface IPublicStudioDirectoryClient
     // deliberately withheld was still handed to search engines. An opt-in that one public surface of two
     // honours is not an opt-in, so the predicate lives in ONE place and both callers reach it here.
     Task<IReadOnlyList<ListableStudioRef>> GetAllListableStudiosAsync(CancellationToken cancellationToken);
+
+    // #9976 — the class catalogue's join of tenant -> city: the same listable set GetAllListableStudiosAsync reads (the one
+    // listability rule, SelectListableAsync — the catalogue calls it, never restates it), with the two address fields the city
+    // is resolved from. Unpaged, for the same reason the sitemap's read is.
+    Task<IReadOnlyList<ListablePlaceRef>> GetAllListablePlacesAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -84,6 +89,8 @@ public interface IPublicStudioDirectoryClient
 /// shared predicate true only for the studio URLs, not for the pages hanging off them.
 /// </remarks>
 public sealed record ListableStudioRef(TenantId TenantId, string Slug);
+
+public sealed record ListablePlaceRef(TenantId TenantId, string Slug, string Name, string? StreetAddress, string? AddressLocality);
 
 public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
 {
@@ -218,6 +225,26 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
         return listable
             .Where(t => !string.IsNullOrWhiteSpace(t.Slug))
             .Select(t => new ListableStudioRef(t.Id, t.Slug))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<ListablePlaceRef>> GetAllListablePlacesAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var (candidates, _) = await sp.GetRequiredService<ITenantRepository>()
+            .ListActiveAsync(0, int.MaxValue, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (candidates.Count == 0)
+            return [];
+
+        var listable = await SelectListableAsync(sp, candidates, cancellationToken).ConfigureAwait(false);
+
+        return listable
+            .Where(t => !string.IsNullOrWhiteSpace(t.Slug))
+            .Select(t => new ListablePlaceRef(t.Id, t.Slug, t.Name, t.StreetAddress, t.AddressLocality))
             .ToList();
     }
 
