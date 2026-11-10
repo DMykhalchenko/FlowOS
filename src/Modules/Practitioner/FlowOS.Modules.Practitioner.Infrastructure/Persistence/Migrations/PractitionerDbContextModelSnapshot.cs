@@ -392,6 +392,43 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                     b.ToTable("practitioner_feed_tokens", "practitioner");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Practitioner.Domain.Hiding.HiddenActor", b =>
+                {
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("integer")
+                        .HasColumnName("level");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("ActorId");
+
+                    b.HasIndex("Level")
+                        .HasDatabaseName("ix_hidden_actors_level");
+
+                    b.ToTable("hidden_actors", "practitioner");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Practitioner.Domain.Hiding.HidingProjectionState", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("SeededAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("seeded_at_utc");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("hiding_projection_state", "practitioner");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Practitioner.Domain.HostFacet.HostFacetActivation", b =>
                 {
                     b.Property<Guid>("Id")

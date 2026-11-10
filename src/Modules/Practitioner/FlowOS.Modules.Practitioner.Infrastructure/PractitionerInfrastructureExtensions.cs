@@ -38,6 +38,11 @@ public static class PractitionerInfrastructureExtensions
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
 
         services.AddScoped<IPractitionerProfileRepository, EfPractitionerProfileRepository>();
+        // #9975, DEC-139 — this module's local projection of hidden actors: one class answers both the write (the handler) and the read (the public surfaces).
+        services.AddScoped<EfHiddenActorProjection>();
+        services.AddScoped<FlowOS.Modules.Practitioner.Application.Hiding.IHiddenActorProjection>(sp => sp.GetRequiredService<EfHiddenActorProjection>());
+        services.AddScoped<FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors>(sp => sp.GetRequiredService<EfHiddenActorProjection>());
+        services.AddScoped<FlowOS.Modules.Practitioner.Application.Hiding.ApplySubjectHidingChangedHandler>();
         // #5980 — the operator's practitioner directory: platform-owned profiles, read for someone who is not the practitioner.
         services.AddScoped<FlowOS.Modules.Practitioner.Application.PlatformAdmin.IPlatformAdminPractitionerRepository,
             FlowOS.Modules.Practitioner.Infrastructure.PlatformAdmin.PlatformAdminPractitionerRepository>();
