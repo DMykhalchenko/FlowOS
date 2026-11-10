@@ -173,5 +173,22 @@ node .claude/skills/verify/scripts/cdpshot.js 9222 http://host.containers.intern
 flowos pr attach <N> .tmp/<viewport>/live-me-feed.png --caption "390px dark"   # the evidence goes ON the PR (flowos-ops#2270)
 ```
 
+### One command: both widths × both themes, local or staging (#10040)
+
+```bash
+npm ci                    # once per clone — declares `ws`, the only module the CDP scripts require
+node .claude/skills/verify/scripts/shoot-matrix.js 9222 <baseUrl> .tmp/<n> <auth> /me/feedback [route ...]
+```
+
+It runs `cdpshot.js` for 390x844 and 1440x900 in light and dark, seeds the page target itself, and prints the four PNG paths (`.tmp/<n>/<WxH>/live-<route>-<theme>.png`) ready for `flowos pr attach <N> <paths> --caption "390/1440, light/dark"`. Every shot asserts its own `innerWidth` and theme and aborts rather than label a wrong one.
+
+`<auth>` — nothing is typed into a script on staging:
+
+- `--login=<email>:<password>` — the local seed stand account only (table above).
+- `--cookie=<name>=<value>` (repeat for more) — a signed-in staging session **handed in by the operator**: copy the session cookie from their own signed-in tab. Login and the gate-pass are skipped; the cookie goes in over CDP, never in a URL. A staging base URL is the `https://` host the browser container can reach.
+- `--public` — an anonymous visitor.
+
+**The Claude-in-Chrome window cannot be sized to 390.** `resize_window` is ignored there (measured 2026-11-10, #10039: `innerWidth` stayed 1850), and an iframe of the page at 390 is refused by the site. For any 390 shot use the raw-CDP path above (`setDeviceMetrics`, `mobile: true`), which is the only one that emulates a phone.
+
 Login goes through the email row (`.auth-ways [data-way="email"]`), not the phone field, with a REAL CDP mouse event — see gate 6. Passing the disciplines gate, `shot-all.js` (contact sheet over many routes), the seed profiles and accounts: [`references/screenshots.md`](references/screenshots.md). Before trusting a change to the selectors these scripts assert against: [`references/check-drift.md`](references/check-drift.md) (`node scripts/check-drift.js`).
 
