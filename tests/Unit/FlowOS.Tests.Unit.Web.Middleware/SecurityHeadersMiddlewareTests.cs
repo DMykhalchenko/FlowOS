@@ -277,6 +277,34 @@ public sealed class SecurityHeadersMiddlewareTests
         Assert.DoesNotContain("maps.googleapis.com", csp);
     }
 
+    // #9987 (a DAST finding, #9892) — the browser features the app has no use for are denied. The Mini App is the one surface that is not ours to restrict.
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/s/syntez")]
+    [InlineData("/embed/s/syntez")]
+    public async Task InvokeAsync_DeniesTheBrowserFeaturesTheAppDoesNotUse(string path)
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Path = path;
+        var middleware = new SecurityHeadersMiddleware(_ => Task.CompletedTask, MakeEnv("Production"), MakeConfig());
+
+        await middleware.InvokeAsync(context);
+
+        Assert.Equal("camera=(), microphone=(), geolocation=(), payment=(), usb=()", context.Response.Headers["Permissions-Policy"].ToString());
+    }
+
+    [Fact]
+    public async Task InvokeAsync_LeavesTheMiniAppWithoutAPermissionsPolicy()
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Path = "/telegram-miniapp/index.html";
+        var middleware = new SecurityHeadersMiddleware(_ => Task.CompletedTask, MakeEnv("Production"), MakeConfig());
+
+        await middleware.InvokeAsync(context);
+
+        Assert.False(context.Response.Headers.ContainsKey("Permissions-Policy"));
+    }
+
     private static IWebHostEnvironment MakeEnv(string environmentName)
     {
         return new FakeWebHostEnvironment { EnvironmentName = environmentName };
