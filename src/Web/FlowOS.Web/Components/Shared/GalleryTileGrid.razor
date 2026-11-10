@@ -91,6 +91,10 @@
 
     public async ValueTask DisposeAsync()
     {
+        // #10076 — `_self` is set only once OnAfterRenderAsync has run, and that never happens for a component that is merely prerendered. Disposing that one and calling JS throws "JavaScript interop calls cannot be issued at this time" on every full page load; nothing was attached, so there is nothing to detach.
+        if (_self is null)
+            return;
+
         try
         {
             await Js.InvokeVoidAsync("flowosGalleryReorder.detach", _root);
