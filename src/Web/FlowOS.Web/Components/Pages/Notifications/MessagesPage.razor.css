@@ -138,6 +138,8 @@
     /* The page now runs to the screen's edges, so the head and the list carry the board's side: the title and the pencil at 16 px, the rows' avatars at 16. */
     .ms-shell:not(.ms-shell--convo) .ms-head,
     .ms-shell--idle .ms-head { padding-inline: 16px; }
+    /* #10102: the pencil is the dock's «Дії» key here, so the head is the title alone; at the line-height of 1.35 it was 10 px taller than the board's title-to-search distance (54). */
+    .ms-shell:not(.ms-shell--convo) .ms-title { line-height: 1; }
     .ms-shell:not(.ms-shell--convo) .ms-scroll,
     .ms-shell--idle .ms-scroll { padding-inline: 0; }
 }
