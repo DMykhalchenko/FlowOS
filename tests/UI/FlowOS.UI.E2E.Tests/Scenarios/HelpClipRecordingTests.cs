@@ -1,0 +1,187 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Diagnostics;
+using System.Security.Cryptography;
+using FlowOS.UI.E2E.Tests.Infrastructure.Help;
+using FlowOS.Web.Help;
+using Xunit.Abstractions;
+
+namespace FlowOS.UI.E2E.Tests.Scenarios;
+
+/// <summary>
+/// A MEASUREMENT of Playwright's screencast for the help clips (#10139, D52-H3): is a recording good enough for our screens. It records the article
+/// <c>create-class</c> as ONE continuous pass per width — one <c>GotoAsync</c>, then only the delta of each step's <c>do</c> against the previous step's (the chains of
+/// create-class are cumulative: step 4 is step 3 plus one click) — with the text typed letter by letter and a pause after each step, and prints the start and the end
+/// of each step in the recording, the width of the frames, the distinct frames per sheet opening and the longest gap between two of them.
+///
+/// It decides nothing and asserts nothing about the numbers: a criterion not met is the result. The clips are written to FLOWOS_HELP_CLIPS_DIR (default: a folder under the
+/// temp directory), are not committed and are not published. Does not touch <see cref="HelpArticleCaptureTests"/>.
+///
+/// Environment: FLOWOS_E2E_BASE_URL, FLOWOS_E2E_EMAIL / FLOWOS_E2E_PASSWORD (a host who can create a class), FLOWOS_E2E_CHROMIUM_PATH (a Chromium already on the host),
+/// FLOWOS_HELP_CLIPS_DIR, FLOWOS_HELP_ARTICLE (default create-class).
+/// </summary>
+[Trait("Category", "RequiresE2E")]
+public sealed class HelpClipRecordingTests : IClassFixture<PlaywrightFixture>
+{
+    private const int Scale = 2;
+    private const int PauseAfterStepMs = 1200;
+    private const int TypeDelayMs = 70;
+    private const int SheetSettleMs = 900;
+
+    private static readonly (int Width, int Height)[] Viewports = [(390, 844), (1440, 900)];
+
+    private readonly PlaywrightFixture _pw;
+    private readonly ITestOutputHelper _out;
+
+    public HelpClipRecordingTests(PlaywrightFixture pw, ITestOutputHelper output)
+    {
+        _pw = pw;
+        _out = output;
+    }
+
+    [SkippableFact]
+    public async Task CreateClass_IsRecordedAsOneContinuousPass_AtBothWidths()
+    {
+        E2ECredentials.RequireOrSkip();
+
+        var slug = Environment.GetEnvironmentVariable("FLOWOS_HELP_ARTICLE") ?? "create-class";
+        var article = HelpArticleFiles.ReadAll(slug).SingleOrDefault();
+        Skip.If(article is null, $"no article {slug}");
+
+        var dir = Environment.GetEnvironmentVariable("FLOWOS_HELP_CLIPS_DIR") ?? Path.Combine(Path.GetTempPath(), "help-clips");
+        Directory.CreateDirectory(dir);
+
+        foreach (var (width, height) in Viewports)
+            await RecordAsync(article!, width, height, dir);
+    }
+
+    private async Task RecordAsync(HelpArticle article, int width, int height, string dir)
+    {
+        await using var context = await AuthHelper.NewAuthenticatedContextAsync(
+            _pw,
+            BrowserProfile.DesktopWide,
+            Theme.Light,
+            options =>
+            {
+                options.ViewportSize = new() { Width = width, Height = height };
+                options.DeviceScaleFactor = Scale;
+                options.IsMobile = width < 768;
+                options.HasTouch = width < 768;
+            });
+        await BrowserProfiles.ApplyPublicSurfaceThemeAsync(context, _pw.BaseUrl, Theme.Light);
+        var page = await context.NewPageAsync();
+
+        var frames = new List<(double Timestamp, string Hash, int ViewportWidth, int Length)>();
+        var file = Path.Combine(dir, $"{article.Slug}-{width}{(Environment.GetEnvironmentVariable("FLOWOS_HELP_NO_ACTIONS") == "1" ? "-plain" : string.Empty)}.webm");
+        var clock = Stopwatch.StartNew();
+
+        await page.Screencast.StartAsync(new()
+        {
+            Path = file,
+            Size = new() { Width = width * Scale, Height = height * Scale },
+            OnFrame = frame =>
+            {
+                lock (frames)
+                    frames.Add((clock.Elapsed.TotalMilliseconds, Convert.ToHexString(SHA256.HashData(frame.Data)), frame.ViewportWidth, frame.Data.Length));
+                return Task.CompletedTask;
+            },
+        });
+        // FLOWOS_HELP_NO_ACTIONS=1 records without the pointer and the action label: they animate, so with them on every frame differs and «distinct frames» also counts the overlay.
+        await using var actions = Environment.GetEnvironmentVariable("FLOWOS_HELP_NO_ACTIONS") == "1" ? null : await page.Screencast.ShowActionsAsync(new());
+
+        await page.GotoAsync($"{_pw.BaseUrl}{article.Route}");
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.WaitForTimeoutAsync(PauseAfterStepMs);
+
+        var done = new List<string>();
+        var windows = new List<(string Label, double From, double To)>();
+        foreach (var step in article.Steps)
+        {
+            var wanted = step.Do is null ? [] : SplitActions(step.Do);
+            if (!wanted.Take(done.Count).SequenceEqual(done) || wanted.Count < done.Count)
+            {
+                _out.WriteLine($"{width}px step {step.Number}: its actions do not continue the previous step's — not a continuous pass, recorded from a fresh page is not done here");
+                break;
+            }
+
+            var started = clock.ElapsedMilliseconds;
+            foreach (var action in wanted.Skip(done.Count))
+            {
+                // The Timestamp the callback carries was the same for every frame of the run (measured 2026-11-11), so a frame is dated by when it ARRIVED, on this run's clock; a sheet opening is the span from just before the press to the end of the settle.
+                var from = clock.Elapsed.TotalMilliseconds;
+                await RunAsync(page, action);
+                if (action.Contains(".op-sheet-trigger", StringComparison.Ordinal))
+                {
+                    await page.WaitForTimeoutAsync(SheetSettleMs);
+                    var to = clock.Elapsed.TotalMilliseconds;
+                    windows.Add(($"step {step.Number}: {action}", from, to));
+                }
+            }
+
+            done = wanted;
+            await page.WaitForTimeoutAsync(PauseAfterStepMs);
+            _out.WriteLine($"{width}px step {step.Number} «{step.Title}»: from {started} ms to {clock.ElapsedMilliseconds} ms of the recording");
+        }
+
+        await page.Screencast.StopAsync();
+        _out.WriteLine($"{width}px recording: {file}");
+
+        Report(width, frames, windows);
+    }
+
+    private void Report(int width, List<(double Timestamp, string Hash, int ViewportWidth, int Length)> frames, List<(string Label, double From, double To)> windows)
+    {
+        lock (frames)
+        {
+            _out.WriteLine($"{width}px frames delivered to OnFrame: {frames.Count}, distinct {frames.Select(f => f.Hash).Distinct().Count()}, viewport width {string.Join("/", frames.Select(f => f.ViewportWidth).Distinct())}");
+            if (frames.Count > 0)
+                _out.WriteLine($"{width}px first frame arrived at {frames[0].Timestamp:F0} ms of the run, last at {frames[^1].Timestamp:F0} ms; frame size min/max {frames.Min(f => f.Length)}/{frames.Max(f => f.Length)} bytes");
+            foreach (var (label, from, to) in windows)
+            {
+                var inside = frames.Where(f => f.Timestamp >= from && f.Timestamp <= to).ToList();
+                var gaps = inside.Zip(inside.Skip(1), (a, b) => b.Timestamp - a.Timestamp).ToList();
+                _out.WriteLine($"{width}px sheet opening arrivals (ms after the press, * = a frame that differs from the one before): {string.Join(" ", inside.Select((f, i) => $"{f.Timestamp - from:F0}{(i > 0 && inside[i - 1].Hash != f.Hash ? "*" : string.Empty)}"))}");
+                _out.WriteLine($"{width}px sheet opening ({label}): from {from - frames[0].Timestamp:F0} ms to {to - frames[0].Timestamp:F0} ms after the first frame; {inside.Count} frames in {to - from:F0} ms, {inside.Select(f => f.Hash).Distinct().Count()} distinct, longest gap {(gaps.Count == 0 ? 0 : gaps.Max()):F0} ms");
+            }
+        }
+    }
+
+    private static List<string> SplitActions(string actions) =>
+        [.. actions.Split(" ;; ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+
+    // The same grammar as HelpArticleCaptureTests (`click`, `?click`, `fill`, `key`), but a text is typed letter by letter and no action waits for the network idle — a clip shows what a person sees.
+    private static async Task RunAsync(IPage page, string raw)
+    {
+        var optional = raw.StartsWith('?');
+        var action = optional ? raw[1..] : raw;
+
+        if (action.StartsWith("click ", StringComparison.Ordinal))
+        {
+            var control = page.Locator(action["click ".Length..]).Locator("visible=true").First;
+            if (await control.CountAsync() == 0)
+            {
+                Assert.True(optional, $"the control to press ({action}) is not there");
+                return;
+            }
+
+            await control.ClickAsync();
+        }
+        else if (action.StartsWith("fill ", StringComparison.Ordinal))
+        {
+            var parts = action["fill ".Length..].Split(" = ", 2);
+            var field = page.Locator(parts[0]).Locator("visible=true").First;
+            Assert.True(parts.Length == 2 && await field.CountAsync() > 0, $"the field to fill ({parts[0]}) is not there");
+            await field.ClickAsync();
+            await field.PressSequentiallyAsync(parts[1], new() { Delay = TypeDelayMs });
+        }
+        else if (action.StartsWith("key ", StringComparison.Ordinal))
+        {
+            await page.Keyboard.PressAsync(action["key ".Length..]);
+        }
+        else
+        {
+            Assert.Fail($"an action this run does not know ({raw})");
+        }
+
+        await page.WaitForTimeoutAsync(500);
+    }
+}
