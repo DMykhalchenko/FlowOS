@@ -313,6 +313,16 @@
     .fmd-detail:has(.ev-bhead) > .fmd-detail-body {
         padding-right: 0;
     }
+
+    /* #10163 (board DeskDetail, owner 2026-11-11 «убрать ✕ как у записанного»): the panel of a student who is NOT booked (`.esv`) draws no ✕ either — Esc or a click outside closes it — so its content is the board's 462 wide
+       at x = 937 (EventDetail.razor.css), not the 432 the 40 px under the ✕ left. */
+    .fmd-detail:has(.esv) > .fmd-close {
+        display: none;
+    }
+
+    .fmd-detail:has(.esv) > .fmd-detail-body {
+        padding-right: 0;
+    }
 }
 
 /* Boards TabletSplit (D52-L6, #7320), TabletActualDetail, TabletCalWeekSheet (#9556, owner 05.11): from 768 to 1365 the panel is 384 px, 12 px from the edge, and the list takes the rest (≥ 330 px at 768) — at 1180 the list keeps ~640 px, so the head

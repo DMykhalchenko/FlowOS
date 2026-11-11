@@ -15,7 +15,17 @@ public sealed class EventDetailBookedDesktopGuardTests
     [Fact]
     public void AtDesktop_TheBookedPanelsContentIs462Wide()
     {
-        Assert.Matches(Desktop + @"[^@]*\.ev-shell:has\(\.ev-bhead\)\s*\{\s*padding-left:\s*9px;\s*padding-right:\s*25px;", Css);
+        Assert.Matches(Desktop + @"[^@]*\.ev-shell:has\(\.ev-bhead, \.esv\)\s*\{\s*padding-left:\s*9px;\s*padding-right:\s*25px;", Css);
+    }
+
+    [Fact]
+    public void AtDesktop_TheNotBookedStudentsPanelHasNoCrossAndNoRoomReservedForIt()
+    {
+        var pane = File.ReadAllText(Path.Combine(
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowMasterDetail.razor.css"));
+
+        Assert.Matches(Desktop + @"[^@]*\.fmd-detail:has\(\.esv\) > \.fmd-close\s*\{\s*display:\s*none;", pane);
+        Assert.Matches(Desktop + @"[^@]*\.fmd-detail:has\(\.esv\) > \.fmd-detail-body\s*\{\s*padding-right:\s*0;", pane);
     }
 
     [Fact]
