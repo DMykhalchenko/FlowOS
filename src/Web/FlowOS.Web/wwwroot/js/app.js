@@ -505,8 +505,9 @@ window.flowosCrop = (function () {
             // actually had under the frame. `s <= 1` is guaranteed by the zoom clamp, which is what makes
             // this an extract rather than an enlargement (#3072).
             var canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.round(sw));
-            canvas.height = Math.max(1, Math.round(sh));
+            var out = geometry.outputScale(sw, sh, 2560);
+            canvas.width = Math.max(1, Math.round(sw * out));
+            canvas.height = Math.max(1, Math.round(sh * out));
             // A turned photo is drawn from the oriented ORIGINAL, not from the re-encoded display copy.
             var o = orientationOf(stage);
             var from = o.rot === 0 && !o.flip ? img : orientedCanvas(stage);
@@ -516,7 +517,10 @@ window.flowosCrop = (function () {
             // refuses would reproduce #2651 one layer deeper, where the error is harder to trace.
             var url = canvas.toDataURL(mime, quality || 0.92);
             var comma = url.indexOf(',');
-            return comma < 0 ? null : url.substring(comma + 1);
+            // A canvas the browser could not hold encodes to "data:," — an empty payload, which C# reads as
+            // «not decoded yet» and waits on for ever. It is a failure, said as one.
+            if (comma < 0 || comma === url.length - 1) return 'error';
+            return url.substring(comma + 1);
         }
     };
 })();

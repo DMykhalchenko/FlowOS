@@ -286,6 +286,19 @@ public sealed class CropGeometryTests
         Assert.Equal("null", _js.Evaluate("JSON.stringify(flowosCropGeometry.keyStep('a', false))").AsString());
     }
 
+    [Theory]
+    [InlineData(8000, 6000, 2560, 0.32)]
+    [InlineData(6000, 8000, 2560, 0.32)]
+    [InlineData(2000, 1500, 2560, 1)]
+    [InlineData(2560, 1000, 2560, 1)]
+    public void OutputScale_BringsTheLongerSideToTheLimit_AndNeverEnlarges(double w, double h, double max, double expected)
+    {
+        var scale = Eval<double>($"flowosCropGeometry.outputScale({N(w)}, {N(h)}, {N(max)})");
+
+        Assert.Equal(expected, scale, 2);
+        Assert.True(Math.Max(w, h) * scale <= max + 1e-9);
+    }
+
     private MatrixResult Matrix(double sourceW, double sourceH, int rot, bool flip)
         => Eval<MatrixResult>($"flowosCropGeometry.orientMatrix({N(sourceW)}, {N(sourceH)}, {rot}, {(flip ? "true" : "false")})");
 
