@@ -91,6 +91,7 @@ async function open(o) {
   if (o.vp && !o.W) { [o.W, o.H] = String(o.vp).split('x').map(Number); }
   const { ws, send } = await C.connect(o.port ?? 9222);
   await C.setup(send, { dom: !!o.dom });
+  if (o.base && await C.cfAccess(ws, send, o.base)) console.log('cloudflare access: service token on for ' + new URL(o.base).origin);
   if (o.hover) { const m = await C.assertPointerMedia(send, o.hover); console.log(`pointer ok: hover=${m.hover} pointer=${m.pointer}`); }
   let readTheme = o.theme ? await C.setTheme(send, o.base, o.theme) : null;
   const s = {
