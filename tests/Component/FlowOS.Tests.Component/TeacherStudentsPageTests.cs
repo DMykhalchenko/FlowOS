@@ -164,6 +164,19 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-testid=my-student-row]"));
     }
 
+    // Board MyStudentsEmpty (#10116): the kicker stands above the title, the count is part of each tab, and the three ways are the page's own numbered column.
+    [Fact]
+    public void TheEmptyState_HasTheKickerAboveTheTitle_AndTheThreeWays()
+    {
+        var cut = RenderPage([]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("p.ts-kicker")));
+        Assert.Equal("Teaching", cut.Find("p.ts-kicker").TextContent);
+        Assert.Equal(3, cut.FindAll("ol.ts-ways > li").Count);
+        Assert.Equal(2, cut.FindAll(".ts-tabs .fgb-tab").Count);
+        Assert.All(cut.FindAll(".ts-tabs .fgb-tab"), tab => Assert.NotEmpty(tab.QuerySelectorAll(".fgb-count")));
+    }
+
     private sealed class FakePeople(IReadOnlyList<PersonRowDto> students, int followers) : IPeopleClient
     {
         public Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken) =>
