@@ -1,0 +1,25 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* One registered sheet, drawn by FlowSheetHost (#10178). It re-renders only when its entry was REPLACED, i.e. when the FlowSheet that owns it was given new parameters.
+   Without this gate every host render re-ran every sheet's content: a FlowSheet inside another sheet's content (the crop sheet opened from the gallery sheet) was handed new
+   parameters by that, upserted its entry again, and asked the host to render again - for as long as the page was open, with the circuit too busy to answer the crop panel's OnOpened.
+   A sheet whose content changes on its own (a state change of a component inside it) re-renders through that component, not through here. *@
+@using FlowOS.Web.Components
+
+<FlowSheetPanel Label="@Entry.Label" LabelledBy="@Entry.LabelledBy" CssClass="@Entry.CssClass" OnClose="Entry.OnClose" OnOpened="Entry.OnOpened">
+    @Entry.Content
+</FlowSheetPanel>
+
+@code {
+    [Parameter, EditorRequired] public SheetEntry Entry { get; set; } = default!;
+
+    private SheetEntry? _drawn;
+
+    protected override bool ShouldRender()
+    {
+        if (ReferenceEquals(_drawn, Entry))
+            return false;
+
+        _drawn = Entry;
+        return true;
+    }
+}
