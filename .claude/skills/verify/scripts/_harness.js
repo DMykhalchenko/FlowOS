@@ -145,12 +145,16 @@ async function open(o) {
   // shot(name) — the viewport as it is. fullShot(name) — the whole page, stitched.
   s.shot = async (name, o = {}) => {
     const f = `${s.outDir}/${o.exact ? name : s.name(name)}.png`;
-    fs.writeFileSync(f, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+    const data = (await send('Page.captureScreenshot', { format: 'png' })).data;
+    if (!C.looksDrawn(data)) throw new Error(`the capture of ${name} is one colour (blank) — the browser container is likely wedged; run chrome-up.js --force and repeat (FLOWOS_ALLOW_BLANK=1 to keep it)`);
+    fs.writeFileSync(f, Buffer.from(data, 'base64'));
     console.log('captured', f); return f;
   };
   s.fullShot = async (name, o = {}) => {
     const f = `${s.outDir}/${o.exact ? name : s.name(name)}.png`;
-    fs.writeFileSync(f, Buffer.from(await C.captureFullPage(send, s.W, s.H), 'base64'));
+    const data = await C.captureFullPage(send, s.W, s.H);
+    if (!C.looksDrawn(data)) throw new Error(`the full-page capture of ${name} is one colour (blank) — the browser container is likely wedged; run chrome-up.js --force and repeat (FLOWOS_ALLOW_BLANK=1 to keep it)`);
+    fs.writeFileSync(f, Buffer.from(data, 'base64'));
     console.log('captured', f); return f;
   };
   s.check = check;
