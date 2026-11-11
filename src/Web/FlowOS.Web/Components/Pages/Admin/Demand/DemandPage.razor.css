@@ -48,6 +48,12 @@
     color: var(--sumi);
 }
 
+/* A phone (#10118, #10114): the column already stands at the gutter (16), so no side of its own; nothing above the title (D52-K6); board DemandEmpty draws the title at 24. */
+@media (max-width: 767px) {
+    .dem-shell { padding: 0; }
+    .dem-title { font-size: 24px; }
+}
+
 .dem-sub {
     margin: 0 0 var(--space-2);
     font: 400 15px/1.4 var(--sans);
