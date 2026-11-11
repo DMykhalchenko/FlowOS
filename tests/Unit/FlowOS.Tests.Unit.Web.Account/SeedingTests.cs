@@ -56,6 +56,7 @@ public class SeedingTests
     [InlineData("demo", "verification-stand-memberships")]
     [InlineData("demo", "verification-stand-extras")]
     [InlineData("demo", "verification-stand-classes")]
+    [InlineData("demo", "verification-stand-states")]
     [InlineData("dev-rich", "verification-stand-extras")]
     [InlineData("dev-rich", "verification-stand-classes")]
     [InlineData("dev-rich", "verification-stand")]
@@ -96,6 +97,7 @@ public class SeedingTests
     [InlineData("verification-stand")]
     [InlineData("verification-stand-memberships")]
     [InlineData("verification-stand-extras")]
+    [InlineData("verification-stand-states")]
     public void SeedProfile_ReferenceProfile_IncludesPractitionerPlatformScenarios(string scenario)
         => Assert.Contains(scenario, SeedProfile.ScenariosFor("reference"));
 
