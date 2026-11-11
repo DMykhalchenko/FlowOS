@@ -785,7 +785,8 @@ else
     {
         if (date == Today) return Localizer["StudioClasses.Today"];
         if (date == Today.AddDays(1)) return Localizer["StudioClasses.Tomorrow"];
-        return date.ToString("dddd, d MMMM");
+        var text = date.ToString("dddd, d MMMM", System.Globalization.CultureInfo.CurrentCulture);
+        return string.Concat(char.ToUpper(text[0], System.Globalization.CultureInfo.CurrentCulture).ToString(), text.AsSpan(1));
     }
 
     private enum PublicCalendarView { Week, Month, Agenda }

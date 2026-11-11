@@ -258,9 +258,11 @@
         .cls-skel { animation: none; }
     }
 
+    /* The frame (PublicDeskFrame) already gives the phone page its 16px side gutter (board SpaceClasses: text at x = 16); a second 16px
+       here put every line at 32 (#10124). Only the vertical rhythm is the page's own. */
     @media (max-width: 480px) {
         .cls-shell {
-            padding: 20px 16px max(20px, env(safe-area-inset-bottom));
+            padding: 20px 0 max(20px, env(safe-area-inset-bottom));
         }
     }
 
