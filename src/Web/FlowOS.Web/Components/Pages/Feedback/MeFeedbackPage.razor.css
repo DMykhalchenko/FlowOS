@@ -34,6 +34,9 @@
     line-height: 1.05;
 }
 
+/* Pairs of headings: one for the phone board, one for the desktop board (DeskFeedbackForm / DeskFeedbackSent); the other is display:none, so it is not read either. */
+.mf-desk-only { display: none; }
+
 .mf-sr {
     position: absolute;
     width: 1px;
@@ -67,9 +70,9 @@
 .mf-chip span {
     display: inline-flex;
     align-items: center;
-    height: 38px;
+    height: 40px;
     padding: 0 16px;
-    border-radius: 19px;
+    border-radius: 20px;
     border: 1px solid var(--line-1);
     background: transparent;
     font-size: 14px;
@@ -252,7 +255,45 @@
     outline-offset: var(--focus-ring-offset);
 }
 
+/* Board FeedbackForm (390): the column stands at x = 24, width 342 — the content area's 16 plus 8 — and the chips are 40 high; from 768 px the Desk boards draw 38. */
+@media (max-width: 767.98px) {
+    .mf-shell {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+}
+
 @media (min-width: 768px) {
+    .mf-chip span {
+        height: 38px;
+        border-radius: 19px;
+    }
+
+    .mf-phone-only { display: none; }
+    .mf-desk-only { display: revert; }
+
+    /* DeskFeedbackForm: «Напишіть нам» 38 px in the left column with a 15 px intro under it; «Що сталося?» 30 px opens the panel. */
+    .mf-title--desk {
+        font-size: 38px;
+    }
+
+    .mf-intro {
+        margin: 10px 0 0;
+        max-width: 560px;
+        font-size: 15px;
+        line-height: 1.45;
+        color: var(--sumi-2);
+    }
+
+    .mf-panel-title,
+    .mf-done-title--desk {
+        margin: 6px 0 0;
+        font-family: var(--display);
+        font-size: 30px;
+        font-weight: 600;
+        line-height: 1.05;
+    }
+
     .mf-shell {
         max-width: 960px;
         display: grid;

@@ -1889,6 +1889,18 @@ Email: {Email}
   <data name="MeFeedback.Title" xml:space="preserve">
     <value>Що сталося?</value>
   </data>
+  <data name="MeFeedback.TitleDesk" xml:space="preserve">
+    <value>Напишіть нам</value>
+  </data>
+  <data name="MeFeedback.Intro" xml:space="preserve">
+    <value>Напишіть, що пішло не так або що б ви змінили. Ми читаємо кожен відгук.</value>
+  </data>
+  <data name="MeFeedback.DoneHeadTitle" xml:space="preserve">
+    <value>Відгук надіслано</value>
+  </data>
+  <data name="MeFeedback.DoneIntro" xml:space="preserve">
+    <value>Ми повернемося з відповіддю там, де ви попросили.</value>
+  </data>
   <data name="MeFeedback.MessageLabel" xml:space="preserve">
     <value>Повідомлення</value>
   </data>
