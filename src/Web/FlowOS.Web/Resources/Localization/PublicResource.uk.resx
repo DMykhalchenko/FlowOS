@@ -1971,6 +1971,9 @@
   <data name="Membership.Suspend" xml:space="preserve">
     <value>Призупинити</value>
   </data>
+  <data name="Membership.Resume" xml:space="preserve">
+    <value>Відновити</value>
+  </data>
   <data name="Membership.ValidUntil" xml:space="preserve">
     <value>Чинний до</value>
   </data>

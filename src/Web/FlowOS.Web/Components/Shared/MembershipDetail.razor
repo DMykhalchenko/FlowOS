@@ -1,11 +1,10 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* MembershipDetail — the «Абонементи» detail sheet (#2529). Actions live on the contextual dock, never on
    the row (family law, #2416).
-   «Призупинити» is a DANGER key and appears ONLY for an ACTIVE membership: the domain refuses suspending
-   one that is already suspended or expired, and a key that cannot succeed is the same lie as a chevron
-   that opens nothing (#2506). It needs a reason code — the retired page asked for one, and the reason is
-   what makes a suspension auditable rather than arbitrary — so the key reveals the field first and
-   confirms second. *@
+   Boards MembershipSheet / MembershipSheetSuspended (#8676): an ACTIVE membership has «Редагувати · Призупинити», a SUSPENDED one «Редагувати · Відновити» — no reason and no dialog,
+   because the action is reversible. «Призупинити» is a DANGER key (rose) and appears only while the membership is active: the domain refuses suspending one that is already
+   suspended or expired, and a key that cannot succeed is the same lie as a chevron that opens nothing (#2506). «Відновити» is the way back (the domain half is #9797) and shows only
+   while it is suspended. *@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Memberships.Domain.Aggregates
@@ -57,16 +56,6 @@
         }
     </div>
 
-    @if (_askingReason)
-    {
-        <div class="mbd-rows">
-            <input class="mbd-input" type="text" maxlength="120"
-                   placeholder="@Shared["Common.Reason"]"
-                   value="@_reasonCode"
-                   @oninput="@(e => { _reasonCode = e.Value?.ToString() ?? string.Empty; RefreshDock(); })" />
-        </div>
-    }
-
     @if (_notice is not null)
     {
         <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
@@ -79,11 +68,10 @@
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
 
     [Parameter] public EventCallback OnSuspended { get; set; }
+    [Parameter] public EventCallback OnResumed { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
     private bool _busy;
-    private bool _askingReason;
-    private string _reasonCode = string.Empty;
     private string? _notice;
     private Guid _loadedId;
 
@@ -119,8 +107,6 @@
         _loadedId = Membership.MembershipId;
         _notice = null;
         _busy = false;
-        _askingReason = false;
-        _reasonCode = string.Empty;
         RefreshDock();
     }
 
@@ -131,14 +117,9 @@
         keys.Add(new DockKey(Shared["Common.Edit"].Value, "edit", EventCallback.Factory.Create(this, EditAsync), Enabled: !_busy));
 
         if (IsActive)
-        {
-            // Two steps on purpose: a suspension without a reason is not auditable, so the key first
-            // reveals the field and only then confirms.
-            keys.Add(_askingReason
-                ? new DockKey(Shared["Common.Confirm"].Value, "check", EventCallback.Factory.Create(this, SuspendAsync), DockKeyKind.Danger,
-                              Enabled: !_busy && !string.IsNullOrWhiteSpace(_reasonCode))
-                : new DockKey(Localizer["Membership.Suspend"].Value, "cancel", EventCallback.Factory.Create(this, AskReason), DockKeyKind.Danger, Enabled: !_busy));
-        }
+            keys.Add(new DockKey(Localizer["Membership.Suspend"].Value, "pause", EventCallback.Factory.Create(this, SuspendAsync), DockKeyKind.Danger, Enabled: !_busy));
+        else if (DisplayStatus == nameof(MembershipStatus.Suspended))
+            keys.Add(new DockKey(Localizer["Membership.Resume"].Value, "play", EventCallback.Factory.Create(this, ResumeAsync), DockKeyKind.Primary, Enabled: !_busy));
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
@@ -153,21 +134,19 @@
         return Task.CompletedTask;
     }
 
-    // Invoked from the DOCK — i.e. from outside this component's own event context — so Blazor does not
-    // re-render the sheet for us. Without the explicit StateHasChanged the reason field never appears, and
-    // «Підтвердити» stays disabled forever (its Enabled gate requires a reason): the suspend action becomes
-    // unreachable. Found by driving the action live; the key was there and did nothing (#2529).
-    private Task AskReason()
-    {
-        _askingReason = true;
-        RefreshDock();
-        StateHasChanged();
-        return Task.CompletedTask;
-    }
+    // The reason code of a suspension the studio makes by hand: the board asks for no reason (the action is reversible), and the event still carries a code.
+    private const string ManualSuspensionReason = "studio.manual";
 
-    private async Task SuspendAsync()
+    private Task SuspendAsync() => RunAsync(IsActive,
+        () => MembershipClient.SuspendMembershipAsync(new TenantId(TenantId), Membership.MembershipId, ManualSuspensionReason, CancellationToken.None), OnSuspended);
+
+    private Task ResumeAsync() => RunAsync(DisplayStatus == nameof(MembershipStatus.Suspended),
+        () => MembershipClient.ResumeMembershipAsync(new TenantId(TenantId), Membership.MembershipId, CancellationToken.None), OnResumed);
+
+    // Invoked from the DOCK — i.e. from outside this component's own event context — so Blazor does not re-render the sheet for us: the explicit StateHasChanged is what shows a refusal (#2529).
+    private async Task RunAsync(bool allowed, Func<Task> action, EventCallback done)
     {
-        if (_busy || !IsActive || string.IsNullOrWhiteSpace(_reasonCode))
+        if (_busy || !allowed)
             return;
 
         _busy = true;
@@ -177,10 +156,9 @@
 
         try
         {
-            await MembershipClient.SuspendMembershipAsync(
-                new TenantId(TenantId), Membership.MembershipId, _reasonCode.Trim(), CancellationToken.None);
+            await action();
             _busy = false;
-            await OnSuspended.InvokeAsync();
+            await done.InvokeAsync();
             return;
         }
         catch (InvalidOperationException ex)
@@ -189,7 +167,7 @@
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Suspending membership {MembershipId} failed", Membership.MembershipId);
+            Logger.LogError(ex, "Changing membership {MembershipId} failed", Membership.MembershipId);
             _notice = Shared["Common.UnexpectedError"];
         }
 

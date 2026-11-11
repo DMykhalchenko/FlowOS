@@ -1,9 +1,11 @@
 using Bunit;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Memberships;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 
 namespace FlowOS.Tests.Component;
 
@@ -89,5 +91,67 @@ public sealed class MembershipDetailTests : FlowOSTestContext
         var visits = cut.FindAll(".mbd-row")[1];
         Assert.DoesNotContain("0", visits.QuerySelector(".mbd-row-rt")!.TextContent);
         Assert.Equal("Unlimited", visits.QuerySelector(".mbd-row-rt")!.TextContent.Trim());
+    }
+
+    // Boards MembershipSheet / MembershipSheetSuspended (#8676, #10079): active — «Редагувати · Призупинити», suspended — «Редагувати · Відновити»; no reason field, no dialog.
+    // A fixed term far ahead: the sheet reads «lapsed» from ValidUntil against the clock, so a membership that must stay active needs a date that cannot pass.
+    private static readonly DateTimeOffset ValidFrom = new(2020, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset ValidUntil = new(2099, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    private IReadOnlyList<DockKey> DockKeys() => Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+
+    [Fact]
+    public void Active_DockHasEditAndAnImmediatePause_AndNoReasonField()
+    {
+        var cut = RenderDetail("Active", remaining: 3);
+
+        Assert.Equal(["Edit", "Suspend"], DockKeys().Skip(1).Select(k => k.Label).ToArray());
+        Assert.Equal("pause", DockKeys()[^1].IconName);
+        Assert.Equal(DockKeyKind.Danger, DockKeys()[^1].Kind);
+        Assert.Empty(cut.FindAll("input"));
+    }
+
+    [Fact]
+    public void Suspended_DockHasEditAndResume_NotSuspend()
+    {
+        RenderDetail("Suspended", remaining: 3);
+
+        Assert.Equal(["Edit", "Resume"], DockKeys().Skip(1).Select(k => k.Label).ToArray());
+        Assert.Equal("play", DockKeys()[^1].IconName);
+        Assert.Equal(DockKeyKind.Primary, DockKeys()[^1].Kind);
+    }
+
+    [Fact]
+    public async Task Pause_CallsTheClientAtOnce_WithTheManualCode()
+    {
+        var client = Services.GetRequiredService<IMembershipAdminClient>();
+        var called = false;
+        var cut = Render<MembershipDetail>(p => p
+            .Add(c => c.Membership, new TenantMembershipView(Guid.NewGuid(), Guid.NewGuid(), "Daria Koval", "8 visits", "Active", 3,
+                ValidFrom, ValidUntil))
+            .Add(c => c.TenantId, Guid.NewGuid())
+            .Add(c => c.OnSuspended, () => called = true));
+
+        await cut.InvokeAsync(() => DockKeys()[^1].OnClick.InvokeAsync());
+
+        await client.Received(1).SuspendMembershipAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), "studio.manual", Arg.Any<CancellationToken>());
+        Assert.True(called);
+    }
+
+    [Fact]
+    public async Task Resume_CallsTheClientAndTellsTheFeed()
+    {
+        var client = Services.GetRequiredService<IMembershipAdminClient>();
+        var called = false;
+        var cut = Render<MembershipDetail>(p => p
+            .Add(c => c.Membership, new TenantMembershipView(Guid.NewGuid(), Guid.NewGuid(), "Daria Koval", "8 visits", "Suspended", 3,
+                ValidFrom, ValidUntil))
+            .Add(c => c.TenantId, Guid.NewGuid())
+            .Add(c => c.OnResumed, () => called = true));
+
+        await cut.InvokeAsync(() => DockKeys()[^1].OnClick.InvokeAsync());
+
+        await client.Received(1).ResumeMembershipAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        Assert.True(called);
     }
 }

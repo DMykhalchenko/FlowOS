@@ -73,29 +73,6 @@
 .mbd-row-tx { flex: none; font-size: 11px; line-height: 18px; letter-spacing: .05em; text-transform: uppercase; color: var(--sumi-3); }
 .mbd-row-rt { flex: 1; min-width: 0; font-size: 14px; color: var(--sumi); text-align: right; overflow-wrap: anywhere; }
 
-/* #5390 — the reason input asked for on «Призупинити» used class="pay-input", defined in zero
-   .razor.css files repo-wide: it rendered as a raw browser-default text box. No box, only a bottom
-   line, matching this sheet's own row rhythm (component-canon §6b). */
-.mbd-input {
-    width: 100%;
-    min-height: 44px;
-    box-sizing: border-box;
-    border: none;
-    border-bottom: 1.5px solid var(--line);
-    border-radius: 0;
-    background: transparent;
-    outline: none;
-    font-family: var(--sans);
-    font-size: 1rem;
-    color: var(--sumi);
-    padding: 5px 2px;
-    line-height: 1.35;
-}
-
-.mbd-input::placeholder { color: var(--sumi-3); }
-
-.mbd-input:focus { border-bottom-color: var(--take); }
-
 /* ONE right-aligned wrapping badge row (grammar rule 5): 11px/600 pills, an inset outline in the badge's own
    colour, never filled. 4px above, 8px below, so a lone badge sits centred in its band. */
 .mbd-badges { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 6px; margin: 4px 0 8px; }
