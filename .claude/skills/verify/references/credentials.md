@@ -127,12 +127,12 @@ Every row is LOCAL (the demo seed profile). `?` means no seed file names the acc
 | `s5.teacher@demo.flowos.ua` | `Demo!S5#2026` | Teacher | DemoTeacherRegularCycleScenario |
 | `s6.teacher@demo.flowos.ua` | `Demo!S6#2026` | Teacher | DemoTeacherPreHostScenario |
 | `s7.host@demo.flowos.ua` | `Demo!S7#2026` | Host,Teacher | DemoHostActivationScenario |
-| `s8.host@demo.flowos.ua` | `Demo!S8#2026` | Host,Teacher | DemoHostFillingScenario |
+| `s8.host@demo.flowos.ua` | `Demo!S8#2026` | Teacher,Host | DemoHostFillingScenario |
 | `s8.practitioner@demo.flowos.ua` | `Demo!S8#2026` | Teacher | DemoHostFillingScenario |
 | `s8.student1@demo.flowos.ua` | `Demo!S8#2026` | — | DemoHostFillingScenario |
 | `s8.student2@demo.flowos.ua` | `Demo!S8#2026` | — | DemoHostFillingScenario |
 | `s8.student3@demo.flowos.ua` | `Demo!S8#2026` | — | DemoHostFillingScenario |
-| `s9.host@demo.flowos.ua` | `Demo!S9#2026` | Teacher,Host | DemoMembershipConsumptionScenario |
+| `s9.host@demo.flowos.ua` | `Demo!S9#2026` | Host,Teacher | DemoMembershipConsumptionScenario |
 | `s9.student.dropin@demo.flowos.ua` | `Demo!S9#2026` | — | DemoMembershipConsumptionScenario |
 | `s9.student.member@demo.flowos.ua` | `Demo!S9#2026` | — | DemoMembershipConsumptionScenario |
 | `s9.teacher@demo.flowos.ua` | `Demo!S9#2026` | Teacher | DemoMembershipConsumptionScenario |
@@ -144,12 +144,16 @@ Every row is LOCAL (the demo seed profile). `?` means no seed file names the acc
 | `stand.student@demo.flowos.ua` | `Demo!Stand#2026` | — | DemoBookableStandScenario |
 | `sunrise.odesa@demo.flowos.ua` | `Demo!Studio#2026` | Host,Teacher | DemoStudiosWithScheduleScenario |
 | `vstand.active@vstand.flowos.ua` | `Demo!People#2026` | Teacher | VerificationStandScenario |
+| `vstand.crowd1@vstand.flowos.ua` | `Demo!People#2026` | — | VerificationStandStatesScenario |
+| `vstand.crowd2@vstand.flowos.ua` | `Demo!People#2026` | — | VerificationStandStatesScenario |
+| `vstand.crowd3@vstand.flowos.ua` | `Demo!People#2026` | — | VerificationStandStatesScenario |
 | `vstand.empty@vstand.flowos.ua` | `Demo!People#2026` | Teacher | VerificationStandExtrasScenario |
 | `vstand.ended@vstand.flowos.ua` | `Demo!People#2026` | Teacher | VerificationStandScenario |
 | `vstand.host@vstand.flowos.ua` | `Demo!People#2026` | Host,Teacher | VerificationStandScenario |
 | `vstand.invited@vstand.flowos.ua` | `Demo!People#2026` | Teacher | VerificationStandScenario |
 | `vstand.paused-by-studio@vstand.flowos.ua` | `Demo!People#2026` | Teacher | VerificationStandScenario |
 | `vstand.paused-by-teacher@vstand.flowos.ua` | `Demo!People#2026` | Teacher | VerificationStandScenario |
+| `vstand.renter@vstand.flowos.ua` | `Demo!People#2026` | Teacher | VerificationStandStatesScenario |
 | `vstand.requested@vstand.flowos.ua` | `Demo!People#2026` | Teacher | VerificationStandScenario |
 | `vstand.solo@vstand.flowos.ua` | `Demo!People#2026` | Teacher | VerificationStandExtrasScenario |
 | `vstand.student@vstand.flowos.ua` | `Demo!People#2026` | — | VerificationStandStatesScenario |
@@ -167,7 +171,10 @@ One idempotent scenario (`verification-stand-states`, in the `demo`, `dev-rich` 
 | 1 messages from another person | `vstand.student@…` | `/me/messages` | one conversation with the teacher `vstand.active` (a person-to-person edge is made for it), three messages from them, preview of the last, unread badge «3» (and «1» on the envelope) |
 | 2 typed rows of «Події» | `vstand.host@vstand.flowos.ua` | `/me/notifications`, `/me/feed` | «Надійшла оплата за ваше заняття» (the host's notice of the cash payment of state 3 — **the product's wording, not the board's «<ім'я> оплатила»**), and the class «Хатха · відмітьте · перевірка» that ended an hour before the seed: an occurrence opened and not sealed → «Потребує дії» with the key «Відмітити». On a server with no mail the e-mail copies read «Не доставлено через Email» (the InboxDelivery state). |
 | 4 a class moved after an alarm | `vstand.host@…` (answers it), `vstand.student@…` (is booked on it) | `/me/feed`, `/me/notifications` | «Хатха · перенесено · перевірка» (+6 days, 14:00) in status MovedPending: «Обрати новий час» for the host, «перенесено» on the student's row. Not resolved on purpose — `ChooseNewTime` is the act being measured, and it is not repeatable on this class. |
+| 7 a teacher with students who have visits | `vstand.active@vstand.flowos.ua` (teacher, accepted into the stand) | `/practitioner/students`, `/practitioner/students/{personid}` | three students «Марія», «Дарина», «Софія» (`vstand.crowd1..3`, the space's linked clients) with source «Verification Stand · студія»; two classes already conducted (day -3 with all three, day -1 with two): the card says «Відвідування 2 · останнє сьогодні». **«Останнє» reads «сьогодні» whatever the class date — a visit is stamped when the act is sealed, which is the seed's moment, not the class's.** «Ходять» stays 0 (a student walks after more visits); no plan «3 з 8» (it needs the teacher's own learning plan). |
+| 8 three people asking for the same class | `vstand.host@…` | `/admin/demand` | «Запити на заняття · понеділок · 15:00 · групове · 3 людини» (day +5, three open requests from `vstand.crowd1..3` to `vstand.active`) and «Інтерес до дисциплін · Yin · 3 людини». A request expires when its window passes, so a boot after day +5 asks again; the guard is the demand itself. |
+| 9 rent for a studio-less teacher | `vstand.renter@vstand.flowos.ua` (a teacher with no studio; the landlord is `vstand`) | `/practitioner/rent-charges`; the landlord side is `vstand.host` on `/me/feed` | a lease of 120 days (300 ₴ a class) and three classes «Йога в оренді · перевірка» (days +10, +12, +14) raising three charges in the states «Оплачено», «Списано», «Очікує». Created once; not topped up after the lease ends. A renter of its own, not `vstand.solo`: the extras scenario tops up `vstand.solo`'s venue-less class only while it has no class in the next 30 days. |
 
-`node .claude/skills/verify/scripts/probe-10125-states.js 9222 <base> <email> 'Demo!People#2026' student|host` opens each screen with that account and checks the state (with a negative control: a marker no seed writes must NOT be found).
+`node .claude/skills/verify/scripts/probe-10125-states.js 9222 <base> <email> 'Demo!People#2026' student|host|teacher|renter` opens each screen with that account and checks the state (with a negative control: a marker no seed writes must NOT be found).
 
-Not yet seeded (layer 3 of #10125): 7 a teacher with students who have visits, 8 three people asking for the same class, 9 rent for a studio-less teacher.
+All nine states of #10125 are seeded; the probe has four roles (`student|host|teacher|renter`).
