@@ -667,6 +667,19 @@
     outline-offset: var(--focus-ring-offset);
 }
 
+/* A phone, the PERSON alone (`?menu=me`; boards MeStudent, MeStudentDark, MeOwner, MeOwnerPhoto — #10108, owner 2026-11-11: the card stands at y = 380, the dock of four keys does not move it): the handle is 40 wide
+   with 11 above it (the board's 10 plus its 1 px border, which the plate has none of) and 12 under it, and 20 stand under the card, so the sheet is 35 over the card and 44 under it: 499 high at 844. */
+@media (max-width: 767.98px) {
+    .ls-sheet.ls-sheet--me .ls-grab {
+        width: 40px;
+        margin: 11px auto 12px;
+    }
+
+    .ls-sheet--me .dp-me {
+        padding: 0 0 20px;
+    }
+}
+
 /* 768–1023 px — still the bottom sheet of the boards (MenuPlaces*, MeOwner*; spec: «Below 1024 px the same markup is a bottom sheet»). The generic window rule of `.ls-sheet` above starts at 768 px and
    makes the sheet a centred `width: fit-content` box; the menu's own content is flex with no intrinsic width, so on a tablet in portrait it collapsed to a 44 px strip (#9559). The panel of the boards
    begins at 1024 px, so until then the menu keeps the phone's geometry: flush to the edges, the grab handle back. */
