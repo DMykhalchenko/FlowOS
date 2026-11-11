@@ -163,6 +163,10 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     public DateTimeOffset? ResumeAtUtc { get; private set; }
     // #7347 — when the current alarm began; null in every other status. Kept so a threshold can be measured from it.
     public DateTimeOffset? AlarmSinceUtc { get; private set; }
+    // #10148 (DEC-pending, owner 11.11) — the moment this class was PUBLISHED: first opened for booking, i.e. when it became visible and bookable. Written ONCE by OpenBooking and never
+    // changed afterwards (a resume, a move or an edit does not touch it — updated_at is not this); null for a class opened before the field existed (nothing is filled backwards) and for a draft.
+    // The public schedule's Event markup says it as Offer.validFrom.
+    public DateTimeOffset? BookingOpenedAtUtc { get; private set; }
     // TRC-ICAL-FEED-001 (#4405) — the iCal feed's LAST-MODIFIED/SEQUENCE fields need a per-slot change
     // marker that nothing on this aggregate previously tracked. Stamped by every mutator via Touch();
     // not a domain command in its own right, so it carries no dedicated event.
@@ -1478,11 +1482,13 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (IsHostingRequestDraft)
             throw new InvalidOperationException("schedule.hosting_request_required");
 
-        EnsureCompleteToOpen(hallCapacity, nowUtc ?? DateTimeOffset.UtcNow);
+        var openedAt = nowUtc ?? DateTimeOffset.UtcNow;
+        EnsureCompleteToOpen(hallCapacity, openedAt);
 
         var wasPending = CreationPending;
         CreationPending = false;
         Status = ScheduleSlotStatus.BookingOpen;
+        BookingOpenedAtUtc ??= openedAt;
         Touch();
 
         if (wasPending)

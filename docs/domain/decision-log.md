@@ -12032,3 +12032,14 @@ broken one (#4788).
   4. The Kyiv city data portal's air-alarm webhook is recorded as a third provider option for `IAlarmSignalSource`; unverified until the build Task confirms it.
   5. Mechanism and rules: `docs/architecture/domain/integrations/power-outage-source-blueprint.md`.
 
+
+## DEC-400
+- Title: A class stores the moment it was published; the Event markup says it as `Offer.validFrom` (#10148)
+- Status: **RATIFIED BY THE OWNER 2026-11-11** — design chat, options A + B of #10148 (Search Console notice «Мероприятия → Відсутнє поле validFrom (в offers)», 16 events of `/s/syntez/classes`).
+- Owner: Danylo
+- Related: #10148, #9977, #3745, DEC-139
+- Decision:
+  1. **A.** `ScheduleSlot.BookingOpenedAtUtc` — the moment a class was first opened for booking (visible and bookable). Written ONCE by `OpenBooking` and never changed (a resume, a move, a pause or an edit does not touch it; `updated_at` is not this). A series repeat gets its own moment when it appears. A class opened before the field existed keeps null: nothing is filled backwards, the notice dies down as those classes pass. Column `scheduling.schedule_slots.booking_opened_at_utc`, nullable.
+  2. **B.** While a studio's launch gate (#3745) is closed — `Tenant.BookingOpensAtUtc` in the future — nothing there can be booked earlier, so the studio's opening date is a floor of `validFrom`. When both dates are known, the later one is used.
+  3. **Rule of the markup.** `Offer.validFrom` of an `Event` is exactly that stored fact (ISO, studio time zone, like `startDate`) or absent. A class with neither fact says `offers` without `validFrom`; the field is never empty and never invented. `MembershipOffers` and `FirstClassOffer` are not Event offers and are not changed.
+  4. After the deploy to production the owner presses «Проверить исправление» in Search Console.

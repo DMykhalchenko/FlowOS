@@ -68,6 +68,54 @@ public sealed class JsonLdSchemasTests
         Assert.Equal("https://example.com/yoga#business".Replace("/yoga#", "/s/yoga#"), doc.GetProperty("organizer").GetProperty("@id").GetString());
     }
 
+    // ── Event: Offer.validFrom (#10148, owner 11.11: A + B) ────────────────────
+
+    private static JsonElement EventOffer(DateTimeOffset? published, DateTimeOffset? studioOpens)
+    {
+        var detail = new PublicSlotDetail(
+            Guid.NewGuid(), "Morning Flow", new DateTimeOffset(2026, 6, 15, 7, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 6, 15, 8, 0, 0, TimeSpan.Zero), 10, 4, "Yoga Studio",
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId.New(), default, 30_000, BookingOpenedAtUtc: published);
+        var context = new JsonLdSchemas.EventListContext(
+            "https://example.com", "yoga", JsonLdSchemas.BusinessId("https://example.com", "yoga"), "Yoga Studio", "1 Main St", "Kyiv", "Europe/Kyiv", DateTimeOffset.UnixEpoch, studioOpens);
+
+        return Parse(JsonLdSchemas.Event(detail, context)).RootElement.GetProperty("offers");
+    }
+
+    [Fact]
+    public void Event_offer_says_validFrom_from_the_moment_the_class_was_published()
+    {
+        var offer = EventOffer(new DateTimeOffset(2026, 6, 1, 9, 30, 0, TimeSpan.Zero), null);
+
+        Assert.Equal("2026-06-01T12:30:00+03:00", offer.GetProperty("validFrom").GetString());
+    }
+
+    [Fact]
+    public void Event_offer_says_validFrom_from_the_day_the_studio_opens_while_its_gate_is_closed()
+    {
+        var offer = EventOffer(null, new DateTimeOffset(2026, 6, 10, 6, 0, 0, TimeSpan.Zero));
+
+        Assert.Equal("2026-06-10T09:00:00+03:00", offer.GetProperty("validFrom").GetString());
+    }
+
+    [Fact]
+    public void Event_offer_takes_the_later_of_the_two_when_both_are_known()
+    {
+        var studioLater = EventOffer(new DateTimeOffset(2026, 6, 1, 9, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 6, 10, 6, 0, 0, TimeSpan.Zero));
+        var publishedLater = EventOffer(new DateTimeOffset(2026, 6, 12, 9, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 6, 10, 6, 0, 0, TimeSpan.Zero));
+
+        Assert.Equal("2026-06-10T09:00:00+03:00", studioLater.GetProperty("validFrom").GetString());
+        Assert.Equal("2026-06-12T12:00:00+03:00", publishedLater.GetProperty("validFrom").GetString());
+    }
+
+    [Fact]
+    public void Event_offer_has_no_validFrom_when_neither_fact_is_known_it_is_never_invented()
+    {
+        var offer = EventOffer(null, null);
+
+        Assert.False(offer.TryGetProperty("validFrom", out _));
+        Assert.Equal("https://schema.org/InStock", offer.GetProperty("availability").GetString());
+    }
+
     // ── BreadcrumbList ─────────────────────────────────────────────────────
 
     [Fact]

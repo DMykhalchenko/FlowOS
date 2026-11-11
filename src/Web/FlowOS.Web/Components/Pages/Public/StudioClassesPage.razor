@@ -70,7 +70,8 @@
         var origin = PublicSite.Origin(Nav.BaseUri);
         var events = JsonLdSchemas.EventList(_upcoming, new JsonLdSchemas.EventListContext(
             origin, Slug, JsonLdSchemas.BusinessId(origin, Slug), StudioName, _nap?.StreetAddress, _nap?.AddressLocality,
-            _nap?.Business?.TimeZoneId ?? StudioBusinessFacts.DefaultTimeZoneId, Clock.GetUtcNow()));
+            _nap?.Business?.TimeZoneId ?? StudioBusinessFacts.DefaultTimeZoneId, Clock.GetUtcNow(),
+            _nap is { IsBookingOpen: false } ? _nap.BookingOpensAtUtc : null));
         @if (events is not null)
         {
             <script type="application/ld+json">@((MarkupString)events)</script>
