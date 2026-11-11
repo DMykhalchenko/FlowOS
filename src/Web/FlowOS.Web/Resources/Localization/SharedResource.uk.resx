@@ -4094,6 +4094,21 @@ Email: {Email}
   <data name="Swipe.Resume" xml:space="preserve">
     <value>Продовжити</value>
   </data>
+  <data name="Swipe.ExtendMembership" xml:space="preserve">
+    <value>Продовжити</value>
+  </data>
+  <data name="Swipe.PauseMembership" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="Swipe.ResumeMembership" xml:space="preserve">
+    <value>Відновити</value>
+  </data>
+  <data name="Membership.PausedToast" xml:space="preserve">
+    <value>Абонемент призупинено</value>
+  </data>
+  <data name="Membership.ResumedToast" xml:space="preserve">
+    <value>Абонемент відновлено</value>
+  </data>
   <data name="MyStudents.Write" xml:space="preserve">
     <value>Написати</value>
   </data>

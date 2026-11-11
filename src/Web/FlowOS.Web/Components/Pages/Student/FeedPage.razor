@@ -956,7 +956,7 @@
                                     </div>
                                 }
                                 <div class="fd-item @(item.Membership.MembershipId == CreatedId ? "fd-item--created" : null)" role="listitem" data-fd-now="@(item.Membership.MembershipId == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenMembership(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
+                                    <FlowSwipeRow Keys="MembershipSwipeKeys(item)"><FlowCard Item="@item" OnOpen="@(() => OpenMembership(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" /></FlowSwipeRow>
                                 </div>
                             }
                             @PeriodLineAt(rows, end: true)
@@ -4412,6 +4412,55 @@
         _extendingMembership = null;
         _payingExtension = extended.AmountUah is null ? null : extended;
         await LoadActiveAsync();
+    }
+
+    // D15-W4 / DEC-329 S3 (board SwipePlans, #10079): a row of «Абонементи» swipes to «Продовжити» (the positive key first — the same sheet the row of «Закінчуються» opens) and «Пауза» (the service key);
+    // a suspended one swipes to «Відновити». The rows of «Закінчуються» carry a visible «Продовжити», so they get no swipe (W1). Pause and resume run at once — they are reversible — and the toast gives the pause back.
+    private IReadOnlyList<FlowSwipeKey> MembershipSwipeKeys(MembershipFeedItem item)
+    {
+        var membership = item.Membership;
+        if (membership.Status == nameof(FlowOS.Modules.Memberships.Domain.Aggregates.MembershipStatus.Suspended))
+            return [new FlowSwipeKey(Shared["Swipe.ResumeMembership"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => ChangeMembershipFromRow(item, resume: true)))];
+
+        var keys = new List<FlowSwipeKey>(2)
+        {
+            new FlowSwipeKey(Shared["Swipe.ExtendMembership"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => ExtendMembership(item))),
+        };
+        if (!membership.HasLapsed)
+            keys.Add(new FlowSwipeKey(Shared["Swipe.PauseMembership"], FlowSwipeTone.Quiet, EventCallback.Factory.Create(this, () => ChangeMembershipFromRow(item, resume: false))));
+        return keys;
+    }
+
+    private async Task ChangeMembershipFromRow(MembershipFeedItem item, bool resume, bool withUndo = true)
+    {
+        if (_tenantId is not { } tenant)
+            return;
+
+        try
+        {
+            if (resume)
+                await MembershipsAdmin.ResumeMembershipAsync(tenant, item.Membership.MembershipId, CancellationToken.None);
+            else
+                await MembershipsAdmin.SuspendMembershipAsync(tenant, item.Membership.MembershipId, "studio.manual", CancellationToken.None);
+        }
+        catch (InvalidOperationException ex)
+        {
+            Notices.Announce(FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.Localize(ex.Message));
+            return;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Changing membership {MembershipId} from its row failed", item.Membership.MembershipId);
+            Notices.Announce(Shared["Common.UnexpectedError"].Value);
+            return;
+        }
+
+        await LoadActiveAsync();
+        var text = Shared[resume ? "Membership.ResumedToast" : "Membership.PausedToast"].Value;
+        if (withUndo)
+            Notices.ShowToast(text, Shared["Common.Cancel"].Value, () => ChangeMembershipFromRow(item, !resume, withUndo: false));
+        else
+            Notices.ShowToast(text);
     }
 
     private async Task MembershipChanged()
