@@ -115,7 +115,7 @@
 
             <div class="mf-field @(Failed("message") ? "err" : null)">
                 <label for="mf-message" class="mf-sr">@Localizer["MeFeedback.MessageLabel"]</label>
-                <textarea id="mf-message" name="Message" required maxlength="4000" rows="4"
+                <textarea id="mf-message" name="Message" required maxlength="4000" rows="3"
                           placeholder="@Localizer["MeFeedback.MessagePlaceholder"]"
                           aria-describedby="@(Failed("message") ? "mf-message-err" : null)">@Message</textarea>
                 @if (Failed("message"))
