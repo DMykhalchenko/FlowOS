@@ -45,7 +45,7 @@ internal static class NotificationEventLine
                 facts.Add(new EventDetailFact(shared[labelKey].Value, value));
         }
 
-        Add("UnpaidBooking.What", Param(parameters, "ClassName"));
+        Add("EventDetail.Fact.Class", Param(parameters, "ClassName"));
         Add("EventDetail.Fact.Amount", templateKey == "payment.host_received" ? Param(parameters, "Price") : null);
         Add("EventDetail.Fact.Method", templateKey == "payment.host_received" ? MethodOf(parameters, shared) : null);
         Add("EventDetail.Fact.Who", templateKey is "booking.host_notified" or "booking.host_cancelled" or "payment.host_received" ? Param(parameters, "Name") : null);

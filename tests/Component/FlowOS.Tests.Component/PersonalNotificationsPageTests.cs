@@ -581,6 +581,9 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         var detail = cut.Find("[data-testid=event-detail]").TextContent;
         Assert.Contains("Ірина М. — paid", detail);
         Assert.Contains("“Ранкова хатха” has arrived — 300 ₴ by card.", detail);
+        // #10171: the board labels the class row «Заняття» (EventDetail.Fact.Class), not «Що» (the unpaid-booking sheet's own word).
+        Assert.Matches(@"Class\s*Ранкова хатха", detail);
+        Assert.DoesNotContain("What", detail);
         Assert.Contains("Amount", detail);
         Assert.Contains("Method", detail);
         Assert.Contains("Who", detail);
