@@ -30,7 +30,7 @@
         var horizon = Clock.GetUtcNow().AddDays(14);
         var description = PublicMetaDescriptions.StudioClasses(
             Localizer, System.Globalization.CultureInfo.CurrentUICulture, StudioName, _nap?.StreetAddress, _nap?.AddressLocality,
-            _slots.Count(s => s.StartUtc < horizon));
+            _upcoming.Count(s => s.StartUtc < horizon));
         var classesTitle = StudioName + Localizer["StudioClasses.ClassesSuffix"];
         var url = PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug + "/classes";
         <meta name="description" content="@description" />
@@ -58,7 +58,7 @@
         @* #3963 — the price the card shows, in the field a crawler reads. Same projection, no second
            count: `PriceKopecks` is the value `Price(slot)` renders below. A CANCELLED slot is excluded
            here exactly as it renders no price on the card — it is inert and there is nothing to buy. *@
-        var offered = _slots
+        var offered = _upcoming
             .Where(s => s.Status == PublicClassStatus.Open)
             .Select(s => new PublicServiceOffering(s.Title, s.PriceKopecks))
             .ToList();
@@ -68,7 +68,7 @@
         }
         @* #9977 — the classes themselves, where a crawler may read them (the booking page is Disallowed): an ItemList of Event for the next 14 days (cap 30), organised by the business's own @id. *@
         var origin = PublicSite.Origin(Nav.BaseUri);
-        var events = JsonLdSchemas.EventList(_slots, new JsonLdSchemas.EventListContext(
+        var events = JsonLdSchemas.EventList(_upcoming, new JsonLdSchemas.EventListContext(
             origin, Slug, JsonLdSchemas.BusinessId(origin, Slug), StudioName, _nap?.StreetAddress, _nap?.AddressLocality,
             _nap?.Business?.TimeZoneId ?? StudioBusinessFacts.DefaultTimeZoneId, Clock.GetUtcNow()));
         @if (events is not null)
@@ -151,7 +151,7 @@ else
             }
             @* #9250 — board SpaceClasses: the note shares the lede's row on a phone, so it lives in the lede block; from 48rem the
                block is plain flow and the note stands under the links as before (DeskSpaceClasses). *@
-            @if (_trial.Enabled && _view == PublicCalendarView.Agenda)
+            @if (_trial.Enabled)
             {
                 <p class="cls-trial-line">@TrialSummary()</p>
             }
@@ -188,16 +188,15 @@ else
                     }
                 </div>
             }
-            @* View switcher — desktop only (CSS hides it on mobile, which stays agenda-locked). *@
+            @* View switcher — from 1024px only, «Тиждень · Місяць» (D52-C14a, #10107). Below it the page has no switch and the list is the view. *@
             <div class="cls-switcher">
                 <FlowSegmented Items="_viewLabels" ActiveIndex="_viewIndex" ActiveIndexChanged="OnViewChanged" />
             </div>
         </div>
 
-        @* Only the active view is in the DOM. Mobile stays on Agenda because the switcher is CSS-hidden
-           there (agenda-locked by construction) — so this is a view-state branch, not a server-side device check. *@
-        @if (_view == PublicCalendarView.Agenda)
-        {
+        @* The list is always in the DOM — it is the phone's page (below 1024px, where there is no switch), and the HTML a crawler reads
+           whatever the visible view is. From 1024px CSS hides it and the active grid (week by default, or month) shows instead: the
+           server does not know the viewport, so the choice is made by CSS, not by a device check (D52-C14a, #10107). *@
         <div class="cls-view cls-view--agenda">
             @if (AgendaGroups.Count == 0)
             {
@@ -228,8 +227,7 @@ else
             }
         </div>
 
-        }
-        else if (_view == PublicCalendarView.Week)
+        @if (_view == PublicCalendarView.Week)
         {
         @* Week (desktop): seven day-columns of compact rows, prev/next paging. *@
         <div class="cls-view cls-view--week">
@@ -403,6 +401,7 @@ else
     // per-element dedup see two elements for the same visit.
     private bool _interactive;
     private IReadOnlyList<PublicClassSlot> _slots = [];
+    private IReadOnlyList<PublicClassSlot> _upcoming = [];
     // #4903 — the tenant's trial-class offer, read once per window load (spec → Trial offer mark).
     private TrialClassPolicyResult _trial = TrialClassPolicyResult.Disabled;
     private string? _mapsApiKey;
@@ -411,8 +410,8 @@ else
     // is missing, MapEmbedUrl is already null and this flag is never consulted.
     private bool _mapsKeyUsable = true;
 
-    private PublicCalendarView _view = PublicCalendarView.Agenda;
-    private int _viewIndex = 2; // Список (agenda) — the default, and the only reachable state on mobile.
+    private PublicCalendarView _view = PublicCalendarView.Week;
+    private int _viewIndex = 0; // Тиждень — the default from 1024px; the list is not a mode of the switch, it is the page below 1024px.
     // No initialiser: OnParametersSetAsync sets this to Today before the first render, and Today needs
     // the injected StudioTime, which a field initialiser does not have. The old `DateTime.Today` here
     // was the studio/server clock mix this page was fixed for (#5253).
@@ -460,7 +459,7 @@ else
     private void RebuildFilteredCache()
     {
         var filtered = _slots.Where(MatchesFilters).ToList();
-        _agendaGroups = filtered.GroupBy(LocalDay).OrderBy(g => g.Key).ToList();
+        _agendaGroups = _upcoming.Where(MatchesFilters).GroupBy(LocalDay).OrderBy(g => g.Key).ToList();
         _slotsByDay = filtered.GroupBy(LocalDay).ToDictionary(g => g.Key, g => g.OrderBy(s => s.StartUtc).ToList());
     }
 
@@ -667,7 +666,6 @@ else
         [
             Localizer["StudioClasses.ViewWeek"],
             Localizer["StudioClasses.ViewMonth"],
-            Localizer["StudioClasses.ViewAgenda"],
         ];
         _mapsApiKey = Configuration["GoogleMaps:BrowserApiKey"];
     }
@@ -706,15 +704,15 @@ else
 
     // #3884 — the soonest upcoming class carrying an image, cover or hall photo: _slots is loaded in
     // StartUtc order by the agenda view's own default window, so First() is the nearest one that has one.
-    private string? ImageUrl => _slots.OrderBy(s => s.StartUtc).FirstOrDefault(s => s.ImageUrl is not null)?.ImageUrl;
+    private string? ImageUrl => _upcoming.OrderBy(s => s.StartUtc).FirstOrDefault(s => s.ImageUrl is not null)?.ImageUrl;
 
     protected override async Task OnParametersSetAsync()
     {
         _loaded = false;
         _notFound = false;
         _anchor = Today;
-        _view = PublicCalendarView.Agenda;
-        _viewIndex = 2;
+        _view = PublicCalendarView.Week;
+        _viewIndex = 0;
         _selectedDay = null;
         // #5454 — reset on a fresh Slug (a new studio's window has different teachers/disciplines/halls);
         // OnViewChanged/Prev·NextWeek/Month never call this, so paging and the switcher preserve the
@@ -724,7 +722,7 @@ else
         _filterHallKey = null;
         _openFilter = null;
 
-        var name = await LoadWindowAsync();
+        var name = await LoadWindowAsync(coverAgendaToo: true);
         if (name is null)
         {
             _notFound = true;
@@ -744,7 +742,9 @@ else
     }
 
     // Loads the slot window for the active view+anchor and returns the studio name (null ⇒ not found).
-    private async Task<string?> LoadWindowAsync()
+    // coverAgendaToo: the first load of a studio fetches the week AND the list's 30 days in one read, because both are in the DOM (the list
+    // for the phone and the crawler, the week for the desktop) and the server does not know which one the visitor will see.
+    private async Task<string?> LoadWindowAsync(bool coverAgendaToo = false)
     {
         var (from, to) = _view switch
         {
@@ -752,8 +752,19 @@ else
             PublicCalendarView.Month => (StudioDayStart(MonthGridStart), StudioDayStart(MonthGridStart.AddDays(42))),
             _ => (DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(AgendaWindowDays)),
         };
+        if (coverAgendaToo)
+        {
+            var agendaEnd = Clock.GetUtcNow().AddDays(AgendaWindowDays);
+            var weekEnd = StudioDayStart(WeekStart.AddDays(7));
+            from = StudioDayStart(WeekStart);
+            to = agendaEnd > weekEnd ? agendaEnd : weekEnd;
+        }
         var (name, slots, trial) = await Schedule.GetPublicCalendarAsync(Slug, from, to, CancellationToken.None);
         _slots = slots;
+        // The list, the JSON-LD and the page's meta speak of what is still to come; the week and the month grids keep the classes that
+        // already started (their rows say «Запис закрито»). The window can begin earlier than now (the week's Monday), so cut it here.
+        var now = Clock.GetUtcNow();
+        _upcoming = slots.Where(s => s.StartUtc >= now).ToList();
         _trial = trial;
         // #5454 — every LoadWindowAsync caller (OnParametersSetAsync, OnViewChanged, Prev/NextWeek/Month)
         // gets its option lists refreshed and any now-stale filter key cleared from this one place.
@@ -769,7 +780,7 @@ else
     private async Task OnViewChanged(int index)
     {
         _viewIndex = index;
-        _view = index switch { 0 => PublicCalendarView.Week, 1 => PublicCalendarView.Month, _ => PublicCalendarView.Agenda };
+        _view = index switch { 0 => PublicCalendarView.Week, _ => PublicCalendarView.Month };
         _anchor = Today;
         _selectedDay = null;
         await LoadWindowAsync();

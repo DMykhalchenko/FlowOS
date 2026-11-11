@@ -753,9 +753,6 @@
   <data name="StudioClasses.ViewMonth" xml:space="preserve">
     <value>Місяць</value>
   </data>
-  <data name="StudioClasses.ViewAgenda" xml:space="preserve">
-    <value>Список</value>
-  </data>
   <data name="StudioClasses.PrevPeriod" xml:space="preserve">
     <value>Попередній період</value>
   </data>
