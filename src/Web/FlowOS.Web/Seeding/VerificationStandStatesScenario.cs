@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.Conversations.Application.Commands;
+using FlowOS.Modules.Conversations.Application.Queries;
+using FlowOS.Modules.Conversations.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Payments.Application.Commands;
@@ -13,6 +17,7 @@ using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -21,6 +26,9 @@ using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using ActOccurrenceId = FlowOS.Modules.Attendance.Domain.ValueObjects.ActOccurrenceId;
+using ActSlotId = FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId;
+using ActSubject = FlowOS.Modules.Attendance.Domain.ValueObjects.TrustSubjectRef;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
 
 namespace FlowOS.Web.Seeding;
@@ -34,8 +42,8 @@ namespace FlowOS.Web.Seeding;
 // absolute terms: every class is placed N days after today in studio time and found again by its title in the next 30 days, so a run on a later day
 // tops up what has aged out and a run on the same day changes nothing. It does nothing when the tenant is absent.
 //
-// Layer 1/3 (this file's first part): 5 a class with a hall AND a named teacher, 6 a payment provider the pay key can use, 3 a student with a paid,
-// an unpaid and a tomorrow booking and a waitlist place.
+// Layer 1/3: 5 a class with a hall AND a named teacher, 6 a payment provider the pay key can use, 3 a student with a paid, an unpaid and a tomorrow booking
+// and a waitlist place. Layer 2/3: 1 messages from another person, 2 feed events (a payment and a class to mark), 4 a class moved after an alarm.
 internal sealed class VerificationStandStatesScenario : ISeedScenario
 {
     public const string StudentEmail = "vstand.student@" + VerificationStandScenario.EmailDomain;
@@ -61,6 +69,9 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
     private static readonly Spec Paid = new("Хатха · оплачено · перевірка", 3, 11, PriceKopecks, 10, false);
     private static readonly Spec Unpaid = new("Хатха · не оплачено · перевірка", 4, 11, PriceKopecks, 10, false);
     private static readonly Spec Waitlist = new("Хатха · черга · перевірка", 5, 12, PriceKopecks, 1, false);
+    private static readonly Spec Moved = new("Хатха · перенесено · перевірка", 6, 14, null, 10, false);
+
+    private const string MarkTitle = "Хатха · відмітьте · перевірка";
 
     public string Name => "verification-stand-states";
 
@@ -84,12 +95,16 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
             .First(h => h.Name != HallName).Id;
 
         var slotFor = new Dictionary<Spec, SlotRef>();
-        foreach (var spec in new[] { Venue, Tomorrow, Paid, Unpaid, Waitlist })
+        foreach (var spec in new[] { Venue, Tomorrow, Paid, Unpaid, Waitlist, Moved })
         {
             slotFor[spec] = await EnsureSlotAsync(context, spec, spec.OwnHall ? venueHall : defaultHall, instructor, cancellationToken).ConfigureAwait(false);
         }
 
-        await EnsureStudentBookingsAsync(context, host.Id, slotFor, cancellationToken).ConfigureAwait(false);
+        var (studentActor, studentClient) = await EnsureStudentBookingsAsync(context, host.Id, slotFor, cancellationToken).ConfigureAwait(false);
+
+        await EnsureMessagesAsync(context, studentActor, cancellationToken).ConfigureAwait(false);
+        await EnsureFeedEventsAsync(context, new PlatformActorId(host.Id), instructor, cancellationToken).ConfigureAwait(false);
+        await EnsureMovedClassAsync(context, slotFor[Moved], studentClient, cancellationToken).ConfigureAwait(false);
     }
 
     private sealed record Context(IServiceProvider Services, TenantId TenantId, StudioTime StudioTime, DateTimeOffset Now);
@@ -166,7 +181,7 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
 
     // State 3 — one student, one slot per state (ux_bookings_active_client_slot allows one active booking per client and slot). The unpaid booking is left
     // alone; the paid one gets a recorded cash payment (no provider needed); the waitlist place needs a full class, so a second client takes its only seat.
-    private static async Task EnsureStudentBookingsAsync(
+    private static async Task<(PlatformActorId Actor, BookingClientId Client)> EnsureStudentBookingsAsync(
         Context context, Guid hostUserId, Dictionary<Spec, SlotRef> slotFor, CancellationToken cancellationToken)
     {
         var services = context.Services;
@@ -217,6 +232,86 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
                 .ConfigureAwait(false);
             await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
         }
+
+        return (studentActor, studentClient);
+    }
+
+    // State 1 — a person writes to the student. A person-to-person conversation needs a TeacherStudentEdge (WriteBasisPolicy), and a message is unread for the
+    // student while it is after her ReadUpTo and not hers, so nothing marks the conversation read. The outbox is left to the host's own drain: a push row for
+    // the recipient is what a real message makes.
+    private static async Task EnsureMessagesAsync(Context context, PlatformActorId student, CancellationToken cancellationToken)
+    {
+        var services = context.Services;
+        var teacher = await services.GetRequiredService<UserManager<FlowOSUser>>()
+            .FindByEmailAsync(VerificationStandScenario.ActiveTeacherEmail).ConfigureAwait(false);
+        if (teacher is null)
+            return;
+
+        var teacherActor = new PlatformActorId(teacher.Id);
+        var from = ConversationParty.Person(teacherActor);
+        var to = ConversationParty.Person(student);
+        if (await services.GetRequiredService<IConversationRepository>().FindByPairAsync(from, to, cancellationToken).ConfigureAwait(false) is not null)
+            return;
+
+        await services.GetRequiredService<EstablishTeacherEdgeHandler>()
+            .HandleAsync(new EstablishTeacherEdgeCommand(teacherActor, student), cancellationToken).ConfigureAwait(false);
+
+        var send = services.GetRequiredService<SendMessageHandler>();
+        foreach (var text in new[]
+        {
+            "Вітаю, Олено! Дякую, що записалися на хатху.",
+            "Візьміть, будь ласка, килимок і воду — решту знайдете в залі.",
+            "Якщо не встигаєте, напишіть мені до ранку, перенесемо.",
+        })
+        {
+            await send.HandleAsync(new SendMessageCommand(teacherActor, from, to, text), cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    // State 2 — the rows of «Події» that are typed. «Надійшла оплата за ваше заняття» (payment.host_received) needs no step of its own: the cash payment recorded for the
+    // paid booking (state 3) is a settlement, and PaymentHostNotificationHandler addresses the studio's host with it. «Відмітьте» is an open action item of a class that has
+    // ended and was not marked: an occurrence opened and NOT sealed, which reaches the space's staff through the outbox.
+    private static async Task EnsureFeedEventsAsync(Context context, PlatformActorId host, StudioInstructorId instructor, CancellationToken cancellationToken)
+    {
+        var services = context.Services;
+        var slots = services.GetRequiredService<IScheduleSlotRepository>();
+        var recent = await slots.GetInWindowAsync(context.TenantId, context.Now.AddDays(-2), context.Now, cancellationToken).ConfigureAwait(false);
+        if (recent.Any(s => s.Title == MarkTitle))
+            return;
+
+        var watermark = await DemoPeople.OutboxWatermarkAsync(services, cancellationToken).ConfigureAwait(false);
+        var ended = await services.GetRequiredService<CreateHistoricalScheduleSlotHandler>()
+            .HandleAsync(
+                new CreateHistoricalScheduleSlotCommand(
+                    context.TenantId, MarkTitle, context.Now.AddHours(-2), context.Now.AddHours(-1), 10, Discipline, InstructorId: instructor),
+                cancellationToken)
+            .ConfigureAwait(false);
+        await services.GetRequiredService<OpenActOccurrenceHandler>()
+            .HandleAsync(
+                new OpenActOccurrenceCommand(context.TenantId, new ActSlotId(ended.Id), ActSubject.From(host), ended.EndUtc, Discipline),
+                cancellationToken)
+            .ConfigureAwait(false);
+        await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
+    }
+
+    // State 4 — a class moved after an alarm and waiting for a new time (ActualMovedPending). The class is booked first (a booking on a started class is
+    // refused), then the alarm is entered and the class moved; the host's action item and the booked student's notice come through the outbox. It is NOT
+    // resolved: ChooseNewTime is the host's act on the screen being measured.
+    private static async Task EnsureMovedClassAsync(Context context, SlotRef slot, BookingClientId student, CancellationToken cancellationToken)
+    {
+        if (!slot.Created)
+            return;
+
+        var services = context.Services;
+        var watermark = await DemoPeople.OutboxWatermarkAsync(services, cancellationToken).ConfigureAwait(false);
+        await BookAsync(context, slot, student, cancellationToken).ConfigureAwait(false);
+
+        var slotId = new ScheduleSlotId(slot.Id);
+        await services.GetRequiredService<EnterSlotAlarmHandler>()
+            .HandleAsync(new EnterSlotAlarmCommand(context.TenantId, slotId), cancellationToken).ConfigureAwait(false);
+        await services.GetRequiredService<MoveAlarmedSlotHandler>()
+            .HandleAsync(new MoveAlarmedSlotCommand(context.TenantId, slotId), cancellationToken).ConfigureAwait(false);
+        await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
     }
 
     // A booking is created only when the client has no live one on the slot, so a second run changes nothing. Returns the booking id when it made one.
