@@ -30,6 +30,7 @@ else
         {
             <div class="tdb-guide"><p>@Localizer["Disciplines.GuideText"]</p></div>
         }
+        <h1 class="tdb-title">@Localizer["TeachDisc.Title"]</h1>
         <p class="tdb-intro">@Localizer["TeachDisc.Intro"]</p>
 
         <label class="tdb-search">
@@ -157,6 +158,9 @@ else
                 }
             </div>
         </section>
+
+        @* Board TeachDiscSettings (D52-N16): no foot «Назад · Зберегти» — the app dock stays and every choice is saved at once. *@
+        <p class="tdb-saved">@Localizer["TeachDisc.SavedAtOnce"]</p>
 
         @if (GateActive)
         {

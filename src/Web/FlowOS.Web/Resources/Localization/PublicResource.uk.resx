@@ -7593,6 +7593,15 @@
   <data name="ProfileSocial.Publish" xml:space="preserve">
     <value>Опублікувати</value>
   </data>
+  <data name="TeachDisc.Title" xml:space="preserve">
+    <value>Що викладаю</value>
+  </data>
+  <data name="TeachDisc.Visible" xml:space="preserve">
+    <value>видно на /p і в каталозі</value>
+  </data>
+  <data name="TeachDisc.SavedAtOnce" xml:space="preserve">
+    <value>Зміни зберігаються одразу.</value>
+  </data>
   <data name="TeachDisc.Intro" xml:space="preserve">
     <value>Будь-яка практична навичка. ★ — до трьох головних. Торкніться вибраної — рік і сертифікат.</value>
   </data>

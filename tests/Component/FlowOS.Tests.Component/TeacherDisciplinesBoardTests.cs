@@ -75,6 +75,18 @@ public sealed class TeacherDisciplinesBoardTests : FlowOSTestContext
         Assert.Equal("false", cut.FindAll(".tdb-fold")[1].GetAttribute("aria-expanded"));
     }
 
+    // Board TeachDiscSettings (D52-N16, #10120): a page of the settings tree has a title and no foot of its own — every choice saves at once and the page says so.
+    [Fact]
+    public void ThePage_HasATitleAndTheSavedAtOnceLine_AndNoSaveKey()
+    {
+        var cut = RenderBoard();
+
+        Assert.Single(cut.FindAll("h1.tdb-title"));
+        Assert.Single(cut.FindAll("p.tdb-saved"));
+        Assert.DoesNotContain(cut.FindAll("button"), button => button.TextContent.Trim() is "Save" or "Зберегти");
+        Assert.Empty(cut.FindAll(".tdb-save-row"));   // the hard gate's «Активувати» key is the only foot, and only under the gate
+    }
+
     [Fact]
     public void AFold_OpensOnATap_AndHoldsItsChips()
     {

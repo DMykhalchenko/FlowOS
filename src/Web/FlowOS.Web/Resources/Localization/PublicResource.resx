@@ -7590,6 +7590,15 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="ProfileSocial.Publish" xml:space="preserve">
     <value>Publish</value>
   </data>
+  <data name="TeachDisc.Title" xml:space="preserve">
+    <value>What I teach</value>
+  </data>
+  <data name="TeachDisc.Visible" xml:space="preserve">
+    <value>visible on /p and in the catalogue</value>
+  </data>
+  <data name="TeachDisc.SavedAtOnce" xml:space="preserve">
+    <value>Changes are saved at once.</value>
+  </data>
   <data name="TeachDisc.Intro" xml:space="preserve">
     <value>Any practical skill. ★ — up to three main ones. Tap a chosen one — year and certificate.</value>
   </data>
