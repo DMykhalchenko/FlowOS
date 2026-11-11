@@ -379,7 +379,8 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
 
         var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc, slot.Capacity ?? 0, available, tenant.Name, tenant.Id, slot.Owner, slot.PriceKopecks, slot.Discipline, imageUrl, slot.Description, instructorName, instructorProfileSlug,
             instructorAvatarUrl, string.IsNullOrEmpty(tenant.LogoRef) ? null : $"/media/{tenant.LogoRef}",
-            slot.EventType.ToString(), slot.Format.ToString(), tenant.Accent?.Hex, tenant.Accent?.InkHex, instructorNameable, slot.BookingOpenedAtUtc);
+            slot.EventType.ToString(), slot.Format.ToString(), tenant.Accent?.Hex, tenant.Accent?.InkHex, instructorNameable);
+        detail = detail with { BookingOpenedAtUtc = slot.BookingOpenedAtUtc };   // #10148 — Offer.validFrom
         return new PublicSlotLookup(detail, AlreadyStarted: false);
     }
 
