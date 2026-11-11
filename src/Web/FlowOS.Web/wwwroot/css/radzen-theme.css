@@ -781,6 +781,8 @@
     --key-size-head: 44px;
     --key-size-action: 48px;
     --key-size-panel: 58px;
+    /* D52-K6 (owner 05.11, #10114): on a phone the app header is 68 px and the gap from its bottom edge to a screen's title is 12 px, so the title stands at y = 80 on EVERY page. The content area owns this gap (app.css); a page adds nothing above its title. */
+    --screen-top-gap: var(--space-3);
 
     /* auth-dock (.adk keys, min-height 44px + 5px padding top/bottom) is a second, unrelated bottom
        bar. --bottom-bar-h is the shared clearance any transient bottom-anchored overlay (the consent

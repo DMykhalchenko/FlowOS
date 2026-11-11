@@ -837,7 +837,7 @@ a {
    .flow-list-page--wide marks a page whose LIST is the screen only from 768 px: below it another surface (an open conversation) is the screen and the page keeps the old behaviour.
    Guarded by ListPageMechanismGuardTests: a page of the list kind that does not use these classes fails the build. */
 .flow-content:has(.flow-list-page:not(.flow-list-page--wide)) {
-    padding: 12px 0 0;
+    padding: var(--screen-top-gap) 0 0;
     overflow: hidden;
 }
 
@@ -1554,6 +1554,7 @@ a:active > * > .flow-price-key {
 
     .flow-content {
         padding: var(--space-4);
+        padding-top: var(--screen-top-gap);
         padding-bottom: calc(var(--space-4) + var(--dock-fade-h));
     }
 }

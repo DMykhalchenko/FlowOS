@@ -884,7 +884,8 @@
         row-gap: 4px;
         align-items: center;
         justify-content: space-between;
-        padding: 8px 16px 6px;
+        /* 3 on top (#10114, D52-K6): the period title is the screen's title and its box top lands on y = 80 (header 68 + --screen-top-gap 12); the row is centred around the 44 px key, so the row's top edge sits 5 px above the title. */
+        padding: 3px 16px 6px;
         border-bottom: none;
         margin-bottom: 0;
         position: static;
