@@ -102,9 +102,9 @@ Every row is LOCAL (the demo seed profile). `?` means no seed file names the acc
 | `interest.open@demo.flowos.ua` | `Demo!People#2026` | — | DemoTeacherStudentsScenario |
 | `interest.withdrawn@demo.flowos.ua` | `Demo!People#2026` | — | DemoTeacherStudentsScenario |
 | `invite.accepted@demo.flowos.ua` | `Demo!People#2026` | — | DemoTeacherStudentsScenario |
-| `lotus.dnipro@demo.flowos.ua` | `Demo!Studio#2026` | Teacher,Host | DemoStudiosWithScheduleScenario |
+| `lotus.dnipro@demo.flowos.ua` | `Demo!Studio#2026` | Host,Teacher | DemoStudiosWithScheduleScenario |
 | `plans.finished@demo.flowos.ua` | `Demo!People#2026` | — | DemoLearningPlansScenario |
-| `plans.host@demo.flowos.ua` | `Demo!People#2026` | Teacher,Host | DemoLearningPlansScenario |
+| `plans.host@demo.flowos.ua` | `Demo!People#2026` | Host,Teacher | DemoLearningPlansScenario |
 | `plans.progress@demo.flowos.ua` | `Demo!People#2026` | — | DemoLearningPlansScenario |
 | `plans.withdrawn@demo.flowos.ua` | `Demo!People#2026` | — | DemoLearningPlansScenario |
 | `prana.lviv@demo.flowos.ua` | `Demo!Studio#2026` | Teacher,Host | DemoStudiosWithScheduleScenario |
@@ -127,7 +127,7 @@ Every row is LOCAL (the demo seed profile). `?` means no seed file names the acc
 | `s5.teacher@demo.flowos.ua` | `Demo!S5#2026` | Teacher | DemoTeacherRegularCycleScenario |
 | `s6.teacher@demo.flowos.ua` | `Demo!S6#2026` | Teacher | DemoTeacherPreHostScenario |
 | `s7.host@demo.flowos.ua` | `Demo!S7#2026` | Host,Teacher | DemoHostActivationScenario |
-| `s8.host@demo.flowos.ua` | `Demo!S8#2026` | Teacher,Host | DemoHostFillingScenario |
+| `s8.host@demo.flowos.ua` | `Demo!S8#2026` | Host,Teacher | DemoHostFillingScenario |
 | `s8.practitioner@demo.flowos.ua` | `Demo!S8#2026` | Teacher | DemoHostFillingScenario |
 | `s8.student1@demo.flowos.ua` | `Demo!S8#2026` | — | DemoHostFillingScenario |
 | `s8.student2@demo.flowos.ua` | `Demo!S8#2026` | — | DemoHostFillingScenario |
@@ -139,17 +139,32 @@ Every row is LOCAL (the demo seed profile). `?` means no seed file names the acc
 | `solo.new@demo.flowos.ua` | `Demo!People#2026` | — | DemoSoloTeacherScenario |
 | `solo.progress@demo.flowos.ua` | `Demo!People#2026` | — | DemoSoloTeacherScenario |
 | `solo.teacher@demo.flowos.ua` | `Demo!People#2026` | Teacher | DemoSoloTeacherScenario |
-| `stand.host@demo.flowos.ua` | `Demo!Stand#2026` | Teacher,Host | DemoBookableStandScenario |
+| `stand.host@demo.flowos.ua` | `Demo!Stand#2026` | Host,Teacher | DemoBookableStandScenario |
 | `stand.payer@demo.flowos.ua` | `Demo!Stand#2026` | — | DemoBookableStandScenario |
 | `stand.student@demo.flowos.ua` | `Demo!Stand#2026` | — | DemoBookableStandScenario |
-| `sunrise.odesa@demo.flowos.ua` | `Demo!Studio#2026` | Teacher,Host | DemoStudiosWithScheduleScenario |
+| `sunrise.odesa@demo.flowos.ua` | `Demo!Studio#2026` | Host,Teacher | DemoStudiosWithScheduleScenario |
 | `vstand.active@vstand.flowos.ua` | `Demo!People#2026` | Teacher | VerificationStandScenario |
 | `vstand.empty@vstand.flowos.ua` | `Demo!People#2026` | Teacher | VerificationStandExtrasScenario |
 | `vstand.ended@vstand.flowos.ua` | `Demo!People#2026` | Teacher | VerificationStandScenario |
-| `vstand.host@vstand.flowos.ua` | `Demo!People#2026` | Teacher,Host | VerificationStandScenario |
+| `vstand.host@vstand.flowos.ua` | `Demo!People#2026` | Host,Teacher | VerificationStandScenario |
 | `vstand.invited@vstand.flowos.ua` | `Demo!People#2026` | Teacher | VerificationStandScenario |
 | `vstand.paused-by-studio@vstand.flowos.ua` | `Demo!People#2026` | Teacher | VerificationStandScenario |
 | `vstand.paused-by-teacher@vstand.flowos.ua` | `Demo!People#2026` | Teacher | VerificationStandScenario |
 | `vstand.requested@vstand.flowos.ua` | `Demo!People#2026` | Teacher | VerificationStandScenario |
 | `vstand.solo@vstand.flowos.ua` | `Demo!People#2026` | Teacher | VerificationStandExtrasScenario |
+| `vstand.student@vstand.flowos.ua` | `Demo!People#2026` | — | VerificationStandStatesScenario |
 <!-- accounts:end -->
+
+## The stand's states — which account sees which (#10125, `VerificationStandStatesScenario`)
+
+One idempotent scenario (`verification-stand-states`, in the `demo`, `dev-rich` and `reference` profiles, after `verification-stand-classes`) makes each state **once**, dated in days from today in studio time; a run on a later day tops up what has aged out, a run on the same day changes nothing. Marker: the slug `vstand` and the e-mail domain `@vstand.flowos.ua`, so `verification-stand-cleanup` removes it. Password of every account: `Demo!People#2026`.
+
+| State | Account | Where | What to find |
+|---|---|---|---|
+| 3 a student with bookings | `vstand.student@vstand.flowos.ua` | `/me/feed` («Актуальне»), `/me/event/{SlotId}` | «завтра» (day +1), «оплачено» (+3, a recorded cash payment), «не оплачено» (+4, «Оплатіть · 300 ₴» and the dock key «Оплатити»), «у черзі · 1» (+5, a class of one seat taken by `vstand.filler`) |
+| 5 a class with a hall AND a named teacher | `vstand.student@…` (any signed-in account) | `/me/event/{SlotId}` of «Хатха · зал і ведуча · перевірка» (+2) | the date line ends «· Зал «Верифікація»», the person row «Ірина Верифікаційна · веде заняття» (a StudioInstructor of its own), the studio row «Verification Stand» |
+| 6 a provider the pay key can use | the same student | the unpaid class above | the studio's timing policy is `Optional`, the provider is LiqPay with a key that is NOT a placeholder (a placeholder connection is ignored by the pay flow). **The pay key is visible, not completable — LiqPay refuses the key. Do not click it on staging.** |
+
+`node .claude/skills/verify/scripts/probe-10125-states.js 9222 <base> vstand.student@vstand.flowos.ua 'Demo!People#2026'` opens each screen with that account and checks the state (with a negative control: a marker no seed writes must NOT be found).
+
+Not yet seeded (later layers of #10125): 1 messages from others, 2 feed events, 4 a class moved after an alarm, 7 a teacher with students who have visits, 8 three people asking for the same class, 9 rent for a studio-less teacher.
