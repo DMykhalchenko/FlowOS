@@ -902,7 +902,7 @@
                    NOTHING until you picked a client. The axis is not invented: a membership has a
                    ValidUntil, so the cell's time IS when it runs out, and it answers the operator's real
                    question — what is running out, and when. Still-valid above «зараз», expired below.
-                   Tap a row → MembershipDetail: «Призупинити» (danger, Active-only, reason-code first) and
+                   Tap a row → MembershipDetail: «Призупинити» (danger, Active-only, no reason — boards MembershipSheet / MembershipSheetSuspended), «Відновити» (Suspended-only) and
                    «Редагувати» are dock keys there, never row buttons. *@
                 <div class="fd-ct">
                     @if (_membershipCounts is { } counts)
@@ -1587,7 +1587,7 @@
             else if (_selectedMembership is { } membershipItem)
             {
                 <MembershipDetail Membership="membershipItem.Membership" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
-                                  OnSuspended="MembershipSuspended" OnClose="ClearSelection" />
+                                  OnSuspended="MembershipChanged" OnResumed="MembershipChanged" OnClose="ClearSelection" />
             }
             else if (_selectedOrder is { } orderItem)
             {
@@ -4414,7 +4414,7 @@
         await LoadActiveAsync();
     }
 
-    private async Task MembershipSuspended()
+    private async Task MembershipChanged()
     {
         _selectedMembership = null;
         await LoadActiveAsync();
