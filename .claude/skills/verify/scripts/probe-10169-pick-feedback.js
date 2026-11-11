@@ -31,7 +31,6 @@ const read = async s => JSON.parse(await s.eval(state));
 
 H.run(async () => {
   const s = await H.open({ ...a, dom: true, loginSettleMs: 2000 });
-  const shot = async name => { if (s.outDir) await s.shot?.(name); };
 
   await s.goto('/practitioner/profile/edit?active=gallery');
   const rest = await read(s);
@@ -45,14 +44,12 @@ H.run(async () => {
   const late = await read(s);
   H.check('corrupt jpg: ends in the failed line, with an alert role and the owner\'s words', late.pick === 'failed' && late.failed && late.failedRole === 'alert' && /відкрити фото/.test(late.failedText || ''), JSON.stringify({ early: early.pick, late }));
   H.check('corrupt jpg: the empty crop sheet is not left open', late.sheet === false, JSON.stringify(late));
-  if (s.outDir) await s.screenshot?.('corrupt');
 
   // B. a big valid photo: the sheet opens, the lines step aside
   await pick(s, '/tmp/pick-big.jpg');
   await s.sleep(6000);
   const ok = await read(s);
   H.check('big valid jpg: the crop sheet opens with a ready stage, no line left under the trigger', ok.sheet && ok.stage === '1' && ok.pick === '' && !ok.opening && !ok.failed, JSON.stringify(ok));
-  await s.press?.('Escape');
   await s.eval(`document.querySelector('.fu-crop-cancel')?.click()`);
   await s.sleep(800);
 
