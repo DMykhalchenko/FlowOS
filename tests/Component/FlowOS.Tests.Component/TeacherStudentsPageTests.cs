@@ -136,6 +136,26 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
         Assert.Equal(["Old Gone"], cut.FindAll(".ts-name").Select(n => n.TextContent));
     }
 
+    // #10116 (board DeskMyStudents) — the desktop head is one row of tabs: the segments and «Підписники» together; a segment belongs to the students, so pressing it leaves the followers.
+    [Fact]
+    public void TheDesktopRowHoldsTheSegmentsAndTheFollowers_AndASegmentLeavesTheFollowers()
+    {
+        var cut = RenderPage([Row("Old Gone", 120, 60), Row("Fresh Two", 10, 5)], followers: 2);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=my-student-row]").Count));
+        var tabs = cut.FindAll("[data-testid=my-students-desk-tabs] [role=tab]");
+        Assert.Equal(5, tabs.Count);
+        Assert.Equal("true", tabs[3].GetAttribute("aria-selected"));
+
+        tabs[4].Click();
+        Assert.Equal("true", cut.FindAll("[data-testid=my-students-desk-tabs] [role=tab]")[4].GetAttribute("aria-selected"));
+        Assert.Empty(cut.FindAll("[data-testid=my-student-row]"));
+
+        cut.FindAll("[data-testid=my-students-desk-tabs] [role=tab]")[2].Click();
+        Assert.Equal("true", cut.FindAll("[data-testid=my-students-desk-tabs] [role=tab]")[2].GetAttribute("aria-selected"));
+        Assert.Equal(["Old Gone"], cut.FindAll(".ts-name").Select(n => n.TextContent));
+    }
+
     // #8762 (D15-W4, board Swipe) — «Написати» is a swipe key where the student has opened the channel, and it opens the new conversation with that person.
     [Fact]
     public void TheSwipeKeyWrites_OnlyToAStudentWhoseChannelIsOpen()
