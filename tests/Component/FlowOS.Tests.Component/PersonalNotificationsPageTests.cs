@@ -621,6 +621,29 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         });
     }
 
+    // #10143 (boards Inbox, InboxDelivery): money that arrived is an offer — a green mark; a booking is neutral.
+    [Fact]
+    public void ThePaymentMark_IsAnOffer_AndABookingMarkIsNeutral()
+    {
+        var actorId = Guid.NewGuid();
+        var moment = new DateTimeOffset(2026, 11, 11, 9, 0, 0, TimeSpan.Zero);
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Email.ToString(), "payment.host_received",
+                $"actor:{actorId}", "payment:1", "Requested", moment, IsRead: false),
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Email.ToString(), "booking.confirmed",
+                $"actor:{actorId}", "booking:2", "Requested", moment.AddMinutes(-5), IsRead: false)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".mn-mark").Count));
+        var tones = cut.FindAll(".mn-mark").Select(m => m.ClassList.Single(c => c.StartsWith("mn-mark--"))).ToArray();
+        Assert.Equal(["mn-mark--offer", "mn-mark--neutral"], tones);
+    }
+
     // D14 (boards Inbox / InboxDark): unread is a DOT ON THE TYPE MARK — not a control of its own and not a heavier weight. Reading without opening is the swipe's «Прочитано»; the dot goes with the
     // read state.
     [Fact]
