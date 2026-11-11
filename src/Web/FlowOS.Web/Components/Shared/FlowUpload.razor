@@ -3,6 +3,7 @@
 @using Microsoft.JSInterop
 @using Microsoft.Extensions.Localization
 @using FlowOS.Web.Localization
+@implements IDisposable
 @inject IJSRuntime JS
 @inject IStringLocalizer<SharedResource> Loc
 @inject ILogger<FlowUpload> Logger
@@ -53,7 +54,13 @@
     </label>
 
     @* The mechanism, not the control: visually hidden, driven by the label's for/id. *@
-    <InputFile id="@_inputId" class="fu-input" accept="@Accept" OnChange="HandleAsync" />
+    <InputFile id="@_inputId" class="fu-input" accept="@Accept" OnChange="HandleAsync" data-crop="@(CropShape is null ? null : "1")" />
+
+    @* D52-U1 (#10169): the lines a pick shows before the sheet exists live in FlowUploadStatus - here, or in the surface's own status row (StatusInHost). *@
+    @if (!StatusInHost)
+    {
+        <FlowUploadStatus />
+    }
 
     @* #2933 — the crop step. A SHEET on a phone (§1), image on top, decision in the thumb zone. The
        picked file is painted by JS straight from the input: it never travels to the server, and only
@@ -168,6 +175,9 @@
     /// nullable string — that inference is exactly what #2658 turned into a permanently dead button.
     [Parameter] public bool Disabled { get; set; }
 
+    /// D52-U1 - the surface renders `<FlowUploadStatus />` in a status row of its own, inside an element marked `data-fu-host`, so the lines this control would show under its trigger (a narrow tile in the galleries) stand where the boards put them.
+    [Parameter] public bool StatusInHost { get; set; }
+
     [Parameter] public string? Error { get; set; }
 
     /// Raised when the picked file exceeds MaxBytes, so the caller can show ITS localized message. The control
@@ -258,6 +268,7 @@
 
     private readonly string _stageId = $"fus-{Guid.NewGuid():N}";
     private readonly string _zoomId = $"fuz-{Guid.NewGuid():N}";
+    private DotNetObjectReference<FlowUpload>? _self;
     private bool _cropping;
     private bool _applying;
     private bool _applyFailed;
@@ -312,15 +323,55 @@
     // `flowosCrop.begin` needs to place the photo.
     private async Task PaintCropAsync()
     {
-        var began = await JS.InvokeAsync<bool>("flowosCrop.begin", _inputId, _stageId);
-        if (!began)
+        _self ??= DotNetObjectReference.Create(this);
+
+        bool began;
+        try
         {
-            // An empty stage with working buttons is worse than no crop step: the person would frame
-            // nothing and press confirm. Fall back to closed rather than show it.
-            _cropping = false;
-            StateHasChanged();
+            began = await JS.InvokeAsync<bool>("flowosCrop.begin", _inputId, _stageId, _self);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The crop script did not start for the picked photo");
+            began = false;
+        }
+
+        if (!began)
+            await CloseUnopenedAsync();
+    }
+
+    // D52-U1: the script reports a photo it could not read or decode (or not in time) - it has already put the
+    // failed line on the control, so what is left is to take the empty sheet away.
+    [JSInvokable]
+    public Task OnReadFailed() => InvokeAsync(CloseUnopenedAsync);
+
+    // An empty stage with working buttons is worse than no crop step: the person would frame nothing and press
+    // confirm. The sheet closes - and the script has said why, in the line under the trigger, never in silence.
+    private Task CloseUnopenedAsync()
+    {
+        if (!_cropping)
+            return Task.CompletedTask;
+
+        Logger.LogWarning("The picked photo could not be opened for cropping");
+        _cropping = false;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    // A surface that wired no OnUnsupported still owes the person a word (D52-U1): the control's own failed line.
+    private async Task ShowFailedLineAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("flowosCrop.failed", _inputId);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The failed line could not be shown for the picked photo");
         }
     }
+
+    public void Dispose() => _self?.Dispose();
 
     private Task CancelCropAsync()
     {
@@ -358,7 +409,10 @@
             if (base64 == "error")
             {
                 _cropping = false;
-                await OnUnsupported.InvokeAsync();
+                if (OnUnsupported.HasDelegate)
+                    await OnUnsupported.InvokeAsync();
+                else
+                    await ShowFailedLineAsync();
                 return;
             }
 

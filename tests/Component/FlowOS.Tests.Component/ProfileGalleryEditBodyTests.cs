@@ -366,6 +366,17 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[role=alert]"));
     }
 
+    // D52-U1 (#10169): the pick's lines stand in the status row above the tiles, in the element the script writes `data-pick` on - not inside the add tile.
+    [Fact]
+    public void ThePickLines_StandAboveTheTiles_InTheHostTheScriptSwitches()
+    {
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pge[data-fu-host] > [data-testid=fu-opening]")));
+        Assert.Single(cut.FindAll(".pge[data-fu-host] > [data-testid=fu-open-failed]"));
+        Assert.Empty(cut.FindAll(".gre-add [data-testid=fu-opening], .gre-add [data-testid=fu-open-failed]"));
+    }
+
     [Fact]
     public void MaxItemsReached_HidesTheAddTile()
     {

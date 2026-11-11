@@ -73,6 +73,9 @@
   <data name="Common.Upload.Failed" xml:space="preserve">
     <value>Не вдалося додати фото. Перевірте зв’язок і спробуйте ще раз.</value>
   </data>
+  <data name="Common.Upload.OpenFailed" xml:space="preserve">
+    <value>Не вдалося відкрити фото. Спробуйте інше.</value>
+  </data>
   <data name="Common.Crop.Title" xml:space="preserve">
     <value>Кадрування фото</value>
   </data>
