@@ -84,8 +84,30 @@
     text-decoration: none;
 }
 
+/* The way back and a note at its right end (board TeachDiscSettings): the row owns the top margin and the gutter, the link only its height. */
+.stg-back-row {
+    margin-top: 8px;
+    padding-inline: var(--space-4);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.stg-back-row .stg-back {
+    margin-top: 0;
+    padding-inline: 0;
+}
+
+.stg-back-note {
+    font-size: 12px;
+    color: var(--sumi-2);
+    white-space: nowrap;
+}
+
 @media (min-width: 768px) {
-    .stg-back {
+    .stg-back,
+    .stg-back-row {
         display: none;
     }
 
