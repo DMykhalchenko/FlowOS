@@ -40,7 +40,8 @@
     /// arm's length (the presentation overlay, component-canon §4c). Closes by the same §4d means.</summary>
     [Parameter] public bool Full { get; set; }
 
-    private string? PanelClass => Full ? $"fsh-sheet--full {CssClass}" : CssClass;
+    // #10160 (design chat, 11.11): a sheet that hides the dock has no dock for its bottom to clear, so it does not keep the fade's reserve (FlowSheetPanel.razor.css).
+    private string? PanelClass => string.Join(' ', new[] { Full ? "fsh-sheet--full" : null, HidesDock ? "fsh-sheet--nodock" : null, CssClass }.Where(c => !string.IsNullOrEmpty(c)));
 
     private readonly Guid _id = Guid.NewGuid();
 
