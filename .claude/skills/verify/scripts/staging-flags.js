@@ -7,6 +7,7 @@
 //
 //   node scripts/staging-flags.js                    # prints Release__Area__Name=true, one per line
 //   env $(node .claude/skills/verify/scripts/staging-flags.js) dotnet run --no-build --project src/Web/FlowOS.Web
+//   node scripts/staging-flags.js --stand            # prints VerificationStand__Enabled/__Secret for a LOCAL server (below)
 //   node scripts/staging-flags.js --check <pid>      # proves the RUNNING process has them: exit 1 unless all are set
 //
 // Keys that start with `//` are the file's comments, not flags, and are skipped. `--check` reads
@@ -27,6 +28,17 @@ function flags() {
   };
   walk(JSON.parse(fs.readFileSync(file, 'utf8')).Release ?? {}, '');
   return out;
+}
+
+// --stand: a local server with the verification stand on lets scripts/tooling/stand-session.ps1 sign in as a seeded
+// account with NO password (and so no lockout after three wrong ones, #10121). The secret is a throwaway for this
+// machine's dev endpoint only, made once in ~/.flowos/stand-secret-local (mode 600); stand-session reads it from
+// FLOWOS_STAND_SECRET: export FLOWOS_STAND_SECRET=$(cat ~/.flowos/stand-secret-local). Use it inside `env $(...)`.
+if (process.argv.includes('--stand')) {
+  const os = require('os'), f = path.join(os.homedir(), '.flowos', 'stand-secret-local');
+  if (!fs.existsSync(f)) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, require('crypto').randomBytes(32).toString('hex'), { mode: 0o600 }); }
+  console.log(`VerificationStand__Enabled=true\nVerificationStand__Secret=${fs.readFileSync(f, 'utf8').trim()}`);
+  process.exit(0);
 }
 
 const all = flags();
