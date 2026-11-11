@@ -111,6 +111,7 @@ async function neverCache(send) {
 // account's session instead.
 async function clearCookies(send) {
   await send('Network.clearBrowserCookies');
+  await applyCfSession(send);
 }
 
 // setup(send, opts) — enableDomains + neverCache + clearCookies, the sequence every shooter runs
@@ -122,10 +123,15 @@ async function setup(send, opts) {
 }
 
 // cfAccess(ws, send, baseUrl) — a Cloudflare Access SERVICE TOKEN for a public staging host behind Access (#10079, the stand of #10061).
-// Reads the id and the secret from $FLOWOS_CF_ACCESS_ID / $FLOWOS_CF_ACCESS_SECRET or the first two lines of ~/.flowos/cf-access (never printed, never in a tracked file) and adds
-// `CF-Access-Client-Id` / `CF-Access-Client-Secret` to the requests to THAT ORIGIN ONLY, over https only. It uses Fetch interception with an origin pattern instead of
-// Network.setExtraHTTPHeaders, which would send the secret to every host the page loads (fonts, analytics). Returns true when the headers are on, false when there is no token or the
-// base is not https — the caller then runs exactly as before (a localhost server, the tunnel).
+// The token is read from $FLOWOS_CF_ACCESS_ID / $FLOWOS_CF_ACCESS_SECRET or the first two lines of ~/.flowos/cf-access (never printed, never in a tracked file) and is spent HERE, in Node:
+// one request with `CF-Access-Client-Id` / `CF-Access-Client-Secret` makes Access answer with a `CF_Authorization` cookie, and that cookie — not the secret — is put in the browser
+// for the staging host. So the secret never reaches the browser or any host the page loads, and nothing depends on request interception (Fetch.enable with a URL pattern did NOT
+// catch the navigation request in the pinned headless-shell: measured 2026-11-11, 0 pauses for the staging origin). The cookie lasts about a day; `clearCookies` puts it back after
+// it wipes the profile, so a public run (anonymous to the APP) still passes the Access gate. Returns true when the cookie is in, false when there is no token or the base is not https
+// — the caller then runs exactly as before (a localhost server, the tunnel); throws when a token is present but Access does not accept it, because a silent fall-through would
+// photograph the Access login page and call it the app.
+let cfSession = null;
+
 function cfAccessCredentials() {
   const id = process.env.FLOWOS_CF_ACCESS_ID, secret = process.env.FLOWOS_CF_ACCESS_SECRET;
   if (id && secret) return { id: id.trim(), secret: secret.trim() };
@@ -135,27 +141,23 @@ function cfAccessCredentials() {
   } catch { return null; }
 }
 
+async function applyCfSession(send) {
+  if (!cfSession) return;
+  await send('Network.setCookie', { name: 'CF_Authorization', value: cfSession.value, domain: cfSession.host, path: '/', secure: true, httpOnly: true, sameSite: 'None' });
+}
+
 async function cfAccess(ws, send, baseUrl) {
   const creds = cfAccessCredentials();
   const url = new URL(baseUrl);
   if (!creds || url.protocol !== 'https:') return false;
-  ws.on('message', m => {
-    const msg = JSON.parse(m);
-    if (msg.method !== 'Fetch.requestPaused') return;
-    const { requestId, request } = msg.params;
-    let sameOrigin = false;
-    try { sameOrigin = new URL(request.url).origin === url.origin; } catch { /* a data: or blob: URL carries no secret */ }
-    const params = { requestId };
-    if (sameOrigin) {
-      params.headers = [
-        ...Object.entries(request.headers).filter(([k]) => !/^cf-access-client-/i.test(k)).map(([name, value]) => ({ name, value })),
-        { name: 'CF-Access-Client-Id', value: creds.id },
-        { name: 'CF-Access-Client-Secret', value: creds.secret },
-      ];
-    }
-    send('Fetch.continueRequest', params).catch(() => { /* the page went away */ });
+  const res = await fetch(url.origin + '/', {
+    redirect: 'manual',
+    headers: { 'CF-Access-Client-Id': creds.id, 'CF-Access-Client-Secret': creds.secret },
   });
-  await send('Fetch.enable', { patterns: [{ urlPattern: `${url.origin}/*` }] });
+  const cookie = res.headers.getSetCookie().map(c => c.split(';')[0]).find(c => c.startsWith('CF_Authorization='));
+  if (!cookie) throw new Error(`cloudflare access: a service token is configured but ${url.origin} did not accept it (HTTP ${res.status}, no CF_Authorization cookie) — check the Service Auth policy and that the secret was copied whole`);
+  cfSession = { host: url.hostname, value: cookie.slice('CF_Authorization='.length) };
+  await applyCfSession(send);
   return true;
 }
 
