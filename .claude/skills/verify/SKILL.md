@@ -67,7 +67,7 @@ when you open a reference is not a rule (the lesson of FlowOS#4705).
 
 | Read this | When |
 |---|---|
-| `references/screenshots.md` | Every `cdpshot.js` flag, seed profiles and accounts |
+| `references/screenshots.md` | Every `cdpshot.js` flag, seed profiles and accounts; `compare-board.js` — a board against the live screen |
 | `references/credentials.md` | Which local accounts exist and what they are for (none is guaranteed on staging) |
 | `references/dev-server.md` | Starting, rebuilding or restarting the server on :5000 |
 | `references/measurement-traps.md` | Before trusting any screenshot or assertion — the ways a run lies |
