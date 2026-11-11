@@ -5,9 +5,12 @@
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Modules.Practitioner.Domain.Collaborations
 @using FlowOS.Web.Components
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
 @inject ICollaborationClient CollaborationClient
 @inject IPractitionerClient PractitionerClient
+@inject IDisciplineTaxonomyReader TaxonomyReader
 @inject NavigationManager Navigation
 @inject ShellNotices Notices
 @inject IStringLocalizer<AdminResource> Localizer
@@ -89,6 +92,8 @@ else
     private Guid? _busyId;
     private Guid? _openId;
     private string? _disciplines;
+    private List<string> _mySlugs = [];
+    private IReadOnlyList<DisciplineTaxonomyEntry> _taxonomy = [];
     private CollaborationsPageState State { get; set; } = CollaborationsPageState.Loading;
 
     // An invitation of the space waits for this teacher's answer; the teacher's own request lives under «Співпраці».
@@ -159,9 +164,22 @@ else
         }
     };
 
+    // Board Collaborations: «запрошує вести · хатха» — the direction the invitation is for. The space's welcomed directions the teacher also teaches come first;
+    // a space with none in common shows its own first one, and one that declared none shows no direction.
+    private string InvitedCaption(CollaborationDto c)
+    {
+        var welcomed = c.TenantDisciplines ?? [];
+        var shared = welcomed.Where(d => _mySlugs.Contains(d, StringComparer.OrdinalIgnoreCase)).ToList();
+        var shown = shared.Count > 0 ? shared : welcomed.Take(1).ToList();
+        var caption = Localizer["Collaborations.CaptionInvited"].Value;
+        return shown.Count == 0
+            ? caption
+            : $"{caption} · {string.Join(" · ", shown.Select(d => DisciplineDisplayName.Resolve(d, _taxonomy)))}";
+    }
+
     private string Caption(CollaborationDto c) => c.Status switch
     {
-        nameof(CollaborationStatus.Invited) when IsInvitationForMe(c) => Localizer["Collaborations.CaptionInvited"].Value,
+        nameof(CollaborationStatus.Invited) when IsInvitationForMe(c) => InvitedCaption(c),
         nameof(CollaborationStatus.Invited) => Localizer["Collaborations.CaptionRequestSent"].Value,
         nameof(CollaborationStatus.Paused) => c.PausedBy == CollaborationPartyRole.Studio
             ? Localizer["Collaborations.CaptionPausedBySpace"].Value
@@ -188,7 +206,9 @@ else
 
         _collaborations = (await listTask).ToList();
         var profile = await profileTask;
-        _disciplines = profile is null ? null : string.Join(" · ", profile.Disciplines.Select(d => d.Name));
+        _taxonomy = TaxonomyReader.GetAll();
+        _mySlugs = profile is null ? [] : profile.Disciplines.Select(d => d.Name).ToList();
+        _disciplines = profile is null ? null : string.Join(" · ", _mySlugs.Select(d => DisciplineDisplayName.Resolve(d, _taxonomy)));
         State = _collaborations.Count == 0 ? CollaborationsPageState.Empty : CollaborationsPageState.Loaded;
     }
 
