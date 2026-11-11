@@ -17,7 +17,7 @@ namespace FlowOS.Web.Seeding;
 //
 // Test data by construction: the tenant slug is Slug and every account lives under EmailDomain, so
 // anything this scenario made is found by those two names and by nothing else. That is the marker the
-// cleanup layer of the stack keys on; do not give this tenant an address, a class or a real phone.
+// cleanup layer of the stack keys on; do not give this tenant an address or a real phone. Its classes are made by verification-stand-classes (#10134), under the same marker.
 // Idempotent: skips entirely if the tenant already exists.
 internal sealed class VerificationStandScenario : ISeedScenario
 {
