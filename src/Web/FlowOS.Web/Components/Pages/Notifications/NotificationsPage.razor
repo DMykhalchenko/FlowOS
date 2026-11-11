@@ -286,7 +286,7 @@
             facts,
             target,
             n.TemplateKey == ReleaseNotificationTemplateKeys.ReleasePublished ? Localizer["EventDetail.AllChanges"].Value
-                : target is not null && target.StartsWith("/me/event/", StringComparison.Ordinal) ? Localizer["EventDetail.OpenClass"].Value : Localizer["EventDetail.Open"].Value,
+                : target is not null && (target.StartsWith("/me/event/", StringComparison.Ordinal) || n.LabelParameters?.ContainsKey("ClassName") == true) ? Localizer["EventDetail.OpenClass"].Value : Localizer["EventDetail.Open"].Value,
             n.Id);
     }
 

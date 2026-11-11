@@ -3,6 +3,7 @@ using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
@@ -10,9 +11,12 @@ using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Attendance;
 using FlowOS.Web.Payments;
 using Microsoft.Extensions.Logging;
+using BookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
 
 namespace FlowOS.Web.Notifications;
 
@@ -70,6 +74,8 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
     private readonly HostChannelReachability _reachability;
     private readonly RequestNotificationHandler _requestNotification;
     private readonly IClientRepository _clients;
+    private readonly IBookingRepository _bookings;
+    private readonly IScheduleSlotRepository _slots;
     private readonly ILogger _logger;
 
     protected PaymentHostNotificationHandler(
@@ -79,6 +85,8 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
         IClientRepository clients,
+        IBookingRepository bookings,
+        IScheduleSlotRepository slots,
         ILogger logger)
     {
         _payments = payments;
@@ -87,6 +95,8 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
         _reachability = reachability;
         _requestNotification = requestNotification;
         _clients = clients;
+        _bookings = bookings;
+        _slots = slots;
         _logger = logger;
     }
 
@@ -148,7 +158,7 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
         // Prefers Payment.ClientDisplayName (set for cash/comp/POS payments); a card settlement carries
         // none, so it falls back to the CRM client record — PaymentClientId mirrors CRM's ClientId by
         // value (see StudentPaymentMethodsClient's identical construction).
-        var parameters = await BuildParametersAsync(tenantId, payment, cancellationToken).ConfigureAwait(false);
+        var parameters = await BuildParametersAsync(tenantId, payment, order, cancellationToken).ConfigureAwait(false);
 
         foreach (var channel in channels)
         {
@@ -179,7 +189,7 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
     }
 
     private async Task<IReadOnlyDictionary<string, string>> BuildParametersAsync(
-        TenantId tenantId, Payment payment, CancellationToken cancellationToken)
+        TenantId tenantId, Payment payment, Order? order, CancellationToken cancellationToken)
     {
         var parameters = new Dictionary<string, string>
         {
@@ -190,6 +200,8 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
 
         if (payment.ClientId.AsCrmClientId is { } crmClientId)
             parameters[NotificationParameterKeys.SubjectClientId] = crmClientId.ToString();
+
+        await AddClassAsync(parameters, tenantId, order, cancellationToken).ConfigureAwait(false);
 
         if (!string.IsNullOrWhiteSpace(payment.ClientDisplayName))
         {
@@ -204,6 +216,30 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
             parameters["Name"] = $"{client.FirstName} {client.LastName}".Trim();
 
         return parameters;
+    }
+
+    // D52-E8 / #10171: a payment for a class booking names the class — the detail's «Заняття» row and its main key «До заняття». The order points at the booking by its subject ref and the booking at the slot; an order for anything
+    // else (a membership, a shop order) has no class and adds nothing. The destination is the host's own view of the booking (the same TenantHost target the booking-host notifications store), not /me/event, whose host view
+    // needs the active Host facet.
+    private async Task AddClassAsync(
+        Dictionary<string, string> parameters, TenantId tenantId, Order? order, CancellationToken cancellationToken)
+    {
+        if (order is null || !BookingPaymentOrderId.TryParseBookingId(order.CurrentSubjectRef, out var bookingId))
+            return;
+
+        var booking = await _bookings.FindAsync(new BookingId(bookingId), tenantId, cancellationToken).ConfigureAwait(false);
+        if (booking is null)
+            return;
+
+        var slot = await _slots.FindAsync(new ScheduleSlotId(booking.SlotId.Value), tenantId, cancellationToken).ConfigureAwait(false);
+        if (slot is null)
+            return;
+
+        if (!string.IsNullOrWhiteSpace(slot.Title))
+            parameters["ClassName"] = slot.Title;
+
+        parameters[NotificationParameterKeys.TargetRoute] =
+            NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost, slot.Id.Value, bookingId);
     }
 
     // The four settlement events share this prefix; each adds members of its own (a Method, an InvoiceId)

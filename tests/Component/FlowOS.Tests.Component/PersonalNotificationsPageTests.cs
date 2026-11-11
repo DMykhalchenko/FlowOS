@@ -620,6 +620,33 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         });
     }
 
+    // D52-E8 / #10171: the main key of a class event reads «До заняття», and a host's payment opens its booking (a bookings-group target, not /me/event) — so the label follows the class the event names, not the shape of the route. The control: the same event without a class keeps «Відкрити».
+    [Theory]
+    [InlineData("Ранкова хатха", "To the class")]
+    [InlineData(null, "Open")]
+    public void APaymentDetailsMainKey_NamesTheClassWhenTheEventHasOne(string? className, string expectedKey)
+    {
+        var actorId = Guid.NewGuid();
+        var parameters = new Dictionary<string, string> { ["Name"] = "Ірина М.", ["Price"] = "300 ₴" };
+        if (className is not null)
+            parameters["ClassName"] = className;
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Email.ToString(), "payment.host_received",
+                $"actor:{actorId}", "order:1", "Requested", new DateTimeOffset(2026, 11, 11, 10, 0, 0, TimeSpan.Zero), IsRead: false,
+                TargetRoute: "/me/feed?group=bookings&item=" + Guid.NewGuid(), LabelParameters: parameters)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.mn-card-open")));
+        cut.Find("button.mn-card-open").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=event-detail]")));
+        Assert.Contains(expectedKey, cut.Markup);
+        Assert.Equal(className is not null, cut.Markup.Contains("To the class", StringComparison.Ordinal));
+    }
+
     // The control for the pair above, and the reason they are not enough on their own: the SAME key with
     // no stored target — every such row written before #4139 — must still not navigate. Without this, a
     // page that had quietly gone back to the `Contains("booking")` catch-all would pass both cases above
