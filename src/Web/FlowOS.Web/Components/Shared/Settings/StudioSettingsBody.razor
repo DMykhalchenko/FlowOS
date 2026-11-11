@@ -215,31 +215,30 @@
                 break;
             case SpaceSheet.Logo:
                 <SpaceFieldSheet Title="@Localizer["StudioSettings.LogoRow"].Value" OnSave="CloseSheetAsync" OnClose="CloseSheet" Immediate="true">
+                    @* D52-P7(2), boards SpaceEditLogo / DeskSpaceEditLogo (and the avatar sheet): the preview, then the two words in one column — «Завантажити інше» and «Прибрати». The preview is not a control. *@
                     <div class="ssb-sheet-logo">
-                        <FlowUpload Label="@Localizer["StudioSettings.LogoUploadLabel"]"
-                                    TriggerClass="ssb-logo-trigger"
-                                    Disabled="_logoBusy"
-                                    CropShape="CropShape.Square"
-                                    OnCropped="OnLogoCroppedAsync"
-                                    OnTooLarge="OnLogoTooLarge"
-                                    OnUnsupported="OnLogoUnsupported">
-                            <TriggerContent>
-                                <span class="ssb-logo-mark" aria-hidden="true">
-                                    @if (LogoUrl is { } sheetLogo)
-                                    {
-                                        <img class="ssb-logo-img" src="@sheetLogo" alt="" />
-                                    }
-                                    else
-                                    {
-                                        <span class="ssb-logo-initial">@StudioInitials</span>
-                                    }
-                                </span>
-                            </TriggerContent>
-                        </FlowUpload>
-                        @if (_settings!.LogoRef is not null)
-                        {
-                            <button type="button" class="ssb-logo-remove" disabled="@_logoBusy" @onclick="RemoveLogoAsync">@Localizer["StudioSettings.LogoRemove"]</button>
-                        }
+                        <span class="ssb-logo-mark" aria-hidden="true">
+                            @if (LogoUrl is { } sheetLogo)
+                            {
+                                <img class="ssb-logo-img" src="@sheetLogo" alt="" />
+                            }
+                            else
+                            {
+                                <span class="ssb-logo-initial">@StudioInitials</span>
+                            }
+                        </span>
+                        <div class="ssb-logo-acts">
+                            <FlowUpload Label="@(_settings!.LogoRef is null ? Localizer["StudioSettings.LogoUploadLabel"].Value : Localizer["StudioSettings.LogoReplace"].Value)"
+                                        Disabled="_logoBusy"
+                                        CropShape="CropShape.Square"
+                                        OnCropped="OnLogoCroppedAsync"
+                                        OnTooLarge="OnLogoTooLarge"
+                                        OnUnsupported="OnLogoUnsupported" />
+                            @if (_settings!.LogoRef is not null)
+                            {
+                                <button type="button" class="ssb-logo-remove" disabled="@_logoBusy" @onclick="RemoveLogoAsync">@Localizer["StudioSettings.LogoRemove"]</button>
+                            }
+                        </div>
                     </div>
                     <p class="ssb-sheet-hint">@Localizer["StudioSettings.LogoHint"]</p>
                     @* D52-P7(6): the formats and the size are said BEFORE a file is chosen, on the board's second hint line (SpaceEditLogo, DeskSpaceEditLogo). *@

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Media;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -19,6 +20,7 @@ using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
@@ -50,6 +52,7 @@ namespace FlowOS.Web.Seeding;
 // Layer 1/3: 5 a class with a hall AND a named teacher, 6 a payment provider the pay key can use, 3 a student with a paid, an unpaid and a tomorrow booking
 // and a waitlist place. Layer 2/3: 1 messages from another person, 2 feed events (a payment and a class to mark), 4 a class moved after an alarm.
 // Layer 3/3: 7 a teacher with students who have visits, 8 three people asking for the same class, 9 rent for a studio-less teacher.
+// Then (#9865): 10 photos — an avatar and a gallery for the teacher, a logo and a gallery for the space — so the filled forms of the photo pattern (D52-P7) can be measured without a write to staging.
 internal sealed class VerificationStandStatesScenario : ISeedScenario
 {
     public const string StudentEmail = "vstand.student@" + VerificationStandScenario.EmailDomain;
@@ -134,6 +137,7 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
         await EnsureVisitsAsync(context, new PlatformActorId(host.Id), new PlatformActorId(teacher.Id), instructor, crowd, cancellationToken).ConfigureAwait(false);
         await EnsureDemandAsync(context, new PlatformActorId(host.Id), new PlatformActorId(teacher.Id), crowd, cancellationToken).ConfigureAwait(false);
         await EnsureRentAsync(context, cancellationToken).ConfigureAwait(false);
+        await EnsurePhotosAsync(context, teacher, cancellationToken).ConfigureAwait(false);
     }
 
     private sealed record Context(IServiceProvider Services, TenantId TenantId, StudioTime StudioTime, DateTimeOffset Now);
@@ -492,6 +496,56 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
             .HandleAsync(new SettleRentChargeCommand(context.TenantId, charges[0].Id), cancellationToken).ConfigureAwait(false);
         await services.GetRequiredService<WaiveRentChargeHandler>()
             .HandleAsync(new WaiveRentChargeCommand(context.TenantId, charges[1].Id, "Перше заняття — безкоштовно"), cancellationToken).ConfigureAwait(false);
+    }
+
+    // State 10 — photos (#9865, D52-P7). The pattern's filled forms — «Завантажити інше» / «Прибрати» on a single photo, the star cover and the order of a gallery, the frames,
+    // the avatar in personal settings — cannot be measured on an empty stand, and a verification may not write to staging, so the stand carries them: an avatar and four gallery
+    // photos for the teacher `vstand.active`, a logo and four gallery photos for the space. The assets are the seed's own (SeedAssets, ATTRIBUTION.md). Each part is made only while
+    // it is empty, so a photo the stand's user later removes or replaces stays as they left it, and a second boot changes nothing.
+    private static async Task EnsurePhotosAsync(Context context, FlowOSUser teacher, CancellationToken cancellationToken)
+    {
+        var services = context.Services;
+        var uploads = services.GetRequiredService<MediaUploadService>();
+
+        if (teacher.AvatarRef is null && SeedImages.Read(SeedImages.TeacherAvatars[0]) is { } avatar)
+        {
+            var actor = new PlatformActorId(teacher.Id);
+            var avatarRef = await uploads.UploadAsync(avatar, MediaScope.ForPlatform(actor), cancellationToken).ConfigureAwait(false);
+            teacher.SetAvatar(avatarRef.Key);
+            var updated = await services.GetRequiredService<UserManager<FlowOSUser>>().UpdateAsync(teacher).ConfigureAwait(false);
+            if (!updated.Succeeded)
+                throw new InvalidOperationException("seed.avatar_not_saved");
+
+            var addGalleryItem = services.GetRequiredService<AddGalleryItemHandler>();
+            foreach (var file in SeedImages.GallerySlice(7, 4))
+            {
+                if (SeedImages.Read(file) is not { } image)
+                    continue;
+                var mediaRef = await uploads.UploadAsync(image, MediaScope.ForPlatform(actor), cancellationToken).ConfigureAwait(false);
+                await addGalleryItem.HandleAsync(new AddGalleryItemCommand(actor, mediaRef), cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        var tenant = await services.GetRequiredService<ITenantRepository>()
+            .FindBySlugAsync(VerificationStandScenario.Slug, cancellationToken).ConfigureAwait(false);
+        if (tenant is null || tenant.LogoRef is not null || tenant.Gallery.Count > 0)
+            return;
+
+        if (SeedImages.Read(SeedImages.SyntezLogo) is { } logo)
+        {
+            var logoRef = await uploads.UploadAsync(logo, MediaScope.ForPublicTenant(context.TenantId), cancellationToken).ConfigureAwait(false);
+            await services.GetRequiredService<SetTenantLogoHandler>()
+                .HandleAsync(new SetTenantLogoCommand(context.TenantId, logoRef.Key), cancellationToken).ConfigureAwait(false);
+        }
+
+        var addTenantGalleryItem = services.GetRequiredService<AddTenantGalleryItemHandler>();
+        foreach (var file in SeedImages.GallerySlice(11, 4))
+        {
+            if (SeedImages.Read(file) is not { } image)
+                continue;
+            var mediaRef = await uploads.UploadAsync(image, MediaScope.ForPublicTenant(context.TenantId), cancellationToken).ConfigureAwait(false);
+            await addTenantGalleryItem.HandleAsync(new AddTenantGalleryItemCommand(context.TenantId, mediaRef), cancellationToken).ConfigureAwait(false);
+        }
     }
 
     // A booking is created only when the client has no live one on the slot, so a second run changes nothing. Returns the booking id when it made one.

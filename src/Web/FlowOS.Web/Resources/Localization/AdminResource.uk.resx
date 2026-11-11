@@ -3742,6 +3742,9 @@
   <data name="StudioSettings.LogoUploadLabel" xml:space="preserve">
     <value>Завантажити логотип</value>
   </data>
+  <data name="StudioSettings.LogoReplace" xml:space="preserve">
+    <value>Завантажити інше</value>
+  </data>
   <data name="StudioSettings.LogoRemove" xml:space="preserve">
     <value>Прибрати</value>
   </data>
