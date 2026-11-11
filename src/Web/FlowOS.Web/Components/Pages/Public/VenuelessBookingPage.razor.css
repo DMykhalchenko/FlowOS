@@ -276,7 +276,8 @@
     color: var(--sumi-2);
 }
 
-.vlb-sheet-place a { color: var(--sumi); font-weight: 600; }
+/* Board EventBook (light): «Маршрут» is the accent ink, bold and underlined; the key is the shared main key (--cta-fill / --cta-ink: #58733a on #f9f5ee in light), not the dark theme's --take-dark. */
+.vlb-sheet-place a { color: var(--take-ink); font-weight: 700; text-decoration: underline; }
 
 .vlb-sheet-price {
     margin: 4px 0 0;
@@ -306,8 +307,8 @@
     height: 56px;
     border: 0;
     border-radius: 28px;
-    background: var(--take-dark);
-    color: var(--ink-on-take);
+    background: var(--cta-fill);
+    color: var(--cta-ink);
     font-family: var(--sans);
     font-size: 16px;
     font-weight: 700;
@@ -317,7 +318,7 @@
 .vlb-sheet .vlb-btn:disabled { cursor: default; background: var(--take-lo); color: var(--sumi-3); }
 
 @media (hover: hover) {
-    .vlb-sheet .vlb-btn:hover:not(:disabled) { background: var(--take-hi); }
+    .vlb-sheet .vlb-btn:hover:not(:disabled) { background: var(--cta-fill); }
 }
 
 .vlb-signin-hint {
