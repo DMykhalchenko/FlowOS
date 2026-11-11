@@ -511,7 +511,7 @@
         @{ var lines = DeliveryLines(notification); }
         <div class="mn-card mn-row @(notification.IsRead ? "mn-card--read" : "")">
             <button type="button" class="mn-card-open mn-row-open" @onclick="() => OnOpenAsync(notification)">
-                <span class="mn-mark mn-mark--@(lines.Any(l => l.Kind == DeliveryKind.Failed) ? "urgent" : "neutral")" aria-hidden="true">
+                <span class="mn-mark mn-mark--@MarkToneOf(notification.TemplateKey)" aria-hidden="true">
                     <span class="mn-glyph">@GlyphOf(notification.TemplateKey)</span>
                     @if (!notification.IsRead)
                     {
@@ -619,6 +619,10 @@
         var local = StudioTime.ToDisplay(at);
         return local.ToString(local.Date == StudioTime.Today ? "HH:mm" : "ddd HH:mm", CultureInfo.CurrentCulture);
     }
+
+    // The tone of a notification's mark (boards Inbox, InboxDelivery): money that arrived is an offer (green), the rest is neutral. A delivery that failed is said by the quiet line under the row,
+    // not by the mark — InboxDelivery draws the same marks as Inbox.
+    private static string MarkToneOf(string templateKey) => templateKey.Contains("payment", StringComparison.Ordinal) ? "offer" : "neutral";
 
     // The glyph of a notification's mark (boards: «+», «₴», «×», «@»): money, a cancellation, an arrival, and a dot for the rest.
     private static string GlyphOf(string templateKey) => templateKey switch

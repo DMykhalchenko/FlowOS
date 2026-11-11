@@ -151,9 +151,11 @@ button.mn-row-open:active { background: var(--state-press); }
     box-sizing: border-box;
 }
 
-.mn-mark--urgent { color: var(--ouchre-ink); }
+/* #10143 (boards Inbox, Actual): the urgent mark is terracotta, the token of the alarm — not the amber of --ouchre-ink. */
+.mn-mark--urgent { color: var(--key-rose); }
 .mn-mark--offer { color: var(--take-ink); }
-.mn-mark--neutral { color: var(--sumi-3); }
+/* The neutral mark of boards Inbox / Actual is the second ink (rgb(84, 75, 63) there), not the third. */
+.mn-mark--neutral { color: var(--sumi-2); }
 
 .mn-glyph {
     font-size: 13px;
