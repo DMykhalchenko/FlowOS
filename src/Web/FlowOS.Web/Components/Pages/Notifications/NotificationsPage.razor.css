@@ -297,3 +297,7 @@ button.mn-row-open:active { background: var(--state-press); }
     .mn-header { margin-bottom: 0; }
     .mn-title { font-size: 30px; }
 }
+
+/* D52-T1: «хто» bold, the action light, one line. */
+.mn-who { font-weight: 600; }
+.mn-did { font-weight: 400; }

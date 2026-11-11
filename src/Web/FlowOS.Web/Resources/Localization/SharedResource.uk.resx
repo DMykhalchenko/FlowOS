@@ -4655,4 +4655,55 @@ Email: {Email}
   <data name="Menu.D.TileVenues" xml:space="preserve">
     <value>Майданчики</value>
   </data>
+  <data name="Notifications.Row.Booked" xml:space="preserve">
+    <value>записав(ла)ся</value>
+  </data>
+  <data name="Notifications.Row.Cancelled" xml:space="preserve">
+    <value>скасував(ла)</value>
+  </data>
+  <data name="Notifications.Row.Paid" xml:space="preserve">
+    <value>оплатив(ла)</value>
+  </data>
+  <data name="Notifications.Row.ClassClosed" xml:space="preserve">
+    <value>завершено</value>
+  </data>
+  <data name="Notifications.Body.Paid" xml:space="preserve">
+    <value>Надійшла оплата за ваше заняття</value>
+  </data>
+  <data name="Notifications.Body.PaidClass" xml:space="preserve">
+    <value>Надійшла оплата за ваше заняття «{0}»</value>
+  </data>
+  <data name="Notifications.Method.card" xml:space="preserve">
+    <value>карткою</value>
+  </data>
+  <data name="Notifications.Method.cash" xml:space="preserve">
+    <value>готівкою</value>
+  </data>
+  <data name="EventDetail.Fact.Amount" xml:space="preserve">
+    <value>Сума</value>
+  </data>
+  <data name="EventDetail.Fact.Method" xml:space="preserve">
+    <value>Спосіб</value>
+  </data>
+  <data name="EventDetail.Fact.Who" xml:space="preserve">
+    <value>Хто</value>
+  </data>
+  <data name="MyNotifications.Action.DoneMark" xml:space="preserve">
+    <value>відмічено</value>
+  </data>
+  <data name="MyNotifications.Action.DoneRefund" xml:space="preserve">
+    <value>повернено</value>
+  </data>
+  <data name="MyNotifications.Action.DoneConfirm" xml:space="preserve">
+    <value>підтверджено</value>
+  </data>
+  <data name="MyNotifications.Action.DoneTakeSeat" xml:space="preserve">
+    <value>місце взято</value>
+  </data>
+  <data name="MyNotifications.Action.DoneReply" xml:space="preserve">
+    <value>відповідь надіслано</value>
+  </data>
+  <data name="MyNotifications.Action.DoneOther" xml:space="preserve">
+    <value>виконано</value>
+  </data>
 </root>

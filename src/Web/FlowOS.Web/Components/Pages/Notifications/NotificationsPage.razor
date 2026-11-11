@@ -271,18 +271,16 @@
         // D52-E8: the detail first; the destination is behind its main key. #4139 — the stored destination first: for the host-addressed booking keys the template key alone
         // cannot say where this recipient sees the slot, and dispatch already decided it.
         var target = NotificationTarget.Resolve(n.TemplateKey, n.TargetRoute);
-        var facts = new List<EventDetailFact>();
-        if (n.LabelParameters is { } parameters && parameters.TryGetValue("ClassName", out var className) && !string.IsNullOrWhiteSpace(className))
-            facts.Add(new EventDetailFact(Localizer["UnpaidBooking.What"].Value, className));
-
-        var body = BodyOf(n);
+        var facts = new List<EventDetailFact>(NotificationEventLine.Facts(n.TemplateKey, n.LabelParameters, Localizer));
+        var eventLine = NotificationEventLine.Of(n.TemplateKey, n.LabelParameters, Localizer);
+        var body = NotificationEventLine.Body(n.TemplateKey, n.LabelParameters, Localizer) ?? BodyOf(n);
         if (n.TemplateKey == ReleaseNotificationTemplateKeys.ReleasePublished)
             facts.AddRange(ReleaseChangeFacts(n));
         _detailNotification = n;
         _selectedClassPlace = null;
         _eventDetail = new EventDetailModel(
             GlyphOf(n.TemplateKey),
-            LabelResolver.Label(n.TemplateKey, n.LabelParameters),
+            eventLine?.Title ?? LabelResolver.Label(n.TemplateKey, n.LabelParameters),
             $"{Localizer["EventDetail.Kind"]} · {StudioTime.ToDisplay(n.RequestedAtUtc).ToString("ddd, d MMM · HH:mm", CultureInfo.CurrentCulture)}",
             body,
             facts,
@@ -350,9 +348,9 @@
 
         _eventDetail = new EventDetailModel(
             "✓",
-            string.IsNullOrWhiteSpace(row.Title) ? Localizer["EventDetail.Kind"].Value : row.Title,
+            string.IsNullOrWhiteSpace(row.Title) ? Localizer["EventDetail.Kind"].Value : $"{row.Title} — {Localizer[ActionItemPresentation.DoneKey(row.Item)].Value}",
             $"{Localizer["EventDetail.Kind"]} · {local.ToString("ddd, d MMM · HH:mm", CultureInfo.CurrentCulture)}",
-            done ? Localizer["MyNotifications.Action.Done"].Value : null,
+            done ? $"{(string.IsNullOrWhiteSpace(row.Title) ? string.Empty : row.Title + " — ")}{Localizer[ActionItemPresentation.DoneKey(row.Item)].Value}." : null,
             facts,
             row.SlotId is { } slot ? NotificationTarget.ForEvent(slot) : null,
             Localizer["EventDetail.OpenClass"].Value,
@@ -519,7 +517,14 @@
                     }
                 </span>
                 <span class="mn-what mn-what--stack">
-                    <span class="mn-template">@LabelResolver.Label(notification.TemplateKey, notification.LabelParameters)</span>
+                    @if (NotificationEventLine.Of(notification.TemplateKey, notification.LabelParameters, Localizer) is { } eventRow)
+                    {
+                        <span class="mn-template"><strong class="mn-who">@eventRow.Who</strong> <span class="mn-did">@eventRow.What</span></span>
+                    }
+                    else
+                    {
+                        <span class="mn-template">@LabelResolver.Label(notification.TemplateKey, notification.LabelParameters)</span>
+                    }
                     @* #3672 / #6279 / #7212 — the delivery state, stated, and ONLY when it needs attention: a card that arrived everywhere carries just its time. Failed, retrying, undeliverable and pending
                        keep a quiet line under the label (the board has none for the ordinary row; this is the one place it must not be silent — a dead delivery read as a delivered one for weeks). *@
                     @for (var i = 0; i < lines.Count; i++)
@@ -603,7 +608,7 @@
                     {
                         <span class="mn-name mn-name--strong">@row.Title</span>
                     }
-                    <span class="mn-name">@Localizer["MyNotifications.Action.Done"]</span>
+                    <span class="mn-name">@Localizer[ActionItemPresentation.DoneKey(row.Item)]</span>
                 </span>
                 <span class="mn-time">@StudioTime.ToDisplay(row.Item.ClosedAtUtc ?? row.Item.VisibleFromUtc).ToString("t", CultureInfo.CurrentCulture)</span>
             </button>

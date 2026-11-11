@@ -40,6 +40,12 @@
     outline: none;
 }
 
+/* #10160 (design chat, 11.11): a sheet that hides the dock (FlowSheet HidesDock) has no dock for its bottom to clear, so its bottom is its own 24px plus the home-indicator inset, not the dock's fade
+   reserve. A sheet under which the dock stays visible keeps the reserve. The wide dialog and the full overlay set their own padding below and are unaffected. */
+.fsh-sheet--nodock {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
 .fsh-grab {
     display: block;
     width: 36px;

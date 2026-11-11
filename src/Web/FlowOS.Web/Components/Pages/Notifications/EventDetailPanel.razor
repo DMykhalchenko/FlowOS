@@ -45,8 +45,6 @@
         var keys = new List<DockKey>();
         if (Model.HideNotificationId is not null)
             keys.Add(new(Shared["Swipe.Hide"].Value, "close", EventCallback.Factory.Create(this, () => OnHide.InvokeAsync())));
-        else
-            keys.Add(new(Shared["Common.Close"].Value, "close", EventCallback.Factory.Create(this, () => OnClose.InvokeAsync())));
 
         if (Model.TargetHref is { } href)
             keys.Add(new(Model.TargetLabel ?? Shared["EventDetail.Open"].Value, "chevron-right", EventCallback.Factory.Create(this, () => OnOpenTarget.InvokeAsync(href)), DockKeyKind.Primary));
