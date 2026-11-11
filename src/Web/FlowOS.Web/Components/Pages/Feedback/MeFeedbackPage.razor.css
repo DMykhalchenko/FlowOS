@@ -277,6 +277,13 @@
         font-size: 38px;
     }
 
+    /* DeskFeedbackForm / DeskFeedbackSent: the kicker is 12 px, 0.14em and the accent ink (the phone boards keep 11 px, 0.12em, grey). */
+    .mf-eyebrow {
+        font-size: 12px;
+        letter-spacing: .14em;
+        color: var(--take-ink);
+    }
+
     .mf-intro {
         margin: 10px 0 0;
         max-width: 560px;
