@@ -2688,6 +2688,16 @@ html.lp-menu-open { overflow: hidden; }
    the window by a fixed 20px 24px and do not read the variable. */
 .fsh-sheet.ws-sheet { --dock-fade-h: 0px; }
 
+/* #10160 — the discipline sheets («Що викладаю»: detail and add-own) cover the dock (FlowSheet HidesDock, component-canon §4d), so the dock's fade reserve in FlowSheetPanel's phone
+   padding is an empty band under the last field: staging measured 495px against the 450px board TeachDiscDetail (add-own 531). Given back here, the same way as ws-sheet. Whether every
+   HidesDock sheet drops the reserve is the design chat's call, not drawn on a board (#10160), so the shared panel is untouched. */
+.fsh-sheet.tdb-sheet { --dock-fade-h: 0px; }
+
+/* #10160 — the board TeachDiscDetail draws the phone sheet 450px tall (its content ends well above that); the content-fit sheet is 323px once the dock's reserve is given back. Phone only: from 600px the panel is a centred dialog. */
+@media (max-width: 599px) {
+    .fsh-sheet.tdb-sheet--detail { min-height: 450px; }
+}
+
 /* #9444 (boards CollaborationSheet, FindSpaceSheet, owner 04.11) — a sheet whose actions are round keys (ActionRow, D52-K1): the keys are the sheet's FOOT, not a tinted plate in
    its middle, and the sheet covers the app's dock (FlowSheet HidesDock). The panel becomes a column: the content above scrolls when it does not fit, the foot is pinned to the
    bottom edge over the safe area with a hairline on top, the sheet's own ground and no radius. The panel's class is outside the component's scoped CSS, so the column is set here. The [role] is only to out-rank FlowSheetPanel's own scoped padding (class + b-attribute), which is loaded later. */

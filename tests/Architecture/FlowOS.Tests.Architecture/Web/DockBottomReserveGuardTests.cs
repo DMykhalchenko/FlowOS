@@ -134,6 +134,23 @@ public sealed class DockBottomReserveGuardTests
         }
     }
 
+    // #10160 — a sheet that HIDES the dock has no dock for its last field to clear, so FlowSheetPanel's phone padding (24px + --dock-fade-h) leaves an empty band: the discipline sheets measured
+    // 495px against the 450px board TeachDiscDetail. Each such sheet gives the reserve back through its own class (the ws-sheet precedent); the shared panel is the design chat's call and stays as is.
+    [Theory]
+    [InlineData("tdb-sheet")]
+    [InlineData("ws-sheet")]
+    public void SheetThatHidesTheDock_GivesBackTheFadeReserve(string sheetClass)
+    {
+        Assert.Matches(@"\.fsh-sheet\." + Regex.Escape(sheetClass) + @"\s*\{\s*--dock-fade-h\s*:\s*0px\s*;\s*\}", AppCss);
+    }
+
+    // The board TeachDiscDetail draws the phone sheet 450px tall, more than its content: the detail sheet keeps that height on a phone (measured 450 at 390, 323 without it).
+    [Fact]
+    public void DisciplineDetailSheet_KeepsTheBoardsPhoneHeight()
+    {
+        Assert.Matches(@"@media \(max-width: 599px\)\s*\{\s*\.fsh-sheet\.tdb-sheet--detail\s*\{\s*min-height\s*:\s*450px\s*;", AppCss);
+    }
+
     [Fact]
     public void Feed_ReservesThePillOnly_SoItsRowsStillDissolveUnderTheDock()
     {
