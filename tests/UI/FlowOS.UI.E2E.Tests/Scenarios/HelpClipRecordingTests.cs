@@ -157,13 +157,10 @@ public sealed class HelpClipRecordingTests : IClassFixture<PlaywrightFixture>
         if (action.StartsWith("click ", StringComparison.Ordinal))
         {
             var control = page.Locator(action["click ".Length..]).Locator("visible=true").First;
-            if (await control.CountAsync() == 0)
-            {
+            if (await control.CountAsync() > 0)
+                await control.ClickAsync();
+            else
                 Assert.True(optional, $"the control to press ({action}) is not there");
-                return;
-            }
-
-            await control.ClickAsync();
         }
         else if (action.StartsWith("fill ", StringComparison.Ordinal))
         {
