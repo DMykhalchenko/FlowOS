@@ -49,7 +49,7 @@ A fifth copy would have re-derived them again. **One control, so the traps are s
 3. **The accept list is the server's allowlist, not `image/*`.** A picker that offers HEIC to a server
    that refuses it produces a raw error the user cannot act on (#2651).
 4. **A size guard before the upload, not after.** The rejection must be a localized message, in place.
-5. **State set:** idle · picking · **cropping** (#2933, when `CropShape` is set) · uploading (with the
+5. **State set:** idle · picking · **cropping** (#2933, when `CropShape` is set; #10157: while the picked photo is read and decoded the sheet shows the UploadUploading state - the stage under a veil, «Завантажую фото…», the framing keys and «Готово» off - until the script marks the stage ready) · uploading (with the
    preview reserving the final dimensions — zero layout shift) · error-with-retry · max-reached.
    **Never a spinner where the image will be.**
 6. **Touch:** trigger ≥ 44 × 44 px hit area.

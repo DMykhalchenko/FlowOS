@@ -85,6 +85,8 @@
                     }
                 }
             </div>
+            @* The picked photo is read and decoded in the browser before it can be framed - on a phone a 12-50 MP photo takes seconds and the stage stayed empty (#10157). The same state as UploadUploading («Завантажую фото…», the stage under a veil, the framing keys and «Готово» stepping aside) stands until the script marks the stage ready; it is keyed to the script's `data-ready`, so no round trip to the server is needed to show it. *@
+            <p class="fu-reading" role="status" data-testid="fu-reading">@Loc["Common.Upload.Uploading"]</p>
             @* #9156 — rotate and flip act on the picked photo in the browser; nothing here talks to the server,
                so the original still never crosses the wire. Delegated listeners in app.js (no inline handler). *@
             <div class="fu-crop-tools@(_applying ? " fu-hidden" : null)">

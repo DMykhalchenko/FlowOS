@@ -318,6 +318,37 @@
     display: none;
 }
 
+/* #10157 - the photo is being read and decoded (the script sets `data-ready="1"` when it can be framed, `error` when it cannot): the stage under the veil, the line, no framing keys, «Готово» off. */
+.fu-reading {
+    display: none;
+    margin: 12px 0 0;
+    color: var(--sumi-2, var(--sumi));
+    font-size: .9375rem;
+    line-height: 1.38;
+}
+
+.fu-crop:not([data-ready="1"]):not([data-ready="error"])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--paper) 45%, transparent);
+    pointer-events: none;
+}
+
+.fu-crop:not([data-ready="1"]):not([data-ready="error"]) ~ .fu-reading {
+    display: block;
+}
+
+.fu-crop:not([data-ready="1"]):not([data-ready="error"]) ~ :is(.fu-crop-tools, .fu-ratios, .fu-zoom, .fu-crop-hint) {
+    display: none;
+}
+
+.fu-crop:not([data-ready="1"]):not([data-ready="error"]) ~ .fu-crop-acts .fu-trigger:not(.fu-crop-cancel) {
+    opacity: .5;
+    pointer-events: none;
+}
+
 .fu-uploading {
     margin: 12px 0 0;
     color: var(--sumi-2, var(--sumi));
