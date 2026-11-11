@@ -30,6 +30,18 @@
     color: var(--sumi);
 }
 
+/* #10104 (390): board Leaders draws the title 24 px and the column at x = 16, width 358; the page is already inset 16 by the content area, so the body's own side padding doubled the gutter (x = 32). */
+@media (max-width: 767.98px) {
+    .instructors-settings-body {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .ld-title {
+        font-size: 24px;
+    }
+}
+
 .ld-group {
     display: flex;
     flex-direction: column;

@@ -11,6 +11,14 @@
     gap: 12px;
 }
 
+/* #8305 (390): board FindHall draws the title, the rows and the list at x = 16, width 358 — the shell is already at x = 16, so its own 16 px of side padding doubled the gutter (x = 32, width 326, the class of #8297). */
+@media (max-width: 767.98px) {
+    .fh-shell {
+        padding-left: 0;
+        padding-right: 0;
+    }
+}
+
 @media (min-width: 768px) {
     .fh-shell {
         --fh-gutter: 24px;
@@ -27,7 +35,7 @@
 .fh-title {
     margin: 0 0 4px;
     font-family: var(--display);
-    font-size: 22px;
+    font-size: 24px;
     font-weight: 600;
     color: var(--sumi);
 }

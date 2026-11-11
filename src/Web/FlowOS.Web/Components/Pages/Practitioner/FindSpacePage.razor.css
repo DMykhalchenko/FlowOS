@@ -31,6 +31,18 @@
     color: var(--sumi);
 }
 
+/* #10103 (390): board FindSpace draws the title 24 px and the column at x = 16, width 358; the shell is already at x = 16, so its own side padding doubled the gutter. */
+@media (max-width: 767.98px) {
+    .fsp-shell {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .fsp-title {
+        font-size: 24px;
+    }
+}
+
 .fsp-filter {
     margin: 0 0 var(--space-2);
     font: 400 14px/1.4 var(--sans);
