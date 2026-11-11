@@ -41,7 +41,6 @@
                    («Простори») and the host onboarding wizard now — see docs/ui/pages/calendar/spec.md. *@
                 <FlowCalendar TItem="IEventFeedItem"
                               Mode="CalendarMode.Month"
-                              AllowList="true"
                               Role="_menuRole"
                               CreateHref="@EventCreateRoute.Href(_tenantId is not null)"
                               CreateReturnUrl="@CreatedItem.CalendarRoute"

@@ -5970,12 +5970,6 @@
   <data name="Calendar.WeekStrip" xml:space="preserve">
     <value>Дні тижня</value>
   </data>
-  <data name="Calendar.ModeList" xml:space="preserve">
-    <value>Список</value>
-  </data>
-  <data name="Calendar.YouTeach" xml:space="preserve">
-    <value>ви ведете</value>
-  </data>
   <data name="Feed.ClientsAddStudent" xml:space="preserve">
     <value>Додати учня</value>
   </data>
