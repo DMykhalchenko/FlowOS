@@ -40,8 +40,22 @@
     }
     else
     {
-        <FlowFeedGroupBar Class="ts-tabs" ShowZeroCounts="true" Tabs="Tabs" ActiveId="@(_followers ? FollowersTab : StudentsTab)"
+        <FlowFeedGroupBar Class="@(_students.Count > 0 ? "ts-tabs ts-tabs--folded" : "ts-tabs")" ShowZeroCounts="true" Tabs="Tabs" ActiveId="@(_followers ? FollowersTab : StudentsTab)"
                           OnActivate="SelectTab" AriaLabel="@Shared["MyStudents.Title"]" />
+
+        @* Board DeskMyStudents: from 1024 px ONE row of text tabs - «Ходять · Нові · Зникли · Усі | Підписники» - a green underline on the open one and a hairline under the row. The phone keeps the two half-width tabs and the numerals above. *@
+        @if (_students.Count > 0)
+        {
+            <div class="ts-desk-tabs" role="tablist" aria-label="@Localizer["Feed.ClientsSegments"]" data-testid="my-students-desk-tabs">
+                @foreach (var tab in StripTabs)
+                {
+                    var on = !_followers && tab.Id == _view;
+                    <button type="button" class="ts-desk-tab" role="tab" aria-selected="@(on ? "true" : "false")" @onclick="() => SelectDeskSegment(tab.Id)">@tab.Label <span class="ts-desk-n">@tab.Count</span></button>
+                }
+                <span class="ts-desk-sep" aria-hidden="true"></span>
+                <button type="button" class="ts-desk-tab" role="tab" aria-selected="@(_followers ? "true" : "false")" @onclick="() => SelectTab(FollowersTab)">@Shared["MyStudents.TabFollowers"] <span class="ts-desk-n">@_counts.Followers</span></button>
+            </div>
+        }
 
         @if (_followers)
         {
@@ -314,6 +328,13 @@ else
     {
         _view = id;
         return Task.CompletedTask;
+    }
+
+    // The desktop row holds the segments and «Підписники» together: a segment is the students' list, so it leaves the followers.
+    private Task SelectDeskSegment(string id)
+    {
+        _followers = false;
+        return SelectSegment(id);
     }
 
     private static string CardHref(PersonRowDto row) => $"/practitioner/students/{row.ActorId.Value}";
