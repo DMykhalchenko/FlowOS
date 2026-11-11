@@ -4118,6 +4118,21 @@ Submitted: {SubmittedAt}</value>
   <data name="Swipe.CancelClass" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="Swipe.ExtendMembership" xml:space="preserve">
+    <value>Extend</value>
+  </data>
+  <data name="Swipe.PauseMembership" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Swipe.ResumeMembership" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="Membership.PausedToast" xml:space="preserve">
+    <value>Membership paused</value>
+  </data>
+  <data name="Membership.ResumedToast" xml:space="preserve">
+    <value>Membership resumed</value>
+  </data>
   <data name="Swipe.Resume" xml:space="preserve">
     <value>Resume</value>
   </data>
