@@ -4679,4 +4679,55 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.D.TileVenues" xml:space="preserve">
     <value>Venues</value>
   </data>
+  <data name="Notifications.Row.Booked" xml:space="preserve">
+    <value>signed up</value>
+  </data>
+  <data name="Notifications.Row.Cancelled" xml:space="preserve">
+    <value>cancelled</value>
+  </data>
+  <data name="Notifications.Row.Paid" xml:space="preserve">
+    <value>paid</value>
+  </data>
+  <data name="Notifications.Row.ClassClosed" xml:space="preserve">
+    <value>finished</value>
+  </data>
+  <data name="Notifications.Body.Paid" xml:space="preserve">
+    <value>A payment for your class has arrived</value>
+  </data>
+  <data name="Notifications.Body.PaidClass" xml:space="preserve">
+    <value>A payment for your class “{0}” has arrived</value>
+  </data>
+  <data name="Notifications.Method.card" xml:space="preserve">
+    <value>by card</value>
+  </data>
+  <data name="Notifications.Method.cash" xml:space="preserve">
+    <value>in cash</value>
+  </data>
+  <data name="EventDetail.Fact.Amount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="EventDetail.Fact.Method" xml:space="preserve">
+    <value>Method</value>
+  </data>
+  <data name="EventDetail.Fact.Who" xml:space="preserve">
+    <value>Who</value>
+  </data>
+  <data name="MyNotifications.Action.DoneMark" xml:space="preserve">
+    <value>marked</value>
+  </data>
+  <data name="MyNotifications.Action.DoneRefund" xml:space="preserve">
+    <value>refunded</value>
+  </data>
+  <data name="MyNotifications.Action.DoneConfirm" xml:space="preserve">
+    <value>confirmed</value>
+  </data>
+  <data name="MyNotifications.Action.DoneTakeSeat" xml:space="preserve">
+    <value>seat taken</value>
+  </data>
+  <data name="MyNotifications.Action.DoneReply" xml:space="preserve">
+    <value>replied</value>
+  </data>
+  <data name="MyNotifications.Action.DoneOther" xml:space="preserve">
+    <value>done</value>
+  </data>
 </root>

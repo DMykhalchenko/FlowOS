@@ -184,6 +184,8 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
         var parameters = new Dictionary<string, string>
         {
             ["Price"] = PublicPriceDisplay.Format(payment.AmountKopecks),
+            // D52-E8: the way the money came, as a key the inbox localizes — a provider charge is a card, a recorded cash settlement is cash; anything else is not claimed.
+            ["Method"] = payment.Provider is not null ? "card" : payment.Kind is SettlementKind.Cash ? "cash" : string.Empty,
         };
 
         if (payment.ClientId.AsCrmClientId is { } crmClientId)
