@@ -377,6 +377,10 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("alarm_since_utc");
 
+                    b.Property<DateTimeOffset?>("BookingOpenedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("booking_opened_at_utc");
+
                     b.Property<bool>("ByInvitation")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
