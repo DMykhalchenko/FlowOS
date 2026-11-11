@@ -144,7 +144,7 @@
                                 <span class="dem-name">@group.Title</span>
                                 <span class="dem-caption">@(group.Sub ?? Localizer["Demand.InterestSub"].Value)</span>
                             </span>
-                            <span class="dem-count">@PeopleText(group.People)</span>
+                            <span class="dem-count@(kind == DemandGroupKind.Discipline ? " dem-count--interest" : null)">@PeopleText(group.People)</span>
                         </button>
                         <a class="dem-pill" href="@group.CreateHref" name="demand-create" data-testid="demand-create">@Localizer["Demand.Create"]</a>
                     </li>

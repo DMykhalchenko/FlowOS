@@ -115,6 +115,9 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* Board Demand: the count of an interest row is 14, the requests' 15. */
+.dem-count--interest { font-size: 14px; }
+
 .dem-pill {
     flex: none;
     display: inline-flex;
