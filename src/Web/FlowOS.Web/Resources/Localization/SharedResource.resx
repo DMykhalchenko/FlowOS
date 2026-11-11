@@ -4046,6 +4046,9 @@ Submitted: {SubmittedAt}</value>
   <data name="MyStudents.ContactNotShared" xml:space="preserve">
     <value>not shared</value>
   </data>
+  <data name="MyStudents.Kicker" xml:space="preserve">
+    <value>Teaching</value>
+  </data>
   <data name="MyStudents.Title" xml:space="preserve">
     <value>My students</value>
   </data>

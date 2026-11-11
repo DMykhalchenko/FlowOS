@@ -4019,6 +4019,9 @@ Email: {Email}
   <data name="MyStudents.ContactNotShared" xml:space="preserve">
     <value>не розкрито</value>
   </data>
+  <data name="MyStudents.Kicker" xml:space="preserve">
+    <value>Викладання</value>
+  </data>
   <data name="MyStudents.Title" xml:space="preserve">
     <value>Мої учні</value>
   </data>

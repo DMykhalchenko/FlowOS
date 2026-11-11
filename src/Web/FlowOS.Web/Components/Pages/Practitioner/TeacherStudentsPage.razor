@@ -21,6 +21,7 @@
 @{ var listPage = !Beside && !_addOpen;
    @* #9462 (page-canon §2) — the list route keeps its head (title, tabs, numerals, flags) and scrolls its rows. With a card beside it (TeacherStudentCardPage) or under the add sheet the page is not the list's alone and keeps its old behaviour. *@
    RenderFragment list = @<main class="ts @(Beside ? "ts--beside" : null) @(listPage ? "flow-list-page" : null)" role="@(Beside ? "region" : null)" aria-label="@(Beside ? Shared["MyStudents.Title"].Value : null)">
+    <p class="ts-kicker">@Shared["MyStudents.Kicker"]</p>
     <div class="ts-head">
         <h1 class="ts-title">@Shared["MyStudents.Title"]</h1>
         @if (_state == LoadState.Loaded && _students.Count > 0)
