@@ -287,8 +287,8 @@ button.mn-row-open:active { background: var(--state-press); }
 
 /* A phone (#10101, #10114): the column already stands at the content area's 16, so it adds no side of its own, and nothing above the title (D52-K6: the gap is the content area's 12 px). Board Inbox draws the title at 24. */
 @media (max-width: 767px) {
-    .mn-col { --mn-side: 0px; padding-top: 0; }
-    .mn-title { font-size: 24px; }
+    .mn-col { --mn-side: 0px; padding-top: 0; gap: 0; }
+    .mn-title { font-size: 24px; line-height: 1.1; }
 }
 
 /* A desktop (#10101, board DeskEvents): the title is 30 and stands 24 from the top of the page (the content area's 12 and 12 here), the head and the days follow with no gap of their own. The column's place is MainLayout.razor.css (D52-K4a, owner 11.11 — at the left edge, no centring). */

@@ -32,6 +32,15 @@ public sealed class NotificationsColumnGuardTests
     }
 
     [Fact]
+    public void OnAPhone_TheFirstDayStandsFiftyThreePxUnderTheTitle_NoColumnGap_TitleLineHeightOfTheBoard()
+    {
+        var css = Read("Components", "Pages", "Notifications", "NotificationsPage.razor.css");
+
+        Assert.Matches(@"@media \(max-width: 767px\)\s*\{\s*\.mn-col\s*\{[^}]*gap:\s*0;", css);
+        Assert.Matches(@"@media \(max-width: 767px\)\s*\{[^@]*\.mn-title\s*\{[^}]*line-height:\s*1\.1;", css);
+    }
+
+    [Fact]
     public void WithTheRail_TheColumnStandsAtTheLeft_AtTheShellsTwentyFour()
     {
         var layout = Read("Components", "Layout", "MainLayout.razor.css");
