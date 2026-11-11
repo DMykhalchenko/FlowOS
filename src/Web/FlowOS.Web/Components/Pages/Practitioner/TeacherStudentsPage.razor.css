@@ -253,6 +253,11 @@
         content: "· ";
     }
 
+    /* The base text rule sets -0.01em on every element, so the heads' own 0.08em did not reach their spans (measured on staging: -0.11px, the board draws 0.88px). */
+    .ts-cols > span {
+        letter-spacing: inherit;
+    }
+
     .ts-cols-who {
         grid-column: 1 / 3;
     }
