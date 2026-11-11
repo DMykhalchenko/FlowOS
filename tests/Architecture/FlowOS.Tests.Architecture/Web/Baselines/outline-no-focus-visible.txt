@@ -14,6 +14,5 @@ src/Web/FlowOS.Web/Components/Shared/FlowLineField.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/FlowSheetPanel.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/FlowTextarea.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/LauncherSheet.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/MembershipDetail.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/SlotDetail.razor.css	1
 src/Web/FlowOS.Web/wwwroot/css/app.css	3
