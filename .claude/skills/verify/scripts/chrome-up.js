@@ -15,7 +15,7 @@ const C = require('./_cdp');
 
 const NAME = 'flowos-cdp';
 const force = process.argv.includes('--force');
-const sh = (cmd, args) => { try { return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { return null; } };
+const sh = (cmd, args) => { try { return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch { return null; } };
 
 async function probe() {
   try {
