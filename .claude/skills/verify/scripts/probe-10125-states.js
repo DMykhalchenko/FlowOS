@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // #10125 — each seeded state of verification-stand-states, found by the account that sees it (references/credentials.md, «The stand's states»).
-// Usage: node probe-10125-states.js <wsPort> <baseUrl> <email> <password> <student|host> [<outDir> <W>x<H>]   (390x844 by default)
-//   student = vstand.student (bookings, messages, a moved class); host = vstand.host (typed rows of «Події», the class to mark, the moved class to answer).
+// Usage: node probe-10125-states.js <wsPort> <baseUrl> <email> <password> <student|host|teacher|renter> [<outDir> <W>x<H>]   (390x844 by default)
+//   student = vstand.student (bookings, messages, a moved class); host = vstand.host (typed rows of «Події», the class to mark, the moved class to answer, the demand of three);
+//   teacher = vstand.active (students with visits, the card with «Відвідування 2»); renter = vstand.renter (rent charges paid / waived / owed).
 // The probe asks the local database for a slot id by title (podman exec flowos_db_1, the way accounts.js does), opens the route as the account, and reads TEXT back.
 // Negative control: a title no seed writes is looked for on the same pages and must NOT be found — a probe that finds everything proves nothing.
 const { execFileSync } = require('child_process');
@@ -16,7 +17,25 @@ H.run(async () => {
   const text = () => s.eval(`document.body.innerText`);
   const has = (t, needle) => t.includes(needle);
 
-  if (a.role === 'host') {
+  if (a.role === 'teacher') {
+    await s.goto('/practitioner/students', { settle: 3000 });
+    const list = await text();
+    H.check('students with visits: the three students are listed', ['Марія', 'Дарина', 'Софія'].every(n => has(list, n)));
+    H.check('students with visits: the studio is the source line', has(list, 'Verification Stand · студія'));
+    const id = require('child_process').execFileSync('podman', ['exec', 'flowos_db_1', 'psql', '-U', 'flowos', '-d', 'flowos', '-Atc', `select "Id" from "AspNetUsers" where "Email" = 'vstand.crowd1@vstand.flowos.ua'`], { encoding: 'utf8' }).trim();
+    await s.goto('/practitioner/students/' + id, { settle: 3000 });
+    const card = await text();
+    H.check('a student\'s card shows the visits: «Відвідування» 2', /Відвідування\s*2/.test(card));
+    H.check('negative control: a visit count nobody has is not on the card', !/Відвідування\s*9/.test(card));
+  } else if (a.role === 'renter') {
+    await s.goto('/practitioner/rent-charges', { settle: 3000 });
+    const rent = await text();
+    H.check('rent: one charge awaits («Очікує»)', has(rent, 'Очікує'));
+    H.check('rent: one charge is waived («Списано»)', has(rent, 'Списано'));
+    H.check('rent: one charge is paid («Оплачено»)', has(rent, 'Оплачено'));
+    H.check('rent: the landlord is the stand and the sum is 300 ₴', has(rent, 'Verification Stand') && /300,00\s*₴/.test(rent));
+    H.check('negative control: a state no charge has is not on the page', !has(rent, 'Повернено'));
+  } else if (a.role === 'host') {
     await s.goto('/me/notifications', { settle: 3000 });
     const events = await text();
     H.check('a typed row: «Надійшла оплата за ваше заняття» in «Події»', has(events, 'Надійшла оплата за ваше заняття'));
@@ -27,6 +46,12 @@ H.run(async () => {
     const feed = await text();
     H.check('a class to mark: «Хатха · відмітьте» with the key «Відмітити» in «Потребує дії»', has(feed, 'Хатха · відмітьте') && has(feed, 'Відмітити'));
     H.check('a class moved after an alarm: «Обрати новий час» in «Потребує дії»', has(feed, 'Обрати новий час'));
+
+  await s.goto('/admin/demand', { settle: 3000 });
+  const demand = await text();
+  H.check('demand: a group of three asking for the same class — «понеділок · 15:00», «групове», «3 людини»', has(demand, 'понеділок · 15:00') && has(demand, 'групове') && has(demand, '3 людини'));
+  H.check('demand: three students declared the same discipline — «Yin», «3 людини»', has(demand, 'Yin') && (demand.match(/3 людини/g) || []).length >= 2);
+  H.check('negative control: a group nobody asked for is not on the demand page', !has(demand, 'четвер · 07:00'));
   
   } else {
     await s.goto('/me/feed', { settle: 3000 });

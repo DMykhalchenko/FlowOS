@@ -11,6 +11,8 @@ using FlowOS.Modules.Conversations.Application.Queries;
 using FlowOS.Modules.Conversations.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Leasing.Application.Commands;
+using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -18,6 +20,8 @@ using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Relationships.Application.Commands;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -29,6 +33,7 @@ using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using ActOccurrenceId = FlowOS.Modules.Attendance.Domain.ValueObjects.ActOccurrenceId;
 using ActSlotId = FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId;
 using ActSubject = FlowOS.Modules.Attendance.Domain.ValueObjects.TrustSubjectRef;
+using ActCommitKind = FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
 
 namespace FlowOS.Web.Seeding;
@@ -44,6 +49,7 @@ namespace FlowOS.Web.Seeding;
 //
 // Layer 1/3: 5 a class with a hall AND a named teacher, 6 a payment provider the pay key can use, 3 a student with a paid, an unpaid and a tomorrow booking
 // and a waitlist place. Layer 2/3: 1 messages from another person, 2 feed events (a payment and a class to mark), 4 a class moved after an alarm.
+// Layer 3/3: 7 a teacher with students who have visits, 8 three people asking for the same class, 9 rent for a studio-less teacher.
 internal sealed class VerificationStandStatesScenario : ISeedScenario
 {
     public const string StudentEmail = "vstand.student@" + VerificationStandScenario.EmailDomain;
@@ -51,6 +57,7 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
     public const string StudentName = "Олена Стенд";
     public const string InstructorName = "Ірина Верифікаційна";
     public const string HallName = "Зал «Верифікація»";
+    public const string RenterEmail = "vstand.renter@" + VerificationStandScenario.EmailDomain;
 
     private const string Discipline = "Hatha";
     private const long PriceKopecks = 30_000;
@@ -72,6 +79,19 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
     private static readonly Spec Moved = new("Хатха · перенесено · перевірка", 6, 14, null, 10, false);
 
     private const string MarkTitle = "Хатха · відмітьте · перевірка";
+    private const string VisitedEarlierTitle = "Хатха · відвідано · перевірка";
+    private const string VisitedLatelyTitle = "Хатха · відвідано вчора · перевірка";
+    private const string RentedClassTitle = "Йога в оренді · перевірка";
+    private const long RentPerClassKopecks = 30_000;
+
+    // Three students who stand for «three people»: they attended the teacher's classes (state 7), asked for the same class and declared the same discipline (state 8),
+    // and are the space's clients, which is what the discipline interest is counted over.
+    private static readonly (string Email, string Name)[] Crowd =
+    [
+        ("vstand.crowd1@" + VerificationStandScenario.EmailDomain, "Марія Стенд"),
+        ("vstand.crowd2@" + VerificationStandScenario.EmailDomain, "Дарина Стенд"),
+        ("vstand.crowd3@" + VerificationStandScenario.EmailDomain, "Софія Стенд"),
+    ];
 
     public string Name => "verification-stand-states";
 
@@ -105,6 +125,15 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
         await EnsureMessagesAsync(context, studentActor, cancellationToken).ConfigureAwait(false);
         await EnsureFeedEventsAsync(context, new PlatformActorId(host.Id), instructor, cancellationToken).ConfigureAwait(false);
         await EnsureMovedClassAsync(context, slotFor[Moved], studentClient, cancellationToken).ConfigureAwait(false);
+
+        var teacher = await users.FindByEmailAsync(VerificationStandScenario.ActiveTeacherEmail).ConfigureAwait(false);
+        if (teacher is null)
+            return;
+
+        var crowd = await EnsureCrowdAsync(context, cancellationToken).ConfigureAwait(false);
+        await EnsureVisitsAsync(context, new PlatformActorId(host.Id), new PlatformActorId(teacher.Id), instructor, crowd, cancellationToken).ConfigureAwait(false);
+        await EnsureDemandAsync(context, new PlatformActorId(host.Id), new PlatformActorId(teacher.Id), crowd, cancellationToken).ConfigureAwait(false);
+        await EnsureRentAsync(context, cancellationToken).ConfigureAwait(false);
     }
 
     private sealed record Context(IServiceProvider Services, TenantId TenantId, StudioTime StudioTime, DateTimeOffset Now);
@@ -312,6 +341,157 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
         await services.GetRequiredService<MoveAlarmedSlotHandler>()
             .HandleAsync(new MoveAlarmedSlotCommand(context.TenantId, slotId), cancellationToken).ConfigureAwait(false);
         await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<IReadOnlyList<PlatformActorId>> EnsureCrowdAsync(Context context, CancellationToken cancellationToken)
+    {
+        var users = context.Services.GetRequiredService<UserManager<FlowOSUser>>();
+        var resolveClient = context.Services.GetRequiredService<ResolveOrCreateLinkedClientHandler>();
+        var actors = new List<PlatformActorId>();
+        foreach (var (email, name) in Crowd)
+        {
+            var user = await users.FindByEmailAsync(email).ConfigureAwait(false);
+            var actor = user is null
+                ? await DemoPeople.CreateStudentAsync(context.Services, email, name, avatarFile: null, cancellationToken).ConfigureAwait(false)
+                : new PlatformActorId(user.Id);
+            // A linked client with a name: the teacher's list reads the first name from it, and the discipline interest counts only the space's linked, active clients.
+            await resolveClient.HandleAsync(new ResolveOrCreateLinkedClientCommand(context.TenantId, actor, email, name), cancellationToken).ConfigureAwait(false);
+            actors.Add(actor);
+        }
+
+        return actors;
+    }
+
+    // State 7 — students who have visits. A visit is a TeacherClientAct, written only by the outbox handler of a SEALED occurrence with the teacher and a student present, so
+    // two classes that already happened are conducted the real way (open → present → seal): the first with all three, the second with two (visits 2, 2, 1; last visit
+    // «вчора» or earlier). The studio's host conducts and the teacher is the expected teacher. No plan «3 з 8»: it needs the teacher's own learning plan, which is not a visit.
+    private static async Task EnsureVisitsAsync(
+        Context context, PlatformActorId host, PlatformActorId teacher, StudioInstructorId instructor, IReadOnlyList<PlatformActorId> crowd,
+        CancellationToken cancellationToken)
+    {
+        var services = context.Services;
+        var recent = await services.GetRequiredService<IScheduleSlotRepository>()
+            .GetInWindowAsync(context.TenantId, context.Now.AddDays(-10), context.Now, cancellationToken).ConfigureAwait(false);
+        var watermark = await DemoPeople.OutboxWatermarkAsync(services, cancellationToken).ConfigureAwait(false);
+
+        foreach (var (title, dayOffset, present) in new[] { (VisitedEarlierTitle, -3, crowd), (VisitedLatelyTitle, -1, (IReadOnlyList<PlatformActorId>)crowd.Take(2).ToList()) })
+        {
+            if (recent.Any(s => s.Title == title))
+                continue;
+
+            var startUtc = context.StudioTime.StartOfDay(context.StudioTime.Today.AddDays(dayOffset)).AddHours(9);
+            var slot = await services.GetRequiredService<CreateHistoricalScheduleSlotHandler>()
+                .HandleAsync(
+                    new CreateHistoricalScheduleSlotCommand(context.TenantId, title, startUtc, startUtc.AddHours(1), 10, Discipline, InstructorId: instructor),
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            var hostSubject = ActSubject.From(host);
+            var teacherSubject = ActSubject.From(teacher);
+            var studentSubjects = present.Select(ActSubject.From).ToList();
+            var occurrence = await services.GetRequiredService<OpenActOccurrenceHandler>()
+                .HandleAsync(
+                    new OpenActOccurrenceCommand(context.TenantId, new ActSlotId(slot.Id), hostSubject, slot.EndUtc, Discipline, teacherSubject, studentSubjects),
+                    cancellationToken)
+                .ConfigureAwait(false);
+            var occurrenceId = new ActOccurrenceId(occurrence.OccurrenceId);
+
+            await services.GetRequiredService<RecordTeacherPresentHandler>()
+                .HandleAsync(new RecordTeacherPresentCommand(context.TenantId, occurrenceId, teacherSubject, hostSubject), cancellationToken).ConfigureAwait(false);
+            var recordStudent = services.GetRequiredService<RecordStudentPresentHandler>();
+            foreach (var student in studentSubjects)
+            {
+                await recordStudent
+                    .HandleAsync(new RecordStudentPresentCommand(context.TenantId, occurrenceId, student, hostSubject, ActCommitKind.Booked), cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            await services.GetRequiredService<SealActOccurrenceHandler>()
+                .HandleAsync(new SealActOccurrenceCommand(context.TenantId, occurrenceId, hostSubject), cancellationToken).ConfigureAwait(false);
+        }
+
+        await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
+    }
+
+    // State 8 — a group needs three DIFFERENT people (AggregateDisclosure.MinimumGroupSize). Both kinds are asked for: three open requests for the same hour of the same
+    // weekday in the same format, and three of the space's linked clients who declared the same discipline. A request expires when its window passes, so the guard is the
+    // demand itself, read the way the page reads it: a second boot on the same day changes nothing, a boot after the window has passed asks again.
+    private static async Task EnsureDemandAsync(
+        Context context, PlatformActorId host, PlatformActorId teacher, IReadOnlyList<PlatformActorId> crowd, CancellationToken cancellationToken)
+    {
+        var services = context.Services;
+        var demand = await services.GetRequiredService<GetSpaceDemandHandler>()
+            .HandleAsync(new GetSpaceDemandQuery(host, context.TenantId, context.StudioTime.Id), cancellationToken).ConfigureAwait(false);
+
+        if (demand.SessionRequests.Count == 0)
+        {
+            var window = context.StudioTime.StartOfDay(context.StudioTime.Today.AddDays(5)).AddHours(15);
+            var request = services.GetRequiredService<RequestSessionInterestHandler>();
+            foreach (var student in crowd)
+            {
+                await request
+                    .HandleAsync(new RequestSessionInterestCommand(student, teacher, window, SessionFormat.Group, Note: null, StudioHint: context.TenantId), cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        }
+
+        if (demand.DisciplineInterest.Count == 0)
+        {
+            var preferences = services.GetRequiredService<SetStudentDisciplinePreferencesHandler>();
+            foreach (var student in crowd)
+                await preferences.HandleAsync(new SetStudentDisciplinePreferencesCommand(student, ["Yin"]), cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    // State 9 — rent for a studio-less teacher. A teacher with no studio of their own rents the stand's hall by the class; the classes they create under the lease raise a rent
+    // charge each (RentChargeOnScheduleCreatedHandler, through the outbox, which is why the grant is delivered BEFORE the classes are made). The three charges stand in three
+    // states: paid, waived, owed. A renter of their own, not `vstand.solo`: the extras scenario tops up the solo teacher's venue-less class only while that teacher has no class in
+    // the next 30 days, and rented classes would make it skip. Created once: the lease runs 120 days from the seed.
+    private static async Task EnsureRentAsync(Context context, CancellationToken cancellationToken)
+    {
+        var services = context.Services;
+        var users = services.GetRequiredService<UserManager<FlowOSUser>>();
+        var renter = await users.FindByEmailAsync(RenterEmail).ConfigureAwait(false);
+        var renterActor = renter is null
+            ? (await DemoPeople.CreatePractitionerAsync(
+                services, RenterEmail, "Орися Орендарка", ["Yin"], hostTenantId: null, avatarFile: null, galleryFiles: [], cancellationToken).ConfigureAwait(false)).ActorId
+            : new PlatformActorId(renter.Id);
+
+        var leases = services.GetRequiredService<IHostLeaseRepository>();
+        if ((await leases.ListForGranteeAsync(renterActor, cancellationToken).ConfigureAwait(false)).Any(l => l.TenantId == context.TenantId))
+            return;
+
+        var watermark = await DemoPeople.OutboxWatermarkAsync(services, cancellationToken).ConfigureAwait(false);
+        var todayUtc = new DateTimeOffset(context.Now.UtcDateTime.Date, TimeSpan.Zero);
+        var lease = await services.GetRequiredService<ProposeHostLeaseHandler>()
+            .HandleAsync(new ProposeHostLeaseCommand(context.TenantId, renterActor, HallId: null, todayUtc, context.Now.AddDays(120), RentPerClassKopecks), cancellationToken)
+            .ConfigureAwait(false);
+        await services.GetRequiredService<AcceptHostLeaseHandler>()
+            .HandleAsync(new AcceptHostLeaseCommand(context.TenantId, lease.Id, renterActor), cancellationToken).ConfigureAwait(false);
+        await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
+
+        var create = services.GetRequiredService<CreateScheduleSlotHandler>();
+        foreach (var dayOffset in new[] { 10, 12, 14 })
+        {
+            var startUtc = todayUtc.AddDays(dayOffset).AddHours(7);
+            await create
+                .HandleAsync(
+                    new CreateScheduleSlotCommand(context.TenantId, RentedClassTitle, startUtc, startUtc.AddHours(1), 10, "Yin", CreatedByActorId: renterActor),
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
+
+        var charges = (await services.GetRequiredService<IRentChargeRepository>().ListForLeaseAsync(context.TenantId, lease.Id, cancellationToken).ConfigureAwait(false))
+            .OrderBy(c => c.RecordedAt).ToList();
+        if (charges.Count != 3)
+            throw new InvalidOperationException("seed.rent_charges_missing");
+
+        await services.GetRequiredService<SettleRentChargeHandler>()
+            .HandleAsync(new SettleRentChargeCommand(context.TenantId, charges[0].Id), cancellationToken).ConfigureAwait(false);
+        await services.GetRequiredService<WaiveRentChargeHandler>()
+            .HandleAsync(new WaiveRentChargeCommand(context.TenantId, charges[1].Id, "Перше заняття — безкоштовно"), cancellationToken).ConfigureAwait(false);
     }
 
     // A booking is created only when the client has no live one on the slot, so a second run changes nothing. Returns the booking id when it made one.
