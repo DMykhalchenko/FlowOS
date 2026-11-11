@@ -454,7 +454,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
 
         var cut = RenderPage(AppFacet.Teacher);
 
-        var hint = cut.Find(".cl-empty-hint").TextContent;
+        var hint = cut.Find(".cl-empty-body").TextContent;
         Assert.NotEmpty(hint);
         Assert.DoesNotContain("profile is active", hint, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("profile becomes active", hint, StringComparison.OrdinalIgnoreCase);

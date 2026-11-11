@@ -2347,11 +2347,8 @@
   <data name="Collaborations.Loading" xml:space="preserve">
     <value>Loading…</value>
   </data>
-  <data name="Collaborations.EmptyTitle" xml:space="preserve">
-    <value>No collaborations yet.</value>
-  </data>
-  <data name="Collaborations.EmptyHint" xml:space="preserve">
-    <value>A studio sends the invitation — when one arrives, you will see it here. Or open your own studio to schedule independently.</value>
+  <data name="Collaborations.EmptyBody" xml:space="preserve">
+    <value>Spaces you work with and their invitations will appear here. Find a space that is waiting for your directions — or a space will invite you itself when it finds you under «Leaders».</value>
   </data>
   <data name="Collaborations.HostOwnStudio" xml:space="preserve">
     <value>Open a studio</value>
