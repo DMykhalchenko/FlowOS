@@ -1263,6 +1263,38 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         });
     }
 
+    // D52-P7(2), boards SpaceEditLogo / DeskSpaceEditLogo (#9865): with a logo the sheet says «Upload another» and «Remove» in ONE column beside the preview, and the preview is not a control;
+    // with none it says «Upload logo» and has no «Remove».
+    [Fact]
+    public void TheLogoSheet_SaysUploadAnotherAndRemoveInOneColumn_WhenThereIsALogo()
+    {
+        var cut = RenderLogoRow(Guid.NewGuid(), logoRef: "t.9f2c.a71b");
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ssb-prof button").Count));
+        OpenRow(cut, 1);
+
+        cut.WaitForAssertion(() =>
+        {
+            var acts = cut.Find(".ssb-logo-acts");
+            Assert.Equal("Upload another", acts.QuerySelector(".fu-label")!.TextContent.Trim());
+            Assert.NotNull(acts.QuerySelector(".ssb-logo-remove"));
+            Assert.Empty(cut.FindAll(".ssb-sheet-logo label .ssb-logo-mark"));
+        });
+    }
+
+    [Fact]
+    public void TheLogoSheet_SaysUploadLogo_AndHasNoRemove_WhenThereIsNone()
+    {
+        var cut = RenderLogoRow(Guid.NewGuid(), logoRef: null);
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ssb-prof button").Count));
+        OpenRow(cut, 1);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Upload logo", cut.Find(".ssb-logo-acts .fu-label").TextContent.Trim());
+            Assert.Empty(cut.FindAll(".ssb-logo-remove"));
+        });
+    }
+
     [Fact]
     public void Remove_ClearsTheLogo_ByPassingNull()
     {

@@ -3742,6 +3742,9 @@
   <data name="StudioSettings.LogoUploadLabel" xml:space="preserve">
     <value>Upload logo</value>
   </data>
+  <data name="StudioSettings.LogoReplace" xml:space="preserve">
+    <value>Upload another</value>
+  </data>
   <data name="StudioSettings.LogoRemove" xml:space="preserve">
     <value>Remove</value>
   </data>

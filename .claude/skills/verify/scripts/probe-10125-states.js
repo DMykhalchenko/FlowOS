@@ -27,6 +27,10 @@ H.run(async () => {
     const card = await text();
     H.check('a student\'s card shows the visits: «Відвідування» 2', /Відвідування\s*2/.test(card));
     H.check('negative control: a visit count nobody has is not on the card', !/Відвідування\s*9/.test(card));
+    await s.goto('/settings', { settle: 3000 });
+    const header = await s.eval(`!!document.querySelector('header img, .flow-header img, [class*=avatar] img')`);
+    H.check('photos: the teacher\'s avatar is drawn in the header (a photo, not the initial)', header === true);
+    H.check('negative control: a header image that no seed writes is not there', (await s.eval(`!!document.querySelector('img[src*="no-such-avatar"]')`)) === false);
   } else if (a.role === 'renter') {
     await s.goto('/practitioner/rent-charges', { settle: 3000 });
     const rent = await text();
@@ -36,6 +40,15 @@ H.run(async () => {
     H.check('rent: the landlord is the stand and the sum is 300 ₴', has(rent, 'Verification Stand') && /300,00\s*₴/.test(rent));
     H.check('negative control: a state no charge has is not on the page', !has(rent, 'Повернено'));
   } else if (a.role === 'host') {
+    await s.goto('/settings?active=space-profile', { settle: 3500 });
+    const space = await text();
+    H.check('photos: the space has a «Галерея» of 4 photos in one row', has(space, 'Галерея') && /4\s*фото/.test(space));
+    await s.clickWhere(`() => [...document.querySelectorAll('button, a, [role=button]')].find(e => /^Логотип/.test(e.textContent.trim()))`, 'Логотип row');
+    await s.sleep(1200);
+    const logoSheet = await text();
+    H.check('photos: the logo sheet of a space WITH a logo says «Завантажити інше» and «Прибрати»', has(logoSheet, 'Завантажити інше') && has(logoSheet, 'Прибрати'));
+    H.check('negative control: the sheet does not say the empty state\'s caption «Завантажити логотип»', !has(logoSheet, 'Завантажити логотип'));
+
     await s.goto('/me/notifications', { settle: 3000 });
     const events = await text();
     H.check('a typed row: «Надійшла оплата за ваше заняття» in «Події»', has(events, 'Надійшла оплата за ваше заняття'));
