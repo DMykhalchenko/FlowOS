@@ -21,6 +21,11 @@
     .cl-page { --cl-gutter: var(--space-6); }
 }
 
+/* #10105 (390): board RentCharges puts the title, the month lines and the rows at x = 16, width 358 — the head and the rows carry their own 16 px, so the page's own side margin doubled the gutter. */
+@media (max-width: 767.98px) {
+    .cl-page { margin-left: 0; margin-right: 0; }
+}
+
 .rc-head { padding: 0 var(--space-4); }
 
 .rc-eyebrow {
