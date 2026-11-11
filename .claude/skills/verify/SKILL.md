@@ -70,6 +70,7 @@ when you open a reference is not a rule (the lesson of FlowOS#4705).
 | `references/screenshots.md` | Every `cdpshot.js` flag, seed profiles and accounts |
 | `references/credentials.md` | Which local accounts exist and what they are for (none is guaranteed on staging) |
 | `references/dev-server.md` | Starting, rebuilding or restarting the server on :5000 |
+| `scripts/sweep-gutters.js`, `scripts/probe-board-x.js` | Page against board at 390: left edge, width and first-heading size per route, and the same numbers for a board (#8226, #10121) |
 | `references/measurement-traps.md` | Before trusting any screenshot or assertion — the ways a run lies |
 | `references/browser-containers.md` | Starting the pinned headless Chrome, or the second container that can hover (#4053) |
 | `references/sweeps-and-claims.md` | Running the claims DoD gate, or adding a claim |
