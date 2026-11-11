@@ -55,3 +55,25 @@ sheet holds `.auth-sheet #af-email input[name="Email"]`/`[name="Password"]`. The
 - Empty (default): `dev-owner@flowos.local` / `DevOwner!2026` — Host, **no tenant**; `/admin/*` and most `/practitioner/*` gate out, `/me/*` reachable.
 - Populated: restart the dev server with `FLOWOS_SEED_PROFILE=demo` for demo studios/teachers/schedules. Accounts: `sN.student@demo.flowos.ua` / `sN.teacher@demo.flowos.ua`; `s6.teacher@demo.flowos.ua` / `Demo!S6#2026`; studios `Demo!Studio#2026`.
 - **The trust surfaces** (#2599): the S5 scenario conducts and SEALS one class that ended an hour ago — host + teacher + both students present. So `s5.student1@demo.flowos.ua` / `s5.student2@demo.flowos.ua` (`Demo!S5#2026`) each have a **real reflection form** at `/me/reflection/{OccurrenceId}` for the 24h after the seed ran, with two live edges (teacher · space). Get the id from the DB: `select id from attendance.act_occurrences where status = 1;`. Nothing in the app links to that route yet (#2601) — navigate to it directly. Before this, `attendance.act_occurrences` was empty and neither trust surface existed for anyone exploring the demo.
+
+## A board against the screen — `compare-board.js` (#10121)
+
+`cdpshot.js` photographs; it does not compare, and it refuses a board (no viewport meta, so `innerWidth` is 980).
+`scripts/compare-board.js` is the comparison the #8226 verification did by hand with five throwaway scripts:
+
+```bash
+node .claude/skills/verify/scripts/compare-board.js 9222 <baseUrl> <email> '<password>' \
+     http://host.containers.internal:8765/DemandEmpty.html /admin/demand 390x844 --theme=light --json=.tmp/demand.json
+```
+
+It renders the board at the same width (`mobile:false`), signs in, opens the route, dumps every visible text with
+its computed font size, weight, case, colour and box on both sides, pairs them by text (in order) and prints one
+line per difference: `DIFF «Попит» size 24 -> 26 · x 16 -> 32 (+16) · y 93 -> 117 (+24)`. `x`, `y` and width are
+flagged beyond `--tol` / `--ytol` (default 2 px, the D52-K4a tolerance). `--click=<text>` (repeatable) opens a tab or
+a sheet first. Texts on one side only are listed as `BOARD` / `LIVE`: sample data on a board (a name, a number) is a
+question, not a defect.
+
+What it is not: a verdict. The shell (header, dock, rail) is in both dumps and differs by task (#9340), so read the
+main column. It does not look at the flags: run the server with the `appsettings.Staging.json` Release flags, or a
+flag-off path will be compared with a flag-on board (#10083). Two controls run each time: a dump compared with itself
+differs in nothing, and one changed size is found and only that one.
