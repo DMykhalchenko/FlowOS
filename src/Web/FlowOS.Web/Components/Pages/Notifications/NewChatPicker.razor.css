@@ -50,3 +50,9 @@
 .nc-relation { font: 400 13px var(--sans); color: var(--sumi-3); }
 
 .nc-footer { margin: 0; padding: 16px 14px; font: 400 13px/1.4 var(--sans); color: var(--sumi-3); }
+
+/* A phone (board NewChat, #10102): the head carries the board's side (16) and the title's own line height, and rises 5 px so the title stands at y = 80 (D52-K6) and the search 53 under it, while the whole row stays a 44 px target. */
+@media (max-width: 767.98px) {
+    .nc-head { padding: 0 16px; margin: -5px 0 3px; }
+    .nc-title { line-height: normal; }
+}
