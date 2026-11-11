@@ -193,16 +193,15 @@
 .cl-message--success { color: var(--take-ink); }
 .cl-message--error { color: var(--rose-ink); }
 
-.cl-empty-state {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: var(--space-5) 0;
-}
-
-.cl-empty,
-.cl-empty-hint {
+.cl-empty {
     margin: 0;
     font: 400 15px/1.4 var(--sans);
+    color: var(--sumi-2);
+}
+
+/* Boards CollaborationsEmpty / DeskCollaborationsEmpty: one paragraph, 14 px / 1.45, 12 px under the first row. */
+.cl-empty-body {
+    margin: 12px 0 0;
+    font: 400 14px/1.45 var(--sans);
     color: var(--sumi-2);
 }

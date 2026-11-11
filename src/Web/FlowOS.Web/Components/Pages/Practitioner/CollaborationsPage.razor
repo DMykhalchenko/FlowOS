@@ -42,10 +42,8 @@
     }
     else if (State == CollaborationsPageState.Empty)
     {
-        <div class="cl-empty-state">
-            <p class="cl-empty">@Localizer["Collaborations.EmptyTitle"]</p>
-            <p class="cl-empty-hint">@Localizer["Collaborations.EmptyHint"]</p>
-        </div>
+        @* Boards CollaborationsEmpty / DeskCollaborationsEmpty: one 14 px paragraph under «Знайти простір», which is the one action. *@
+        <p class="cl-empty-body">@Localizer["Collaborations.EmptyBody"]</p>
     }
     else
     {

@@ -2347,11 +2347,8 @@
   <data name="Collaborations.Loading" xml:space="preserve">
     <value>Завантаження…</value>
   </data>
-  <data name="Collaborations.EmptyTitle" xml:space="preserve">
-    <value>Поки немає співпраць.</value>
-  </data>
-  <data name="Collaborations.EmptyHint" xml:space="preserve">
-    <value>Запрошення до співпраці надсилає простір — щойно воно надійде, ви побачите його тут. Або відкрийте свій простір, щоб працювати незалежно.</value>
+  <data name="Collaborations.EmptyBody" xml:space="preserve">
+    <value>Тут будуть простори, з якими ви співпрацюєте, і їхні запрошення. Знайдіть простір, що чекає ваших напрямів, — або простір запросить вас сам, коли знайде вас у «Ведучих».</value>
   </data>
   <data name="Collaborations.HostOwnStudio" xml:space="preserve">
     <value>Відкрити простір</value>
