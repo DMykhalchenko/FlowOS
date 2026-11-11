@@ -21,7 +21,7 @@ public sealed class MessagesPhoneGeometryGuardTests
     {
         var css = Read("MessagesPage.razor.css");
 
-        Assert.Matches(@"\.ms-shell:not\(\.ms-shell--convo\) \.ms-title\s*\{\s*line-height:\s*1;", css);
+        Assert.Matches(@"\.ms-shell--idle \.ms-title\s*\{\s*line-height:\s*1;", css);
     }
 
     [Fact]
