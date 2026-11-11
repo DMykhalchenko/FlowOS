@@ -71,7 +71,7 @@
     .ts-desk-n {
         font-weight: 500;
         font-variant-numeric: tabular-nums;
-        color: var(--sumi-3);
+        color: var(--sumi-2);
     }
 
     .ts-desk-sep {
@@ -192,30 +192,43 @@
 
 /* The table of board DeskMyStudents: the rows of the phone keep their markup and become a grid. */
 @media (min-width: 1024px) {
+    /* The board draws no order line on a wide screen: the open tab says which list this is, the column heads say the rest. */
+    .ts-order {
+        display: none;
+    }
+
     .ts-cols {
         display: grid;
-        grid-template-columns: 36px minmax(0, 2fr) minmax(0, 1.3fr) 130px 150px 56px;
-        gap: 16px;
-        padding: 10px 0 6px;
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--sumi-3);
+        grid-template-columns: 36px minmax(0, 1fr) 128px 112px 92px 40px;
+        column-gap: 12px;
+        padding: 14px 0 6px;
+        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--sumi-2);
     }
 
     .ts-flags {
         display: flex;
+        flex-wrap: wrap;
         gap: 8px;
-        padding: 8px 0 0;
+        margin-top: 14px;
     }
 
     .ts-flag {
-        min-height: 32px;
-        padding: 0 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 36px;
+        padding: 0 14px;
         border: 1px solid var(--line-row);
-        border-radius: 16px;
+        border-radius: 18px;
         background: transparent;
         font: inherit;
         font-size: 13px;
+        font-weight: 600;
         color: var(--sumi);
         cursor: pointer;
     }
@@ -232,7 +245,12 @@
     }
 
     .ts-flag-n {
-        color: var(--sumi-3);
+        font-weight: 500;
+        color: var(--sumi-2);
+    }
+
+    .ts-flag-n::before {
+        content: "· ";
     }
 
     .ts-cols-who {
@@ -245,19 +263,36 @@
 
     .ts-row {
         display: grid;
-        grid-template-columns: 36px minmax(0, 2fr) minmax(0, 1.3fr) 130px 150px 56px;
-        gap: 16px;
+        grid-template-columns: 36px minmax(0, 1fr) 128px 112px 92px 40px;
+        column-gap: 12px;
+        min-height: 58px;
+        padding: 0;
+    }
+
+    .ts-row .ts-disc {
+        width: 36px;
+        height: 36px;
+    }
+
+    .ts-row .ts-name {
+        font-weight: 600;
     }
 
     .ts-col {
         display: block;
         font-size: 13px;
-        color: var(--sumi-3);
+        color: var(--sumi-2);
+    }
+
+    .ts-col-contact {
+        color: var(--sumi-2);
     }
 
     .ts-col-n {
         text-align: right;
+        font-size: 14px;
         font-weight: 600;
+        font-variant-numeric: tabular-nums;
         color: var(--sumi);
     }
 
@@ -339,6 +374,13 @@
 /* #9279 — the row of the student whose card is open beside the table (board DeskMyStudents). */
 .ts-row--on {
     background: var(--take-lo);
+}
+
+/* Board DeskMyStudents: the open row is a quiet 7 % of ink, not the green wash. */
+@media (min-width: 1024px) {
+    .ts-row--on {
+        background: color-mix(in srgb, var(--sumi) 7%, transparent);
+    }
 }
 
 /* Board MyStudentsEmpty (phone, #10116): the kicker above the title, two half-width tabs with the count inside the label, the empty title and text at 26 and 15, and the three ways as a column of green numbered discs.
