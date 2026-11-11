@@ -1,0 +1,8 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using Microsoft.Extensions.Localization
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Loc
+
+@* D52-U1 (#10169) - the two lines a pick shows before the crop sheet exists: «Завантажую фото…» (boards UploadUploading / GalleryEditUploading) and the failure (UploadError / GalleryEditUploadFailed). Always in the markup; `flowosCrop` (app.js) writes `data-pick` on the nearest `[data-fu-host]` - or on the control's own root - and the live role with it, so this works with no circuit at all. A surface that has a row for status lines above its content renders this there and tells its FlowUpload `StatusInHost`; any other FlowUpload carries it itself. *@
+<p class="flow-inline-message fu-pick-opening" data-testid="fu-opening">@Loc["Common.Upload.Uploading"]</p>
+<p class="flow-inline-message flow-inline-message-error fu-pick-failed" data-testid="fu-open-failed">@Loc["Common.Upload.OpenFailed"]</p>

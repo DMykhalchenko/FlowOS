@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* D52-U1 (#10169) - `data-pick` is '' | 'opening' | 'failed', written by `flowosCrop` on the nearest [data-fu-host] or `.fu`. */
+.fu-pick-opening,
+.fu-pick-failed {
+    display: none;
+}
+
+[data-pick="opening"] .fu-pick-opening,
+[data-pick="failed"] .fu-pick-failed {
+    display: block;
+}

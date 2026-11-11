@@ -26,7 +26,7 @@
 }
 else
 {
-    <div class="pge">
+    <div class="pge" data-fu-host>
         <div class="pge-head">
             <h2 class="pge-title">@Public["ProfileSocial.GalleryLabel"]</h2>
             <button type="button" class="pge-close" aria-label="@Localizer["GalleryEdit.Close"]" @onclick="Close">
@@ -53,6 +53,8 @@ else
             <p class="@MessageClass" role="@(_messageKind == MessageKind.Success ? "status" : "alert")">@_message</p>
         }
 
+        <FlowUploadStatus />
+
         <GalleryTileGrid Refs="_order" Pending="_uploading" CanAdd="@(_order.Count < MaxItems)" OnMove="MoveAsync" OnRemove="RemoveItem">
             <AddContent>
                 <FlowUpload Label="@Localizer["MediaLibrary.AddPhoto"].Value"
@@ -61,6 +63,7 @@ else
                             OnUnsupported="ShowUnsupported"
                             OnTooLarge="ShowTooLarge"
                             MaxBytes="MaxFileBytes"
+                            StatusInHost="true"
                             Disabled="@(_uploading || _saving)"
                             CropLabel="@(IsCoverNext ? Localizer["GalleryEdit.CropTitle"].Value : null)"
                             CropHint="@(IsCoverNext ? Localizer["GalleryEdit.CropHint"].Value : null)"

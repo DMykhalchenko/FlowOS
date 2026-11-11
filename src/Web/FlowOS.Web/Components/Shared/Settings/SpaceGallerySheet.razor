@@ -15,7 +15,7 @@
 @inject ILogger<SpaceGallerySheet> Logger
 
 <SpaceFieldSheet Title="@Localizer["StudioSettings.GalleryHeading"].Value" OnSave="SaveAsync" OnClose="CloseAsync" CanSave="CanSave">
-    <div class="sgs">
+    <div class="sgs" data-fu-host>
         @if (_order.Count == 0)
         {
             <p class="sgs-sub">@Localizer["GalleryEdit.EmptyHint"]</p>
@@ -35,6 +35,8 @@
             <p class="@MessageClass" role="@(_messageKind == MessageKind.Success ? "status" : "alert")">@_message</p>
         }
 
+        <FlowUploadStatus />
+
         <GalleryTileGrid Refs="_order" Pending="_uploading" CanAdd="@(_order.Count < MaxItems)" OnMove="MoveAsync" OnRemove="RemoveItem">
             <AddContent>
                 <FlowUpload Label="@Localizer["MediaLibrary.AddPhoto"].Value"
@@ -43,6 +45,7 @@
                             OnUnsupported="ShowUnsupported"
                             OnTooLarge="ShowTooLarge"
                             MaxBytes="MaxFileBytes"
+                            StatusInHost="true"
                             Disabled="@(_uploading || _saving)"
                             ConfirmLabel="@Shared["Common.Done"].Value"
                             TriggerClass="sgs-add"
