@@ -52,4 +52,15 @@ public static class ActionItemPresentation
         ActionItemType.ClassInvitation => "Actual.Actions.Verb.Reply",
         _ => "Actual.Actions.Verb.Open",
     };
+
+    // D52-T1: a closed row says what was DONE, in the past tense of the verb the open row carried («Відмітити» → «відмічено») — «зроблено» never said which action it was.
+    public static string DoneKey(ActionItemDto item) => item.Type switch
+    {
+        ActionItemType.MarkAttendance => "MyNotifications.Action.DoneMark",
+        ActionItemType.RefundOwed => "MyNotifications.Action.DoneRefund",
+        ActionItemType.TakeSeat => "MyNotifications.Action.DoneTakeSeat",
+        ActionItemType.HallRentalRequest or ActionItemType.SlotHostingRequest => "MyNotifications.Action.DoneConfirm",
+        ActionItemType.ClassInvitation => "MyNotifications.Action.DoneReply",
+        _ => "MyNotifications.Action.DoneOther",
+    };
 }

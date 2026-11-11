@@ -101,7 +101,7 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains("Olena booked a spot in Yoga", cut.Markup);
+            Assert.Equal("Olena signed up", cut.Find(".mn-template").TextContent);
             Assert.DoesNotContain("Someone booked your class", cut.Markup);
         });
     }
@@ -554,6 +554,37 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
             Assert.Contains(notificationId, _notificationsClient.MarkedOneIds);
             Assert.EndsWith($"/me/feed?group={FeedGroupPolicy.PaymentsId}", nav.Uri);
         });
+    }
+
+    // D52-T1 / D52-E8: a payment row is «хто» + the action, with no dash and no colon; the detail carries the class, the amount, the way and the person, and ends in «Сховати» + the target key.
+    [Fact]
+    public void APaymentRow_SaysWhoAndWhat_AndItsDetailCarriesEveryFactTheEventHas()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Email.ToString(), "payment.host_received",
+                $"actor:{actorId}", "order:1", "Requested", new DateTimeOffset(2026, 11, 11, 10, 0, 0, TimeSpan.Zero), IsRead: false,
+                LabelParameters: new Dictionary<string, string> { ["Name"] = "Ірина М.", ["Price"] = "300 ₴", ["Method"] = "card", ["ClassName"] = "Ранкова хатха" })
+        ];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.mn-card-open")));
+        Assert.Equal("Ірина М.", cut.Find(".mn-template .mn-who").TextContent);
+        Assert.Equal("Ірина М. paid", cut.Find(".mn-template").TextContent);
+        Assert.DoesNotContain("—", cut.Find(".mn-template").TextContent);
+        Assert.DoesNotContain(":", cut.Find(".mn-template").TextContent);
+
+        cut.Find("button.mn-card-open").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=event-detail]")));
+        var detail = cut.Find("[data-testid=event-detail]").TextContent;
+        Assert.Contains("Ірина М. — paid", detail);
+        Assert.Contains("“Ранкова хатха” has arrived — 300 ₴ by card.", detail);
+        Assert.Contains("Amount", detail);
+        Assert.Contains("Method", detail);
+        Assert.Contains("Who", detail);
+        Assert.DoesNotContain(">Close<", cut.Markup);
     }
 
     // #4139 — a host-addressed BOOKING card navigates to the destination its own row carries, and the two

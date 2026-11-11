@@ -75,6 +75,10 @@ internal sealed class ClassClosedNotificationAdapter : IClassClosedNotificationP
         // key has no `.Body.Templated`), so it lives only in Parameters for NotificationTarget.Resolve.
         var parameters = new Dictionary<string, string> { [NotificationParameterKeys.TargetRoute] = $"/me/close/{occurrenceId}" };
 
+        // D52-T1: the row of «Події» is «{назва заняття} завершено», so the name goes with the notification.
+        if (await ResolveClassNameAsync(sp, slotId, cancellationToken).ConfigureAwait(false) is { Length: > 0 } className)
+            parameters["ClassName"] = className;
+
         // D42-W3 / D42-K-E2 — a class with no studio speaks in its teacher's name (the host part of its occurrence IS the teacher).
         if (tenantId is null)
             StudioLessSender.Parameters(await ResolveTeacherNameAsync(sp, occurrenceId, cancellationToken).ConfigureAwait(false), parameters);
@@ -143,6 +147,21 @@ internal sealed class ClassClosedNotificationAdapter : IClassClosedNotificationP
             _logger.LogWarning(
                 ex, "Could not resolve the confirmed bookers of studio-less slot {SlotId}; prompting parts only.", slotId);
             return [];
+        }
+    }
+
+    private async Task<string?> ResolveClassNameAsync(IServiceProvider sp, Guid slotId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var slot = await sp.GetRequiredService<FlowOS.Modules.Scheduling.Application.Queries.IScheduleSlotRepository>()
+                .FindByIdAsync(new FlowOS.Modules.Scheduling.Domain.ValueObjects.ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
+            return slot?.Title;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Could not resolve the class name of slot {SlotId}; the row says only that a class ended.", slotId);
+            return null;
         }
     }
 
