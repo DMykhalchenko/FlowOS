@@ -64,6 +64,33 @@ public sealed class MeFeedbackPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void Default_HasTheDesktopHeadAndThePhoneHead_EachOnce_AsBoardsDeskFeedbackFormAndFeedbackFormDraw()
+    {
+        Services.AddSingleton<IStudentClient>(new FakeStudentClient("Margaret Atwood"));
+        Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient(profile: null));
+
+        var cut = RenderPage("/me/feedback");
+
+        Assert.Equal("What happened?", cut.Find("h1.mf-phone-only").TextContent.Trim());
+        Assert.Equal("Write to us", cut.Find("h1.mf-title--desk").TextContent.Trim());
+        Assert.Equal("What happened?", cut.Find("h2.mf-panel-title").TextContent.Trim());
+        Assert.Contains("We read every message", cut.Find("p.mf-intro").TextContent);
+    }
+
+    [Fact]
+    public void Done_HasTheDesktopLeftColumn_BesideThePanelTitle()
+    {
+        Services.AddSingleton<IStudentClient>(new FakeStudentClient("Margaret Atwood"));
+        Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient(profile: null));
+
+        var cut = RenderPage("/me/feedback?done=1&n=2041");
+
+        Assert.Equal("Feedback sent", cut.Find(".mf-head h1.mf-title--desk").TextContent.Trim());
+        Assert.Single(cut.FindAll("h2.mf-done-title--desk"));
+        Assert.Single(cut.FindAll("h1.mf-done-title.mf-phone-only"));
+    }
+
+    [Fact]
     public void Done_RendersConfirmation_AndHidesForm()
     {
         Services.AddSingleton<IStudentClient>(new FakeStudentClient("Margaret Atwood"));

@@ -35,11 +35,23 @@
         <FlowIcon Name="back-arrow" Size="16" />
         <span>@Localizer[Done ? "MeFeedback.BackToFeed" : "MeFeedback.Close"]</span>
     </button>
+    @* Boards FeedbackForm / FeedbackSent (phone) and DeskFeedbackForm / DeskFeedbackSent (from 768 px): the phone's head is «Що сталося?»; the desktop's left column carries
+       «Напишіть нам» with its intro, and the panel carries «Що сталося?». Each pair is one heading shown per width, so a screen reader meets one h1. *@
     @if (!Done)
     {
         <div class="mf-head">
             <p class="mf-eyebrow">@Localizer["MeFeedback.Eyebrow"]</p>
-            <h1 class="mf-title">@Localizer["MeFeedback.Title"]</h1>
+            <h1 class="mf-title mf-phone-only">@Localizer["MeFeedback.Title"]</h1>
+            <h1 class="mf-title mf-title--desk mf-desk-only">@Localizer["MeFeedback.TitleDesk"]</h1>
+            <p class="mf-intro mf-desk-only">@Localizer["MeFeedback.Intro"]</p>
+        </div>
+    }
+    else
+    {
+        <div class="mf-head mf-desk-only">
+            <p class="mf-eyebrow">@Localizer["MeFeedback.Eyebrow"]</p>
+            <h1 class="mf-title mf-title--desk">@Localizer["MeFeedback.DoneHeadTitle"]</h1>
+            <p class="mf-intro">@Localizer["MeFeedback.DoneIntro"]</p>
         </div>
     }
     @* From 768 px the form stands in a glass panel and its one key is the bar at the panel's foot (D52-L2, #9340 layer 6). *@
@@ -50,7 +62,8 @@
             <div class="mf-done-mark" aria-hidden="true">
                 <FlowIcon Name="check" Size="26" />
             </div>
-            <h1 class="mf-done-title">@Localizer["MeFeedback.DoneTitle"]</h1>
+            <h1 class="mf-done-title mf-phone-only">@Localizer["MeFeedback.DoneTitle"]</h1>
+            <h2 class="mf-done-title mf-done-title--desk mf-desk-only">@Localizer["MeFeedback.DoneTitle"]</h2>
             <p class="mf-done-body">@Localizer[DoneBodyKey]</p>
             <div class="mf-facts">
                 @if (Number is { } number)
@@ -80,6 +93,7 @@
     else
     {
         <form id="mf-form" method="post" action="/public/feedback" class="mf-form">
+            <h2 class="mf-panel-title mf-desk-only">@Localizer["MeFeedback.Title"]</h2>
             <input type="hidden" name="ReturnTo" value="/me/feedback" />
 
             @* #5604 — name/email are NEVER a visible field on this page: they travel as hidden inputs, resolved once from the account (OnInitializedAsync below). *@

@@ -34,6 +34,9 @@
     line-height: 1.05;
 }
 
+/* Pairs of headings: one for the phone board, one for the desktop board (DeskFeedbackForm / DeskFeedbackSent); the other is display:none, so it is not read either. */
+.mf-desk-only { display: none; }
+
 .mf-sr {
     position: absolute;
     width: 1px;
@@ -253,6 +256,31 @@
 }
 
 @media (min-width: 768px) {
+    .mf-phone-only { display: none; }
+    .mf-desk-only { display: revert; }
+
+    /* DeskFeedbackForm: «Напишіть нам» 38 px in the left column with a 15 px intro under it; «Що сталося?» 30 px opens the panel. */
+    .mf-title--desk {
+        font-size: 38px;
+    }
+
+    .mf-intro {
+        margin: 10px 0 0;
+        max-width: 560px;
+        font-size: 15px;
+        line-height: 1.45;
+        color: var(--sumi-2);
+    }
+
+    .mf-panel-title,
+    .mf-done-title--desk {
+        margin: 6px 0 0;
+        font-family: var(--display);
+        font-size: 30px;
+        font-weight: 600;
+        line-height: 1.05;
+    }
+
     .mf-shell {
         max-width: 960px;
         display: grid;

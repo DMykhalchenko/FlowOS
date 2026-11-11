@@ -1916,6 +1916,18 @@ Submitted: {SubmittedAt}</value>
   <data name="MeFeedback.Title" xml:space="preserve">
     <value>What happened?</value>
   </data>
+  <data name="MeFeedback.TitleDesk" xml:space="preserve">
+    <value>Write to us</value>
+  </data>
+  <data name="MeFeedback.Intro" xml:space="preserve">
+    <value>Tell us what went wrong or what you would change. We read every message.</value>
+  </data>
+  <data name="MeFeedback.DoneHeadTitle" xml:space="preserve">
+    <value>Feedback sent</value>
+  </data>
+  <data name="MeFeedback.DoneIntro" xml:space="preserve">
+    <value>We will get back to you where you asked us to.</value>
+  </data>
   <data name="MeFeedback.MessageLabel" xml:space="preserve">
     <value>Message</value>
   </data>
