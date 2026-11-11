@@ -138,20 +138,40 @@
     color: var(--rose-ink);
 }
 
+/* Boards DemandEmpty / DeskDemandEmpty: the block is centred in the free area that starts 190 px under the top of the screen's body and ends 120 px above the bottom on a phone (the dock's fade) and at the bottom from 768 px.
+   The head above it (kicker, title, subtitle) is ~87 px tall on a phone and ~115 px on a desktop, so the area's top is the rest of the 190. */
+/* The scroller is the free area (it already keeps the dock's fade under it, --dock-fade-h): a column, so the empty block fills it and centres its text. */
+.dem-scroll {
+    display: flex;
+    flex-direction: column;
+}
+
+.dem-scroll > * { flex-shrink: 0; }
+
+.dem-scroll > .dem-empty { flex: 1 1 auto; flex-shrink: 1; }
+
 .dem-empty {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 50vh;
+    flex: 1 1 auto;
+    min-height: 0;
+    box-sizing: border-box;
+    padding: 100px 24px 0;
     text-align: center;
 }
 
 .dem-empty-title { margin: 0; font: 600 17px/1.3 var(--sans); color: var(--sumi); }
 
-.dem-empty-body { margin: 6px 0 0; max-width: 300px; font: 400 14px/1.4 var(--sans); color: var(--sumi-3); }
+.dem-empty-body { margin: 6px 0 0; max-width: 300px; font: 400 14px/1.4 var(--sans); color: var(--sumi-2); }
 
 @media (min-width: 768px) {
+    /* Board DeskDemandEmpty: the title in the crumb is 30, and the empty block runs to the bottom of the column. */
+    .dem-title { font-size: 30px; line-height: 1; }
+
+    .dem-empty { padding: 75px 24px 0; }
+
     /* The row chooses the group and the panel holds the key (board DeskDemand): the pill is the phone's. */
     .dem-pill { display: none; }
 
