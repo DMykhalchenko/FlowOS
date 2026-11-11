@@ -95,14 +95,15 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    border: 1.5px solid var(--take);
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--line-soft);
     border-radius: 50%;
+    background: var(--paper-3);
     box-sizing: border-box;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--take-ink);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi);
 }
 
 .ts-what {
@@ -117,12 +118,12 @@
     white-space: nowrap;
     text-overflow: ellipsis;
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 400;
     color: var(--sumi);
 }
 
 .ts-sub {
-    font-size: 13px;
+    font-size: 12px;
     color: var(--sumi-3);
 }
 
@@ -391,4 +392,10 @@
         font-weight: 700;
         color: var(--take-ink);
     }
+}
+
+/* Board MyStudents (#10116): the page already stands in the 16 px column, so the shared strip of numerals keeps no side padding of its own (it stood at x = 32). */
+.ts ::deep .cs {
+    padding-left: 0;
+    padding-right: 0;
 }
