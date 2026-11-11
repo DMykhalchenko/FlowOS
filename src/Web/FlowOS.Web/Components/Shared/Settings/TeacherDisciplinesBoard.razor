@@ -173,7 +173,7 @@ else
 
     @if (_detail is { } detail)
     {
-        <FlowSheet OnClose="CloseDetail" Label="@NameOf(detail)" CssClass="tdb-sheet" HidesDock="true">
+        <FlowSheet OnClose="CloseDetail" Label="@NameOf(detail)" CssClass="tdb-sheet tdb-sheet--detail" HidesDock="true">
             <div class="tdb-sheet-head">
                 <button type="button" class="tdb-sheet-remove" @onclick="RemoveDetail">@Localizer["TeachDisc.Remove"]</button>
                 <b class="tdb-sheet-title"><span class="tdb-dot @DotClass(detail)" aria-hidden="true"></span>@NameOf(detail)</b>
