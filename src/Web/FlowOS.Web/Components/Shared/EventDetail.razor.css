@@ -982,3 +982,13 @@ a.ev-hero-studio:focus-visible,
 .ev-bfact-sub { display: block; }
 .ev-face-slot--row { width: 28px; }
 .ev-face-slot--row .ev-face { width: 28px; height: 28px; background: var(--take-lo); }
+
+/* 1440, a booked student (board DeskBooked, #10109): the panel's content is 462 wide at x = 937 — the aside's 520 less its 28 and its 1 px border on each side — where the shell's 0 on the left and 24 on the right made it
+   472 at 928; each row is 58 high with 12 between its label (13/400, 96 wide) and its value, and the first line of the value is the bold one (15/600) over the 12/400 sub-line. */
+@media (min-width: 1024px) {
+    .ev-shell:has(.ev-bhead) { padding-left: 9px; padding-right: 25px; }
+    .ev-shell .ev-bfact { min-height: 58px; gap: 12px; }
+    .ev-shell .ev-bfact-label { font-size: 13px; }
+    .ev-shell .ev-bfact-value { font-weight: 600; }
+    .ev-shell .ev-bfact-sub { font-weight: 400; }
+}
