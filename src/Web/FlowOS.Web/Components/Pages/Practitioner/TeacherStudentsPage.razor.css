@@ -286,3 +286,109 @@
 .ts-row--on {
     background: var(--take-lo);
 }
+
+/* Board MyStudentsEmpty (phone, #10116): the kicker above the title, two half-width tabs with the count inside the label, the empty title and text at 26 and 15, and the three ways as a column of green numbered discs.
+   From 768 px the page keeps its own face (the desktop boards are not drawn for the empty state). */
+.ts-kicker {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .ts-kicker {
+        display: flex;
+        align-items: center;
+        min-height: 30px;
+        margin: 0;
+        font: 700 11px/1.2 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--sumi-2);
+    }
+
+    .ts ::deep .ts-tabs {
+        justify-content: stretch;
+        gap: 0;
+        height: 42px;
+        margin-top: 8px;
+    }
+
+    .ts ::deep .ts-tabs .fgb-tab {
+        flex: 1 1 0;
+        justify-content: center;
+        align-items: center;
+        height: 100%;
+        padding: 0;
+        border-radius: 0;
+        border-bottom: 2px solid transparent;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--sumi-2);
+    }
+
+    .ts ::deep .ts-tabs .fgb-tab--active {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--sumi);
+        border-bottom-color: var(--take);
+    }
+
+    .ts ::deep .ts-tabs .fgb-count {
+        font: inherit;
+        color: inherit;
+    }
+
+    .ts ::deep .ts-tabs .fgb-count::before {
+        content: "· ";
+    }
+
+    .ts-empty-title {
+        margin: 26px 0 0;
+        line-height: 1.15;
+    }
+
+    .ts-empty .ts-quiet {
+        margin: 6px 0 12px;
+        font-size: 15px;
+        line-height: 1.4;
+        color: var(--sumi-2);
+    }
+
+    .ts-ways {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: ts-way;
+        border-top: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    }
+
+    .ts-ways li {
+        display: flex;
+        gap: 12px;
+        margin: 0;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line-row);
+        font-size: 15px;
+        line-height: 1.35;
+        counter-increment: ts-way;
+    }
+
+    .ts-ways + .ts-invite {
+        margin-top: 16px;
+    }
+
+    .ts-ways li::before {
+        content: counter(ts-way);
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border: 1.5px solid var(--take);
+        border-radius: 50%;
+        box-sizing: border-box;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--take-ink);
+    }
+}
