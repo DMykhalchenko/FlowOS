@@ -37,10 +37,25 @@ function Get-Signature([string]$Payload) {
     ([BitConverter]::ToString($hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes($Payload))) -replace '-', '').ToLowerInvariant()
 }
 
+# A staging host behind Cloudflare Access takes a SERVICE TOKEN (flowos#10079): the id and the secret from $env:FLOWOS_CF_ACCESS_ID / $env:FLOWOS_CF_ACCESS_SECRET or the first two lines of
+# ~/.flowos/cf-access, sent as headers over https only and never printed. With none, or for a loopback address, the call goes as before.
+$cfHeaders = @{}
+$cfId = $env:FLOWOS_CF_ACCESS_ID; $cfSecret = $env:FLOWOS_CF_ACCESS_SECRET
+if (-not ($cfId -and $cfSecret)) {
+    $cfFile = Join-Path $HOME '.flowos/cf-access'
+    if (Test-Path $cfFile) {
+        $cfLines = @(Get-Content $cfFile | Where-Object { $_.Trim() })
+        if ($cfLines.Count -ge 2) { $cfId = $cfLines[0].Trim(); $cfSecret = $cfLines[1].Trim() }
+    }
+}
+if ($cfId -and $cfSecret -and $BaseUrl -like 'https://*') {
+    $cfHeaders = @{ 'CF-Access-Client-Id' = $cfId; 'CF-Access-Client-Secret' = $cfSecret }
+}
+
 $exp = [DateTimeOffset]::UtcNow.AddMinutes($Minutes).ToUnixTimeSeconds()
 if ($Phone) {
     $reply = Invoke-WebRequest -Method Post -Uri "$($BaseUrl.TrimEnd('/'))/account/stand-session/phone-code" `
-        -Body @{ phone = $Phone.Trim(); exp = $exp; sig = (Get-Signature "phone:$($Phone.Trim())|${exp}") } -SkipHttpErrorCheck
+        -Body @{ phone = $Phone.Trim(); exp = $exp; sig = (Get-Signature "phone:$($Phone.Trim())|${exp}") } -Headers $cfHeaders -SkipHttpErrorCheck
     if ($reply.StatusCode -ne 200) { throw "no code for ${Phone}: HTTP $($reply.StatusCode)" }
     return $reply.Content
 }
@@ -48,7 +63,7 @@ if ($Phone) {
 $sig = Get-Signature "$($Email.Trim().ToLowerInvariant())|${exp}"
 
 $response = Invoke-WebRequest -Method Post -Uri "$($BaseUrl.TrimEnd('/'))/account/stand-session" `
-    -Body @{ email = $Email; exp = $exp; sig = $sig } -SkipHttpErrorCheck -MaximumRedirection 0
+    -Body @{ email = $Email; exp = $exp; sig = $sig } -Headers $cfHeaders -SkipHttpErrorCheck -MaximumRedirection 0
 if ($response.StatusCode -ne 204) { throw "stand sign-in refused: HTTP $($response.StatusCode)" }
 
 $cookie = @($response.Headers['Set-Cookie']) | Where-Object { $_ -match '^\.AspNetCore\.Identity\.Application|^\.AspNetCore\.|^FlowOS' } | Select-Object -First 1

@@ -121,6 +121,44 @@ async function setup(send, opts) {
   await clearCookies(send);
 }
 
+// cfAccess(ws, send, baseUrl) — a Cloudflare Access SERVICE TOKEN for a public staging host behind Access (#10079, the stand of #10061).
+// Reads the id and the secret from $FLOWOS_CF_ACCESS_ID / $FLOWOS_CF_ACCESS_SECRET or the first two lines of ~/.flowos/cf-access (never printed, never in a tracked file) and adds
+// `CF-Access-Client-Id` / `CF-Access-Client-Secret` to the requests to THAT ORIGIN ONLY, over https only. It uses Fetch interception with an origin pattern instead of
+// Network.setExtraHTTPHeaders, which would send the secret to every host the page loads (fonts, analytics). Returns true when the headers are on, false when there is no token or the
+// base is not https — the caller then runs exactly as before (a localhost server, the tunnel).
+function cfAccessCredentials() {
+  const id = process.env.FLOWOS_CF_ACCESS_ID, secret = process.env.FLOWOS_CF_ACCESS_SECRET;
+  if (id && secret) return { id: id.trim(), secret: secret.trim() };
+  try {
+    const lines = require('fs').readFileSync(require('path').join(require('os').homedir(), '.flowos', 'cf-access'), 'utf8').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    return lines.length >= 2 ? { id: lines[0], secret: lines[1] } : null;
+  } catch { return null; }
+}
+
+async function cfAccess(ws, send, baseUrl) {
+  const creds = cfAccessCredentials();
+  const url = new URL(baseUrl);
+  if (!creds || url.protocol !== 'https:') return false;
+  ws.on('message', m => {
+    const msg = JSON.parse(m);
+    if (msg.method !== 'Fetch.requestPaused') return;
+    const { requestId, request } = msg.params;
+    let sameOrigin = false;
+    try { sameOrigin = new URL(request.url).origin === url.origin; } catch { /* a data: or blob: URL carries no secret */ }
+    const params = { requestId };
+    if (sameOrigin) {
+      params.headers = [
+        ...Object.entries(request.headers).filter(([k]) => !/^cf-access-client-/i.test(k)).map(([name, value]) => ({ name, value })),
+        { name: 'CF-Access-Client-Id', value: creds.id },
+        { name: 'CF-Access-Client-Secret', value: creds.secret },
+      ];
+    }
+    send('Fetch.continueRequest', params).catch(() => { /* the page went away */ });
+  });
+  await send('Fetch.enable', { patterns: [{ urlPattern: `${url.origin}/*` }] });
+  return true;
+}
+
 async function nav(send, url, waitMs = 2500) {
   await send('Page.navigate', { url });
   await sleep(waitMs);
@@ -372,6 +410,6 @@ async function assertPointerMedia(send, want) {
 module.exports = {
   httpGet, wsConnect, connect, sleep, evaluate,
   enableDomains, neverCache, clearCookies, setup, setTheme,
-  nav, clickSelector, fillAndSubmitLogin,
+  nav, clickSelector, fillAndSubmitLogin, cfAccess,
   setDeviceMetrics, readPointerMedia, assertPointerMedia, captureFullPage,
 };
