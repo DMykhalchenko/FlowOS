@@ -228,6 +228,12 @@
         margin-inline: 24px;
     }
 
+    /* «Події» (board DeskEvents, owner 11.11, #10101): the column stands at the left, no centring — the shell's 24 above is the plate's right edge + 36 (D52-K4a), the ring of a row on that line. */
+    .flow-shell--rail ::deep .mn-shell:not(.mn-shell--convo) .mn-col {
+        --mn-side: 0px;
+        margin-inline: 0 auto;
+    }
+
     .flow-shell--rail ::deep .flow-list-page.ms-shell:not(.ms-shell--convo) {
         margin-inline: 24px;
         padding-inline: 8px;

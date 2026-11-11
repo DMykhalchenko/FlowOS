@@ -288,3 +288,10 @@ button.mn-row-open:active { background: var(--state-press); }
     .mn-col { --mn-side: 0px; padding-top: 0; }
     .mn-title { font-size: 24px; }
 }
+
+/* A desktop (#10101, board DeskEvents): the title is 30 and stands 24 from the top of the page (the content area's 12 and 12 here), the head and the days follow with no gap of their own. The column's place is MainLayout.razor.css (D52-K4a, owner 11.11 — at the left edge, no centring). */
+@media (min-width: 1024px) {
+    .mn-col { padding-top: 12px; gap: 0; }
+    .mn-header { margin-bottom: 0; }
+    .mn-title { font-size: 30px; }
+}
