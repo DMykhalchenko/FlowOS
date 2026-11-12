@@ -144,4 +144,25 @@ public sealed class MessengerPageConnectionTests
         Assert.NotEqual(connectionA.TenantId, connectionB.TenantId);
         Assert.Equal(connectionA.PageId, connectionB.PageId);
     }
+
+    // Meta v2 L2 (#10243) — a connection made before Facebook Login for Business, or without its configuration, is a user-token grant.
+    [Fact]
+    public void Connect_WithoutAGrant_IsAUserTokenGrant()
+    {
+        Assert.Equal(MetaTokenGrant.User, Connect("token").TokenGrant);
+    }
+
+    [Fact]
+    public void Reconnect_RecordsTheGrantOfTheNewToken_InBothDirections()
+    {
+        var connection = MessengerPageConnection.Connect(
+            TenantA, PageA, MessengerSurface.Facebook, "token", Now, tokenGrant: MetaTokenGrant.BusinessSystemUser);
+        Assert.Equal(MetaTokenGrant.BusinessSystemUser, connection.TokenGrant);
+
+        connection.Reconnect("user-derived", Now.AddDays(1));
+        Assert.Equal(MetaTokenGrant.User, connection.TokenGrant);
+
+        connection.Reconnect("portfolio-derived", Now.AddDays(2), tokenGrant: MetaTokenGrant.BusinessSystemUser);
+        Assert.Equal(MetaTokenGrant.BusinessSystemUser, connection.TokenGrant);
+    }
 }

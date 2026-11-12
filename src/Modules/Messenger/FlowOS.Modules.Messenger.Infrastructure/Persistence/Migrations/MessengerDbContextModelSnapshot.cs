@@ -386,6 +386,12 @@ namespace FlowOS.Modules.Messenger.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<string>("TokenGrant")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("token_grant");
+
                     b.Property<string>("Username")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")

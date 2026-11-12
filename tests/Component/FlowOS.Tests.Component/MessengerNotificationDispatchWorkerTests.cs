@@ -678,6 +678,10 @@ public sealed class MessengerNotificationDispatchWorkerTests
             Task.FromResult(connections.FirstOrDefault(c =>
                 c.TenantId == tenantId && c.Surface == surface && c.Status != MessengerPageConnectionStatus.Disconnected));
 
+        public Task<IReadOnlyList<MessengerPageConnection>> ListLiveByTenantAsync(TenantId tenantId, MessengerSurface surface, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<MessengerPageConnection>>(connections.Where(c =>
+                c.TenantId == tenantId && c.Surface == surface && c.Status != MessengerPageConnectionStatus.Disconnected).ToList());
+
         // #3858's inbound-webhook lookup — resolves the tenant FROM the page, so deliberately not
         // tenant-scoped. The dispatcher never calls it; implemented because the interface declares it.
         public Task<MessengerPageConnection?> FindByPageIdAcrossTenantsAsync(MetaPageId pageId, MessengerSurface surface, CancellationToken ct) =>

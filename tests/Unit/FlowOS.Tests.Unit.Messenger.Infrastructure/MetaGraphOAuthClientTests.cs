@@ -1,4 +1,5 @@
 using System.Net;
+using FlowOS.Modules.Messenger.Domain.Entities;
 using FlowOS.Modules.Messenger.Infrastructure;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -180,5 +181,34 @@ public sealed class MetaGraphOAuthClientTests
         Assert.Single(await client.GetPagesAsync("user-token", CancellationToken.None));
 
         Assert.Empty(logger.Messages);
+    }
+
+    // Meta v2 L2 (#10243) — /debug_token names the token's kind; the app token signs the question.
+    [Theory]
+    [InlineData("""{"data":{"type":"SYSTEM_USER","is_valid":true}}""", MetaTokenGrant.BusinessSystemUser)]
+    [InlineData("""{"data":{"type":"USER","is_valid":true}}""", MetaTokenGrant.User)]
+    public async Task GetTokenGrantAsync_ReadsTheKindFromDebugToken(string body, MetaTokenGrant expected)
+    {
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK, body);
+
+        var grant = await Make(handler).GetTokenGrantAsync("exchanged-token", CancellationToken.None);
+
+        Assert.Equal(expected, grant);
+        var query = System.Web.HttpUtility.ParseQueryString(Assert.Single(handler.Requests).RequestUri!.Query);
+        Assert.EndsWith("/debug_token", handler.Requests[0].RequestUri!.AbsolutePath, StringComparison.Ordinal);
+        Assert.Equal("exchanged-token", query["input_token"]);
+        Assert.Equal("app-id|app-secret", query["access_token"]);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK, """{"data":{"type":"PAGE"}}""")]
+    [InlineData(HttpStatusCode.OK, """{"data":{}}""")]
+    [InlineData(HttpStatusCode.OK, "not json")]
+    [InlineData(HttpStatusCode.BadRequest, """{"error":{"message":"Invalid OAuth access token."}}""")]
+    public async Task GetTokenGrantAsync_AnythingButUserOrSystemUser_IsUnknown(HttpStatusCode status, string body)
+    {
+        var grant = await Make(StubHttpMessageHandler.Returning(status, body)).GetTokenGrantAsync("t", CancellationToken.None);
+
+        Assert.Null(grant);
     }
 }

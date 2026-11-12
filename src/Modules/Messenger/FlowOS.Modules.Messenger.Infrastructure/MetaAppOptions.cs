@@ -37,6 +37,12 @@ public sealed class MetaAppOptions
 
     public string DialogBaseUrl => $"https://www.facebook.com/{GraphApiVersion}/dialog/oauth";
 
+    // Meta v2 L2 (#10243, meta-integration-v2.md §3.4) — the id of the Facebook Login for Business configuration (Meta app → Facebook Login
+    // for Business → Configurations) that names the assets and permissions and, set to a system-user token, makes the connect yield the
+    // space's portfolio token instead of the admin's. Empty: the space connect falls back to a scope list with business_management, which
+    // still sees portfolio-owned Pages but derives their tokens from the admin's user token. Meta:BusinessLoginConfigId.
+    public string BusinessLoginConfigId { get; init; } = string.Empty;
+
     // #3858 — the value FlowOS itself picks when configuring the webhook subscription in the Meta App
     // dashboard; Meta echoes it back on the one-time GET handshake (`hub.verify_token`) before it will
     // deliver any POST. Distinct from AppSecret, which signs POST bodies (DEC-065) — this token proves

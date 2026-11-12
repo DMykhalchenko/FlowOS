@@ -61,7 +61,6 @@ src/Modules/Memberships/FlowOS.Modules.Memberships.Application/Commands/ConsumeV
 src/Modules/Memberships/FlowOS.Modules.Memberships.Application/Commands/RequestMembershipPurchaseCommand.cs	1
 src/Modules/Memberships/FlowOS.Modules.Memberships.Domain/Aggregates/Membership.cs	3
 src/Modules/Memberships/FlowOS.Modules.Memberships.Domain/Aggregates/MembershipPlan.cs	4
-src/Modules/Messenger/FlowOS.Modules.Messenger.Application/Commands/ConnectMessengerPageCommand.cs	1
 src/Modules/Messenger/FlowOS.Modules.Messenger.Application/Commands/DisconnectMessengerPageCommand.cs	1
 src/Modules/Messenger/FlowOS.Modules.Messenger.Application/Commands/MarkMessengerPageDegradedCommand.cs	1
 src/Modules/Messenger/FlowOS.Modules.Messenger.Application/Commands/MarkMessengerPageHealthyCommand.cs	1

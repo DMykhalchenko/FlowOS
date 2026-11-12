@@ -1971,6 +1971,7 @@ app.MapTelegramMiniAppEndpoints();
 app.MapTelegramMiniAppReadEndpoints();
 app.MapTelegramAdminEndpoints();
 app.MapMessengerPageConnectEndpoints();
+app.MapMetaBusinessConnectEndpoints();
 app.MapContentAdminEndpoints();
 app.MapPublicContentEndpoints();
 app.MapMediaEndpoints();

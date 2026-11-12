@@ -150,6 +150,9 @@ public sealed class MessengerWebhookProcessorTests
         public Task<MessengerPageConnection?> FindConnectedByTenantAsync(TenantId tenantId, MessengerSurface surface, CancellationToken ct) =>
             Task.FromResult(connection);
 
+        public Task<IReadOnlyList<MessengerPageConnection>> ListLiveByTenantAsync(TenantId tenantId, MessengerSurface surface, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<MessengerPageConnection>>(connection is null ? [] : [connection]);
+
         public Task<MessengerPageConnection?> FindByPageIdAcrossTenantsAsync(MetaPageId pageId, MessengerSurface surface, CancellationToken ct) =>
             Task.FromResult(connection);
 
