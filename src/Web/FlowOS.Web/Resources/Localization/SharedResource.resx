@@ -85,6 +85,18 @@
   <data name="Common.Crop.Title" xml:space="preserve">
     <value>Crop photo</value>
   </data>
+  <data name="Common.Crop.TitleWide" xml:space="preserve">
+    <value>Crop cover</value>
+  </data>
+  <data name="Common.Crop.InstructionSquare" xml:space="preserve">
+    <value>Drag the photo so the face sits in the circle. Only what is in the circle is saved.</value>
+  </data>
+  <data name="Common.Crop.InstructionWide" xml:space="preserve">
+    <value>Drag the photo so what matters sits in the frame. Only what is in the frame is saved.</value>
+  </data>
+  <data name="Common.Crop.InstructionFree" xml:space="preserve">
+    <value>Drag the photo and pull the frame corners. Only what is in the frame is saved.</value>
+  </data>
   <data name="Common.Crop.Rotate" xml:space="preserve">
     <value>Rotate</value>
   </data>

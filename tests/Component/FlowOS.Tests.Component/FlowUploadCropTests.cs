@@ -394,6 +394,44 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
         Assert.Equal(cut.Find(".fu-crop").Id, cut.Find(".fu-zoom-range").GetAttribute("data-stage"));
     }
 
+    // D52-P7 boards UploadCrop* / DeskUploadCrop* (#10197; the test host speaks English, the Ukrainian wording is the board's and sits in SharedResource.uk.resx): a visible title and the instruction line above the frame, per shape.
+    [Theory]
+    [InlineData(CropShape.Square, "Crop photo", "Drag the photo so the face sits in the circle. Only what is in the circle is saved.")]
+    [InlineData(CropShape.Wide, "Crop cover", "Drag the photo so what matters sits in the frame. Only what is in the frame is saved.")]
+    [InlineData(CropShape.Free, "Crop photo", "Drag the photo and pull the frame corners. Only what is in the frame is saved.")]
+    public void TheCropStep_DrawsTheBoardsTitleAndInstruction_ForEachShape(CropShape shape, string title, string instruction)
+    {
+        var cut = RenderWithCrop(_ => { }, shape);
+        Pick(cut);
+
+        var heading = cut.Find(".fu-crop-title");
+        Assert.Equal(title, heading.TextContent);
+        Assert.Equal(instruction, cut.Find(".fu-crop-instruction").TextContent);
+        Assert.Equal(heading.Id, cut.Find(".fsh-sheet").GetAttribute("aria-labelledby"));
+    }
+
+    // On a phone the crop's «Готово» is the dock key; the key of the surface beneath must not stay under it (it would drop the crop).
+    [Fact]
+    public void TheCropStep_TakesTheDockOver_WithOneDoneKeyThatConfirms_AndGivesItBack()
+    {
+        var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
+        var beneath = new FlowOS.Web.Components.DockContext(
+            OnSave: Microsoft.AspNetCore.Components.EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty,
+            Keys: [new FlowOS.Web.Components.DockKey("Готово", "check", Microsoft.AspNetCore.Components.EventCallback.Empty)]);
+        dock.Enter(beneath);
+        var cropped = 0;
+        var cut = RenderWithCrop(_ => cropped++);
+
+        Pick(cut);
+
+        var key = Assert.Single(dock.Current!.Keys!);
+        Assert.Equal("Done", key.Label);
+        Assert.NotSame(beneath, dock.Current);
+        cut.InvokeAsync(() => key.OnClick.InvokeAsync()).GetAwaiter().GetResult();
+        Assert.Equal(1, cropped);
+        Assert.Same(beneath, dock.Current);
+    }
+
     private IRenderedComponent<FlowUpload> RenderWithCrop(Action<CroppedImage> onCropped, CropShape shape = CropShape.Square)
         => Render<FlowUpload>(p => p
             .Add(c => c.Label, "Додати фото")

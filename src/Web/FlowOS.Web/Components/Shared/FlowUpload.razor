@@ -7,6 +7,8 @@
 @inject IJSRuntime JS
 @inject IStringLocalizer<SharedResource> Loc
 @inject ILogger<FlowUpload> Logger
+@using FlowOS.Web.Components
+@inject ShellDockState Dock
 
 @* FlowUpload (#2662) — THE upload control. It did not exist, and that is why nothing looked alike.
 
@@ -71,7 +73,13 @@
            tap close it, and it carries no Cancel of its own. It replaced a native modal dialog (#4146), whose
            top layer covers the dock and so could not show the dock key. The shared host draws the panel
            at the shell root, below the dock, whatever stacking context the avatar's `.pf-hero` is in. *@
-        <FlowSheet Label="@CropText" OnClose="CancelCropAsync" OnOpened="PaintCropAsync">
+        <FlowSheet LabelledBy="@_titleId" OnClose="CancelCropAsync" OnOpened="PaintCropAsync">
+            @* D52-P7 boards UploadCrop* / DeskUploadCrop*: the title and the one line that says what the frame keeps are drawn above the stage. *@
+            <h2 class="fu-crop-title" id="@_titleId">@CropText</h2>
+            @if (InstructionText is { } instruction)
+            {
+                <p class="fu-crop-instruction">@instruction</p>
+            }
             @* #3072 — the stage IS the destination frame: the photo moves BEHIND it. Nothing is drawn on
                top of the photo, because the person is positioning it, not selecting a region of it. *@
             <div class="fu-crop@(_applying ? " fu-crop--busy" : null)" id="@_stageId" data-aspect="@CropAspect" data-no-swipe tabindex="0" role="group" aria-label="@StageText">
@@ -135,11 +143,11 @@
                 <p class="fu-error fu-apply-error" role="alert">@Loc["Common.Upload.Failed"]</p>
             }
             <div class="fu-crop-acts">
-                <button type="button" class="fu-trigger" @onclick="ConfirmCropAsync" disabled="@_applying">
+                <button type="button" class="fu-trigger fu-crop-confirm" @onclick="ConfirmCropAsync" disabled="@_applying">
                     <span class="fu-label">@ConfirmText</span>
                 </button>
-                @* Desktop only (board DeskUploadCrop*): the 1440 px panel carries its own actions. On a phone the
-                   sheet closes by swipe, scrim or Escape and has no Cancel (D52-E2). *@
+                @* Desktop only (board DeskUploadCrop*): the 1440 px panel carries its own «Скасувати · Готово». On a phone the
+                   one «Готово» is the dock key the crop step takes over (SyncDock), and the sheet closes by swipe, scrim or Escape (D52-E2). *@
                 <button type="button" class="fu-trigger fu-crop-cancel" @onclick="CancelCropAsync">
                     <span class="fu-label">@Loc["Common.Cancel"]</span>
                 </button>
@@ -231,7 +239,16 @@
     [Parameter] public string? ZoomLabel { get; set; }
 
     private string ConfirmText => ConfirmLabel ?? Loc["Common.Crop.Confirm"];
-    private string CropText => CropLabel ?? Loc["Common.Crop.Title"];
+    private string CropText => CropLabel ?? Loc[CropShape == Shared.CropShape.Wide ? "Common.Crop.TitleWide" : "Common.Crop.Title"].Value;
+
+    // The board's line under the title, per shape. A surface that passes its own `CropHint` owns the wording of its own board, so the shared line steps aside.
+    private string? InstructionText => CropHint is not null ? null : CropShape switch
+    {
+        Shared.CropShape.Square => Loc["Common.Crop.InstructionSquare"].Value,
+        Shared.CropShape.Free => Loc["Common.Crop.InstructionFree"].Value,
+        Shared.CropShape.Wide or Shared.CropShape.Portrait => Loc["Common.Crop.InstructionWide"].Value,
+        _ => null
+    };
     private string ZoomText => ZoomLabel ?? Loc["Common.Crop.Zoom"];
     private string RotateText => Loc["Common.Crop.Rotate"];
     private string FlipText => Loc["Common.Crop.Flip"];
@@ -268,6 +285,9 @@
 
     private readonly string _stageId = $"fus-{Guid.NewGuid():N}";
     private readonly string _zoomId = $"fuz-{Guid.NewGuid():N}";
+    private readonly string _titleId = $"fut-{Guid.NewGuid():N}";
+    private int _dockToken;
+    private bool _dockApplying;
     private DotNetObjectReference<FlowUpload>? _self;
     private bool _cropping;
     private bool _applying;
@@ -371,7 +391,44 @@
         }
     }
 
-    public void Dispose() => _self?.Dispose();
+    protected override void OnAfterRender(bool firstRender) => SyncDock();
+
+    // On a phone the crop step owns the dock: its «Готово» is the only one (boards UploadCrop*), instead of the key of the surface beneath, which would drop the crop. The 1440 px panel draws its own keys.
+    private void SyncDock()
+    {
+        if (!_cropping)
+        {
+            ReleaseDock();
+            return;
+        }
+
+        if (_dockToken != 0 && _dockApplying == _applying)
+            return;
+
+        var context = new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty,
+            Keys: [new DockKey(ConfirmText, "check", EventCallback.Factory.Create(this, ConfirmCropAsync), DockKeyKind.Primary, Enabled: !_applying)]);
+        if (_dockToken == 0)
+            _dockToken = Dock.EnterOver(context);
+        else
+            Dock.Replace(_dockToken, context);
+        _dockApplying = _applying;
+    }
+
+    private void ReleaseDock()
+    {
+        if (_dockToken == 0)
+            return;
+
+        Dock.Exit(_dockToken);
+        _dockToken = 0;
+    }
+
+    public void Dispose()
+    {
+        ReleaseDock();
+        _self?.Dispose();
+    }
 
     private Task CancelCropAsync()
     {

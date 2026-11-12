@@ -290,6 +290,34 @@
     .fu-crop-hint--keys { display: block; }
 }
 
+/* D52-P7 boards UploadCrop* (390) / DeskUploadCrop* (1440): the title and the line under it, above the frame. */
+.fu-crop-title {
+    margin: 6px 0 0;
+    color: var(--sumi);
+    font: 600 26px/1.1 var(--display);
+}
+
+.fu-crop-instruction {
+    margin: 6px 0 16px;
+    color: var(--sumi-2);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.38;
+}
+
+@media (min-width: 1024px) {
+    .fu-crop-title { font-size: 28px; }
+
+    /* Boards DeskUploadCrop*: the frame is 320 px (avatar) or 480 px wide, not the dialog's whole width - with the title above it a 560 px frame pushed «Скасувати · Готово» below the dialog's fold. `fit` in app.js reads this as the room. */
+    .fu-crop { max-width: 480px; }
+    .fu-crop[data-aspect="1"] { max-width: 320px; }
+}
+
+/* On a phone the one «Готово» is the dock key; the inline one is the 1440 px panel's (board DeskUploadCrop*). */
+@media (max-width: 1023.98px) {
+    .fu-crop-confirm { display: none; }
+}
+
 /* The Cancel key exists on the 1440 px panel only; a phone sheet closes by swipe, scrim or Escape. */
 .fu-crop-cancel {
     display: none;
