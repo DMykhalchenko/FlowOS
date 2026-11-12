@@ -22,6 +22,14 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository, IAlarmedSl
     public async Task LockHallWindowAsync(TenantId tenantId, HallId hallId, CancellationToken cancellationToken)
         => _ownedTransaction ??= await HallWindowLock.AcquireAsync(_db.Database, tenantId, hallId.Value, cancellationToken).ConfigureAwait(false);
 
+    public async Task ReleaseHallWindowLockAsync(CancellationToken cancellationToken)
+    {
+        var owned = _ownedTransaction;
+        _ownedTransaction = null;
+        if (owned is not null)
+            await owned.DisposeAsync().ConfigureAwait(false); // an uncommitted transaction rolls back on dispose
+    }
+
     public Task<ScheduleSlot?> FindAsync(ScheduleSlotId id, TenantId tenantId, CancellationToken cancellationToken)
         => _db.ScheduleSlots
               .FirstOrDefaultAsync(s => s.Id == id && s.TenantId == tenantId, cancellationToken);
@@ -362,24 +370,33 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository, IAlarmedSl
     {
         try
         {
-            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-            // The transaction LockHallWindowAsync opened (if it did) ends here, and the hall lock with it.
-            if (_ownedTransaction is not null)
+            try
             {
-                await _ownedTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-                await _ownedTransaction.DisposeAsync().ConfigureAwait(false);
-                _ownedTransaction = null;
+                await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+                // The transaction LockHallWindowAsync opened (if it did) ends here, and the hall lock with it.
+                if (_ownedTransaction is not null)
+                {
+                    await _ownedTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+                    await _ownedTransaction.DisposeAsync().ConfigureAwait(false);
+                    _ownedTransaction = null;
+                }
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation } pg)
+            {
+                throw pg.ConstraintName switch
+                {
+                    HallNoOverlapConstraint => new InvalidOperationException(DomainErrorCodes.Schedule.HallUnavailable, ex),
+                    InstructorWindowNoOverlapConstraint => new InvalidOperationException(DomainErrorCodes.Schedule.InstructorUnavailable, ex),
+                    _ => ex,
+                };
             }
         }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation } pg)
+        catch
         {
-            throw pg.ConstraintName switch
-            {
-                HallNoOverlapConstraint => new InvalidOperationException(DomainErrorCodes.Schedule.HallUnavailable, ex),
-                InstructorWindowNoOverlapConstraint => new InvalidOperationException(DomainErrorCodes.Schedule.InstructorUnavailable, ex),
-                _ => ex,
-            };
+            // A failed save must not leave the lock's transaction open on this scope's context (flowos-ops#2731).
+            await ReleaseHallWindowLockAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
         }
     }
 

@@ -33,23 +33,33 @@ internal static class SlotAvailabilityGuard
         if (hallId is { } lockedHall)
             await repository.LockHallWindowAsync(tenantId.Value, lockedHall, cancellationToken).ConfigureAwait(false);
 
-        var overlapping = await repository
-            .GetOverlappingAsync(tenantId.Value, startUtc, endUtc, hallId, instructorId, excludeSlotId, cancellationToken)
-            .ConfigureAwait(false);
+        // flowos-ops#2731 — a refusal ends the unit of work, so the transaction the lock opened must end with it: left open on a
+        // scoped context it made the next BeginTransaction on that context throw, which took a staging start-up down in a loop.
+        try
+        {
+            var overlapping = await repository
+                .GetOverlappingAsync(tenantId.Value, startUtc, endUtc, hallId, instructorId, excludeSlotId, cancellationToken)
+                .ConfigureAwait(false);
 
-        if (overlapping.Count == 0)
-            return;
+            if (overlapping.Count == 0)
+                return;
 
-        // #6978 — an online class has no hall, so "same (null) hall" is no conflict: a named instructor is the
-        // only resource it can clash on. A slot with NEITHER hall nor instructor keeps the old reading (the
-        // repository's third arm matched it on that signal alone) so an off-site pair still refuses as before.
-        var hallConflict = hallId is not null
-            ? overlapping.Any(s => s.HallId == hallId)
-            : instructorId is null;
+            // #6978 — an online class has no hall, so "same (null) hall" is no conflict: a named instructor is the
+            // only resource it can clash on. A slot with NEITHER hall nor instructor keeps the old reading (the
+            // repository's third arm matched it on that signal alone) so an off-site pair still refuses as before.
+            var hallConflict = hallId is not null
+                ? overlapping.Any(s => s.HallId == hallId)
+                : instructorId is null;
 
-        if (hallConflict)
-            throw new InvalidOperationException(DomainErrorCodes.Schedule.HallUnavailable);
+            if (hallConflict)
+                throw new InvalidOperationException(DomainErrorCodes.Schedule.HallUnavailable);
 
-        throw new InvalidOperationException(DomainErrorCodes.Schedule.InstructorUnavailable);
+            throw new InvalidOperationException(DomainErrorCodes.Schedule.InstructorUnavailable);
+        }
+        catch
+        {
+            await repository.ReleaseHallWindowLockAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
     }
 }

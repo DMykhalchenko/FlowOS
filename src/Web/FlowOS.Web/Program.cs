@@ -1662,10 +1662,19 @@ if (applyMigrations)
     // DEC-377 / #8294 — the person · occurrence read model: an exact rebuild from the outbox log, or only its check. OFF unless asked
     // for, by setting Scheduling:OccurrenceRelations:Rebuild to "check" (replays inside a transaction that is rolled back and logs
     // the drift) or "rebuild" (commits when no handler failed). The first fill after a deploy is "rebuild"; set it back afterwards.
-    await FlowOS.Web.Scheduling.OccurrenceRelationRebuildJob.RunAsync(
-        builder.Configuration["Scheduling:OccurrenceRelations:Rebuild"],
-        sp.GetRequiredService<FlowOS.Web.Scheduling.OccurrenceRelationRebuilder>(),
-        sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.Scheduling.OccurrenceRelationRebuildJob"));
+    // flowos-ops#2731 — a check or a rebuild that throws is logged and the app starts: an unhandled exception here ended the process on
+    // every start, and the container restarted into the same crash while the deploy's health wait gave up on it.
+    try
+    {
+        await FlowOS.Web.Scheduling.OccurrenceRelationRebuildJob.RunAsync(
+            builder.Configuration["Scheduling:OccurrenceRelations:Rebuild"],
+            sp.GetRequiredService<FlowOS.Web.Scheduling.OccurrenceRelationRebuilder>(),
+            sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.Scheduling.OccurrenceRelationRebuildJob"));
+    }
+    catch (Exception ex) when (ex is not OperationCanceledException)
+    {
+        app.Logger.LogError(ex, "Occurrence relations: the start-up check/rebuild failed; the app starts without it");
+    }
 }
 
 // #9975, DEC-139 item 7 — seed the hiding projection by replaying the outbox log. OUTSIDE the applyMigrations block for the same reason as the platform-administrator grant below: that switch is
