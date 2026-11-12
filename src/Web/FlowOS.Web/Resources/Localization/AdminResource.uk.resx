@@ -5596,6 +5596,12 @@
   <data name="Audit.Action.platform.users.unlock" xml:space="preserve">
     <value>Розблоковано акаунт</value>
   </data>
+  <data name="Audit.Action.platform.users.review_account_create" xml:space="preserve">
+    <value>Створено акаунт для перевірки</value>
+  </data>
+  <data name="Audit.Action.platform.users.review_account_revoke" xml:space="preserve">
+    <value>Завершено акаунт для перевірки</value>
+  </data>
   <data name="Audit.Action.platform.users.sessions_end" xml:space="preserve">
     <value>Завершено всі сеанси акаунта</value>
   </data>
