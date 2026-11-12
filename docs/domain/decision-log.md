@@ -12043,3 +12043,21 @@ broken one (#4788).
   2. **B.** While a studio's launch gate (#3745) is closed — `Tenant.BookingOpensAtUtc` in the future — nothing there can be booked earlier, so the studio's opening date is a floor of `validFrom`. When both dates are known, the later one is used.
   3. **Rule of the markup.** `Offer.validFrom` of an `Event` is exactly that stored fact (ISO, studio time zone, like `startDate`) or absent. A class with neither fact says `offers` without `validFrom`; the field is never empty and never invented. `MembershipOffers` and `FirstClassOffer` are not Event offers and are not changed.
   4. After the deploy to production the owner presses «Проверить исправление» in Search Console.
+
+
+## DEC-401
+- Title: A review account — a time-limited, platform-created email + password account exempt from the phone gate, whose studio is withheld from every public surface (#10222)
+- Status: **RATIFIED BY THE OWNER 2026-11-12** — owner's answers in the chat on #5374 / #10222 (hide fully, 30 days, no data, email + password only, the script in flowos-ops).
+- Owner: Danylo
+- Related: DEC-116, DEC-121, DEC-122, DEC-290, DEC-139, #5374, #10222, flowos-ops#2735
+- Context: a Meta App Review reviewer must sign in to production and has no Ukrainian number; the owner's only number is already one platform account, and one number is one account (DEC-116). The hard gate `EnforceAccountKeyGate` holds every signed-in user without the `phone_confirmed` claim.
+- Decision:
+  1. **A review account is a scoped exception to DEC-116, not a new key.** It is an ordinary `FlowOSUser` with `ReviewAccountExpiresAt`; the presence of the expiry IS the status. It signs in by email + password only; the phone door, Google and Meta are unchanged.
+  2. **Only a platform admin creates and revokes it, through a script in flowos-ops (flowos-ops#2735), never through an HTTP endpoint.** The password is set out of band and never logged.
+  3. **It expires after 30 days.** The phone exemption holds only while `now < ReviewAccountExpiresAt`; a lapsed account falls back to the normal gate. Revoking clears the expiry and rotates the security stamp, so a session minted with the exemption stops validating; the operator lock also refuses sign-in.
+  4. **Its studio is withheld from every public surface** — discover, localities, the class catalogue, `sitemap.xml`, `llms.txt`, IndexNow, and anonymous access to `/s/{slug}` (not found for anonymous visitors). The reviewer reaches the studio only signed in. The fact is a nullable platform-set `Tenant.PublicListingWithheld` (layer 4 of #10222).
+  5. **The studio holds no data.** The reviewer needs Settings → Messenger, not classes; nothing is seeded on production.
+  6. **Behind the default-off release flag `Release.Account.ReviewAccount`.**
+- Not decided here: a general phone bypass; Facebook sign-in for the review account; any seeding on production.
+- Built: layer 1 (#10222) — `FlowOSUser.MarkAsReviewAccount` / `RevokeReviewAccount` / `HoldsReviewExemption` and their invariants, unmapped until layer 2 adds the column. The audit entry for mark and revoke is the application's, as for `LockByOperator` (#5963).
+- Next Action: layer 2 — the column and migration, the claim, the gate, the null-phone audit.
