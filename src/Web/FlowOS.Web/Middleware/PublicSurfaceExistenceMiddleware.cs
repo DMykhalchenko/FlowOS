@@ -111,6 +111,7 @@ internal sealed class PublicSurfaceExistenceMiddleware
         FlowOS.Web.ClassCatalogue.IClassCatalogueResolver catalogue,
         FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference cities,
         FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader catalogueReader,
+        FlowOS.Modules.Platform.Application.Tenants.IWithheldTenants withheldTenants,
         IStringLocalizer<PublicResource> localizer)
     {
         var path = context.Request.Path.Value ?? string.Empty;
@@ -167,7 +168,7 @@ internal sealed class PublicSurfaceExistenceMiddleware
             return;
         }
 
-        var exists = await ResolveAsync(path, tenants, practitioners, contentPages, platformContentPages, help, hiddenActors, () => ViewerActorAsync(context), context.RequestAborted)
+        var exists = await ResolveAsync(path, tenants, withheldTenants, practitioners, contentPages, platformContentPages, help, hiddenActors, () => ViewerActorAsync(context), context.RequestAborted)
             .ConfigureAwait(false);
 
         // null = not one of the routes this middleware governs; fall through to Blazor as normal.
@@ -233,6 +234,7 @@ internal sealed class PublicSurfaceExistenceMiddleware
     private static async Task<bool?> ResolveAsync(
         string path,
         ITenantRepository tenants,
+        FlowOS.Modules.Platform.Application.Tenants.IWithheldTenants withheldTenants,
         IPractitionerProfileRepository practitioners,
         IPublicContentClient contentPages,
         IPublicPlatformContentClient platformContentPages,
@@ -252,7 +254,17 @@ internal sealed class PublicSurfaceExistenceMiddleware
         {
             var tenant = await tenants.FindBySlugAsync(studioMatch.Groups["slug"].Value, cancellationToken)
                 .ConfigureAwait(false);
-            return tenant is { Status: TenantStatus.Active };
+            if (tenant is not { Status: TenantStatus.Active })
+                return false;
+
+            // DEC-401 / #10222 — a review account's studio does not exist for anybody but that account itself: the
+            // reviewer signs in and reaches it, an anonymous visitor or a crawler gets the same 404 as for a slug
+            // nobody holds. Asked only for a withheld studio, so every other studio pays one indexed read.
+            if (!await withheldTenants.IsWithheldAsync(tenant.Id, cancellationToken).ConfigureAwait(false))
+                return true;
+
+            return await viewerActor().ConfigureAwait(false) is { } viewer
+                && await withheldTenants.IsReviewAccountOfAsync(tenant.Id, viewer, cancellationToken).ConfigureAwait(false);
         }
 
         // Checked BEFORE the bare practitioner-profile route below: an actor's own content page must

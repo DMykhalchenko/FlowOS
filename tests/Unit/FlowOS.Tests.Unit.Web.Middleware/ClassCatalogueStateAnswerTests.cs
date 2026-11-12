@@ -67,7 +67,7 @@ public sealed class ClassCatalogueStateAnswerTests
         await middleware.InvokeAsync(
             context, Substitute.For<ITenantRepository>(), Substitute.For<IPractitionerProfileRepository>(), Substitute.For<IPublicContentClient>(),
             Substitute.For<IPublicPlatformContentClient>(), Substitute.For<IHelpCatalogue>(), Substitute.For<IPractitionerHiddenActors>(),
-            new FixedResolver(state), Cities, Catalogue, localizer);
+            new FixedResolver(state), Cities, Catalogue, Substitute.For<IWithheldTenants>(), localizer);
 
         return (context, reached);
     }
