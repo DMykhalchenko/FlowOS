@@ -79,7 +79,7 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
             Row(ActionItemType.TakeSeat, "Mat Pilates", startsAt: Now.AddDays(1)),
         ]);
 
-        Assert.EndsWith("· 2", cut.Find(".na-title").TextContent.Trim());
+        Assert.Equal("2", cut.Find(".na-title .na-count").TextContent.Trim());
         Assert.Equal(2, cut.FindAll(".na-row").Count);
     }
 
