@@ -13,7 +13,11 @@ namespace FlowOS.Tests.Component;
 // state is the badge row, not the hero's context line; «Діє до» and the visits left are labelled facts.
 public sealed class MembershipDetailTests : FlowOSTestContext
 {
-    public MembershipDetailTests() => Services.AddScoped(_ => Substitute.For<IMembershipAdminClient>());
+    public MembershipDetailTests()
+    {
+        Services.AddScoped(_ => Substitute.For<IMembershipAdminClient>());
+        Services.AddScoped(_ => Substitute.For<FlowOS.Web.Admin.IStudioSettingsClient>());
+    }
 
     private IRenderedComponent<MembershipDetail> RenderDetail(string status, int remaining, bool unlimited = false)
     {
@@ -28,13 +32,15 @@ public sealed class MembershipDetailTests : FlowOSTestContext
     [InlineData("Active", "ok")]
     [InlineData("Suspended", "wait")]
     [InlineData("Expired", "term")]
-    public void Status_IsTheOneBadge_ToneFollowingTheState(string status, string tone)
+    public void Status_IsADotAndAWord_ToneFollowingTheState(string status, string tone)
     {
         var cut = RenderDetail(status, remaining: 3);
 
-        var badge = Assert.Single(cut.FindAll(".mbd-badge"));
-        Assert.Contains($"mbd-badge--{tone}", badge.ClassList);
-        Assert.Empty(cut.FindAll(".mbd-hero-sub"));
+        var state = Assert.Single(cut.FindAll(".mbd-state"));
+        Assert.Contains($"mbd-state--{tone}", state.ClassList);
+        Assert.Single(state.QuerySelectorAll(".mbd-state-dot"));
+        Assert.Empty(cut.FindAll(".mbd-badge"));
+        Assert.Empty(cut.FindAll(".mbd-hero-ctx"));
     }
 
     [Fact]
@@ -42,7 +48,7 @@ public sealed class MembershipDetailTests : FlowOSTestContext
     {
         var cut = RenderDetail("Frozen", remaining: 3);
 
-        Assert.Empty(cut.FindAll(".mbd-badge"));
+        Assert.Empty(cut.FindAll(".mbd-state"));
         Assert.DoesNotContain("Frozen", cut.Markup);
     }
 
@@ -57,20 +63,42 @@ public sealed class MembershipDetailTests : FlowOSTestContext
                 new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2020, 2, 1, 0, 0, 0, TimeSpan.Zero), HasLapsed: true))
             .Add(c => c.TenantId, Guid.NewGuid()));
 
-        var badge = Assert.Single(cut.FindAll(".mbd-badge"));
-        Assert.Contains("mbd-badge--term", badge.ClassList);
+        var state = Assert.Single(cut.FindAll(".mbd-state"));
+        Assert.Contains("mbd-state--term", state.ClassList);
+        Assert.Empty(cut.FindAll(".mbd-badge"));
         Assert.Single(cut.FindAll(".mbd-row"));
     }
 
     [Fact]
-    public void ASpentMembership_CarriesASecondBadge_AndAnActiveOneWithVisitsDoesNot()
+    public void ASpentMembership_CarriesTheSpentBadge_AndAnActiveOneWithVisitsDoesNot()
     {
         var spent = RenderDetail("Active", remaining: 0);
         var live = RenderDetail("Active", remaining: 3);
 
-        Assert.Equal(2, spent.FindAll(".mbd-badge").Count);
-        Assert.Contains("mbd-badge--wait", spent.FindAll(".mbd-badge")[1].ClassList);
-        Assert.Single(live.FindAll(".mbd-badge"));
+        var badge = Assert.Single(spent.FindAll(".mbd-badge"));
+        Assert.Contains("mbd-badge--wait", badge.ClassList);
+        Assert.Empty(live.FindAll(".mbd-badge"));
+    }
+
+    // Boards (#10099): «Ірина Мороз · Простір Дихання» under the plan title — the client alone until the space's name is read.
+    [Fact]
+    public void TheLineUnderTheTitle_IsTheClient_AndTheSpaceOnceItsNameIsRead()
+    {
+        var cut = RenderDetail("Active", remaining: 3);
+
+        Assert.Equal("Daria Koval", cut.Find(".mbd-hero-line").TextContent.Trim());
+    }
+
+    [Fact]
+    public void VisitsLeft_OfTheTotal_WhenTheTakenOnesAreKnown()
+    {
+        var cut = Render<MembershipDetail>(p => p
+            .Add(c => c.Membership, new TenantMembershipView(
+                Guid.NewGuid(), Guid.NewGuid(), "Daria Koval", "8 visits", "Active", 2,
+                ValidFrom, ValidUntil, ConsumedVisits: 6))
+            .Add(c => c.TenantId, Guid.NewGuid()));
+
+        Assert.Equal("2 of 8", cut.FindAll(".mbd-row")[1].QuerySelector(".mbd-row-rt")!.TextContent.Trim());
     }
 
     [Fact]
@@ -86,8 +114,8 @@ public sealed class MembershipDetailTests : FlowOSTestContext
     {
         var cut = RenderDetail("Active", remaining: 0, unlimited: true);
 
-        var badge = Assert.Single(cut.FindAll(".mbd-badge"));
-        Assert.Contains("mbd-badge--ok", badge.ClassList);
+        Assert.Contains("mbd-state--ok", Assert.Single(cut.FindAll(".mbd-state")).ClassList);
+        Assert.Empty(cut.FindAll(".mbd-badge"));
         var visits = cut.FindAll(".mbd-row")[1];
         Assert.DoesNotContain("0", visits.QuerySelector(".mbd-row-rt")!.TextContent);
         Assert.Equal("Unlimited", visits.QuerySelector(".mbd-row-rt")!.TextContent.Trim());
