@@ -37,13 +37,25 @@ platform stores your Telegram user id, chat id, display name and language settin
 reach you. You can revoke this.
 
 **Google Calendar (only if a teacher connects it):** a practitioner can choose, from their own
-settings, to connect their Google Calendar. Doing so grants the platform exactly one Google scope —
-`calendar.events` — nothing broader: no access to your calendar list, sharing settings, or any other
-Google product (Gmail, Drive, Contacts, Photos, YouTube, etc.). With that scope the platform creates,
-updates, and removes calendar events that mirror the practitioner's own class schedule on the
-platform, and reads busy/free time on that calendar to detect scheduling conflicts. Nothing else on
-the Google account is read, and this only ever happens for a practitioner who deliberately connected
-their calendar — it is never triggered for a student or client.
+settings, to connect their Google Calendar. Doing so grants the platform two Google scopes —
+`calendar.app.created` and `calendar.freebusy` — nothing broader: no access to your existing
+calendars and events, your calendar list, sharing settings, or any other Google product (Gmail,
+Drive, Contacts, Photos, YouTube, etc.). With `calendar.app.created` the platform creates a separate
+calendar named "FlowOS" in your account and creates, updates, and removes events only in it, mirroring
+the practitioner's own class schedule on the platform. With `calendar.freebusy` the platform receives
+from Google only the "busy" time ranges of your calendar (start and end, no titles, attendees, or
+places) to detect scheduling conflicts. Connections made earlier work with the `calendar.events`
+scope on your primary calendar until you connect the calendar again; the same `calendar.events`
+scope is used by a studio's shared calendar, which the studio's administrator connects. Nothing else
+on the Google account is read, and this only ever happens for a practitioner who deliberately
+connected their calendar — it is never triggered for a student or client.
+
+The platform's use and transfer of information received from Google APIs adheres to the
+[Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy),
+including the Limited Use requirements: the data is used only for the scheduling features described
+here, is not transferred to others except as needed for those features, as required by law, or with
+your consent, is not used for advertising, and is not read by humans except with your consent, for
+security, or to comply with the law.
 
 ## Cookies and local storage
 
@@ -109,7 +121,9 @@ kept for as long as that studio decides.
 **Google Calendar data** is kept only for as long as a practitioner's connection stays active.
 Disconnecting it — from the practitioner's own settings — deletes the stored Google tokens
 immediately; the platform does not keep a usable copy of them afterwards, and stops touching that
-Google Calendar from that moment. Deleting your account has the same effect: every connected Google
+Google Calendar from that moment. The "FlowOS" calendar and its events stay in your Google account
+until you delete them yourself in Google Calendar: the platform does not change them after you
+disconnect. The "busy" ranges received from Google are deleted together with the connection. Deleting your account has the same effect: every connected Google
 integration is revoked and its tokens erased as part of account deletion (see "Your rights" below).
 
 ## Your rights
