@@ -54,6 +54,8 @@ violation it always was. `FlowSelect` is retired as the primitive for a NEW choi
 call sites migrate to `OptionPicker` (tracked per surface, not a single flag-day rewrite — see the
 component spec's own migration note).
 
+**The action pill is a third, board-drawn case (#10149).** The tinted pill that ends a «Потребує дії» row (`.na-pill`) and a «Події» row (`.mn-pill`) — «Відмітити», «Обрати новий час», «Взяти місце», «Нагадати» — is drawn by the boards `Inbox`, `Actual`, `ActualMovedPending` (D52-R15) with a stronger tint than `--take-lo` / `--take`: light `rgba(110,140,74,.24)` fill, 1px `rgba(88,115,58,.6)` line; dark (`InboxDark`, `ActualDark`) `rgba(159,187,124,.24)` / `.62`. The boards win (AGENTS.md → board-index hard gate), so the tint lives in its own tokens `--take-pill-bg` / `--take-pill-line` (`radzen-theme.css`, both themes) and the global `--take-lo` / `--take` stay as every other surface draws them. Same narrow scope: these two classes alone.
+
 ---
 
 ## 1. Press / interaction model
