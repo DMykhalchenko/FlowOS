@@ -233,9 +233,11 @@ def edit_verdict(root, fp, content, state, index):
     names = ", ".join(f"{b}.html" for b in row["boards"])
     return (
         f"board-gate: {fp} belongs to `{key}`, and this session has not opened its approved board. "
-        f"Open one of [{names}] in {CANVAS} (Read it) — {INDEX} is the map — then edit. The board is "
-        f"the only visual source (AGENTS.md → Before any UI change). Genuine exception: "
-        f"{OVERRIDE_ENV}=1 (logged)."
+        f"Open one of [{names}] in {CANVAS} with the Read tool — {INDEX} is the map — then edit. "
+        f"Only a Read of the board counts: reading it through python or another script does not "
+        f"register, and a restarted session starts with nothing opened, so boards read before the "
+        f"restart must be opened again. The board is the only visual source (AGENTS.md → Before any "
+        f"UI change). Genuine exception: {OVERRIDE_ENV}=1 (logged)."
     )
 
 
