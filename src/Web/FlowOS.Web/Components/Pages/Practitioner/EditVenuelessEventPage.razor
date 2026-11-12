@@ -20,6 +20,7 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<EditVenuelessEventPage> Logger
 @inject IJSRuntime JS
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 <PageTitle>@Localizer["EditVenuelessEvent.PageTitle"] — FlowOS</PageTitle>
 
@@ -53,6 +54,23 @@ else if (_model is not null && _confirmingDeleteDraft)
         </Facts>
         <Consequences>@Shared["EventEdit.DeleteDraftConsequences"]</Consequences>
     </FlowConfirmStep>
+}
+else if (_model is not null && _wizardModel is not null)
+{
+    @* #10112 (boards EditOverview, EditWhen, EventPayLocked) — the overview of five «Змінити» rows and the one-key dock, the wizard's own edit mode, as the admin route has it since #9716. The address is not editable once saved (#6538), so the «Де» row has no «Змінити». *@
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <p class="@MessageClass" role="status">@_message</p>
+    }
+    <EventWizardHost Existing="_wizardModel"
+                     Disciplines="_disciplineOptions"
+                     OwnName="@_ownName"
+                     CancelHref="/calendar"
+                     OnSave="SaveWizardAsync"
+                     OnDuplicate="@(EventCallback.Factory.Create(this, DuplicateClass))"
+                     IsDraft="@(_model.Status == nameof(ScheduleSlotStatus.Draft))"
+                     DeleteNotice="@(_isSuccess ? null : _message)"
+                     OnDeleteDraft="@(_model.Status == nameof(ScheduleSlotStatus.Draft) ? DeleteDraftAsync : null)" />
 }
 else if (_model is not null)
 {
@@ -160,6 +178,8 @@ else if (_model is not null)
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private SlotEditDto? _model;
+    private EventWizardModel? _wizardModel;
+    private string? _ownName;
     private bool _notFound;
     private PlatformActorId? _actorId;
 
@@ -265,6 +285,13 @@ else if (_model is not null)
         }
 
         _model = dto;
+        if (ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard)
+            && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf))
+        {
+            _ownName = profile?.DisplayName;
+            _wizardModel = EventWizardModel.FromVenuelessSlot(dto, StudioTime.ToDisplay(dto.StartUtc).DateTime);
+        }
+
         _formModel.Title = dto.Title;
         _formModel.Start = StudioTime.ToDisplay(dto.StartUtc).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
         _formModel.End = StudioTime.ToDisplay(dto.EndUtc).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
@@ -313,6 +340,42 @@ else if (_model is not null)
         finally
         {
             _isLoading = false;
+        }
+    }
+
+    // #10112 — «Зберегти» of the overview: the same update the flat form sends. The address and the format are not sent (the slot keeps them), and neither is a series — a class
+    // of a teacher without a studio belongs to none.
+    private async Task SaveWizardAsync(EventWizardModel wizard)
+    {
+        if (_actorId is null) return;
+
+        _message = null;
+        try
+        {
+            await ScheduleClient.UpdateVenuelessSlotAsync(
+                _actorId.Value,
+                SlotId,
+                wizard.Title.Trim(),
+                StudioTime.FromWallClock(wizard.StartLocal),
+                StudioTime.FromWallClock(wizard.EndLocal),
+                wizard.Seats,
+                wizard.Discipline.Trim(),
+                wizard.PriceKopecksForSave(),
+                string.IsNullOrWhiteSpace(wizard.Description) ? null : wizard.Description.Trim(),
+                CancellationToken.None);
+
+            Navigation.NavigateTo("/calendar");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unexpected error updating venue-less slot {SlotId} from the overview", SlotId);
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
         }
     }
 
