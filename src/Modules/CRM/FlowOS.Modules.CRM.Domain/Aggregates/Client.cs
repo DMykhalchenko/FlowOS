@@ -246,6 +246,19 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         return parsed.Value;
     }
 
+    // Google v2 G1 (#10255) — «Обʼєднати» in the student import: a person the file repeats from the space gets the contact fields they lack. A field that
+    // is filled is never overwritten (the design chat's rule, 12.11); a value that does not parse is refused like anywhere else.
+    public void FillEmptyContact(string? email, string? phone)
+    {
+        if (IsErased)
+            throw new InvalidOperationException("crm.client_erased");
+
+        if (Email is null)
+            Email = ParseOptionalEmail(email);
+        if (Phone is null)
+            Phone = NormalizePhone(phone);
+    }
+
     public void SetNote(string? note)
     {
         if (IsErased)

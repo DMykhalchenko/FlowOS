@@ -26,19 +26,30 @@ public sealed record ClientImportRowResult
     public string? ParseError { get; private init; }
     public string? Problem { get; private init; }
     public Guid? ExistingClientId { get; private init; }
-    public int? DuplicateOfRow { get; private init; }
     public bool IsSkippedHeader { get; private init; }
 
-    public bool IsReady => Draft is not null && Problem is null;
+    // The row repeated a phone or an email of an earlier row of the same file and was folded into it (the earlier row took any field this one
+    // had and it lacked). It stays in the list so nothing disappears, but it is not a student of its own.
+    public int? MergedIntoRow { get; private init; }
+
+    public bool IsReady => Draft is not null && ParseError is null && Problem is null && MergedIntoRow is null;
 
     public static ClientImportRowResult Ready(ClientImportRow row, ClientImportDraft draft) => new() { Row = row, Draft = draft };
 
     public static ClientImportRowResult Failure(ClientImportRow row, string errorKey) => new() { Row = row, ParseError = errorKey };
 
+    // A row whose name was read but whose phone or email was not: the failure keeps what was read (the typed phone or email as written, not canonical), so the review shows
+    // whose row it is and the fix form opens filled in.
+    public static ClientImportRowResult Failure(ClientImportRow row, string errorKey, ClientImportDraft read) => new() { Row = row, ParseError = errorKey, Draft = read };
+
     public static ClientImportRowResult SkippedHeader(ClientImportRow row) => new() { Row = row, IsSkippedHeader = true };
 
-    internal ClientImportRowResult WithProblem(string key, Guid? existing = null, int? duplicateOfRow = null) =>
-        this with { Problem = key, ExistingClientId = existing, DuplicateOfRow = duplicateOfRow };
+    internal ClientImportRowResult WithProblem(string key, Guid? existing = null) =>
+        this with { Problem = key, ExistingClientId = existing };
+
+    internal ClientImportRowResult WithDraft(ClientImportDraft draft) => this with { Draft = draft };
+
+    internal ClientImportRowResult MergedInto(int rowNumber) => this with { MergedIntoRow = rowNumber };
 }
 
 public enum ClientImportSource
@@ -52,7 +63,8 @@ public enum ClientImportSource
 public sealed record ClientImportResult(IReadOnlyList<ClientImportRowResult> Rows, ClientImportSource Source)
 {
     public int ReadyCount => Rows.Count(r => r.IsReady);
-    public int ProblemCount => Rows.Count(r => r.Draft is not null && r.Problem is not null);
+    public int ProblemCount => Rows.Count(r => r.Draft is not null && r.ParseError is null && r.Problem is not null && r.MergedIntoRow is null);
+    public int MergedCount => Rows.Count(r => r.MergedIntoRow is not null);
     public int FailedCount => Rows.Count(r => r.ParseError is not null);
 }
 
@@ -62,6 +74,9 @@ public sealed record ParseClientImportCommand(TenantId TenantId, string RawInput
 // the header; without one each cell is read by what it looks like (an «@» is an email, a run of digits is a phone, the rest is the name).
 public sealed class ParseClientImportHandler
 {
+    // The review is read on a phone and created in one go; past this the rest is reported, not read (the design chat's limit, 12.11).
+    public const int MaxRows = 500;
+
     private readonly IClientRepository _clients;
 
     public ParseClientImportHandler(IClientRepository clients) => _clients = clients;
@@ -79,6 +94,12 @@ public sealed class ParseClientImportHandler
             {
                 results.Add(ClientImportRowResult.SkippedHeader(row));
                 continue;
+            }
+
+            if (results.Count(r => !r.IsSkippedHeader) >= MaxRows)
+            {
+                results.Add(ClientImportRowResult.Failure(new ClientImportRow(line.Number, $"…more than {MaxRows} rows"), DomainErrorCodes.Crm.ImportTooManyRows));
+                break;
             }
 
             results.Add(Parse(row, line.Cells, columns));
@@ -99,7 +120,7 @@ public sealed class ParseClientImportHandler
         if (!string.IsNullOrWhiteSpace(phoneText))
         {
             if (!AccountPhoneKey.TryCreate(phoneText, out var key))
-                return ClientImportRowResult.Failure(row, DomainErrorCodes.Crm.ClientPhoneInvalid);
+                return ClientImportRowResult.Failure(row, DomainErrorCodes.Crm.ClientPhoneInvalid, new ClientImportDraft(first, last, phoneText, string.IsNullOrWhiteSpace(emailText) ? null : emailText));
 
             phone = key.Value;
         }
@@ -108,7 +129,7 @@ public sealed class ParseClientImportHandler
         if (!string.IsNullOrWhiteSpace(emailText))
         {
             if (!ContactEmail.TryCreate(emailText, out var parsed))
-                return ClientImportRowResult.Failure(row, DomainErrorCodes.Crm.ClientEmailInvalid);
+                return ClientImportRowResult.Failure(row, DomainErrorCodes.Crm.ClientEmailInvalid, new ClientImportDraft(first, last, phone, emailText));
 
             email = parsed.Value;
         }
@@ -166,38 +187,42 @@ public sealed class ParseClientImportHandler
         return parts.Length switch { 0 => (string.Empty, string.Empty), 1 => (parts[0], string.Empty), _ => (parts[0], parts[1]) };
     }
 
-    // Collisions: inside the file (the first row with a phone or email keeps it) and with students the space already has.
+    // Collisions. Inside the file a repeat is folded into the first row that has the phone or the email (that row takes a field this one had and
+    // it lacked), so one person is one row; against the space a collision is a problem the host decides, naming the existing student.
     private async Task MarkProblemsAsync(TenantId tenantId, List<ClientImportRowResult> results, CancellationToken cancellationToken)
     {
-        var seenPhone = new Dictionary<string, int>(StringComparer.Ordinal);
-        var seenEmail = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var firstByPhone = new Dictionary<string, int>(StringComparer.Ordinal);
+        var firstByEmail = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         for (var i = 0; i < results.Count; i++)
         {
-            if (results[i].Draft is not { } draft)
+            if (results[i].Draft is not { } draft || results[i].ParseError is not null)
                 continue;
 
-            if (draft.Phone is null && draft.Email is null)
+            var into = draft.Phone is not null && firstByPhone.TryGetValue(draft.Phone, out var byPhone) ? byPhone
+                : draft.Email is not null && firstByEmail.TryGetValue(draft.Email, out var byEmail) ? byEmail
+                : -1;
+
+            if (into >= 0)
             {
-                results[i] = results[i].WithProblem(DomainErrorCodes.Crm.ImportContactMissing);
+                var host = results[into];
+                var h = host.Draft!;
+                results[into] = host.WithDraft(h with { Phone = h.Phone ?? draft.Phone, Email = h.Email ?? draft.Email });
+                results[i] = results[i].MergedInto(host.Row.RowNumber);
                 continue;
             }
 
-            if (draft.Phone is not null && seenPhone.TryGetValue(draft.Phone, out var phoneRow))
-            {
-                results[i] = results[i].WithProblem(DomainErrorCodes.Crm.ImportPhoneRepeatedInFile, duplicateOfRow: phoneRow);
-                continue;
-            }
+            if (draft.Phone is not null) firstByPhone[draft.Phone] = i;
+            if (draft.Email is not null) firstByEmail[draft.Email] = i;
+        }
 
-            if (draft.Email is not null && seenEmail.TryGetValue(draft.Email, out var emailRow))
-            {
-                results[i] = results[i].WithProblem(DomainErrorCodes.Crm.ImportEmailRepeatedInFile, duplicateOfRow: emailRow);
+        for (var i = 0; i < results.Count; i++)
+        {
+            if (results[i].Draft is not { } draft || results[i].ParseError is not null || results[i].MergedIntoRow is not null)
                 continue;
-            }
 
             if (draft.Phone is not null)
             {
-                seenPhone[draft.Phone] = results[i].Row.RowNumber;
                 var existing = await _clients.FindByPhoneAsync(tenantId, draft.Phone, cancellationToken).ConfigureAwait(false);
                 if (existing.Count > 0)
                 {
@@ -208,7 +233,6 @@ public sealed class ParseClientImportHandler
 
             if (draft.Email is not null)
             {
-                seenEmail[draft.Email] = results[i].Row.RowNumber;
                 var existing = await _clients.FindByEmailAsync(tenantId, draft.Email, cancellationToken).ConfigureAwait(false);
                 if (existing is not null)
                     results[i] = results[i].WithProblem(DomainErrorCodes.Crm.ImportEmailExists, existing.Id.Value);

@@ -131,19 +131,23 @@ public sealed class ClientImportHandlerTests
 
         Assert.Equal(DomainErrorCodes.Crm.ClientPhoneInvalid, result.Rows[1].ParseError);
         Assert.Equal(DomainErrorCodes.Crm.ClientEmailInvalid, result.Rows[2].ParseError);
+        // what was read survives the failure, so the review names the person and the fix form opens filled in
+        Assert.Equal(("Ірина", "12ab"), (result.Rows[1].Draft!.FirstName, result.Rows[1].Draft!.Phone));
+        Assert.Equal("not-an-email", result.Rows[2].Draft!.Email);
+        Assert.False(result.Rows[1].IsReady);
     }
 
     [Fact]
-    public async Task RowWithNeitherPhoneNorEmail_IsAProblemTheHostDecides_NotAFailure()
+    public async Task RowWithANameButNeitherPhoneNorEmail_IsReady_AsAStudentWithoutContact()
     {
         var result = await Parse("Ірина Мороз\n");
 
         var row = Assert.Single(result.Rows);
-        Assert.NotNull(row.Draft);
-        Assert.Equal(DomainErrorCodes.Crm.ImportContactMissing, row.Problem);
-        Assert.False(row.IsReady);
-        Assert.Equal(1, result.ProblemCount);
-        Assert.Equal(0, result.ReadyCount);
+        Assert.True(row.IsReady);
+        Assert.Null(row.Draft!.Phone);
+        Assert.Null(row.Draft.Email);
+        Assert.Equal(0, result.ProblemCount);
+        Assert.Equal(1, result.ReadyCount);
     }
 
     [Fact]
@@ -173,21 +177,38 @@ public sealed class ClientImportHandlerTests
     }
 
     [Fact]
-    public async Task SamePhoneTwiceInTheFile_FlagsTheSecondRow_AndNamesTheFirst()
+    public async Task SamePhoneTwiceInTheFile_IsFoldedIntoTheFirstRow_WhichTakesTheFieldItLacked()
     {
-        var result = await Parse("Ірина Мороз,0671234567\nІрина М.,+38 067 123 45 67\n");
+        var result = await Parse("Ірина Мороз,0671234567\nІрина М.,+38 067 123 45 67,ira@example.com\n");
 
         Assert.True(result.Rows[0].IsReady);
-        Assert.Equal(DomainErrorCodes.Crm.ImportPhoneRepeatedInFile, result.Rows[1].Problem);
-        Assert.Equal(1, result.Rows[1].DuplicateOfRow);
+        Assert.Equal("ira@example.com", result.Rows[0].Draft!.Email);
+        Assert.Equal(1, result.Rows[1].MergedIntoRow);
+        Assert.False(result.Rows[1].IsReady);
+        Assert.Equal(1, result.ReadyCount);
+        Assert.Equal(1, result.MergedCount);
+        Assert.Equal(0, result.ProblemCount);
     }
 
     [Fact]
-    public async Task SameEmailTwiceInTheFile_IgnoresCase_AndFlagsTheSecondRow()
+    public async Task SameEmailTwiceInTheFile_IgnoresCase_AndFoldsTheSecondRow()
     {
-        var result = await Parse("Ірина,ira@example.com\nОлена,IRA@Example.com\n");
+        var result = await Parse("Ірина,ira@example.com\nОлена,IRA@Example.com,0501112233\n");
 
-        Assert.Equal(DomainErrorCodes.Crm.ImportEmailRepeatedInFile, result.Rows[1].Problem);
+        Assert.Equal(1, result.Rows[1].MergedIntoRow);
+        Assert.Equal("+380501112233", result.Rows[0].Draft!.Phone);
+    }
+
+    [Fact]
+    public async Task MoreThanFiveHundredRows_ReadsTheFirstFiveHundred_AndEndsWithOneVisibleRow()
+    {
+        var lines = string.Join('\n', Enumerable.Range(1, ParseClientImportHandler.MaxRows + 20).Select(i => $"Учень{i} Тест,050{i:0000000}"));
+
+        var result = await Parse(lines);
+
+        Assert.Equal(ParseClientImportHandler.MaxRows, result.ReadyCount);
+        Assert.Equal(ParseClientImportHandler.MaxRows + 1, result.Rows.Count);
+        Assert.Equal(DomainErrorCodes.Crm.ImportTooManyRows, result.Rows[^1].ParseError);
     }
 
     [Fact]
@@ -202,7 +223,7 @@ public sealed class ClientImportHandlerTests
     public async Task Confirm_CreatesEachAcceptedRow_WithTheImportOrigin()
     {
         var clients = new FakeClientRepository();
-        var handler = new ConfirmClientImportHandler(new CreateClientHandler(clients));
+        var handler = new ConfirmClientImportHandler(new CreateClientHandler(clients), clients);
 
         var results = await handler.HandleAsync(
             new ConfirmClientImportCommand(Tenant, [
@@ -218,7 +239,7 @@ public sealed class ClientImportHandlerTests
     [Fact]
     public async Task Confirm_OneBadRow_DoesNotBlockTheOthers_AndIsReportedAgainstItsRowNumber()
     {
-        var handler = new ConfirmClientImportHandler(new CreateClientHandler(new FakeClientRepository()));
+        var handler = new ConfirmClientImportHandler(new CreateClientHandler(new FakeClientRepository()), new FakeClientRepository());
 
         var results = await handler.HandleAsync(
             new ConfirmClientImportCommand(Tenant, [
@@ -228,5 +249,36 @@ public sealed class ClientImportHandlerTests
 
         Assert.Equal(DomainErrorCodes.Crm.ClientPhoneInvalid, results[0].Error);
         Assert.NotNull(results[1].Created);
+    }
+
+    [Fact]
+    public async Task Confirm_Merge_FillsOnlyTheEmptyFieldsOfTheExistingStudent_AndCreatesNobody()
+    {
+        var clients = new FakeClientRepository();
+        var existing = Client.Create(Tenant, "Ірина", "Мороз", "old@example.com", null, gdprConsentGiven: true);
+        await clients.AddAsync(existing, CancellationToken.None);
+        var handler = new ConfirmClientImportHandler(new CreateClientHandler(clients), clients);
+
+        var results = await handler.HandleAsync(
+            new ConfirmClientImportCommand(Tenant, [new ClientImportConfirmRow(2, "Ірина", "Мороз", "new@example.com", "+380671234567", existing.Id.Value)]),
+            CancellationToken.None);
+
+        Assert.NotNull(Assert.Single(results).Created);
+        Assert.Equal("old@example.com", existing.Email);
+        Assert.Equal("+380671234567", existing.Phone);
+        Assert.Single(await clients.SearchAsync(Tenant, null, 0, 50, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Confirm_Merge_IntoAStudentThatIsNotThere_IsAVisibleFailureForThatRow()
+    {
+        var clients = new FakeClientRepository();
+        var handler = new ConfirmClientImportHandler(new CreateClientHandler(clients), clients);
+
+        var results = await handler.HandleAsync(
+            new ConfirmClientImportCommand(Tenant, [new ClientImportConfirmRow(2, "Ірина", "Мороз", null, "+380671234567", Guid.NewGuid())]),
+            CancellationToken.None);
+
+        Assert.Equal(DomainErrorCodes.Crm.ClientNotFound, Assert.Single(results).Error);
     }
 }
