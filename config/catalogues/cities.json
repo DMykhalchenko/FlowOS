@@ -1,7 +1,7 @@
 {
   "version": "v1",
   "_districtNote": "#10213. A district is the neighbourhood people search by (\u00abйога на Подолі\u00bb), not a geocoder micro-district and not an administrative raion. 'slug' is stored on a space and is a URL segment of the reserved /classes/{city}/{group}/{district} route, so it never changes once a space holds it; 'locativeUk' is written, never derived. A city with no 'districts' simply has none to pick. The Kyiv list is a PROPOSAL for the owner to ratify (_ownerReview).",
-  "_ownerReview": "Kyiv districts: names, locatives and which neighbourhoods are on the list.",
+  "_ownerReview": "Kyiv districts: the ten of the ratified board SpaceEditAddressDistrict (D52-C13); the locatives and whether more are wanted.",
   "_note": "#9976. The cities that have a class-catalogue page (visibility baseline §4.1). 'slug' is the URL segment; 'locativeUk' is the form a Ukrainian sentence needs and is written, never derived; 'aliases' are the spellings a geocoder returns for the same place (Tenant.AddressLocality is free text). A locality that matches nothing here has no catalogue page. 'online' is a reserved slug, not a city. The list is the owner's to extend: a city is added by writing it here and shipping.",
   "cities": [
     { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": ["Kyiv", "Kiev", "Киев"],
@@ -9,19 +9,13 @@
         { "slug": "tsentr", "nameUk": "Центр", "locativeUk": "в центрі" },
         { "slug": "podil", "nameUk": "Поділ", "locativeUk": "на Подолі" },
         { "slug": "pechersk", "nameUk": "Печерськ", "locativeUk": "на Печерську" },
-        { "slug": "lypky", "nameUk": "Липки", "locativeUk": "на Липках" },
-        { "slug": "lukianivka", "nameUk": "Лук'янівка", "locativeUk": "на Лук'янівці" },
-        { "slug": "shuliavka", "nameUk": "Шулявка", "locativeUk": "на Шулявці" },
+        { "slug": "lukianivka", "nameUk": "Лук’янівка", "locativeUk": "на Лук’янівці" },
         { "slug": "obolon", "nameUk": "Оболонь", "locativeUk": "на Оболоні" },
-        { "slug": "syrets", "nameUk": "Сирець", "locativeUk": "на Сирці" },
-        { "slug": "holosiiv", "nameUk": "Голосіїв", "locativeUk": "на Голосієві" },
-        { "slug": "teremky", "nameUk": "Теремки", "locativeUk": "на Теремках" },
-        { "slug": "borshchahivka", "nameUk": "Борщагівка", "locativeUk": "на Борщагівці" },
-        { "slug": "vidradnyi", "nameUk": "Відрадний", "locativeUk": "у Відрадному" },
-        { "slug": "pozniaky", "nameUk": "Позняки", "locativeUk": "на Позняках" },
-        { "slug": "osokorky", "nameUk": "Осокорки", "locativeUk": "на Осокорках" },
+        { "slug": "holosiievo", "nameUk": "Голосієво", "locativeUk": "у Голосієві" },
+        { "slug": "solomianka", "nameUk": "Солом’янка", "locativeUk": "на Солом’янці" },
+        { "slug": "sviatoshyn", "nameUk": "Святошин", "locativeUk": "у Святошині" },
         { "slug": "livoberezhna", "nameUk": "Лівобережна", "locativeUk": "на Лівобережній" },
-        { "slug": "troieshchyna", "nameUk": "Троєщина", "locativeUk": "на Троєщині" }
+        { "slug": "pozniaky", "nameUk": "Позняки", "locativeUk": "на Позняках" }
       ] },
     { "slug": "lviv", "nameUk": "Львів", "locativeUk": "у Львові", "aliases": ["Lviv", "Lvov", "Львов"] },
     { "slug": "kharkiv", "nameUk": "Харків", "locativeUk": "у Харкові", "aliases": ["Kharkiv", "Kharkov", "Харьков"] },

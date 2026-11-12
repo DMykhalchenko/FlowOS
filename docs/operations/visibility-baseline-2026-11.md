@@ -394,8 +394,8 @@ then the street is on the row and in `Event.location`, which is what a district 
 match.
 
   **Delivered (#10213, layer 1 of 3 — no pixels).** `config/catalogues/cities.json` carries a `districts` list per city
-  (`slug`, `nameUk`, `locativeUk` — «на Подолі», written not derived); Kyiv has sixteen neighbourhoods people search by,
-  a proposal for the owner to ratify (`_ownerReview`), and a city with no list has no picker. `City.Districts` /
+  (`slug`, `nameUk`, `locativeUk` — «на Подолі», written not derived); Kyiv has the ten neighbourhoods of the ratified board `SpaceEditAddressDistrict`
+  (the locatives are a proposal for the owner, `_ownerReview`), and a city with no list has no picker. `City.Districts` /
   `TryGetDistrict` read it; the slug is stored and is the route segment, so it never changes once a space holds it.
   `Tenant.AddressDistrict` (nullable, `address_district`) is set by `ChangeDistrict`, which checks the shape only;
   `ChangeStudioDistrictHandler` checks that the slug is on the list of the city the space's own `AddressLocality`
