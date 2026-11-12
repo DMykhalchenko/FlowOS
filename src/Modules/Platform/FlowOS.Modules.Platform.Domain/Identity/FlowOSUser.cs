@@ -177,6 +177,19 @@ public sealed class FlowOSUser : IdentityUser<Guid>
             Attribution = attribution
         };
 
+    // DEC-401 / #10222 — the one account that has NO phone: keyed by its email, because a review account is for a
+    // reviewer who has no number to give the door (DEC-116's key is the phone for everyone else). It is created
+    // UNMARKED and carries no password here; the caller sets the hash and marks it in the same unit of work, so no
+    // phone-less ordinary account can ever be saved — MarkAsReviewAccount refuses an account with no password.
+    public static FlowOSUser CreateReviewAccount(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            throw new InvalidOperationException("user.review_account_email_required");
+
+        var trimmed = email.Trim();
+        return new() { Id = Guid.NewGuid(), Email = trimmed, UserName = trimmed };
+    }
+
     public static FlowOSUser CreateTenantUser(
         AccountPhoneKey phone, TenantId tenantId, string? email = null, AttributionInfo? attribution = null) =>
         new()
