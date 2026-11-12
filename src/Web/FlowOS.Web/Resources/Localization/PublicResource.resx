@@ -3016,6 +3016,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.PayWay.By" xml:space="preserve">
     <value>by {0}</value>
   </data>
+  <data name="Detail.Booked.PayBySub" xml:space="preserve">
+    <value>otherwise the place goes to the queue</value>
+  </data>
   <data name="Detail.PayStepAria" xml:space="preserve">
     <value>Payment</value>
   </data>

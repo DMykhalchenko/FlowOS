@@ -376,7 +376,7 @@
            show (a host on their own class sees none). *@
         var payOptions = _step == Step.None && CanBookNow ? PayTimings : [];
         var selectedTiming = SelectedPayTiming;
-        var showStatus = _myBookingId is not null && _step != Step.Pay && (!BookedHeadShown || _paymentState is { Mark: not BookingPaymentMark.None });
+        var showStatus = _myBookingId is not null && _step != Step.Pay && (!BookedHeadShown || (_paymentState is { Mark: not BookingPaymentMark.None } && !UnpaidBannerShown));
         @if ((_model.PriceKopecks is { } && !BookedHeadShown) || showStatus || payOptions.Length > 0 || ShowCancelTerms || JoinOpensLineShown || JoinLinkRevealed || BookedFactsShown)
         {
             @if (!BookedHeadShown)
@@ -389,7 +389,18 @@
                price also carries on the public class card and booking page, never Money.ToDisplay's
                internal/admin form). Booking never requires payment (presence is the act), so this is
                the class's stated price, not a paywall. The discount badge shares the row (revision 4). *@
-            @if (_model.PriceKopecks is { } && (!BookedHeadShown || _paymentState is { OwesPayment: true }))
+            @* #10175 (EventStudentUnpaid, ratified #9418) — a booking that still owes payment draws the top block «Оплатіть до чт 15:00 · 300 ₴» in place of the «Вартість» row and its «Очікує оплату» pill. *@
+            @if (UnpaidBannerShown)
+            {
+                <div class="ev-unpaid" role="status" data-testid="ev-unpaid-banner">
+                    @UnpaidBannerText
+                    @if (_paymentState?.PayByUtc is not null)
+                    {
+                        <span class="ev-unpaid-sub">@Localizer["Detail.Booked.PayBySub"]</span>
+                    }
+                </div>
+            }
+            @if (_model.PriceKopecks is { } && !BookedHeadShown)
             {
                 <div class="ev-row ev-row--price">
                     @* Revision 4 (owner review 2026-09-30) — the label «Вартість» and the discount badge share ONE level
@@ -2854,6 +2865,7 @@ else if (payOptions.Length == 1)
                 // refuses — keys = the guards). #8251 (EventStudentUnpaid): it is no longer a dock key but a row of
                 // the body (CanRescheduleBooking), so the dock is Join · Сплатити · Скасувати запис — three at most.
                 var offerPay = _paymentState is { OwesPayment: true } && _model.StartUtc > DateTimeOffset.UtcNow;
+                var cancelPrecedesPay = offerPay && BookedFactsShown;
 
                 // #3402 — the key this whole fix exists for: an in-app booking that still needs an online
                 // payment gets a real route back to it.
@@ -2884,7 +2896,10 @@ else if (payOptions.Length == 1)
                     // the verb only". The pay STEP in the body still names the sum — it is the last
                     // surface before the provider, and sending someone to pay without saying how much is
                     // a different defect from this one.
-                    keys.Add(new DockKey(Localizer["Detail.Pay"].Value, "check", EventCallback.Factory.Create(this, OpenPayWay), DockKeyKind.Primary, Enabled: !_busy));
+                    // #10175 (EventStudentUnpaid, owner 12.11: the board's render, not its note) — the main key stands on the right, as in every dock of the boards: «Скасувати запис · Оплатити», the key with the ₴.
+                    if (cancelPrecedesPay && cancelBookingKey is not null)
+                        keys.Add(cancelBookingKey);
+                    keys.Add(new DockKey(Localizer["Detail.Pay"].Value, BookedFactsShown ? "hryvnia" : "check", EventCallback.Factory.Create(this, OpenPayWay), DockKeyKind.Primary, Enabled: !_busy));
                 }
 
                 // #9239 — «Зберегти як» sits before the destructive key. Not while the booking owes payment: EventStudentUnpaid draws «Сплатити · Скасувати запис» («У календар» leaves the
@@ -2892,7 +2907,7 @@ else if (payOptions.Length == 1)
                 if (BookedFactsShown && !offerPay && keys.Count <= (cancelBookingKey is null ? 3 : 2))
                     keys.Add(SaveAsKey());
 
-                if (cancelBookingKey is not null)
+                if (!cancelPrecedesPay && cancelBookingKey is not null)
                     keys.Add(cancelBookingKey);
             }
             // #2523 — no booking key on a class the viewer RUNS. Not «Записатися» and not «Долучитись»
@@ -4087,6 +4102,26 @@ else if (payOptions.Length == 1)
     }
 
     // The deadline row exists only when the booking carries one (#7323): «до пт», or the time when it falls today.
+    // #10175 — the booked panel of a booking that owes payment: «Оплатіть до чт 15:00 · 300 ₴» (the time alone when the deadline falls today), «Оплатіть · 300 ₴» when the booking carries no deadline.
+    private bool UnpaidBannerShown => BookedHeadShown && _paymentState is { OwesPayment: true };
+
+    private string UnpaidBannerText
+    {
+        get
+        {
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            var sum = FlowOS.Web.Feed.ClassMoneyText.Sum(PayDueKopecks, culture);
+            if (_paymentState?.PayByUtc is not { } due)
+                return string.Format(culture, Localizer["ClassRow.AlertPay"].Value, sum);
+
+            var local = StudioTime.ToDisplay(due);
+            var when = local.Date == StudioTime.Today
+                ? local.ToString("HH:mm", culture)
+                : $"{local.ToString("ddd", culture)} {local.ToString("HH:mm", culture)}";
+            return string.Format(culture, Localizer["ClassRow.AlertPayBy"].Value, when, sum);
+        }
+    }
+
     private string? PayByText => _paymentState?.PayByUtc is { } due
         ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Detail.PayWay.By"].Value,
             StudioTime.ToDisplay(due).Date == StudioTime.Today

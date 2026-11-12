@@ -5673,8 +5673,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == PayKeyLabel));
-        Assert.Equal([PayKeyLabel, "Cancel booking"], dock.AllKeys().Select(k => k.Label));
-        Assert.Equal(DockKeyKind.Danger, dock.AllKeys().Last().Kind);
+        Assert.Equal(["Cancel booking", PayKeyLabel], dock.AllKeys().Select(k => k.Label));   // #10175 — the board renders the main key on the right
+        Assert.Equal(DockKeyKind.Danger, dock.AllKeys().First().Kind);
+        Assert.Equal(DockKeyKind.Primary, dock.AllKeys().Last().Kind);
+        Assert.Equal("hryvnia", dock.AllKeys().Last().IconName);
 
         var row = cut.FindAll("button.ev-row-link").Single(b => b.TextContent.Contains("Move to another class"));
         Assert.Contains("the payment moves with the booking", row.TextContent);
@@ -5682,6 +5684,61 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Back"));
         Assert.Empty(cut.FindAll("button.ev-row-link"));
+    }
+
+    // #10175 (EventStudentUnpaid, ratified #9418) — a booking that owes draws the top block «Pay by <day time> · 250 ₴» and the line under it, IN PLACE of the «Вартість» row and the «awaiting» pill.
+    [Fact]
+    public void BookedStudentWhoOwes_WithADeadline_SeesTheOchreBanner_NotThePriceRowOrThePill()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid(),
+            paymentState: new BookingPaymentState(BookingPayFlow.Choice, 25000, CanPay: true, HasOutstandingDebt: true,
+                Mark: BookingPaymentMark.AwaitingPayment, PayByUtc: Upcoming.AddDays(-1)));
+        UseTransfer([]);
+
+        var cut = RenderAsStudent(id);
+
+        var banner = cut.WaitForElement("[data-testid=ev-unpaid-banner]");
+        Assert.Contains("Pay by", banner.TextContent);
+        Assert.Contains("250", banner.TextContent);
+        Assert.Contains("otherwise the place goes to the queue", banner.TextContent);
+        Assert.Empty(cut.FindAll(".ev-row--price"));          // the «Вартість» row is not drawn beside it
+        Assert.Empty(cut.FindAll(".ev-payment-label"));       // nor the «awaiting» pill
+    }
+
+    // The line «otherwise the place goes to the queue» is a claim about a deadline: a booking with none (pay on the spot) says only «Pay · 250 ₴».
+    [Fact]
+    public void BookedStudentWhoOwes_WithNoDeadline_SeesThePayLineAndNoQueueClaim()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid(),
+            paymentState: new BookingPaymentState(BookingPayFlow.Choice, 25000, CanPay: true, HasOutstandingDebt: true, Mark: BookingPaymentMark.AwaitingPayment));
+        UseTransfer([]);
+
+        var cut = RenderAsStudent(id);
+
+        var banner = cut.WaitForElement("[data-testid=ev-unpaid-banner]");
+        Assert.Contains("Pay · 250", banner.TextContent);
+        Assert.DoesNotContain("queue", banner.TextContent);
+        Assert.Empty(cut.FindAll(".ev-unpaid-sub"));
+    }
+
+    // The negative half: a booking that owes nothing has no banner (the instrument can say «no»).
+    [Fact]
+    public void BookedStudentWhoOwesNothing_HasNoUnpaidBanner()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid(),
+            paymentState: new BookingPaymentState(BookingPayFlow.Choice, 25000, CanPay: false, HasOutstandingDebt: false, Mark: BookingPaymentMark.Paid));
+        UseTransfer([]);
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForElement(".ev-status");                     // the booked sheet is drawn (the positive half)
+        Assert.Empty(cut.FindAll("[data-testid=ev-unpaid-banner]"));
     }
 
     [Fact]
@@ -7170,8 +7227,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             myBooking: Guid.NewGuid())
         {
             PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(
-                FlowOS.Web.Payments.BookingPayFlow.Choice, 25000, CanPay: true, HasOutstandingDebt: true,
-                Mark: FlowOS.Web.Components.Shared.BookingPaymentMark.AwaitingPayment),
+                FlowOS.Web.Payments.BookingPayFlow.Choice, 25000, CanPay: false, HasOutstandingDebt: false,
+                Mark: FlowOS.Web.Components.Shared.BookingPaymentMark.Paid),
         };
         Services.AddScoped<IEventDetailClient>(_ => client);
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
@@ -7184,7 +7241,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
         var status = cut.WaitForElement(".ev-status");
-        Assert.Contains("ev-payment-label--awaiting", status.InnerHtml);
+        Assert.Contains("ev-payment-label--paid", status.InnerHtml);
         Assert.Single(status.QuerySelectorAll(".ev-status-pill"));                  // #8301 — only the mark: the board draws no «Ви записані» pill
         Assert.DoesNotContain("·", status.TextContent);
         // The mark is NOT in the price column any more, and the filled banner / notice are gone.

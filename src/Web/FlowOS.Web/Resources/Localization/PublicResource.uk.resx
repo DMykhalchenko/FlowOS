@@ -3019,6 +3019,9 @@
   <data name="Detail.PayWay.By" xml:space="preserve">
     <value>до {0}</value>
   </data>
+  <data name="Detail.Booked.PayBySub" xml:space="preserve">
+    <value>інакше місце звільниться для черги</value>
+  </data>
   <data name="Detail.PayStepAria" xml:space="preserve">
     <value>Оплата</value>
   </data>
