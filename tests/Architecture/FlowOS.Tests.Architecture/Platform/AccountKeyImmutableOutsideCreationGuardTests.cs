@@ -48,6 +48,14 @@ public sealed class AccountKeyImmutableOutsideCreationGuardTests
         ("src/Modules/Platform/FlowOS.Modules.Platform.Domain/Identity/FlowOSUser.cs",
             "UserName = phone.Value,", 2),
 
+        // FlowOSUser.CreateReviewAccount — DEC-401/#10222. A birth, like the two above, and the ONE birth that has no phone: the key is the
+        // reviewer's EMAIL, set once, at creation, by the platform admin's host command (never an HTTP route). It is reviewed against the question
+        // DEC-126 asks («does a reserve authenticator gain the power to change the key?»): it does not — nothing here changes an existing key,
+        // and the account is born unmarked-but-refused (MarkAsReviewAccount needs a password), so a phone-less ordinary account cannot be saved.
+        // The exemption is time-limited (30 days) and its phone gate is held by the claim, not by this assignment.
+        ("src/Modules/Platform/FlowOS.Modules.Platform.Domain/Identity/FlowOSUser.cs",
+            "return new() { Id = Guid.NewGuid(), Email = trimmed, UserName = trimmed };", 1),
+
         // FlowOSUser.DisableAndFreeKeys — #7005/DEC-137 §4a. The key is RELEASED, never re-pointed: the retired side
         // of a merge or of an empty-duplicate release swaps its number for a per-row tombstone so the
         // number can be taken by change-phone. It gives a key up; it cannot assign anyone a new one.

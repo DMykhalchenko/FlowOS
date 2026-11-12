@@ -685,4 +685,36 @@ public sealed class FlowOSUserTests
 
         Assert.Equal(Now.AddDays(10), user.ReviewAccountExpiresAt);
     }
+
+    [Fact]
+    public void CreateReviewAccount_IsKeyedByItsEmail_HasNoPhone_AndIsNotYetMarked()
+    {
+        var user = FlowOSUser.CreateReviewAccount("  reviewer@example.com ");
+
+        Assert.Equal("reviewer@example.com", user.Email);
+        Assert.Equal("reviewer@example.com", user.UserName);
+        Assert.Null(user.PhoneNumber);
+        Assert.False(user.PhoneNumberConfirmed);
+        Assert.False(user.IsReviewAccount);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void CreateReviewAccount_WithoutAnEmail_Throws(string email)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => FlowOSUser.CreateReviewAccount(email));
+
+        Assert.Equal("user.review_account_email_required", ex.Message);
+    }
+
+    [Fact]
+    public void ACreatedReviewAccount_CannotBeMarkedUntilItHasAPassword_SoNoPhonelessOrdinaryAccountCanExist()
+    {
+        var user = FlowOSUser.CreateReviewAccount("reviewer@example.com");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => user.MarkAsReviewAccount(Now, Now.AddDays(30)));
+
+        Assert.Equal("user.review_account_password_required", ex.Message);
+    }
 }

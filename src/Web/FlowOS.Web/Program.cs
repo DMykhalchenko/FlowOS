@@ -691,6 +691,7 @@ builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformIntegrationsAdminClient,
 // wires one cannot resolve the handler at all.
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.IAccountLockNotifier, FlowOS.Web.Platform.AccountLockNotifier>();
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.AccountControlHandler>();
+builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.ReviewAccountHandler>();
 // #5975, action A / DEC-137 — the account merge.
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Merges.MergeAccountsHandler>();
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Merges.ReleaseEmptyDuplicateHandler>();
@@ -1513,6 +1514,14 @@ builder.Services.AddHealthChecks()
     .AddCheck<FlowOS.Web.Hiding.HidingProjectionHealthCheck>("hiding-projections", tags: ["deep"]);
 
 var app = builder.Build();
+// #10222 / DEC-401 — `review-account create|revoke` is an operator command run INSIDE the image (flowos-ops#2735), not a route: the
+// host is built, the one command runs, and the process exits before anything listens. Never reachable over HTTP.
+if (FlowOS.Web.Account.ReviewAccountCommand.Handles(args))
+{
+    Environment.ExitCode = await FlowOS.Web.Account.ReviewAccountCommand.RunAsync(app.Services, args, Console.In, Console.Out, Console.Error);
+    return;
+}
+
 // #8027 — one line about who this host may write to, so a mis-set switch shows in the log of the first start and not in somebody's inbox.
 app.Logger.LogInformation("{EmailRecipientPolicy}", FlowOS.Modules.Notifications.Infrastructure.Email.EmailRecipientPolicyStartupLog.Describe(
     app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<FlowOS.Modules.Notifications.Infrastructure.Email.EmailOptions>>().Value.RecipientPolicy));
