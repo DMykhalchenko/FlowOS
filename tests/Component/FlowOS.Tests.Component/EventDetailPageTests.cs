@@ -5673,16 +5673,18 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == PayKeyLabel));
-        Assert.Equal(["Cancel booking", PayKeyLabel], dock.AllKeys().Select(k => k.Label));   // #10175 — the board renders the main key on the right
+        Assert.Equal(["Cancel booking", "Reschedule", PayKeyLabel], dock.AllKeys().Select(k => k.Label));   // #10175 — the board renders the main key on the right; D52-E11: the move is the key between
         Assert.Equal(DockKeyKind.Danger, dock.AllKeys().First().Kind);
+        Assert.Equal(DockKeyKind.Default, dock.AllKeys()[1].Kind);
+        Assert.Equal("swap", dock.AllKeys()[1].IconName);
         Assert.Equal(DockKeyKind.Primary, dock.AllKeys().Last().Kind);
         Assert.Equal("hryvnia", dock.AllKeys().Last().IconName);
+        Assert.Empty(cut.FindAll("button.ev-row-link"));   // D52-E11 — the body has no «Перенести на інше заняття» row any more
 
-        var row = cut.FindAll("button.ev-row-link").Single(b => b.TextContent.Contains("Move to another class"));
-        Assert.Contains("the payment moves with the booking", row.TextContent);
-        await cut.InvokeAsync(() => row.Click());
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Reschedule").OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Back"));
+        Assert.Contains(cut.FindAll(".ev-step-hint"), h => h.TextContent.Contains("the payment moves with the booking"));   // the hint is said on the first step of the move
         Assert.Empty(cut.FindAll("button.ev-row-link"));
     }
 
@@ -5741,6 +5743,28 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-testid=ev-unpaid-banner]"));
     }
 
+    // D52-E11 (board EventStudentBooked) — a paid booking: «Save as · Reschedule · Cancel booking», the move between the other two.
+    [Fact]
+    public void BookedStudentWhoPaid_HasSaveAsRescheduleAndCancelOnTheDock_InThatOrder()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid(),
+            paymentState: new BookingPaymentState(BookingPayFlow.Choice, 25000, CanPay: false, HasOutstandingDebt: false, Mark: BookingPaymentMark.Paid));
+        UseTransfer([]);
+
+        var cut = RenderAsStudent(id);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Reschedule"));
+        var labels = dock.AllKeys().Select(k => k.Label).ToArray();
+        Assert.Equal(3, labels.Length);
+        Assert.Equal("Reschedule", labels[1]);
+        Assert.Equal("Cancel booking", labels[2]);
+        Assert.DoesNotContain(PayKeyLabel, labels);
+        Assert.Empty(cut.FindAll("button.ev-row-link"));
+    }
+
     [Fact]
     public void BookedStudent_OfAClassThatHasHappened_HasNoMoveRow()
     {
@@ -5754,6 +5778,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotEmpty(dock.AllKeys()));
         Assert.Empty(cut.FindAll("button.ev-row-link"));
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Reschedule");   // D52-E11 — a move that is not available has no key
     }
 
     // ── #8251 (AddByPhoneDone / PayQr / PayQrPaid) — the QR step is «Скасувати · Поділитися посиланням»; «Скасувати» returns to the «додана» sheet, which still offers «Прийняти оплату ›».
@@ -6755,10 +6780,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Save as"));
         var keys = dock.AllKeys().ToList();
         Assert.Equal(DockKeyKind.Danger, keys[^1].Kind);
-        Assert.Equal("Save as", keys[^2].Label);
+        Assert.Equal(["Save as", "Reschedule"], keys.Skip(keys.Count - 3).Take(2).Select(k => k.Label));   // D52-E11 — the move stands between «Зберегти як» and the cancel
         Assert.Empty(cut.FindAll("[data-testid='ev-saveas']"));
 
-        await cut.InvokeAsync(() => keys[^2].OnClick.InvokeAsync());
+        await cut.InvokeAsync(() => keys.Single(k => k.Label == "Save as").OnClick.InvokeAsync());
         Assert.Equal(2, cut.FindAll("button.ev-saveas-opt").Count);
 
         cut.Find("[data-testid='ev-saveas-calendar']").Click();

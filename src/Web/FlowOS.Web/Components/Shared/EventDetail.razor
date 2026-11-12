@@ -578,13 +578,12 @@
                 </div>
             </FlowSheet>
         }
-        @* #8251 (EventStudentUnpaid) — «Перенести на інше заняття» is a ROW of the body, not a key on the dock (the board's dock is «Сплатити · Скасувати запис»): a move, so it opens the reschedule step. *@
-        @if (CanRescheduleBooking)
+        @* #10175 (D52-E11): the student's «Перенести» is a key of the dock; only a host booked on a class of her own space (the dock of EventOwnerBooked draws no fourth key) keeps the row of the body. *@
+        @if (CanRescheduleBooking && HostDockShown)
         {
             <button type="button" class="ev-row-link" disabled="@_busy" @onclick="OpenRescheduleFromDock">
                 <span class="ev-row-text">
                     <span class="ev-row-title">@Localizer["Detail.RescheduleRow"]</span>
-                    <span class="ev-row-hint">@Localizer["Detail.RescheduleRowHint"]</span>
                 </span>
                 <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
             </button>
@@ -1190,6 +1189,8 @@
         {
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.RescheduleStepAria"]" @ref="_stepRef">
                 <p class="ev-step-hint">@Localizer["Detail.RescheduleHint"]</p>
+                @* #10175 (D52-E11, board EventMoveOwn): «оплата перейде разом із записом» was the hint of the body row; it is said here, on the first step of the move. *@
+                <p class="ev-step-hint">@Localizer["Detail.RescheduleRowHint"]</p>
                 @if (_rescheduleLoading)
                 {
                     <p class="ev-step-hint">@Localizer["Detail.RescheduleLoading"]</p>
@@ -1564,6 +1565,9 @@
     private bool _ownerYouLead;
     private bool OwnerViewShown => _ownerRoster is not null && _step == Step.None;
 
+    // #10175 (D52-E11) — the viewer has the host's dock on this class (Edit, Message, …): the move of her own booking stays a row of the body, the board of that dock draws no fourth key.
+    private bool HostDockShown => OwnerViewShown || _canEdit;
+
     private bool FollowerViewShown => _followerView && _myBookingId is null && !_joinedQueue && _step == Step.None;
 
     // #8254 — the not-booked student's sheet (board Detail). Only a person who could be a plain student of this class sees it: not the host or the leader, not a follower (their own view), not
@@ -1742,6 +1746,10 @@ else if (payOptions.Length == 1)
 
     // The person's own cancellation of the booking, as ONE key for both docks (a studio class and a class with no studio): worded «без повернення» once the window has
     // passed (D26-K4), null when the class has begun. Kept in one place so the old confirmation shape (DockKeyKind.Danger, D41-F6a) is not spread any further.
+    // #10175 (D52-E11) — «Перенести» of a booked student: a neutral round key with ⇄ (D52-R15); it opens the reschedule step.
+    private DockKey MoveDockKey() =>
+        new(Localizer["Detail.Reschedule"].Value, "swap", EventCallback.Factory.Create(this, OpenRescheduleFromDock), Enabled: !_busy);
+
     private DockKey? CancelBookingDockKey() =>
         CanCancelBooking
             ? new DockKey(Localizer[CancelIsWithoutRefund ? "Detail.CancelBookingNoRefund" : "Detail.CancelBooking"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelFromDock), DockKeyKind.Danger, Enabled: !_busy)
@@ -2866,6 +2874,10 @@ else if (payOptions.Length == 1)
                 // the body (CanRescheduleBooking), so the dock is Join · Сплатити · Скасувати запис — three at most.
                 var offerPay = _paymentState is { OwesPayment: true } && _model.StartUtc > DateTimeOffset.UtcNow;
                 var cancelPrecedesPay = offerPay && BookedFactsShown;
+                // #10175 (D52-E11, owner 12.11) — «Перенести» is a round neutral key of the dock (⇄), between the cancel and the main key; gone when the move is not available (a class that began).
+                // A host booked on a class of her own space has the dock of EventOwnerBooked (three keys, the board draws no fourth): for her the move stays a row of the body.
+                var offerMove = CanRescheduleBooking && !HostDockShown;
+                var moveAdded = false;
 
                 // #3402 — the key this whole fix exists for: an in-app booking that still needs an online
                 // payment gets a real route back to it.
@@ -2899,13 +2911,23 @@ else if (payOptions.Length == 1)
                     // #10175 (EventStudentUnpaid, owner 12.11: the board's render, not its note) — the main key stands on the right, as in every dock of the boards: «Скасувати запис · Оплатити», the key with the ₴.
                     if (cancelPrecedesPay && cancelBookingKey is not null)
                         keys.Add(cancelBookingKey);
+                    if (offerMove)
+                    {
+                        keys.Add(MoveDockKey());
+                        moveAdded = true;
+                    }
                     keys.Add(new DockKey(Localizer["Detail.Pay"].Value, BookedFactsShown ? "hryvnia" : "check", EventCallback.Factory.Create(this, OpenPayWay), DockKeyKind.Primary, Enabled: !_busy));
                 }
 
                 // #9239 — «Зберегти як» sits before the destructive key. Not while the booking owes payment: EventStudentUnpaid draws «Сплатити · Скасувати запис» («У календар» leaves the
                 // dock while payment is the action that matters), and the dock never grows past three keys.
-                if (BookedFactsShown && !offerPay && keys.Count <= (cancelBookingKey is null ? 3 : 2))
+                // The move and the cancel keep their room first; «Зберегти як» takes what is left.
+                var reservedKeys = (cancelBookingKey is null ? 0 : 1) + (offerMove && !moveAdded ? 1 : 0);
+                if (BookedFactsShown && !offerPay && keys.Count <= DockContext.MaxKeys - 1 - reservedKeys)
                     keys.Add(SaveAsKey());
+
+                if (offerMove && !moveAdded)
+                    keys.Add(MoveDockKey());
 
                 if (!cancelPrecedesPay && cancelBookingKey is not null)
                     keys.Add(cancelBookingKey);
