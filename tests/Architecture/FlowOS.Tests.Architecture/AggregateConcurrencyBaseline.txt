@@ -46,6 +46,7 @@ MembershipsDbContext.MembershipPlan	unclassified - no token, no mechanism named 
 MembershipsDbContext.MembershipPurchase	grant-once by unique index, owed by #8679 (ADR-0029 row 5b)
 MessengerDbContext.MessengerIdentityBinding	unclassified - no token, no mechanism named yet
 MessengerDbContext.MessengerPageConnection	unclassified - no token, no mechanism named yet
+MessengerDbContext.PractitionerInstagramConnection	held by unique indexes IX_practitioner_instagram_connections_actor (one row per person) and IX_practitioner_instagram_connections_ig_user_connected (one live connection per Instagram account); the rest is last-write of the person's own consent (#10243)
 NotificationsDbContext.ActionItem	held by a NULLS NOT DISTINCT unique key (ADR-0029 row 10)
 NotificationsDbContext.NotificationPreference	unclassified - no token, no mechanism named yet
 NotificationsDbContext.NotificationRequest	held by NULLS NOT DISTINCT unique keys (ADR-0029 row 10)

@@ -221,6 +221,19 @@ Meta__OAuthRedirectBaseUrl = <optional — overrides the auto-detected scheme+ho
                                https://staging.<domain>>
 ```
 
+**A teacher's own Instagram — Instagram API with Instagram Login** (Meta v2 L1, #10243, `PractitionerInstagramConnectEndpoints`,
+`/connect/instagram/*`, scope `instagram_business_basic` only):
+
+```
+Meta__InstagramAppId     = <Instagram app id>       # Meta app → Instagram → API setup with Instagram login — NOT Meta__AppId
+Meta__InstagramAppSecret = <Instagram app secret>   # SECRET — likewise the Instagram one, not Meta__AppSecret
+```
+
+Register `https://<domain>/connect/instagram/callback` (and the staging host's) under that product's **Business login settings →
+OAuth redirect URIs**; it is built from the same `Meta__OAuthRedirectBaseUrl` as the other Meta callbacks. Either value empty: the door
+refuses in-app (`/settings?place=teach&instagram=unconfigured`). Nothing is stored but the confirmed Instagram user id and @username —
+the short-lived token is used once to read `/me` and dropped.
+
 **Facebook Login for Business configuration** (Meta v2 L2, #10243, [`meta-integration-v2.md`](../architecture/meta-integration-v2.md) §3.4):
 
 ```
