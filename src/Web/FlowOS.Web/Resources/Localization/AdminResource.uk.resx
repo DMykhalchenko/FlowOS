@@ -3841,6 +3841,54 @@
   <data name="ImportSchedule.BackToText" xml:space="preserve">
     <value>Назад до тексту</value>
   </data>
+  <data name="ImportSchedule.TabCalendar" xml:space="preserve">
+    <value>Календар</value>
+  </data>
+  <data name="ImportSchedule.UploadIcs" xml:space="preserve">
+    <value>Завантажити .ics</value>
+  </data>
+  <data name="ImportSchedule.CalendarFile" xml:space="preserve">
+    <value>{0} · Google Календар</value>
+  </data>
+  <data name="ImportSchedule.IcsEvents.One" xml:space="preserve">
+    <value>{0} подія</value>
+  </data>
+  <data name="ImportSchedule.IcsEvents.Few" xml:space="preserve">
+    <value>{0} події</value>
+  </data>
+  <data name="ImportSchedule.IcsEvents.Many" xml:space="preserve">
+    <value>{0} подій</value>
+  </data>
+  <data name="ImportSchedule.IcsPeriod" xml:space="preserve">
+    <value>Період</value>
+  </data>
+  <data name="ImportSchedule.IcsWeeks.One" xml:space="preserve">
+    <value>{0} тиждень</value>
+  </data>
+  <data name="ImportSchedule.IcsWeeks.Few" xml:space="preserve">
+    <value>{0} тижні</value>
+  </data>
+  <data name="ImportSchedule.IcsWeeks.Many" xml:space="preserve">
+    <value>{0} тижнів</value>
+  </data>
+  <data name="ImportSchedule.IcsSeats" xml:space="preserve">
+    <value>Місць у групі</value>
+  </data>
+  <data name="ImportSchedule.IcsDiscipline" xml:space="preserve">
+    <value>Дисципліна за замовчуванням</value>
+  </data>
+  <data name="ImportSchedule.IcsRequired" xml:space="preserve">
+    <value>Спершу оберіть файл .ics, який ви експортували з Google Календаря.</value>
+  </data>
+  <data name="ImportSchedule.IcsNotUtf8" xml:space="preserve">
+    <value>Цей файл не в кодуванні UTF-8, тож це не схоже на експорт календаря. Експортуйте його з Google Календаря ще раз.</value>
+  </data>
+  <data name="ImportSchedule.IcsUnreadable" xml:space="preserve">
+    <value>Не вдалося прочитати файл. Спробуйте ще раз.</value>
+  </data>
+  <data name="ImportSchedule.BackToCalendar" xml:space="preserve">
+    <value>Обрати інший файл</value>
+  </data>
   <data name="ImportSchedule.RowsSection" xml:space="preserve">
     <value>Рядки</value>
   </data>

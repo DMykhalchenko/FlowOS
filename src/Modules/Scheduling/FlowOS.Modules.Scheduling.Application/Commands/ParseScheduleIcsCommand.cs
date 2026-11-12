@@ -179,7 +179,9 @@ public sealed class ParseScheduleIcsHandler
             if (command.DefaultCapacity <= 0)
                 return ScheduleImportRowResult.Failure(row, DomainErrorCodes.Schedule.ImportCapacityInvalid);
 
-            var discipline = _taxonomy.TryGetElement(detail.Summary, out _) ? detail.Summary : command.DefaultDiscipline;
+            // A title that is a discipline keeps it, by its taxonomy name or by the Ukrainian name a teacher actually writes in a calendar
+            // («Віньяса», not `vinyasa`); anything else takes the file's default.
+            var discipline = TitleDiscipline(detail.Summary) ?? command.DefaultDiscipline;
             if (string.IsNullOrWhiteSpace(discipline) || !_taxonomy.TryGetElement(discipline, out _))
                 return ScheduleImportRowResult.Failure(row, DomainErrorCodes.Schedule.ImportDisciplineUnknown);
 
@@ -188,6 +190,15 @@ public sealed class ParseScheduleIcsHandler
                 detail.Summary, DateOnly.FromDateTime(start), TimeOnly.FromDateTime(start), TimeOnly.FromDateTime(end),
                 command.DefaultCapacity, discipline, hallId, unmatchedHall, null, null, null, detail.Description));
         }));
+    }
+
+    private string? TitleDiscipline(string title)
+    {
+        if (_taxonomy.TryGetElement(title, out _))
+            return title;
+
+        return _taxonomy.GetAll().FirstOrDefault(d =>
+            d.NameUk is { Length: > 0 } uk && string.Equals(uk.Trim(), title.Trim(), StringComparison.OrdinalIgnoreCase))?.Name;
     }
 
     private static Candidate Failed(IcsEvent source, string errorKey)

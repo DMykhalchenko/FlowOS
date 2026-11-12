@@ -103,6 +103,11 @@ public interface IScheduleAdminClient
     // #4338 — the paste/CSV schedule import (/admin/schedule/import). Parse reads the host's pasted table
     // into a per-row result set; confirm creates the rows the host accepted, each independently.
     Task<ScheduleImportResult> ParseImportAsync(TenantId tenantId, string rawInput, CancellationToken cancellationToken);
+
+    // Google v2 G1 (#10255) — a Google Calendar .ics export as the same review's source. `studioTimeZoneId` is the zone the studio's wall-clock hours are in.
+    Task<ScheduleImportResult> ParseIcsImportAsync(
+        TenantId tenantId, string icsText, string studioTimeZoneId, DateOnly from, DateOnly until, int defaultCapacity, string? defaultDiscipline,
+        CancellationToken cancellationToken);
     Task<IReadOnlyList<ScheduleImportConfirmRowResult>> ConfirmImportAsync(IReadOnlyList<ScheduleImportConfirmRow> rows, CancellationToken cancellationToken);
 
     // #4471 — the studio-admin unavailable indicator (Feature #4401's read-only surfacing half, studio
@@ -281,6 +286,16 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<ParseScheduleImportHandler>();
         return await handler.HandleAsync(new ParseScheduleImportCommand(tenantId, rawInput), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ScheduleImportResult> ParseIcsImportAsync(
+        TenantId tenantId, string icsText, string studioTimeZoneId, DateOnly from, DateOnly until, int defaultCapacity, string? defaultDiscipline,
+        CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ParseScheduleIcsHandler>();
+        return await handler.HandleAsync(
+            new ParseScheduleIcsCommand(tenantId, icsText, studioTimeZoneId, from, until, defaultCapacity, defaultDiscipline), cancellationToken).ConfigureAwait(false);
     }
 
     // The rows already carry a fully-built CreateScheduleSlotCommand each (tenant included), so this
