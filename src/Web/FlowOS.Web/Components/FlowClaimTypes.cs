@@ -13,4 +13,7 @@ internal static class FlowClaimTypes
     // Telegram webhook, a different request that cannot re-issue this person's cookie. The database
     // answers "release?"; this claim only answers "hold?".
     internal const string PhoneConfirmed = "phone_confirmed";
+
+    // #10222 / DEC-401 — a review account inside its window: lets it past the account-key gate with no phone. Mirrors FlowOsUserClaimsPrincipalFactory.
+    internal const string ReviewExemption = "review_exemption";
 }
