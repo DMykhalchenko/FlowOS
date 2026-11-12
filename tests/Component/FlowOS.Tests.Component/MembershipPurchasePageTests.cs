@@ -52,10 +52,10 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
     private static ClaimsPrincipal AnonymousVisitor() => new(new ClaimsIdentity());
 
     private (IRenderedComponent<MembershipPurchasePage> Cut, NavigationManager Nav) RenderPage(
-        FakePurchaseClient client, ClaimsPrincipal user, Guid? returnedPurchaseId = null)
+        FakePurchaseClient client, ClaimsPrincipal user, Guid? returnedPurchaseId = null, string? phoneMask = "••• 12 45", string displayName = "Anna K")
     {
         Services.AddScoped<IMembershipPurchaseClient>(_ => client);
-        Services.AddScoped<FlowOS.Web.Errors.IErrorPageIdentityClient>(_ => new FakeIdentity());
+        Services.AddScoped<FlowOS.Web.Errors.IErrorPageIdentityClient>(_ => new FakeIdentity(displayName, phoneMask));
 
         var nav = Services.GetRequiredService<NavigationManager>();
         if (returnedPurchaseId is { } id)
@@ -88,6 +88,76 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
         Assert.Single(cut.FindAll("[role=radio]"));
         Assert.Contains("5", cut.Find(".mp-buy").TextContent);
         Assert.Contains("Pay", cut.Find(".mp-buy").TextContent);
+    }
+
+    // ── The step's own frame (#10084, BuyPlan, D52-S8a) ─────────────────────
+
+    [Fact]
+    public void TheStep_DrawsNoPublicChrome_ItsFrameIsTheBoardsTopRow()
+    {
+        var layout = typeof(MembershipPurchasePage).GetCustomAttributes(typeof(LayoutAttribute), inherit: false)
+            .Cast<LayoutAttribute>().Single().LayoutType;
+        Assert.Equal("ReadingLayout", layout.Name);
+
+        var (cut, _) = RenderPage(new FakePurchaseClient(), SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        var top = cut.Find(".mp-shell > .mp-top");
+        Assert.Equal("‹ Back", top.QuerySelector(".mp-back")!.TextContent.Trim());
+        Assert.Equal($"/s/{Slug}", top.QuerySelector(".mp-back")!.GetAttribute("href"));
+        Assert.NotNull(top.QuerySelector(".mp-brand"));
+        Assert.Empty(cut.FindAll("nav, footer, .breadcrumb"));
+    }
+
+    [Fact]
+    public void TheTopRow_IsThereInEveryState_IncludingTheLoadingSkeleton()
+    {
+        var (cut, _) = RenderPage(new FakePurchaseClient { Plan = null }, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-refusal")));
+        Assert.Single(cut.FindAll(".mp-top .mp-back"));
+    }
+
+    [Fact]
+    public void ThePolicyLineAndThePayKey_AreTheLastBlockOfTheFrame_SoItAnchorsThemToTheFoot()
+    {
+        var (cut, _) = RenderPage(new FakePurchaseClient(), SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        var shell = cut.Find(".mp-shell");
+        var foot = cut.Find(".mp-foot");
+        Assert.Equal("mp-foot", shell.LastElementChild!.ClassList.Single());
+        Assert.Equal(["mp-consent", "mp-buy"], foot.Children.Select(c => c.ClassList.First()));
+    }
+
+    [Fact]
+    public void TheConsentLine_NamesTheSpacesRefundRules_AsTheBoardWords()
+    {
+        var (cut, _) = RenderPage(new FakePurchaseClient(), SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        Assert.Equal("the space's refund rules", cut.Find(".mp-consent a[href='/refund-policy']").TextContent);
+    }
+
+    [Theory]
+    [InlineData("+380 •• ••• 12 45", "Anna K · ••• 12 45")]
+    [InlineData("•••• 5320", "Anna K · ••• 53 20")]
+    [InlineData("••", "Anna K · ••")]
+    public void TheContact_IsTheBoardsMask_LastFourDigitsInPairsWhateverTheNumbersCountry(string mask, string expected)
+    {
+        var (cut, _) = RenderPage(new FakePurchaseClient(), SignedInClient(), phoneMask: mask);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        Assert.Equal(expected, cut.Find(".mp-whom-value").TextContent);
+    }
+
+    [Fact]
+    public void TheContact_OfANamelessAccount_IsTheBoardsMaskToo()
+    {
+        var (cut, _) = RenderPage(new FakePurchaseClient(), SignedInClient(), phoneMask: null, displayName: "•••• 5320");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        Assert.Equal("••• 53 20", cut.Find(".mp-whom-value").TextContent);
     }
 
     [Fact]
@@ -661,7 +731,7 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
         // own spec flags as a facet-wide gap. Held in the loading state by a context read that never returns.
         var client = new FakePurchaseClient { HangOnContext = true };
         Services.AddScoped<IMembershipPurchaseClient>(_ => client);
-        Services.AddScoped<FlowOS.Web.Errors.IErrorPageIdentityClient>(_ => new FakeIdentity());
+        Services.AddScoped<FlowOS.Web.Errors.IErrorPageIdentityClient>(_ => new FakeIdentity("Anna K", "••• 12 45"));
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(SignedInClient())))
@@ -696,10 +766,10 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
     /// through <see cref="IMembershipPurchaseClient"/>: the states below are reached by SETTING DATA, not by
     /// assembling seven handlers over ten substituted repositories.
     /// </summary>
-    private sealed class FakeIdentity : FlowOS.Web.Errors.IErrorPageIdentityClient
+    private sealed class FakeIdentity(string displayName, string? phoneMask) : FlowOS.Web.Errors.IErrorPageIdentityClient
     {
         public Task<FlowOS.Web.Errors.SignedInIdentity?> GetAsync(Guid userId, CancellationToken cancellationToken) =>
-            Task.FromResult<FlowOS.Web.Errors.SignedInIdentity?>(new("Anna K", "••• 12 45"));
+            Task.FromResult<FlowOS.Web.Errors.SignedInIdentity?>(new(displayName, phoneMask));
     }
 
     private sealed class FakePurchaseClient : IMembershipPurchaseClient

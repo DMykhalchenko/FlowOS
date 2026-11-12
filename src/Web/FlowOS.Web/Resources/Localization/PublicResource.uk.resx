@@ -4433,7 +4433,7 @@
     <value> і </value>
   </data>
   <data name="Purchase.Consent.Refund" xml:space="preserve">
-    <value>правилами повернення</value>
+    <value>правилами повернення простору</value>
   </data>
   <data name="Purchase.Consent.After" xml:space="preserve">
     <value>.</value>
