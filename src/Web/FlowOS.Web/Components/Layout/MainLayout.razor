@@ -387,6 +387,11 @@
         if (user.HasClaim(FlowClaimTypes.PhoneConfirmed, "true"))
             return;
 
+        // #10222 / DEC-401 — a review account inside its window has no number to prove; the claim exists only while the flag is on and the expiry
+        // has not passed, so its absence is still the gated state.
+        if (user.HasClaim(FlowClaimTypes.ReviewExemption, "true"))
+            return;
+
         ShellGate.SetHardGate(true, "security");
 
         // Remembered for the circuit, because OnInitializedAsync runs ONCE and in-app navigation never
