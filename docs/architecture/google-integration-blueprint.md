@@ -1,6 +1,8 @@
 # Google Integration Blueprint
 
 Trace IDs: TRC-GOOGLE-INTEGRATIONS-001, TRC-GOOGLE-MAPS-001 (this doc's Maps capability section; TRC-GOOGLE-MAPS-002–005 cover the four Maps Features, see table below)
+
+> **Being superseded:** [`google-integration-v2.md`](google-integration-v2.md) (TRC-GOOGLE-INTEGRATIONS-002) rebuilds this around import and the person's own calendar. Once its PR is approved by the owner, v2 wins where the two disagree.
 Related: #338, #3516
 
 ## Purpose
