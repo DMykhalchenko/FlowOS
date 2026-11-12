@@ -12066,7 +12066,7 @@ broken one (#4788).
 
 ## DEC-402
 - Title: Conversations — a «контакт Meta» is a third conversation side: a person who wrote to a space's Facebook Page or Instagram and is not (yet) a FlowOS person (Meta v2 L3, #10244)
-- Status: **PROPOSED — the owner chose the option in the session of 2026-11-13 («New Meta contact»); ratified by the owner's approving review of the PR that adds this entry and its boards.**
+- Status: **PROPOSED — the owner chose the option in the session of 2026-11-13 («New Meta contact»); ratified by the owner's approving review of PR #10280, which adds this entry and its boards.**
 - Owner: Danylo
 - Related: #10244, #10242, DEC-262, DEC-360, DEC-167, DEC-064, DEC-065, ADR-0025, meta-integration-v2.md §3.2/§5 (TRC-META-INTEGRATIONS-002)
 - Context: L3 brings the messages a space's Page and Instagram receive into «Вхідні» (meta-integration-v2 §3.2: «an inbound channel and a mirror»). A conversation has had two kinds of side, `Person(PlatformActorId) | Space(TenantId)` (DEC-360 item 3), and «who talks to whom» follows existing relations (DEC-262 item 5). The person who writes to a space's Page is usually not a FlowOS account, and Meta gives the space only a Page- or Instagram-scoped sender id and a name.
