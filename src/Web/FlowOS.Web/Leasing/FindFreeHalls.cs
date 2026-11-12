@@ -22,7 +22,7 @@ public sealed record FindFreeHallsQuery(
     GeoCoordinates Origin,
     double RadiusKm,
     DateOnly Date,
-    int DurationHours,
+    int DurationMinutes,
     TimeOnly? NotBefore,
     DateTimeOffset NowUtc,
     int Take = FindFreeHallsHandler.DefaultTake,
@@ -60,7 +60,7 @@ public sealed record FoundHall(
 public sealed class FindFreeHallsHandler
 {
     public const int DefaultTake = 30;
-    public const int MaxDurationHours = 8;
+    public const int MaxDurationMinutes = 8 * 60;
     public const double MaxRadiusKm = 100;
 
     private readonly ITenantRepository _tenants;
@@ -88,7 +88,7 @@ public sealed class FindFreeHallsHandler
 
     public async Task<IReadOnlyList<FoundHall>> HandleAsync(FindFreeHallsQuery query, CancellationToken cancellationToken)
     {
-        if (query.DurationHours is < 1 or > MaxDurationHours)
+        if (query.DurationMinutes is < 60 or > MaxDurationMinutes || query.DurationMinutes % RentalTerms.StepMinutes != 0)
             throw new InvalidOperationException(DomainErrorCodes.HallSearch.DurationInvalid);
         if (!double.IsFinite(query.RadiusKm) || query.RadiusKm is <= 0 or > MaxRadiusKm
             || !double.IsFinite(query.Origin.Latitude) || !double.IsFinite(query.Origin.Longitude))
@@ -135,7 +135,7 @@ public sealed class FindFreeHallsHandler
                             tenant.Id, new HallId(hall.HallId), query.Date, 1, tenant.TimeZoneId, query.NowUtc, OfferedHoursOf(hall.Hours)),
                         cancellationToken)
                     .ConfigureAwait(false);
-                var starts = FreeStarts(days[0].Hours, query.DurationHours, query.NotBefore, zone);
+                var starts = FreeStarts(days[0].Hours, query.DurationMinutes, query.NotBefore, zone);
                 if (starts.Count == 0)
                     continue;
 
@@ -151,15 +151,18 @@ public sealed class FindFreeHallsHandler
         return [.. found.OrderBy(h => h.DistanceKm).ThenBy(h => h.HourPriceKopecks).ThenBy(h => h.HallId).Take(take)];
     }
 
-    // The starts of every run of `durationHours` consecutive FREE hours, from the earliest wall-clock time the teacher gave. An hour that is
-    // busy for any reason, or not offered, breaks the run — and the reason never travels (Free is the only kind that counts).
+    // The starts of every run of consecutive FREE hours that covers `durationMinutes`, from the earliest wall-clock time the teacher gave. The day is read hour by hour,
+    // so a window that ends in the middle of an hour needs that whole hour free (1,5 h from 18:00 needs 18:00 and 19:00): a half-hour that is really free but sits in a busy
+    // hour is not offered, never the other way round — the request itself is checked on its exact window. An hour that is busy for any reason, or not offered, breaks
+    // the run — and the reason never travels (Free is the only kind that counts).
     public static IReadOnlyList<DateTimeOffset> FreeStarts(
-        IReadOnlyList<HallHour> hours, int durationHours, TimeOnly? notBefore, TimeZoneInfo zone)
+        IReadOnlyList<HallHour> hours, int durationMinutes, TimeOnly? notBefore, TimeZoneInfo zone)
     {
+        var cells = (durationMinutes + 59) / 60;
         var starts = new List<DateTimeOffset>();
-        for (var i = 0; i + durationHours <= hours.Count; i++)
+        for (var i = 0; i + cells <= hours.Count; i++)
         {
-            if (!hours.Skip(i).Take(durationHours).All(h => h.Kind == HallHourKind.Free))
+            if (!hours.Skip(i).Take(cells).All(h => h.Kind == HallHourKind.Free))
                 continue;
 
             var local = TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(hours[i].StartUtc, zone).DateTime);

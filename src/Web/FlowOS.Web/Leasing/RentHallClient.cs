@@ -11,10 +11,10 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Leasing;
 
-/// <summary>The window a teacher asks for: a hall, a start (one of the free starts the search returned) and a whole number of hours.</summary>
-public sealed record HallWindow(Guid LandlordTenantId, Guid HallId, DateTimeOffset StartUtc, int DurationHours)
+/// <summary>The window a teacher asks for: a hall, a start (one of the free starts the search returned) and a length in minutes, a multiple of the half-hour step.</summary>
+public sealed record HallWindow(Guid LandlordTenantId, Guid HallId, DateTimeOffset StartUtc, int DurationMinutes)
 {
-    public DateTimeOffset EndUtc => StartUtc.AddHours(DurationHours);
+    public DateTimeOffset EndUtc => StartUtc.AddMinutes(DurationMinutes);
 }
 
 /// <summary>What the rent for a window comes to, priced by the DOMAIN (<see cref="RentalTerms.PriceOf"/>) and not by arithmetic in the page — the evening window and the
