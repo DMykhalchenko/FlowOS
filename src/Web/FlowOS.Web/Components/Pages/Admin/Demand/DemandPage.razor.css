@@ -171,7 +171,10 @@
 
 @media (min-width: 768px) {
     /* Board DeskDemandEmpty: the title in the crumb is 30, and the empty block runs to the bottom of the column. */
-    .dem-title { font-size: 30px; line-height: 1; }
+    .dem-title { font-size: 30px; line-height: 1.1; }
+
+    /* Board DeskDemand draws the row title 16/600 (the phone board Demand 16/400). */
+    .dem-name { font-weight: 600; }
 
     .dem-empty { padding: 75px 24px 0; }
 
