@@ -395,3 +395,30 @@ After setting it, restart the app and check both consumers:
 - `docs/architecture/google-integration-blueprint.md` — architecture blueprint (TRC-GOOGLE-INTEGRATIONS-001, #338)
 - `docs/security/social-auth.md` — social auth baseline
 - `docs/operations/liqpay-setup.md`, `docs/operations/telegram-setup.md` — sibling guides
+
+---
+
+## Audit 2026-11-12 (G0) — what the Google Cloud console says, read-only
+
+Read in the console by a person's signed-in browser session, project `flowos-503815`, on 2026-11-12. Nothing was changed: no secret, scope, URI or setting. Every line is what the console showed that day; it decays, so re-read before relying on it.
+
+| Area | What the console shows |
+|---|---|
+| Branding | Verified and shown to users (verification center). App name `FlowOS`, home page on `flowos.in.ua`. The old finding that the consent screen shows a domain instead of the name (#4508/#4511) no longer holds. |
+| Audience | **In production**, user type **External**, OAuth user cap **2 / 100** — the cap applies while a requested sensitive scope is unapproved. |
+| Data access — registered scopes | One sensitive scope: `calendar.events` («View and edit events on all your calendars»). Non-sensitive list empty (sign-in scopes are not listed), restricted list empty. The justification field is 988 / 1000 characters; a demo-video link is present. |
+| Verification of data access | **Under review** by Google's Trust and Safety team. Passed: homepage requirements (reviewed 5 Nov 2026), branding guidelines (5 Nov), request minimum scopes (28 Aug). **Open, 2 items** — see below. |
+| OAuth clients | Two web clients: `flowos-prod` (created 16 Aug, last used 12 Nov) and `flowos-staging` (created 10 Aug, last used 9 Nov). No client for local development or the demo stand. |
+| Redirect URIs | Each client carries the same three paths on its own host: `/signin-google`, `/connect/practitioner-google-calendar/callback`, `/connect/integrations/google-calendar/callback` — matching the two connect endpoints and the sign-in handler in the code. The registration gap of #5791 is closed on both clients. JavaScript origins: none. |
+| Client secrets | Each client has **two enabled secrets** (created 2 Sep and 9 Sep); the console warns that more than one raises the risk. Which of the two the running app uses was not checked. |
+
+### What Google is waiting for — the two open items
+
+1. **Privacy policy requirements** (last reviewed 5 Nov 2026). The policy: does not state with whom Google user data is shared, transferred or disclosed; does not specify data-protection mechanisms for sensitive data; does not say how long Google user data is kept or how it is deleted. All three are changes to the public privacy policy text, not to the product.
+2. **App functionality** (last reviewed 28 Aug 2026). The demo video does not sufficiently demonstrate the app's functionality. The console's own advice for recording it: use a staging environment or a separate test project rather than deploying the unverified scope to production traffic.
+
+Both items are the owner's to resolve; Google continues the review once they are, by reply on the email thread with Trust and Safety.
+
+### Not checked in this pass
+
+The calendar connect on production with an ordinary account (lesson of #5629); the text of the live privacy policy; the content of the demo video; which of the two secrets is in each stand's configuration; why both clients show a warning mark in the list; enabled APIs and their quotas; Search Console ownership of the domain; the console's Settings page.
