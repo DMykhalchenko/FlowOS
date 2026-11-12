@@ -62,7 +62,7 @@ Owner context (2026-11-12): the owner's business passed Meta Business Verificati
 | **L0 Repair** (no review) | Graph `v19.0` → current (one constant, version in config, a test that fails on a version past its expiry date); store the Page **name** and Instagram **username** on `MessengerPageConnection`; split `messenger.no_pages_available` into its causes in the domain; observability of the auto-upgrade | — | no | the error and «connected: <name>» rows — yes |
 | **L1 Teacher Instagram** | Instagram Login, `PractitionerInstagramConnection` (`IPlatformOwned`), verified handle on `/p/{slug}`, link kit | `instagram_business_basic` | yes (light) | yes |
 | **L2 Space connect v2** | FLfB `config_id`, asset choice, system-user token, `business_management`; migrate the existing connection | `pages_show_list`, `business_management`, `pages_messaging` | yes (hard: screencast, before/after requests) | yes |
-| **L3 Inbound to «Вхідні»** | Webhooks `messages` (Page, Instagram) → Conversations (ADR-0025); replies inside 24 h; `HUMAN_AGENT` | `pages_messaging`, `instagram_business_manage_messages` / `instagram_manage_messages` | yes | yes |
+| **L3 Inbound to «Вхідні»** | Webhooks `messages` (Page, Instagram) → Conversations (ADR-0025); the sender who is not a FlowOS person is a «контакт Meta» (DEC-402); replies inside 24 h; `HUMAN_AGENT` | `pages_messaging`, `instagram_business_manage_messages` / `instagram_manage_messages` | yes | yes |
 | **L4 Lead Ads → space CRM** | DEC-065/066 as written, space only | `leads_retrieval` + Page permissions (verify set when built) | yes | yes |
 | **L5 Announcement / publish** | Card to share; publish after review | `instagram_business_content_publish` | yes | yes |
 
