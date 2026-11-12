@@ -193,6 +193,8 @@ public abstract class FlowOSTestContext : BunitContext
 
         // #7373 — the wizard host reads the weekly online limit and keeps what was typed across «Активувати Pro»; the default answer is a Pro owner. A test of the limit registers its own after this.
         Services.AddSingleton<FlowOS.Web.Scheduling.IOnlineWeekQuotaClient>(new FakeOnlineWeekQuotaClient());
+        // Meta v2 L1 (#10243): /p/{slug} reads a teacher's confirmed Instagram; by default nobody has one. A test about it registers its own.
+        Services.AddSingleton<FlowOS.Web.Messenger.IPractitionerInstagramClient>(new NoInstagramClient());
         Services.AddScoped<FlowOS.Web.Scheduling.EventWizardSession>();
 
         // FlowOS#4104 — DisciplineMultiSelect calls this on every render (indeterminate has no HTML
@@ -1701,5 +1703,13 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?> ForDirectionAsync(string directionKey, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?>(null);
 
         public Task<bool> CatalogueExistsAsync(CancellationToken cancellationToken) => Task.FromResult(false);
+    }
+
+    private sealed class NoInstagramClient : FlowOS.Web.Messenger.IPractitionerInstagramClient
+    {
+        public Task<FlowOS.Modules.Messenger.Application.Queries.PractitionerInstagramView?> GetAsync(Guid actorId, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Modules.Messenger.Application.Queries.PractitionerInstagramView?>(null);
+
+        public Task<bool> DisconnectAsync(Guid actorId, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 }

@@ -8355,4 +8355,7 @@
   <data name="Meta.NextClass" xml:space="preserve">
     <value>Найближче заняття: {0}</value>
   </data>
+  <data name="PractitionerPublic.InstagramConfirmed" xml:space="preserve">
+    <value>підтверджено</value>
+  </data>
 </root>

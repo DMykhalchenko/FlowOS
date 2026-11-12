@@ -436,6 +436,28 @@
     color: var(--take-ink);
 }
 
+/* Board DeskPublicContactVerified (#10243): the confirmed Instagram — «підтверджено» under the network's name (the 120 px label column
+   would wrap «Instagram · підтверджено»), and the @handle in ink with the check of the «Готово» key beside it. */
+.pub-desk-contact-confirmed-word {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--sumi-2);
+}
+
+.pub-desk-contact-confirmed {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.pub-desk-contact-confirmed ::deep svg {
+    flex-shrink: 0;
+    color: var(--take-ink);
+}
+
 /* ── «Веду» (D49-D4; boards TeachDiscPublic, PublicProfile): the teacher's own words about what they teach ───────────── */
 
 .pub-teach {
