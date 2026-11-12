@@ -635,7 +635,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var cut = await RenderPhoneMonth(true);
 
         var dayName = StudioToday.ToString("d MMMM", System.Globalization.CultureInfo.CurrentUICulture);
-        Assert.Equal(Localize("Calendar.PhoneDayEmpty.Line"), cut.Find(".fcal-pstate--day .fcal-pstate-sub").TextContent.Trim());
+        // D52-C9 / C1 (#10095): the phrase names the date — «14 листопада занять немає», not «Занять немає».
+        Assert.Equal(string.Format(Localize("Calendar.PhoneDayEmpty.Line"), dayName), cut.Find(".fcal-pstate--day .fcal-pstate-sub").TextContent.Trim());
         Assert.Empty(cut.FindAll(".fcal-pstate-btn"));
         Assert.Equal(string.Format(Localize("Calendar.PhoneDay.NewClassOn"), dayName), cut.Find(".fcal-byday-add").GetAttribute("aria-label"));
 
@@ -659,7 +660,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     {
         var cut = await RenderPhoneMonth(false);
 
-        Assert.Equal(Localize("Calendar.PhoneDayEmpty.Line"), cut.Find(".fcal-pstate-sub").TextContent.Trim());
+        var dayName = StudioToday.ToString("d MMMM", System.Globalization.CultureInfo.CurrentUICulture);
+        Assert.Equal(string.Format(Localize("Calendar.PhoneDayEmpty.Line"), dayName), cut.Find(".fcal-pstate-sub").TextContent.Trim());
         Assert.NotEmpty(cut.FindAll(".fcal-byday-hdr"));
         Assert.Empty(cut.FindAll(".fcal-byday-add"));
     }

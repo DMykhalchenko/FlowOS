@@ -5911,7 +5911,7 @@
     <value>Заняття</value>
   </data>
   <data name="Calendar.PhoneDayEmpty.Line" xml:space="preserve">
-    <value>Занять немає</value>
+    <value>{0} занять немає</value>
   </data>
   <data name="Calendar.PhoneDay.NewClassOn" xml:space="preserve">
     <value>Нове заняття на {0}</value>

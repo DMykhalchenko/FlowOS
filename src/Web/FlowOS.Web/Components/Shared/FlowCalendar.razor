@@ -449,7 +449,7 @@
                     }
                     @if (pickedDay.Items.Count == 0 && pickedRequests.Count == 0)
                     {
-                        <div class="fcal-pstate fcal-pstate--day"><div class="fcal-pstate-sub">@Localizer["Calendar.PhoneDayEmpty.Line"]</div></div>
+                        <div class="fcal-pstate fcal-pstate--day"><div class="fcal-pstate-sub">@string.Format(CultureInfo.CurrentUICulture, Localizer["Calendar.PhoneDayEmpty.Line"].Value, pickedLabel)</div></div>
                     }
                 </section>
                 @if (undated.Count > 0)

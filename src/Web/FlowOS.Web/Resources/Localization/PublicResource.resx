@@ -5908,7 +5908,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Class</value>
   </data>
   <data name="Calendar.PhoneDayEmpty.Line" xml:space="preserve">
-    <value>No classes</value>
+    <value>No classes on {0}</value>
   </data>
   <data name="Calendar.PhoneDay.NewClassOn" xml:space="preserve">
     <value>New class on {0}</value>
