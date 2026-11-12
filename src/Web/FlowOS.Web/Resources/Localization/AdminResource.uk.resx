@@ -8878,4 +8878,73 @@
   <data name="Visibility.Item.Contact" xml:space="preserve">
     <value>Контакт у «Зв'язок»</value>
   </data>
+  <data name="MetaSettings.RowName" xml:space="preserve">
+    <value>Facebook та Instagram</value>
+  </data>
+  <data name="MetaSettings.RowSub" xml:space="preserve">
+    <value>сторінка й Instagram простору</value>
+  </data>
+  <data name="MetaSettings.Intro" xml:space="preserve">
+    <value>Підключіть сторінку Facebook простору і пов'язаний із нею акаунт Instagram.</value>
+  </data>
+  <data name="MetaSettings.IntroNote" xml:space="preserve">
+    <value>Потрібна роль на сторінці або доступ до неї в бізнес-портфоліо Meta.</value>
+  </data>
+  <data name="MetaSettings.PageEyebrow" xml:space="preserve">
+    <value>Сторінка</value>
+  </data>
+  <data name="MetaSettings.PickInFacebook" xml:space="preserve">
+    <value>сторінку оберете у вікні Facebook</value>
+  </data>
+  <data name="MetaSettings.Connect" xml:space="preserve">
+    <value>Підключити</value>
+  </data>
+  <data name="MetaSettings.Works" xml:space="preserve">
+    <value>працює</value>
+  </data>
+  <data name="MetaSettings.ConnectedCount" xml:space="preserve">
+    <value>Підключено · {0}</value>
+  </data>
+  <data name="MetaSettings.FacebookSince" xml:space="preserve">
+    <value>сторінка Facebook · з {0}</value>
+  </data>
+  <data name="MetaSettings.InstagramSince" xml:space="preserve">
+    <value>Instagram · з {0}</value>
+  </data>
+  <data name="MetaSettings.ChooseOther" xml:space="preserve">
+    <value>Обрати іншу сторінку</value>
+  </data>
+  <data name="MetaSettings.Disconnect" xml:space="preserve">
+    <value>Відключити</value>
+  </data>
+  <data name="MetaSettings.NoPages" xml:space="preserve">
+    <value>Сторінок не знайдено</value>
+  </data>
+  <data name="MetaSettings.NoPagesChoice" xml:space="preserve">
+    <value>У вікні Facebook доступ до сторінок не було дозволено, тому FlowOS не бачить жодної.</value>
+  </data>
+  <data name="MetaSettings.NoPagesChoiceStep1" xml:space="preserve">
+    <value>Натисніть «Підключити ще раз».</value>
+  </data>
+  <data name="MetaSettings.NoPagesChoiceStep2" xml:space="preserve">
+    <value>У вікні Facebook позначте сторінку простору і залиште дозволи увімкненими.</value>
+  </data>
+  <data name="MetaSettings.NoPagesRole" xml:space="preserve">
+    <value>Сторінка простору належить бізнес-портфоліо, а у вашого акаунта Facebook немає доступу до неї.</value>
+  </data>
+  <data name="MetaSettings.NoPagesRoleStep1" xml:space="preserve">
+    <value>Попросіть адміністратора портфоліо в Meta Business Suite надати вам доступ до сторінки.</value>
+  </data>
+  <data name="MetaSettings.NoPagesRoleStep2" xml:space="preserve">
+    <value>Поверніться сюди й натисніть «Підключити ще раз».</value>
+  </data>
+  <data name="MetaSettings.NoPagesUnread" xml:space="preserve">
+    <value>Facebook не надіслав список сторінок. Спробуйте ще раз за кілька хвилин.</value>
+  </data>
+  <data name="MetaSettings.Reconnect" xml:space="preserve">
+    <value>Підключити ще раз</value>
+  </data>
+  <data name="MetaSettings.ConnectRefused" xml:space="preserve">
+    <value>Facebook не прийняв підключення. Спробуйте ще раз за кілька хвилин.</value>
+  </data>
 </root>

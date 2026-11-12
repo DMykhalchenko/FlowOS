@@ -12,241 +12,170 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #3709 — MessengerSettingsBody rides the flat/line canon (component-canon §1.3/§2/§4a), the twin of
-// TelegramSettingsBody/IntegrationsSettingsBody: tonal-hairline sections + key/value status line-rows,
-// no boxed .flow-panel form cards. One group per surface, always both — AC2's honesty rule (absence is
-// stated, never silent).
+// Meta v2 L2 (#10243) — «Facebook та Instagram» in «Канали простору»: one row, one sheet, the states of boards IntegrationsMeta,
+// IntegrationsMetaOn and IntegrationsMetaNoPagesChoice / Role / Unread. One consent connects the Page and its Instagram account, so the sheet
+// has one connect (/connect/meta/start) and one disconnect for both surfaces.
 public sealed class MessengerSettingsBodyTests : FlowOSTestContext
 {
+    private static readonly DateTimeOffset ConnectedAt = new(2026, 11, 12, 10, 0, 0, TimeSpan.Zero);
+
     [Fact]
-    public void BothSurfacesNotConnected_RendersBothGroups_WithConnectLinks_NoPanelCards()
+    public void NothingConnected_OffersOneConnectToTheBusinessLoginDoor()
+    {
+        var cut = RenderWith(new FakeMessengerAdminClient(NotConnected()));
+
+        cut.WaitForAssertion(() =>
+        {
+            var connect = cut.Find("a[name=meta-connect]");
+            Assert.Equal("/connect/meta/start", connect.GetAttribute("href"));
+            Assert.Single(cut.FindAll(".msb-sheet a.msb-action"));
+            Assert.DoesNotContain("/connect/messenger-page/", cut.Markup, StringComparison.Ordinal);
+            Assert.Contains(Text(cut, "MetaSettings.Intro"), cut.Markup);
+            Assert.Empty(cut.FindAll("[name=meta-disconnect]"));
+        });
+    }
+
+    [Fact]
+    public void PageAndInstagramConnected_NamesBoth_WithTheDate_AndOneDisconnect()
     {
         var cut = RenderWith(new FakeMessengerAdminClient(
         [
-            new MessengerPageStatusDto(MessengerSurface.Facebook, "NotConnected", null),
+            new MessengerPageStatusDto(MessengerSurface.Facebook, "Connected", null, "Простір Дихання", null, ConnectedAt),
+            new MessengerPageStatusDto(MessengerSurface.Instagram, "Connected", null, "Простір Дихання", "prostir_dykhannia", ConnectedAt),
+        ]));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Простір Дихання · @prostir_dykhannia", cut.Find("[name=meta-connected-sub]").TextContent.Trim());
+            Assert.Contains("Простір Дихання", cut.Find("[name=meta-page-row]").TextContent);
+            Assert.Contains("@prostir_dykhannia", cut.Find("[name=meta-instagram-row]").TextContent);
+            Assert.Contains(Text(cut, "MetaSettings.ConnectedCount", 2), cut.Markup);
+            Assert.Equal("/connect/meta/start", cut.Find("a[name=meta-choose-other]").GetAttribute("href"));
+            Assert.Single(cut.FindAll("[name=meta-disconnect]"));
+            Assert.Empty(cut.FindAll("a[name=meta-connect]"));
+        });
+    }
+
+    [Fact]
+    public void PageWithoutInstagram_ShowsOnlyThePageRow()
+    {
+        var cut = RenderWith(new FakeMessengerAdminClient(
+        [
+            new MessengerPageStatusDto(MessengerSurface.Facebook, "Connected", null, "Простір Дихання", null, ConnectedAt),
             new MessengerPageStatusDto(MessengerSurface.Instagram, "NotConnected", null),
         ]));
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal(2, cut.FindAll("section.msb-grp").Count);
-            Assert.Empty(cut.FindAll(".flow-panel"));
-            Assert.Empty(cut.FindAll("button.msb-action"));
-
-            var links = cut.FindAll("a.msb-action");
-            Assert.Contains(links, a => a.GetAttribute("href") == "/connect/messenger-page/facebook/start");
-            Assert.Contains(links, a => a.GetAttribute("href") == "/connect/messenger-page/instagram/start");
+            Assert.Equal("Простір Дихання", cut.Find("[name=meta-connected-sub]").TextContent.Trim());
+            Assert.Empty(cut.FindAll("[name=meta-instagram-row]"));
+            Assert.Contains(Text(cut, "MetaSettings.ConnectedCount", 1), cut.Markup);
         });
     }
 
     [Fact]
-    public void ConnectedSurface_ShowsStateRow_AndDisconnectAction_NoConnectLinkForIt()
-    {
-        var cut = RenderWith(new FakeMessengerAdminClient(
-        [
-            new MessengerPageStatusDto(MessengerSurface.Facebook, "Connected", null),
-            new MessengerPageStatusDto(MessengerSurface.Instagram, "NotConnected", null),
-        ]));
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(cut.FindAll(".msb-rows .msb-row"));
-            Assert.Single(cut.FindAll("a.msb-action"));   // only the still-unconnected surface offers Connect
-            Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Disconnect", StringComparison.OrdinalIgnoreCase));
-        });
-    }
-
-    [Fact]
-    public void DegradedSurface_ShowsTheStoredReason()
-    {
-        var cut = RenderWith(new FakeMessengerAdminClient(
-        [
-            new MessengerPageStatusDto(MessengerSurface.Facebook, "Degraded", "token revoked by provider"),
-            new MessengerPageStatusDto(MessengerSurface.Instagram, "NotConnected", null),
-        ]));
-
-        cut.WaitForAssertion(() => Assert.Contains("token revoked by provider", cut.Markup));
-    }
-
-    [Fact]
-    public void ClickingDisconnect_CallsTheClientForThatSurface()
+    public void Disconnect_DisconnectsBothSurfaces()
     {
         var client = new FakeMessengerAdminClient(
         [
-            new MessengerPageStatusDto(MessengerSurface.Facebook, "Connected", null),
-            new MessengerPageStatusDto(MessengerSurface.Instagram, "NotConnected", null),
+            new MessengerPageStatusDto(MessengerSurface.Facebook, "Connected", null, "P", null, ConnectedAt),
+            new MessengerPageStatusDto(MessengerSurface.Instagram, "Connected", null, "P", "p_ig", ConnectedAt),
         ]);
         var cut = RenderWith(client);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button")));
-        var disconnectButton = cut.FindAll("button")
-            .First(b => b.TextContent.Contains("Disconnect", StringComparison.OrdinalIgnoreCase));
-        disconnectButton.Click();
+        cut.WaitForAssertion(() => cut.Find("[name=meta-disconnect]").Click());
 
-        cut.WaitForAssertion(() => Assert.Equal(MessengerSurface.Facebook, client.LastDisconnectedSurface));
+        cut.WaitForAssertion(() =>
+            Assert.Equal([MessengerSurface.Instagram, MessengerSurface.Facebook], client.Disconnected));
     }
 
-    /// <summary>
-    /// #3970 — the deployment has no Meta App (<c>Meta:AppId</c> blank, as staging had). The Connect link
-    /// must be gone from BOTH surfaces: following it built a dialog URL carrying <c>client_id=</c> and
-    /// Facebook refused with «Недійсний ідентифікатор додатка» on its own domain.
-    /// </summary>
-    [Fact]
-    public void MetaAppNotConfigured_WithdrawsBothConnectLinks_AndSaysWhy()
+    // The three «Сторінок не знайдено» boards: each refusal of the door picks its own text and next step, and none of them sends the
+    // person to the platform's administrator.
+    [Theory]
+    [InlineData("choice", "MetaSettings.NoPagesChoice", 2)]
+    [InlineData("role", "MetaSettings.NoPagesRole", 2)]
+    [InlineData("unread", "MetaSettings.NoPagesUnread", 0)]
+    public void NoPagesReason_ShowsItsOwnCauseAndSteps(string reason, string causeKey, int steps)
     {
-        var cut = RenderWith(new FakeMessengerAdminClient(
-        [
-            new MessengerPageStatusDto(MessengerSurface.Facebook, "NotConnected", null),
-            new MessengerPageStatusDto(MessengerSurface.Instagram, "NotConnected", null),
-        ]), metaAppId: string.Empty);
+        var cut = RenderWith(new FakeMessengerAdminClient(NotConnected()), navigateBeforeRender: nav =>
+            nav.NavigateTo(nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["meta"] = "error", ["reason"] = reason })));
 
         cut.WaitForAssertion(() =>
         {
-            // Both surfaces still state their own status — what is withdrawn is the affordance, not the row.
-            Assert.Equal(2, cut.FindAll("section.msb-grp").Count);
-            Assert.Empty(cut.FindAll("a.msb-action"));
-            Assert.NotEmpty(cut.FindAll(".flow-inline-message-error"));
+            Assert.Equal(Text(cut, "MetaSettings.NoPages"), cut.Find("[name=meta-no-pages]").TextContent.Trim());
+            Assert.Contains(Text(cut, causeKey), cut.Markup);
+            Assert.Equal(steps, cut.FindAll(".msb-steps li").Count);
+            Assert.Equal("/connect/meta/start", cut.Find("a[name=meta-reconnect]").GetAttribute("href"));
+            Assert.DoesNotContain(Text(cut, "MessengerSettings.ConnectFailedRefused"), cut.Markup);
         });
     }
 
-    /// <summary>
-    /// The control, and it is not optional: a guard that withdrew the link UNCONDITIONALLY — an inverted
-    /// <c>!</c>, or an options binding that resolves empty in every environment — passes the test above and
-    /// leaves the suite green while no studio anywhere can connect a Page. The only difference between the
-    /// two cases must be the configured App ID.
-    /// </summary>
-    [Fact]
-    public void MetaAppConfigured_StillOffersTheConnectLink_AndNoWarning()
-    {
-        var cut = RenderWith(new FakeMessengerAdminClient(
-        [
-            new MessengerPageStatusDto(MessengerSurface.Facebook, "NotConnected", null),
-            new MessengerPageStatusDto(MessengerSurface.Instagram, "NotConnected", null),
-        ]), metaAppId: "test-meta-app-id");
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Equal(2, cut.FindAll("a.msb-action").Count);
-            Assert.Empty(cut.FindAll(".flow-inline-message-error"));
-        });
-    }
-
-    /// <summary>
-    /// An App ID with no App Secret is treated as unconfigured. Offering the link here would open the
-    /// consent dialog, take the admin's grant, and only then fail the code-for-token exchange — which the
-    /// admin can only read as «could not connect», on a retry that can never succeed. The two values come
-    /// from different places, so half-configured is the likely state, not a contrived one.
-    /// </summary>
-    [Fact]
-    public void MetaAppIdWithoutSecret_IsTreatedAsUnconfigured()
-    {
-        var cut = RenderWith(new FakeMessengerAdminClient(
-        [
-            new MessengerPageStatusDto(MessengerSurface.Facebook, "NotConnected", null),
-            new MessengerPageStatusDto(MessengerSurface.Instagram, "NotConnected", null),
-        ]), metaAppId: "test-meta-app-id", metaAppSecret: string.Empty);
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Empty(cut.FindAll("a.msb-action"));
-            Assert.NotEmpty(cut.FindAll(".flow-inline-message-error"));
-        });
-    }
-
-    /// <summary>
-    /// A connected surface keeps its Disconnect action even on an unconfigured deployment — the credential
-    /// gap blocks NEW consent, and a studio that connected while the app was configured must still be able
-    /// to sever the link (the same reason a Degraded connection keeps its Disconnect, per the page spec).
-    /// </summary>
-    [Fact]
-    public void MetaAppNotConfigured_StillOffersDisconnectForAConnectedSurface()
-    {
-        var cut = RenderWith(new FakeMessengerAdminClient(
-        [
-            new MessengerPageStatusDto(MessengerSurface.Facebook, "Connected", null),
-            new MessengerPageStatusDto(MessengerSurface.Instagram, "NotConnected", null),
-        ]), metaAppId: string.Empty);
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Empty(cut.FindAll("a.msb-action"));
-            Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Disconnect", StringComparison.OrdinalIgnoreCase));
-        });
-    }
-
-    /// <summary>
-    /// #5626 — before this fix, every callback failure rendered the same generic sentence regardless of
-    /// cause. A studio admin whose Meta App is misconfigured (App Domains, e.g.) and one who merely closed
-    /// the consent dialog both saw "Could not connect the page. Please try again." — indistinguishable, and
-    /// only one of the two can ever be fixed by trying again.
-    /// </summary>
+    // The control for the theorem above: the same `error` without a no-pages reason is not a «Сторінок не знайдено» board.
     [Theory]
     [InlineData("declined", "MessengerSettings.ConnectFailedDeclined")]
     [InlineData("session", "MessengerSettings.ConnectFailedSession")]
-    [InlineData("refused", "MessengerSettings.ConnectFailedRefused")]
-    public void ConnectError_WithReason_ShowsTheReasonSpecificMessage(string reason, string expectedResourceKey)
+    [InlineData("refused", "MetaSettings.ConnectRefused")]
+    [InlineData(null, "MessengerSettings.ConnectFailed")]
+    public void OtherErrors_StayOnTheConnectBoard_WithTheirLine(string? reason, string messageKey)
     {
-        var cut = RenderWith(new FakeMessengerAdminClient(
-        [
-            new MessengerPageStatusDto(MessengerSurface.Facebook, "NotConnected", null),
-            new MessengerPageStatusDto(MessengerSurface.Instagram, "NotConnected", null),
-        ]), navigateBeforeRender: nav => nav.NavigateTo(nav.GetUriWithQueryParameters(
-            new Dictionary<string, object?> { ["messenger"] = "error", ["reason"] = reason })));
+        var cut = RenderWith(new FakeMessengerAdminClient(NotConnected()), navigateBeforeRender: nav =>
+            nav.NavigateTo(nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["meta"] = "error", ["reason"] = reason })));
 
         cut.WaitForAssertion(() =>
         {
-            var localized = ResolveAdminResourceString(cut, expectedResourceKey);
-            Assert.Contains(localized, cut.Markup);
+            Assert.Empty(cut.FindAll("[name=meta-no-pages]"));
+            Assert.Contains(Text(cut, messageKey), cut.Markup);
+            Assert.Single(cut.FindAll("a[name=meta-connect]"));
         });
     }
 
-    /// <summary>
-    /// The control: an absent or unrecognized reason (an older bookmarked callback URL, or a failure that
-    /// never reaches this component — Meta's own dialog error page for a domain outside App Domains never
-    /// redirects back here at all) falls back to the pre-#5626 generic message rather than showing nothing
-    /// or throwing.
-    /// </summary>
     [Fact]
-    public void ConnectError_WithNoReason_FallsBackToTheGenericMessage()
+    public void MetaAppNotConfigured_WithdrawsTheConnect_AndSaysWhy()
     {
-        var cut = RenderWith(new FakeMessengerAdminClient(
-        [
-            new MessengerPageStatusDto(MessengerSurface.Facebook, "NotConnected", null),
-            new MessengerPageStatusDto(MessengerSurface.Instagram, "NotConnected", null),
-        ]), navigateBeforeRender: nav => nav.NavigateTo(nav.GetUriWithQueryParameter("messenger", "error")));
+        var cut = RenderWith(new FakeMessengerAdminClient(NotConnected()), metaAppId: "", metaAppSecret: "");
 
         cut.WaitForAssertion(() =>
         {
-            var localized = ResolveAdminResourceString(cut, "MessengerSettings.ConnectFailed");
-            Assert.Contains(localized, cut.Markup);
+            Assert.Empty(cut.FindAll("a[name=meta-connect]"));
+            Assert.Contains(Text(cut, "MessengerSettings.NotConfigured"), cut.Markup);
         });
     }
 
-    private static string ResolveAdminResourceString(
-        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string key)
+    [Fact]
+    public void MetaAppIdWithoutSecret_IsTreatedAsUnconfigured()
     {
-        var localizer = cut.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<AdminResource>>();
-        return localizer[key];
+        var cut = RenderWith(new FakeMessengerAdminClient(NotConnected()), metaAppSecret: "");
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("a[name=meta-connect]")));
     }
 
     [Fact]
-    public async Task TheBodyIsOneRow_AndTheSurfacesAreInItsSheet_ClosedWithTheDoneKey()
+    public async Task TheBodyIsOneRow_AndItsSheetClosesWithTheDoneKey()
     {
-        var cut = RenderWith(new FakeMessengerAdminClient(
-        [
-            new MessengerPageStatusDto(MessengerSurface.Facebook, "NotConnected", null),
-            new MessengerPageStatusDto(MessengerSurface.Instagram, "NotConnected", null),
-        ]));
+        var cut = RenderWith(new FakeMessengerAdminClient(NotConnected()));
 
-        // RenderWith opened the sheet: both surfaces are in it, and the page itself carries one row.
-        Assert.Equal(2, cut.FindAll(".msb-sheet section.msb-grp").Count);
+        Assert.Single(cut.FindAll(".msb-sheet"));
         var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
         Assert.Equal("Done", Assert.Single(dock.Current!.Keys!).Label);
 
         await cut.InvokeAsync(() => dock.Current!.Keys![0].OnClick.InvokeAsync());
 
         Assert.Empty(cut.FindAll(".msb-sheet"));
-        Assert.Single(cut.FindAll("[name=messenger-row]"));
+        var row = cut.Find("[name=messenger-row]");
+        Assert.Contains(Text(cut, "MetaSettings.RowName"), row.TextContent);
+        Assert.Contains(Text(cut, "MetaSettings.RowSub"), row.TextContent);
+    }
+
+    private static MessengerPageStatusDto[] NotConnected() =>
+    [
+        new(MessengerSurface.Facebook, "NotConnected", null),
+        new(MessengerSurface.Instagram, "NotConnected", null),
+    ];
+
+    private static string Text(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string key, params object[] args)
+    {
+        var localizer = cut.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<AdminResource>>();
+        return args.Length == 0 ? localizer[key] : localizer[key, args];
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(
@@ -266,16 +195,14 @@ public sealed class MessengerSettingsBodyTests : FlowOSTestContext
         Services.AddSingleton<IOptions<MetaAppOptions>>(
             Options.Create(new MetaAppOptions { AppId = metaAppId, AppSecret = metaAppSecret }));
 
-        // Navigating (which resolves NavigationManager from Services) must happen AFTER the AddSingleton
-        // calls above and BEFORE Render — bUnit locks the service collection against further registration
-        // the moment any service is first resolved.
+        // bUnit locks the service collection the moment a service is first resolved, so navigate only after the registrations above.
         navigateBeforeRender?.Invoke(Services.GetRequiredService<NavigationManager>());
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
             .AddChildContent<MessengerSettingsBody>());
 
-        // Board Integrations (#8318, layer 4): the body is ONE row «Messenger ›» and the two surfaces live in its sheet — open it (a connect round-trip opens it by itself).
+        // The body is ONE row and everything else is in its sheet — open it (a connect round-trip opens it by itself).
         cut.WaitForAssertion(() => Assert.True(cut.FindAll("[name=messenger-row]").Count == 1 || cut.FindAll("section.flow-state-panel").Count == 1));
         if (cut.FindAll(".msb-sheet").Count == 0 && cut.FindAll("[name=messenger-row]").Count == 1)
             cut.Find("[name=messenger-row]").Click();
@@ -284,14 +211,14 @@ public sealed class MessengerSettingsBodyTests : FlowOSTestContext
 
     private sealed class FakeMessengerAdminClient(IReadOnlyList<MessengerPageStatusDto> statuses) : IMessengerAdminClient
     {
-        public MessengerSurface? LastDisconnectedSurface { get; private set; }
+        public List<MessengerSurface> Disconnected { get; } = [];
 
         public Task<IReadOnlyList<MessengerPageStatusDto>> GetStatusAsync(Guid tenantId, CancellationToken cancellationToken)
             => Task.FromResult(statuses);
 
         public Task<bool> DisconnectAsync(Guid tenantId, MessengerSurface surface, CancellationToken cancellationToken)
         {
-            LastDisconnectedSurface = surface;
+            Disconnected.Add(surface);
             return Task.FromResult(true);
         }
     }
