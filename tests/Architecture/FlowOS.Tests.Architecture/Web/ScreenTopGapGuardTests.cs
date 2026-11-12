@@ -46,6 +46,7 @@ public sealed class ScreenTopGapGuardTests
     [InlineData("Components/Pages/Settings/SettingsPage.razor.css", @"\.settings-surface\s*\{[^}]*padding-top:\s*0;")]
     [InlineData("Components/Shared/SettingsGroupList.razor.css", @"\.sgl\s*\{[^}]*padding:\s*0 var\(--space-4\);")]
     [InlineData("Components/Pages/Practitioner/TeacherStudentsPage.razor.css", @"\.ts\.flow-list-page\s*\{[^}]*padding:\s*0 16px;")]
+    [InlineData("Components/Pages/Practitioner/FindHallPage.razor.css", @"@media \(max-width: 767\.98px\)\s*\{[^}]*\.fh-shell\s*\{\s*padding:\s*0;")]
     public void ACorrectedPage_AddsNoRoomAboveItsTitle_OnAPhone(string file, string pattern)
     {
         var css = File.ReadAllText(Path.Combine(Web, file));

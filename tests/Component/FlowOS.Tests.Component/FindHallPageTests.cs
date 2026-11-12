@@ -90,6 +90,33 @@ public sealed class FindHallPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task TheList_OpensWithTheFreeHourAndTheSort_AndTheCountStandsOnTheWhereRow()
+    {
+        _client.Result = [Hall("Зал", "Студія", 0.6, 60000, free: false), Hall("Зал 2", "Студія 2", 1.2, 45000, free: false)];
+        var cut = RenderPage();
+
+        await PickPlaceAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fh-item").Count));
+        var summary = cut.Find(".fh-summary");
+        Assert.Contains(N("Вільні о", "Free at"), summary.TextContent);
+        Assert.Contains(N("за відстанню", "By distance"), summary.Children[1].TextContent);
+        Assert.DoesNotContain(N("залів", "halls"), summary.TextContent);
+        Assert.Contains(N("2 зали", "2 halls"), cut.Find("[name='fh-open-where'] .fh-sum-count").TextContent);
+    }
+
+    [Fact]
+    public void TheWhenRow_NamesTheDayWithoutTheDotOfTheMonthAbbreviation()
+    {
+        var cut = RenderPage();
+
+        var value = cut.Find("[name='fh-open-when'] .fh-sum-v").TextContent;
+
+        Assert.DoesNotContain('.', value);
+        Assert.Contains('·', value);
+    }
+
+    [Fact]
     public async Task AHallTheStudioLetsThisTeacherInFree_ShowsTheWordNotAPrice()
     {
         _client.Result = [Hall("Зал", "Студія", 1.2, 45000, free: true)];

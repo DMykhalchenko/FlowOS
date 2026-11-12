@@ -60,6 +60,10 @@
                 <span class="fh-sum-k">@Localizer["FindHall.Where"]</span>
                 <span class="fh-sum-v @(_origin is null ? "fh-sum-v--empty" : null)">@WhereText</span>
             </span>
+            @if (_state is FindHallState.Ready && _origin is not null)
+            {
+                <span class="fh-sum-count">@HallCount</span>
+            }
             <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
         </button>
     </div>
@@ -168,7 +172,10 @@
     }
     else if (_state is FindHallState.Ready or FindHallState.Loading)
     {
-        <p class="fh-summary" aria-live="polite">@Summary</p>
+        <p class="fh-summary" aria-live="polite">
+            <span>@string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.FreeAt"].Value, _time.ToString("HH:mm", CultureInfo.InvariantCulture))</span>
+            <span class="fh-summary-sort">@Localizer["FindHall.SortByDistance"]</span>
+        </p>
         <ul class="fh-list @(_state == FindHallState.Loading ? "is-loading" : null)" aria-busy="@(_state == FindHallState.Loading)">
             @foreach (var hall in _halls)
             {
@@ -246,8 +253,7 @@
     private CancellationTokenSource? _typing;
     private CancellationTokenSource? _searching;
 
-    private string Summary => FlowOS.Web.Profile.ProfileMetaFormatter.Plural(
-        Localizer, "FindHall.Summary", _halls.Count, _time.ToString("HH:mm", CultureInfo.InvariantCulture));
+    private string HallCount => FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "FindHall.Count", _halls.Count);
 
     private bool _enabled;
 
@@ -521,7 +527,8 @@
         _ => Localizer["FindHall.Where"].Value,
     };
 
-    private string WhenText => $"{new DateTime(_date, _time).ToString("ddd, d MMM", CultureInfo.CurrentCulture)} · {_time.ToString("HH:mm", CultureInfo.InvariantCulture)}";
+    // Boards FindHall / FindHallWhen draw the day as «ср, 14 жовт» — the month abbreviation without the dot the culture's format brings.
+    private string WhenText => $"{new DateTime(_date, _time).ToString("ddd, d MMM", CultureInfo.CurrentCulture).Replace(".", string.Empty)} · {_time.ToString("HH:mm", CultureInfo.InvariantCulture)}";
 
     private string HoursText(int hours) => string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.Hours"].Value, hours);
 

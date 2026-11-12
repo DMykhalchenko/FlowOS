@@ -7,9 +7,9 @@
 .bh-seg { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .bh-seg-opt {
     min-width: 44px; min-height: 44px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; background: transparent;
-    font: inherit; font-size: 15px; color: var(--sumi-3); cursor: pointer;
+    font: inherit; font-size: 14px; font-weight: 600; color: var(--sumi-2); cursor: pointer;
 }
-.bh-seg-opt.is-on { color: var(--sumi); border-bottom-color: var(--ouchre-ink); }
+.bh-seg-opt.is-on { color: var(--take-ink); border-bottom-color: var(--take); }
 .bh-seg-opt:disabled { cursor: default; }
 .bh-seg-opt:focus-visible, .bh-btn:focus-visible { outline: 2px solid var(--ouchre-ink); outline-offset: 2px; }
 
