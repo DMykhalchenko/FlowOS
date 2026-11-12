@@ -95,7 +95,7 @@ Every row is LOCAL (the demo seed profile). `?` means no seed file names the acc
 | `collab.requested@demo.flowos.ua` | `Demo!People#2026` | Teacher | DemoCollaborationScenario |
 | `crm.host@demo.flowos.ua` | `Demo!People#2026` | Host,Teacher | DemoStudioClientsScenario |
 | `crm.unlimited@demo.flowos.ua` | `Demo!People#2026` | — | DemoStudioClientsScenario |
-| `flow.kyiv@demo.flowos.ua` | `Demo!Studio#2026` | Teacher,Host | DemoStudiosWithScheduleScenario |
+| `flow.kyiv@demo.flowos.ua` | `Demo!Studio#2026` | Host,Teacher | DemoStudiosWithScheduleScenario |
 | `hoteling.host@demo.flowos.ua` | `Demo!People#2026` | Host,Teacher | DemoHotelingScenario |
 | `interest.acknowledged@demo.flowos.ua` | `Demo!People#2026` | — | DemoTeacherStudentsScenario |
 | `interest.declined@demo.flowos.ua` | `Demo!People#2026` | — | DemoTeacherStudentsScenario |
@@ -107,13 +107,13 @@ Every row is LOCAL (the demo seed profile). `?` means no seed file names the acc
 | `plans.host@demo.flowos.ua` | `Demo!People#2026` | Host,Teacher | DemoLearningPlansScenario |
 | `plans.progress@demo.flowos.ua` | `Demo!People#2026` | — | DemoLearningPlansScenario |
 | `plans.withdrawn@demo.flowos.ua` | `Demo!People#2026` | — | DemoLearningPlansScenario |
-| `prana.lviv@demo.flowos.ua` | `Demo!Studio#2026` | Teacher,Host | DemoStudiosWithScheduleScenario |
+| `prana.lviv@demo.flowos.ua` | `Demo!Studio#2026` | Host,Teacher | DemoStudiosWithScheduleScenario |
 | `renter.active@demo.flowos.ua` | `Demo!People#2026` | Teacher | DemoHotelingScenario |
 | `renter.ended@demo.flowos.ua` | `Demo!People#2026` | Teacher | DemoHotelingScenario |
 | `renter.proposed@demo.flowos.ua` | `Demo!People#2026` | Teacher | DemoHotelingScenario |
 | `s1.student@demo.flowos.ua` | `Demo!S1#2026` | — | DemoStudentFirstContactScenario |
 | `s1.teacher@demo.flowos.ua` | `Demo!S1#2026` | Teacher | DemoStudentFirstContactScenario |
-| `s10.host@demo.flowos.ua` | `Demo!S10#2026` | Teacher,Host | DemoTrialClassScenario |
+| `s10.host@demo.flowos.ua` | `Demo!S10#2026` | Host,Teacher | DemoTrialClassScenario |
 | `s10.student.newcomer@demo.flowos.ua` | `Demo!S10#2026` | — | DemoTrialClassScenario |
 | `s10.student.returning@demo.flowos.ua` | `Demo!S10#2026` | — | DemoTrialClassScenario |
 | `s2.student@demo.flowos.ua` | `Demo!S2#2026` | — | DemoStudentFirstBookingScenario |
@@ -127,7 +127,7 @@ Every row is LOCAL (the demo seed profile). `?` means no seed file names the acc
 | `s5.teacher@demo.flowos.ua` | `Demo!S5#2026` | Teacher | DemoTeacherRegularCycleScenario |
 | `s6.teacher@demo.flowos.ua` | `Demo!S6#2026` | Teacher | DemoTeacherPreHostScenario |
 | `s7.host@demo.flowos.ua` | `Demo!S7#2026` | Host,Teacher | DemoHostActivationScenario |
-| `s8.host@demo.flowos.ua` | `Demo!S8#2026` | Teacher,Host | DemoHostFillingScenario |
+| `s8.host@demo.flowos.ua` | `Demo!S8#2026` | Host,Teacher | DemoHostFillingScenario |
 | `s8.practitioner@demo.flowos.ua` | `Demo!S8#2026` | Teacher | DemoHostFillingScenario |
 | `s8.student1@demo.flowos.ua` | `Demo!S8#2026` | — | DemoHostFillingScenario |
 | `s8.student2@demo.flowos.ua` | `Demo!S8#2026` | — | DemoHostFillingScenario |
@@ -139,7 +139,7 @@ Every row is LOCAL (the demo seed profile). `?` means no seed file names the acc
 | `solo.new@demo.flowos.ua` | `Demo!People#2026` | — | DemoSoloTeacherScenario |
 | `solo.progress@demo.flowos.ua` | `Demo!People#2026` | — | DemoSoloTeacherScenario |
 | `solo.teacher@demo.flowos.ua` | `Demo!People#2026` | Teacher | DemoSoloTeacherScenario |
-| `stand.host@demo.flowos.ua` | `Demo!Stand#2026` | Host,Teacher | DemoBookableStandScenario |
+| `stand.host@demo.flowos.ua` | `Demo!Stand#2026` | Host,Student,Teacher | DemoBookableStandScenario |
 | `stand.payer@demo.flowos.ua` | `Demo!Stand#2026` | — | DemoBookableStandScenario |
 | `stand.student@demo.flowos.ua` | `Demo!Stand#2026` | — | DemoBookableStandScenario |
 | `sunrise.odesa@demo.flowos.ua` | `Demo!Studio#2026` | Host,Teacher | DemoStudiosWithScheduleScenario |
