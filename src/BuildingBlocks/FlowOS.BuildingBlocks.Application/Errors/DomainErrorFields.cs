@@ -191,6 +191,12 @@ public static class DomainErrorFields
         [DomainErrorCodes.Schedule.ImportDisciplineUnknown] = Names.General,
         [DomainErrorCodes.Schedule.ImportPriceUnparseable] = Names.General,
         [DomainErrorCodes.Schedule.ImportRowNotCreated] = Names.General,
+        [DomainErrorCodes.Schedule.IcsNotACalendar] = Names.General,
+        [DomainErrorCodes.Schedule.IcsEventUnreadable] = Names.General,
+        [DomainErrorCodes.Schedule.IcsAllDayEvent] = Names.General,
+        [DomainErrorCodes.Schedule.IcsTimeZoneUnknown] = Names.General,
+        [DomainErrorCodes.Schedule.IcsRecurrenceUnsupported] = Names.General,
+        [DomainErrorCodes.Schedule.IcsTooManyOccurrences] = Names.General,
 
         // HostLease
         [DomainErrorCodes.HostLease.WindowInPast] = Names.Time,

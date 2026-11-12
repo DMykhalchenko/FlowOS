@@ -87,6 +87,9 @@ public sealed class OrphanedHandlerGuardTests
     // first reading would have thrown away an open Feature's application layer, tests and all.
     private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
     {
+        // Google v2 G1 (#10255): the .ics source of the schedule import. Its caller is the «Календар (.ics)» source on /admin/schedule/import, which
+        // needs the edited ImportSched board approved first (docs/ui/redesign/board-index.md); that wiring is the last layer of #10255.
+        ["ParseScheduleIcsHandler"] = "#10255 — wired by the schedule-import source row once its board is approved",
         // #7464 (DEC-270): the demand of a space is read here; its caller is the surface #7469 («Попит», the two groups and «Створити»), which this task blocks.
         // ── #2559, the original nineteen ──────────────────────────────────────────────────────────────
         // PromoteFromWaitlistHandler came OFF this list when it was wired: BookingCancelled now says which
