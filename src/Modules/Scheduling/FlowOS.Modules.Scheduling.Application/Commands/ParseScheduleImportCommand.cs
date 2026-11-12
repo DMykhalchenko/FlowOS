@@ -216,7 +216,7 @@ public sealed class ParseScheduleImportHandler
     // v1 fuzzy match (open question #3 — the threshold/algorithm is a product tuning call, not fixed
     // here): exact case-insensitive match first, then a substring match either direction. Anything
     // narrower is left unmatched rather than guessed.
-    private static (HallId? Id, string? Unmatched) MatchHall(string? name, IReadOnlyList<Hall> halls)
+    internal static (HallId? Id, string? Unmatched) MatchHall(string? name, IReadOnlyList<Hall> halls)
     {
         if (string.IsNullOrWhiteSpace(name))
             return (null, null);
@@ -229,7 +229,7 @@ public sealed class ParseScheduleImportHandler
         return match is null ? (null, name) : (match.Id, null);
     }
 
-    private static (StudioInstructorId? Id, string? Unmatched) MatchInstructor(
+    internal static (StudioInstructorId? Id, string? Unmatched) MatchInstructor(
         string? name, IReadOnlyList<StudioInstructor> instructors)
     {
         if (string.IsNullOrWhiteSpace(name))
