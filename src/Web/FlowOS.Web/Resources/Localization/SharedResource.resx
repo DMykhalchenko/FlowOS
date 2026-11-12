@@ -4706,6 +4706,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Notifications.Method.cash" xml:space="preserve">
     <value>in cash</value>
   </data>
+  <data name="EventDetail.Fact.Class" xml:space="preserve">
+    <value>Class</value>
+  </data>
   <data name="EventDetail.Fact.Amount" xml:space="preserve">
     <value>Amount</value>
   </data>

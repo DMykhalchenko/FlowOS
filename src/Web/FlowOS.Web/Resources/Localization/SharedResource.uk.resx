@@ -4679,6 +4679,9 @@ Email: {Email}
   <data name="Notifications.Method.cash" xml:space="preserve">
     <value>готівкою</value>
   </data>
+  <data name="EventDetail.Fact.Class" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
   <data name="EventDetail.Fact.Amount" xml:space="preserve">
     <value>Сума</value>
   </data>
