@@ -14,6 +14,7 @@ using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
+using FlowOS.Modules.Messenger.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using FlowOS.Tests.TestKit;
 using Microsoft.AspNetCore.DataProtection;
@@ -99,6 +100,8 @@ public sealed class PublicSurfaceWorld : IAsyncLifetime
         // #7572 — the practitioner profile head now shows the followers count, read through
         // RelationshipsDbContext (CountActorFollowersAsync) on the same request path.
         await MigrateAsync(new RelationshipsDbContext(Options<RelationshipsDbContext>(connectionString)));
+        // #10243 — same reason: the «Зв'язок» of /p/{slug} reads the teacher's confirmed Instagram via MessengerDbContext.
+        await MigrateAsync(new MessengerDbContext(Options<MessengerDbContext>(connectionString)));
 
         await SeedAsync(connectionString);
 
@@ -781,6 +784,8 @@ public sealed class PublicSurfaceWebFactory : WebApplicationFactory<Program>
             Repoint<LeasingDbContext>(services);
             // #7572 — same reason: the profile head reads the followers count via RelationshipsDbContext.
             Repoint<RelationshipsDbContext>(services);
+            // #10243 — same reason: /p/{slug} reads the teacher's confirmed Instagram via MessengerDbContext.
+            Repoint<MessengerDbContext>(services);
         });
     }
 
