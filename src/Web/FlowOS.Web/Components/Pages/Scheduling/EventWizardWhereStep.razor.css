@@ -4,7 +4,7 @@
 .wzd { display: flex; flex-direction: column; gap: 20px; }
 .wzd-group { display: flex; flex-direction: column; gap: 6px; }
 .wzd-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.wzd-label { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--sumi-3); }
+.wzd-label { font-size: 12px; font-weight: 400; color: var(--sumi-3); } /* boards EventWhen / EventWhere / EventWho (#10119): 12/400, sentence case */
 .wzd-err { margin: 0; font-size: 12px; color: var(--ouchre-ink); }
 .wzd-hint { margin: 0; font-size: 13px; color: var(--sumi-2); }
 
