@@ -603,19 +603,14 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     display: none;
 }
 
-/* #10117 — the row's hairline is inset like the day header's (board ActualStudent: 16 to the right margin). The row keeps its 16px padding, so the text and the
-   hover plate stay where they were; the line moves from the border to a pseudo-element. */
-.fd ::deep .cr {
-    position: relative;
-    border-bottom: 0;
-}
-
-.fd ::deep .cr::after {
-    content: "";
-    position: absolute;
-    inset-inline: 16px;
-    bottom: 0;
-    border-bottom: 1px solid var(--line-row);
+/* #10117 — the row's hairline is inset like the day header's (board ActualStudent: 16 to the right margin). The row keeps its 16px padding and its 1px border (now
+   transparent, so the height is the same); the line is a background strip drawn in that border. No pseudo-element: the feed adds no line of its own (#8766). */
+.fd ::deep [class~="cr"] {
+    border-bottom-color: transparent;
+    background-image: linear-gradient(var(--line-row), var(--line-row));
+    background-repeat: no-repeat;
+    background-position: 16px 100%;
+    background-size: calc(100% - 32px) 1px;
 }
 
 /* The hall column of the class row on the wide feed (board DeskActual, «Камерний зал»): time · title · hall · state. Scoped to the feed list, so the narrow day panel (#8154) keeps its three columns. */
