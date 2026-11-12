@@ -79,7 +79,7 @@ public sealed class FeedPageStudentPayLineTests : FlowOSTestContext
         var cut = RenderStudentFeed(Item(BookingPaymentMark.AwaitingPayment, dueKopecks: 35_000, payBy: null), classRowOn: true);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".na-row")));
-        Assert.EndsWith("· 1", cut.Find(".na-title").TextContent.Trim());
+        Assert.Equal("1", cut.Find(".na-title .na-count").TextContent.Trim());
         Assert.Equal("Mat Pilates", cut.Find(".na-name").TextContent);
         Assert.Equal("350 ₴", cut.Find(".na-pill").TextContent.Trim());
         Assert.Equal("PaymentAwaiting", cut.Find(".na-row").GetAttribute("data-action-type"));

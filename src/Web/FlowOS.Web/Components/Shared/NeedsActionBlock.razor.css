@@ -6,12 +6,21 @@
 }
 
 .na-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
     margin: 0;
     padding: 0 0 7px;
     border-bottom: 1px solid var(--line-1);
     font-size: 13px;
     font-weight: 700;
     color: var(--sumi);
+}
+
+.na-count {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--sumi-2);
 }
 
 .na-list {
