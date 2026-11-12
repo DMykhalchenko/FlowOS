@@ -1204,7 +1204,9 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Integrations.CalendarSyncRetryWor
 // a 401 on a token whose stored expiry still looks fine is refreshed once and retried once. Web-layer
 // because it composes Integrations' exception type with Practitioner's credential (AGENTS.md).
 builder.Services.AddScoped<FlowOS.Web.Practitioner.PractitionerGoogleCalendarCall>();
+builder.Services.AddScoped<FlowOS.Web.Practitioner.PractitionerFlowOsCalendar>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.SlotInstructorAssignedPractitionerCalendarSyncHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.ScheduleCreatedStudioLessPractitionerCalendarSyncHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.ClassCancelledPractitionerCalendarSyncHandler>();
 // #4530 — the trigger half of #4504: Scheduling's own events reach a studio's registered Telegram
 // announcement GROUPS. Registered AFTER the calendar consumers above on purpose — the drainer runs every

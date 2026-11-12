@@ -13,12 +13,12 @@ internal sealed class PractitionerCalendarSyncRecordRepository : IPractitionerCa
     public PractitionerCalendarSyncRecordRepository(PractitionerDbContext db) => _db = db;
 
     public Task<PractitionerCalendarSyncRecord?> FindAsync(
-        PractitionerIntegrationId practitionerIntegrationId, TenantId tenantId, Guid sessionId, CancellationToken cancellationToken)
+        PractitionerIntegrationId practitionerIntegrationId, TenantId? tenantId, Guid sessionId, CancellationToken cancellationToken)
         => _db.PractitionerCalendarSyncRecords.FirstOrDefaultAsync(
             r => r.PractitionerIntegrationId == practitionerIntegrationId && r.TenantId == tenantId && r.SessionId == sessionId,
             cancellationToken);
 
-    public Task<PractitionerCalendarSyncRecord?> FindByTenantAndSessionAsync(TenantId tenantId, Guid sessionId, CancellationToken cancellationToken)
+    public Task<PractitionerCalendarSyncRecord?> FindByTenantAndSessionAsync(TenantId? tenantId, Guid sessionId, CancellationToken cancellationToken)
         => _db.PractitionerCalendarSyncRecords.FirstOrDefaultAsync(
             r => r.TenantId == tenantId && r.SessionId == sessionId, cancellationToken);
 

@@ -87,6 +87,10 @@ public sealed class OrphanedHandlerGuardTests
     // first reading would have thrown away an open Feature's application layer, tests and all.
     private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
     {
+        // Meta v2 L1 (#10243): a teacher's own Instagram. Layer 3/4 ships the connect door; the «Викладання» → «Instagram» sheet and /p/{slug}
+        // that read and disconnect it are layer 4/4 of the same stack (boards TeachInstagram*, DeskPublicContactVerified).
+        ["DisconnectPractitionerInstagramHandler"] = "#10243 — wired by the «Instagram» sheet in layer 4/4",
+        ["GetPractitionerInstagramHandler"] = "#10243 — wired by the «Instagram» sheet and /p/{slug} in layer 4/4",
         // #7464 (DEC-270): the demand of a space is read here; its caller is the surface #7469 («Попит», the two groups and «Створити»), which this task blocks.
         // ── #2559, the original nineteen ──────────────────────────────────────────────────────────────
         // PromoteFromWaitlistHandler came OFF this list when it was wired: BookingCancelled now says which

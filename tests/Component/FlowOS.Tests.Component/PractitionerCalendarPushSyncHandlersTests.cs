@@ -60,6 +60,11 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         return integration;
     }
 
+    private static PractitionerFlowOsCalendar FlowOsCalendar(FakePractitionerIntegrationRepository integrations, StubAdapter adapter, PractitionerGoogleAccessTokens? tokens = null)
+        => new(
+            adapter, Calls(integrations, tokens ?? Tokens(integrations)), new SetPractitionerFlowOsCalendarHandler(integrations),
+            integrations, tokens ?? Tokens(integrations), TimeProvider.System);
+
     private static SlotInstructorAssignedPractitionerCalendarSyncHandler InsertHandler(
         FakeScheduleSlotRepository slots, FakeStudioInstructorRepository instructors,
         FakePractitionerIntegrationRepository integrations, FakePractitionerCalendarSyncRecordRepository records, StubAdapter adapter,
@@ -71,7 +76,8 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
             new CompletePractitionerCalendarSyncHandler(records),
             adapter,
             Calls(integrations, tokens ?? Tokens(integrations)),
-            events ?? new FakeEventPublisher());
+            events ?? new FakeEventPublisher(),
+            FlowOsCalendar(integrations, adapter, tokens));
 
     private static ClassCancelledPractitionerCalendarSyncHandler DeleteHandler(
         FakePractitionerCalendarSyncRecordRepository records, FakePractitionerIntegrationRepository integrations, StubAdapter adapter,
@@ -415,15 +421,177 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }
 
+    private static ScheduleCreatedStudioLessPractitionerCalendarSyncHandler StudioLessHandler(
+        FakePractitionerCalendarSyncRecordRepository records, FakePractitionerIntegrationRepository integrations, StubAdapter adapter,
+        FakeEventPublisher? events = null)
+        => new(
+            new PreparePractitionerCalendarSyncHandler(integrations, records, Tokens(integrations), NullLogger<PreparePractitionerCalendarSyncHandler>.Instance),
+            new CompletePractitionerCalendarSyncHandler(records),
+            adapter,
+            Calls(integrations, Tokens(integrations)),
+            events ?? new FakeEventPublisher(),
+            TimeProvider.System,
+            FlowOsCalendar(integrations, adapter));
+
+    private static ScheduleCreated AStudioLessClass(PlatformActorId owner, ScheduleSlotId slotId) =>
+        new(null, slotId, Now, 10, "Morning yoga", Now.AddDays(1), Now.AddDays(1).AddHours(1), "Kyiv, Khreshchatyk 1", null, SlotOwner.Practitioner(owner));
+
+    // G3 (#10257): the class of a teacher with no studio reaches their own Google Calendar.
+    [Fact]
+    public async Task ScheduleCreated_WithNoStudio_PushesTheClassToTheOwnersCalendar_UnderANullTenantRecord()
+    {
+        var actorId = PlatformActorId.New();
+        var integration = ConnectedIntegration(actorId);
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = new StubAdapter();
+        var events = new FakeEventPublisher();
+        var slotId = new ScheduleSlotId(Guid.NewGuid());
+
+        await StudioLessHandler(records, new FakePractitionerIntegrationRepository([integration]), adapter, events)
+            .HandleAsync(AnOutboxRowFor(AStudioLessClass(actorId, slotId)), CancellationToken.None);
+
+        var payload = Assert.Single(adapter.InsertedPayloads);
+        Assert.Equal("Morning yoga", payload.Title);
+        Assert.Equal("Kyiv, Khreshchatyk 1", payload.Location);
+        var record = Assert.Single(records.All);
+        Assert.Null(record.TenantId);
+        Assert.Equal(slotId.Value, record.SessionId);
+        Assert.Equal(CalendarSyncState.Synced, record.State);
+        Assert.Single(events.Completed);
+    }
+
+    [Fact]
+    public async Task ScheduleCreated_WithNoStudio_RedeliveredTwice_PushesOnce()
+    {
+        var actorId = PlatformActorId.New();
+        var integrations = new FakePractitionerIntegrationRepository([ConnectedIntegration(actorId)]);
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = new StubAdapter();
+        var handler = StudioLessHandler(records, integrations, adapter);
+        var row = AnOutboxRowFor(AStudioLessClass(actorId, new ScheduleSlotId(Guid.NewGuid())));
+
+        await handler.HandleAsync(row, CancellationToken.None);
+        await handler.HandleAsync(row, CancellationToken.None);
+
+        Assert.Single(adapter.InsertedPayloads);
+        Assert.Single(records.All);
+    }
+
+    [Fact]
+    public async Task ScheduleCreated_WithNoStudio_AndNoConnectedCalendar_DoesNothing()
+    {
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = new StubAdapter();
+
+        await StudioLessHandler(records, new FakePractitionerIntegrationRepository([]), adapter)
+            .HandleAsync(AnOutboxRowFor(AStudioLessClass(PlatformActorId.New(), new ScheduleSlotId(Guid.NewGuid()))), CancellationToken.None);
+
+        Assert.Empty(adapter.InsertedPayloads);
+        Assert.Empty(records.All);
+    }
+
+    // A class that has a studio is the other handler's, never this one's — otherwise it would reach Google twice.
+    [Fact]
+    public async Task ScheduleCreated_WithAStudio_IsLeftToTheInstructorHandler()
+    {
+        var actorId = PlatformActorId.New();
+        var tenantId = TenantId.New();
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = new StubAdapter();
+        var hosted = new ScheduleCreated(
+            tenantId, new ScheduleSlotId(Guid.NewGuid()), Now, 10, "Hosted", Now.AddDays(1), Now.AddDays(1).AddHours(1), "Studio A", null, SlotOwner.Practitioner(actorId));
+
+        await StudioLessHandler(records, new FakePractitionerIntegrationRepository([ConnectedIntegration(actorId)]), adapter)
+            .HandleAsync(AnOutboxRowFor(hosted), CancellationToken.None);
+
+        Assert.Empty(adapter.InsertedPayloads);
+        Assert.Empty(records.All);
+    }
+
+    [Fact]
+    public async Task ClassCancelled_WithNoStudio_DeletesTheEventOfTheNullTenantRecord()
+    {
+        var actorId = PlatformActorId.New();
+        var integration = ConnectedIntegration(actorId);
+        var integrations = new FakePractitionerIntegrationRepository([integration]);
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = new StubAdapter();
+        var slotId = new ScheduleSlotId(Guid.NewGuid());
+        await StudioLessHandler(records, integrations, adapter)
+            .HandleAsync(AnOutboxRowFor(AStudioLessClass(actorId, slotId)), CancellationToken.None);
+
+        await DeleteHandler(records, integrations, adapter)
+            .HandleAsync(AnOutboxRowFor(new ClassCancelled(null, slotId, Now, "host_cancelled", true)), CancellationToken.None);
+
+        Assert.Single(adapter.DeletedEventIds);
+        Assert.Equal(CalendarSyncState.Deleted, Assert.Single(records.All).State);
+    }
+
+    // G3 (#10257): a connection made with the non-sensitive scopes writes to ITS OWN calendar, created once.
+    [Fact]
+    public async Task ScheduleCreated_WithNoStudio_OnAnAppCalendarConnection_WritesToTheSecondaryCalendar_CreatedOnce()
+    {
+        var actorId = PlatformActorId.New();
+        var integration = ConnectedIntegration(actorId);
+        var integrations = new FakePractitionerIntegrationRepository([integration]);
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = new StubAdapter();
+        var handler = StudioLessHandler(records, integrations, adapter);
+
+        await handler.HandleAsync(AnOutboxRowFor(AStudioLessClass(actorId, new ScheduleSlotId(Guid.NewGuid()))), CancellationToken.None);
+        await handler.HandleAsync(AnOutboxRowFor(AStudioLessClass(actorId, new ScheduleSlotId(Guid.NewGuid()))), CancellationToken.None);
+
+        Assert.True(integration.UsesAppCalendar);
+        Assert.Equal(1, adapter.CreatedCalendars);
+        Assert.Equal("flowos-calendar-1", integration.FlowOsCalendarId);
+        Assert.Equal(["flowos-calendar-1", "flowos-calendar-1"], adapter.InsertedIntoCalendars);
+        Assert.All(records.All, r => Assert.Equal("flowos-calendar-1", r.GoogleCalendarId));
+    }
+
+    // A connection made before the move keeps the primary calendar and nothing is created on its account.
+    [Fact]
+    public async Task ScheduleCreated_WithNoStudio_OnALegacyConnection_StaysOnThePrimaryCalendar()
+    {
+        var actorId = PlatformActorId.New();
+        var integration = ConnectedIntegration(actorId);
+        typeof(PractitionerIntegration).GetProperty(nameof(PractitionerIntegration.UsesAppCalendar))!.SetValue(integration, false);
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = new StubAdapter();
+
+        await StudioLessHandler(records, new FakePractitionerIntegrationRepository([integration]), adapter)
+            .HandleAsync(AnOutboxRowFor(AStudioLessClass(actorId, new ScheduleSlotId(Guid.NewGuid()))), CancellationToken.None);
+
+        Assert.Equal(0, adapter.CreatedCalendars);
+        Assert.Equal(["primary"], adapter.InsertedIntoCalendars);
+        Assert.Null(Assert.Single(records.All).GoogleCalendarId);
+    }
+
+    [Fact]
+    public async Task ClassCancelled_DeletesFromTheCalendarTheEventWasWrittenTo()
+    {
+        var actorId = PlatformActorId.New();
+        var integrations = new FakePractitionerIntegrationRepository([ConnectedIntegration(actorId)]);
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = new StubAdapter();
+        var slotId = new ScheduleSlotId(Guid.NewGuid());
+        await StudioLessHandler(records, integrations, adapter)
+            .HandleAsync(AnOutboxRowFor(AStudioLessClass(actorId, slotId)), CancellationToken.None);
+
+        await DeleteHandler(records, integrations, adapter)
+            .HandleAsync(AnOutboxRowFor(new ClassCancelled(null, slotId, Now, "host_cancelled", true)), CancellationToken.None);
+
+        Assert.Equal(["flowos-calendar-1"], adapter.DeletedFromCalendars);
+    }
+
     private sealed class FakePractitionerCalendarSyncRecordRepository : IPractitionerCalendarSyncRecordRepository
     {
         private readonly List<PractitionerCalendarSyncRecord> _store = [];
         public IReadOnlyList<PractitionerCalendarSyncRecord> All => _store;
 
-        public Task<PractitionerCalendarSyncRecord?> FindAsync(PractitionerIntegrationId practitionerIntegrationId, TenantId tenantId, Guid sessionId, CancellationToken ct)
+        public Task<PractitionerCalendarSyncRecord?> FindAsync(PractitionerIntegrationId practitionerIntegrationId, TenantId? tenantId, Guid sessionId, CancellationToken ct)
             => Task.FromResult(_store.FirstOrDefault(r => r.PractitionerIntegrationId == practitionerIntegrationId && r.TenantId == tenantId && r.SessionId == sessionId));
 
-        public Task<PractitionerCalendarSyncRecord?> FindByTenantAndSessionAsync(TenantId tenantId, Guid sessionId, CancellationToken ct)
+        public Task<PractitionerCalendarSyncRecord?> FindByTenantAndSessionAsync(TenantId? tenantId, Guid sessionId, CancellationToken ct)
             => Task.FromResult(_store.FirstOrDefault(r => r.TenantId == tenantId && r.SessionId == sessionId));
 
         public Task AddAsync(PractitionerCalendarSyncRecord record, CancellationToken ct)
@@ -460,6 +628,9 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         private readonly int _unauthorizedInserts;
         public List<GoogleCalendarEventPayload> InsertedPayloads { get; } = [];
         public List<string> DeletedEventIds { get; } = [];
+        public List<string> DeletedFromCalendars { get; } = [];
+        public List<string> InsertedIntoCalendars { get; } = [];
+        public int CreatedCalendars { get; private set; }
         public int InsertCalls { get; private set; }
 
         private StubAdapter(bool insertThrows, int unauthorizedInserts = 0)
@@ -484,6 +655,7 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
                 throw new InvalidOperationException("google.insert_rejected");
 
             InsertedPayloads.Add(payload);
+            InsertedIntoCalendars.Add(calendarId);
             return Task.FromResult("google-event-" + Guid.NewGuid());
         }
 
@@ -496,8 +668,18 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         public Task DeleteEventAsync(string accessToken, string calendarId, string eventId, CancellationToken ct)
         {
             DeletedEventIds.Add(eventId);
+            DeletedFromCalendars.Add(calendarId);
             return Task.CompletedTask;
         }
+
+        public Task<string> CreateCalendarAsync(string accessToken, string summary, CancellationToken ct)
+        {
+            CreatedCalendars++;
+            return Task.FromResult("flowos-calendar-" + CreatedCalendars);
+        }
+
+        public Task<IReadOnlyList<GoogleCalendarBusyBlock>> QueryFreeBusyAsync(string accessToken, string calendarId, DateTimeOffset windowStartUtc, DateTimeOffset windowEndUtc, CancellationToken ct)
+            => throw new NotSupportedException();
 
         public Task PingAsync(string accessToken, string calendarId, CancellationToken ct) => throw new NotSupportedException();
     }

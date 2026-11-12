@@ -103,3 +103,4 @@ GetPractitionerCalendarHandler	public-read
 GetPublishedSessionsForFeedHandler	public-read
 GetStudentFeedHandler	public-read
 UpdateScheduleSlotSeriesHandler	id-addressed
+SetPractitionerFlowOsCalendarHandler	id-addressed

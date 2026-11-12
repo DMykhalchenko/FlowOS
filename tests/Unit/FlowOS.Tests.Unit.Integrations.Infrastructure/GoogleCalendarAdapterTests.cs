@@ -336,4 +336,51 @@ public sealed class GoogleCalendarAdapterTests
 
         Assert.True(ex.IsUnauthorized);
     }
+
+    // G3 (#10257) — the secondary calendar the non-sensitive scope allows.
+    [Fact]
+    public async Task CreateCalendarAsync_PostsTheSummary_AndReturnsTheCalendarId()
+    {
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK, """{"id":"abc@group.calendar.google.com"}""");
+        var adapter = new GoogleCalendarAdapter(new HttpClient(handler));
+
+        var id = await adapter.CreateCalendarAsync("access-token", "FlowOS", CancellationToken.None);
+
+        Assert.Equal("abc@group.calendar.google.com", id);
+        var sent = Assert.Single(handler.Requests);
+        Assert.Equal(HttpMethod.Post, sent.Method);
+        Assert.EndsWith("/calendars", sent.RequestUri!.AbsolutePath);
+        Assert.Equal("access-token", sent.Headers.Authorization?.Parameter);
+    }
+
+    [Fact]
+    public async Task QueryFreeBusyAsync_ReturnsTheBusyRanges_OfTheAskedCalendarOnly()
+    {
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK, """
+            {"calendars":{"primary":{"busy":[{"start":"2026-11-20T09:00:00Z","end":"2026-11-20T10:00:00Z"}]},"other":{"busy":[{"start":"2026-11-21T09:00:00Z","end":"2026-11-21T10:00:00Z"}]}}}
+            """);
+        var adapter = new GoogleCalendarAdapter(new HttpClient(handler));
+
+        var blocks = await adapter.QueryFreeBusyAsync(
+            "access-token", "primary", DateTimeOffset.Parse("2026-11-20T00:00:00Z"), DateTimeOffset.Parse("2026-12-20T00:00:00Z"), CancellationToken.None);
+
+        var block = Assert.Single(blocks);
+        Assert.Equal(DateTimeOffset.Parse("2026-11-20T09:00:00Z"), block.Start);
+        Assert.Equal(DateTimeOffset.Parse("2026-11-20T10:00:00Z"), block.End);
+        var sent = Assert.Single(handler.Requests);
+        Assert.Equal(HttpMethod.Post, sent.Method);
+        Assert.EndsWith("/freeBusy", sent.RequestUri!.AbsolutePath);
+    }
+
+    [Fact]
+    public async Task QueryFreeBusyAsync_OnUnauthorized_ThrowsWithIsUnauthorizedTrue()
+    {
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.Unauthorized, "token expired");
+        var adapter = new GoogleCalendarAdapter(new HttpClient(handler));
+
+        var ex = await Assert.ThrowsAsync<GoogleCalendarApiException>(() =>
+            adapter.QueryFreeBusyAsync("expired-token", "primary", DateTimeOffset.Parse("2026-11-20T00:00:00Z"), DateTimeOffset.Parse("2026-11-21T00:00:00Z"), CancellationToken.None));
+
+        Assert.True(ex.IsUnauthorized);
+    }
 }

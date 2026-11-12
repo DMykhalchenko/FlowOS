@@ -52,4 +52,19 @@ public interface IGoogleCalendarAdapter
     /// every other method here.
     /// </summary>
     Task PingAsync(string accessToken, string calendarId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// G3 (#10257) — creates a secondary calendar owned by the app (scope calendar.app.created, non-sensitive)
+    /// and returns its id. The person sees it by <paramref name="summary"/> next to their own calendars; FlowOS
+    /// writes only there and never touches the primary one.
+    /// </summary>
+    Task<string> CreateCalendarAsync(string accessToken, string summary, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// G3 (#10257) — the free/busy answer for one calendar in a window (scope calendar.freebusy, non-sensitive):
+    /// start/end only, by Google's own definition — no title, attendee or location can arrive. Used in place of
+    /// <see cref="ListBusyBlocksAsync"/> for a connection that did not grant calendar.events.
+    /// </summary>
+    Task<IReadOnlyList<GoogleCalendarBusyBlock>> QueryFreeBusyAsync(
+        string accessToken, string calendarId, DateTimeOffset windowStartUtc, DateTimeOffset windowEndUtc, CancellationToken cancellationToken);
 }

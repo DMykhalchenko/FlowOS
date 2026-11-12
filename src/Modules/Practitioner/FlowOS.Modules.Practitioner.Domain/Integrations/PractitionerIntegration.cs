@@ -31,6 +31,15 @@ public sealed class PractitionerIntegration : IPlatformOwned, IHasDomainEvents
     // Encrypted at rest; populated by MarkConnected. See OAuthCredential — never exposed on a domain event.
     public OAuthCredential? Credential { get; private set; }
 
+    // G3 (#10257) — a connection made after the move to non-sensitive scopes (calendar.app.created +
+    // calendar.freebusy): FlowOS writes only to its own secondary calendar and reads availability as
+    // free/busy. False for a connection made earlier with calendar.events, which keeps working on the
+    // primary calendar until the person reconnects — nothing is migrated behind their back.
+    public bool UsesAppCalendar { get; private set; }
+
+    // The secondary calendar «FlowOS» on that person's Google account; null until it has been created.
+    public string? FlowOsCalendarId { get; private set; }
+
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset UpdatedAtUtc { get; private set; }
 
@@ -75,8 +84,21 @@ public sealed class PractitionerIntegration : IPlatformOwned, IHasDomainEvents
 
         Credential = credential;
         Status = PractitionerIntegrationStatus.Connected;
+        UsesAppCalendar = true;
+        FlowOsCalendarId = null;
         Touch();
         AddDomainEvent(new PractitionerIntegrationConnected(ActorId, Id, Provider, UpdatedAtUtc));
+    }
+
+    // The secondary calendar exists on the person's account; remembered so a push never creates a second one.
+    public void SetFlowOsCalendar(string calendarId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(calendarId);
+        if (!UsesAppCalendar)
+            throw new InvalidOperationException("practitioner_integration.not_app_calendar");
+
+        FlowOsCalendarId = calendarId;
+        Touch();
     }
 
     // Connecting -> Failed (OAuthCallbackFailed: user denied / provider error).
