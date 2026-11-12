@@ -170,3 +170,13 @@ A class moved after an alarm waits for its host to choose the new time (`Schedul
 ## «Видалити чернетку» (#9204)
 
 Boards `EditOverviewDraft` and `ConfirmDeleteDraft`: a class whose status is Draft shows, under «Дублювати заняття», the rare destructive row «Видалити чернетку / зникне назавжди, учні її не бачили» (`EventDeleteDraftRow`). It opens the confirmation as a `FlowConfirmStep` in place of the form — «Видалити чернетку?», the title, «Чернетку бачите лише ви. Після видалення її не повернути.», dock «Назад · Видалити чернетку» — with no reason asked, because nobody was told about a draft. A yes sends `DeleteDraftSlotCommand` through `IScheduleAdminClient.DeleteDraftAsync` under the owning practitioner (no tenant) and returns to «Календар»; the wizard overview on `/admin/schedule/{SlotId}/edit` does the same under the tenant. A class that is not a draft offers no such row and the command refuses it (`schedule.slot_not_a_draft`); it keeps leaving through «Скасувати» with its reason.
+
+## The overview of five rows (#10112, boards EditOverview, EditWhen)
+
+With `Release.Scheduling.EventWizard` and `Release.Scheduling.EventWizardSelf` on, the page is the wizard's edit mode, as `/admin/schedule/{SlotId}/edit` has it since #9716: the class's cover card, then five rows — «Що», «Коли», «Де», «Хто», «Місця й ціна» — each with «Змінити» that opens its step (EditWhen and the others), the note about notifying the booked, and the one-key dock «Зберегти». With either flag off the one-page form above stays.
+
+- **«Де» has no «Змінити».** The address a class was created with is locked once saved (#6538 — booked people travel to it), and the update has no place to carry one, so the row shows the address and nothing else. An online class has no address to lock.
+- **«Хто» is the teacher's own name** (the class is hers; there is no instructor to choose).
+- **No feed switch** — a class without a studio has no space to be shown in.
+- **«Скасувати»** on the dock leaves for «Календар» without changes; cancelling the class itself stays in the event card (`EventDetail`).
+- **Not on the overview:** a series (a class without a studio belongs to none), the meeting link (kept as stored).

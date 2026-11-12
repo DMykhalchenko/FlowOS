@@ -29,13 +29,16 @@
                 <span class="wzr-lbl">@row.Label</span>
                 <span class="wzr-text">@row.Value</span>
             </span>
-            <button type="button" class="wzr-change" @onclick="() => OnEdit.InvokeAsync(row.Step)">@Shared["Wizard.Review.Change"]</button>
+            @if (!row.Locked)
+            {
+                <button type="button" class="wzr-change" @onclick="() => OnEdit.InvokeAsync(row.Step)">@Shared["Wizard.Review.Change"]</button>
+            }
         </div>
     }
     @* A new class says what «Чернетка» and «Створити заняття» do; an existing class has neither, and its overview says what a change does to those already booked
        (board W1-M5-06 EditOverview: «Зміна часу, місця чи ціни сповістить записаних. «Скасувати» — без змін.»). *@
     @* #8251 (board EditOverviewFeed) — after «Місця й ціна», before the note: the feed switch of an existing class. *@
-    @if (Model.IsEditing)
+    @if (Model.IsEditing && !Model.IsSelf)
     {
         <EventFeedRow @bind-Value="Model.IncludeInPublicFeed" />
     }
@@ -89,15 +92,15 @@
 
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    private IReadOnlyList<(string Label, string Value, int Step)> Rows() =>
+    private IReadOnlyList<(string Label, string Value, int Step, bool Locked)> Rows() =>
     [
         // A request names its organiser first (board EventOrgReq): the studio asked, and that the class needs its confirmation.
-        .. Model.IsRequest ? [(Shared["Wizard.Review.OrganiserRequest"].Value, string.Format(Shared["Wizard.Review.RequestValue"].Value, Model.RequestedStudioName), 1)] : Array.Empty<(string, string, int)>(),
-        (Shared["Wizard.Review.What"].Value, WhatSummary, 1),
-        (Shared["Wizard.Review.When"].Value, WhenSummary, 2),
-        (Shared["Wizard.Review.Where"].Value, WhereSummary, 3),
-        (Shared["Wizard.Review.Who"].Value, WhoSummary, 4),
-        (Shared["Wizard.Review.SeatsPrice"].Value, SeatsPriceSummary, 4),
+        .. Model.IsRequest ? [(Shared["Wizard.Review.OrganiserRequest"].Value, string.Format(Shared["Wizard.Review.RequestValue"].Value, Model.RequestedStudioName), 1, false)] : Array.Empty<(string, string, int, bool)>(),
+        (Shared["Wizard.Review.What"].Value, WhatSummary, 1, false),
+        (Shared["Wizard.Review.When"].Value, WhenSummary, 2, false),
+        (Shared["Wizard.Review.Where"].Value, WhereSummary, 3, Model.PlaceLocked),
+        (Shared["Wizard.Review.Who"].Value, WhoSummary, 4, false),
+        (Shared["Wizard.Review.SeatsPrice"].Value, SeatsPriceSummary, 4, false),
     ];
 
     private string WhatSummary
@@ -166,7 +169,7 @@
     {
         get
         {
-            if (Model.IsRequest && !string.IsNullOrWhiteSpace(OwnName))
+            if (Model.IsPersonal && !string.IsNullOrWhiteSpace(OwnName))
                 return OwnName;
 
             var name = Instructors.FirstOrDefault(i => i.Id == Model.InstructorId)?.DisplayName;
