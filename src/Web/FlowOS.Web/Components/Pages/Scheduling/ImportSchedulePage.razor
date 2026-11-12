@@ -76,10 +76,13 @@
             @* The fragments run together on one line ON PURPOSE: Razor renders the newline between two
                expressions as a space, and the punctuation that opens FormatThen/FormatDelimiters then
                reads as « Напрям , далі» — a space before a comma, in both languages. *@
-            @HelpText(narrowOnly: true)
+            @if (_inputTab != InputTab.Calendar)
+            {
+                @HelpText(narrowOnly: true)
 
-            @* #9123 — board ImportSchedTemplate: one template, the parser's column order plus one example row. *@
-            <a class="flow-btn-link imp-template imp-howto" href="@TemplateHref" download="@ScheduleImportTemplate.FileName">@Localizer["ImportSchedule.DownloadTemplate"]</a>
+                @* #9123 — board ImportSchedTemplate: one template, the parser's column order plus one example row. *@
+                <a class="flow-btn-link imp-template imp-howto" href="@TemplateHref" download="@ScheduleImportTemplate.FileName">@Localizer["ImportSchedule.DownloadTemplate"]</a>
+            }
 
             @* Board ImportSchedTemplate: two tabs, «Вставити» and «Файл CSV». The file only fills the field — after it is read the page returns to «Вставити», so the host sees what will be parsed. *@
             <div class="imp-tabs" role="tablist">
@@ -87,6 +90,9 @@
                         @onclick="() => _inputTab = InputTab.Paste">@Localizer["ImportSchedule.TabPaste"]</button>
                 <button type="button" role="tab" class="imp-tab @(_inputTab == InputTab.File ? "is-on" : null)" aria-selected="@(_inputTab == InputTab.File)" name="import-tab-file"
                         @onclick="() => _inputTab = InputTab.File">@Localizer["ImportSchedule.TabFile"]</button>
+                @* Google v2 G1 (#10255), board ImportSchedIcs: the third source is a calendar file exported from Google Calendar. *@
+                <button type="button" role="tab" class="imp-tab @(_inputTab == InputTab.Calendar ? "is-on" : null)" aria-selected="@(_inputTab == InputTab.Calendar)" name="import-tab-calendar"
+                        @onclick="() => _inputTab = InputTab.Calendar">@Localizer["ImportSchedule.TabCalendar"]</button>
             </div>
 
             @if (_inputTab == InputTab.Paste)
@@ -101,6 +107,18 @@
                               @key="_rawRevision" />
             </div>
 
+            }
+            else if (_inputTab == InputTab.Calendar)
+            {
+            @* Board ImportSchedIcs: the file is read straight into the review — it does not fill the text field, because an .ics is not a table. *@
+            <div class="imp-file">
+                <FlowUpload Label="@Localizer["ImportSchedule.UploadIcs"]"
+                            Accept=".ics,text/calendar"
+                            MaxBytes="MaxIcsBytes"
+                            Disabled="_isBusy"
+                            OnUpload="OnIcsPickedAsync"
+                            OnTooLarge="OnCsvTooLarge" />
+            </div>
             }
             else
             {
@@ -125,6 +143,36 @@
                 @* TS-001 (#5848 follow-up) — FlowSelect retired for OptionPicker<TValue>; .select-row
                    becomes .op-row (every control below is width:100%, so no fixed-width flex-wrap is
                    needed to keep the two fields' right edges aligned). *@
+                @if (_fromCalendar)
+                {
+                    @* Board ImportSchedIcs: what an .ics cannot say — the period recurring classes are laid out over, the seats of a class and the discipline of a title that is not one. Changing one reads the file again. *@
+                    <div class="op-row">
+                        <OptionPicker TValue="string"
+                                      Label="@Localizer["ImportSchedule.IcsPeriod"]"
+                                      Options="@IcsWeekOptions"
+                                      Required="true"
+                                      Name="import-ics-weeks"
+                                      Value="@_icsWeeks"
+                                      ValueChanged="v => ChangeIcsSettingAsync(() => _icsWeeks = v ?? _icsWeeks)" />
+                        <OptionPicker TValue="string"
+                                      Label="@Localizer["ImportSchedule.IcsSeats"]"
+                                      Options="@IcsSeatOptions"
+                                      Required="true"
+                                      Name="import-ics-seats"
+                                      Value="@_icsSeats"
+                                      ValueChanged="v => ChangeIcsSettingAsync(() => _icsSeats = v ?? _icsSeats)" />
+                    </div>
+                    <div class="op-row">
+                        <OptionPicker TValue="string"
+                                      Label="@Localizer["ImportSchedule.IcsDiscipline"]"
+                                      Options="@IcsDisciplineOptions"
+                                      Placeholder="@Localizer["ImportSchedule.Choose"]"
+                                      Name="import-ics-discipline"
+                                      Value="@_icsDiscipline"
+                                      ValueChanged="v => ChangeIcsSettingAsync(() => _icsDiscipline = v)" />
+                    </div>
+                }
+
                 <div class="op-row">
                     <OptionPicker TValue="string"
                                   Label="@Localizer["ImportSchedule.DefaultHall"]"
@@ -146,17 +194,27 @@
                    «cancel · confirm», and cancel LEAVES the surface — a back key there would mean two
                    different things in the same slot on two steps. *@
                 <button type="button" class="flow-btn-link imp-back" @onclick="BackToPaste">
-                    @Localizer["ImportSchedule.BackToText"]
+                    @Localizer[_fromCalendar ? "ImportSchedule.BackToCalendar" : "ImportSchedule.BackToText"]
                 </button>
             }
 
             @if (_step == ImportStep.Review && _rows.Count > 0)
             {
                 @* Board ImportSched: «Вставлено з таблиці · N рядків», then «Пропущено · k» with «Виправити» and «Готово · n» in compact rows. *@
-                <div class="imp-pasted">
-                    <span>@Localizer["ImportSchedule.PastedFrom"]</span>
-                    <b>@ProfileMetaFormatter.Plural(Localizer, "ImportSchedule.PastedRows", _rows.Count)</b>
-                </div>
+                @if (_fromCalendar)
+                {
+                    <div class="imp-pasted">
+                        <span>@Localizer["ImportSchedule.CalendarFile", _icsName ?? string.Empty]</span>
+                        <b>@ProfileMetaFormatter.Plural(Localizer, "ImportSchedule.IcsEvents", _rows.Count(r => !r.SkippedHeader))</b>
+                    </div>
+                }
+                else
+                {
+                    <div class="imp-pasted">
+                        <span>@Localizer["ImportSchedule.PastedFrom"]</span>
+                        <b>@ProfileMetaFormatter.Plural(Localizer, "ImportSchedule.PastedRows", _rows.Count)</b>
+                    </div>
+                }
 
                 @if (_rows.Any(NeedsAttention))
                 {
@@ -399,10 +457,12 @@
 
     private const string SlotsFeedHref = "/me/feed?group=studio&view=all";
     private const long MaxCsvBytes = 1 * 1024 * 1024;
+    // A year of a busy personal calendar is a few hundred KB; 5 MB leaves room for one with long descriptions.
+    private const long MaxIcsBytes = 5 * 1024 * 1024;
 
     private enum ImportStep { Paste, Review, Result }
 
-    private enum InputTab { Paste, File }
+    private enum InputTab { Paste, File, Calendar }
 
     private InputTab _inputTab = InputTab.Paste;
     private int? _fixRow;
@@ -672,6 +732,27 @@
     private string? _message;
 
     private string? _rawInput;
+
+    // Google v2 G1 (#10255) — the .ics source. The file text is kept so a change of period, seats or discipline reads it again; a row the host
+    // fixed by hand is therefore redone by such a change, which is why the three settings sit on top of the review and not in it.
+    private string? _icsText;
+    private string? _icsName;
+    private bool _fromCalendar;
+    private string _icsWeeks = "4";
+    private string _icsSeats = "10";
+    private string? _icsDiscipline;
+
+    private IReadOnlyList<PickerOption<string>> IcsWeekOptions =>
+        [.. new[] { 2, 4, 8, 12 }.Select(n => new PickerOption<string>(n.ToString(CultureInfo.InvariantCulture), ProfileMetaFormatter.Plural(Localizer, "ImportSchedule.IcsWeeks", n)))];
+
+    private static IReadOnlyList<PickerOption<string>> IcsSeatOptions =>
+        [.. new[] { 6, 8, 10, 12, 15, 20, 25, 30 }.Select(n => new PickerOption<string>(n.ToString(CultureInfo.InvariantCulture), n.ToString(CultureInfo.InvariantCulture)))];
+
+    // The names a teacher knows (DisciplineDisplayName), keyed by the taxonomy name the slot stores. A confidential discipline is not offered as a
+    // batch default: it names a person in a small community (D49-D12), so it stays a deliberate, per-row choice.
+    private IReadOnlyList<PickerOption<string>> _icsDisciplineOptions = [];
+
+    private IReadOnlyList<PickerOption<string>> IcsDisciplineOptions => _icsDisciplineOptions;
     private int _rawRevision;
     private readonly List<ImportRowView> _rows = [];
     private readonly List<ImportRowView> _preview = [];
@@ -750,7 +831,12 @@
         var instructors = await InstructorClient.GetInstructorsAsync(_tenantId.Value, CancellationToken.None);
         _instructorOptions = instructors.Select(i => new PickerOption<string>(i.Id.ToString(), i.DisplayName)).ToList();
 
-        _elementBySlug = PractitionerClient.GetDisciplineTaxonomy()
+        var taxonomy = PractitionerClient.GetDisciplineTaxonomy();
+        _icsDisciplineOptions = [.. taxonomy.Where(d => !d.Confidential)
+            .Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d)))
+            .OrderBy(o => o.Label, StringComparer.CurrentCultureIgnoreCase)];
+
+        _elementBySlug = taxonomy
             .GroupBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First().Element.ToLowerInvariant(), StringComparer.OrdinalIgnoreCase);
     }
@@ -787,7 +873,8 @@
         }
     }
 
-    private RenderFragment? SummaryCard => _forbidden ? null : SummaryContent;
+    // The live card explains the TABLE and counts what the pasted text parsed to; neither is true of an .ics, so that source has no card.
+    private RenderFragment? SummaryCard => _forbidden || (_step == ImportStep.Paste && _inputTab == InputTab.Calendar) ? null : SummaryContent;
 
     private int PreviewReady => _preview.Count(r => r.Draft is not null);
     private int PreviewFailed => _preview.Count(r => r.ParseError is not null);
@@ -907,6 +994,15 @@
     {
         if (_tenantId is null || _isBusy) return;
 
+        if (_inputTab == InputTab.Calendar)
+        {
+            if (string.IsNullOrEmpty(_icsText)) _message = Localizer["ImportSchedule.IcsRequired"];
+            else await ParseIcsAsync();
+            return;
+        }
+
+        _fromCalendar = false;
+
         if (string.IsNullOrWhiteSpace(_rawInput))
         {
             _message = Localizer["ImportSchedule.PasteRequired"];
@@ -961,8 +1057,75 @@
         };
     }
 
+    private async Task OnIcsPickedAsync(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file is null) return;
+
+        try
+        {
+            // Same throwing UTF-8 decoder as the CSV: iCalendar is UTF-8 by definition, so a file that is not is not a calendar export worth guessing at.
+            using var reader = new StreamReader(
+                file.OpenReadStream(MaxIcsBytes),
+                new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true),
+                detectEncodingFromByteOrderMarks: true);
+
+            _icsText = await reader.ReadToEndAsync();
+            _icsName = file.Name;
+            _message = null;
+            await ParseIcsAsync();
+        }
+        catch (DecoderFallbackException)
+        {
+            _message = Localizer["ImportSchedule.IcsNotUtf8"];
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            Logger.LogWarning(ex, "Schedule import: could not read the picked .ics");
+            _message = Localizer["ImportSchedule.IcsUnreadable"];
+        }
+    }
+
+    private async Task ChangeIcsSettingAsync(Action apply)
+    {
+        apply();
+        await ParseIcsAsync();
+    }
+
+    private async Task ParseIcsAsync()
+    {
+        if (_tenantId is null || _isBusy || string.IsNullOrEmpty(_icsText)) return;
+
+        SetBusy(true);
+        try
+        {
+            var from = DateOnly.FromDateTime(StudioTime.Today);
+            var until = from.AddDays(7 * int.Parse(_icsWeeks, CultureInfo.InvariantCulture));
+            var result = await ScheduleClient.ParseIcsImportAsync(
+                _tenantId.Value, _icsText, StudioTime.Id, from, until,
+                int.Parse(_icsSeats, CultureInfo.InvariantCulture), _icsDiscipline, CancellationToken.None);
+
+            _fromCalendar = true;
+            _rows.Clear();
+            _rows.AddRange(result.Rows.Select(r => ToView(r)));
+            ApplyDefaultHall(_defaultHallId);
+            ApplyDefaultInstructor(_defaultInstructorId);
+            _step = ImportStep.Review;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Schedule import .ics parse failed for tenant {TenantId}", _tenantId.Value.Value);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
     private void BackToPaste()
     {
+        if (_fromCalendar) _inputTab = InputTab.Calendar;
         _step = ImportStep.Paste;
         _message = null;
     }
