@@ -6,6 +6,12 @@
     flex-direction: column;
 }
 
+@media (max-width: 767.98px) {
+    .tdb {
+        padding-inline: 4px;
+    }
+}
+
 .tdb-title {
     margin: 0;
     font-family: var(--display);
