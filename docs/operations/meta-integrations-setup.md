@@ -145,7 +145,7 @@ handler is shared, so there is nothing extra to register for linking.
 **A second, separate set of redirect URIs is needed for Messenger Page connect** (#3709/#3970 —
 the studio-admin "Підключити сторінку" flow at `/admin/settings?active=messenger`, distinct from
 Tier 1 login above). `MessengerPageConnectEndpoints.StartAsync` redirects to Facebook's own
-`/v19.0/dialog/oauth` with `redirect_uri` built by `BuildCallbackUri` — this **is** an OAuth
+`/{GraphApiVersion}/dialog/oauth` (`Meta:GraphApiVersion`, default `v25.0`) with `redirect_uri` built by `BuildCallbackUri` — this **is** an OAuth
 redirect flow, and Facebook validates that `redirect_uri` against the app's "Valid OAuth Redirect
 URIs" exactly like the login flow does, so it needs its own entries, one pair per stage (Facebook
 and Instagram are separate callback paths even though they share one Meta app):

@@ -66,7 +66,7 @@ internal static class MessengerPageConnectEndpoints
         // (#3710) — requested up front so a studio does not reconnect a second time once #3710 ships.
         query["scope"] = "pages_show_list,pages_messaging";
 
-        return Results.Redirect($"https://www.facebook.com/v19.0/dialog/oauth?{query}");
+        return Results.Redirect($"{options.Value.DialogBaseUrl}?{query}");
     }
 
     private static async Task<IResult> CallbackAsync(
