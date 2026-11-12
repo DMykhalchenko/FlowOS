@@ -581,6 +581,9 @@
     --take:      #5e7a3f;
     --take-hi:   #6e8c4a;
     --take-lo:   rgba(94,122,63,.13);
+    /* The action pill (Inbox, Actual, ActualMovedPending): boards draw a stronger fill and line than --take-lo / --take (#10149). */
+    --take-pill-bg:   rgba(110,140,74,.24);
+    --take-pill-line: rgba(88,115,58,.6);
     --take-glow: rgba(94,122,63,.22);
     /* Text-safe take: --take itself is only 3.6:1 on --paper (fails WCAG AA 4.5:1 for normal text,
        #3393) — this is --take darkened for use as TEXT/link colour on a paper-family background.
@@ -1043,6 +1046,8 @@ body:has(.flow-bottom-bar) {
     --take:      #88a55f;
     --take-hi:   #9bb872;
     --take-lo:   rgba(136,165,95,.14);
+    --take-pill-bg:   rgba(159,187,124,.24);
+    --take-pill-line: rgba(159,187,124,.62);
     --take-glow: rgba(136,165,95,.20);
     /* Was "--take-ink only needs to differ in light", which held only against PLAIN paper: on --take-lo
        over the raised --paper-3 the old #88a55f read 4.05:1, so the dark ink is lightened too (#3590's
