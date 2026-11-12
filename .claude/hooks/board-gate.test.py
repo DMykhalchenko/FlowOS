@@ -29,6 +29,7 @@ INDEX = """# Индекс
 | Компонент | Телефон | Десктоп | Состояния | D | Спека | Заметка |
 | `FlowCard` | **нет доски** | — | — | — | s | — |
 | `FlowChip` | [`Chips`](canvas/Chips.html) | — | — | — | s | — |
+| `FlowShared` | [`Shared`](canvas/Shared.html) | — | — | — | s | Маршруты: [`RouteA`](canvas/RouteA.html), [`RouteB`](canvas/RouteB.html) |
 """
 
 WEB = "src/Web/FlowOS.Web/Components/Pages"
@@ -450,6 +451,40 @@ def run():
     )
     check(
         "parse_table: the next row is untouched", rows.get("/contacts") == "совпадает"
+    )
+
+    with tempfile.TemporaryDirectory() as t2:
+        os.makedirs(os.path.join(t2, "docs/ui/redesign"))
+        with open(
+            os.path.join(t2, "docs/ui/redesign/board-index.md"), "w", encoding="utf-8"
+        ) as fh:
+            fh.write(INDEX)
+        idx = bg.parse_index(t2)
+    root = "."
+    check(
+        "parse_index: «Маршруты:» in a component note adds route boards",
+        idx["FlowShared"]["boards"] == ["Shared", "RouteA", "RouteB"],
+    )
+    check(
+        "parse_index: a component without the marker keeps its own boards",
+        idx["FlowChip"]["boards"] == ["Chips"],
+    )
+    shared = f"{WEB}/FlowShared.razor"
+    fresh = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(fresh)
+    check(
+        "edit_verdict: a route board of a shared component opens the gate",
+        fresh.edit_verdict(
+            root, shared, "<p/>", {"boards": ["RouteB"], "no_board_lines": []}, idx
+        )
+        is None,
+    )
+    check(
+        "edit_verdict: an unrelated board still refuses",
+        fresh.edit_verdict(
+            root, shared, "<p/>", {"boards": ["Chips"], "no_board_lines": []}, idx
+        )
+        is not None,
     )
 
     print(f"\n{total[0] - len(failures)}/{total[0]} passed")

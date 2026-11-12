@@ -52,6 +52,7 @@ INDEX = "docs/ui/redesign/board-index.md"
 CANVAS = "docs/ui/redesign/canvas/"
 TABLE_ISSUE = 8226
 NO_BOARD = "нет доски"
+ROUTE_BOARDS = "Маршруты:"
 UI_SUFFIXES = (".razor", ".razor.css", ".css", ".js")
 STATE_RE = re.compile(r"^(сверяется|совпадает|нет доски|дефект P\d #\d+)$")
 
@@ -90,6 +91,11 @@ def parse_index(root):
         boards = []
         for cell in cells[:3]:
             boards += re.findall(r"canvas/([A-Za-z0-9_]+)\.html", cell)
+        note = cells[5] if len(cells) > 5 else ""
+        if not key.startswith("/") and ROUTE_BOARDS in note:
+            boards += re.findall(
+                r"canvas/([A-Za-z0-9_]+)\.html", note.split(ROUTE_BOARDS, 1)[1]
+            )
         key = norm_route(key) if key.startswith("/") else key
         rows[key] = {
             "boards": list(dict.fromkeys(boards)),
