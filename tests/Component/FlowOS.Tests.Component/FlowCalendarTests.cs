@@ -908,8 +908,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.LoadMyRequests, () => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>([draft, pending]))
             .Add(c => c.OnOpenRequest, EventCallback.Factory.Create<FlowOS.Web.Scheduling.MyRequestRow>(this, _ => { })));
         await withHandler.WaitForStateAsync(() => withHandler.FindAll(".fcal-req").Count == 2);
-        Assert.Equal(1, withHandler.FindAll("div.fcal-req[role=button]").Count);
-        Assert.Equal(1, withHandler.FindAll("a.fcal-req").Count);
+        Assert.Single(withHandler.FindAll("div.fcal-req[role=button]"));
+        Assert.Single(withHandler.FindAll("a.fcal-req"));
     }
 
     // The host bumps RequestsVersion when the author withdrew a request: the requests are read again, and the withdrawn row leaves the list.
