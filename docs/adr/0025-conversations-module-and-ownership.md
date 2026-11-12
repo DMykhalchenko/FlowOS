@@ -62,3 +62,5 @@ Three facts decide where it lives:
 - INV-PRIV-003 is a read-contract test: a list «Кому · N людей» returns no names to anyone but the
   owner and the administrators of the space.
 - The room of a class (D22-M4) is **not** decided here; it needs its own decision on privacy.
+
+**Amended by DEC-402 (#10244, Meta v2 L3):** a third side kind, `MetaContact` — a sender who wrote to a space's own Facebook Page or Instagram and is not a FlowOS person — talks only with that space; linking through the m.me code moves the conversation to the person. See `docs/domain/decision-log.md` → DEC-402.
