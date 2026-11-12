@@ -4430,7 +4430,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value> and the </value>
   </data>
   <data name="Purchase.Consent.Refund" xml:space="preserve">
-    <value>refund rules</value>
+    <value>the space's refund rules</value>
   </data>
   <data name="Purchase.Consent.After" xml:space="preserve">
     <value>.</value>
