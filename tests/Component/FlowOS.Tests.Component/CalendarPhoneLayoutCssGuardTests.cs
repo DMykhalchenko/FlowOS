@@ -76,6 +76,41 @@ public sealed partial class CalendarPhoneLayoutCssGuardTests
     }
 
     [Fact]
+    // #10095 (board CalendarMonthCompact): the month grid is padded 10 from the SCREEN edge — the page keeps 16, so the grid takes 16 back and pads 10 (the old `padding: 0 16px` made 32) — and the legend adds no
+    // gutter of its own (x = 16 .. 374). The month's day row is 18/600 · 15/700 · 14/700; the week stays on Calendar.
+    public void ThePhoneMonth_GridIsPadded10_LegendHasNoGutter_DayRowIsTheCompactBoards()
+    {
+        var css = Calendar();
+
+        Assert.Matches(@"\.fcal-shell--phone \.fcal-grid\s*\{[^}]*margin-inline:\s*-16px[^}]*padding:\s*0 10px", css);
+        Assert.Matches(@"\.fcal-shell--phone \.fcal-plegend\s*\{[^}]*padding:\s*6px 0 0", css);
+        Assert.Matches(@"\.fcal-shell--phone \.fcal-bydays ::deep \.cr-t\s*\{[^}]*font-size:\s*18px", css);
+        Assert.Matches(@"\.fcal-shell--phone \.fcal-bydays ::deep \.cr-n\s*\{[^}]*font-weight:\s*700", css);
+        Assert.Matches(@"\.fcal-shell--phone \.fcal-bydays ::deep \.cr-s\s*\{[^}]*font-weight:\s*700", css);
+    }
+
+    [Fact]
+    // #10095 (owner 11.11): from 1024 the calendar title is Cormorant 32 (D52-K8, DeskCalendarHead) and the desktop weekday row is written as «пн вт…», not upper-cased (DeskCalMonth).
+    public void TheDesktopHead_TitleIs32From1024_AndTheWeekdayRowIsNotUpperCased()
+    {
+        var css = Calendar();
+
+        Assert.Matches(@"@media \(min-width: 1024px\)\s*\{[^@]*\.fcal-title\s*\{[^}]*font-size:\s*32px", css);
+        Assert.Matches(@"\.fcal-shell--month \.fcal-day-hdr\s*\{[^}]*text-transform:\s*none", css);
+    }
+
+    [Fact]
+    // #10095 (owner 11.11, D52-K4a): with the rail the calendar's head and its filter row stand on the column's x = 140 (the plate's right edge + 36) — the shell, the head and the filter row add no side gutter of their own.
+    public void TheRailCalendar_HeadAndFilterRow_AddNoGutterOfTheirOwn()
+    {
+        var css = Calendar();
+        Assert.Matches(@"\.flow-shell--rail \.fcal-header\s*\{[^}]*padding-inline:\s*0", css);
+        Assert.Matches(@"\.flow-shell--rail \.fcal-filter-row ::deep \.ff-row\s*\{[^}]*padding-inline:\s*0", css);
+        var layout = File.ReadAllText(Path.Combine(Web(), "Components", "Layout", "MainLayout.razor.css"));
+        Assert.Matches(@"\.flow-shell--rail ::deep \.cal-shell\s*\{[^}]*padding-inline:\s*0", layout);
+    }
+
+    [Fact]
     public void TheGuards_CanSayNo()
     {
         Assert.Matches(EmptyStateOffsetInPx(), ".fcal-shell--phone .fcal-pstate--day { padding-top: 150px; text-align: center; }");

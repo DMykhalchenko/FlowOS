@@ -228,6 +228,11 @@
         margin-inline: 24px;
     }
 
+    /* #10095 (D52-K4a): the calendar's own side gutter of 12 is on top of the page's 24, so its head stood at x = 160; with the rail the shell adds none. */
+    .flow-shell--rail ::deep .cal-shell {
+        padding-inline: 0;
+    }
+
     /* «Події» (board DeskEvents, owner 11.11, #10101): the column stands at the left, no centring — the shell's 24 above is the plate's right edge + 36 (D52-K4a), the ring of a row on that line. */
     .flow-shell--rail ::deep .mn-shell:not(.mn-shell--convo) .mn-col {
         --mn-side: 0px;

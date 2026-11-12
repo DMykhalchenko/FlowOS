@@ -866,6 +866,14 @@
 /* D52-K10b (board DeskCalendarHead): the row is on the axis of the create key; its label hangs 5px under the key, so the second row (filters, legend) starts 26px under the row, not 8. */
 @media (min-width: 1024px) {
     .fcal-header:has(.fha) .fcal-filter-row { margin-top: 18px; }
+
+    /* #10095 (owner 11.11, D52-K8 over D13-R7 and the 30 of DeskCalMonth): the calendar's title from 1024 is Cormorant 32/600, as DeskCalendarHead draws it. */
+    .fcal-title { font-size: 32px; }
+
+    /* #10095 (owner 11.11, D52-K4a): with the rail the column stands at the plate's right edge + 36 (x = 140) - the page's own 24 is that. The shell's 12, the header's 8 and the filter row's 16 each
+       moved the title to 160 and the first chip to 176; the head's right edge is the board's right:24 (the page's 24 again). */
+    .flow-shell--rail .fcal-header { padding-inline: 0; }
+    .flow-shell--rail .fcal-filter-row ::deep .ff-row { padding-inline: 0; }
 }
 
 /* ── C6 (#8201) — the phone calendar by the boards CalendarMonth / Calendar, behind Release.Calendar.PhoneBoards (.fcal-shell--phone). Values are the board's, read from its computed
@@ -941,7 +949,10 @@
     .fcal-shell--phone .fcal-grid {
         grid-auto-rows: 44px;
         gap: 0;
-        padding: 0 16px;
+        /* #10095 (board CalendarMonthCompact): the grid is padded 10 from the SCREEN edge (columns 53 wide, «пн» at x = 10). The page already keeps 16, so the grid takes it back and pads 10 - the old
+           `padding: 0 16px` sat on the page gutter and made 32 (the same doubled gutter as #8297). */
+        margin-inline: -16px;
+        padding: 0 10px;
     }
 
     .fcal-shell--phone .fcal-day-hdr {
@@ -1015,7 +1026,8 @@
         flex-wrap: nowrap;
         justify-content: space-between;
         gap: 6px;
-        padding: 6px 16px 0;
+        /* #10095: the four items run from the page's own 16 to the right edge 374 (board CalendarMonthCompact); the page's gutter is that 16, so the legend adds none of its own. */
+        padding: 6px 0 0;
         white-space: nowrap;
         font-size: 12px;
         color: var(--sumi-2);
@@ -1230,6 +1242,11 @@
         padding: 6px 0;
         border-bottom: 0;
     }
+
+    /* #10095 (owner 11.11, D52-C9): the MONTH's day row follows CalendarMonthCompact - time 18/600, name 15/700, count 14/700; the week stays on Calendar (17/600 · 15/600), so only .fcal-bydays. */
+    .fcal-shell--phone .fcal-bydays ::deep .cr-t { font-size: 18px; }
+    .fcal-shell--phone .fcal-bydays ::deep .cr-n { font-weight: 700; }
+    .fcal-shell--phone .fcal-bydays ::deep .cr-s { font-weight: 700; }
 }
 
 /* Owner 2026-10-22 (1.6; boards CalendarWeekEmpty / -Loading / -Error), behind Release.Calendar.PhoneBoards, below 768 only: the strip stays and under it comes ONE of the three. They replace the
@@ -1364,6 +1381,9 @@
         text-align: left;
         font-size: 12px;
         font-weight: 600;
+        /* #10095 (board DeskCalMonth): «пн вт…» as written, not «ПН ВТ…». */
+        letter-spacing: 0;
+        text-transform: none;
         color: var(--sumi-2);
         border-bottom: 1px solid var(--line);
     }
