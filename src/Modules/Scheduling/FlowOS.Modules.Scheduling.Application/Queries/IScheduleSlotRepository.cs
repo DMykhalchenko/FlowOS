@@ -64,6 +64,11 @@ public interface IScheduleSlotRepository
     // (the in-memory fakes) inherits this no-op.
     Task LockHallWindowAsync(TenantId tenantId, HallId hallId, CancellationToken cancellationToken) => Task.CompletedTask;
 
+    // flowos-ops#2731 — the lock above opens a transaction that only SaveChangesAsync ends. A unit of work that fails BEFORE it saves (the
+    // guard's own refusal, a database error) would otherwise leave that transaction open on the scoped context for the rest of the scope,
+    // and the next thing to begin one on it throws. Ends the transaction the lock opened, without committing; a no-op when it opened none.
+    Task ReleaseHallWindowLockAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
     Task<IReadOnlyList<ScheduleSlot>> GetOverlappingAsync(
         TenantId tenantId,
         DateTimeOffset startUtc,
