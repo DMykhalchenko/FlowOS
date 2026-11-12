@@ -422,3 +422,7 @@ Both items are the owner's to resolve; Google continues the review once they are
 ### Not checked in this pass
 
 The calendar connect on production with an ordinary account (lesson of #5629); the text of the live privacy policy; the content of the demo video; which of the two secrets is in each stand's configuration; why both clients show a warning mark in the list; enabled APIs and their quotas; Search Console ownership of the domain; the console's Settings page.
+
+### Walk of the practitioner calendar connect on staging, 2026-11-12 (pattern B, in progress)
+
+Account: a review account (DEC-401) given a teacher role (yoga, a public page, Kyiv). Seen so far: `/settings?active=google-calendar` shows «Google Календар — Стан: Не підключено — Підключити», and the link goes to Google with `scope=calendar.events` only, `access_type=offline`, `prompt=consent`, the staging client and the registered `/connect/practitioner-google-calendar/callback` — no `redirect_uri_mismatch`. Google's account chooser names the app «FlowOS» with its logo (branding verified). **Finding:** the list of settings categories on `/settings` for this teacher shows only the «Акаунт» group; the «Google Календар» category is reachable by its direct address but is not in the list. The consent itself and everything after it (callback, connected state, disconnect, reconnect) are not yet walked.
