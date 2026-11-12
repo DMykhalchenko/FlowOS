@@ -1,0 +1,11 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/admin/crm/import"
+@using FlowOS.Web.Feed
+@inject NavigationManager Nav
+
+@* «Імпорт учнів» is a sheet on «Учні», like «Додати учня» (#10255): the route is the address the boards and the help article name, and it lands on the roster with the sheet open. *@
+
+@code {
+    protected override void OnInitialized() =>
+        Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.ClientsId}&import=true", replace: true);
+}
