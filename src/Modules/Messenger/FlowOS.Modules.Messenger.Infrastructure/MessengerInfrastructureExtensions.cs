@@ -38,9 +38,14 @@ public static class MessengerInfrastructureExtensions
         services.AddScoped<IMessengerPageConnectionRepository, MessengerPageConnectionRepository>();
         services.AddScoped<IMessengerLinkCodeRepository, MessengerLinkCodeRepository>();
         services.AddScoped<IPlatformMessengerBindingRepository, PlatformMessengerBindingRepository>();
+        services.AddScoped<IPractitionerInstagramConnectionRepository, PractitionerInstagramConnectionRepository>();
+        services.AddScoped<CompletePractitionerInstagramConnectHandler>();
+        services.AddScoped<DisconnectPractitionerInstagramHandler>();
+        services.AddScoped<GetPractitionerInstagramHandler>();
         services.AddScoped<IEmptinessProbe, MessengerIdentityBindingEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, MessengerLinkCodeEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PlatformMessengerBindingEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, PractitionerInstagramConnectionEmptinessProbe>();
         services.AddScoped<RevokeMessengerIdentityBindingHandler>();
         // CompleteMessengerPersonConnectHandler is deliberately absent: #3854 retired that flow, and
         // #3858's link-code + inbound webhook (BindMessengerIdentityHandler) replaces it — including the
@@ -91,6 +96,7 @@ public static class MessengerInfrastructureExtensions
         services.AddScoped<ICredentialEncryptionService, DataProtectionCredentialEncryptionService>();
 
         services.AddHttpClient<IMetaOAuthClient, MetaGraphOAuthClient>();
+        services.AddHttpClient<IInstagramLoginClient, InstagramLoginClient>();
         services.AddHttpClient<IMessengerSender, MetaGraphMessengerSender>();
         services.AddHttpClient<IPlatformMessengerSender, MetaGraphPlatformMessengerSender>();
 

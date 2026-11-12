@@ -511,6 +511,62 @@ namespace FlowOS.Modules.Messenger.Infrastructure.Persistence.Migrations
 
                     b.ToTable("platform_messenger_bindings", "messenger");
                 });
+
+            modelBuilder.Entity("FlowOS.Modules.Messenger.Domain.Entities.PractitionerInstagramConnection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AccountType")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("account_type");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<DateTimeOffset>("ConnectedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("connected_at_utc");
+
+                    b.Property<DateTimeOffset?>("DisconnectedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("disconnected_at_utc");
+
+                    b.Property<string>("InstagramUserId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("instagram_user_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("username");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_practitioner_instagram_connections_actor");
+
+                    b.HasIndex("InstagramUserId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_practitioner_instagram_connections_ig_user_connected")
+                        .HasFilter("status = 'Connected'");
+
+                    b.ToTable("practitioner_instagram_connections", "messenger");
+                });
 #pragma warning restore 612, 618
         }
     }

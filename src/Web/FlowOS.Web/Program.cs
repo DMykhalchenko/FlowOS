@@ -1972,6 +1972,7 @@ app.MapTelegramMiniAppReadEndpoints();
 app.MapTelegramAdminEndpoints();
 app.MapMessengerPageConnectEndpoints();
 app.MapMetaBusinessConnectEndpoints();
+app.MapPractitionerInstagramConnectEndpoints();
 app.MapContentAdminEndpoints();
 app.MapPublicContentEndpoints();
 app.MapMediaEndpoints();

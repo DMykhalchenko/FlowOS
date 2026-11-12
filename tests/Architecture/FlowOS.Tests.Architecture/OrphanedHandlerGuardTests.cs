@@ -87,6 +87,10 @@ public sealed class OrphanedHandlerGuardTests
     // first reading would have thrown away an open Feature's application layer, tests and all.
     private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
     {
+        // Meta v2 L1 (#10243): a teacher's own Instagram. Layer 3/4 ships the connect door; the «Викладання» → «Instagram» sheet and /p/{slug}
+        // that read and disconnect it are layer 4/4 of the same stack (boards TeachInstagram*, DeskPublicContactVerified).
+        ["DisconnectPractitionerInstagramHandler"] = "#10243 — wired by the «Instagram» sheet in layer 4/4",
+        ["GetPractitionerInstagramHandler"] = "#10243 — wired by the «Instagram» sheet and /p/{slug} in layer 4/4",
         // Google v2 G1 (#10255): the student import (paste, CSV, Google Contacts CSV). Its caller is the import page of /admin/crm, whose entry is not drawn on
         // a ratified board yet (the boards ImportClients / ImportClientsGoogle show the review, not where it opens); the schedule .ics source is wired already.
         ["ParseClientImportHandler"] = "#10255 — wired by the student import page once its entry is decided",
