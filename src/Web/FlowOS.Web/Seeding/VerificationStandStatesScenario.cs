@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Media;
@@ -20,6 +21,7 @@ using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
@@ -52,6 +54,7 @@ namespace FlowOS.Web.Seeding;
 // Layer 1/3: 5 a class with a hall AND a named teacher, 6 a payment provider the pay key can use, 3 a student with a paid, an unpaid and a tomorrow booking
 // and a waitlist place. Layer 2/3: 1 messages from another person, 2 feed events (a payment and a class to mark), 4 a class moved after an alarm.
 // Layer 3/3: 7 a teacher with students who have visits, 8 three people asking for the same class, 9 rent for a studio-less teacher.
+// Then (#10176): the stand has a street address and the named teacher of the hall class is linked to an account, so «Де · Маршрут» and «Написати» show.
 // Then (#9865): 10 photos — an avatar and a gallery for the teacher, a logo and a gallery for the space — so the filled forms of the photo pattern (D52-P7) can be measured without a write to staging.
 internal sealed class VerificationStandStatesScenario : ISeedScenario
 {
@@ -112,7 +115,10 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
 
         await EnsureProviderAsync(services, tenantId, host.Id, cancellationToken).ConfigureAwait(false);
 
+        await EnsureStreetAddressAsync(services, tenant, cancellationToken).ConfigureAwait(false);
+
         var instructor = await EnsureInstructorAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
+        await EnsureInstructorAccountAsync(services, tenantId, instructor, cancellationToken).ConfigureAwait(false);
         var venueHall = await EnsureHallAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
         var defaultHall = (await services.GetRequiredService<IHallRepository>().GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false))
             .First(h => h.Name != HallName).Id;
@@ -176,6 +182,42 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
         var created = await services.GetRequiredService<CreateStudioInstructorHandler>()
             .HandleAsync(new CreateStudioInstructorCommand(tenantId, InstructorName), cancellationToken).ConfigureAwait(false);
         return new StudioInstructorId(created.Id);
+    }
+
+    // #10176 — the «Де · Маршрут» row of a tenant-scoped class reads the space's street address, so the stand needs one. Only while it has none (an address typed by hand is
+    // theirs); the rest of the settings record is carried over because UpdateStudioSettings replaces it whole.
+    private static async Task EnsureStreetAddressAsync(IServiceProvider services, Tenant tenant, CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(tenant.StreetAddress))
+            return;
+
+        var place = DemoPeople.Kyiv;
+        await services.GetRequiredService<UpdateStudioSettingsHandler>()
+            .HandleAsync(new UpdateStudioSettingsCommand(
+                new TenantId(tenant.Id.Value), Actor: "seed", StreetAddress: place.Street,
+                AddressLocality: string.IsNullOrWhiteSpace(tenant.AddressLocality) ? place.City : tenant.AddressLocality,
+                Telephone: tenant.Telephone, GoogleBusinessProfileUrl: tenant.GoogleBusinessProfileUrl, TimeZoneId: tenant.TimeZoneId,
+                Coordinates: tenant.Coordinates ?? GeoCoordinates.Create(place.Latitude, place.Longitude)), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    // #10176 — «Веде · Написати» needs a teacher with an account. The named teacher is linked to the stand's active teacher `vstand.active`, who already has the
+    // edge to the stand student (state 1) that a message needs. Only while the instructor is unlinked.
+    private static async Task EnsureInstructorAccountAsync(
+        IServiceProvider services, TenantId tenantId, StudioInstructorId instructor, CancellationToken cancellationToken)
+    {
+        var teacher = await services.GetRequiredService<UserManager<FlowOSUser>>()
+            .FindByEmailAsync(VerificationStandScenario.ActiveTeacherEmail).ConfigureAwait(false);
+        if (teacher is null)
+            return;
+
+        var known = await services.GetRequiredService<IStudioInstructorRepository>().FindAsync(instructor, tenantId, cancellationToken).ConfigureAwait(false);
+        if (known is null || known.LinkedActorId.HasValue)
+            return;
+
+        await services.GetRequiredService<LinkInstructorActorHandler>()
+            .HandleAsync(new LinkInstructorActorCommand(tenantId, instructor, new PlatformActorId(teacher.Id)), cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private static async Task<HallId> EnsureHallAsync(IServiceProvider services, TenantId tenantId, CancellationToken cancellationToken)
