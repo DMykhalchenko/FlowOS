@@ -29,7 +29,7 @@
     {
         var horizon = Clock.GetUtcNow().AddDays(14);
         var description = PublicMetaDescriptions.StudioClasses(
-            Localizer, System.Globalization.CultureInfo.CurrentUICulture, StudioName, _nap?.StreetAddress, _nap?.AddressLocality,
+            Localizer, System.Globalization.CultureInfo.CurrentUICulture, StudioName, _nap?.StreetAddress, PublicMetaDescriptions.CityWithDistrict(_nap?.AddressLocality, _nap?.Business?.District),
             _upcoming.Count(s => s.StartUtc < horizon));
         var classesTitle = StudioName + Localizer["StudioClasses.ClassesSuffix"];
         var url = PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug + "/classes";

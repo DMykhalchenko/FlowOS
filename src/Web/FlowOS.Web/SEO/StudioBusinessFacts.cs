@@ -12,6 +12,7 @@ namespace FlowOS.Web.SEO;
 /// </summary>
 /// <param name="ImageRef">The opaque media ref of the studio's cover (the first photo of its gallery), else its logo; the page composes <c>/media/{ref}</c>. Null when there is neither.</param>
 /// <param name="SameAs">The studio's public social accounts, in the canon render order.</param>
+/// <param name="District">The neighbourhood the space's owner picked (#10213, «Поділ»), only while it is on the list of the city its address names; null otherwise. People search by it («йога на Подолі»).</param>
 /// <param name="IsSportsActivityLocation">Every discipline the space teaches is in the <c>movement-body</c> direction (and there is at least one).</param>
 public sealed record StudioBusinessFacts(
     string? ImageRef,
@@ -19,7 +20,8 @@ public sealed record StudioBusinessFacts(
     double? Longitude,
     IReadOnlyList<string> SameAs,
     bool IsSportsActivityLocation,
-    string TimeZoneId = StudioBusinessFacts.DefaultTimeZoneId)
+    string TimeZoneId = StudioBusinessFacts.DefaultTimeZoneId,
+    District? District = null)
 {
     /// <summary>The zone a studio's class times are written in when the tenant carries none (every studio is in Ukraine today).</summary>
     public const string DefaultTimeZoneId = "Europe/Kyiv";
@@ -31,17 +33,24 @@ public sealed record StudioBusinessFacts(
     public static async Task<StudioBusinessFacts> ReadAsync(IServiceProvider scope, Tenant tenant, CancellationToken cancellationToken)
     {
         var taught = await scope.GetRequiredService<ITenantTaughtDisciplinesReader>().GetAsync(tenant.Id, cancellationToken).ConfigureAwait(false);
-        return From(tenant, taught, scope.GetRequiredService<ICatalogueReader>());
+        return From(tenant, taught, scope.GetRequiredService<ICatalogueReader>(), scope.GetService<ICityReference>());
     }
 
-    public static StudioBusinessFacts From(Tenant tenant, IReadOnlyList<string> taughtDisciplines, ICatalogueReader catalogue) =>
+    public static StudioBusinessFacts From(Tenant tenant, IReadOnlyList<string> taughtDisciplines, ICatalogueReader catalogue, ICityReference? cities = null) =>
         new(
             tenant.Gallery.FirstOrDefault().Key ?? tenant.LogoRef,
             tenant.Coordinates?.Latitude,
             tenant.Coordinates?.Longitude,
             [.. tenant.SocialLinks.Select(l => l.Url)],
             IsMovementBodyOnly(taughtDisciplines, catalogue),
-            string.IsNullOrWhiteSpace(tenant.TimeZoneId) ? DefaultTimeZoneId : tenant.TimeZoneId);
+            string.IsNullOrWhiteSpace(tenant.TimeZoneId) ? DefaultTimeZoneId : tenant.TimeZoneId,
+            DistrictOf(tenant, cities));
+
+    // A stored slug counts only while it is on the list of the city the address names NOW: a space that moved city must not carry a stale district onto a public page.
+    internal static District? DistrictOf(Tenant tenant, ICityReference? cities) =>
+        cities is not null && cities.TryResolveLocality(tenant.AddressLocality, out var city) && city.TryGetDistrict(tenant.AddressDistrict, out var district)
+            ? district
+            : null;
 
     // A discipline the catalogue does not know, or one with no direction, is NOT movement-body: the subtype is claimed only when every discipline is known to be.
     internal static bool IsMovementBodyOnly(IReadOnlyList<string> taughtDisciplines, ICatalogueReader catalogue) =>

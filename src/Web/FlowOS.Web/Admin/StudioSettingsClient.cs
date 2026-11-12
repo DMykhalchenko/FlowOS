@@ -158,7 +158,7 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
             return null;
 
         var taught = await sp.GetRequiredService<FlowOS.Modules.Scheduling.Application.Queries.ITenantTaughtDisciplinesReader>().GetAsync(tenant.Id, cancellationToken).ConfigureAwait(false);
-        var facts = FlowOS.Web.SEO.StudioBusinessFacts.From(tenant, taught, sp.GetRequiredService<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>());
+        var facts = FlowOS.Web.SEO.StudioBusinessFacts.From(tenant, taught, sp.GetRequiredService<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(), sp.GetRequiredService<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>());
 
         // The same read the public classes page and its Event list make, over the same window.
         var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();

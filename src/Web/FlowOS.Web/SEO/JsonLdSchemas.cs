@@ -90,6 +90,10 @@ internal static class JsonLdSchemas
             };
         }
 
+        // #10213: the neighbourhood the owner picked from the city's list — what «йога на Подолі» is matched against. PostalAddress has no district property, so it is the area served.
+        if (facts?.District is { } district)
+            obj["areaServed"] = new JsonObject { ["@type"] = "Place", ["name"] = district.NameUk };
+
         if (telephone is not null) obj["telephone"] = telephone;
 
         var cleanMap = hasMap is null ? null : WithoutTrackingParameters(hasMap);
