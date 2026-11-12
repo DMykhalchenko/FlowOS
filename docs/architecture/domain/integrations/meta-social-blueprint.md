@@ -1,6 +1,8 @@
 # Meta (Facebook / Instagram) Integration Blueprint
 
 Trace IDs: TRC-META-SOCIAL-001
+
+> **Being superseded:** [`meta-integration-v2.md`](../../meta-integration-v2.md) (TRC-META-INTEGRATIONS-002) rebuilds this for the person-first product. Once its PR is approved by the owner, v2 wins where the two disagree.
 Parent epic: #453
 Related: TRC-INTEGRATIONS-OWNERSHIP-001, TRC-PRACTITIONER-FIRST-001, TRC-META-INTEGRATIONS-001
 Decisions: DEC-064, DEC-065, DEC-066

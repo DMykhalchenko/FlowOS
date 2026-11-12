@@ -1,6 +1,8 @@
 # Meta Integration Blueprint
 
 Trace IDs: TRC-META-INTEGRATIONS-001
+
+> **Being superseded:** [`meta-integration-v2.md`](meta-integration-v2.md) (TRC-META-INTEGRATIONS-002) rebuilds this for the person-first product. Once its PR is approved by the owner, v2 wins where the two disagree.
 Related: #339
 
 ## Purpose
