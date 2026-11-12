@@ -180,6 +180,10 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(u => u.OperatorLockReason)
              .HasColumnName("operator_lock_reason")
              .HasMaxLength(512);
+            // #10222 / DEC-401 — the review account's expiry; NULL for every ordinary account, which is every row but the
+            // few an admin marks. Presence is the status, so there is no second column and no index to maintain.
+            b.Property(u => u.ReviewAccountExpiresAt)
+             .HasColumnName("review_account_expires_at");
             b.Property(u => u.SocialMediaLink)
              .HasConversion(
                  link => link == null ? null : link.Value.Value,
