@@ -64,6 +64,7 @@ public static class FeedbackEndpoints
         // an operator pass the text on to it. The tick is only meaningful with a space, exactly as the form only offers it with one.
         [Microsoft.AspNetCore.Mvc.FromForm] string? space,
         [Microsoft.AspNetCore.Mvc.FromForm] string? handOver,
+        [Microsoft.AspNetCore.Mvc.FromForm] string? spaceName,
         CancellationToken ct)
     {
         var returnPage = ResolveReturnPage(returnTo);
@@ -131,7 +132,7 @@ public static class FeedbackEndpoints
         var optedIn = !string.IsNullOrEmpty(notifyMe);
 
         if (invalid.Count > 0)
-            return Results.Redirect(BuildErrorRedirect(returnPage, invalid, name, email, message, optedIn, kind, screen, replyChannel, space, handOver));
+            return Results.Redirect(BuildErrorRedirect(returnPage, invalid, name, email, message, optedIn, kind, screen, replyChannel, space, handOver, spaceName));
 
         // #6977 — only a signed-in caller who ticked "notify me" gets a reach-back id; an anonymous visitor
         // has no actor to resolve (their channel would be email, a separate open question), so SubmittedBy
@@ -155,15 +156,22 @@ public static class FeedbackEndpoints
         {
             // The aggregate is the single validation authority; if it rejects something the light checks
             // above let through, fall back to the same retry state rather than a 500.
-            return Results.Redirect(BuildErrorRedirect(returnPage, ["message"], name, email, message, optedIn, kind, screen, replyChannel, space, handOver));
+            return Results.Redirect(BuildErrorRedirect(returnPage, ["message"], name, email, message, optedIn, kind, screen, replyChannel, space, handOver, spaceName));
         }
 
         // The sent screen tells the sender the number to quote, the error number added for them and the channel the answer will come by (board FeedbackSent).
         var sent = $"{returnPage}?done=1&n={number}&ch={parsedChannel.Value}";
         if (!string.IsNullOrEmpty(traceId)) sent += $"&trace={Uri.EscapeDataString(traceId)}";
-        if (allowHandOver) sent += "&handed=1";
+        if (allowHandOver)
+        {
+            sent += "&handed=1";
+            if (!string.IsNullOrWhiteSpace(spaceName)) sent += $"&spaceName={Uri.EscapeDataString(spaceName.Trim()[..Math.Min(spaceName.Trim().Length, MaxSpaceNameLength)])}";
+        }
         return Results.Redirect(sent);
     }
+
+    // The name is only the label of the sent screen (the endpoint hands over by id), so it is cut rather than refused.
+    private const int MaxSpaceNameLength = 120;
 
     // The build the sender was on, read on the server: a value the browser posts about itself is not evidence of the version.
     private static readonly string AppVersion = typeof(FeedbackEndpoints).Assembly
@@ -198,7 +206,7 @@ public static class FeedbackEndpoints
 
     private static string BuildErrorRedirect(
         string returnPage, IReadOnlyCollection<string> invalid, string name, string email, string message, bool notifyMe,
-        string? kind = null, string? screen = null, string? replyChannel = null, string? space = null, string? handOver = null)
+        string? kind = null, string? screen = null, string? replyChannel = null, string? space = null, string? handOver = null, string? spaceName = null)
     {
         var url = $"{returnPage}?error={Uri.EscapeDataString(string.Join(',', invalid))}";
         if (name.Length > 0) url += $"&name={Uri.EscapeDataString(name)}";
@@ -207,7 +215,7 @@ public static class FeedbackEndpoints
         if (notifyMe) url += "&notifyMe=true";
 
         // The choices of the form survive a refused send, as the text does.
-        foreach (var (key, value) in new[] { ("kind", kind), ("screen", screen), ("replyChannel", replyChannel), ("space", space), ("handOver", handOver) })
+        foreach (var (key, value) in new[] { ("kind", kind), ("screen", screen), ("replyChannel", replyChannel), ("space", space), ("spaceName", spaceName), ("handOver", handOver) })
         {
             if (!string.IsNullOrEmpty(value))
                 url += $"&{key}={Uri.EscapeDataString(value)}";

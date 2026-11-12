@@ -166,6 +166,8 @@
        page leaves no side margins. A wide screen keeps the header and the pane beside the list. */
     .flow-shell--convo .flow-header { display: none; }
     .flow-shell--convo .flow-content { padding: 0; }
+
+    .flow-shell--sent .flow-header { display: none; }
 }
 
 /* P0 «Оболочка» (D46-N5) — with the rail on, from 1024 px the frame is [rail | page]: no header, no resting dock. The context dock (a form's or a detail's own keys) stays until each such surface carries

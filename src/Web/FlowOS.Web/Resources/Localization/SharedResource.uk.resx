@@ -2027,6 +2027,9 @@ Email: {Email}
   <data name="MeFeedback.FactSpaceHint" xml:space="preserve">
     <value>без вашого контакту</value>
   </data>
+  <data name="MeFeedback.DoneSpaceSentence" xml:space="preserve">
+    <value>Простір «{0}» вже отримав ваш текст — оплату й запис перевіряє він.</value>
+  </data>
   <data name="MeFeedback.ErrorMessage" xml:space="preserve">
     <value>Будь ласка, введіть повідомлення.</value>
   </data>
