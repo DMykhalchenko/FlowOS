@@ -81,7 +81,7 @@ public sealed class RentHallClientTests
     {
         GivenTerms();
 
-        var quote = await Client().QuoteAsync(new HallWindow(_studio.Id.Value, _hall, Start, 1), CancellationToken.None);
+        var quote = await Client().QuoteAsync(new HallWindow(_studio.Id.Value, _hall, Start, 60), CancellationToken.None);
 
         Assert.Equal(80_000, quote.PriceKopecks);
         Assert.Equal(Start.AddHours(1), quote.EndUtc);
@@ -91,7 +91,7 @@ public sealed class RentHallClientTests
     public async Task Quote_OfAHallThatHasNoTerms_IsRefusedWithItsCode()
     {
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Client().QuoteAsync(new HallWindow(_studio.Id.Value, _hall, Start, 1), CancellationToken.None));
+            () => Client().QuoteAsync(new HallWindow(_studio.Id.Value, _hall, Start, 60), CancellationToken.None));
 
         Assert.Equal("hall_rental.hall_not_rentable", ex.Message);
     }
@@ -102,7 +102,7 @@ public sealed class RentHallClientTests
         GivenTerms(rentable: false);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Client().QuoteAsync(new HallWindow(_studio.Id.Value, _hall, Start, 1), CancellationToken.None));
+            () => Client().QuoteAsync(new HallWindow(_studio.Id.Value, _hall, Start, 60), CancellationToken.None));
 
         Assert.Equal("hall_rental.hall_not_rentable", ex.Message);
     }
@@ -115,7 +115,7 @@ public sealed class RentHallClientTests
         _terms.ResolveAsync(unknown, _hall, Arg.Any<CancellationToken>()).Returns(await _terms.ResolveAsync(_studio.Id, _hall, CancellationToken.None));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Client().QuoteAsync(new HallWindow(unknown.Value, _hall, Start, 1), CancellationToken.None));
+            () => Client().QuoteAsync(new HallWindow(unknown.Value, _hall, Start, 60), CancellationToken.None));
 
         Assert.Equal("hall_rental.hall_not_rentable", ex.Message);
     }
@@ -128,7 +128,7 @@ public sealed class RentHallClientTests
         HallRentalRequest? added = null;
         await _requests.AddAsync(Arg.Do<HallRentalRequest>(r => added = r), Arg.Any<CancellationToken>());
 
-        var outcome = await Client().RequestAsync(teacher, [], new HallWindow(_studio.Id.Value, _hall, Start, 2), CancellationToken.None);
+        var outcome = await Client().RequestAsync(teacher, [], new HallWindow(_studio.Id.Value, _hall, Start, 120), CancellationToken.None);
 
         Assert.False(outcome.Confirmed);
         Assert.NotNull(added);
@@ -148,7 +148,7 @@ public sealed class RentHallClientTests
         var unknown = TenantId.New();
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Client().RequestAsync(APractitioner(), [], new HallWindow(unknown.Value, _hall, Start, 1), CancellationToken.None));
+            () => Client().RequestAsync(APractitioner(), [], new HallWindow(unknown.Value, _hall, Start, 60), CancellationToken.None));
 
         Assert.Equal("hall_rental.hall_not_rentable", ex.Message);
         await _requests.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
@@ -161,7 +161,7 @@ public sealed class RentHallClientTests
         GivenTerms();
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Client().RequestAsync(PlatformActorId.New(), [], new HallWindow(_studio.Id.Value, _hall, Start, 1), CancellationToken.None));
+            () => Client().RequestAsync(PlatformActorId.New(), [], new HallWindow(_studio.Id.Value, _hall, Start, 60), CancellationToken.None));
 
         Assert.Equal("hall_search.practitioner_required", ex.Message);
         await _requests.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
@@ -173,7 +173,7 @@ public sealed class RentHallClientTests
         GivenTerms();
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Client().RequestAsync(APractitioner(), [_studio.Id], new HallWindow(_studio.Id.Value, _hall, Start, 1), CancellationToken.None));
+            () => Client().RequestAsync(APractitioner(), [_studio.Id], new HallWindow(_studio.Id.Value, _hall, Start, 60), CancellationToken.None));
 
         Assert.Equal("hall_rental.own_hall", ex.Message);
         await _requests.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
@@ -185,7 +185,7 @@ public sealed class RentHallClientTests
         GivenTerms();
 
         var outcome = await Client().RequestAsync(
-            APractitioner(), [TenantId.New()], new HallWindow(_studio.Id.Value, _hall, Start, 1), CancellationToken.None);
+            APractitioner(), [TenantId.New()], new HallWindow(_studio.Id.Value, _hall, Start, 60), CancellationToken.None);
 
         Assert.False(outcome.Confirmed);
     }
@@ -196,7 +196,7 @@ public sealed class RentHallClientTests
     {
         GivenTerms();
         var teacher = APractitioner();
-        var window = new HallWindow(_studio.Id.Value, _hall, Start, 1);
+        var window = new HallWindow(_studio.Id.Value, _hall, Start, 60);
         HallRentalRequest? first = null;
         await _requests.AddAsync(Arg.Do<HallRentalRequest>(r => first = r), Arg.Any<CancellationToken>());
         var client = Client();

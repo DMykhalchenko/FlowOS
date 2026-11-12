@@ -252,7 +252,7 @@ public sealed class FindHallPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => cut.FindAll(".fh-seg")[0].QuerySelectorAll("button")[2].Click());
 
         cut.WaitForAssertion(() => Assert.Equal(2, _client.Calls));
-        Assert.Equal(3, _client.Last!.DurationHours);
+        Assert.Equal(180, _client.Last!.DurationMinutes);
     }
 
     [Fact]
@@ -402,9 +402,34 @@ public sealed class FindHallPageTests : FlowOSTestContext
         var asked = Assert.Single(_rent.Requested);
         Assert.Equal(actor, asked.Requester.Value);
         Assert.Equal(FreeStart, asked.Window.StartUtc);
-        Assert.Equal(1, asked.Window.DurationHours);
+        Assert.Equal(60, asked.Window.DurationMinutes);
         cut.WaitForAssertion(() => Assert.True(_client.Calls > callsBefore));
         Assert.Equal(N("Закрити", "Close"), Dock.AllKeys().Single().Label);
+    }
+
+    // Board BookHall: the segment is 1 · 1,5 · 2 h, and an hour and a half is asked for as 90 minutes — the window ends half an hour into the next hour.
+    [Fact]
+    public async Task TheBookingSegmentIsOneOneAndAHalfTwo_AndAnHourAndAHalfIsRequestedAsNinetyMinutes()
+    {
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false)];
+        var cut = RenderPage();
+        await PickPlaceAsync(cut);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item-btn")));
+        await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
+
+        var options = cut.FindAll("[aria-labelledby='bh-hours-label'] .bh-seg-opt");
+        Assert.Equal(3, options.Count);
+        Assert.Matches("^1[,.]5", options[1].TextContent.Trim());
+
+        await cut.InvokeAsync(() => options[1].Click());
+        cut.WaitForAssertion(() => Assert.Equal(90, _client.Last!.DurationMinutes));
+        cut.WaitForAssertion(() => Assert.Matches("1[,.]5", cut.Find("[name='fh-open-duration'] .fh-sum-v").TextContent));
+        await PressDockKeyAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bh-done")));
+        var asked = Assert.Single(_rent.Requested);
+        Assert.Equal(90, asked.Window.DurationMinutes);
+        Assert.Equal(TimeSpan.FromMinutes(90), asked.Window.EndUtc - asked.Window.StartUtc);
     }
 
     [Fact]
@@ -438,7 +463,7 @@ public sealed class FindHallPageTests : FlowOSTestContext
         _client.Result = [];
         await cut.InvokeAsync(() => cut.FindAll("[aria-labelledby='bh-hours-label'] .bh-seg-opt")[1].Click());
 
-        cut.WaitForAssertion(() => Assert.Equal(2, _client.Last!.DurationHours));
+        cut.WaitForAssertion(() => Assert.Equal(90, _client.Last!.DurationMinutes));
         cut.WaitForAssertion(() => Assert.False(Dock.AllKeys().Single().Enabled));
         Assert.Single(cut.FindAll(".bh-message"));
     }

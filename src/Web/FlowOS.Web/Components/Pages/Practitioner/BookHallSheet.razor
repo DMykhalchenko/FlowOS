@@ -19,16 +19,16 @@
    The sum is TEXT — «Залу напряму» — because the platform takes no payment: rent is recorded and paid to the hall directly (DEC-221). *@
 <FlowSheet Label="@Hall.HallName" OnClose="OnClose">
     <div class="bh-sheet">
-        <ShortSheet Title="@Hall.HallName" Who="@Who" Start="@Start" End="@Start.AddHours(Hours)" Aside="@StudioTime.ToDisplay(Start).ToString("ddd, d MMM", CultureInfo.CurrentCulture)"
+        <ShortSheet Title="@Hall.HallName" Who="@Who" Start="@Start" End="@Start.AddMinutes(Minutes)" Aside="@StudioTime.ToDisplay(Start).ToString("ddd, d MMM", CultureInfo.CurrentCulture)"
                     AriaLabel="@Hall.HallName">
         @* Board BookHall: the duration is a bare segment, no caption over it (the name is for the screen reader). *@
         <span class="bh-sr" id="bh-hours-label">@Localizer["FindHall.Duration"]</span>
         <div class="bh-seg" role="radiogroup" aria-labelledby="bh-hours-label">
-            @foreach (var hours in HourOptions)
+            @foreach (var minutes in DurationOptions)
             {
-                <button type="button" role="radio" aria-checked="@(hours == Hours)" class="bh-seg-opt @(hours == Hours ? "is-on" : null)"
-                        disabled="@(_busy || _outcome is not null)" @onclick="() => OnHoursChanged.InvokeAsync(hours)">
-                    @string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.Hours"].Value, hours)
+                <button type="button" role="radio" aria-checked="@(minutes == Minutes)" class="bh-seg-opt @(minutes == Minutes ? "is-on" : null)"
+                        disabled="@(_busy || _outcome is not null)" @onclick="() => OnDurationChanged.InvokeAsync(minutes)">
+                    @string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.Hours"].Value, minutes / 60.0)
                 </button>
             }
         </div>
@@ -60,9 +60,10 @@
     /// <summary>The start the teacher is asking for — one of the hall's free starts the search returned.</summary>
     [Parameter, EditorRequired] public DateTimeOffset Start { get; set; }
 
-    [Parameter, EditorRequired] public int Hours { get; set; }
+    /// <summary>The length asked for, in minutes (a multiple of the half-hour step).</summary>
+    [Parameter, EditorRequired] public int Minutes { get; set; }
 
-    [Parameter, EditorRequired] public IReadOnlyList<int> HourOptions { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<int> DurationOptions { get; set; } = [];
 
     /// <summary>The signed-in person asking. Passed by the page from the session — the sheet reads no claim itself.</summary>
     [Parameter, EditorRequired] public PlatformActorId Searcher { get; set; }
@@ -72,7 +73,7 @@
     /// <summary>True when the search that followed a change of duration no longer lists this start: the hour is taken, and «Забронювати» is off.</summary>
     [Parameter] public bool Gone { get; set; }
 
-    [Parameter, EditorRequired] public EventCallback<int> OnHoursChanged { get; set; }
+    [Parameter, EditorRequired] public EventCallback<int> OnDurationChanged { get; set; }
 
     [Parameter, EditorRequired] public EventCallback OnBooked { get; set; }
 
@@ -112,7 +113,7 @@
     protected override async Task OnParametersSetAsync()
     {
         SyncDock();
-        var key = $"{Hall.HallId}|{Start:O}|{Hours}";
+        var key = $"{Hall.HallId}|{Start:O}|{Minutes}";
         if (key == _quotedFor || Hall.FreeForSearcher)
             return;
 
@@ -121,7 +122,7 @@
         _message = null;
         try
         {
-            var quote = await RentHall.QuoteAsync(new HallWindow(Hall.LandlordTenantId, Hall.HallId, Start, Hours), CancellationToken.None);
+            var quote = await RentHall.QuoteAsync(new HallWindow(Hall.LandlordTenantId, Hall.HallId, Start, Minutes), CancellationToken.None);
             // A quicker change of duration has already asked for another sum: this answer is for a window no longer on screen.
             if (key == _quotedFor)
                 _quote = quote;
@@ -146,7 +147,7 @@
         _message = null;
         try
         {
-            _outcome = await RentHall.RequestAsync(Searcher, OwnStudios, new HallWindow(Hall.LandlordTenantId, Hall.HallId, Start, Hours), CancellationToken.None);
+            _outcome = await RentHall.RequestAsync(Searcher, OwnStudios, new HallWindow(Hall.LandlordTenantId, Hall.HallId, Start, Minutes), CancellationToken.None);
             await OnBooked.InvokeAsync();
         }
         catch (InvalidOperationException ex)
