@@ -15,26 +15,41 @@ public sealed record ConnectMessengerPageCommand(
     MessengerSurface Surface,
     string PageAccessToken,
     string? Username = null,
-    string? PageName = null);
+    string? PageName = null,
+    MetaTokenGrant TokenGrant = MetaTokenGrant.User);
 
 public sealed class ConnectMessengerPageHandler
 {
     private readonly IMessengerPageConnectionRepository _repository;
+    private readonly TimeProvider _clock;
 
-    public ConnectMessengerPageHandler(IMessengerPageConnectionRepository repository)
-        => _repository = repository;
+    public ConnectMessengerPageHandler(IMessengerPageConnectionRepository repository, TimeProvider? clock = null)
+    {
+        _repository = repository;
+        _clock = clock ?? TimeProvider.System;
+    }
 
     public async Task HandleAsync(ConnectMessengerPageCommand command, CancellationToken cancellationToken)
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = _clock.GetUtcNow();
+
+        // Meta v2 L2 (#10243) — a space has one live Page per surface: connecting another Page («Обрати іншу сторінку») retires the one before
+        // it, so delivery never has two live connections to choose between (FindConnectedByTenantAsync returns one).
+        foreach (var live in await _repository.ListLiveByTenantAsync(command.TenantId, command.Surface, cancellationToken))
+        {
+            if (live.PageId != command.PageId)
+                live.Disconnect(now);
+        }
+
         var existing = await _repository.FindAsync(command.TenantId, command.PageId, command.Surface, cancellationToken);
 
         if (existing is not null)
-            existing.Reconnect(command.PageAccessToken, now, command.Username, command.PageName);
+            existing.Reconnect(command.PageAccessToken, now, command.Username, command.PageName, command.TokenGrant);
         else
             await _repository.AddAsync(
                 MessengerPageConnection.Connect(
-                    command.TenantId, command.PageId, command.Surface, command.PageAccessToken, now, command.Username, command.PageName),
+                    command.TenantId, command.PageId, command.Surface, command.PageAccessToken, now, command.Username, command.PageName,
+                    command.TokenGrant),
                 cancellationToken);
 
         await _repository.SaveChangesAsync(cancellationToken);

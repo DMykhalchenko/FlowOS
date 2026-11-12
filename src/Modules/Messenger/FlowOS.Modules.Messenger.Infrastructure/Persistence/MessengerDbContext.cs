@@ -94,6 +94,7 @@ public sealed class MessengerDbContext : DbContext
             b.Property(x => x.PageAccessToken).HasColumnName("page_access_token").HasMaxLength(1024);
             b.Property(x => x.Username).HasColumnName("username").HasMaxLength(255);
             b.Property(x => x.PageName).HasColumnName("page_name").HasMaxLength(255);
+            b.Property(x => x.TokenGrant).HasColumnName("token_grant").HasMaxLength(32).HasConversion<string>();
             b.Property(x => x.Status).HasColumnName("status");
             b.Property(x => x.ConnectedAtUtc).HasColumnName("connected_at_utc");
             b.Property(x => x.LastHealthyAtUtc).HasColumnName("last_healthy_at_utc");

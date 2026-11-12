@@ -2,6 +2,7 @@
 using System.Text.Json;
 using System.Web;
 using FlowOS.Modules.Messenger.Application.Ports;
+using FlowOS.Modules.Messenger.Domain.Entities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -230,6 +231,39 @@ public sealed class MetaGraphOAuthClient : IMetaOAuthClient
                     : null;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    // Meta v2 L2 (#10243) — /debug_token, asked with the app token (app id|secret), names the kind of the token it inspects. Only USER and
+    // SYSTEM_USER are answers; anything else, an error or no answer is null, which the caller records as the weaker user grant.
+    public async Task<MetaTokenGrant?> GetTokenGrantAsync(string accessToken, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(accessToken);
+
+        try
+        {
+            var query = HttpUtility.ParseQueryString(string.Empty);
+            query["input_token"] = accessToken;
+            query["access_token"] = $"{_options.AppId}|{_options.AppSecret}";
+            using var response = await _http.GetAsync($"{_options.GraphApiBaseUrl}/debug_token?{query}", cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+                return null;
+
+            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            using var doc = JsonDocument.Parse(body);
+            if (!doc.RootElement.TryGetProperty("data", out var data) || !data.TryGetProperty("type", out var type))
+                return null;
+
+            return type.GetString() switch
+            {
+                "SYSTEM_USER" => MetaTokenGrant.BusinessSystemUser,
+                "USER" => MetaTokenGrant.User,
+                _ => null,
+            };
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
         {
             return null;
         }

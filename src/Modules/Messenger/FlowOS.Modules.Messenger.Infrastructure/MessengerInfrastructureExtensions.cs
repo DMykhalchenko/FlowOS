@@ -48,6 +48,7 @@ public static class MessengerInfrastructureExtensions
         // deleted that handler outright rather than redirecting its KnownOrphans entry to a new issue: it
         // has no gap left to fill, its replacement already ships. Only the studio page-connect half survives.
         services.AddScoped<CompleteMessengerPageConnectHandler>();
+        services.AddScoped<CompleteMetaBusinessConnectHandler>();
         services.AddScoped<ConnectMessengerPageHandler>();
         services.AddScoped<DisconnectMessengerPageHandler>();
         services.AddScoped<MarkMessengerPageDegradedHandler>();

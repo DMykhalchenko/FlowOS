@@ -44,7 +44,7 @@ public sealed class CompleteMessengerPageConnectHandler
         var pages = await _oauth.GetPagesAsync(token.AccessToken, cancellationToken);
 
         if (pages.Count == 0)
-            throw new InvalidOperationException(await NoPagesCauseAsync(token.AccessToken, cancellationToken));
+            throw new InvalidOperationException(await MetaNoPagesCause.ResolveAsync(_oauth, token.AccessToken, cancellationToken));
 
         var page = pages[0];
 
@@ -61,20 +61,6 @@ public sealed class CompleteMessengerPageConnectHandler
         await _connect.HandleAsync(
             new ConnectMessengerPageCommand(command.TenantId, new MetaPageId(page.Id), command.Surface, encryptedToken, username, page.Name),
             cancellationToken);
-    }
-
-    // Meta v2 L0 (#10247) — an empty Pages list used to be one key for three different situations. Which one is read from the token's own
-    // permissions: pages_show_list not granted is the person's choice in Meta's dialog; granted with an empty list is a Page held only through
-    // a business portfolio (no direct role — only business_management shows it, meta-integration-v2.md §2). Unreadable stays the old key.
-    private async Task<string> NoPagesCauseAsync(string userAccessToken, CancellationToken cancellationToken)
-    {
-        var granted = await _oauth.GetGrantedPermissionsAsync(userAccessToken, cancellationToken);
-        return granted switch
-        {
-            null => NoPagesAvailable,
-            _ when !granted.Contains("pages_show_list", StringComparer.Ordinal) => NoPagesPermissionNotGranted,
-            _ => NoPagesNoDirectRole,
-        };
     }
 
     public const string NoPagesAvailable = "messenger.no_pages_available";
