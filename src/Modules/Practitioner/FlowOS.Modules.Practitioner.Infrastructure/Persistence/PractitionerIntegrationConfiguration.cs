@@ -25,6 +25,8 @@ internal sealed class PractitionerIntegrationConfiguration : IEntityTypeConfigur
         b.Property(x => x.Provider).HasColumnName("provider");
         b.Property(x => x.Status).HasColumnName("status");
         b.Property(x => x.DegradeReason).HasColumnName("degrade_reason");
+        b.Property(x => x.UsesAppCalendar).HasColumnName("uses_app_calendar").HasDefaultValue(false);
+        b.Property(x => x.FlowOsCalendarId).HasColumnName("flowos_calendar_id").HasMaxLength(512);
 
         b.Property(x => x.Credential)
          .HasConversion(

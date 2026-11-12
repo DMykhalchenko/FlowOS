@@ -514,6 +514,11 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("GoogleCalendarId")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("google_calendar_id");
+
                     b.Property<string>("GoogleEventId")
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)")
@@ -577,6 +582,11 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("degrade_reason");
 
+                    b.Property<string>("FlowOsCalendarId")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("flowos_calendar_id");
+
                     b.Property<int>("Provider")
                         .HasColumnType("integer")
                         .HasColumnName("provider");
@@ -588,6 +598,12 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at_utc");
+
+                    b.Property<bool>("UsesAppCalendar")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("uses_app_calendar");
 
                     b.HasKey("Id");
 
