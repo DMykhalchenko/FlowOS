@@ -2520,6 +2520,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.ClientsAddHead" xml:space="preserve">
     <value>Student</value>
   </data>
+  <data name="Feed.ClientsImport" xml:space="preserve">
+    <value>Import students</value>
+  </data>
+  <data name="Feed.ClientsImportHead" xml:space="preserve">
+    <value>Import</value>
+  </data>
   <data name="Feed.OrdersHead" xml:space="preserve">
     <value>Order</value>
   </data>

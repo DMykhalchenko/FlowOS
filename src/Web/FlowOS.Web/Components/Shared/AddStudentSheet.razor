@@ -87,6 +87,11 @@
                         <FlowSwitch Checked="_invite" name="student-invite" aria-label="@AdminLocalizer["AddStudent.Invite"]" OnToggle="ToggleInvite" />
                     </label>
                     <p class="as-hint">@AdminLocalizer["AddStudent.Consent"]</p>
+                    @if (OnImport.HasDelegate)
+                    {
+                        @* #10255 (boards StudentAdd, DeskStudentAdd, design chat 12.11): many at once come from a file. *@
+                        <button type="button" class="as-import" name="add-student-import" @onclick="OnImport">@AdminLocalizer["AddStudent.ImportRow"] ›</button>
+                    }
                 }
 
                 @if (_pending.Count > 0)
@@ -116,6 +121,9 @@
     [Parameter] public Guid? TenantId { get; set; }
 
     [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The bottom row «Додати кількох — з файлу ›»: the host opens the student import in place of this sheet. Absent for a teacher, who has no list of their own to import into.</summary>
+    [Parameter] public EventCallback OnImport { get; set; }
 
     /// <summary>The created record's id (the place that opened the sheet highlights it): after «Додати» with the switch off, or after the invitation was handed over.</summary>
     [Parameter] public EventCallback<Guid?> OnDone { get; set; }

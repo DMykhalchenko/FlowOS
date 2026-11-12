@@ -36,6 +36,15 @@ public interface ICrmAdminClient
     // A default member, so the many test doubles of this interface need no change; CrmAdminClient overrides it with the real create.
     Task<ClientDto> AddStudentAsync(TenantId tenantId, string firstName, string? lastName, string? email, string? phone, CancellationToken cancellationToken)
         => CreateClientAsync(tenantId, firstName, lastName ?? string.Empty, email, phone, cancellationToken);
+
+    // Google v2 G1 (#10255) — the student import: one reader for a pasted table, a CSV and a Google Contacts CSV, and the confirm that creates each accepted row (or merges it into the student the space has).
+    // Default members, like AddStudentAsync, so the test doubles of this interface need no change.
+    Task<FlowOS.Modules.CRM.Application.Commands.ClientImportResult> ParseClientImportAsync(TenantId tenantId, string rawInput, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
+
+    Task<IReadOnlyList<FlowOS.Modules.CRM.Application.Commands.ClientImportConfirmRowResult>> ConfirmClientImportAsync(
+        TenantId tenantId, IReadOnlyList<FlowOS.Modules.CRM.Application.Commands.ClientImportConfirmRow> rows, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
     // #6365 — a visitor who gives no personal data at all, not even a name. `displayLabel` is an
     // optional, non-identifying roster tag (e.g. "Гість 1"); unlike CreateClientAsync above, no
     // first/last name is collected or required.
@@ -277,6 +286,21 @@ public sealed class CrmAdminClient : ICrmAdminClient
         return await create
             .HandleAsync(new CreateClientCommand(tenantId, firstName, lastName, email, phone, GdprConsentGiven: true), cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    public async Task<FlowOS.Modules.CRM.Application.Commands.ClientImportResult> ParseClientImportAsync(TenantId tenantId, string rawInput, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.CRM.Application.Commands.ParseClientImportHandler>();
+        return await handler.HandleAsync(new FlowOS.Modules.CRM.Application.Commands.ParseClientImportCommand(tenantId, rawInput), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<FlowOS.Modules.CRM.Application.Commands.ClientImportConfirmRowResult>> ConfirmClientImportAsync(
+        TenantId tenantId, IReadOnlyList<FlowOS.Modules.CRM.Application.Commands.ClientImportConfirmRow> rows, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.CRM.Application.Commands.ConfirmClientImportHandler>();
+        return await handler.HandleAsync(new FlowOS.Modules.CRM.Application.Commands.ConfirmClientImportCommand(tenantId, rows), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<ClientDto> AddStudentAsync(
