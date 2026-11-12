@@ -4,7 +4,11 @@
 .wzt { display: flex; flex-direction: column; gap: 20px; }
 .wzt-group { display: flex; flex-direction: column; gap: 6px; }
 .wzt-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.wzt-label { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--sumi-3); }
+/* Boards EventForm / DeskWizard (#10119): every label of the step is 12/400 in sentence case — the field components' own 10-11 px, capitals included, are brought to it here, not app-wide. */
+.wzt-label { font-size: 12px; font-weight: 400; color: var(--sumi-3); }
+.wzt ::deep .op-label { font-size: 12px; font-weight: 400; }
+.wzt ::deep .lf-label-up .lf-label, .wzt ::deep .lf-input:focus ~ .lf-label, .wzt ::deep .lf-input:not(:placeholder-shown) ~ .lf-label { font-size: 12px; }
+.wzt ::deep .op-sheet-trigger { font: 400 16px/1 var(--sans); }
 .wzt-err { margin: 0; font-size: 12px; color: var(--ouchre-ink); }
 
 /* «Опис» opens the optional description (owner Q7). A text affordance, not a field — its hit area is ≥ 44 px (touch rule),
