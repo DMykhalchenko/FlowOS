@@ -997,7 +997,8 @@ a.ev-hero-studio:focus-visible,
     .ev-bhead-date { margin-top: 6px; font-size: 14px; }
 }
 .ev-bfact-who { flex-direction: row; align-items: center; gap: 8px; }
-.ev-bfact-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* #10175 (design chat 12.11): the teacher's full name stands beside the pill; when it does not fit it goes on a second line — never cut with an ellipsis («В’ячеслава …»). The pill keeps its full width (.ev-bfact-route is flex-shrink: 0). */
+.ev-bfact-name { min-width: 0; overflow-wrap: break-word; }
 .ev-bfact-sub { display: block; }
 .ev-face-slot--row { width: 28px; }
 .ev-face-slot--row .ev-face { width: 28px; height: 28px; background: var(--take-lo); }
