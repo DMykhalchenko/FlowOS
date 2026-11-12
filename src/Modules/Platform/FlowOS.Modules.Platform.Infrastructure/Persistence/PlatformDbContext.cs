@@ -180,6 +180,10 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(u => u.OperatorLockReason)
              .HasColumnName("operator_lock_reason")
              .HasMaxLength(512);
+            // Workaround: layer 1 of FlowOS#10222 adds the domain field without a column, and a mapped property
+            // with no migration would fail every integration test with PendingModelChangesWarning — remove
+            // this line when layer 2 (#10222) adds the column and its migration.
+            b.Ignore(u => u.ReviewAccountExpiresAt);
             b.Property(u => u.SocialMediaLink)
              .HasConversion(
                  link => link == null ? null : link.Value.Value,
