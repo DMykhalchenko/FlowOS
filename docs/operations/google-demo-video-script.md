@@ -24,7 +24,7 @@ The honest consequence: as long as `calendar.events` is requested by anything, t
 
 ## Script (about 6–7 minutes)
 
-**A. What the app is (0:00–0:30).** Show the landing page `flowos.in.ua` is *not* used (that is production). On staging, show the signed-in teacher's schedule. Say: «FlowOS schedules classes for independent movement teachers and studios. A teacher can connect their own Google Calendar so their classes appear there; a studio can connect a shared calendar.»
+**A. What the app is (0:00–0:30).** On staging (not the production site), show the signed-in teacher's schedule. Say: «FlowOS schedules classes for independent movement teachers and studios. A teacher can connect their own Google Calendar so their classes appear there; a studio can connect a shared calendar.»
 
 **B. Personal calendar — the two non-sensitive scopes (0:30–3:30).**
 1. Open `/settings?place=teach` → «Google Calendar». Say the state is «Not connected».
