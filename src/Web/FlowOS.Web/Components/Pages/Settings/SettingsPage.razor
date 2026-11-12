@@ -96,6 +96,11 @@ else
     </div>
 }
 
+@if (_instagramSheetOpen && _teacherActorId is { } instagramActor)
+{
+    <TeachInstagramSheet ActorId="instagramActor" Outcome="@_instagramOutcome" Reason="@_instagramReason" OnClose="CloseInstagramSheet" />
+}
+
 @if (_visibilitySheetOpen && _teacherVisibility is { } openVisibility)
 {
     <VisibilityChecklistSheet Teacher="true" Checklist="openVisibility.Checklist" NewBookings="openVisibility.NewBookings" OnClose="CloseVisibilitySheet" OnFix="FixVisibilityAsync" />
@@ -294,6 +299,20 @@ else
     [SupplyParameterFromQuery(Name = "messenger")]
     public string? MessengerResult { get; set; }
 
+    // Meta v2 L1 (#10243): /connect/instagram/callback returns to «Викладання» with `instagram=` (and `reason=`); the «Instagram» sheet opens for it.
+    [SupplyParameterFromQuery(Name = "instagram")]
+    public string? InstagramResult { get; set; }
+
+    [SupplyParameterFromQuery(Name = "reason")]
+    public string? InstagramReason { get; set; }
+
+    private Guid? _teacherActorId;
+    private bool _instagramSheetOpen;
+    private string? _instagramOutcome;
+    private string? _instagramReason;
+    private bool _instagramOutcomeConsumed;
+    private const string InstagramAction = "instagram";
+
     private bool _initialized;
     private bool _disposed;
     private AppFacet _facet = AppFacet.Student;
@@ -393,6 +412,7 @@ else
         TeacherVisibility? teacherVisibility = null;
         if ((holdsTeacher || facet == AppFacet.Teacher) && ResolveActorId(user) is { } teacherId)
         {
+            _teacherActorId = teacherId.Value;
             independent = await CollaborationClient.IsIndependentAsync(teacherId, CancellationToken.None);
             if (holdsTeacher)
             {
@@ -522,6 +542,14 @@ else
             _listOnly = !chosen;
         }
 
+        // The Instagram round trip came back here: its sheet opens with the outcome, once (OnAfterRender strips the query).
+        if (_place == SettingsPlace.Teach && !string.IsNullOrEmpty(InstagramResult) && _teacherActorId is not null && !_instagramOutcomeConsumed)
+        {
+            _instagramOutcome = InstagramResult;
+            _instagramReason = InstagramReason;
+            _instagramSheetOpen = true;
+        }
+
         RefreshCategories();
     }
 
@@ -540,7 +568,7 @@ else
         // A place's list is ONE group without an eyebrow: its mark and name above it are the heading.
         if (_place is not null)
         {
-            var placeRows = rows.Select(r => new SettingsRowView(Localizer[r.LabelKey].Value, RowHref(r), IsActive: openRow == r, IsLocked: false));
+            var placeRows = rows.SelectMany(r => PlaceRowViews(r, openRow == r));
             // D52-P9: the first row of «Викладання» is the gallery — the first photos and how many there are; it opens the editor.
             if (_place == SettingsPlace.Teach)
                 placeRows = placeRows.Prepend(new SettingsRowView(Localizer["Settings.List.TeachGallery"].Value, GalleryRoute, IsActive: false, IsLocked: false, PreviewRefs: _galleryRefs, Count: _galleryRefs.Count > 0 ? _galleryRefs.Count : null));
@@ -587,6 +615,26 @@ else
     {
         if (action == VisibilityAction && _teacherVisibility is not null)
             _visibilitySheetOpen = true;
+        if (action == InstagramAction && _teacherActorId is not null)
+        {
+            _instagramOutcome = null;
+            _instagramReason = null;
+            _instagramSheetOpen = true;
+        }
+    }
+
+    // Meta v2 L1 (#10243, board SettingsPlaceTeach): «Instagram» follows «Google Календар» in «Викладання»; it opens its sheet (TeachInstagram*), not a category.
+    private IEnumerable<SettingsRowView> PlaceRowViews(SettingsListRow row, bool active)
+    {
+        yield return new SettingsRowView(Localizer[row.LabelKey].Value, RowHref(row), IsActive: active, IsLocked: false);
+        if (_place == SettingsPlace.Teach && row.Id == "google-calendar" && _teacherActorId is not null)
+            yield return new SettingsRowView(Admin["Settings.List.TeachInstagram"].Value, "#", IsActive: false, IsLocked: false, Action: InstagramAction);
+    }
+
+    private Task CloseInstagramSheet()
+    {
+        _instagramSheetOpen = false;
+        return Task.CompletedTask;
     }
 
     // Each open item opens the place where it is fixed: the photo in the gallery editor, «Про мене», the contact and the page address in the profile, the directions in their own category, the classes in the wizard.
@@ -633,6 +681,15 @@ else
     // every re-entry. OnAfterRender does not run during prerender, so this cannot hit a redirect-throw.
     protected override void OnAfterRender(bool firstRender)
     {
+        if (_instagramOutcome is not null && !_instagramOutcomeConsumed)
+        {
+            _instagramOutcomeConsumed = true;
+            Nav.NavigateTo(
+                Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["instagram"] = null, ["reason"] = null }),
+                forceLoad: false,
+                replace: true);
+        }
+
         if (_outcome is null || _outcomeConsumed)
             return;
 

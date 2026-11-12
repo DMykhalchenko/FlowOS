@@ -20,6 +20,7 @@
 @using FlowOS.Web.Profile
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @inject IPractitionerClient Practitioner
+@inject FlowOS.Web.Messenger.IPractitionerInstagramClient InstagramClient
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader Catalogue
 @inject IPersonAvatarClient PersonAvatar
@@ -77,7 +78,7 @@
             Profile.DisplayName, url, AvatarUrl, Profile.Bio,
             Profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, headTaxonomy)).ToList(),
             _studios.Where(s => !string.IsNullOrWhiteSpace(s.TenantSlug)).Select(s => JsonLdSchemas.BusinessId(PublicSite.Origin(Nav.BaseUri), s.TenantSlug!)).ToList(),
-            (Profile.SocialLinks ?? []).Select(l => l.Url).ToList())))</script>
+            ContactLinks.Select(l => l.Url).ToList())))</script>
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["PractitionerPublic.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)), (Profile.DisplayName, url)]))</script>
     }
 </HeadContent>
@@ -142,15 +143,24 @@ else
                 break;
             case ContactTab:
                 <ul class="pub-desk-contacts">
-                    @foreach (var social in Profile.SocialLinks ?? [])
+                    @foreach (var social in ContactLinks)
                     {
                         var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
+                        var confirmed = IsConfirmedInstagram(social);
                         <li>
                             <a class="pub-desk-contact" href="@social.Url" target="_blank" rel="me noopener noreferrer"
                                aria-label="@Localizer["PractitionerPublic.SocialLinkAria", Profile.DisplayName, networkLabel]">
                                 <FlowIcon Name="@social.Network.ToLowerInvariant()" Size="18" Decorative="true" />
-                                <span class="pub-desk-contact-net">@networkLabel</span>
-                                <span class="pub-desk-contact-url">@ContactDisplay(social.Url)</span>
+                                @* Board DeskPublicContactVerified (#10243): an Instagram the teacher confirmed through Instagram Login says so, and shows its @handle with the check. *@
+                                <span class="pub-desk-contact-net">@networkLabel@if (confirmed) {<span class="pub-desk-contact-confirmed-word">@Localizer["PractitionerPublic.InstagramConfirmed"]</span>}</span>
+                                @if (confirmed)
+                                {
+                                    <span class="pub-desk-contact-url pub-desk-contact-confirmed" name="instagram-confirmed">@($"@{_instagram!.Username}")<FlowIcon Name="check" Size="16" Decorative="true" /></span>
+                                }
+                                else
+                                {
+                                    <span class="pub-desk-contact-url">@ContactDisplay(social.Url)</span>
+                                }
                                 <span class="pub-desk-contact-act">@Localizer[social.Network.Equals("Telegram", StringComparison.OrdinalIgnoreCase) ? "PractitionerPublic.SocialWrite" : "PractitionerPublic.SocialOpen"]</span>
                             </a>
                         </li>
@@ -239,11 +249,11 @@ else
            Owner ruling 2026-09-10 («все кнопки должны выглядеть одинаково на плашке и должны быть разделены
            линиями») still governs the keys: glyph over label, equal width, hairline between; «Поділитися» left
            the plate for the hero header (#8387). rel="me" carries the identity claim; absent when none. *@
-        @if ((Profile.SocialLinks ?? []).Count > 0)
+        @if (ContactLinks.Count > 0)
         {
             <section id="pub-contact" class="pub-plate-wrap" aria-label="@Localizer["PractitionerPublic.SectionContact"]">
                 <FlowPlate Class="pub-plate" Role="toolbar" AriaLabel="@Localizer["PractitionerPublic.SectionContact"]" id="pub-plate-keys" data-key-row>
-                    @foreach (var social in Profile.SocialLinks ?? [])
+                    @foreach (var social in ContactLinks)
                     {
                         var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
                         <a class="pub-ak pub-ak-social" data-key href="@social.Url" target="_blank" rel="me noopener noreferrer"
@@ -555,6 +565,7 @@ else
 
         Profile = profile;
         _ownerStatus = ownerStatus;
+        _instagram = profile is null ? null : await InstagramClient.GetAsync(profile.ActorId, CancellationToken.None);
         _avatarRef = avatarRef;
         _pages = pages;
         _sessions = sessions;
@@ -771,7 +782,7 @@ else
                 sections.Add(new(SectionHref("pub-about"), Localizer["PractitionerPublic.SectionAbout"], "profile"));
             if (Profile is { GalleryRefs.Count: > 0 })
                 sections.Add(new(SectionHref("pub-gallery"), Localizer["PractitionerPublic.SectionGallery"], "image", Profile.GalleryRefs.Count));
-            if ((Profile?.SocialLinks ?? []).Count > 0)
+            if (Profile is not null && ContactLinks.Count > 0)
                 sections.Add(new(SectionHref("pub-contact"), Localizer["PractitionerPublic.SectionContact"], "mail"));
             return sections;
         }
@@ -874,7 +885,7 @@ else
             if (_sessions.Count > 0) ids.Add(SchedTab);
             if (HasAboutTab) ids.Add(AboutTab);
             if (Profile is { GalleryRefs.Count: > 0 }) ids.Add(GalleryTab);
-            if ((Profile?.SocialLinks ?? []).Count > 0) ids.Add(ContactTab);
+            if (Profile is not null && ContactLinks.Count > 0) ids.Add(ContactTab);
             return ids;
         }
     }
@@ -920,6 +931,28 @@ else
     private string? DeskTrialNote => CurrentTrialPlan.HeadingOffer is { } offer ? TrialLabel(offer) : null;
 
     // A link shown without its scheme and www — what a visitor would type; the full address is the link's own target.
+    // Meta v2 L1 (#10243, meta-integration-v2.md §4): the Instagram of «Зв'язок» comes from the teacher's confirmed connection, not from the typed
+    // link — it replaces a typed Instagram (or stands first when none was typed); the other networks are as typed.
+    private FlowOS.Modules.Messenger.Application.Queries.PractitionerInstagramView? _instagram;
+
+    private IReadOnlyList<FlowOS.Modules.Practitioner.Application.Queries.SocialLinkDto> ContactLinks
+    {
+        get
+        {
+            var typed = Profile?.SocialLinks ?? [];
+            if (_instagram is not { } confirmed)
+                return typed;
+
+            var link = new FlowOS.Modules.Practitioner.Application.Queries.SocialLinkDto(InstagramNetwork, $"https://www.instagram.com/{confirmed.Username}/");
+            return [link, .. typed.Where(l => !l.Network.Equals(InstagramNetwork, StringComparison.OrdinalIgnoreCase))];
+        }
+    }
+
+    private const string InstagramNetwork = "Instagram";
+
+    private bool IsConfirmedInstagram(FlowOS.Modules.Practitioner.Application.Queries.SocialLinkDto link) =>
+        _instagram is not null && link.Network.Equals(InstagramNetwork, StringComparison.OrdinalIgnoreCase);
+
     private static string ContactDisplay(string url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var uri) ? (uri.Host.StartsWith("www.", StringComparison.Ordinal) ? uri.Host[4..] : uri.Host) + uri.AbsolutePath.TrimEnd('/') : url;
 
