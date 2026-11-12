@@ -71,3 +71,10 @@
 .sgs-add-hint > span {
     white-space: nowrap;
 }
+
+/* D52-U1 (#10178): the code of an unexpected failure - small, grey, on its own line under the message. */
+.sgs-code {
+    margin: 2px 0 0;
+    font: var(--text-xs)/1.4 var(--sans);
+    color: var(--sumi-3);
+}

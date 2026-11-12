@@ -429,7 +429,10 @@ window.flowosCrop = (function () {
     var OPENING_LIMIT_MS = 20000;
     var DECODE_LIMIT_MS = 30000;
 
-    function setPick(inputId, state) {
+    // D52-U1 (#10178): a failure names WHAT failed, because the person's next move differs: 'noanswer' (the page did not answer - check the connection),
+    // 'unreadable' (the photo cannot be opened - choose another), 'prepare' (the framed photo could not be encoded - try again). The line shown is the one whose
+    // data-reason matches; the others stay hidden. Anything the script cannot tell apart is 'noanswer', never an accusation of the photo.
+    function setPick(inputId, state, reason) {
         var input = document.getElementById(inputId);
         var control = input && input.closest('.fu');
         // A surface with a status row of its own marks it `data-fu-host`; the lines stand there, not in the tile.
@@ -437,13 +440,19 @@ window.flowosCrop = (function () {
         if (!root) return;
 
         root.dataset.pick = state;
+        if (state === 'failed') root.dataset.pickReason = reason || 'noanswer';
+        else delete root.dataset.pickReason;
+
         // The live-region role goes on with the state, never at rest: a hidden line that already says "alert" is
         // an error on a page that has none (and what a test or a reader looking for errors would find).
-        [['opening', '.fu-pick-opening', 'status'], ['failed', '.fu-pick-failed', 'alert']].forEach(function (line) {
-            var el = root.querySelector(line[1]);
-            if (!el) return;
-            if (state === line[0]) el.setAttribute('role', line[2]);
-            else el.removeAttribute('role');
+        var opening = root.querySelector('.fu-pick-opening');
+        if (opening) {
+            if (state === 'opening') opening.setAttribute('role', 'status');
+            else opening.removeAttribute('role');
+        }
+        root.querySelectorAll('.fu-pick-failed').forEach(function (line) {
+            if (state === 'failed' && line.dataset.reason === root.dataset.pickReason) line.setAttribute('role', 'alert');
+            else line.removeAttribute('role');
         });
     }
 
@@ -457,9 +466,9 @@ window.flowosCrop = (function () {
         delete pickTimers[inputId];
     }
 
-    function failPick(inputId, why) {
+    function failPick(inputId, why, reason) {
         releasePick(inputId);
-        setPick(inputId, 'failed');
+        setPick(inputId, 'failed', reason);
         if (window.console && console.warn) console.warn('FlowUpload: the picked photo could not be opened (' + why + ')');
     }
 
@@ -471,12 +480,12 @@ window.flowosCrop = (function () {
         if (!input.files || input.files.length === 0) return;
 
         setPick(input.id, 'opening');
-        holdPick(input.id, OPENING_LIMIT_MS, function () { failPick(input.id, 'no answer from the page'); });
+        holdPick(input.id, OPENING_LIMIT_MS, function () { failPick(input.id, 'no answer from the page', 'noanswer'); });
     });
 
     return {
         // The picked photo was refused after framing (the browser could not encode it) and the surface wired no message of its own.
-        failed: function (inputId) { failPick(inputId, 'the framed photo could not be encoded'); },
+        failed: function (inputId) { failPick(inputId, 'the framed photo could not be encoded', 'prepare'); },
 
         // Paint the picked file into the stage. Returns false when there is nothing to crop, so the
         // caller can fall back rather than sit in a cropping state with an empty frame.
@@ -484,13 +493,13 @@ window.flowosCrop = (function () {
             var input = document.getElementById(inputId);
             var stage = document.getElementById(stageId);
             if (!input || !stage || !input.files || input.files.length === 0) {
-                failPick(inputId, !input ? 'no input' : !stage ? 'no stage' : 'no file in the input');
+                failPick(inputId, !input ? 'no input' : !stage ? 'no stage' : 'no file in the input', !input || !stage ? 'noanswer' : 'unreadable');
                 return false;
             }
 
             var img = imgOf(stage);
             if (!img) {
-                failPick(inputId, 'no image element');
+                failPick(inputId, 'no image element', 'noanswer');
                 return false;
             }
 
@@ -499,13 +508,13 @@ window.flowosCrop = (function () {
             // closed through C# and the failed line is what remains.
             setPick(inputId, '');
             var failed = false;
-            function fail(why) {
+            function fail(why) {   // every call here is a photo the browser could not read or decode in time
                 // The person closed the sheet while the photo was being read: nothing is owed to them any more.
                 if (!stage.isConnected) { releasePick(inputId); return; }
                 if (failed || stage.dataset.ready === '1') return;
                 failed = true;
                 stage.dataset.ready = 'error';
-                failPick(inputId, why);
+                failPick(inputId, why, 'unreadable');
                 if (dotnet) dotnet.invokeMethodAsync('OnReadFailed').catch(function () { });
             }
             holdPick(inputId, DECODE_LIMIT_MS, function () { fail('not decoded in time'); });

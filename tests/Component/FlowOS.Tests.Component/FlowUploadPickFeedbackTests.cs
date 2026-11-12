@@ -28,14 +28,19 @@ public sealed class FlowUploadPickFeedbackTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ACropControl_CarriesBothLines_AndMarksItsInputForTheScript()
+    public void ACropControl_CarriesTheOpeningLine_AndOneFailureLinePerCause_AndMarksItsInputForTheScript()
     {
         var cut = Render(CropShape.Free);
 
         Assert.Equal("1", cut.Find("input.fu-input").GetAttribute("data-crop"));
-        Assert.Empty(cut.FindAll("[role]:is([data-testid=fu-opening], [data-testid=fu-open-failed])"));
+        Assert.Empty(cut.FindAll("[role]:is([data-testid=fu-opening], [data-testid=fu-no-answer], [data-testid=fu-open-failed], [data-testid=fu-prepare-failed])"));
         Assert.Equal("Uploading the photo…", cut.Find("[data-testid=fu-opening]").TextContent.Trim());
-        Assert.Equal("Could not open the photo. Try another one.", cut.Find("[data-testid=fu-open-failed]").TextContent.Trim());
+
+        // #10178: the person's next move differs by cause, so the line says which it is - and only an unreadable photo is the photo's fault.
+        Assert.Equal("The app did not respond. Check your connection and try again.", cut.Find("[data-testid=fu-no-answer]").TextContent.Trim());
+        Assert.Equal("Could not open this photo. Choose another one.", cut.Find("[data-testid=fu-open-failed]").TextContent.Trim());
+        Assert.Equal("Could not prepare the photo. Try again.", cut.Find("[data-testid=fu-prepare-failed]").TextContent.Trim());
+        Assert.Equal(["noanswer", "unreadable", "prepare"], cut.FindAll(".fu-pick-failed").Select(e => e.GetAttribute("data-reason") ?? string.Empty).ToArray());
     }
 
     // The galleries keep the lines in a status row above the tiles (boards GalleryEditUploading / GalleryEditUploadFailed);
@@ -49,7 +54,7 @@ public sealed class FlowUploadPickFeedbackTests : FlowOSTestContext
             .Add(c => c.StatusInHost, true)
             .Add(c => c.OnCropped, _ => { }));
 
-        Assert.Empty(cut.FindAll("[data-testid=fu-opening], [data-testid=fu-open-failed]"));
+        Assert.Empty(cut.FindAll("[data-testid=fu-opening], [data-testid=fu-no-answer], [data-testid=fu-open-failed], [data-testid=fu-prepare-failed]"));
         Assert.Equal("1", cut.Find("input.fu-input").GetAttribute("data-crop"));
     }
 
