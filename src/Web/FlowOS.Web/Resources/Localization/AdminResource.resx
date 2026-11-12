@@ -5596,6 +5596,12 @@
   <data name="Audit.Action.platform.users.unlock" xml:space="preserve">
     <value>Unlocked an account</value>
   </data>
+  <data name="Audit.Action.platform.users.review_account_create" xml:space="preserve">
+    <value>Created a review account</value>
+  </data>
+  <data name="Audit.Action.platform.users.review_account_revoke" xml:space="preserve">
+    <value>Ended a review account</value>
+  </data>
   <data name="Audit.Action.platform.users.sessions_end" xml:space="preserve">
     <value>Ended all sessions of an account</value>
   </data>
