@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Media;
 
@@ -332,6 +333,34 @@ public sealed class ChangeStudioAddressHandler
             command.AddressNote,
             command.Coordinates,
             _time.GetUtcNow());
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
+
+public sealed class ChangeStudioDistrictHandler
+{
+    private readonly ITenantRepository _repository;
+    private readonly ICityReference _cities;
+    private readonly TimeProvider _time;
+
+    public ChangeStudioDistrictHandler(ITenantRepository repository, ICityReference cities, TimeProvider time)
+    {
+        _repository = repository;
+        _cities = cities;
+        _time = time;
+    }
+
+    public async Task HandleAsync(ChangeStudioDistrictCommand command, CancellationToken cancellationToken)
+    {
+        var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+
+        var slug = string.IsNullOrWhiteSpace(command.DistrictSlug) ? null : command.DistrictSlug.Trim();
+        if (slug is not null
+            && !(_cities.TryResolveLocality(tenant.AddressLocality, out var city) && city.TryGetDistrict(slug, out _)))
+            throw new InvalidOperationException("tenant.district_not_in_city");
+
+        tenant.ChangeDistrict(command.Actor, slug, _time.GetUtcNow());
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

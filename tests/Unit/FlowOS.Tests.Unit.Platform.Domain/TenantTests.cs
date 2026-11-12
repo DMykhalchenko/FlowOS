@@ -222,6 +222,37 @@ public sealed class TenantTests
         Assert.Single(tenant.DomainEvents.OfType<StudioSettingsUpdated>());
     }
 
+    // #10213 (baseline Q7): the neighbourhood a space's owner picked from the city's fixed list.
+    [Fact]
+    public void ChangeDistrict_StoresTheKey_AndBlankClearsIt()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        tenant.ChangeDistrict("owner@studio.com", " podil ", Now);
+        Assert.Equal("podil", tenant.AddressDistrict);
+        Assert.Single(tenant.DomainEvents.OfType<StudioSettingsUpdated>());
+
+        tenant.ChangeDistrict("owner@studio.com", " ", Now);
+        Assert.Null(tenant.AddressDistrict);
+    }
+
+    [Theory]
+    [InlineData("Поділ")]
+    [InlineData("Podil")]
+    [InlineData("-podil")]
+    [InlineData("pod--il")]
+    [InlineData("podil_")]
+    public void ChangeDistrict_RefusesAKeyThatIsNotASlug_AndChangesNothing(string key)
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+        tenant.ChangeDistrict("owner@studio.com", "pechersk", Now);
+
+        var error = Assert.Throws<InvalidOperationException>(() => tenant.ChangeDistrict("owner@studio.com", key, Now));
+
+        Assert.Equal("tenant.invalid_district", error.Message);
+        Assert.Equal("pechersk", tenant.AddressDistrict);
+    }
+
     // D52-P8 (#7444) — «Уточнення» of the address: floor, yard, entrance, after the street on every public line that names the address.
     // The address is ONE value: street, city, note and pin change in one commit (owner 09.11 20:00).
     [Fact]

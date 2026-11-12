@@ -55,6 +55,13 @@ public sealed class Tenant : IHasDomainEvents
     public const int MaxAddressNoteLength = 60;
 
     public string? AddressNote { get; private set; }
+
+    // #10213 (baseline Q7): the neighbourhood the space's owner picked from the city's fixed list — a slug of config/catalogues/cities.json,
+    // stored as a key and not a name so a renamed district does not orphan it. The domain checks only the shape; that the key is on
+    // the list of the space's own city is the application's check (the list is configuration, not a domain type). Null is none.
+    public const int MaxAddressDistrictLength = 40;
+
+    public string? AddressDistrict { get; private set; }
     public GeoCoordinates? Coordinates { get; private set; }
     public string? Telephone { get; private set; }
     public string? GoogleBusinessProfileUrl { get; private set; }
@@ -316,6 +323,19 @@ public sealed class Tenant : IHasDomainEvents
 
         _events.Add(new StudioSettingsUpdated(Id, actor, now));
     }
+
+    public void ChangeDistrict(string actor, string? districtSlug, DateTimeOffset now)
+    {
+        var normalized = NullIfBlank(districtSlug);
+        if (normalized is not null && (normalized.Length > MaxAddressDistrictLength || !IsDistrictSlug(normalized)))
+            throw new InvalidOperationException("tenant.invalid_district");
+
+        AddressDistrict = normalized;
+        _events.Add(new StudioSettingsUpdated(Id, actor, now));
+    }
+
+    private static bool IsDistrictSlug(string value) =>
+        value.All(ch => ch is >= 'a' and <= 'z' or '-') && !value.StartsWith('-') && !value.EndsWith('-') && !value.Contains("--", StringComparison.Ordinal);
 
     // Blank clears it (same convention as ChangeSlug's siblings that accept optional text): a studio
     // that stops using a billing contact goes back to "no emailed receipt yet", not an invalid state.
