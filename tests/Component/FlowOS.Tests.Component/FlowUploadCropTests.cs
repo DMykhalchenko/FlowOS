@@ -412,7 +412,7 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
 
     // On a phone the crop's «Готово» is the dock key; the key of the surface beneath must not stay under it (it would drop the crop).
     [Fact]
-    public void TheCropStep_TakesTheDockOver_WithOneDoneKeyThatConfirms_AndGivesItBack()
+    public async Task TheCropStep_TakesTheDockOver_WithOneDoneKeyThatConfirms_AndGivesItBack()
     {
         var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
         var beneath = new FlowOS.Web.Components.DockContext(
@@ -427,7 +427,7 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
         var key = Assert.Single(dock.Current!.Keys!);
         Assert.Equal("Done", key.Label);
         Assert.NotSame(beneath, dock.Current);
-        cut.InvokeAsync(() => key.OnClick.InvokeAsync()).GetAwaiter().GetResult();
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
         Assert.Equal(1, cropped);
         Assert.Same(beneath, dock.Current);
     }
