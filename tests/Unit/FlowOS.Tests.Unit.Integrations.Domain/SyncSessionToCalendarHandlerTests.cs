@@ -70,6 +70,55 @@ public sealed class SyncSessionToCalendarHandlerTests
             Tenant, ExternalProvider.Google, ExternalCapability.CalendarSync,
             "ext-ref", "enc:access-token", "enc:refresh-token", Now.AddHours(1), Guid.NewGuid(), Now);
 
+    private static ExternalAccount ConnectedAppCalendarAccount() =>
+        ExternalAccount.Connect(
+            Tenant, ExternalProvider.Google, ExternalCapability.CalendarSync,
+            "ext-ref", "enc:access-token", "enc:refresh-token", Now.AddHours(1), Guid.NewGuid(), Now, usesAppCalendar: true);
+
+    // G3b (#10278): a connection made with calendar.app.created writes to its own calendar, created once.
+    [Fact]
+    public async Task AppCalendarConnection_CreatesTheCalendarOnce_AndWritesOnlyThere()
+    {
+        var account = ConnectedAppCalendarAccount();
+        var (_, _, records, adapter, handler) = Build(ActiveIntegration(), account);
+
+        await handler.HandleAsync(Command(), CancellationToken.None);
+        await handler.HandleAsync(Command() with { SessionId = Guid.NewGuid() }, CancellationToken.None);
+
+        Assert.Equal(1, adapter.CreatedCalendars);
+        Assert.Equal("flowos-calendar-1", account.FlowOsCalendarId);
+        Assert.Equal(["flowos-calendar-1", "flowos-calendar-1"], adapter.InsertedIntoCalendars);
+        var record = await records.FindAsync(Tenant, SessionId, CancellationToken.None);
+        Assert.Equal("flowos-calendar-1", record!.GoogleCalendarId);
+    }
+
+    // A connection made before the move keeps the primary calendar and nothing is created on its account.
+    [Fact]
+    public async Task LegacyConnection_StaysOnThePrimaryCalendar_AndCreatesNothing()
+    {
+        var (_, _, records, adapter, handler) = Build(ActiveIntegration(), ConnectedAccount());
+
+        await handler.HandleAsync(Command(), CancellationToken.None);
+
+        Assert.Equal(0, adapter.CreatedCalendars);
+        Assert.Equal(["primary"], adapter.InsertedIntoCalendars);
+        Assert.Null((await records.FindAsync(Tenant, SessionId, CancellationToken.None))!.GoogleCalendarId);
+    }
+
+    [Fact]
+    public async Task Remove_DeletesFromTheCalendarTheEventWasWrittenTo()
+    {
+        var account = ConnectedAppCalendarAccount();
+        var (_, accounts, records, adapter, sync) = Build(ActiveIntegration(), account);
+        await sync.HandleAsync(Command(), CancellationToken.None);
+        var remove = new RemoveSessionFromCalendarHandler(
+            records, accounts, adapter, new StubEncryption(), BuildTokenRefresh(accounts), NullLogger<RemoveSessionFromCalendarHandler>.Instance);
+
+        await remove.HandleAsync(new RemoveSessionFromCalendarCommand(Tenant, SessionId), CancellationToken.None);
+
+        Assert.Equal(["flowos-calendar-1"], adapter.DeletedFromCalendars);
+    }
+
     [Fact]
     public async Task NoTenantIntegration_IsANoOp()
     {
@@ -264,6 +313,9 @@ public sealed class SyncSessionToCalendarHandlerTests
         public bool ShouldFail { get; set; }
         public List<GoogleCalendarEventPayload> InsertedPayloads { get; } = [];
         public List<string> DeletedEventIds { get; } = [];
+        public List<string> InsertedIntoCalendars { get; } = [];
+        public List<string> DeletedFromCalendars { get; } = [];
+        public int CreatedCalendars { get; private set; }
         public string? LastAccessTokenUsed { get; private set; }
 
         public Task<string> InsertEventAsync(
@@ -275,6 +327,7 @@ public sealed class SyncSessionToCalendarHandlerTests
                 throw new InvalidOperationException("integration.google_calendar_request_failed");
 
             InsertedPayloads.Add(payload);
+            InsertedIntoCalendars.Add(calendarId);
             return Task.FromResult("google-event-" + Guid.NewGuid());
         }
 
@@ -290,6 +343,7 @@ public sealed class SyncSessionToCalendarHandlerTests
                 throw new InvalidOperationException("integration.google_calendar_request_failed");
 
             DeletedEventIds.Add(eventId);
+            DeletedFromCalendars.Add(calendarId);
             return Task.CompletedTask;
         }
 
@@ -297,7 +351,12 @@ public sealed class SyncSessionToCalendarHandlerTests
             string accessToken, string calendarId, DateTimeOffset windowStartUtc, DateTimeOffset windowEndUtc, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<GoogleCalendarBusyBlock>>([]);
 
-        public Task<string> CreateCalendarAsync(string accessToken, string summary, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<string> CreateCalendarAsync(string accessToken, string summary, CancellationToken cancellationToken)
+        {
+            CreatedCalendars++;
+            return Task.FromResult("flowos-calendar-" + CreatedCalendars);
+        }
+
         public Task<IReadOnlyList<GoogleCalendarBusyBlock>> QueryFreeBusyAsync(string accessToken, string calendarId, DateTimeOffset windowStartUtc, DateTimeOffset windowEndUtc, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task PingAsync(string accessToken, string calendarId, CancellationToken cancellationToken)
         {

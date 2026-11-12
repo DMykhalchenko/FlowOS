@@ -37,6 +37,14 @@ public sealed class ExternalAccount : ITenantOwned, IHasDomainEvents
     public DateTimeOffset UpdatedAt { get; private set; }
     public DateTimeOffset? RevokedAt { get; private set; }
 
+    // G3b (#10278) — a connection made with the non-sensitive scope calendar.app.created: FlowOS writes only to
+    // a secondary calendar «FlowOS» it creates on the account. False for one made earlier with calendar.events,
+    // which keeps the primary calendar until the studio reconnects — nothing is migrated behind its back.
+    public bool UsesAppCalendar { get; private set; }
+
+    // The secondary calendar on the Google account; null until it has been created.
+    public string? FlowOsCalendarId { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
 
@@ -54,7 +62,8 @@ public sealed class ExternalAccount : ITenantOwned, IHasDomainEvents
         string? refreshTokenRef,
         DateTimeOffset? accessTokenExpiresAt,
         Guid connectedByUserId,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        bool usesAppCalendar)
     {
         Id = id;
         TenantId = tenantId;
@@ -65,6 +74,7 @@ public sealed class ExternalAccount : ITenantOwned, IHasDomainEvents
         RefreshTokenRef = refreshTokenRef;
         AccessTokenExpiresAt = accessTokenExpiresAt;
         IsConnected = true;
+        UsesAppCalendar = usesAppCalendar;
         CredentialVersion = 1;
         ConnectedByUserId = connectedByUserId;
         ConnectedAt = now;
@@ -82,7 +92,8 @@ public sealed class ExternalAccount : ITenantOwned, IHasDomainEvents
         string? refreshTokenRef,
         DateTimeOffset? accessTokenExpiresAt,
         Guid connectedByUserId,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        bool usesAppCalendar = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(externalAccountReference);
         ArgumentException.ThrowIfNullOrWhiteSpace(accessTokenRef);
@@ -91,7 +102,15 @@ public sealed class ExternalAccount : ITenantOwned, IHasDomainEvents
         return new ExternalAccount(
             ExternalAccountId.New(), tenantId, provider, capability,
             externalAccountReference, accessTokenRef, refreshTokenRef,
-            accessTokenExpiresAt, connectedByUserId, now);
+            accessTokenExpiresAt, connectedByUserId, now, usesAppCalendar);
+    }
+
+    public void SetFlowOsCalendar(string calendarId, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(calendarId);
+        if (!UsesAppCalendar) throw new InvalidOperationException(IntegrationErrors.AccountNotConnected);
+        FlowOsCalendarId = calendarId;
+        UpdatedAt = now;
     }
 
     // #3173 — kept as a tested aggregate capability, but DisconnectExternalProviderHandler (its only
