@@ -536,7 +536,7 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("state");
 
-                    b.Property<Guid>("TenantId")
+                    b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
@@ -549,6 +549,8 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                     b.HasIndex("PractitionerIntegrationId", "TenantId", "SessionId")
                         .IsUnique()
                         .HasDatabaseName("ix_practitioner_calendar_sync_records_integration_tenant_session");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("PractitionerIntegrationId", "TenantId", "SessionId"), false);
 
                     b.ToTable("practitioner_calendar_sync_records", "practitioner");
                 });

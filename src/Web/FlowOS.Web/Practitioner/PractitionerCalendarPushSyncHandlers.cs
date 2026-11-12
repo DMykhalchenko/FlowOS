@@ -136,6 +136,96 @@ public sealed class SlotInstructorAssignedPractitionerCalendarSyncHandler : IOut
     private sealed record GuidValue(Guid Value);
 }
 
+// G3 (#10257) — a class with no studio (an independent teacher's own class, DEC-109) reaches the owner's own
+// Google Calendar. SlotInstructorAssigned never fires for it (nobody is assigned from a studio roster), so the
+// push is driven by ScheduleCreated, which names the owner. A class that has a studio is left to the handler
+// above: this one answers only when the event carries no tenant and a practitioner owner.
+public sealed class ScheduleCreatedStudioLessPractitionerCalendarSyncHandler : IOutboxEventHandler
+{
+    private const string CalendarId = "primary";
+    private const int PractitionerOwnerKind = (int)FlowOS.Modules.Scheduling.Domain.ValueObjects.SlotOwnerKind.Practitioner;
+
+    private readonly PreparePractitionerCalendarSyncHandler _prepare;
+    private readonly CompletePractitionerCalendarSyncHandler _complete;
+    private readonly IGoogleCalendarAdapter _adapter;
+    private readonly PractitionerGoogleCalendarCall _calls;
+    private readonly IPractitionerCalendarSyncEventPublisher _events;
+    private readonly TimeProvider _time;
+
+    public ScheduleCreatedStudioLessPractitionerCalendarSyncHandler(
+        PreparePractitionerCalendarSyncHandler prepare,
+        CompletePractitionerCalendarSyncHandler complete,
+        IGoogleCalendarAdapter adapter,
+        PractitionerGoogleCalendarCall calls,
+        IPractitionerCalendarSyncEventPublisher events,
+        TimeProvider time)
+    {
+        _prepare = prepare;
+        _complete = complete;
+        _adapter = adapter;
+        _calls = calls;
+        _events = events;
+        _time = time;
+    }
+
+    public string EventType => typeof(FlowOS.Modules.Scheduling.Domain.Events.ScheduleCreated).FullName!;
+
+    public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
+    {
+        var payload = JsonSerializer.Deserialize<ScheduleCreatedPayload>(message.Payload);
+        if (payload?.SlotId is null || payload.StartUtc is null || payload.EndUtc is null)
+            throw new InvalidOperationException("outbox.schedule_created_unreadable");
+
+        if (payload.TenantId is not null || payload.Owner is not { Kind: PractitionerOwnerKind } owner || owner.Id == Guid.Empty)
+            return;
+
+        var actorId = new PlatformActorId(owner.Id);
+        var prepared = await _prepare
+            .HandleAsync(new PreparePractitionerCalendarSyncCommand(actorId, null, payload.SlotId.Value), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (prepared is null)
+            return;
+
+        var eventPayload = new GoogleCalendarEventPayload(
+            payload.Title ?? string.Empty, payload.StartUtc.Value, payload.EndUtc.Value,
+            location: string.IsNullOrWhiteSpace(payload.Location) ? "Online" : payload.Location, publicDescription: null);
+
+        var now = _time.GetUtcNow();
+        var call = await _calls
+            .ExecuteAsync(
+                prepared.IntegrationId, prepared.AccessToken,
+                (token, ct) => _adapter.InsertEventAsync(token, CalendarId, eventPayload, ct),
+                now, cancellationToken)
+            .ConfigureAwait(false);
+
+        var googleEventId = call.Outcome is PractitionerGoogleCallOutcome.Succeeded ? call.Value : null;
+        var error = call.Failure?.Message;
+
+        await _complete
+            .HandleAsync(
+                new CompletePractitionerCalendarSyncCommand(null, prepared.IntegrationId, payload.SlotId.Value, googleEventId, error),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (googleEventId is not null)
+            await _events
+                .PublishAsync(new PractitionerCalendarSyncCompleted(actorId, prepared.IntegrationId, SessionsPushed: 1, BusyBlocksDetected: 0, ConflictsDetected: 0, now), cancellationToken)
+                .ConfigureAwait(false);
+        else
+            await _events
+                .PublishAsync(new PractitionerCalendarSyncFailed(actorId, prepared.IntegrationId, error ?? "unknown_error", now), cancellationToken)
+                .ConfigureAwait(false);
+    }
+
+    private sealed record ScheduleCreatedPayload(
+        GuidValue? TenantId, GuidValue? SlotId, string? Title, DateTimeOffset? StartUtc, DateTimeOffset? EndUtc, string? Location, OwnerValue? Owner);
+
+    private sealed record OwnerValue(int Kind, Guid Id);
+
+    private sealed record GuidValue(Guid Value);
+}
+
 public sealed class ClassCancelledPractitionerCalendarSyncHandler : IOutboxEventHandler
 {
     private const string CalendarId = "primary";
@@ -171,12 +261,9 @@ public sealed class ClassCancelledPractitionerCalendarSyncHandler : IOutboxEvent
         if (payload?.SlotId is null)
             throw new InvalidOperationException("outbox.class_cancelled_unreadable");
 
-        // #4952/DEC-109 — see SlotInstructorAssignedPractitionerCalendarSyncHandler: the delete path is
-        // also keyed by (TenantId, SessionId); a venue-less slot has none synced to delete.
-        if (payload.TenantId is null)
-            return;
-
-        var tenantId = new TenantId(payload.TenantId.Value);
+        // G3 (#10257) — a venue-less slot's record carries a null tenant (see PractitionerCalendarSyncRecord),
+        // so the delete is keyed by (null tenant, SessionId) and finds it; a slot with nothing synced finds nothing.
+        TenantId? tenantId = payload.TenantId is { } tenant ? new TenantId(tenant.Value) : null;
 
         // Prepare resolves (and, when no Google event was ever created, fully finishes) the deletion by
         // (TenantId, SessionId) alone — see PreparePractitionerCalendarDeleteHandler's own remarks.

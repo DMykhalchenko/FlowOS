@@ -17,7 +17,7 @@ namespace FlowOS.Modules.Practitioner.Application.Commands;
 // composes both modules: it calls Prepare here, then the adapter directly, then Complete with the outcome.
 // The decrypted access token exists only for the duration of that one Web-layer call — it is never stored,
 // logged, or returned from anywhere but Prepare.
-public sealed record PreparePractitionerCalendarSyncCommand(PlatformActorId ActorId, TenantId TenantId, Guid SessionId);
+public sealed record PreparePractitionerCalendarSyncCommand(PlatformActorId ActorId, TenantId? TenantId, Guid SessionId);
 
 // Null from the handler below means "no-op, do not call the adapter" — see the handler's own remarks for
 // the three cases that produce it.
@@ -83,7 +83,7 @@ public sealed class PreparePractitionerCalendarSyncHandler
 }
 
 public sealed record CompletePractitionerCalendarSyncCommand(
-    TenantId TenantId, PractitionerIntegrationId IntegrationId, Guid SessionId, string? GoogleEventId, string? Error);
+    TenantId? TenantId, PractitionerIntegrationId IntegrationId, Guid SessionId, string? GoogleEventId, string? Error);
 
 public sealed class CompletePractitionerCalendarSyncHandler
 {
@@ -115,7 +115,7 @@ public sealed class CompletePractitionerCalendarSyncHandler
 // ClassCancelled carries no instructor/actor info (see Scheduling.Domain.Events.ClassCancelled), so unlike
 // insert, delete never resolves a PlatformActorId — it looks the existing record up by (TenantId,
 // SessionId) alone and, when nothing further needs Google's API, finishes the whole job itself.
-public sealed record PreparePractitionerCalendarDeleteCommand(TenantId TenantId, Guid SessionId);
+public sealed record PreparePractitionerCalendarDeleteCommand(TenantId? TenantId, Guid SessionId);
 
 public sealed record PractitionerCalendarDeletePreparation(PractitionerIntegrationId IntegrationId, string GoogleEventId, string AccessToken);
 
@@ -186,7 +186,7 @@ public sealed class PreparePractitionerCalendarDeleteHandler
     }
 }
 
-public sealed record CompletePractitionerCalendarDeleteCommand(TenantId TenantId, Guid SessionId, bool Success, string? Error);
+public sealed record CompletePractitionerCalendarDeleteCommand(TenantId? TenantId, Guid SessionId, bool Success, string? Error);
 
 public sealed class CompletePractitionerCalendarDeleteHandler
 {
