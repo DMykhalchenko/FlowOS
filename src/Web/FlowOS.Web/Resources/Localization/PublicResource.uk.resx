@@ -6015,6 +6015,9 @@
   <data name="Feed.ClientsOrigin.Membership" xml:space="preserve">
     <value>абонемент</value>
   </data>
+  <data name="Feed.ClientsOrigin.Import" xml:space="preserve">
+    <value>імпорт</value>
+  </data>
   <data name="Feed.ClientsMembershipUntil" xml:space="preserve">
     <value>{0} · до {1}</value>
   </data>

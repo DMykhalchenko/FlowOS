@@ -259,6 +259,14 @@ public static class DomainErrorCodes
         public const string ClientBlocked = "crm.client_blocked";
         public const string ClientNotFound = "crm.client_not_found";
         public const string ClientDuplicate = "crm.client_duplicate";
+
+        // Google v2 G1 (#10255) — the student import review: problems a row carries before it is created.
+        public const string ImportContactMissing = "crm.import.contact_missing";
+        public const string ImportPhoneExists = "crm.import.phone_exists";
+        public const string ImportPhoneRepeatedInFile = "crm.import.phone_repeated_in_file";
+        public const string ImportEmailExists = "crm.import.email_exists";
+        public const string ImportEmailRepeatedInFile = "crm.import.email_repeated_in_file";
+        public const string ImportRowNotCreated = "crm.import.row_not_created";
     }
 
     public static class Attendance

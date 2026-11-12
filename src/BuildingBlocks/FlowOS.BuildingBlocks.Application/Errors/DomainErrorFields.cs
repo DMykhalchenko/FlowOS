@@ -262,6 +262,12 @@ public static class DomainErrorFields
         [DomainErrorCodes.Crm.ClientBlocked] = Names.General,
         [DomainErrorCodes.Crm.ClientNotFound] = Names.General,
         [DomainErrorCodes.Crm.ClientDuplicate] = Names.Email,
+        [DomainErrorCodes.Crm.ImportContactMissing] = Names.General,
+        [DomainErrorCodes.Crm.ImportPhoneExists] = Names.General,
+        [DomainErrorCodes.Crm.ImportPhoneRepeatedInFile] = Names.General,
+        [DomainErrorCodes.Crm.ImportEmailExists] = Names.General,
+        [DomainErrorCodes.Crm.ImportEmailRepeatedInFile] = Names.General,
+        [DomainErrorCodes.Crm.ImportRowNotCreated] = Names.General,
 
         // Attendance
         [DomainErrorCodes.Attendance.InvalidStateTransition] = Names.General,
