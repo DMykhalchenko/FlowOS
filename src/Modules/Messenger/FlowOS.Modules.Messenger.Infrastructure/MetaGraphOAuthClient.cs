@@ -178,6 +178,63 @@ public sealed class MetaGraphOAuthClient : IMetaOAuthClient
 
         return pages;
     }
+    public async Task<IReadOnlyList<string>?> GetGrantedPermissionsAsync(string userAccessToken, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(userAccessToken);
+
+        try
+        {
+            var query = HttpUtility.ParseQueryString(string.Empty);
+            query["access_token"] = userAccessToken;
+            using var response = await _http.GetAsync($"{_options.GraphApiBaseUrl}/me/permissions?{query}", cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+                return null;
+
+            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            using var doc = JsonDocument.Parse(body);
+            if (!doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array)
+                return null;
+
+            return data.EnumerateArray()
+                .Where(p => p.TryGetProperty("status", out var st) && st.GetString() == "granted")
+                .Select(p => p.TryGetProperty("permission", out var n) ? n.GetString() : null)
+                .OfType<string>()
+                .ToList();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<string?> GetInstagramUsernameAsync(string pageId, string pageAccessToken, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pageId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(pageAccessToken);
+
+        try
+        {
+            var query = HttpUtility.ParseQueryString(string.Empty);
+            query["fields"] = "instagram_business_account{username}";
+            query["access_token"] = pageAccessToken;
+            using var response = await _http.GetAsync($"{_options.GraphApiBaseUrl}/{Uri.EscapeDataString(pageId)}?{query}", cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+                return null;
+
+            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            using var doc = JsonDocument.Parse(body);
+            return doc.RootElement.TryGetProperty("instagram_business_account", out var ig)
+                && ig.TryGetProperty("username", out var u)
+                && u.GetString() is { Length: > 0 } name
+                    ? name
+                    : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            return null;
+        }
+    }
+
     // #5374 — «no manageable Page» on production, with the Page selected in Facebook's own dialog, could not be told from «Meta returned
     // nothing» or «Meta returned Pages without a token» (both end as the same empty list). This writes what tells them apart: the item count,
     // and the permissions the TOKEN actually carries (names and statuses only — never the token). Best effort: a failure here is only logged.

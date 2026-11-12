@@ -31,6 +31,49 @@ public sealed class CompleteMessengerPageConnectHandlerTests
         Assert.Empty(pages.Added);
     }
 
+    [Theory]
+    [InlineData(null, "messenger.no_pages_available")]
+    [InlineData("public_profile", "messenger.no_pages.permission_not_granted")]
+    [InlineData("pages_show_list", "messenger.no_pages.no_direct_role")]
+    public async Task HandleAsync_NoPages_NamesTheCauseFromTheGrantedPermissions(string? granted, string expectedKey)
+    {
+        var oauth = new FakeMetaOAuthClient
+        {
+            TokenResult = new MetaOAuthTokenResult("user-token", 3600),
+            Pages = [],
+            GrantedPermissions = granted is null ? null : [granted],
+        };
+        var handler = BuildHandler(oauth, new FakeCredentialEncryptionService(), new FakeMessengerPageConnectionRepository());
+
+        var command = new CompleteMessengerPageConnectCommand(
+            Tenant, MessengerSurface.Facebook, "auth-code", "https://flowos.example/connect/messenger-page/facebook/callback");
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(command, CancellationToken.None));
+        Assert.Equal(expectedKey, ex.Message);
+    }
+
+    [Theory]
+    [InlineData(MessengerSurface.Facebook, null)]
+    [InlineData(MessengerSurface.Instagram, "studio_sakura")]
+    public async Task HandleAsync_StoresThePageNameAndOnlyForInstagramTheUsername(MessengerSurface surface, string? expectedUsername)
+    {
+        var oauth = new FakeMetaOAuthClient
+        {
+            TokenResult = new MetaOAuthTokenResult("user-token", 3600),
+            Pages = [new MetaPageResult("page-1", "Studio Sakura", "plaintext-page-token-1")],
+            InstagramUsername = "studio_sakura",
+        };
+        var pages = new FakeMessengerPageConnectionRepository();
+        var handler = BuildHandler(oauth, new FakeCredentialEncryptionService(), pages);
+
+        await handler.HandleAsync(
+            new CompleteMessengerPageConnectCommand(Tenant, surface, "auth-code", "https://flowos.example/cb"), CancellationToken.None);
+
+        var added = Assert.Single(pages.Added);
+        Assert.Equal("Studio Sakura", added.PageName);
+        Assert.Equal(expectedUsername, added.Username);
+    }
+
     [Fact]
     public async Task HandleAsync_AdminManagesPages_ConnectsTheFirstOneWithAnEncryptedToken()
     {
@@ -100,6 +143,8 @@ public sealed class CompleteMessengerPageConnectHandlerTests
         public string? ExchangedCode { get; private set; }
         public string? ExchangedRedirectUri { get; private set; }
         public string? PagesRequestedForToken { get; private set; }
+        public IReadOnlyList<string>? GrantedPermissions { get; set; }
+        public string? InstagramUsername { get; set; }
 
         public Task<MetaOAuthTokenResult> ExchangeCodeAsync(string code, string redirectUri, CancellationToken cancellationToken)
         {
@@ -116,6 +161,12 @@ public sealed class CompleteMessengerPageConnectHandlerTests
             PagesRequestedForToken = userAccessToken;
             return Task.FromResult(Pages);
         }
+
+        public Task<IReadOnlyList<string>?> GetGrantedPermissionsAsync(string userAccessToken, CancellationToken cancellationToken)
+            => Task.FromResult(GrantedPermissions);
+
+        public Task<string?> GetInstagramUsernameAsync(string pageId, string pageAccessToken, CancellationToken cancellationToken)
+            => Task.FromResult(InstagramUsername);
     }
 
     // Reversible, deterministic stand-in — proves the handler routes through encryption at all

@@ -31,6 +31,9 @@ public sealed class MessengerPageConnection : ITenantOwned, IHasDomainEvents
     // question #2). Null for Facebook, where the m.me link takes PageId directly and this is unused.
     public string? Username { get; private set; }
 
+    // Meta v2 L0 (#10247) — the Page's display name, so a connection can say WHICH Page is connected. Null for a connection that predates it.
+    public string? PageName { get; private set; }
+
     public MessengerPageConnectionStatus Status { get; private set; }
     public DateTimeOffset ConnectedAtUtc { get; private set; }
     public DateTimeOffset? LastHealthyAtUtc { get; private set; }
@@ -51,7 +54,8 @@ public sealed class MessengerPageConnection : ITenantOwned, IHasDomainEvents
         MessengerSurface surface,
         string pageAccessToken,
         DateTimeOffset now,
-        string? username = null)
+        string? username = null,
+        string? pageName = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pageAccessToken);
 
@@ -63,6 +67,7 @@ public sealed class MessengerPageConnection : ITenantOwned, IHasDomainEvents
             Surface = surface,
             PageAccessToken = pageAccessToken,
             Username = username,
+            PageName = pageName,
             Status = MessengerPageConnectionStatus.Connected,
             ConnectedAtUtc = now,
             LastHealthyAtUtc = now,
@@ -75,12 +80,13 @@ public sealed class MessengerPageConnection : ITenantOwned, IHasDomainEvents
     // Re-authorizing an existing connection (mirrors TelegramBotConfig.Reconnect — deliberately
     // the same effect as Connect on the mutable fields, so the two cannot drift apart the way
     // Connect/Reconnect did in #3064: a field added to one must be handled in the other).
-    public void Reconnect(string pageAccessToken, DateTimeOffset now, string? username = null)
+    public void Reconnect(string pageAccessToken, DateTimeOffset now, string? username = null, string? pageName = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pageAccessToken);
 
         PageAccessToken = pageAccessToken;
         Username = username;
+        PageName = pageName;
         Status = MessengerPageConnectionStatus.Connected;
         ConnectedAtUtc = now;
         LastHealthyAtUtc = now;

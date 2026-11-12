@@ -105,6 +105,19 @@ public sealed class MessengerPageConnectionTests
     }
 
     [Fact]
+    public void ConnectThenReconnect_CarriesThePageNameAndUsernameGiven()
+    {
+        var connection = MessengerPageConnection.Connect(
+            TenantA, PageA, MessengerSurface.Instagram, "token-1", Now, "old_handle", "Old name");
+        Assert.Equal("Old name", connection.PageName);
+
+        connection.Reconnect("token-2", Now.AddDays(1), "new_handle", "New name");
+
+        Assert.Equal("new_handle", connection.Username);
+        Assert.Equal("New name", connection.PageName);
+    }
+
+    [Fact]
     public void Reconnect_AfterDisconnected_RestoresConnectedWithNewToken()
     {
         var connection = Connect("old-token");
