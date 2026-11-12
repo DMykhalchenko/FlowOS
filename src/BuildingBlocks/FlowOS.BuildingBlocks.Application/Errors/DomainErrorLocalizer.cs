@@ -165,6 +165,12 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Schedule.ImportDisciplineUnknown] = "Такої дисципліни немає в довіднику.",
         [DomainErrorCodes.Schedule.ImportPriceUnparseable] = "Не вдалося прочитати ціну.",
         [DomainErrorCodes.Schedule.ImportRowNotCreated] = "Не вдалося створити це заняття. Спробуйте ще раз — решту рядків це не зачепило.",
+        [DomainErrorCodes.Schedule.IcsNotACalendar] = "Це не файл календаря. Завантажте .ics, який ви експортували з Google Календаря.",
+        [DomainErrorCodes.Schedule.IcsEventUnreadable] = "Не вдалося прочитати це заняття у файлі календаря: немає початку або тривалості.",
+        [DomainErrorCodes.Schedule.IcsAllDayEvent] = "Подія на цілий день — у ній немає години початку, тож заняттям її не створити.",
+        [DomainErrorCodes.Schedule.IcsTimeZoneUnknown] = "Часовий пояс цієї події невідомий. Виправте її в календарі й експортуйте ще раз.",
+        [DomainErrorCodes.Schedule.IcsRecurrenceUnsupported] = "Таке повторення (наприклад, щомісяця) поки не читається. Додайте заняття вручну або по одному.",
+        [DomainErrorCodes.Schedule.IcsTooManyOccurrences] = "Занять у цьому періоді забагато для одного імпорту. Вкажіть коротший період.",
 
         [DomainErrorCodes.Booking.ClassIsFull] = "На це заняття більше немає вільних місць.",
         [DomainErrorCodes.Booking.DuplicateActiveBooking] = "Ви вже записані на це заняття.",
@@ -203,6 +209,12 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Crm.ClientBlocked] = "Клієнта заблоковано, тому його не можна деактивувати.",
         [DomainErrorCodes.Crm.ClientNotFound] = "Клієнта не знайдено.",
         [DomainErrorCodes.Crm.ClientDuplicate] = "Клієнт із такою електронною адресою вже є.",
+        [DomainErrorCodes.Crm.ImportContactMissing] = "Немає ні телефону, ні email — учня не буде кому запросити. Додайте телефон або залиште без нього.",
+        [DomainErrorCodes.Crm.ImportPhoneExists] = "Цей телефон уже є в списку. Обʼєднайте з наявним учнем або виправте номер.",
+        [DomainErrorCodes.Crm.ImportPhoneRepeatedInFile] = "Цей телефон повторюється в файлі вище. Обʼєднайте рядки або виправте номер.",
+        [DomainErrorCodes.Crm.ImportEmailExists] = "Цей email уже є в списку. Обʼєднайте з наявним учнем або виправте адресу.",
+        [DomainErrorCodes.Crm.ImportEmailRepeatedInFile] = "Цей email повторюється в файлі вище. Обʼєднайте рядки або виправте адресу.",
+        [DomainErrorCodes.Crm.ImportRowNotCreated] = "Не вдалося додати цього учня. Спробуйте ще раз — решту рядків це не зачепило.",
 
         [DomainErrorCodes.Attendance.InvalidStateTransition] = "Цю дію з відвідуваністю зараз не можна виконати.",
 
@@ -600,6 +612,12 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Schedule.ImportDisciplineUnknown] = "That discipline is not in the taxonomy.",
         [DomainErrorCodes.Schedule.ImportPriceUnparseable] = "Could not read the price.",
         [DomainErrorCodes.Schedule.ImportRowNotCreated] = "This class could not be created. Try again — the other rows are unaffected.",
+        [DomainErrorCodes.Schedule.IcsNotACalendar] = "This is not a calendar file. Upload the .ics you exported from Google Calendar.",
+        [DomainErrorCodes.Schedule.IcsEventUnreadable] = "This event in the calendar file could not be read: it has no start or length.",
+        [DomainErrorCodes.Schedule.IcsAllDayEvent] = "An all-day event has no start time, so it cannot become a class.",
+        [DomainErrorCodes.Schedule.IcsTimeZoneUnknown] = "The time zone of this event is unknown. Fix it in the calendar and export again.",
+        [DomainErrorCodes.Schedule.IcsRecurrenceUnsupported] = "This kind of repeat (monthly, for example) is not read yet. Add the class by hand or one at a time.",
+        [DomainErrorCodes.Schedule.IcsTooManyOccurrences] = "There are too many classes in this period for one import. Pick a shorter period.",
 
         [DomainErrorCodes.Booking.ClassIsFull] = "The class is full.",
         [DomainErrorCodes.Booking.DuplicateActiveBooking] = "You already have an active booking for this class.",
@@ -638,6 +656,12 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Crm.ClientBlocked] = "Client is blocked and cannot be inactivated.",
         [DomainErrorCodes.Crm.ClientNotFound] = "Client not found.",
         [DomainErrorCodes.Crm.ClientDuplicate] = "A client with this email address already exists.",
+        [DomainErrorCodes.Crm.ImportContactMissing] = "Neither a phone nor an email — there is nobody to invite. Add a phone, or keep the student without one.",
+        [DomainErrorCodes.Crm.ImportPhoneExists] = "This phone is already in the list. Merge with the existing student or correct the number.",
+        [DomainErrorCodes.Crm.ImportPhoneRepeatedInFile] = "This phone repeats an earlier row of the file. Merge the rows or correct the number.",
+        [DomainErrorCodes.Crm.ImportEmailExists] = "This email is already in the list. Merge with the existing student or correct the address.",
+        [DomainErrorCodes.Crm.ImportEmailRepeatedInFile] = "This email repeats an earlier row of the file. Merge the rows or correct the address.",
+        [DomainErrorCodes.Crm.ImportRowNotCreated] = "This student could not be added. Try again — the other rows are unaffected.",
 
         [DomainErrorCodes.Attendance.InvalidStateTransition] = "Invalid attendance state transition.",
 

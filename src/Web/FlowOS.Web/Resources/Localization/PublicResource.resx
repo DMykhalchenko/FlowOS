@@ -6012,6 +6012,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Feed.ClientsOrigin.Membership" xml:space="preserve">
     <value>membership</value>
   </data>
+  <data name="Feed.ClientsOrigin.Import" xml:space="preserve">
+    <value>import</value>
+  </data>
   <data name="Feed.ClientsMembershipUntil" xml:space="preserve">
     <value>{0} · until {1}</value>
   </data>
