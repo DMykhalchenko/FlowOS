@@ -3,7 +3,11 @@
    in StudioSettingsBody, #3519 / #7060), «Уточнення» (floor, yard, entrance — at most Tenant.MaxAddressNoteLength characters, shown after the street on the public lines)
    and «Місто, район». The address is ONE value (owner 09.11 20:00): the three fields and the pin are staged and written by «Зберегти» in a single
    ChangeAddressAsync — there is never a state with a new street over an old clarification. A suggestion or a pin only FILLS the fields (an accelerator, never a gate);
-   typing the street by hand drops the pin the earlier choice captured, because stale coordinates are worse than none (#3519). *@
+   typing the street by hand drops the pin the earlier choice captured, because stale coordinates are worse than none (#3519).
+   #10213, D52-C13 (board SpaceEditAddressDistrict): «Район» is a row, not a typed field — it opens the fixed list of the city the address names (a system reference,
+   cities.json) and exists only for a city that has one. The pick is staged like the other fields and written after the address, because the district is checked
+   against the stored city. A city change that leaves the picked district off the new city's list clears it. *@
+@using FlowOS.BuildingBlocks.Domain.Catalogue
 @using FlowOS.BuildingBlocks.Domain.Geo
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
@@ -12,12 +16,37 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @implements IAsyncDisposable
 @inject IStudioSettingsClient SettingsClient
+@inject ICityReference Cities
 @inject FlowOS.Web.Geo.PhotonGeoSuggestionProvider PhotonReverse
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IJSRuntime JS
 @inject IConfiguration Configuration
 @inject ILogger<SpaceAddressSheet> Logger
 
+@if (_pickingDistrict && ResolvedCity is { } pickCity)
+{
+    <SpaceFieldSheet Title="@Localizer["StudioSettings.AddressDistrictLabel"].Value" OnSave="CommitDistrictPick" OnClose="CancelDistrictPick" CanSave="true">
+        <div class="sas">
+            <p class="sas-sub">@string.Format(Localizer["StudioSettings.AddressDistrictPick"].Value, pickCity.NameUk)</p>
+            <div class="sas-districts" role="listbox" aria-label="@Localizer["StudioSettings.AddressDistrictLabel"]">
+                @foreach (var district in pickCity.Districts)
+                {
+                    var selected = district.Slug == _pickedDistrict;
+                    <button type="button" role="option" aria-selected="@(selected ? "true" : "false")" class="sas-district @(selected ? "sas-district--on" : null)"
+                            data-district="@district.Slug" @onclick="@(() => _pickedDistrict = district.Slug)">
+                        <span>@district.NameUk</span>
+                        @if (selected)
+                        {
+                            <span class="sas-district-check" aria-hidden="true">✓</span>
+                        }
+                    </button>
+                }
+            </div>
+        </div>
+    </SpaceFieldSheet>
+}
+else
+{
 <SpaceFieldSheet Title="@Localizer["StudioSettings.Address"].Value" OnSave="SaveAsync" OnClose="OnClose" CanSave="CanSave">
     <div class="sas">
         <div class="sas-ac" @ref="_streetFieldRef">
@@ -66,10 +95,28 @@
                        OnValueChange="@(e => { _note = e.Value?.ToString() ?? string.Empty; })" />
         <p class="sas-hint">@Localizer["StudioSettings.AddressNoteHint"]</p>
 
-        <PlaceSuggestField Label="@Localizer["StudioSettings.AddressCityLabel"]"
-                           Name="address-locality"
-                           Value="@_city"
-                           ValueChanged="@(v => { _city = v; return Task.CompletedTask; })" />
+        <div class="sas-city-row">
+            <div class="sas-city">
+                <PlaceSuggestField Label="@Localizer["StudioSettings.AddressCityLabel"]"
+                                   Name="address-locality"
+                                   Value="@_city"
+                                   ValueChanged="@(v => { _city = v; return Task.CompletedTask; })" />
+            </div>
+            @if (ResolvedCity is { Districts.Count: > 0 })
+            {
+                <button type="button" class="sas-district-row" data-testid="address-district" @onclick="OpenDistrictPick">
+                    <span class="sas-district-label">@Localizer["StudioSettings.AddressDistrictLabel"]</span>
+                    <span class="sas-district-value">
+                        <span>@(DistrictName ?? Localizer["StudioSettings.AddressDistrictNone"].Value)</span>
+                        <span aria-hidden="true">›</span>
+                    </span>
+                </button>
+            }
+        </div>
+        @if (ResolvedCity is { Districts.Count: > 0 })
+        {
+            <p class="sas-hint">@Localizer["StudioSettings.AddressDistrictHint"]</p>
+        }
 
         @if (_error is not null)
         {
@@ -77,6 +124,7 @@
         }
     </div>
 </SpaceFieldSheet>
+}
 
 @code {
     public sealed record PlaceSuggestion(string PlaceId, string Main, string Secondary);
@@ -101,6 +149,9 @@
     private string _street = string.Empty;
     private string _note = string.Empty;
     private string _city = string.Empty;
+    private string? _district;
+    private string? _pickedDistrict;
+    private bool _pickingDistrict;
     private double? _latitude;
     private double? _longitude;
     // True while the street came from a suggestion or a map pick rather than from the owner's own keystrokes — only then may a later pick replace it.
@@ -150,8 +201,36 @@
         && (Trimmed(_street) != Trimmed(Settings.StreetAddress)
             || Trimmed(_note) != Trimmed(Settings.AddressNote)
             || Trimmed(_city) != Trimmed(Settings.AddressLocality)
+            || Trimmed(EffectiveDistrict) != Trimmed(StoredDistrict)
             || _latitude != Settings.Latitude
             || _longitude != Settings.Longitude);
+
+    // The city the typed locality names, or none: a district can be offered only for a city that has a list, and only the list of THAT city is offered.
+    private City? ResolvedCity => Cities.TryResolveLocality(_city, out var city) ? city : null;
+
+    // A stale pick (the city changed) is neither shown nor written: it is not on the new city's list.
+    private string? EffectiveDistrict => ResolvedCity is { } city && city.TryGetDistrict(_district, out _) ? _district : null;
+
+    private string? DistrictName => ResolvedCity is { } city && city.TryGetDistrict(_district, out var d) ? d.NameUk : null;
+
+    // What the stored address would show: the stored slug counts only while it is on the list of the stored city.
+    private string? StoredDistrict => Cities.TryResolveLocality(Settings.AddressLocality, out var city) && city.TryGetDistrict(Settings.AddressDistrict, out _)
+        ? Settings.AddressDistrict
+        : null;
+
+    private void OpenDistrictPick()
+    {
+        _pickedDistrict = EffectiveDistrict;
+        _pickingDistrict = true;
+    }
+
+    private void CommitDistrictPick()
+    {
+        _district = _pickedDistrict;
+        _pickingDistrict = false;
+    }
+
+    private void CancelDistrictPick() => _pickingDistrict = false;
 
     private static string Trimmed(string? value) => value?.Trim() ?? string.Empty;
 
@@ -160,6 +239,7 @@
         _street = Settings.StreetAddress ?? string.Empty;
         _note = Settings.AddressNote ?? string.Empty;
         _city = Settings.AddressLocality ?? string.Empty;
+        _district = Settings.AddressDistrict;
         _latitude = Settings.Latitude;
         _longitude = Settings.Longitude;
         _loaded = true;
@@ -326,6 +406,11 @@
                     _latitude,
                     _longitude,
                     CancellationToken.None);
+
+                // After the address: the district is checked against the city just stored. Written when it differs from what is stored, which
+                // also clears a district the new city does not have.
+                if (Trimmed(EffectiveDistrict) != Trimmed(Settings.AddressDistrict))
+                    await SettingsClient.ChangeDistrictAsync(Tenant, actor, EffectiveDistrict, CancellationToken.None);
             });
 
             if (rejection is not null)

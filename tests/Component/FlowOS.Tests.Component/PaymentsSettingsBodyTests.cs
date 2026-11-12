@@ -718,6 +718,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         public Task<StudioSettingsDto> AddGalleryItemAsync(TenantId tenantId, string contentType, Stream stream, long size, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<StudioSettingsDto> RemoveGalleryItemAsync(TenantId tenantId, string itemRef, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task ChangeAddressAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? addressNote, double? latitude, double? longitude, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task ChangeDistrictAsync(TenantId tenantId, string actor, string? districtSlug, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<StudioSettingsDto> ReorderGalleryAsync(TenantId tenantId, IReadOnlyList<string> order, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 

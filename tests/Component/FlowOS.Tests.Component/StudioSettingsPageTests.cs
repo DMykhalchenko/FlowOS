@@ -1,10 +1,12 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Platform.Infrastructure.Catalogue;
 using FlowOS.Web.Admin;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
@@ -27,6 +29,12 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     {
         Services.AddRadzenComponents();
         Services.AddSingleton<IStudioSettingsClient>(_settingsClient);
+        Services.AddSingleton<ICityReference>(JsonCityReference.FromJson("""
+            { "version": "v1", "cities": [
+              { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [],
+                "districts": [ { "slug": "tsentr", "nameUk": "Центр", "locativeUk": "в центрі" }, { "slug": "podil", "nameUk": "Поділ", "locativeUk": "на Подолі" } ] },
+              { "slug": "lviv", "nameUk": "Львів", "locativeUk": "у Львові", "aliases": [] } ] }
+            """));
     }
 
     [Fact]
@@ -729,7 +737,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         });
     }
 
-    // The board's three fields, filled from the stored address: «Вулиця і будинок», «Уточнення», «Місто, район» — no single composed line any more.
+    // The board's three fields, filled from the stored address: «Вулиця і будинок», «Уточнення», «Місто» — no single composed line any more.
     [Fact]
     public void TheSheet_ShowsStreetClarificationAndCity_AsThreeFields()
     {
@@ -743,6 +751,51 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         Assert.Equal("Київ, Поділ", cut.Find("input[name=address-locality]").GetAttribute("value"));
         // The clarification is held to the length the domain accepts, so the refusal cannot be reached from here.
         Assert.Equal(Tenant.MaxAddressNoteLength.ToString(), cut.Find("input[name=address-note]").GetAttribute("maxlength"));
+    }
+
+    // #10213, D52-C13: «Район ›» opens the fixed list of the city the address names; the pick is staged and written after the address.
+    [Fact]
+    public async Task PickingADistrict_WritesTheAddressThenTheDistrict()
+    {
+        var cut = OpenAddressPage(settings: new StudioSettingsDto(
+            "Studio", "вул. Юрківська, 28", "Київ", null, null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false));
+
+        cut.Find("[data-testid=address-district]").Click();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sas-district").Count));
+        cut.Find("[data-district=podil]").Click();
+        await PressSaveAsync(cut);
+        cut.WaitForAssertion(() => Assert.Contains("Поділ", cut.Find("[data-testid=address-district]").TextContent));
+
+        await PressSaveAsync(cut);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("podil", Assert.Single(_settingsClient.DistrictChanges));
+            Assert.Single(_settingsClient.AddressChanges);
+        });
+    }
+
+    [Fact]
+    public void ACityWithNoList_OffersNoDistrictRow()
+    {
+        var cut = OpenAddressPage(settings: new StudioSettingsDto(
+            "Studio", "вул. Сагайдачного, 1", "Львів", null, null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false));
+
+        Assert.Empty(cut.FindAll("[data-testid=address-district]"));
+    }
+
+    [Fact]
+    public async Task ChangingTheCity_ClearsADistrictThatIsNotOnTheNewCitysList()
+    {
+        var cut = OpenAddressPage(settings: new StudioSettingsDto(
+            "Studio", "вул. Юрківська, 28", "Київ", null, null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false,
+            AddressDistrict: "podil"));
+        Assert.Contains("Поділ", cut.Find("[data-testid=address-district]").TextContent);
+
+        cut.Find("input[name=address-locality]").Change("Львів");
+        await PressSaveAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Null(Assert.Single(_settingsClient.DistrictChanges)));
     }
 
     // The row shows «street · clarification», as the board draws it; the city lives in the sheet.
@@ -1765,6 +1818,15 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
                 Latitude = latitude,
                 Longitude = longitude,
             };
+            return Task.CompletedTask;
+        }
+
+        public List<string?> DistrictChanges { get; } = [];
+
+        public Task ChangeDistrictAsync(TenantId tenantId, string actor, string? districtSlug, CancellationToken cancellationToken)
+        {
+            DistrictChanges.Add(districtSlug);
+            Settings = Settings! with { AddressDistrict = districtSlug };
             return Task.CompletedTask;
         }
 

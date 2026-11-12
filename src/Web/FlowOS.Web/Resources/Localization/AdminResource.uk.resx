@@ -8516,7 +8516,19 @@
     <value>Поверх, двір, вхід.</value>
   </data>
   <data name="StudioSettings.AddressCityLabel" xml:space="preserve">
-    <value>Місто, район</value>
+    <value>Місто</value>
+  </data>
+  <data name="StudioSettings.AddressDistrictLabel" xml:space="preserve">
+    <value>Район</value>
+  </data>
+  <data name="StudioSettings.AddressDistrictPick" xml:space="preserve">
+    <value>{0} · виберіть свій район</value>
+  </data>
+  <data name="StudioSettings.AddressDistrictNone" xml:space="preserve">
+    <value>Не вибрано</value>
+  </data>
+  <data name="StudioSettings.AddressDistrictHint" xml:space="preserve">
+    <value>Район — зі списку міста: за ним вас знаходять у пошуку «йога Поділ».</value>
   </data>
   <data name="Visibility.Heading" xml:space="preserve">
     <value>Видимість у пошуку</value>
