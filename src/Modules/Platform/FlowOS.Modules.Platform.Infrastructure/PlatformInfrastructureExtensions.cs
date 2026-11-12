@@ -168,6 +168,7 @@ public static class PlatformInfrastructureExtensions
             });
 
         services.AddScoped<ITenantRepository, TenantRepository>();
+        services.AddScoped<IWithheldTenants, FlowOS.Modules.Platform.Infrastructure.Tenants.WithheldTenants>();
         services.AddScoped<IEmptinessProbe, OpenIddictSubjectEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, SubjectHidingEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, DataExportPackageEmptinessProbe>();
