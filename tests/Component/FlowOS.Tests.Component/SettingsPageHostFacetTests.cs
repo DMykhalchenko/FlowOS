@@ -237,10 +237,12 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
     {
         var cut = RenderPage(activeQuery: "integrations");
         cut.WaitForAssertion(() => Assert.Contains("Google", cut.Markup), Liveness);
-        Assert.Contains("Meta", cut.Markup);
-        // «Інші підключення» (#8318): two capability rows; only the connected Google one is revocable → exactly one row opens a sheet.
-        Assert.Equal(2, cut.FindAll("[name^=other-]").Count);
+        // «Інші підключення» (#8318): the Google row, revocable, opens a sheet; the Meta row of the fake is not listed (meta-integration-v2
+        // §3.7, #10243) — Meta lives in the one «Facebook та Instagram» row of «Канали простору».
+        Assert.Single(cut.FindAll("[name^=other-]"));
         Assert.Single(cut.FindAll(".isb-line-open[name^=other-]"));
+        Assert.Empty(cut.FindAll("[name^=other-Meta]"));
+        Assert.Single(cut.FindAll("[name=messenger-row]"));
     }
 
     [Fact]

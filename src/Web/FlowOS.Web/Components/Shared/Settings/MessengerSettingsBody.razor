@@ -1,13 +1,11 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* Messenger category body (page-canon settings, component-canon §1.3/§2/§4a): studio Facebook Page /
-   Instagram professional-account connect for outbound Messenger notifications — the twin of
-   TelegramSettingsBody and IntegrationsSettingsBody's per-provider rows, on the flat/line canon
-   (tonal-hairline sections, no boxed .flow-panel form cards). One row per surface, always both (#3709
-   AC2 honesty rule — absence is stated, never silent). Connect navigates full-page to
-   /connect/messenger-page/{surface}/start (an <a>, not @onclick — a Meta consent dialog cannot open
-   from inside a Blazor click handler, same reason NotificationsSettingsBody's person-binding row does
-   this). Disconnect goes through IMessengerAdminClient, a normal circuit-scoped call. *@
+@* «Facebook та Instagram» in the space's «Канали простору» (Meta v2 L2, #10243, meta-integration-v2.md §3.4/§3.7): ONE row that opens
+   ONE sheet. Boards: Integrations (the row), IntegrationsMeta (not connected), IntegrationsMetaOn (connected), IntegrationsMetaNoPagesChoice /
+   Role / Unread (the three «Сторінок не знайдено» causes), each with Dark / Desk… variants. One consent connects the Page and the Instagram
+   account linked to it, so the sheet has one connect and one disconnect for both surfaces. Connect is a plain <a> to /connect/meta/start:
+   a Meta consent dialog needs a full-page navigation, not a Blazor circuit call. Disconnect goes through IMessengerAdminClient. *@
 
+@using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Messenger.Domain.Entities
 @using FlowOS.Web.Admin
@@ -17,6 +15,7 @@
 @inject IMessengerAdminClient MessengerClient
 @inject IOptions<MetaAppOptions> MetaApp
 @inject NavigationManager Nav
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.Web.Components.ShellDockState Dock
 @implements IDisposable
 @inject IStringLocalizer<SharedResource> Shared
@@ -29,75 +28,108 @@
         <p>@Localizer["MessengerSettings.ForbiddenBody"]</p>
     </section>
 }
+else if (_statuses is null)
+{
+    <p class="msb-loading" aria-busy="true">@Localizer["MessengerSettings.Loading"]</p>
+}
 else
 {
-    @if (_statuses is null)
-    {
-        <p class="msb-loading" aria-busy="true">@Localizer["MessengerSettings.Loading"]</p>
-    }
-    else
-    {
-        @* Board Integrations (#8318, layer 4): ONE row «Messenger · сторінка Facebook / Instagram ›» in the block «Канали простору»; it opens the sheet of the two surfaces (boards IntegrationsMessenger, SettingsMessenger). *@
-        <button type="button" class="msb-line" name="messenger-row" @onclick="OpenSheet">
-            <span class="msb-info">
-                <span class="msb-name">@Localizer["MessengerSettings.RowName"]</span>
-                <span class="msb-state">@Localizer["MessengerSettings.RowSub"]</span>
-            </span>
-            <FlowIcon Name="chevron-right" Size="16" />
-        </button>
+    <button type="button" class="msb-line" name="messenger-row" @onclick="OpenSheet">
+        <span class="msb-info">
+            <span class="msb-name">@Localizer["MetaSettings.RowName"]</span>
+            <span class="msb-state">@Localizer["MetaSettings.RowSub"]</span>
+        </span>
+        <FlowIcon Name="chevron-right" Size="16" />
+    </button>
 
-        @if (_open)
-        {
-            <FlowSheet CssClass="msb-sheet" Label="@Localizer["MessengerSettings.RowName"]" OnClose="CloseSheet">
-                <h2 class="msb-sheet-title">@Localizer["MessengerSettings.RowName"]</h2>
+    @if (_open)
+    {
+        <FlowSheet CssClass="msb-sheet" Label="@Localizer["MetaSettings.RowName"]" OnClose="CloseSheet">
+            <h2 class="msb-sheet-title">@Localizer["MetaSettings.RowName"]</h2>
+
+            @if (Facebook is { } fb && fb.StatusCode != "NotConnected")
+            {
+                <div class="msb-sheet-sub" name="meta-connected-sub">@ConnectedSub(fb)</div>
+                <div class="msb-sheet-state @(fb.StatusCode == "Degraded" ? "msb-bad" : "")">
+                    @(fb.StatusCode == "Degraded" ? Localizer["MessengerSettings.StateDegraded"] : Localizer["MetaSettings.Works"])
+                </div>
+                @if (fb.StatusCode == "Degraded" && fb.DegradeReason is not null)
+                {
+                    <span class="msb-reason">@fb.DegradeReason</span>
+                }
+                @Message()
+                <div class="msb-eyebrow">@Localizer["MetaSettings.ConnectedCount", ConnectedCount]</div>
+                <div class="msb-row" name="meta-page-row">
+                    <span class="msb-info">
+                        <span class="msb-name">@(fb.PageName ?? Localizer["MessengerSettings.Facebook"])</span>
+                        <span class="msb-state">@Since("MetaSettings.FacebookSince", fb)</span>
+                    </span>
+                </div>
+                @if (Instagram is { } ig && ig.StatusCode != "NotConnected")
+                {
+                    <div class="msb-row" name="meta-instagram-row">
+                        <span class="msb-info">
+                            <span class="msb-name">@(ig.Username is { } handle ? $"@{handle}" : Localizer["MessengerSettings.Instagram"])</span>
+                            <span class="msb-state">@Since("MetaSettings.InstagramSince", ig)</span>
+                        </span>
+                    </div>
+                }
+                @if (MetaAppConfigured)
+                {
+                    <a class="msb-link" name="meta-choose-other" href="@ConnectRoute">@Localizer["MetaSettings.ChooseOther"]</a>
+                }
+                <button type="button" class="msb-danger" name="meta-disconnect" disabled="@_busy" @onclick="DisconnectAsync">
+                    @(_busy ? Localizer["MessengerSettings.Disconnecting"] : Localizer["MetaSettings.Disconnect"])
+                </button>
+            }
+            else if (NoPagesCause is { } cause)
+            {
+                <div class="msb-sheet-sub">@Localizer["MessengerSettings.StateNotConnected"]</div>
+                <div class="msb-sheet-state msb-bad" name="meta-no-pages">@Localizer["MetaSettings.NoPages"]</div>
+                <p class="msb-text">@Localizer[$"MetaSettings.NoPages{cause}"]</p>
+                @if (StepsOf(cause) is { Length: > 0 } steps)
+                {
+                    <ol class="msb-steps">
+                        @foreach (var step in steps)
+                        {
+                            <li>@Localizer[step]</li>
+                        }
+                    </ol>
+                }
+                @if (MetaAppConfigured)
+                {
+                    <a class="msb-link" name="meta-reconnect" href="@ConnectRoute">@Localizer["MetaSettings.Reconnect"]</a>
+                }
+            }
+            else
+            {
+                <div class="msb-sheet-sub">@Localizer["MessengerSettings.StateNotConnected"]</div>
                 @if (!MetaAppConfigured)
                 {
                     <p class="flow-inline-message flow-inline-message-error" role="alert">@Localizer["MessengerSettings.NotConfigured"]</p>
                 }
-
-                @if (!string.IsNullOrWhiteSpace(_message))
-                {
-                    <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
-                }
-
-            @foreach (var status in _statuses)
-            {
-                <section class="msb-grp" aria-label="@SurfaceLabel(status.Surface)">
-                    <div class="msb-rows">
-                        <div class="msb-row">
-                            <span class="msb-info">
-                                <span class="msb-name">@SurfaceLabel(status.Surface)</span>
-                                <span class="msb-state @StateClass(status.StatusCode)">@StateLabel(status.StatusCode)</span>
-                                @if (status.StatusCode == "Degraded" && status.DegradeReason is not null)
-                                {
-                                    <span class="msb-reason">@status.DegradeReason</span>
-                                }
-                            </span>
-                            @* An action is rendered only when it can actually succeed: on a deployment with no Meta App the Connect link is withdrawn entirely (#3970)
-                               rather than shown disabled — the note above states why, once, for both surfaces. *@
-                            @if (status.StatusCode != "NotConnected" || MetaAppConfigured)
-                            {
-                                @if (status.StatusCode == "NotConnected")
-                                {
-                                    <a class="msb-action" href="@ConnectRoute(status.Surface)">@Localizer["MessengerSettings.ConnectPage"]</a>
-                                }
-                                else
-                                {
-                                    <button type="button" class="msb-disc" disabled="@(_busySurface is not null)" @onclick="() => DisconnectAsync(status.Surface)">
-                                        @(IsBusy(status.Surface) ? Localizer["MessengerSettings.Disconnecting"] : Localizer["MessengerSettings.DisconnectPage"])
-                                    </button>
-                                }
-                            }
-                        </div>
-                    </div>
-                </section>
+                @Message()
+                <p class="msb-text">@Localizer["MetaSettings.Intro"]</p>
+                <p class="msb-note">@Localizer["MetaSettings.IntroNote"]</p>
+                <div class="msb-eyebrow">@Localizer["MetaSettings.PageEyebrow"]</div>
+                <div class="msb-row">
+                    <span class="msb-info">
+                        <span class="msb-name">@Localizer["MetaSettings.RowName"]</span>
+                        <span class="msb-state">@Localizer["MetaSettings.PickInFacebook"]</span>
+                    </span>
+                    @if (MetaAppConfigured)
+                    {
+                        <a class="msb-action" name="meta-connect" href="@ConnectRoute">@Localizer["MetaSettings.Connect"]</a>
+                    }
+                </div>
             }
-            </FlowSheet>
-        }
+        </FlowSheet>
     }
 }
 
 @code {
+    private const string ConnectRoute = "/connect/meta/start";
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -106,10 +138,38 @@ else
     private string? _message;
     private bool _isError;
     private bool _forbidden;
-    private MessengerSurface? _busySurface;
+    private bool _busy;
     private bool _open;
     private bool _openAfterLoad;
     private int _dockToken;
+    private string? _noPagesCause;
+
+    // MetaBusinessConnectEndpoints' outcome (#10243): ?meta=connected|error|unconfigured&reason=…
+    [SupplyParameterFromQuery(Name = "meta")]
+    public string? ConnectResult { get; set; }
+
+    [SupplyParameterFromQuery(Name = "reason")]
+    public string? ConnectFailureReason { get; set; }
+
+    private MessengerPageStatusDto? Facebook => _statuses?.FirstOrDefault(s => s.Surface == MessengerSurface.Facebook);
+    private MessengerPageStatusDto? Instagram => _statuses?.FirstOrDefault(s => s.Surface == MessengerSurface.Instagram);
+    private int ConnectedCount => _statuses?.Count(s => s.StatusCode != "NotConnected") ?? 0;
+
+    // A «Сторінок не знайдено» board is shown only while nothing is connected: a space with a live Page that tried another one and found
+    // none keeps its connection, and the sheet shows that connection.
+    private string? NoPagesCause => _noPagesCause;
+
+    // DEC-064 — one shared Meta app, so this is a deployment-level condition; both halves, as MetaBusinessConnectEndpoints checks.
+    private bool MetaAppConfigured =>
+        !string.IsNullOrWhiteSpace(MetaApp.Value.AppId) && !string.IsNullOrWhiteSpace(MetaApp.Value.AppSecret);
+
+    private RenderFragment Message() => __builder =>
+    {
+        if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
+        }
+    };
 
     private void OpenSheet()
     {
@@ -122,6 +182,7 @@ else
     private void CloseSheet()
     {
         _open = false;
+        _noPagesCause = null;
         if (_dockToken != 0) Dock.Exit(_dockToken);
         _dockToken = 0;
     }
@@ -131,27 +192,6 @@ else
         if (_dockToken != 0) Dock.Exit(_dockToken);
     }
 
-    // #3970 — the round-trip's own outcome, which was previously discarded: /connect/messenger-page/…
-    // /callback has always redirected here with ?messenger=connected|error, and nothing read it, so a
-    // refused connect returned the admin to a page that said nothing at all.
-    [SupplyParameterFromQuery(Name = "messenger")]
-    public string? ConnectResult { get; set; }
-
-    // #5626 — the twin of ConnectResult: which of several distinct failures produced "error", so the
-    // message can say whether a retry could ever work. Absent on links from before this reason existed
-    // (or if the callback never reached this point at all, as with a Meta-side dialog error), in which
-    // case the generic ConnectFailed text below is what a plain retry-and-see-what-happens deserves.
-    [SupplyParameterFromQuery(Name = "reason")]
-    public string? ConnectFailureReason { get; set; }
-
-    // DEC-064 — one shared FlowOS Meta App for every tenant, so this is a DEPLOYMENT-level condition, not
-    // a per-tenant or per-surface one. Both halves, matching MessengerPageConnectEndpoints' own guard: a
-    // link this page offers and that endpoint then refuses is the same dead end in a different place.
-    private bool MetaAppConfigured =>
-        !string.IsNullOrWhiteSpace(MetaApp.Value.AppId) && !string.IsNullOrWhiteSpace(MetaApp.Value.AppSecret);
-
-    private bool IsBusy(MessengerSurface surface) => _busySurface == surface;
-
     protected override async Task OnParametersSetAsync()
     {
         ApplyConnectResult();
@@ -160,6 +200,9 @@ else
         if (!_forbidden)
             await LoadStatusAsync();
 
+        if (Facebook is { StatusCode: not "NotConnected" })
+            _noPagesCause = null;
+
         if (_openAfterLoad && !_open && !_forbidden)
         {
             _openAfterLoad = false;
@@ -167,49 +210,41 @@ else
         }
     }
 
-    // `unconfigured` deliberately produces no message: the standing note above already carries that text,
-    // and a screen that says the same sentence twice reads as a rendering bug.
-    //
-    // The param is CONSUMED, not merely read. Nothing else strips it — SettingsPage's category switch only
-    // mutates its own field — so the URL would keep saying `messenger=connected` for the rest of the
-    // session: leave the category and come back, or reload, and a fresh instance re-announces «Сторінку
-    // підключено» above a row that now reads «Не підключено», because the admin disconnected in between. A
-    // one-shot outcome that outlives its outcome is worse than no message.
+    // `unconfigured` adds nothing: the standing note in the sheet already says it. `connected` adds nothing either: the connected board
+    // itself is the answer. The three no-pages reasons pick their board; the rest are one line above the intro.
     private void ApplyConnectResult()
     {
         switch (ConnectResult)
         {
-            case "connected":
-                _message = Localizer["MessengerSettings.Connected"];
-                _isError = false;
+            case "connected" or "unconfigured":
                 _openAfterLoad = true;
                 break;
             case "error":
-                _message = Localizer[ConnectFailedMessageKey(ConnectFailureReason)];
-                _isError = true;
                 _openAfterLoad = true;
+                if (ConnectFailureReason is "choice" or "role" or "unread")
+                {
+                    _noPagesCause = Cause(ConnectFailureReason);
+                }
+                else
+                {
+                    _message = Localizer[ConnectFailedMessageKey(ConnectFailureReason)];
+                    _isError = true;
+                }
                 break;
             default:
                 break;
         }
     }
 
-    // The strip happens HERE, not where the param is read, and the difference is not stylistic: during the
-    // prerender pass NavigationManager.NavigateTo THROWS a NavigationException, which the framework turns
-    // into an HTTP redirect — the page then reloads at the stripped URL and rebuilds this component with no
-    // param, so the message is consumed and thrown away. Measured live: the URL lost `messenger=connected`
-    // and no success line ever rendered. By the first interactive render the message is on screen and the
-    // circuit is live, so replacing the URL is a history edit and nothing more.
+    // Consumed after the first interactive render, not where it is read: during prerender NavigateTo throws and the outcome would be lost
+    // (measured on #3970). Both params go together so a leftover `reason` cannot reattach to a later `meta=`.
     protected override void OnAfterRender(bool firstRender)
     {
         if (!firstRender || string.IsNullOrEmpty(ConnectResult))
             return;
 
-        // Both params are consumed together — a stripped `messenger` with a leftover `reason` would still
-        // re-announce nothing today, but would silently reattach to whatever `messenger=` a later feature
-        // adds to this same URL shape.
         Nav.NavigateTo(
-            Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["messenger"] = null, ["reason"] = null }),
+            Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["meta"] = null, ["reason"] = null }),
             forceLoad: false,
             replace: true);
     }
@@ -223,32 +258,27 @@ else
         }
         catch
         {
+            _statuses = [];
             _message = Localizer["MessengerSettings.LoadStatusFailed"];
             _isError = true;
         }
     }
 
-    private async Task DisconnectAsync(MessengerSurface surface)
+    // One consent connected both surfaces, so one «Відключити» disconnects both.
+    private async Task DisconnectAsync()
     {
-        if (_tenantId is null || _busySurface is not null) return;
+        if (_tenantId is null || _busy) return;
 
-        _busySurface = surface;
+        _busy = true;
         _message = null;
-
         try
         {
-            var disconnected = await MessengerClient.DisconnectAsync(_tenantId.Value.Value, surface, CancellationToken.None);
-            if (disconnected)
+            foreach (var surface in new[] { MessengerSurface.Instagram, MessengerSurface.Facebook })
             {
-                _message = Localizer["MessengerSettings.Disconnected", SurfaceLabel(surface)];
-                _isError = false;
-                await LoadStatusAsync();
+                if (_statuses?.FirstOrDefault(s => s.Surface == surface) is { StatusCode: not "NotConnected" })
+                    await MessengerClient.DisconnectAsync(_tenantId.Value.Value, surface, CancellationToken.None);
             }
-            else
-            {
-                _message = Localizer["MessengerSettings.DisconnectFailed"];
-                _isError = true;
-            }
+            await LoadStatusAsync();
         }
         catch
         {
@@ -257,20 +287,41 @@ else
         }
         finally
         {
-            _busySurface = null;
+            _busy = false;
         }
     }
 
-    // #5626 — falls back to the pre-existing generic key for an absent/unrecognized reason: an older
-    // bookmarked callback URL, or a failure that never reaches this component at all (Meta's own dialog
-    // error page for a domain outside the app's App Domains never redirects back here).
+    private static string Cause(string reason) => reason switch
+    {
+        "choice" => "Choice",
+        "role" => "Role",
+        _ => "Unread",
+    };
+
+    private static string[] StepsOf(string cause) => cause switch
+    {
+        "Choice" => ["MetaSettings.NoPagesChoiceStep1", "MetaSettings.NoPagesChoiceStep2"],
+        "Role" => ["MetaSettings.NoPagesRoleStep1", "MetaSettings.NoPagesRoleStep2"],
+        _ => [],
+    };
+
     private static string ConnectFailedMessageKey(string? reason) => reason switch
     {
         "declined" => "MessengerSettings.ConnectFailedDeclined",
         "session" => "MessengerSettings.ConnectFailedSession",
-        "refused" => "MessengerSettings.ConnectFailedRefused",
+        "refused" => "MetaSettings.ConnectRefused",
         _ => "MessengerSettings.ConnectFailed",
     };
+
+    private string ConnectedSub(MessengerPageStatusDto page)
+        => Instagram is { StatusCode: not "NotConnected", Username: { } handle } && page.PageName is { } name
+            ? $"{name} · @{handle}"
+            : page.PageName ?? Localizer["MessengerSettings.Facebook"];
+
+    private string Since(string key, MessengerPageStatusDto status)
+        => status.ConnectedAtUtc is { } at
+            ? Localizer[key, StudioTime.ToDisplay(at).ToString("d MMMM", CultureInfo.CurrentUICulture)]
+            : status.Surface == MessengerSurface.Facebook ? Localizer["MessengerSettings.Facebook"] : Localizer["MessengerSettings.Instagram"];
 
     private async Task<TenantId?> ResolveTenantAsync()
     {
@@ -278,37 +329,4 @@ else
         var state = await AuthenticationStateTask;
         return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
     }
-
-    private static string ConnectRoute(MessengerSurface surface) =>
-        $"/connect/messenger-page/{RouteSegment(surface)}/start";
-
-    private static string RouteSegment(MessengerSurface surface) => surface switch
-    {
-        MessengerSurface.Facebook => "facebook",
-        MessengerSurface.Instagram => "instagram",
-        _ => throw new InvalidOperationException("messenger.surface_unsupported"),
-    };
-
-    private string SurfaceLabel(MessengerSurface surface) => surface switch
-    {
-        MessengerSurface.Facebook => Localizer["MessengerSettings.Facebook"],
-        MessengerSurface.Instagram => Localizer["MessengerSettings.Instagram"],
-        _ => surface.ToString(),
-    };
-
-    // Humanized, localized state label — never the raw enum/status string (#2023).
-    private string StateLabel(string statusCode) => statusCode switch
-    {
-        "NotConnected" => Localizer["MessengerSettings.StateNotConnected"],
-        "Connected" => Localizer["MessengerSettings.StateConnected"],
-        "Degraded" => Localizer["MessengerSettings.StateDegraded"],
-        _ => statusCode,
-    };
-
-    private static string StateClass(string statusCode) => statusCode switch
-    {
-        "Connected" => "msb-ok",
-        "Degraded" => "warn",
-        _ => "off",
-    };
 }

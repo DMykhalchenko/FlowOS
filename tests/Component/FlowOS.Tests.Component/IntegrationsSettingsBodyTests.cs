@@ -56,8 +56,8 @@ public sealed class IntegrationsSettingsBodyTests : FlowOSTestContext
     public void OtherConnections_ListsTheRows_AndOnlyAnActionableRowOpensASheetWithItsAction()
     {
         var social = new TenantIntegrationAdminItem("Google", "SocialLogin", "Active", null, null, true, true, true, false);
-        var ads = new TenantIntegrationAdminItem("Meta", "AdsConversions", "Inactive", null, null, false, false, false, false);
-        var cut = RenderWith(new FakeIntegrationsAdminClient([social, ads]), part: IntegrationsSettingsBody.IntegrationsPart.Others);
+        var webhooks = new TenantIntegrationAdminItem("Google", "WebhookEvents", "Inactive", null, null, false, false, false, false);
+        var cut = RenderWith(new FakeIntegrationsAdminClient([social, webhooks]), part: IntegrationsSettingsBody.IntegrationsPart.Others);
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[name^=other-]").Count));
         Assert.Equal("Other connections", cut.Find(".isb-grp .isb-eyebrow").TextContent);
@@ -68,6 +68,20 @@ public sealed class IntegrationsSettingsBodyTests : FlowOSTestContext
 
         Assert.Single(cut.FindAll(".isb-sheet"));
         Assert.Contains(cut.FindAll(".isb-sheet button"), b => b.TextContent.Contains("Disconnect", StringComparison.OrdinalIgnoreCase));
+    }
+
+    // Meta v2 L2 (#10243, meta-integration-v2.md §3.7): «Конверсії реклами», «Бізнес-профіль» and «Імпорт лідів» of Meta give way to the one
+    // «Facebook та Instagram» row in «Канали простору» — no Meta row is listed here. The Google row is the control: the filter is by provider.
+    [Fact]
+    public void OtherConnections_ListNoMetaRow()
+    {
+        var social = new TenantIntegrationAdminItem("Google", "SocialLogin", "Active", null, null, true, true, true, false);
+        var meta = new[] { "AdsConversion", "BusinessProfile", "LeadImport", "Messaging" }
+            .Select(c => new TenantIntegrationAdminItem("Meta", c, "Inactive", null, null, false, false, false, false));
+        var cut = RenderWith(new FakeIntegrationsAdminClient([social, .. meta]), part: IntegrationsSettingsBody.IntegrationsPart.Others);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[name^=other-]")));
+        Assert.Equal("other-Google:SocialLogin", cut.Find("[name^=other-]").GetAttribute("name"));
     }
 
     [Fact]
