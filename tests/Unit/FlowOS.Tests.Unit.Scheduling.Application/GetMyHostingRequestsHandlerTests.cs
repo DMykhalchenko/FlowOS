@@ -82,6 +82,10 @@ public sealed class GetMyHostingRequestsHandlerTests
         Assert.Empty(mine.DatedDrafts);
         var pending = Assert.Single(mine.Pending);
         Assert.Equal(Studio, pending.StudioTenantId);
+        // #8518 — what the author's own sheet draws (board HostingRequestAuthor) travels with the row: the seats, the price and the format of the class she asked for, and its end.
+        Assert.Equal(10, pending.Seats);
+        Assert.Null(pending.PriceKopecks);
+        Assert.Equal(Start.AddHours(1), pending.EndUtc);
 
         Assert.Single(await _requests.ListForStudioAsync(Studio, CancellationToken.None));
         var studioOwner = await ReadAsync(PlatformActorId.New());

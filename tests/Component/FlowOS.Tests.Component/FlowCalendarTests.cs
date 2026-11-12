@@ -861,6 +861,78 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fcal-dot--request"));
     }
 
+    // #8518 (board HostingRequestAuthor) — a PENDING request opens its own sheet: with a handler the row is a button-like row that reports the row; without one it stays a plain row (a row that opens nothing must not look like it does).
+    [Fact]
+    public async Task PhoneMonth_APendingRow_IsAButtonThatOpensItsSheet_WhenTheHostHandlesIt()
+    {
+        MyRequestsOn();
+        var start = new DateTimeOffset(StudioToday.Year, StudioToday.Month, StudioToday.Day, 10, 0, 0, TimeSpan.Zero);
+        var pending = RequestRow(FlowOS.Web.Scheduling.MyRequestKind.Pending, "Evening vinyasa", start.AddHours(8), start);
+        FlowOS.Web.Scheduling.MyRequestRow? opened = null;
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([]))
+            .Add(c => c.LoadMyRequests, () => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>([pending]))
+            .Add(c => c.OnOpenRequest, EventCallback.Factory.Create<FlowOS.Web.Scheduling.MyRequestRow>(this, row => opened = row)));
+
+        await cut.WaitForStateAsync(() => cut.FindAll("div.fcal-req[role=button]").Count == 1);
+
+        await cut.InvokeAsync(() => cut.Find("div.fcal-req[role=button]").Click());
+        Assert.Equal(pending, opened);
+        Assert.Empty(cut.FindAll("div.fcal-req:not([role=button])"));
+
+        // The keyboard opens it as a button does: Enter yes, another key no.
+        opened = null;
+        await cut.InvokeAsync(() => cut.Find("div.fcal-req[role=button]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "a" }));
+        Assert.Null(opened);
+        await cut.InvokeAsync(() => cut.Find("div.fcal-req[role=button]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" }));
+        Assert.Equal(pending, opened);
+    }
+
+    // The negative half: the same row with no handler is a plain row, and a DRAFT is still the link to the wizard, never this button.
+    [Fact]
+    public async Task PhoneMonth_APendingRow_WithNoHandler_IsAPlainRow_AndADraftIsNeverTheSheetButton()
+    {
+        MyRequestsAndWizardOn();
+        var start = new DateTimeOffset(StudioToday.Year, StudioToday.Month, StudioToday.Day, 10, 0, 0, TimeSpan.Zero);
+        var draft = RequestRow(FlowOS.Web.Scheduling.MyRequestKind.Draft, "Back yoga", start, start);
+        var pending = RequestRow(FlowOS.Web.Scheduling.MyRequestKind.Pending, "Evening vinyasa", start.AddHours(8), start);
+        var withoutHandler = RenderPhoneWithRequests([], () => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>([draft, pending]));
+        await withoutHandler.WaitForStateAsync(() => withoutHandler.FindAll(".fcal-req").Count == 2);
+        Assert.Empty(withoutHandler.FindAll("[role=button].fcal-req"));
+        Assert.Single(withoutHandler.FindAll("div.fcal-req"));
+
+        var withHandler = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([]))
+            .Add(c => c.LoadMyRequests, () => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>([draft, pending]))
+            .Add(c => c.OnOpenRequest, EventCallback.Factory.Create<FlowOS.Web.Scheduling.MyRequestRow>(this, _ => { })));
+        await withHandler.WaitForStateAsync(() => withHandler.FindAll(".fcal-req").Count == 2);
+        Assert.Equal(1, withHandler.FindAll("div.fcal-req[role=button]").Count);
+        Assert.Equal(1, withHandler.FindAll("a.fcal-req").Count);
+    }
+
+    // The host bumps RequestsVersion when the author withdrew a request: the requests are read again, and the withdrawn row leaves the list.
+    [Fact]
+    public async Task PhoneMonth_ABumpedRequestsVersion_ReadsTheRequestsAgain()
+    {
+        MyRequestsOn();
+        var start = new DateTimeOffset(StudioToday.Year, StudioToday.Month, StudioToday.Day, 10, 0, 0, TimeSpan.Zero);
+        var pending = RequestRow(FlowOS.Web.Scheduling.MyRequestKind.Pending, "Evening vinyasa", start.AddHours(8), start);
+        var gone = false;
+        Func<Task<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>> load = () => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>(gone ? [] : [pending]);
+        IReadOnlyList<TestCalItem> items = [];
+        Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<TestCalItem>>> loadItems = (_, _) => Task.FromResult(items);
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month).Add(c => c.LoadItems, loadItems).Add(c => c.LoadMyRequests, load).Add(c => c.RequestsVersion, 0));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-req").Count == 1);
+
+        gone = true;
+        cut.Render(p => p.Add(c => c.Mode, CalendarMode.Month).Add(c => c.LoadItems, loadItems).Add(c => c.LoadMyRequests, load).Add(c => c.RequestsVersion, 1));
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-req").Count == 0);
+    }
+
     // The control: PhoneBoards on, the request flag off — nothing of it is drawn and the reader is not even asked.
     [Fact]
     public async Task PhoneMonth_WithTheRequestFlagOff_DrawsNothing_AndDoesNotRead()

@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #8518 — board HostingRequestAuthor: the author's own pending request. The rows are the columns of the BookedSheet family: the label 12/400 at the left (96), the value at x = 126 (15/400). Tokens only. */
+/* The sheet's own content starts 16 px from the edge: 4 more here puts the label column at x = 20, as the board draws it. */
+.hra { display: flex; flex-direction: column; padding: 8px 4px 96px; font-family: var(--sans); }
+.hra-eyebrow { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sumi-2); }
+.hra-title { margin: 6px 0 0; font: 600 28px/1.1 var(--display); color: var(--sumi); }
+.hra-sub { margin: 4px 0 0; font-size: 14px; color: var(--sumi-2); }
+.hra-chip { align-self: flex-start; display: inline-flex; align-items: center; height: 22px; margin-top: 12px; padding: 0 8px; border-radius: 11px; border: 1px dashed var(--sumi-3); font-size: 11px; font-weight: 700; color: var(--sumi-2); white-space: nowrap; }
+.hra-facts { margin: 14px 0 0; border-top: 1px solid var(--line-1); }
+.hra-row { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 4px 0; border-bottom: 1px solid var(--line-1); }
+.hra-row dt { flex: 0 0 96px; font-size: 12px; color: var(--sumi-2); }
+.hra-row dd { flex: 1 1 0; min-width: 0; margin: 0; font-size: 15px; color: var(--sumi); }
+.hra-line { display: block; font-size: 12px; color: var(--sumi-2); }
+.hra-note { margin: 14px 0 0; font-size: 13px; line-height: 1.45; color: var(--sumi-2); }
+.hra-notice { margin: 12px 0 0; font-size: 13px; color: var(--ouchre-ink); }

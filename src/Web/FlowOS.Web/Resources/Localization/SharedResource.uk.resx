@@ -4718,4 +4718,52 @@ Email: {Email}
   <data name="MyNotifications.Action.DoneOther" xml:space="preserve">
     <value>виконано</value>
   </data>
+  <data name="HostingRequestAuthor.Title" xml:space="preserve">
+    <value>Мій запит студії</value>
+  </data>
+  <data name="HostingRequestAuthor.Eyebrow" xml:space="preserve">
+    <value>Ви надіслали запит</value>
+  </data>
+  <data name="HostingRequestAuthor.When" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="HostingRequestAuthor.Once" xml:space="preserve">
+    <value>один раз</value>
+  </data>
+  <data name="HostingRequestAuthor.Where" xml:space="preserve">
+    <value>Де</value>
+  </data>
+  <data name="HostingRequestAuthor.HallByStudio" xml:space="preserve">
+    <value>зал призначить студія</value>
+  </data>
+  <data name="HostingRequestAuthor.Online" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
+  <data name="HostingRequestAuthor.Who" xml:space="preserve">
+    <value>Хто</value>
+  </data>
+  <data name="HostingRequestAuthor.SeatsPrice" xml:space="preserve">
+    <value>Місця й ціна</value>
+  </data>
+  <data name="HostingRequestAuthor.Seats" xml:space="preserve">
+    <value>{0} місць</value>
+  </data>
+  <data name="HostingRequestAuthor.Free" xml:space="preserve">
+    <value>безкоштовно</value>
+  </data>
+  <data name="HostingRequestAuthor.Note" xml:space="preserve">
+    <value>Студія побачить запит у «Потребує дії». Заняття зʼявиться в її розкладі після підтвердження — ми повідомимо вас.</value>
+  </data>
+  <data name="HostingRequestAuthor.Cancel" xml:space="preserve">
+    <value>Скасувати запит</value>
+  </data>
+  <data name="HostingRequestAuthor.CancelQuestion" xml:space="preserve">
+    <value>Скасувати запит?</value>
+  </data>
+  <data name="HostingRequestAuthor.CancelConsequences" xml:space="preserve">
+    <value>Студія більше його не побачить. Ви зможете надіслати новий запит.</value>
+  </data>
+  <data name="HostingRequestAuthor.CancelDone" xml:space="preserve">
+    <value>Запит скасовано.</value>
+  </data>
 </root>
