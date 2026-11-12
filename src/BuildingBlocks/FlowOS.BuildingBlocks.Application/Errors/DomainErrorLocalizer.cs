@@ -209,6 +209,12 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Crm.ClientBlocked] = "Клієнта заблоковано, тому його не можна деактивувати.",
         [DomainErrorCodes.Crm.ClientNotFound] = "Клієнта не знайдено.",
         [DomainErrorCodes.Crm.ClientDuplicate] = "Клієнт із такою електронною адресою вже є.",
+        [DomainErrorCodes.Crm.ImportContactMissing] = "Немає ні телефону, ні email — учня не буде кому запросити. Додайте телефон або залиште без нього.",
+        [DomainErrorCodes.Crm.ImportPhoneExists] = "Цей телефон уже є в списку. Обʼєднайте з наявним учнем або виправте номер.",
+        [DomainErrorCodes.Crm.ImportPhoneRepeatedInFile] = "Цей телефон повторюється в файлі вище. Обʼєднайте рядки або виправте номер.",
+        [DomainErrorCodes.Crm.ImportEmailExists] = "Цей email уже є в списку. Обʼєднайте з наявним учнем або виправте адресу.",
+        [DomainErrorCodes.Crm.ImportEmailRepeatedInFile] = "Цей email повторюється в файлі вище. Обʼєднайте рядки або виправте адресу.",
+        [DomainErrorCodes.Crm.ImportRowNotCreated] = "Не вдалося додати цього учня. Спробуйте ще раз — решту рядків це не зачепило.",
 
         [DomainErrorCodes.Attendance.InvalidStateTransition] = "Цю дію з відвідуваністю зараз не можна виконати.",
 
@@ -650,6 +656,12 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Crm.ClientBlocked] = "Client is blocked and cannot be inactivated.",
         [DomainErrorCodes.Crm.ClientNotFound] = "Client not found.",
         [DomainErrorCodes.Crm.ClientDuplicate] = "A client with this email address already exists.",
+        [DomainErrorCodes.Crm.ImportContactMissing] = "Neither a phone nor an email — there is nobody to invite. Add a phone, or keep the student without one.",
+        [DomainErrorCodes.Crm.ImportPhoneExists] = "This phone is already in the list. Merge with the existing student or correct the number.",
+        [DomainErrorCodes.Crm.ImportPhoneRepeatedInFile] = "This phone repeats an earlier row of the file. Merge the rows or correct the number.",
+        [DomainErrorCodes.Crm.ImportEmailExists] = "This email is already in the list. Merge with the existing student or correct the address.",
+        [DomainErrorCodes.Crm.ImportEmailRepeatedInFile] = "This email repeats an earlier row of the file. Merge the rows or correct the address.",
+        [DomainErrorCodes.Crm.ImportRowNotCreated] = "This student could not be added. Try again — the other rows are unaffected.",
 
         [DomainErrorCodes.Attendance.InvalidStateTransition] = "Invalid attendance state transition.",
 
