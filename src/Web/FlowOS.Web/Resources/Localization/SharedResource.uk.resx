@@ -85,6 +85,18 @@
   <data name="Common.Crop.Title" xml:space="preserve">
     <value>Кадрування фото</value>
   </data>
+  <data name="Common.Crop.TitleWide" xml:space="preserve">
+    <value>Кадрування обкладинки</value>
+  </data>
+  <data name="Common.Crop.InstructionSquare" xml:space="preserve">
+    <value>Перетягніть фото, щоб обличчя було в колі. Збережеться лише те, що в колі.</value>
+  </data>
+  <data name="Common.Crop.InstructionWide" xml:space="preserve">
+    <value>Перетягніть фото, щоб потрібне було в рамці. Збережеться лише те, що в рамці.</value>
+  </data>
+  <data name="Common.Crop.InstructionFree" xml:space="preserve">
+    <value>Перетягніть фото і потягніть за кути рамки. Збережеться лише те, що в рамці.</value>
+  </data>
   <data name="Common.Crop.Rotate" xml:space="preserve">
     <value>Повернути</value>
   </data>
