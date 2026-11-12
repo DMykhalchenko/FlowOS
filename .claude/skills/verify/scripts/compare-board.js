@@ -2,7 +2,8 @@
 // compare-board.js — an approved board against the live screen, one number per text, #10121.
 //
 //   node .claude/skills/verify/scripts/compare-board.js <port> <base> <email> '<pass>' <boardUrl> <route> <WxH> \
-//        [--theme=light|dark] [--cookie=n=v] [--public] [--tol=2] [--ytol=2] [--json=out.json] [--click=<text>]...
+//        [--theme=light|dark] [--cookie=n=v] [--public] [--tol=2] [--ytol=2] [--json=out.json] [--click=<text>]... [--type=<selector>::<text>]...
+// --click and --type run in the order given (a sheet is opened, a field typed into, a suggestion picked).
 //
 // What it does: renders the board standalone at the SAME width (mobile:false — a board has no viewport meta, so a
 // phone emulation shows it at 980, which cdpshot.js refuses), dumps every visible text node with its computed
@@ -18,12 +19,13 @@
 const fs = require('fs');
 const H = require('./_harness');
 
-const own = { tol: 2, ytol: 2, json: null, click: [] };
+const own = { tol: 2, ytol: 2, json: null, click: [], steps: [] };
 process.argv = process.argv.slice(0, 2).concat(process.argv.slice(2).filter(a => {
   if (a.startsWith('--tol=')) { own.tol = +a.slice(6); return false; }
   if (a.startsWith('--ytol=')) { own.ytol = +a.slice(7); return false; }
   if (a.startsWith('--json=')) { own.json = a.slice(7); return false; }
-  if (a.startsWith('--click=')) { own.click.push(a.slice(8)); return false; }
+  if (a.startsWith('--click=')) { own.click.push(a.slice(8)); own.steps.push({ click: a.slice(8) }); return false; }
+  if (a.startsWith('--type=')) { const [sel, ...v] = a.slice(7).split('::'); own.steps.push({ sel, value: v.join('::') }); return false; }
   return true;
 }));
 
@@ -77,8 +79,18 @@ H.run(async () => {
 
   await s.viewport(s.W, s.H, { mobile: s.W < 1024 });
   await s.goto(a.route, { settle: 3500 });
-  for (const t of own.click) {
-    s.check(`clicked «${t}»`, await s.clickWhere(`() => [...document.querySelectorAll('button,a,[role=button],[role=tab],[role=radio]')].find(e => (e.innerText || '').trim() === ${JSON.stringify(t)} || e.getAttribute('aria-label') === ${JSON.stringify(t)})`, t));
+  for (const st of own.steps) {
+    if (st.sel) {
+      s.check(`typed into ${st.sel}`, await s.setValue(st.sel, st.value) === 'typed');
+      await s.sleep(1500);
+      continue;
+    }
+    const t = st.click;
+    // `sel:<css>` clicks the first element a selector finds — for a row whose text is a label over a value.
+    const pred = t.startsWith('sel:')
+      ? `() => document.querySelector(${JSON.stringify(t.slice(4))})`
+      : `() => [...document.querySelectorAll('button,a,[role=button],[role=tab],[role=radio]')].find(e => (e.innerText || '').trim() === ${JSON.stringify(t)} || e.getAttribute('aria-label') === ${JSON.stringify(t)})`;
+    s.check(`clicked «${t}»`, await s.clickWhere(pred, t));
     await s.sleep(1200);
   }
   const live = await s.eval(DUMP);

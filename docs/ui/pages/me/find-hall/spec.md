@@ -40,7 +40,7 @@ decision, not an accident.
 - Header (wordmark · search · bell · role badge · account), nav-mode dock — the shell, unchanged.
 - Page title «Знайти зал».
 - Three **line-rows** (`FlowField` line style, §4a): **Коли** · **На скільки** · **Де**. Each opens its own picker.
-- A result **summary line**: «N залів» · «Вільні о HH:MM» · sort «за відстанню».
+- A result **summary line** (board FindHall): «Вільні о HH:MM» on the left (13/700) and the sort «за відстанню» on the right (12), over a 1 px hairline; the count «N залів» is the trailing value of the **Де** row, shown only while a list stands. The price of a row is a pill (36 px, 13/700, the take tint), the same for a paid hour and for «безкоштовно». On a phone the title stands in the shared band (`--screen-top-gap`, #10114), so the column adds no room above it.
 - Result rows (a list, `FlowFeedItem`-style row, one mobile-width column).
 - Rental sheet (slice 3) with a contextual dock «Назад · Забронювати».
 

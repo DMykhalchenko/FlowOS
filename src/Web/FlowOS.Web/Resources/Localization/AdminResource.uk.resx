@@ -7486,14 +7486,20 @@
   <data name="FindHall.ShowMore" xml:space="preserve">
     <value>Показати ще</value>
   </data>
-  <data name="FindHall.Summary.One" xml:space="preserve">
-    <value>{0} зал · Вільні о {1}</value>
+  <data name="FindHall.FreeAt" xml:space="preserve">
+    <value>Вільні о {0}</value>
   </data>
-  <data name="FindHall.Summary.Few" xml:space="preserve">
-    <value>{0} зали · Вільні о {1}</value>
+  <data name="FindHall.SortByDistance" xml:space="preserve">
+    <value>за відстанню</value>
   </data>
-  <data name="FindHall.Summary.Many" xml:space="preserve">
-    <value>{0} залів · Вільні о {1}</value>
+  <data name="FindHall.Count.One" xml:space="preserve">
+    <value>{0} зал</value>
+  </data>
+  <data name="FindHall.Count.Few" xml:space="preserve">
+    <value>{0} зали</value>
+  </data>
+  <data name="FindHall.Count.Many" xml:space="preserve">
+    <value>{0} залів</value>
   </data>
   <data name="FindHall.Metres" xml:space="preserve">
     <value>{0} м</value>

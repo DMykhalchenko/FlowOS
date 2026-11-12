@@ -7486,14 +7486,20 @@
   <data name="FindHall.ShowMore" xml:space="preserve">
     <value>Show more</value>
   </data>
-  <data name="FindHall.Summary.One" xml:space="preserve">
-    <value>{0} hall · Free at {1}</value>
+  <data name="FindHall.FreeAt" xml:space="preserve">
+    <value>Free at {0}</value>
   </data>
-  <data name="FindHall.Summary.Few" xml:space="preserve">
-    <value>{0} halls · Free at {1}</value>
+  <data name="FindHall.SortByDistance" xml:space="preserve">
+    <value>By distance</value>
   </data>
-  <data name="FindHall.Summary.Many" xml:space="preserve">
-    <value>{0} halls · Free at {1}</value>
+  <data name="FindHall.Count.One" xml:space="preserve">
+    <value>{0} hall</value>
+  </data>
+  <data name="FindHall.Count.Few" xml:space="preserve">
+    <value>{0} halls</value>
+  </data>
+  <data name="FindHall.Count.Many" xml:space="preserve">
+    <value>{0} halls</value>
   </data>
   <data name="FindHall.Metres" xml:space="preserve">
     <value>{0} m</value>
