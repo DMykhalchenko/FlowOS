@@ -18,6 +18,14 @@ public sealed class HallRentalRequestRepository : IHallRentalRequestRepository
     public async Task LockHallAsync(TenantId landlordTenantId, Guid hallId, CancellationToken cancellationToken)
         => _ownedTransaction ??= await HallWindowLock.AcquireAsync(_db.Database, landlordTenantId, hallId, cancellationToken).ConfigureAwait(false);
 
+    public async Task ReleaseHallLockAsync(CancellationToken cancellationToken)
+    {
+        var owned = _ownedTransaction;
+        _ownedTransaction = null;
+        if (owned is not null)
+            await owned.DisposeAsync().ConfigureAwait(false); // an uncommitted transaction rolls back on dispose
+    }
+
     public Task<HallRentalRequest?> FindAsync(TenantId landlordTenantId, HallRentalRequestId id, CancellationToken cancellationToken)
         => _db.HallRentalRequests.FirstOrDefaultAsync(r => r.Id == id && r.TenantId == landlordTenantId, cancellationToken);
 
@@ -66,13 +74,22 @@ public sealed class HallRentalRequestRepository : IHallRentalRequestRepository
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken)
     {
-        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-        if (_ownedTransaction is not null)
+        try
         {
-            await _ownedTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-            await _ownedTransaction.DisposeAsync().ConfigureAwait(false);
-            _ownedTransaction = null;
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+            if (_ownedTransaction is not null)
+            {
+                await _ownedTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+                await _ownedTransaction.DisposeAsync().ConfigureAwait(false);
+                _ownedTransaction = null;
+            }
+        }
+        catch
+        {
+            // A failed save must not leave the lock's transaction open on this scope's context (#10203).
+            await ReleaseHallLockAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
         }
     }
 }

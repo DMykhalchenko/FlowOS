@@ -131,4 +131,31 @@ public sealed class HallWindowLockTests(SharedPostgresContainer postgres) : IAsy
 
         Assert.Equal(held.TransactionId, scheduling.Database.CurrentTransaction!.TransactionId);
     }
+
+    // #10203 — the Leasing twin: a decision refused before it saves must hand back the transaction the hall lock opened.
+    [Fact]
+    public async Task ReleasingTheRentalLock_EndsTheTransactionItOpened_SoTheContextCanBeginAnother()
+    {
+        await using var leasing = LeasingContext();
+        var rentals = new HallRentalRequestRepository(leasing);
+        await rentals.LockHallAsync(TenantId.New(), Guid.NewGuid(), CancellationToken.None);
+        Assert.NotNull(leasing.Database.CurrentTransaction);
+
+        await rentals.ReleaseHallLockAsync(CancellationToken.None);
+
+        Assert.Null(leasing.Database.CurrentTransaction);
+        await using var next = await leasing.Database.BeginTransactionAsync();
+    }
+
+    [Fact]
+    public async Task ReleasingTheRentalLockWhenNoneWasTaken_IsANoOp()
+    {
+        await using var leasing = LeasingContext();
+        await using var held = await leasing.Database.BeginTransactionAsync();
+        var rentals = new HallRentalRequestRepository(leasing);
+
+        await rentals.ReleaseHallLockAsync(CancellationToken.None);
+
+        Assert.Equal(held.TransactionId, leasing.Database.CurrentTransaction!.TransactionId);
+    }
 }
