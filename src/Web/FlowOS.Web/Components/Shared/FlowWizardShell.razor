@@ -37,7 +37,15 @@
     }
     <div class="flow-create-head wiz-head">
         <p class="wiz-eyebrow">
-            @EyebrowText
+            @if (Mode == WizardMode.Create)
+            {
+                @* Boards EventForm / NewSpace (#10119): two items — the name at the left, «крок N з M» at the right edge; from 1024 px the separator joins them into the one line DeskWizard draws. *@
+                <span>@Eyebrow</span><span class="wiz-eyebrow-sep" aria-hidden="true"> · </span><span class="wiz-eyebrow-aside">@Shared["Wizard.StepOf", Step, StepCount].Value</span>
+            }
+            else
+            {
+                @EyebrowText
+            }
             @if (Mode == WizardMode.EditOverview && !string.IsNullOrWhiteSpace(EyebrowAside))
             {
                 <span class="wiz-eyebrow-aside">@EyebrowAside</span>

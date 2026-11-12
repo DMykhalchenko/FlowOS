@@ -3,6 +3,11 @@
 .wiz-eyebrow { margin: 0 0 8px; font-size: 12px; letter-spacing: .04em; color: var(--sumi-3); }
 .wiz[data-mode="EditOverview"] .wiz-eyebrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; }
 .wiz-eyebrow-aside { font-variant-numeric: tabular-nums; }
+/* Boards EventForm / NewSpace (#10119): below 1024 px the create eyebrow is two 12/600 items, the name at the left and «крок N з M» at the right edge; the separator is for the one-line desktop eyebrow. */
+@media (max-width: 1023.98px) {
+    .wiz[data-mode="Create"] .wiz-eyebrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; color: var(--sumi-2); }
+}
+.wiz-eyebrow-sep { display: none; }
 
 /* A segment is a 44px-tall button around a 3px bar: the drawn bar is thin, the hit area is not (touch-target rule). */
 .wiz-progress { display: flex; gap: 4px; margin: 0 0 16px; padding: 0; list-style: none; }
@@ -13,7 +18,7 @@
 .wiz-seg:focus-visible { outline: var(--focus-ring); outline-offset: 2px; border-radius: 4px; }
 
 /* The step title wraps, it never truncates. It takes the focus on a step change (programmatically); the browser's own :focus-visible ring decides whether to show it. */
-.wiz-title { margin: 0 0 20px; font-family: var(--display); font-size: 24px; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+.wiz-title { margin: 0 0 20px; font-family: var(--display); font-size: 24px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 
 
 /* D52-K1 (#9394): «Назад» of a wizard stands at the top left of the page, not in the key row (boards EventWherePersonal, NewSpace*). */
@@ -34,7 +39,8 @@
     }
 
     .wiz > .wiz-head { display: contents; }
-    .wiz .wiz-eyebrow { grid-column: 1 / -1; grid-row: 1; margin: 0; padding: 16px 0 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .wiz .wiz-eyebrow { grid-column: 1 / -1; grid-row: 1; display: block; margin: 0; padding: 16px 0 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sumi-3); }
+    .wiz-eyebrow-sep { display: inline; }
     .wiz .wiz-progress { display: none; }
     .wiz .wiz-title { grid-column: 2; grid-row: 2; margin: 0 0 20px; max-width: 640px; }
     .wiz > .wiz-body { grid-column: 2; grid-row: 3; padding: 0; }
