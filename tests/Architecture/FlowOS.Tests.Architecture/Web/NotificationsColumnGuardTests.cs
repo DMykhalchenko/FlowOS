@@ -23,6 +23,17 @@ public sealed class NotificationsColumnGuardTests
         Assert.Matches(@"@media \(max-width: 767px\)\s*\{[^@]*\.mn-title\s*\{\s*font-size:\s*24px;", css);
     }
 
+    // #10152 (board DeskEvents after D52-K4/K9, owner 12.11): at 1440 the head row grows to the round «Прочитати» key with its label, and the first day stands directly under it —
+    // the column, the head and the days add no gap of their own (the day at y = 90 on the board and on the screen). A gap here moves every day down by that much.
+    [Fact]
+    public void FromTheDesktopBreakpoint_TheHeadAndTheFirstDayAddNoGapOfTheirOwn()
+    {
+        var css = Read("Components", "Pages", "Notifications", "NotificationsPage.razor.css");
+
+        Assert.Matches(@"@media \(min-width: 1024px\)\s*\{[^@]*\.mn-col\s*\{[^}]*gap:\s*0;", css);
+        Assert.Matches(@"@media \(min-width: 1024px\)\s*\{[^@]*\.mn-header\s*\{[^}]*margin-bottom:\s*0;", css);
+    }
+
     [Fact]
     public void FromTheDesktopBreakpoint_TheTitleIsThirty()
     {
