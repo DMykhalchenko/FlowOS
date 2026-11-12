@@ -13,7 +13,29 @@ public sealed class MetaAppOptions
 {
     public string AppId { get; init; } = string.Empty;
     public string AppSecret { get; init; } = string.Empty;
-    public string GraphApiBaseUrl { get; init; } = "https://graph.facebook.com/v19.0";
+
+    // Meta v2 L0 (#10247) — the Graph API version is ONE value, here, and every URL (Graph calls and the login dialog) is built from it. Meta
+    // retires a version two years after its successor ships and silently upgrades callers of an expired one, so a version nobody chose is how
+    // v19.0 went on being «current» in this file after 2026-05-21. Override with Meta:GraphApiVersion; MetaGraphVersionTests fails ahead of the
+    // expiry date below so the bump is a planned change and not a surprise.
+    public const string DefaultGraphApiVersion = "v25.0";
+
+    // Expiry of DefaultGraphApiVersion by Meta's rule (two years after the NEXT version's release: v26.0, 2026-07-29 → 2028-07-29, developers.facebook.com
+    // /docs/graph-api/guides/versioning). Derived from that rule, not read from a Meta field — re-read the changelog when bumping.
+    public static readonly DateOnly DefaultGraphApiVersionExpiresOn = new(2028, 7, 29);
+
+    public string GraphApiVersion { get; init; } = DefaultGraphApiVersion;
+
+    private readonly string? _graphApiBaseUrl;
+
+    // An explicit Meta:GraphApiBaseUrl still wins (a test double, a proxy); otherwise it follows GraphApiVersion.
+    public string GraphApiBaseUrl
+    {
+        get => _graphApiBaseUrl ?? $"https://graph.facebook.com/{GraphApiVersion}";
+        init => _graphApiBaseUrl = value;
+    }
+
+    public string DialogBaseUrl => $"https://www.facebook.com/{GraphApiVersion}/dialog/oauth";
 
     // #3858 — the value FlowOS itself picks when configuring the webhook subscription in the Meta App
     // dashboard; Meta echoes it back on the one-time GET handshake (`hub.verify_token`) before it will
