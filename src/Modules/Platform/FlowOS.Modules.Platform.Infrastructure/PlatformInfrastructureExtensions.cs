@@ -180,6 +180,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<DeactivateTenantHandler>();
         services.AddScoped<UpdateStudioSettingsHandler>();
         services.AddScoped<ChangeStudioAddressHandler>();
+        services.AddScoped<ChangeStudioDistrictHandler>();
         services.AddScoped<SetGoogleSignInEnabledHandler>();
         services.AddScoped<SetFacebookSignInEnabledHandler>();
         services.AddScoped<SetTenantBookingGateHandler>();

@@ -80,6 +80,31 @@ public sealed class JsonCityReferenceTests
     }
 
     [Fact]
+    public void TheShippedKyivList_HasPodil_WithItsLocative_AndEveryDistrictKeyIsUniqueAndShaped()
+    {
+        Assert.True(Shipped().TryGetBySlug("kyiv", out var kyiv));
+        Assert.True(kyiv.TryGetDistrict("podil", out var podil));
+        Assert.Equal("Поділ", podil.NameUk);
+        Assert.Equal("на Подолі", podil.LocativeUk);
+        Assert.Equal(kyiv.Districts.Count, kyiv.Districts.Select(d => d.Slug).Distinct().Count());
+        Assert.False(kyiv.TryGetDistrict("plоske", out _));
+        Assert.False(kyiv.TryGetDistrict(null, out _));
+        Assert.True(Shipped().TryGetBySlug("lviv", out var lviv));
+        Assert.Empty(lviv.Districts);
+    }
+
+    [Fact]
+    public void AMalformedDistrict_IsRefusedAtLoad()
+    {
+        Assert.Throws<InvalidOperationException>(() => JsonCityReference.FromJson(Doc(
+            """{ "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "districts": [ { "slug": "Поділ", "nameUk": "Поділ", "locativeUk": "на Подолі" } ] }""")));
+        Assert.Throws<InvalidOperationException>(() => JsonCityReference.FromJson(Doc(
+            """{ "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "districts": [ { "slug": "podil", "nameUk": "Поділ", "locativeUk": " " } ] }""")));
+        Assert.Throws<InvalidOperationException>(() => JsonCityReference.FromJson(Doc(
+            """{ "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "districts": [ { "slug": "podil", "nameUk": "Поділ", "locativeUk": "на Подолі" }, { "slug": "podil", "nameUk": "Поділ2", "locativeUk": "на Подолі" } ] }""")));
+    }
+
+    [Fact]
     public void ASpellingTwoCitiesClaim_IsRefused_NotSilentlyGivenToTheLast() =>
         Assert.Throws<InvalidOperationException>(() => JsonCityReference.FromJson(Doc(
             """

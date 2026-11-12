@@ -72,3 +72,6 @@ public sealed record ChangeStudioAddressCommand(
     string? AddressLocality,
     string? AddressNote,
     GeoCoordinates? Coordinates);
+
+// #10213: the neighbourhood the space's owner picks from the fixed list of the space's city; blank clears it.
+public sealed record ChangeStudioDistrictCommand(TenantId TenantId, string Actor, string? DistrictSlug);
