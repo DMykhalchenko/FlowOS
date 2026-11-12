@@ -73,11 +73,12 @@ internal static class PractitionerGoogleCalendarConnectEndpoints
         query["redirect_uri"] = redirectUri;
         query["state"] = state;
         query["response_type"] = "code";
-        // google-calendar-blueprint.md Pattern B: calendar.events only (never the full calendar scope —
-        // no calendar-list/sharing-settings access). access_type=offline + prompt=consent: without both,
+        // G3 (#10257): two non-sensitive scopes instead of calendar.events — calendar.app.created (FlowOS
+        // writes only to a secondary calendar it creates itself) and calendar.freebusy (availability, no
+        // event details). Never the full calendar scope. access_type=offline + prompt=consent: without both,
         // Google issues a refresh token only on a practitioner's very FIRST consent ever — a later
         // re-connect after a revoke would silently come back access-token-only and un-refreshable.
-        query["scope"] = "https://www.googleapis.com/auth/calendar.events";
+        query["scope"] = "https://www.googleapis.com/auth/calendar.app.created https://www.googleapis.com/auth/calendar.freebusy";
         query["access_type"] = "offline";
         query["prompt"] = "consent";
 
@@ -88,6 +89,7 @@ internal static class PractitionerGoogleCalendarConnectEndpoints
         HttpRequest request,
         HttpResponse response,
         HandlePractitionerOAuthCallbackHandler handler,
+        PractitionerFlowOsCalendar flowOsCalendar,
         IOptions<GoogleOAuthOptions> options,
         IConfiguration configuration,
         CancellationToken cancellationToken)
@@ -135,6 +137,15 @@ internal static class PractitionerGoogleCalendarConnectEndpoints
 
         if (providerDenied || string.IsNullOrWhiteSpace(code))
             return Results.Redirect($"{SettingsReturnPath}&gcal=error");
+
+        try
+        {
+            await flowOsCalendar.EnsureForActorAsync(actorId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Best effort by design: the first push creates the calendar if this did not.
+        }
 
         return Results.Redirect($"{SettingsReturnPath}&gcal=connected");
     }

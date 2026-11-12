@@ -149,6 +149,61 @@ public sealed class GoogleCalendarAdapter : IGoogleCalendarAdapter
         await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<string> CreateCalendarAsync(string accessToken, string summary, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, BaseUrl + "/calendars")
+        {
+            Content = JsonContent.Create(new { summary }, options: SerializerOptions),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
+
+        var result = await response.Content.ReadFromJsonAsync<GoogleEventResponse>(SerializerOptions, cancellationToken).ConfigureAwait(false);
+        if (result?.Id is null)
+            throw new InvalidOperationException(DomainErrorCodes.Integration.GoogleCalendarRequestFailed);
+
+        return result.Id;
+    }
+
+    public async Task<IReadOnlyList<GoogleCalendarBusyBlock>> QueryFreeBusyAsync(
+        string accessToken, string calendarId, DateTimeOffset windowStartUtc, DateTimeOffset windowEndUtc, CancellationToken cancellationToken)
+    {
+        var body = new
+        {
+            timeMin = windowStartUtc.UtcDateTime.ToString("O", CultureInfo.InvariantCulture),
+            timeMax = windowEndUtc.UtcDateTime.ToString("O", CultureInfo.InvariantCulture),
+            items = new[] { new { id = calendarId } },
+        };
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, BaseUrl + "/freeBusy")
+        {
+            Content = JsonContent.Create(body, options: SerializerOptions),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
+
+        var result = await response.Content.ReadFromJsonAsync<GoogleFreeBusyResponse>(SerializerOptions, cancellationToken).ConfigureAwait(false);
+        var busy = new List<GoogleCalendarBusyBlock>();
+        if (result?.Calendars is { } calendars && calendars.TryGetValue(calendarId, out var calendar))
+        {
+            foreach (var range in calendar.Busy ?? [])
+            {
+                if (range.Start is null || range.End is null)
+                    continue;
+
+                busy.Add(new GoogleCalendarBusyBlock(
+                    DateTimeOffset.Parse(range.Start, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal),
+                    DateTimeOffset.Parse(range.End, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal)));
+            }
+        }
+
+        return busy;
+    }
+
     private static bool IsFlowOsTagged(GoogleExtendedPropertiesPayload? extendedProperties) =>
         extendedProperties?.Private is { } props
         && props.TryGetValue(FlowOsTagKey, out var value)
@@ -212,6 +267,16 @@ public sealed class GoogleCalendarAdapter : IGoogleCalendarAdapter
     private sealed record GoogleEventDateTime(
         [property: JsonPropertyName("dateTime")] string? DateTime,
         [property: JsonPropertyName("date")] string? Date = null);
+
+    private sealed record GoogleFreeBusyResponse(
+        [property: JsonPropertyName("calendars")] Dictionary<string, GoogleFreeBusyCalendar>? Calendars);
+
+    private sealed record GoogleFreeBusyCalendar(
+        [property: JsonPropertyName("busy")] List<GoogleFreeBusyRange>? Busy);
+
+    private sealed record GoogleFreeBusyRange(
+        [property: JsonPropertyName("start")] string? Start,
+        [property: JsonPropertyName("end")] string? End);
 
     private sealed record GoogleEventResponse(
         [property: JsonPropertyName("id")] string? Id);

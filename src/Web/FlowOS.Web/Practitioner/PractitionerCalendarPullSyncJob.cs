@@ -159,7 +159,9 @@ public sealed class PractitionerCalendarPullSyncJob
             call = await _calls
                 .ExecuteAsync(
                     integration.Id, accessToken,
-                    (token, ct) => _adapter.ListBusyBlocksAsync(token, CalendarId, windowStart, windowEnd, ct),
+                    (token, ct) => integration.UsesAppCalendar
+                        ? _adapter.QueryFreeBusyAsync(token, CalendarId, windowStart, windowEnd, ct)
+                        : _adapter.ListBusyBlocksAsync(token, CalendarId, windowStart, windowEnd, ct),
                     now, cancellationToken)
                 .ConfigureAwait(false);
         }

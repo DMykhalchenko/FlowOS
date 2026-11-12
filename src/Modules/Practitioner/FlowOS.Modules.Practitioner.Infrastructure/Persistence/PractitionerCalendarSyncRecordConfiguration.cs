@@ -27,6 +27,7 @@ internal sealed class PractitionerCalendarSyncRecordConfiguration : IEntityTypeC
 
         b.Property(x => x.SessionId).HasColumnName("session_id");
         b.Property(x => x.GoogleEventId).HasColumnName("google_event_id").HasMaxLength(512);
+        b.Property(x => x.GoogleCalendarId).HasColumnName("google_calendar_id").HasMaxLength(512);
         b.Property(x => x.State).HasColumnName("state");
         b.Property(x => x.LastError).HasColumnName("last_error").HasMaxLength(1024);
         b.Property(x => x.AttemptCount).HasColumnName("attempt_count");

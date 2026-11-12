@@ -297,6 +297,8 @@ public sealed class SyncSessionToCalendarHandlerTests
             string accessToken, string calendarId, DateTimeOffset windowStartUtc, DateTimeOffset windowEndUtc, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<GoogleCalendarBusyBlock>>([]);
 
+        public Task<string> CreateCalendarAsync(string accessToken, string summary, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<GoogleCalendarBusyBlock>> QueryFreeBusyAsync(string accessToken, string calendarId, DateTimeOffset windowStartUtc, DateTimeOffset windowEndUtc, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task PingAsync(string accessToken, string calendarId, CancellationToken cancellationToken)
         {
             LastAccessTokenUsed = accessToken;
