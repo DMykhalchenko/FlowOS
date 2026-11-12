@@ -2523,6 +2523,12 @@
   <data name="Feed.ClientsAddHead" xml:space="preserve">
     <value>Учень</value>
   </data>
+  <data name="Feed.ClientsImport" xml:space="preserve">
+    <value>Імпорт учнів</value>
+  </data>
+  <data name="Feed.ClientsImportHead" xml:space="preserve">
+    <value>Імпорт</value>
+  </data>
   <data name="Feed.OrdersHead" xml:space="preserve">
     <value>Замовлення</value>
   </data>

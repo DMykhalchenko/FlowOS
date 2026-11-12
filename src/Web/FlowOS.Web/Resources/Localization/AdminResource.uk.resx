@@ -3841,6 +3841,153 @@
   <data name="ImportSchedule.BackToText" xml:space="preserve">
     <value>Назад до тексту</value>
   </data>
+  <data name="ClientImport.Title" xml:space="preserve">
+    <value>Імпорт учнів</value>
+  </data>
+  <data name="ClientImport.Lead" xml:space="preserve">
+    <value>Імʼя, телефон і email — у будь-якому порядку. Таблицю з Google Контактів (файл CSV) розпізнаємо самі.</value>
+  </data>
+  <data name="ClientImport.Example" xml:space="preserve">
+    <value>Ірина Мороз; 067 123 45 67; ira@example.com</value>
+  </data>
+  <data name="ClientImport.HowTo" xml:space="preserve">
+    <value>Як вивантажити з Google Контактів</value>
+  </data>
+  <data name="ClientImport.Template" xml:space="preserve">
+    <value>Завантажити шаблон .csv</value>
+  </data>
+  <data name="ClientImport.RawLabel" xml:space="preserve">
+    <value>Учні — вставте таблицю сюди</value>
+  </data>
+  <data name="ClientImport.RawRequired" xml:space="preserve">
+    <value>Вставте таблицю або виберіть файл.</value>
+  </data>
+  <data name="ClientImport.FileTooLarge" xml:space="preserve">
+    <value>Файл більший за 1 МБ. Розбийте його на кілька.</value>
+  </data>
+  <data name="ClientImport.FileUnreadable" xml:space="preserve">
+    <value>Не вдалося прочитати файл. Збережіть його як CSV UTF-8.</value>
+  </data>
+  <data name="ClientImport.GoogleContacts" xml:space="preserve">
+    <value>Google Контакти</value>
+  </data>
+  <data name="ClientImport.GoogleNote" xml:space="preserve">
+    <value>Колонки Google Контактів розпізнано: імʼя, телефон, email.</value>
+  </data>
+  <data name="ClientImport.MergedNote" xml:space="preserve">
+    <value>Злито повторів у файлі: {0} — той самий телефон чи email, що в рядку вище.</value>
+  </data>
+  <data name="ClientImport.GroupCheck" xml:space="preserve">
+    <value>Перевірте</value>
+  </data>
+  <data name="ClientImport.GroupReady" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="ClientImport.GroupNotAdded" xml:space="preserve">
+    <value>Не додано</value>
+  </data>
+  <data name="ClientImport.GroupAdded" xml:space="preserve">
+    <value>Додано</value>
+  </data>
+  <data name="ClientImport.RowN" xml:space="preserve">
+    <value>рядок {0}</value>
+  </data>
+  <data name="ClientImport.RowTitle" xml:space="preserve">
+    <value>Рядок {0}</value>
+  </data>
+  <data name="ClientImport.Merge" xml:space="preserve">
+    <value>Обʼєднати</value>
+  </data>
+  <data name="ClientImport.Skip" xml:space="preserve">
+    <value>Пропустити</value>
+  </data>
+  <data name="ClientImport.Fix" xml:space="preserve">
+    <value>Виправити</value>
+  </data>
+  <data name="ClientImport.More" xml:space="preserve">
+    <value>ще {0}</value>
+  </data>
+  <data name="ClientImport.Consent" xml:space="preserve">
+    <value>Ці люди погодились, щоб простір зберігав їхні контакти у FlowOS</value>
+  </data>
+  <data name="ClientImport.ConsentReason" xml:space="preserve">
+    <value>Підтвердьте згоду, щоб додати</value>
+  </data>
+  <data name="ClientImport.WillAdd.One" xml:space="preserve">
+    <value>Додамо {0} учня</value>
+  </data>
+  <data name="ClientImport.WillAdd.Few" xml:space="preserve">
+    <value>Додамо {0} учнів</value>
+  </data>
+  <data name="ClientImport.WillAdd.Many" xml:space="preserve">
+    <value>Додамо {0} учнів</value>
+  </data>
+  <data name="ClientImport.DoneSub.One" xml:space="preserve">
+    <value>Додано {0}</value>
+  </data>
+  <data name="ClientImport.DoneSub.Few" xml:space="preserve">
+    <value>Додано {0}</value>
+  </data>
+  <data name="ClientImport.DoneSub.Many" xml:space="preserve">
+    <value>Додано {0}</value>
+  </data>
+  <data name="ClientImport.DoneCaption" xml:space="preserve">
+    <value>Додано {0}, не додано {1}</value>
+  </data>
+  <data name="ClientImport.ToStudents" xml:space="preserve">
+    <value>До учнів</value>
+  </data>
+  <data name="ClientImport.OriginImport" xml:space="preserve">
+    <value>імпорт</value>
+  </data>
+  <data name="ClientImport.Merged" xml:space="preserve">
+    <value>обʼєднано</value>
+  </data>
+  <data name="ClientImport.NoContact" xml:space="preserve">
+    <value>без контакту</value>
+  </data>
+  <data name="ClientImport.Why.PhoneExists" xml:space="preserve">
+    <value>цей телефон уже є</value>
+  </data>
+  <data name="ClientImport.Why.EmailExists" xml:space="preserve">
+    <value>цей email уже є</value>
+  </data>
+  <data name="ClientImport.Why.NameRequired" xml:space="preserve">
+    <value>немає імені</value>
+  </data>
+  <data name="ClientImport.Why.PhoneInvalid" xml:space="preserve">
+    <value>телефон не розпізнано</value>
+  </data>
+  <data name="ClientImport.Why.EmailInvalid" xml:space="preserve">
+    <value>email не розпізнано</value>
+  </data>
+  <data name="ClientImport.Why.TooMany" xml:space="preserve">
+    <value>більше 500 рядків — решту не прочитано</value>
+  </data>
+  <data name="ClientImport.FixTitle" xml:space="preserve">
+    <value>Виправити рядок {0}</value>
+  </data>
+  <data name="ClientImport.FixName" xml:space="preserve">
+    <value>Імʼя</value>
+  </data>
+  <data name="ClientImport.FixPhone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="ClientImport.FixEmail" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="ClientImport.FixEmailPlaceholder" xml:space="preserve">
+    <value>пошта</value>
+  </data>
+  <data name="ClientImport.FixHint" xml:space="preserve">
+    <value>Імʼя потрібне. Телефон або email можна залишити порожніми — учня буде додано без контакту.</value>
+  </data>
+  <data name="ClientImport.FixNameRequired" xml:space="preserve">
+    <value>Вкажіть імʼя.</value>
+  </data>
+  <data name="AddStudent.ImportRow" xml:space="preserve">
+    <value>Додати кількох — з файлу</value>
+  </data>
   <data name="ImportSchedule.TabCalendar" xml:space="preserve">
     <value>Календар</value>
   </data>

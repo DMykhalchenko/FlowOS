@@ -3841,6 +3841,153 @@
   <data name="ImportSchedule.BackToText" xml:space="preserve">
     <value>Back to the text</value>
   </data>
+  <data name="ClientImport.Title" xml:space="preserve">
+    <value>Import students</value>
+  </data>
+  <data name="ClientImport.Lead" xml:space="preserve">
+    <value>Name, phone and email — in any order. A table from Google Contacts (a CSV file) is recognised by itself.</value>
+  </data>
+  <data name="ClientImport.Example" xml:space="preserve">
+    <value>Iryna Moroz; 067 123 45 67; ira@example.com</value>
+  </data>
+  <data name="ClientImport.HowTo" xml:space="preserve">
+    <value>How to export from Google Contacts</value>
+  </data>
+  <data name="ClientImport.Template" xml:space="preserve">
+    <value>Download the .csv template</value>
+  </data>
+  <data name="ClientImport.RawLabel" xml:space="preserve">
+    <value>Students — paste the table here</value>
+  </data>
+  <data name="ClientImport.RawRequired" xml:space="preserve">
+    <value>Paste a table or choose a file first.</value>
+  </data>
+  <data name="ClientImport.FileTooLarge" xml:space="preserve">
+    <value>The file is larger than 1 MB. Split it into several.</value>
+  </data>
+  <data name="ClientImport.FileUnreadable" xml:space="preserve">
+    <value>The file could not be read. Save it as CSV UTF-8.</value>
+  </data>
+  <data name="ClientImport.GoogleContacts" xml:space="preserve">
+    <value>Google Contacts</value>
+  </data>
+  <data name="ClientImport.GoogleNote" xml:space="preserve">
+    <value>The Google Contacts columns were recognised: name, phone, email.</value>
+  </data>
+  <data name="ClientImport.MergedNote" xml:space="preserve">
+    <value>Repeats folded in the file: {0} — the same phone or email as a row above.</value>
+  </data>
+  <data name="ClientImport.GroupCheck" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="ClientImport.GroupReady" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="ClientImport.GroupNotAdded" xml:space="preserve">
+    <value>Not added</value>
+  </data>
+  <data name="ClientImport.GroupAdded" xml:space="preserve">
+    <value>Added</value>
+  </data>
+  <data name="ClientImport.RowN" xml:space="preserve">
+    <value>row {0}</value>
+  </data>
+  <data name="ClientImport.RowTitle" xml:space="preserve">
+    <value>Row {0}</value>
+  </data>
+  <data name="ClientImport.Merge" xml:space="preserve">
+    <value>Merge</value>
+  </data>
+  <data name="ClientImport.Skip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="ClientImport.Fix" xml:space="preserve">
+    <value>Fix</value>
+  </data>
+  <data name="ClientImport.More" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
+  <data name="ClientImport.Consent" xml:space="preserve">
+    <value>These people agreed that the space keeps their contacts in FlowOS</value>
+  </data>
+  <data name="ClientImport.ConsentReason" xml:space="preserve">
+    <value>Confirm the consent to add</value>
+  </data>
+  <data name="ClientImport.WillAdd.One" xml:space="preserve">
+    <value>We will add {0} student</value>
+  </data>
+  <data name="ClientImport.WillAdd.Few" xml:space="preserve">
+    <value>We will add {0} students</value>
+  </data>
+  <data name="ClientImport.WillAdd.Many" xml:space="preserve">
+    <value>We will add {0} students</value>
+  </data>
+  <data name="ClientImport.DoneSub.One" xml:space="preserve">
+    <value>Added {0}</value>
+  </data>
+  <data name="ClientImport.DoneSub.Few" xml:space="preserve">
+    <value>Added {0}</value>
+  </data>
+  <data name="ClientImport.DoneSub.Many" xml:space="preserve">
+    <value>Added {0}</value>
+  </data>
+  <data name="ClientImport.DoneCaption" xml:space="preserve">
+    <value>Added {0}, not added {1}</value>
+  </data>
+  <data name="ClientImport.ToStudents" xml:space="preserve">
+    <value>To students</value>
+  </data>
+  <data name="ClientImport.OriginImport" xml:space="preserve">
+    <value>import</value>
+  </data>
+  <data name="ClientImport.Merged" xml:space="preserve">
+    <value>merged</value>
+  </data>
+  <data name="ClientImport.NoContact" xml:space="preserve">
+    <value>no contact</value>
+  </data>
+  <data name="ClientImport.Why.PhoneExists" xml:space="preserve">
+    <value>this phone is already in the list</value>
+  </data>
+  <data name="ClientImport.Why.EmailExists" xml:space="preserve">
+    <value>this email is already in the list</value>
+  </data>
+  <data name="ClientImport.Why.NameRequired" xml:space="preserve">
+    <value>no name</value>
+  </data>
+  <data name="ClientImport.Why.PhoneInvalid" xml:space="preserve">
+    <value>phone not recognised</value>
+  </data>
+  <data name="ClientImport.Why.EmailInvalid" xml:space="preserve">
+    <value>email not recognised</value>
+  </data>
+  <data name="ClientImport.Why.TooMany" xml:space="preserve">
+    <value>more than 500 rows — the rest was not read</value>
+  </data>
+  <data name="ClientImport.FixTitle" xml:space="preserve">
+    <value>Fix row {0}</value>
+  </data>
+  <data name="ClientImport.FixName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ClientImport.FixPhone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="ClientImport.FixEmail" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="ClientImport.FixEmailPlaceholder" xml:space="preserve">
+    <value>email</value>
+  </data>
+  <data name="ClientImport.FixHint" xml:space="preserve">
+    <value>A name is required. Phone or email may stay empty — the student is added without a contact.</value>
+  </data>
+  <data name="ClientImport.FixNameRequired" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="AddStudent.ImportRow" xml:space="preserve">
+    <value>Add several — from a file</value>
+  </data>
   <data name="ImportSchedule.TabCalendar" xml:space="preserve">
     <value>Calendar</value>
   </data>
