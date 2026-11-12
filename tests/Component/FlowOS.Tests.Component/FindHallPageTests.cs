@@ -396,7 +396,7 @@ public sealed class FindHallPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
         var callsBefore = _client.Calls;
 
-        await cut.InvokeAsync(() => cut.Find(".bh-btn--book").Click());
+        await PressDockKeyAsync(cut);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bh-done")));
         var asked = Assert.Single(_rent.Requested);
@@ -404,7 +404,7 @@ public sealed class FindHallPageTests : FlowOSTestContext
         Assert.Equal(FreeStart, asked.Window.StartUtc);
         Assert.Equal(1, asked.Window.DurationHours);
         cut.WaitForAssertion(() => Assert.True(_client.Calls > callsBefore));
-        Assert.Empty(cut.FindAll(".bh-btn--book"));
+        Assert.Equal(N("Закрити", "Close"), Dock.AllKeys().Single().Label);
     }
 
     [Fact]
@@ -417,12 +417,12 @@ public sealed class FindHallPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item-btn")));
         await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
 
-        await cut.InvokeAsync(() => cut.Find(".bh-btn--book").Click());
+        await PressDockKeyAsync(cut);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bh-message")));
         Assert.DoesNotContain("hall_rental.", cut.Markup);
         Assert.Empty(cut.FindAll(".bh-done"));
-        Assert.Single(cut.FindAll(".bh-btn--book"));
+        Assert.Equal(N("Забронювати", "Book"), Dock.AllKeys().Single().Label);
     }
 
     [Fact]
@@ -439,12 +439,12 @@ public sealed class FindHallPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => cut.FindAll("[aria-labelledby='bh-hours-label'] .bh-seg-opt")[1].Click());
 
         cut.WaitForAssertion(() => Assert.Equal(2, _client.Last!.DurationHours));
-        cut.WaitForAssertion(() => Assert.True(cut.Find(".bh-btn--book").HasAttribute("disabled")));
+        cut.WaitForAssertion(() => Assert.False(Dock.AllKeys().Single().Enabled));
         Assert.Single(cut.FindAll(".bh-message"));
     }
 
     [Fact]
-    public async Task Back_ClosesTheSheet_WithoutAskingForAnything()
+    public async Task TheSheetsOneKeyIsBook_InTheAppDock_AndThereIsNoBackKey_TheSheetClosesByItsScrim()
     {
         _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false)];
         var cut = RenderPage();
@@ -452,9 +452,15 @@ public sealed class FindHallPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item-btn")));
         await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
 
-        await cut.InvokeAsync(() => cut.Find(".bh-btn--back").Click());
+        var key = Dock.AllKeys().Single();
+        Assert.Equal(N("Забронювати", "Book"), key.Label);
+        Assert.Equal(DockKeyKind.Primary, key.Kind);
+        Assert.Empty(cut.FindAll(".bh-btn"));
+        Assert.Empty(cut.FindAll(".bh-label"));
 
-        Assert.Empty(cut.FindAll(".bh-sheet"));
+        await cut.InvokeAsync(() => cut.FindAll(".fsh-scrim").Last().Click());
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".bh-sheet")), TimeSpan.FromSeconds(2));
         Assert.Empty(_rent.Requested);
     }
 
@@ -470,7 +476,7 @@ public sealed class FindHallPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
 
         _client.Result = [];
-        await cut.InvokeAsync(() => cut.Find(".bh-btn--book").Click());
+        await PressDockKeyAsync(cut);
 
         cut.WaitForAssertion(() => Assert.Equal(N("Зал заброньовано.", "Hall booked."), cut.Find(".bh-done").TextContent.Trim()));
         cut.WaitForAssertion(() => Assert.Equal(2, _client.Calls));
@@ -502,6 +508,12 @@ public sealed class FindHallPageTests : FlowOSTestContext
     }
 
     // The page names an amenity by the viewer's culture; the test host's culture is not what the assertion is about.
+    private ShellDockState Dock => Services.GetRequiredService<ShellDockState>();
+
+    // The booking sheet's key is the main key of the app dock (board BookHall); the page has no FlowDock mounted, so a test presses the key it offered.
+    private async Task PressDockKeyAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+        => await cut.InvokeAsync(() => Dock.AllKeys().Single().OnClick.InvokeAsync());
+
     private static string N(string uk, string en) =>
         System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk" ? uk : en;
 
