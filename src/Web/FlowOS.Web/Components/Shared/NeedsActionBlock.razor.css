@@ -149,8 +149,8 @@
     height: 36px;
     padding: 0 14px;
     border-radius: 18px;
-    border: 1px solid var(--take);
-    background: var(--take-lo);
+    border: 1px solid var(--take-pill-line);
+    background: var(--take-pill-bg);
     box-sizing: border-box;
     font-size: 13px;
     font-weight: 700;
