@@ -32,13 +32,18 @@
     background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
 }
 
-.mbd-hero-ctx {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--sumi-3);
+.mbd-hero-line {
+    margin: 0;
+    font-size: 15px;
+    color: var(--sumi-2);
 }
+
+/* Boards MembershipSheet / MembershipSheetSuspended (#10099): the state is a 10px dot and a word. */
+.mbd-state { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; font-weight: 600; }
+.mbd-state-dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.mbd-state--ok { color: var(--take-ink); }
+.mbd-state--wait { color: var(--rose-ink); }
+.mbd-state--term { color: var(--sumi); }
 
 .mbd-hero-title {
     font-family: var(--display);
@@ -70,8 +75,8 @@
 
 /* #6726 — the sheet grammar (DetailSheet/spec.md → The sheet grammar): a fact row is label LEFT in the caption tone
    (11px, uppercase, --sumi-3), value RIGHT (14px, --sumi). Copied per member, not shared (owner, 2026-10-01; #5176). */
-.mbd-row-tx { flex: none; font-size: 11px; line-height: 18px; letter-spacing: .05em; text-transform: uppercase; color: var(--sumi-3); }
-.mbd-row-rt { flex: 1; min-width: 0; font-size: 14px; color: var(--sumi); text-align: right; overflow-wrap: anywhere; }
+.mbd-row-tx { flex: none; width: 96px; font-size: 12px; line-height: 18px; color: var(--sumi-3); }
+.mbd-row-rt { flex: 1; min-width: 0; font-size: 15px; color: var(--sumi); text-align: left; overflow-wrap: anywhere; }
 
 /* ONE right-aligned wrapping badge row (grammar rule 5): 11px/600 pills, an inset outline in the badge's own
    colour, never filled. 4px above, 8px below, so a lone badge sits centred in its band. */

@@ -5317,6 +5317,9 @@ Your feedback no. {1}</value>
   <data name="Membership.Fact.VisitsLeft" xml:space="preserve">
     <value>Visits left</value>
   </data>
+  <data name="Membership.Fact.VisitsOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
   <data name="Membership.Fact.Visits" xml:space="preserve">
     <value>Visits</value>
   </data>
