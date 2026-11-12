@@ -43,6 +43,26 @@ public sealed class MetaAppOptions
     // still sees portfolio-owned Pages but derives their tokens from the admin's user token. Meta:BusinessLoginConfigId.
     public string BusinessLoginConfigId { get; init; } = string.Empty;
 
+    // Meta v2 L1 (#10243, §3.5) — Instagram API with Instagram Login, for a teacher's own professional account. Its app id and secret are
+    // the INSTAGRAM ones of the Meta app (Instagram → API setup with Instagram login), not AppId/AppSecret above. Both empty: the teacher's
+    // «Підключити Instagram» is refused in-app, as an unconfigured Meta app is (#3970). Meta:InstagramAppId / Meta:InstagramAppSecret.
+    public string InstagramAppId { get; init; } = string.Empty;
+    public string InstagramAppSecret { get; init; } = string.Empty;
+
+    public bool IsInstagramLoginConfigured => !string.IsNullOrWhiteSpace(InstagramAppId) && !string.IsNullOrWhiteSpace(InstagramAppSecret);
+
+    // Instagram Login lives on its own hosts. Overridable for a test double, like GraphApiBaseUrl.
+    public string InstagramAuthorizeUrl { get; init; } = "https://www.instagram.com/oauth/authorize";
+    public string InstagramTokenUrl { get; init; } = "https://api.instagram.com/oauth/access_token";
+
+    private readonly string? _instagramGraphBaseUrl;
+
+    public string InstagramGraphBaseUrl
+    {
+        get => _instagramGraphBaseUrl ?? $"https://graph.instagram.com/{GraphApiVersion}";
+        init => _instagramGraphBaseUrl = value;
+    }
+
     // #3858 — the value FlowOS itself picks when configuring the webhook subscription in the Meta App
     // dashboard; Meta echoes it back on the one-time GET handshake (`hub.verify_token`) before it will
     // deliver any POST. Distinct from AppSecret, which signs POST bodies (DEC-065) — this token proves
