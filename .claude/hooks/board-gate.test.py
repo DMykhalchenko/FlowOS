@@ -101,6 +101,10 @@ def run():
             "block names the expected board",
             "Settings.html" in r.stderr and "DeskSettings.html" in r.stderr,
         )
+        check(
+            "block says to use the Read tool, and that a restart forgets (flowos-ops#2727)",
+            "with the Read tool" in r.stderr and "restart" in r.stderr,
+        )
         read("s1", "docs/ui/redesign/canvas/Settings.html")
         check("after opening the board → allowed", edit("s1", page).returncode == 0)
         check("a second session starts empty", edit("s2", page).returncode == 2)
