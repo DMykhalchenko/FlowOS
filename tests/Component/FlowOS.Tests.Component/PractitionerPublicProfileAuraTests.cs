@@ -1105,6 +1105,39 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         });
     }
 
+    // Board DeskPublicContactVerified (#10243): an Instagram the teacher confirmed through Instagram Login REPLACES the typed one — its @handle,
+    // «Instagram · підтверджено» and the check — and the other networks stay as typed. The test above is the control: nothing confirmed, the typed row.
+    [Fact]
+    public void DeskFrame_AConfirmedInstagram_ReplacesTheTypedOne_WithItsHandleAndTheMark()
+    {
+        _client.Profile = RichProfile();
+        Services.AddSingleton<FlowOS.Web.Messenger.IPractitionerInstagramClient>(new OneInstagram("maria.bondar"));
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("/p/slug?tab=contact");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll(".pub-desk-contact");
+            Assert.Equal(2, rows.Count);
+            Assert.Equal("https://www.instagram.com/maria.bondar/", rows[0].GetAttribute("href"));
+            Assert.Equal("Instagramconfirmed", rows[0].QuerySelector(".pub-desk-contact-net")!.TextContent.Trim());
+            Assert.Equal("confirmed", rows[0].QuerySelector(".pub-desk-contact-confirmed-word")!.TextContent.Trim());
+            var handle = rows[0].QuerySelector("[name=instagram-confirmed]")!;
+            Assert.Equal("@maria.bondar", handle.TextContent.Trim());
+            Assert.NotNull(handle.QuerySelector("svg"));
+            Assert.Equal("Message", rows[1].QuerySelector(".pub-desk-contact-act")!.TextContent.Trim());
+        });
+    }
+
+    private sealed class OneInstagram(string username) : FlowOS.Web.Messenger.IPractitionerInstagramClient
+    {
+        public Task<FlowOS.Modules.Messenger.Application.Queries.PractitionerInstagramView?> GetAsync(Guid actorId, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Modules.Messenger.Application.Queries.PractitionerInstagramView?>(new(username, DateTimeOffset.UnixEpoch));
+
+        public Task<bool> DisconnectAsync(Guid actorId, CancellationToken cancellationToken) => Task.FromResult(false);
+    }
+
     [Fact]
     public void DeskFrame_TheFootPill_BooksTheFirstSession_AndIsAbsentWithoutOne()
     {

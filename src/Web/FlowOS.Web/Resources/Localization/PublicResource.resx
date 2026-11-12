@@ -8352,4 +8352,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Meta.NextClass" xml:space="preserve">
     <value>Next class: {0}</value>
   </data>
+  <data name="PractitionerPublic.InstagramConfirmed" xml:space="preserve">
+    <value>confirmed</value>
+  </data>
 </root>

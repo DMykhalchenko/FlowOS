@@ -8947,4 +8947,46 @@
   <data name="MetaSettings.ConnectRefused" xml:space="preserve">
     <value>Facebook не прийняв підключення. Спробуйте ще раз за кілька хвилин.</value>
   </data>
+  <data name="TeachInstagram.Title" xml:space="preserve">
+    <value>Instagram</value>
+  </data>
+  <data name="TeachInstagram.Confirmed" xml:space="preserve">
+    <value>підтверджено</value>
+  </data>
+  <data name="TeachInstagram.LinkEyebrow" xml:space="preserve">
+    <value>Посилання для профілю Instagram</value>
+  </data>
+  <data name="TeachInstagram.LinkSub" xml:space="preserve">
+    <value>запис на ваші заняття</value>
+  </data>
+  <data name="TeachInstagram.Disconnect" xml:space="preserve">
+    <value>Відключити Instagram</value>
+  </data>
+  <data name="TeachInstagram.Intro" xml:space="preserve">
+    <value>Підключіть професійний акаунт Instagram (Business або Creator). Сторінка Facebook для цього не потрібна.</value>
+  </data>
+  <data name="TeachInstagram.IntroNote" xml:space="preserve">
+    <value>Ваш профіль на FlowOS покаже цей акаунт як підтверджений.</value>
+  </data>
+  <data name="TeachInstagram.AccountEyebrow" xml:space="preserve">
+    <value>Акаунт</value>
+  </data>
+  <data name="TeachInstagram.NotConnectedWord" xml:space="preserve">
+    <value>не підключено</value>
+  </data>
+  <data name="TeachInstagram.Declined" xml:space="preserve">
+    <value>Підключення не завершилося в Instagram. Якщо ви закрили вікно випадково, спробуйте ще раз.</value>
+  </data>
+  <data name="TeachInstagram.Taken" xml:space="preserve">
+    <value>Цей акаунт Instagram уже підтверджено для іншої людини на FlowOS.</value>
+  </data>
+  <data name="TeachInstagram.Refused" xml:space="preserve">
+    <value>Instagram не прийняв підключення. Спробуйте ще раз за кілька хвилин.</value>
+  </data>
+  <data name="TeachInstagram.Unconfigured" xml:space="preserve">
+    <value>Підключити Instagram тут поки неможливо: у цьому середовищі FlowOS не налаштовано вхід через Instagram.</value>
+  </data>
+  <data name="Settings.List.TeachInstagram" xml:space="preserve">
+    <value>Instagram</value>
+  </data>
 </root>
