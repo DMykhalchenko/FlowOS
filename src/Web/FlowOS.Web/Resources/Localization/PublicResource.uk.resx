@@ -5320,6 +5320,9 @@
   <data name="Membership.Fact.VisitsLeft" xml:space="preserve">
     <value>Залишилось візитів</value>
   </data>
+  <data name="Membership.Fact.VisitsOf" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
   <data name="Membership.Fact.Visits" xml:space="preserve">
     <value>Візити</value>
   </data>

@@ -5,9 +5,11 @@
    because the action is reversible. «Призупинити» is a DANGER key (rose) and appears only while the membership is active: the domain refuses suspending one that is already
    suspended or expired, and a key that cannot succeed is the same lie as a chevron that opens nothing (#2506). «Відновити» is the way back (the domain half is #9797) and shows only
    while it is suspended. *@
+@using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Memberships.Domain.Aggregates
+@using FlowOS.Web.Components
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Memberships
 @inject IMembershipAdminClient MembershipClient
@@ -15,13 +17,20 @@
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject ShellSpaceNameState SpaceName
+@inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
 @inject ILogger<MembershipDetail> Logger
 @implements IDisposable
 
 <div class="mbd-shell">
     <header class="mbd-hero">
-        <div class="mbd-hero-ctx">@(string.IsNullOrWhiteSpace(Membership.ClientDisplayName) ? Localizer["Achievement.UnknownClient"].Value : Membership.ClientDisplayName)</div>
         <h1 class="mbd-hero-title">@Membership.PlanName</h1>
+        <p class="mbd-hero-line">@HeroLine</p>
+        @* Boards MembershipSheet / MembershipSheetSuspended (#10099): the state is a dot and a word, not a pill. *@
+        @if (StatusLabel is { } status)
+        {
+            <span class="mbd-state mbd-state--@StatusTone" role="status"><span class="mbd-state-dot" aria-hidden="true"></span>@status</span>
+        }
     </header>
 
     <div class="mbd-rows">
@@ -30,14 +39,14 @@
             @* #3066 — a membership boundary is a DATE, so it is rendered, not converted. ToLocalTime() ran
                the server's zone over a plain date label: a no-op on the UTC server (invisible), and one day
                EARLIER anywhere west of it. *@
-            <span class="mbd-row-rt">@Membership.ValidUntil.UtcDateTime.ToString("d MMM yyyy")</span>
+            <span class="mbd-row-rt">@Membership.ValidUntil.UtcDateTime.ToString("d MMMM yyyy")</span>
         </div>
         @if (IsActive)
         {
             <div class="mbd-row">
                 @* RemainingVisits is 0 by construction for an unlimited membership (#6736): it is «Безліміт», never «0». *@
                 <span class="mbd-row-tx">@Localizer[Membership.IsUnlimited ? "Membership.Fact.Visits" : "Membership.Fact.VisitsLeft"]</span>
-                <span class="mbd-row-rt">@(Membership.IsUnlimited ? Localizer["Membership.Unlimited"].Value : Membership.RemainingVisits.ToString())</span>
+                <span class="mbd-row-rt">@VisitsValue</span>
             </div>
         }
     </div>
@@ -45,16 +54,12 @@
     @* #6726 — the sheet grammar: the membership's state is the badge row, not the hero's context line (which also
        repeated the client's name the eyebrow already carries). A spent membership is still Active and in date, so it
        says so with a second badge — nothing in «Діє» reveals it can no longer be used. *@
-    <div class="mbd-badges">
-        @if (StatusLabel is { } status)
-        {
-            <span class="mbd-badge mbd-badge--@StatusTone" role="status">@status</span>
-        }
-        @if (IsSpent)
-        {
+    @if (IsSpent)
+    {
+        <div class="mbd-badges">
             <span class="mbd-badge mbd-badge--wait">@Localizer["Membership.Spent"]</span>
-        }
-    </div>
+        </div>
+    }
 
     @if (_notice is not null)
     {
@@ -73,6 +78,7 @@
 
     private bool _busy;
     private string? _notice;
+    private string? _spaceName;
     private Guid _loadedId;
 
     // Expiry is derived from ValidUntil and never stored (#8655): a membership past its term reads Active in the
@@ -96,6 +102,31 @@
         {
             var localized = Localizer[$"MembershipStatus.{DisplayStatus}"];
             return localized.ResourceNotFound ? null : localized.Value;
+        }
+    }
+
+    private string ClientName => string.IsNullOrWhiteSpace(Membership.ClientDisplayName) ? Localizer["Achievement.UnknownClient"].Value : Membership.ClientDisplayName;
+
+    // The board's line under the plan title: «Ірина Мороз · Простір Дихання». Until the space's name is read (or if it cannot be) the client stands alone.
+    private string HeroLine => _spaceName is null ? ClientName : $"{ClientName} · {_spaceName}";
+
+    // «2 з 8» (left of total) when the read carried the visits already taken; the bare count otherwise (the total is unknown, never guessed).
+    private string VisitsValue => Membership.IsUnlimited
+        ? Localizer["Membership.Unlimited"].Value
+        : Membership.ConsumedVisits > 0
+            ? string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Fact.VisitsOf"].Value, Membership.RemainingVisits, Membership.ConsumedVisits + Membership.RemainingVisits)
+            : Membership.RemainingVisits.ToString(CultureInfo.CurrentCulture);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            var mark = await SpaceName.GetAsync(new TenantId(TenantId), async t => (await StudioSettings.GetAsync(t, CancellationToken.None)) is { } settings ? new SpaceMark(settings.Name, settings.LogoRef) : null);
+            _spaceName = mark?.Name;
+        }
+        catch (Exception)
+        {
+            _spaceName = null;   // a line that cannot be read is the client alone, never a failed sheet
         }
     }
 
