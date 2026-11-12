@@ -39,15 +39,15 @@
 @* #7319 3d — hosted under the booking sheet of `/s/{Slug}/book/{SlotId}`: the booking page owns the title and the head. *@
 @if (!Embedded)
 {
-<PageTitle>@(_home is not null ? _home.Name + Localizer["StudioHome.PageTitleSuffix"] : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
+<PageTitle>@(_home is not null ? PublicMetaDescriptions.StudioTitle(Localizer, _home.Name, _home.Business?.District) : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
     @if (_home is not null)
     {
         var (weekCount, weekMinPrice) = WeekFigures(_home);
         var description = PublicMetaDescriptions.StudioHome(
-            Localizer, System.Globalization.CultureInfo.CurrentUICulture, _home.Name, _home.StreetAddress, _home.AddressLocality,
+            Localizer, System.Globalization.CultureInfo.CurrentUICulture, _home.Name, _home.StreetAddress, PublicMetaDescriptions.CityWithDistrict(_home.AddressLocality, _home.Business?.District),
             weekCount, weekMinPrice, _home.Trial);
-        var title = _home.Name + Localizer["StudioHome.PageTitleSuffix"];
+        var title = PublicMetaDescriptions.StudioTitle(Localizer, _home.Name, _home.Business?.District);
         <meta name="description" content="@description" />
         <meta property="og:title" content="@title" />
         <meta property="og:description" content="@description" />
@@ -396,7 +396,7 @@ else
 
             var (count, minPrice) = WeekFigures(_home);
             return PublicMetaDescriptions.StudioFacts(
-                Localizer, CultureInfo.CurrentUICulture, _home.StreetAddress, _home.AddressLocality, count, minPrice, _home.Trial);
+                Localizer, CultureInfo.CurrentUICulture, _home.StreetAddress, PublicMetaDescriptions.CityWithDistrict(_home.AddressLocality, _home.Business?.District), count, minPrice, _home.Trial);
         }
     }
 

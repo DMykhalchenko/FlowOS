@@ -4126,6 +4126,9 @@
   <data name="StudioHome.PageTitleSuffix" xml:space="preserve">
     <value> — простір</value>
   </data>
+  <data name="StudioHome.PageTitleSuffixDistrict" xml:space="preserve">
+    <value> — простір {0}</value>
+  </data>
   <data name="StudioHome.MetaDescriptionSuffix" xml:space="preserve">
     <value> — простір на FlowOS: заняття, викладачі, як нас знайти.</value>
   </data>

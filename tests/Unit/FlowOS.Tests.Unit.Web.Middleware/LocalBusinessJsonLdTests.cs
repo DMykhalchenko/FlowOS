@@ -43,6 +43,18 @@ public sealed class LocalBusinessJsonLdTests
         Assert.Equal(["https://instagram.com/syntez", "https://t.me/syntez"], business.GetProperty("sameAs").EnumerateArray().Select(e => e.GetString()));
     }
 
+    // #10213 — the neighbourhood the owner picked is the area served; a space with none carries no areaServed at all.
+    [Fact]
+    public void ADistrict_IsTheAreaServed_AndNoDistrictMeansNoProperty()
+    {
+        var with = Build(Facts() with { District = new District("podil", "Поділ", "на Подолі") });
+        var without = Build(Facts());
+
+        Assert.Equal("Place", with.GetProperty("areaServed").GetProperty("@type").GetString());
+        Assert.Equal("Поділ", with.GetProperty("areaServed").GetProperty("name").GetString());
+        Assert.False(without.TryGetProperty("areaServed", out _));
+    }
+
     [Fact]
     public void APropertyWithNoData_IsOmitted_NeverEmitted()
     {

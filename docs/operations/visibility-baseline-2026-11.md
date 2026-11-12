@@ -400,7 +400,11 @@ match.
   `Tenant.AddressDistrict` (nullable, `address_district`) is set by `ChangeDistrict`, which checks the shape only;
   `ChangeStudioDistrictHandler` checks that the slug is on the list of the city the space's own `AddressLocality`
   resolves to (`tenant.district_not_in_city`), so a space that moves city cannot keep a stale district on a public page.
-  Layer 2 is the picker (board first), layer 3 reads the field.
+  **Layer 2 (#10218, merged)** is the «Район ›» row and picker of the address sheet, from the ratified boards
+  `SpaceEditAddress` / `SpaceEditAddressDistrict` (D52-C13). **Layer 3** reads the field: the `/s/{slug}` title
+  («… — простір на Подолі»), the address line and meta description of `/s/{slug}` and `/s/{slug}/classes`, and
+  `areaServed` of the `LocalBusiness`, only while the slug is on the list of the city the address names now.
+  The route `/classes/{city}/{group}/{district}` stays reserved until spaces have filled the field.
 
 ### 4.7 Guard tests — entry conditions, not follow-ups
 

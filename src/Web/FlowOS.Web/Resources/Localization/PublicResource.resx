@@ -4123,6 +4123,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioHome.PageTitleSuffix" xml:space="preserve">
     <value> — studio</value>
   </data>
+  <data name="StudioHome.PageTitleSuffixDistrict" xml:space="preserve">
+    <value> — studio {0}</value>
+  </data>
   <data name="StudioHome.MetaDescriptionSuffix" xml:space="preserve">
     <value> — yoga and wellness studio: classes, teachers, how to find us.</value>
   </data>
