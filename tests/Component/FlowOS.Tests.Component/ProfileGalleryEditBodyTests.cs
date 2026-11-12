@@ -374,7 +374,9 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pge[data-fu-host] > [data-testid=fu-opening]")));
         Assert.Single(cut.FindAll(".pge[data-fu-host] > [data-testid=fu-open-failed]"));
-        Assert.Empty(cut.FindAll(".gre-add [data-testid=fu-opening], .gre-add [data-testid=fu-open-failed]"));
+        Assert.Single(cut.FindAll(".pge[data-fu-host] > [data-testid=fu-no-answer]"));
+        Assert.Single(cut.FindAll(".pge[data-fu-host] > [data-testid=fu-prepare-failed]"));
+        Assert.Empty(cut.FindAll(".gre-add [data-testid=fu-opening], .gre-add [data-testid=fu-no-answer], .gre-add [data-testid=fu-open-failed], .gre-add [data-testid=fu-prepare-failed]"));
     }
 
     [Fact]

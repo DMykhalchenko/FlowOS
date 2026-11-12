@@ -15,8 +15,9 @@ const state = `(() => {
   return JSON.stringify({
     pick: root ? (root.dataset.pick ?? '') : null,
     opening: vis('.fu-pick-opening'), openingRole: root?.querySelector('.fu-pick-opening')?.getAttribute('role') ?? null,
-    failed: vis('.fu-pick-failed'), failedRole: root?.querySelector('.fu-pick-failed')?.getAttribute('role') ?? null,
-    failedText: root?.querySelector('.fu-pick-failed')?.textContent.trim() ?? null,
+    failed: vis('.fu-pick-failed[data-reason="' + (root?.dataset.pickReason || '') + '"]'), failedRole: root?.querySelector('.fu-pick-failed[data-reason="' + (root?.dataset.pickReason || '') + '"]')?.getAttribute('role') ?? null,
+    failedText: [...(root?.querySelectorAll('.fu-pick-failed') || [])].find(e => getComputedStyle(e).display !== 'none')?.textContent.trim() ?? null,
+    reason: root?.dataset.pickReason ?? null,
     sheet: !!document.querySelector('.fsh-sheet'), stage: document.querySelector('.fu-crop')?.dataset.ready ?? null
   });
 })()`;
@@ -42,7 +43,7 @@ H.run(async () => {
   const early = await read(s);
   await s.sleep(5000);
   const late = await read(s);
-  H.check('corrupt jpg: ends in the failed line, with an alert role and the owner\'s words', late.pick === 'failed' && late.failed && late.failedRole === 'alert' && /відкрити фото/.test(late.failedText || ''), JSON.stringify({ early: early.pick, late }));
+  H.check('corrupt jpg: ends in the failed line, with an alert role and the owner\'s words', late.pick === 'failed' && late.failed && late.failedRole === 'alert' && late.reason === 'unreadable' && /Оберіть інше/.test(late.failedText || ''), JSON.stringify({ early: early.pick, late }));
   H.check('corrupt jpg: the empty crop sheet is not left open', late.sheet === false, JSON.stringify(late));
 
   // B. a big valid photo: the sheet opens, the lines step aside
@@ -62,5 +63,5 @@ H.run(async () => {
   H.check('circuit cut: the opening line shows at once, from the script alone', during.pick === 'opening' && during.opening && during.openingRole === 'status', JSON.stringify(during));
   await s.sleep(21000);
   const after = await read(s);
-  H.check('circuit cut: after the limit the failed line replaces it (not silence)', after.pick === 'failed' && after.failed && !after.opening, JSON.stringify(after));
+  H.check('circuit cut: after the limit the failed line replaces it (not silence)', after.pick === 'failed' && after.failed && !after.opening && after.reason === 'noanswer' && /Застосунок не відповів/.test(after.failedText || ''), JSON.stringify(after));
 });

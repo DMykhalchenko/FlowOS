@@ -74,7 +74,13 @@
     <value>Не вдалося додати фото. Перевірте зв’язок і спробуйте ще раз.</value>
   </data>
   <data name="Common.Upload.OpenFailed" xml:space="preserve">
-    <value>Не вдалося відкрити фото. Спробуйте інше.</value>
+    <value>Не вдалося відкрити це фото. Оберіть інше.</value>
+  </data>
+  <data name="Common.Upload.NoAnswer" xml:space="preserve">
+    <value>Застосунок не відповів. Перевірте зв’язок і спробуйте ще раз.</value>
+  </data>
+  <data name="Common.Upload.PrepareFailed" xml:space="preserve">
+    <value>Не вдалося підготувати фото. Спробуйте ще раз.</value>
   </data>
   <data name="Common.Crop.Title" xml:space="preserve">
     <value>Кадрування фото</value>
@@ -180,6 +186,9 @@
   </data>
   <data name="Common.UnexpectedError" xml:space="preserve">
     <value>Сталася неочікувана помилка. Спробуйте ще раз.</value>
+  </data>
+  <data name="Common.ErrorCode" xml:space="preserve">
+    <value>Код: {0}</value>
   </data>
   <data name="Common.Reconnecting" xml:space="preserve">
     <value>Відновлення з’єднання з сервером…</value>

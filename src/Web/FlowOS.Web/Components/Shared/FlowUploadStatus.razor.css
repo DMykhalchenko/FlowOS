@@ -1,11 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* D52-U1 (#10169) - `data-pick` is '' | 'opening' | 'failed', written by `flowosCrop` on the nearest [data-fu-host] or `.fu`. */
+/* D52-U1 (#10169) - `data-pick` is '' | 'opening' | 'failed', written by `flowosCrop` on the nearest [data-fu-host] or `.fu`; for 'failed', `data-pick-reason` is 'noanswer' | 'unreadable' | 'prepare' (#10178). */
 .fu-pick-opening,
 .fu-pick-failed {
     display: none;
 }
 
 [data-pick="opening"] .fu-pick-opening,
-[data-pick="failed"] .fu-pick-failed {
+[data-pick="failed"][data-pick-reason="noanswer"] .fu-pick-failed[data-reason="noanswer"],
+[data-pick="failed"][data-pick-reason="unreadable"] .fu-pick-failed[data-reason="unreadable"],
+[data-pick="failed"][data-pick-reason="prepare"] .fu-pick-failed[data-reason="prepare"] {
     display: block;
 }
