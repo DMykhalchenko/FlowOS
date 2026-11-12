@@ -17,7 +17,7 @@
 
 **Create** (a wizard of N steps, five for the event wizard):
 
-1. the **eyebrow** — «Нове заняття · крок 3 з 5» (the consumer gives «Нове заняття»; the shell adds «· крок N з M»);
+1. the **eyebrow** — «Нове заняття · крок 3 з 5» (the consumer gives «Нове заняття»; the shell adds «· крок N з M»). Below 1024 px they are two 12/600 items — the name at the left edge, «крок N з M» at the right (boards EventForm, NewSpace; #10119) — and the step title is Cormorant 24/600; from 1024 px they join into the one uppercase line of DeskWizard;
 2. the **progress** — N segments in an ordered list (`ol` labelled «Кроки»; **not** `role="progressbar"` — ARIA 1.2 makes a progressbar's children presentational, so a screen reader may hide the step buttons, #7941 review); a segment is a button — **a tap raises `OnStepRequested(step)`** (D13-W2: «тап — переход к шагу») and the page decides whether to go (it may validate first, or save the draft);
 3. the **step title** in Cormorant 24 (`h1`), given by `StepTitles[step - 1]`;
 4. the step body (`ChildContent`);
