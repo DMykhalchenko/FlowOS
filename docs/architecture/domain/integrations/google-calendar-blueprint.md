@@ -1,6 +1,8 @@
 # Google Calendar Integration Blueprint
 
 Trace IDs: TRC-GOOGLE-CALENDAR-001
+
+> **Being superseded:** [`google-integration-v2.md`](../../google-integration-v2.md) (TRC-GOOGLE-INTEGRATIONS-002) rebuilds this around import and the person's own calendar. Once its PR is approved by the owner, v2 wins where the two disagree.
 Parent epic: #453
 Related: TRC-INTEGRATIONS-OWNERSHIP-001, TRC-PRACTITIONER-FIRST-001
 
