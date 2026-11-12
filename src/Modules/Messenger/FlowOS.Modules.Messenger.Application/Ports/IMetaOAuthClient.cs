@@ -31,4 +31,12 @@ public interface IMetaOAuthClient
 
     // #3709 — the Pages the consenting admin manages, each carrying its own page access token.
     Task<IReadOnlyList<MetaPageResult>> GetPagesAsync(string userAccessToken, CancellationToken cancellationToken);
+
+    // Meta v2 L0 (#10247) — the permissions the token actually carries, as the names Meta marks `granted`. Null when Meta could not be read:
+    // an unreadable answer is not «nothing granted», so the caller must not turn it into a cause.
+    Task<IReadOnlyList<string>?> GetGrantedPermissionsAsync(string userAccessToken, CancellationToken cancellationToken);
+
+    // Meta v2 L0 (#10247) — the @username of the Instagram professional account linked to a Page, read with the Page's own token. Null when
+    // none is linked or Meta refuses: the connection is complete without it, ig.me links just stay unavailable (#3858).
+    Task<string?> GetInstagramUsernameAsync(string pageId, string pageAccessToken, CancellationToken cancellationToken);
 }

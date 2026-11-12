@@ -14,7 +14,8 @@ public sealed record ConnectMessengerPageCommand(
     MetaPageId PageId,
     MessengerSurface Surface,
     string PageAccessToken,
-    string? Username = null);
+    string? Username = null,
+    string? PageName = null);
 
 public sealed class ConnectMessengerPageHandler
 {
@@ -29,11 +30,11 @@ public sealed class ConnectMessengerPageHandler
         var existing = await _repository.FindAsync(command.TenantId, command.PageId, command.Surface, cancellationToken);
 
         if (existing is not null)
-            existing.Reconnect(command.PageAccessToken, now, command.Username);
+            existing.Reconnect(command.PageAccessToken, now, command.Username, command.PageName);
         else
             await _repository.AddAsync(
                 MessengerPageConnection.Connect(
-                    command.TenantId, command.PageId, command.Surface, command.PageAccessToken, now, command.Username),
+                    command.TenantId, command.PageId, command.Surface, command.PageAccessToken, now, command.Username, command.PageName),
                 cancellationToken);
 
         await _repository.SaveChangesAsync(cancellationToken);
