@@ -133,16 +133,18 @@ public sealed class MainLayoutTests : FlowOSTestContext
         Assert.Equal("/me/feed", lit.GetAttribute("href"));
     }
 
-    // `?group=<id>` is a tile the launcher sheet opened — that is another destination, so no key is lit.
+    // `?group=<id>` is a tile the launcher sheet opened — another destination: «Актуальне» goes quiet and «Меню» is the lit key (D52-K17, #8305).
     [Fact]
-    public void DockNav_No_Item_Is_Active_On_Another_Feed_Cell()
+    public void DockNav_Only_Menu_Is_Active_On_Another_Feed_Cell()
     {
         var navigation = Services.GetRequiredService<NavigationManager>();
         navigation.NavigateTo("me/feed?group=discover");
 
         var cut = RenderShell();
 
-        Assert.Empty(cut.FindAll(".dk-key.is-on"));
+        var lit = Assert.Single(cut.FindAll(".dk-key.is-on"));
+        Assert.Contains("dk-key--menu", lit.GetAttribute("class") ?? string.Empty);
+        Assert.Equal("page", lit.GetAttribute("aria-current"));
     }
 
     [Fact]
