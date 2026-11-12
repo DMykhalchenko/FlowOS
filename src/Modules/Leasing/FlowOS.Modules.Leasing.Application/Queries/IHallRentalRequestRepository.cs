@@ -16,6 +16,12 @@ public interface IHallRentalRequestRepository
     // first. Reentrant for the same unit of work. A provider with no such lock (the in-memory fakes) makes it a no-op.
     Task LockHallAsync(TenantId landlordTenantId, Guid hallId, CancellationToken cancellationToken);
 
+    // The lock above opens a transaction that only SaveChangesAsync ends. A decision that fails BEFORE it saves (a refused overlap, a
+    // database error) would leave that transaction open on the scoped context, and the next BeginTransaction on it throws (the Scheduling
+    // twin took a staging start-up down, flowos-ops#2731; #10203). Ends the transaction the lock opened, without committing; a no-op when
+    // it opened none.
+    Task ReleaseHallLockAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
     // The CONFIRMED requests of one hall whose window overlaps [startUtc, endUtc) — what a new confirmation must not clash
     // with. `excludeId` leaves the request being confirmed out of its own comparison.
     Task<IReadOnlyList<HallRentalRequest>> ListConfirmedOverlappingAsync(

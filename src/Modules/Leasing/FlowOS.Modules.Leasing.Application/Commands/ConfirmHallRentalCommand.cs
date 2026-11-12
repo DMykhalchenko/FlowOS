@@ -45,9 +45,18 @@ public sealed class ConfirmHallRentalHandler
 
         var zone = command.StudioTimeZoneId is null ? null : TimeZoneInfo.FindSystemTimeZoneById(command.StudioTimeZoneId);
 
-        await HallRentalConfirmation
-            .ConfirmAsync(request, _requests, _terms, _leases, _availability, _directory, _quota, _clock.GetUtcNow(), zone, cancellationToken)
-            .ConfigureAwait(false);
+        // #10203 — a refusal never saves, so the transaction the hall lock opened must be handed back here.
+        try
+        {
+            await HallRentalConfirmation
+                .ConfirmAsync(request, _requests, _terms, _leases, _availability, _directory, _quota, _clock.GetUtcNow(), zone, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch
+        {
+            await _requests.ReleaseHallLockAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
 
         await _requests.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
