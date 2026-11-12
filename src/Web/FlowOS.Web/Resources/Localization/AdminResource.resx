@@ -3841,6 +3841,54 @@
   <data name="ImportSchedule.BackToText" xml:space="preserve">
     <value>Back to the text</value>
   </data>
+  <data name="ImportSchedule.TabCalendar" xml:space="preserve">
+    <value>Calendar</value>
+  </data>
+  <data name="ImportSchedule.UploadIcs" xml:space="preserve">
+    <value>Upload .ics</value>
+  </data>
+  <data name="ImportSchedule.CalendarFile" xml:space="preserve">
+    <value>{0} · Google Calendar</value>
+  </data>
+  <data name="ImportSchedule.IcsEvents.One" xml:space="preserve">
+    <value>{0} event</value>
+  </data>
+  <data name="ImportSchedule.IcsEvents.Few" xml:space="preserve">
+    <value>{0} events</value>
+  </data>
+  <data name="ImportSchedule.IcsEvents.Many" xml:space="preserve">
+    <value>{0} events</value>
+  </data>
+  <data name="ImportSchedule.IcsPeriod" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="ImportSchedule.IcsWeeks.One" xml:space="preserve">
+    <value>{0} week</value>
+  </data>
+  <data name="ImportSchedule.IcsWeeks.Few" xml:space="preserve">
+    <value>{0} weeks</value>
+  </data>
+  <data name="ImportSchedule.IcsWeeks.Many" xml:space="preserve">
+    <value>{0} weeks</value>
+  </data>
+  <data name="ImportSchedule.IcsSeats" xml:space="preserve">
+    <value>Seats per class</value>
+  </data>
+  <data name="ImportSchedule.IcsDiscipline" xml:space="preserve">
+    <value>Default discipline</value>
+  </data>
+  <data name="ImportSchedule.IcsRequired" xml:space="preserve">
+    <value>Choose the .ics file you exported from Google Calendar first.</value>
+  </data>
+  <data name="ImportSchedule.IcsNotUtf8" xml:space="preserve">
+    <value>This file is not UTF-8, so it does not look like a calendar export. Export it from Google Calendar again.</value>
+  </data>
+  <data name="ImportSchedule.IcsUnreadable" xml:space="preserve">
+    <value>The file could not be read. Try again.</value>
+  </data>
+  <data name="ImportSchedule.BackToCalendar" xml:space="preserve">
+    <value>Choose another file</value>
+  </data>
   <data name="ImportSchedule.RowsSection" xml:space="preserve">
     <value>Rows</value>
   </data>

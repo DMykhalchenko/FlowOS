@@ -87,13 +87,10 @@ public sealed class OrphanedHandlerGuardTests
     // first reading would have thrown away an open Feature's application layer, tests and all.
     private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
     {
-        // Google v2 G1 (#10255): the .ics source of the schedule import. Its caller is the «Календар (.ics)» source on /admin/schedule/import, which
-        // needs the edited ImportSched board approved first (docs/ui/redesign/board-index.md); that wiring is the last layer of #10255.
-        // Google v2 G1 (#10255): the student import (paste, CSV, Google Contacts CSV). Its caller is the import page on /admin/crm, whose board ImportClients
-        // needs its source row edited and approved first; that wiring is the last layer of #10255.
-        ["ParseClientImportHandler"] = "#10255 — wired by the student import page once its board is approved",
-        ["ConfirmClientImportHandler"] = "#10255 — wired by the student import page once its board is approved",
-        ["ParseScheduleIcsHandler"] = "#10255 — wired by the schedule-import source row once its board is approved",
+        // Google v2 G1 (#10255): the student import (paste, CSV, Google Contacts CSV). Its caller is the import page of /admin/crm, whose entry is not drawn on
+        // a ratified board yet (the boards ImportClients / ImportClientsGoogle show the review, not where it opens); the schedule .ics source is wired already.
+        ["ParseClientImportHandler"] = "#10255 — wired by the student import page once its entry is decided",
+        ["ConfirmClientImportHandler"] = "#10255 — wired by the student import page once its entry is decided",
         // #7464 (DEC-270): the demand of a space is read here; its caller is the surface #7469 («Попит», the two groups and «Створити»), which this task blocks.
         // ── #2559, the original nineteen ──────────────────────────────────────────────────────────────
         // PromoteFromWaitlistHandler came OFF this list when it was wired: BookingCancelled now says which

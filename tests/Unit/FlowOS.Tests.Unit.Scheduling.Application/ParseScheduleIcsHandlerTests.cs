@@ -211,6 +211,17 @@ public sealed class ParseScheduleIcsHandlerTests
     }
 
     [Fact]
+    public async Task TitleThatIsTheUkrainianNameOfADiscipline_ResolvesToItsTaxonomyName()
+    {
+        var ics = Calendar(Event("a@x", "Віньяса", "DTSTART:20261113T170000Z", "DTEND:20261113T180000Z"));
+
+        var draft = Assert.Single((await Parse(ics, taxonomy: new KnownDisciplines(("vinyasa", "Віньяса")))).Rows).Draft!;
+
+        Assert.Equal("vinyasa", draft.Discipline);
+        Assert.Equal("Віньяса", draft.Title);
+    }
+
+    [Fact]
     public async Task FoldedLines_AreUnfolded()
     {
         var ics = Calendar(Event("a@x", "Long title that the exporting app folds", "DTSTART:20261113T170000Z", "DTEND:20261113T180000Z",
@@ -233,14 +244,20 @@ public sealed class ParseScheduleIcsHandlerTests
         Assert.Equal(ParseScheduleIcsHandler.MaxRows, result.ParsedCount);
     }
 
-    private sealed class KnownDisciplines(params string[] names) : IDisciplineTaxonomyReader
+    private sealed class KnownDisciplines : IDisciplineTaxonomyReader
     {
+        private readonly List<(string Name, string? NameUk)> _entries;
+
+        public KnownDisciplines(params string[] names) => _entries = [.. names.Select(n => (n, (string?)null))];
+
+        public KnownDisciplines(params (string Name, string NameUk)[] entries) => _entries = [.. entries.Select(e => (e.Name, (string?)e.NameUk))];
+
         public bool TryGetElement(string disciplineName, out string element)
         {
             element = "Wood";
-            return names.Contains(disciplineName, StringComparer.OrdinalIgnoreCase);
+            return _entries.Any(e => string.Equals(e.Name, disciplineName, StringComparison.OrdinalIgnoreCase));
         }
 
-        public IReadOnlyList<DisciplineTaxonomyEntry> GetAll() => [];
+        public IReadOnlyList<DisciplineTaxonomyEntry> GetAll() => [.. _entries.Select(e => new DisciplineTaxonomyEntry(e.Name, "Wood", e.NameUk))];
     }
 }

@@ -15,12 +15,14 @@ using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Components.Pages.Scheduling;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
@@ -85,6 +87,81 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
         Assert.DoesNotContain("schedule.import.date_unparseable", card);
         Assert.Empty(cut.FindAll(".imp-row"));
     }
+
+    // ── Google v2 G1 (#10255): the .ics source, board ImportSchedIcs ────────────────────────────────
+
+    private const string IcsText = "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n";
+
+    private void UploadIcs(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string name = "calendar.ics")
+    {
+        cut.Find("button[name=import-tab-calendar]").Click();
+        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText(IcsText, name));
+    }
+
+    [Fact]
+    public void CalendarTab_OffersTheFile_AndNotTheCsvTemplate()
+    {
+        var cut = RenderPage();
+
+        cut.Find("button[name=import-tab-calendar]").Click();
+
+        Assert.NotNull(cut.FindComponent<InputFile>());
+        Assert.Empty(cut.FindAll("a.imp-template"));
+        Assert.Empty(cut.FindAll("textarea[name=import-raw]"));
+    }
+
+    [Fact]
+    public void CalendarFile_IsReadStraightIntoTheReview_WithTheStudiosZoneAndTheDefaults()
+    {
+        _schedule.NextIcsParse = new ScheduleImportResult(
+        [
+            ScheduleImportRowResult.Success(new ScheduleImportRow(1, "Hatha · 2026-11-13 19:00"), Draft(hall: DefaultHallId, instructor: InstructorId)),
+            ScheduleImportRowResult.Failure(new ScheduleImportRow(2, "Retreat · 2026-11-14 00:00"), "schedule.import.ics_all_day_event"),
+        ]);
+        var cut = RenderPage();
+
+        UploadIcs(cut);
+
+        var parse = Assert.Single(_schedule.IcsParses);
+        Assert.Equal(IcsText, parse.Text);
+        Assert.Equal(StudioZoneId, parse.ZoneId);
+        Assert.Equal(parse.From.AddDays(28), parse.Until);
+        Assert.Equal(10, parse.Capacity);
+        Assert.Null(parse.Discipline);
+        Assert.Contains("calendar.ics · Google Calendar", cut.Find(".imp-pasted").TextContent);
+        Assert.Contains("2 events", cut.Find(".imp-pasted").TextContent);
+        Assert.Contains("Retreat", cut.Markup);
+    }
+
+    [Fact]
+    public async Task CalendarReview_ChangingTheSeats_ReadsTheSameFileAgainWithThem()
+    {
+        _schedule.NextIcsParse = new ScheduleImportResult([ScheduleImportRowResult.Success(new ScheduleImportRow(1, "x"), Draft(hall: DefaultHallId, instructor: InstructorId))]);
+        var cut = RenderPage();
+        UploadIcs(cut);
+
+        _schedule.NextIcsParse = new ScheduleImportResult([ScheduleImportRowResult.Success(new ScheduleImportRow(1, "x"), Draft(hall: DefaultHallId, instructor: InstructorId))]);
+        await cut.InvokeAsync(() => cut.FindComponents<OptionPicker<string>>().First(c => c.Instance.Name == "import-ics-seats").Instance.ValueChanged.InvokeAsync("15"));
+
+        Assert.Equal(2, _schedule.IcsParses.Count);
+        Assert.Equal(15, _schedule.IcsParses[1].Capacity);
+        Assert.Equal(IcsText, _schedule.IcsParses[1].Text);
+    }
+
+    [Fact]
+    public void CalendarReview_BackReturnsToTheCalendarTab_NotToTheTextField()
+    {
+        _schedule.NextIcsParse = new ScheduleImportResult([ScheduleImportRowResult.Success(new ScheduleImportRow(1, "x"), Draft(hall: DefaultHallId, instructor: InstructorId))]);
+        var cut = RenderPage();
+        UploadIcs(cut);
+
+        cut.Find("button.imp-back").Click();
+
+        Assert.NotNull(cut.FindComponent<InputFile>());
+        Assert.Empty(cut.FindAll("textarea[name=import-raw]"));
+    }
+
+    private static string StudioZoneId => FlowOS.Modules.Platform.Domain.Tenants.Tenant.DefaultTimeZoneId;
 
     [Fact]
     public void PasteStep_OffersTheTemplateAsADownload_WhoseHeaderIsTheParserColumnOrder()
@@ -350,11 +427,11 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void PasteStep_HasTwoTabs_AndTheCsvUploadIsOnlyOnTheSecond()
+    public void PasteStep_HasThreeTabs_AndTheCsvUploadIsOnlyOnTheSecond()
     {
         var cut = RenderPage();
 
-        Assert.Equal(2, cut.FindAll(".imp-tab").Count);
+        Assert.Equal(3, cut.FindAll(".imp-tab").Count);
         Assert.Single(cut.FindAll("textarea[name=import-raw]"));
         Assert.Empty(cut.FindAll(".imp-file"));
 
@@ -749,6 +826,15 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
 
         public ScheduleImportResult? NextParse { get; set; }
         public string? LastParsedInput { get; private set; }
+
+        public ScheduleImportResult? NextIcsParse { get; set; }
+        public List<(string Text, string ZoneId, DateOnly From, DateOnly Until, int Capacity, string? Discipline)> IcsParses { get; } = [];
+
+        public Task<ScheduleImportResult> ParseIcsImportAsync(TenantId tenantId, string icsText, string studioTimeZoneId, DateOnly from, DateOnly until, int defaultCapacity, string? defaultDiscipline, CancellationToken cancellationToken)
+        {
+            IcsParses.Add((icsText, studioTimeZoneId, from, until, defaultCapacity, defaultDiscipline));
+            return Task.FromResult(NextIcsParse ?? new ScheduleImportResult([]));
+        }
 
         public Task<ScheduleImportResult> ParseImportAsync(TenantId tenantId, string rawInput, CancellationToken cancellationToken)
         {

@@ -3608,6 +3608,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         // #4338 — the import wizard has its own component tests with their own fake; these two exist so
         // this fake still satisfies the interface, and are never exercised from this page.
+        public Task<ScheduleImportResult> ParseIcsImportAsync(TenantId tenantId, string icsText, string studioTimeZoneId, DateOnly from, DateOnly until, int defaultCapacity, string? defaultDiscipline, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<ScheduleImportResult> ParseImportAsync(TenantId tenantId, string rawInput, CancellationToken cancellationToken)
             => Task.FromResult(new ScheduleImportResult([]));
 
