@@ -11,6 +11,8 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<BookHallSheet> Logger
+@inject ShellDockState Dock
+@implements IDisposable
 
 @* #7361 slice 3 — «Оренда залу» (docs/ui/pages/me/find-hall/spec.md → Rental sheet, board BookHall.html). The short sheet of component-canon §4e: the title and
    «who / where», the time line, fact rows (the urgency in the colour of the value, no captions, nothing the previous screen already shows), dock «Назад · Забронювати».
@@ -19,17 +21,16 @@
     <div class="bh-sheet">
         <ShortSheet Title="@Hall.HallName" Who="@Who" Start="@Start" End="@Start.AddHours(Hours)" Aside="@StudioTime.ToDisplay(Start).ToString("ddd, d MMM", CultureInfo.CurrentCulture)"
                     AriaLabel="@Hall.HallName">
-        <div class="bh-row">
-            <span class="bh-label" id="bh-hours-label">@Localizer["FindHall.Duration"]</span>
-            <div class="bh-seg" role="radiogroup" aria-labelledby="bh-hours-label">
-                @foreach (var hours in HourOptions)
-                {
-                    <button type="button" role="radio" aria-checked="@(hours == Hours)" class="bh-seg-opt @(hours == Hours ? "is-on" : null)"
-                            disabled="@(_busy || _outcome is not null)" @onclick="() => OnHoursChanged.InvokeAsync(hours)">
-                        @string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.Hours"].Value, hours)
-                    </button>
-                }
-            </div>
+        @* Board BookHall: the duration is a bare segment, no caption over it (the name is for the screen reader). *@
+        <span class="bh-sr" id="bh-hours-label">@Localizer["FindHall.Duration"]</span>
+        <div class="bh-seg" role="radiogroup" aria-labelledby="bh-hours-label">
+            @foreach (var hours in HourOptions)
+            {
+                <button type="button" role="radio" aria-checked="@(hours == Hours)" class="bh-seg-opt @(hours == Hours ? "is-on" : null)"
+                        disabled="@(_busy || _outcome is not null)" @onclick="() => OnHoursChanged.InvokeAsync(hours)">
+                    @string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.Hours"].Value, hours)
+                </button>
+            }
         </div>
 
             <ShortSheetRow Label="@Localizer["FindHall.Sheet.Direct"].Value" Value="@SumText" />
@@ -50,14 +51,6 @@
         {
             <p class="bh-done" role="status">@(outcome.Confirmed ? Localizer["FindHall.Sheet.Confirmed"] : Localizer["FindHall.Sheet.Pending"])</p>
         }
-
-        <FlowPlate Class="bh-dock">
-            <button type="button" class="bh-btn bh-btn--back" @onclick="OnClose">@(_outcome is null ? Localizer["FindHall.Sheet.Back"] : Localizer["FindHall.Sheet.Close"])</button>
-            @if (_outcome is null)
-            {
-                <button type="button" class="bh-btn bh-btn--book" disabled="@(_busy || Gone)" @onclick="BookAsync">@(_busy ? "…" : Localizer["FindHall.Sheet.Book"])</button>
-            }
-        </FlowPlate>
     </div>
 </FlowSheet>
 
@@ -99,8 +92,26 @@
             ? FoundHallText.Sum(quote.PriceKopecks, CultureInfo.CurrentCulture)
             : "…";
 
+    private int _dockToken;
+
+    // Board BookHall: the sheet's one key is the main key of the app dock — «Забронювати» (no «Назад», D52-K1: the sheet closes by swipe or a tap beside it). After a request the key is «Закрити».
+    private void SyncDock()
+    {
+        var keys = new List<DockKey>
+        {
+            _outcome is null
+                ? new(_busy ? "…" : Localizer["FindHall.Sheet.Book"].Value, "check", EventCallback.Factory.Create(this, BookAsync), DockKeyKind.Primary, Enabled: !_busy && !Gone)
+                : new(Localizer["FindHall.Sheet.Close"].Value, "close", OnClose),
+        };
+        Dock.Exit(_dockToken);
+        _dockToken = Dock.Enter(new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+
     protected override async Task OnParametersSetAsync()
     {
+        SyncDock();
         var key = $"{Hall.HallId}|{Start:O}|{Hours}";
         if (key == _quotedFor || Hall.FreeForSearcher)
             return;
@@ -150,6 +161,7 @@
         finally
         {
             _busy = false;
+            SyncDock();
         }
     }
 }
