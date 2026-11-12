@@ -8516,7 +8516,19 @@
     <value>Floor, yard, entrance.</value>
   </data>
   <data name="StudioSettings.AddressCityLabel" xml:space="preserve">
-    <value>City, district</value>
+    <value>City</value>
+  </data>
+  <data name="StudioSettings.AddressDistrictLabel" xml:space="preserve">
+    <value>District</value>
+  </data>
+  <data name="StudioSettings.AddressDistrictPick" xml:space="preserve">
+    <value>{0} · choose your district</value>
+  </data>
+  <data name="StudioSettings.AddressDistrictNone" xml:space="preserve">
+    <value>Not chosen</value>
+  </data>
+  <data name="StudioSettings.AddressDistrictHint" xml:space="preserve">
+    <value>District — from the city's list: it is how you are found in a search like “yoga Podil”.</value>
   </data>
   <data name="Visibility.Heading" xml:space="preserve">
     <value>Visibility in search</value>

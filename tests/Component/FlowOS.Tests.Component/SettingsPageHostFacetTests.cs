@@ -519,6 +519,7 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         public Task<StudioSettingsDto> AddGalleryItemAsync(TenantId tenantId, string contentType, Stream stream, long size, CancellationToken ct) => throw new NotSupportedException();
         public Task<StudioSettingsDto> RemoveGalleryItemAsync(TenantId tenantId, string itemRef, CancellationToken ct) => throw new NotSupportedException();
         public Task ChangeAddressAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? addressNote, double? latitude, double? longitude, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task ChangeDistrictAsync(TenantId tenantId, string actor, string? districtSlug, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<StudioSettingsDto> ReorderGalleryAsync(TenantId tenantId, IReadOnlyList<string> order, CancellationToken ct) => throw new NotSupportedException();
     }
 
@@ -563,6 +564,7 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         public Task<StudioSettingsDto> AddGalleryItemAsync(TenantId tenantId, string contentType, Stream stream, long size, CancellationToken ct) => throw new NotSupportedException();
         public Task<StudioSettingsDto> RemoveGalleryItemAsync(TenantId tenantId, string itemRef, CancellationToken ct) => throw new NotSupportedException();
         public Task ChangeAddressAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? addressNote, double? latitude, double? longitude, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task ChangeDistrictAsync(TenantId tenantId, string actor, string? districtSlug, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<StudioSettingsDto> ReorderGalleryAsync(TenantId tenantId, IReadOnlyList<string> order, CancellationToken ct) => throw new NotSupportedException();
     }
 
@@ -633,6 +635,7 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         public Task<StudioSettingsDto> AddGalleryItemAsync(TenantId tenantId, string contentType, Stream stream, long size, CancellationToken ct) => throw new NotSupportedException();
         public Task<StudioSettingsDto> RemoveGalleryItemAsync(TenantId tenantId, string itemRef, CancellationToken ct) => throw new NotSupportedException();
         public Task ChangeAddressAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? addressNote, double? latitude, double? longitude, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task ChangeDistrictAsync(TenantId tenantId, string actor, string? districtSlug, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<StudioSettingsDto> ReorderGalleryAsync(TenantId tenantId, IReadOnlyList<string> order, CancellationToken ct) => throw new NotSupportedException();
     }
 
