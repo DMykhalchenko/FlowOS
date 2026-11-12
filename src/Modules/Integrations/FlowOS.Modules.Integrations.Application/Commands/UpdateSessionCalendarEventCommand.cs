@@ -15,8 +15,6 @@ public sealed record UpdateSessionCalendarEventCommand(
 
 public sealed class UpdateSessionCalendarEventHandler
 {
-    private const string CalendarId = "primary";
-
     private readonly ITenantCalendarSyncRecordRepository _records;
     private readonly IExternalAccountRepository _accounts;
     private readonly IGoogleCalendarAdapter _adapter;
@@ -74,7 +72,7 @@ public sealed class UpdateSessionCalendarEventHandler
             var payload = new GoogleCalendarEventPayload(command.Title, command.StartUtc, command.EndUtc, command.Location, publicDescription: null);
             await _tokenRefresh.ExecuteWithRefreshAsync(
                 account, command.TenantId, accessToken, now,
-                token => _adapter.UpdateEventAsync(token, CalendarId, googleEventId, payload, cancellationToken),
+                token => _adapter.UpdateEventAsync(token, record.GoogleCalendarId ?? TenantFlowOsCalendar.PrimaryCalendarId, googleEventId, payload, cancellationToken),
                 cancellationToken).ConfigureAwait(false);
 
             record.MarkSynced(googleEventId, now);

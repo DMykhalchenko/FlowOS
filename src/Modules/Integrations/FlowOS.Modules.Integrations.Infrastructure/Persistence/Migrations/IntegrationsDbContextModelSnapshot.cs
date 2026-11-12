@@ -69,6 +69,12 @@ namespace FlowOS.Modules.Integrations.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<bool>("WasRequeued")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("was_requeued");
+
                     b.HasKey("Sequence");
 
                     b.HasIndex("Id")
@@ -232,6 +238,11 @@ namespace FlowOS.Modules.Integrations.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("external_account_reference");
 
+                    b.Property<string>("FlowOsCalendarId")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("flowos_calendar_id");
+
                     b.Property<bool>("IsConnected")
                         .HasColumnType("boolean")
                         .HasColumnName("is_connected");
@@ -255,6 +266,12 @@ namespace FlowOS.Modules.Integrations.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
+
+                    b.Property<bool>("UsesAppCalendar")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("uses_app_calendar");
 
                     b.HasKey("Id");
 
@@ -333,6 +350,11 @@ namespace FlowOS.Modules.Integrations.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<string>("GoogleCalendarId")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("google_calendar_id");
 
                     b.Property<string>("GoogleEventId")
                         .HasMaxLength(512)
