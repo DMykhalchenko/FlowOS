@@ -220,6 +220,38 @@ public sealed class MeFeedbackPageTests : FlowOSTestContext
         Assert.Equal(2, handed.FindAll(".mf-fact").Count);
     }
 
+    [Fact]
+    public void SentScreen_NamesTheSpaceInTheSubtitle_OnlyWhenItGotTheText()
+    {
+        WithAccount();
+
+        var handed = RenderPage("/me/feedback?done=1&n=7&ch=Email&handed=1&spaceName=%D0%99%D0%BE%D0%B3%D0%B0");
+        Assert.Contains("Йога", handed.Find(".mf-done-body").TextContent);
+
+        var plain = RenderPage("/me/feedback?done=1&n=7&ch=Email&spaceName=%D0%99%D0%BE%D0%B3%D0%B0");
+        Assert.DoesNotContain("Йога", plain.Find(".mf-done-body").TextContent);
+    }
+
+    [Fact]
+    public void SentScreen_HasTheLogoBesideBack_AndTheFormDoesNot()
+    {
+        WithAccount();
+
+        Assert.Single(RenderPage("/me/feedback?done=1&n=7&ch=Email").FindAll(".mf-top .mf-logo"));
+        Assert.Empty(RenderPage("/me/feedback").FindAll(".mf-logo"));
+    }
+
+    [Fact]
+    public void SentScreen_DockKeyIsTheArrow()
+    {
+        WithAccount();
+
+        RenderPage("/me/feedback?done=1&n=7&ch=Email");
+
+        var key = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!);
+        Assert.Equal("arrow-right", key.IconName);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(
         string relativeUrl, string? email = null)
     {

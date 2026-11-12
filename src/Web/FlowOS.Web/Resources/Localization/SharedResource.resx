@@ -2054,6 +2054,9 @@ Submitted: {SubmittedAt}</value>
   <data name="MeFeedback.FactSpaceHint" xml:space="preserve">
     <value>without your contact</value>
   </data>
+  <data name="MeFeedback.DoneSpaceSentence" xml:space="preserve">
+    <value>The space “{0}” already has your text — it checks the payment and the booking.</value>
+  </data>
   <data name="MeFeedback.ErrorMessage" xml:space="preserve">
     <value>Please enter a message.</value>
   </data>

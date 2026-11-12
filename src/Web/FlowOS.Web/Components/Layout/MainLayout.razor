@@ -29,7 +29,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 
 <CascadingValue Value="_accountSurface">
-<div class="flow-shell @(OnConversationRoute ? "flow-shell--convo" : "") @(Rail ? "flow-shell--rail" : "")">
+<div class="flow-shell @(OnConversationRoute ? "flow-shell--convo" : "") @(OnFeedbackSentRoute ? "flow-shell--sent" : "") @(Rail ? "flow-shell--rail" : "")">
     @* D41-K-F5 / #7613 — the first Tab on an app page is «Перейти до вмісту». The href carries the current path, not a bare
        fragment: App.razor's <base href="/"> would otherwise send a fragment-only link to the homepage (#5468).
        Its own class: .lp-skip is public chrome owned by LandingLayout (PublicChromeOwnershipGuardTests). *@
@@ -170,6 +170,11 @@
     private string MessagesName => _conversationUnread > 0
         ? string.Format(Localizer["Nav.MessagesUnread"].Value, _conversationUnread)
         : Localizer["Nav.Messages"].Value;
+
+    // Board FeedbackSent (phone): the sent screen draws its own «‹ Актуальне» and the wordmark, so the app's header steps aside. The state is the page's own query (?done=1).
+    private bool OnFeedbackSentRoute => RelativePath.Equals("me/feedback", StringComparison.OrdinalIgnoreCase)
+        && Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(Nav.Uri).Query).TryGetValue("done", out var done)
+        && done == "1";
 
     private bool OnEventsRoute => RelativePath.Equals("me/notifications", StringComparison.OrdinalIgnoreCase);
 
