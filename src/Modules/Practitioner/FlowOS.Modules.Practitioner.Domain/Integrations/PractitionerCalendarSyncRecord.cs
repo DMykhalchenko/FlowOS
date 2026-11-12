@@ -19,10 +19,12 @@ namespace FlowOS.Modules.Practitioner.Domain.Integrations;
 // Not an aggregate root: it raises no domain events (the outbox consumer that owns it reacts to
 // Scheduling's events, not this record's own changes) and is never loaded or mutated except through
 // that consumer's own workflow.
-public sealed class PractitionerCalendarSyncRecord : ITenantOwned
+public sealed class PractitionerCalendarSyncRecord : INullableTenantOwned
 {
     public Guid Id { get; private set; }
-    public TenantId TenantId { get; private set; }
+    // DEC-109 shape (G3, #10257): null for a class with no studio — an independent teacher's own class, whose
+    // venue-less slot has no tenant. The key below is NULLS NOT DISTINCT for the same reason ActionItem's is.
+    public TenantId? TenantId { get; private set; }
     public PractitionerIntegrationId PractitionerIntegrationId { get; private set; }
     public Guid SessionId { get; private set; }
     public string? GoogleEventId { get; private set; }
@@ -35,7 +37,7 @@ public sealed class PractitionerCalendarSyncRecord : ITenantOwned
     private PractitionerCalendarSyncRecord() { } // for EF Core materialisation
 
     private PractitionerCalendarSyncRecord(
-        Guid id, TenantId tenantId, PractitionerIntegrationId practitionerIntegrationId, Guid sessionId, DateTimeOffset now)
+        Guid id, TenantId? tenantId, PractitionerIntegrationId practitionerIntegrationId, Guid sessionId, DateTimeOffset now)
     {
         Id = id;
         TenantId = tenantId;
@@ -48,7 +50,7 @@ public sealed class PractitionerCalendarSyncRecord : ITenantOwned
     }
 
     public static PractitionerCalendarSyncRecord Create(
-        TenantId tenantId, PractitionerIntegrationId practitionerIntegrationId, Guid sessionId, DateTimeOffset now)
+        TenantId? tenantId, PractitionerIntegrationId practitionerIntegrationId, Guid sessionId, DateTimeOffset now)
         => new(Guid.NewGuid(), tenantId, practitionerIntegrationId, sessionId, now);
 
     // A successful create/update against Google's API. GoogleEventId is set once, on the first success,

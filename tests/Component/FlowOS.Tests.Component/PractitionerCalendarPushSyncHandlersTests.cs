@@ -415,15 +415,120 @@ public sealed class PractitionerCalendarPushSyncHandlersTests
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }
 
+    private static ScheduleCreatedStudioLessPractitionerCalendarSyncHandler StudioLessHandler(
+        FakePractitionerCalendarSyncRecordRepository records, FakePractitionerIntegrationRepository integrations, StubAdapter adapter,
+        FakeEventPublisher? events = null)
+        => new(
+            new PreparePractitionerCalendarSyncHandler(integrations, records, Tokens(integrations), NullLogger<PreparePractitionerCalendarSyncHandler>.Instance),
+            new CompletePractitionerCalendarSyncHandler(records),
+            adapter,
+            Calls(integrations, Tokens(integrations)),
+            events ?? new FakeEventPublisher(),
+            TimeProvider.System);
+
+    private static ScheduleCreated AStudioLessClass(PlatformActorId owner, ScheduleSlotId slotId) =>
+        new(null, slotId, Now, 10, "Morning yoga", Now.AddDays(1), Now.AddDays(1).AddHours(1), "Kyiv, Khreshchatyk 1", null, SlotOwner.Practitioner(owner));
+
+    // G3 (#10257): the class of a teacher with no studio reaches their own Google Calendar.
+    [Fact]
+    public async Task ScheduleCreated_WithNoStudio_PushesTheClassToTheOwnersCalendar_UnderANullTenantRecord()
+    {
+        var actorId = PlatformActorId.New();
+        var integration = ConnectedIntegration(actorId);
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = new StubAdapter();
+        var events = new FakeEventPublisher();
+        var slotId = new ScheduleSlotId(Guid.NewGuid());
+
+        await StudioLessHandler(records, new FakePractitionerIntegrationRepository([integration]), adapter, events)
+            .HandleAsync(AnOutboxRowFor(AStudioLessClass(actorId, slotId)), CancellationToken.None);
+
+        var payload = Assert.Single(adapter.InsertedPayloads);
+        Assert.Equal("Morning yoga", payload.Title);
+        Assert.Equal("Kyiv, Khreshchatyk 1", payload.Location);
+        var record = Assert.Single(records.All);
+        Assert.Null(record.TenantId);
+        Assert.Equal(slotId.Value, record.SessionId);
+        Assert.Equal(CalendarSyncState.Synced, record.State);
+        Assert.Single(events.Completed);
+    }
+
+    [Fact]
+    public async Task ScheduleCreated_WithNoStudio_RedeliveredTwice_PushesOnce()
+    {
+        var actorId = PlatformActorId.New();
+        var integrations = new FakePractitionerIntegrationRepository([ConnectedIntegration(actorId)]);
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = new StubAdapter();
+        var handler = StudioLessHandler(records, integrations, adapter);
+        var row = AnOutboxRowFor(AStudioLessClass(actorId, new ScheduleSlotId(Guid.NewGuid())));
+
+        await handler.HandleAsync(row, CancellationToken.None);
+        await handler.HandleAsync(row, CancellationToken.None);
+
+        Assert.Single(adapter.InsertedPayloads);
+        Assert.Single(records.All);
+    }
+
+    [Fact]
+    public async Task ScheduleCreated_WithNoStudio_AndNoConnectedCalendar_DoesNothing()
+    {
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = new StubAdapter();
+
+        await StudioLessHandler(records, new FakePractitionerIntegrationRepository([]), adapter)
+            .HandleAsync(AnOutboxRowFor(AStudioLessClass(PlatformActorId.New(), new ScheduleSlotId(Guid.NewGuid()))), CancellationToken.None);
+
+        Assert.Empty(adapter.InsertedPayloads);
+        Assert.Empty(records.All);
+    }
+
+    // A class that has a studio is the other handler's, never this one's — otherwise it would reach Google twice.
+    [Fact]
+    public async Task ScheduleCreated_WithAStudio_IsLeftToTheInstructorHandler()
+    {
+        var actorId = PlatformActorId.New();
+        var tenantId = TenantId.New();
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = new StubAdapter();
+        var hosted = new ScheduleCreated(
+            tenantId, new ScheduleSlotId(Guid.NewGuid()), Now, 10, "Hosted", Now.AddDays(1), Now.AddDays(1).AddHours(1), "Studio A", null, SlotOwner.Practitioner(actorId));
+
+        await StudioLessHandler(records, new FakePractitionerIntegrationRepository([ConnectedIntegration(actorId)]), adapter)
+            .HandleAsync(AnOutboxRowFor(hosted), CancellationToken.None);
+
+        Assert.Empty(adapter.InsertedPayloads);
+        Assert.Empty(records.All);
+    }
+
+    [Fact]
+    public async Task ClassCancelled_WithNoStudio_DeletesTheEventOfTheNullTenantRecord()
+    {
+        var actorId = PlatformActorId.New();
+        var integration = ConnectedIntegration(actorId);
+        var integrations = new FakePractitionerIntegrationRepository([integration]);
+        var records = new FakePractitionerCalendarSyncRecordRepository();
+        var adapter = new StubAdapter();
+        var slotId = new ScheduleSlotId(Guid.NewGuid());
+        await StudioLessHandler(records, integrations, adapter)
+            .HandleAsync(AnOutboxRowFor(AStudioLessClass(actorId, slotId)), CancellationToken.None);
+
+        await DeleteHandler(records, integrations, adapter)
+            .HandleAsync(AnOutboxRowFor(new ClassCancelled(null, slotId, Now, "host_cancelled", true)), CancellationToken.None);
+
+        Assert.Single(adapter.DeletedEventIds);
+        Assert.Equal(CalendarSyncState.Deleted, Assert.Single(records.All).State);
+    }
+
     private sealed class FakePractitionerCalendarSyncRecordRepository : IPractitionerCalendarSyncRecordRepository
     {
         private readonly List<PractitionerCalendarSyncRecord> _store = [];
         public IReadOnlyList<PractitionerCalendarSyncRecord> All => _store;
 
-        public Task<PractitionerCalendarSyncRecord?> FindAsync(PractitionerIntegrationId practitionerIntegrationId, TenantId tenantId, Guid sessionId, CancellationToken ct)
+        public Task<PractitionerCalendarSyncRecord?> FindAsync(PractitionerIntegrationId practitionerIntegrationId, TenantId? tenantId, Guid sessionId, CancellationToken ct)
             => Task.FromResult(_store.FirstOrDefault(r => r.PractitionerIntegrationId == practitionerIntegrationId && r.TenantId == tenantId && r.SessionId == sessionId));
 
-        public Task<PractitionerCalendarSyncRecord?> FindByTenantAndSessionAsync(TenantId tenantId, Guid sessionId, CancellationToken ct)
+        public Task<PractitionerCalendarSyncRecord?> FindByTenantAndSessionAsync(TenantId? tenantId, Guid sessionId, CancellationToken ct)
             => Task.FromResult(_store.FirstOrDefault(r => r.TenantId == tenantId && r.SessionId == sessionId));
 
         public Task AddAsync(PractitionerCalendarSyncRecord record, CancellationToken ct)
