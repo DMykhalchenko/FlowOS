@@ -99,6 +99,11 @@
     padding-inline: 0;
 }
 
+/* Board TeachDisc draws the whole column at x = 20, 350 wide; the settings tree's phone gutter is 16 (#10115). */
+.stg-back-row--teach-disc {
+    padding-inline: 20px;
+}
+
 .stg-back-note {
     font-size: 12px;
     color: var(--sumi-2);

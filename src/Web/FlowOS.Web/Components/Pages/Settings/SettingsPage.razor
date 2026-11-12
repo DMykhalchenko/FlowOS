@@ -74,7 +74,7 @@ else
                         @if (_activeIds is [SettingsTree.TeachDisciplines] && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.PractitionerDisciplinesBoard))
                         {
                             @* Board TeachDiscSettings (D52-N16): «видно на /p і в каталозі» shares the row of the way back, at its right end. *@
-                            <div class="stg-back-row">
+                            <div class="stg-back-row stg-back-row--teach-disc">
                                 <a class="stg-back flow-list-head" href="@BackHref"><span aria-hidden="true">‹ </span>@BackLabel</a>
                                 <span class="stg-back-note">@Localizer["TeachDisc.Visible"]</span>
                             </div>
