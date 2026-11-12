@@ -687,6 +687,14 @@
     [Parameter]
     public Func<Task<IReadOnlyList<MyRequestRow>>>? LoadMyRequests { get; set; }
 
+    // #8518 (board HostingRequestAuthor) — a tap on her own PENDING request asks the host to open the sheet of that request; with no handler the row stays a plain row (a row that opens nothing must not look like it does).
+    [Parameter]
+    public EventCallback<MyRequestRow> OnOpenRequest { get; set; }
+
+    // The host bumps this when something it owns changed a request (the author withdrew one): the requests are read again.
+    [Parameter]
+    public int RequestsVersion { get; set; }
+
     [Parameter]
     public string EmptyMessage { get; set; } = string.Empty;
 
@@ -1266,6 +1274,13 @@
     private bool DraftOpensWizard(MyRequestRow row) =>
         row.Kind == MyRequestKind.Draft && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard);
 
+    // #8518 — her own PENDING request opens its sheet (board HostingRequestAuthor) wherever the host handles the tap.
+    private bool PendingOpensSheet(MyRequestRow row) => row.Kind == MyRequestKind.Pending && OnOpenRequest.HasDelegate;
+
+    // The row is a block with role="button" (a full-width button is forbidden by component-canon §4): Enter and Space open it as a button does.
+    private Task OpenRequestOnKeyAsync(KeyboardEventArgs e, MyRequestRow row) =>
+        e.Key is "Enter" or " " ? OnOpenRequest.InvokeAsync(row) : Task.CompletedTask;
+
     private RenderFragment RequestRowOf(MyRequestRow row, bool showSaved) => __builder =>
     {
         var pending = row.Kind == MyRequestKind.Pending;
@@ -1278,6 +1293,10 @@
         if (DraftOpensWizard(row))
         {
             <a class="fcal-req fcal-req--link" href="@($"/admin/schedule/new?draft={row.Id}")" aria-label="@label">@RequestRowBody(row, sub, chip, time)</a>
+        }
+        else if (PendingOpensSheet(row))
+        {
+            <div class="fcal-req fcal-req--link" role="button" tabindex="0" aria-label="@label" @onclick="() => OnOpenRequest.InvokeAsync(row)" @onkeydown="e => OpenRequestOnKeyAsync(e, row)">@RequestRowBody(row, sub, chip, time)</div>
         }
         else
         {
@@ -1536,11 +1555,15 @@
         SyncDockFilter();
     }
 
+    private int _requestsVersionSeen;
+
     protected override async Task OnParametersSetAsync()
     {
+        var requestsChanged = RequestsVersion != _requestsVersionSeen;
+        _requestsVersionSeen = RequestsVersion;
         // The host took the followed loader away (no actor, a changed scope): the value cannot stay chosen, or the filter would keep only rows of a role nothing loads any more.
         var droppedFollowing = LoadFollowed is null && (_sources.Remove(FeedFilter.SourceTeachers) | _sources.Remove(FeedFilter.SourceSpaces));
-        if (ReferenceEquals(LoadItems, _loadedWith) && !droppedFollowing)
+        if (ReferenceEquals(LoadItems, _loadedWith) && !droppedFollowing && !requestsChanged)
             return;
         _loadedWith = LoadItems;
         await LoadAsync();

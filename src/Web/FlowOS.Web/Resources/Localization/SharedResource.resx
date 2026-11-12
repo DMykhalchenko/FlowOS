@@ -4745,4 +4745,52 @@ Submitted: {SubmittedAt}</value>
   <data name="MyNotifications.Action.DoneOther" xml:space="preserve">
     <value>done</value>
   </data>
+  <data name="HostingRequestAuthor.Title" xml:space="preserve">
+    <value>My request to the studio</value>
+  </data>
+  <data name="HostingRequestAuthor.Eyebrow" xml:space="preserve">
+    <value>You sent a request</value>
+  </data>
+  <data name="HostingRequestAuthor.When" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="HostingRequestAuthor.Once" xml:space="preserve">
+    <value>once</value>
+  </data>
+  <data name="HostingRequestAuthor.Where" xml:space="preserve">
+    <value>Where</value>
+  </data>
+  <data name="HostingRequestAuthor.HallByStudio" xml:space="preserve">
+    <value>the studio will assign a hall</value>
+  </data>
+  <data name="HostingRequestAuthor.Online" xml:space="preserve">
+    <value>online</value>
+  </data>
+  <data name="HostingRequestAuthor.Who" xml:space="preserve">
+    <value>Who</value>
+  </data>
+  <data name="HostingRequestAuthor.SeatsPrice" xml:space="preserve">
+    <value>Seats and price</value>
+  </data>
+  <data name="HostingRequestAuthor.Seats" xml:space="preserve">
+    <value>{0} seats</value>
+  </data>
+  <data name="HostingRequestAuthor.Free" xml:space="preserve">
+    <value>free</value>
+  </data>
+  <data name="HostingRequestAuthor.Note" xml:space="preserve">
+    <value>The studio will see the request in «Needs action». The class will appear in its schedule once it confirms — we will let you know.</value>
+  </data>
+  <data name="HostingRequestAuthor.Cancel" xml:space="preserve">
+    <value>Cancel request</value>
+  </data>
+  <data name="HostingRequestAuthor.CancelQuestion" xml:space="preserve">
+    <value>Cancel the request?</value>
+  </data>
+  <data name="HostingRequestAuthor.CancelConsequences" xml:space="preserve">
+    <value>The studio will no longer see it. You can send a new request.</value>
+  </data>
+  <data name="HostingRequestAuthor.CancelDone" xml:space="preserve">
+    <value>Request cancelled.</value>
+  </data>
 </root>
