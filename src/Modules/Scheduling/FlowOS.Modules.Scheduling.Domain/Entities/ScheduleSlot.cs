@@ -57,6 +57,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // through MinBookings, which is the value object; the pair is stored flat so EF binds scalars. Never travels in a domain event.
     public int? MinBookingsCount { get; private set; }
     public int? MinBookingsHoursBefore { get; private set; }
+    // D52-B1 (#10300) — the rule is checked ONCE, at its moment: set when the check was made (the class went on, or was cancelled) or when its moment had already
+    // passed as the rule was set or the class opened (a class made after its own moment is not checked). Null = still to be checked.
+    public DateTimeOffset? MinBookingsCheckedAtUtc { get; private set; }
     public MinBookingsRule? MinBookings =>
         MinBookingsCount is { } count && MinBookingsHoursBefore is { } hours ? new MinBookingsRule(count, hours) : null;
     public string Title { get; private set; } = string.Empty;
@@ -1471,7 +1474,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
 
     // D52-B1 / #10300 — sets or clears (null) the rule. Unlike the payment terms it is NOT locked by bookings: it changes nothing the booked agreed to pay
     // for, only when the class may be called off, and the owner can still cancel by hand at any moment. A class that has begun is past it.
-    public void SetMinBookingsRule(MinBookingsRule? rule)
+    // `nowUtc` is given by a caller editing a LIVE class: a rule whose moment has already passed is not checked afterwards (the same rule as a class made after its
+    // moment). A caller setting it on a slot not yet open passes none; OpenBooking judges it then.
+    public void SetMinBookingsRule(MinBookingsRule? rule, DateTimeOffset? nowUtc = null)
     {
         EnsureNotCancelled();
         rule?.EnsureValid(Capacity);
@@ -1481,8 +1486,50 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
 
         MinBookingsCount = rule?.MinBookings;
         MinBookingsHoursBefore = rule?.HoursBefore;
+        MinBookingsCheckedAtUtc = null;
+        if (Status == ScheduleSlotStatus.BookingOpen && nowUtc is { } now)
+            MarkMinBookingsCheckedIfMomentPassed(now);
+
         Touch();
     }
+
+    private void MarkMinBookingsCheckedIfMomentPassed(DateTimeOffset nowUtc)
+    {
+        if (MinBookings is { } rule && TimeRange is { } range && rule.CheckAtUtc(range.StartUtc) <= nowUtc)
+            MinBookingsCheckedAtUtc = nowUtc;
+    }
+
+    // Due: an open class with the rule, not yet checked, whose moment has come and which has not begun. A paused, moved or alarmed class is not due — it is not
+    // open for booking, and the check waits until it is again.
+    public bool IsMinBookingsCheckDue(DateTimeOffset nowUtc) =>
+        Status == ScheduleSlotStatus.BookingOpen
+        && MinBookingsCheckedAtUtc is null
+        && MinBookings is { } rule
+        && TimeRange is { } range
+        && nowUtc < range.StartUtc
+        && nowUtc >= rule.CheckAtUtc(range.StartUtc);
+
+    // The one check. `booked` is the number of active bookings (the waitlist is not counted). Fewer than the minimum: the class is cancelled by the ordinary
+    // cancellation, with the numbers on the event. Otherwise it goes on as usual and is not looked at again, even if someone cancels afterwards. True = cancelled.
+    public bool CompleteMinBookingsCheck(int booked, DateTimeOffset nowUtc)
+    {
+        if (!IsMinBookingsCheckDue(nowUtc))
+            throw new InvalidOperationException("schedule.min_bookings_check_not_due");
+
+        var rule = MinBookings!.Value;
+        MinBookingsCheckedAtUtc = nowUtc;
+        if (booked >= rule.MinBookings)
+        {
+            Touch(nowUtc);
+            return false;
+        }
+
+        CancelCore(MinBookingsCancelReason, nowUtc, booked, rule.MinBookings);
+        return true;
+    }
+
+    // The reason code a class cancelled by the rule carries on ClassCancelled.
+    public const string MinBookingsCancelReason = "min_bookings";
 
     // `silent`: the state transition without the individual announcement — for a caller that opens many
     // occurrences in one operation and will raise ONE batch-level fact for the group instead (#4599,
@@ -1514,6 +1561,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         CreationPending = false;
         Status = ScheduleSlotStatus.BookingOpen;
         BookingOpenedAtUtc ??= openedAt;
+        MarkMinBookingsCheckedIfMomentPassed(openedAt);
         Touch();
 
         if (wasPending)
@@ -1647,7 +1695,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         CancelCore(reasonCode, nowUtc);
     }
 
-    private void CancelCore(string reasonCode, DateTimeOffset nowUtc)
+    private void CancelCore(string reasonCode, DateTimeOffset nowUtc, int? booked = null, int? minBookings = null)
     {
 
         // Read BEFORE the overwrite — see ClassCancelled.WasBookingOpen for why it is on the event.
@@ -1667,7 +1715,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // raising ClassCancelled would tell the calendar, the rent canceller and the studio about a class none of
         // them ever heard of.
         if (!CreationPending)
-            AddDomainEvent(new ClassCancelled(TenantId, Id, nowUtc, reasonCode, wasBookingOpen));
+            AddDomainEvent(new ClassCancelled(TenantId, Id, nowUtc, reasonCode, wasBookingOpen, booked, minBookings));
     }
 
     // #7309 / DEC-182 item 3, DEC-192 F2 — the host stops a class by hand and says when it goes on; no reason is asked.

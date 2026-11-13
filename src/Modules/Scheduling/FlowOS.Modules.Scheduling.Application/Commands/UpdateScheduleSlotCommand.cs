@@ -224,7 +224,7 @@ public sealed class UpdateScheduleSlotHandler
             slot.SetPaymentTerms(edit.Terms, edit.HasBookings);
 
         if (command.MinBookings is { } minBookings)
-            slot.SetMinBookingsRule(minBookings.Rule);
+            slot.SetMinBookingsRule(minBookings.Rule, _clock.GetUtcNow());
 
         // #3261 — reassign the instructor only when one is named AND it actually changed, so an ordinary edit does not raise a spurious SlotInstructorAssigned event on
         // every save. A null InstructorId means "leave the current assignment" (a caller that does not manage the instructor at all). Deliberately the LAST mutation before

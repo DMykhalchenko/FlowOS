@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.Events;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Xunit;
 
@@ -129,5 +130,111 @@ public sealed class MinBookingsRuleTests
             slot.UpdateDetails(slot.Title, "Hatha", slot.HallId, 5, slot.PriceKopecks, hallCapacity: null, slot.Description, location: null));
 
         Assert.Equal("schedule.min_bookings_exceeds_capacity", refusal.Message);
+    }
+
+    private static ScheduleSlot AnOpenSlot(MinBookingsRule rule, int capacity = 10)
+    {
+        var slot = ASlot(capacity);
+        slot.SetMinBookingsRule(rule);
+        slot.OpenBooking(nowUtc: Start.AddDays(-10));
+        return slot;
+    }
+
+    [Fact]
+    public void BeforeItsMoment_TheCheckIsNotDue()
+    {
+        var slot = AnOpenSlot(new MinBookingsRule(3, 6));
+
+        Assert.False(slot.IsMinBookingsCheckDue(Start.AddHours(-6).AddSeconds(-1)));
+        Assert.True(slot.IsMinBookingsCheckDue(Start.AddHours(-6)));
+    }
+
+    [Fact]
+    public void AClassThatHasBegun_IsNotChecked()
+    {
+        var slot = AnOpenSlot(new MinBookingsRule(3, 6));
+
+        Assert.False(slot.IsMinBookingsCheckDue(Start));
+    }
+
+    [Fact]
+    public void FewerThanTheMinimum_CancelsTheClass_AndSaysHowManyOfHowMany()
+    {
+        var slot = AnOpenSlot(new MinBookingsRule(3, 6));
+        slot.ClearDomainEvents();
+
+        var cancelled = slot.CompleteMinBookingsCheck(2, Start.AddHours(-6));
+
+        Assert.True(cancelled);
+        Assert.Equal(ScheduleSlotStatus.Cancelled, slot.Status);
+        var @event = Assert.Single(slot.DomainEvents.OfType<ClassCancelled>());
+        Assert.Equal(ScheduleSlot.MinBookingsCancelReason, @event.ReasonCode);
+        Assert.Equal(2, @event.BookedCount);
+        Assert.Equal(3, @event.MinBookings);
+        Assert.True(@event.WasBookingOpen);
+    }
+
+    [Fact]
+    public void AtTheMinimum_TheClassGoesOn_AndIsNotCheckedAgain()
+    {
+        var slot = AnOpenSlot(new MinBookingsRule(3, 6));
+
+        var cancelled = slot.CompleteMinBookingsCheck(3, Start.AddHours(-6));
+
+        Assert.False(cancelled);
+        Assert.Equal(ScheduleSlotStatus.BookingOpen, slot.Status);
+        Assert.False(slot.IsMinBookingsCheckDue(Start.AddHours(-5)));
+    }
+
+    [Fact]
+    public void CompletingTheCheck_WhenNotDue_IsRefused()
+    {
+        var slot = AnOpenSlot(new MinBookingsRule(3, 6));
+
+        var refusal = Assert.Throws<InvalidOperationException>(() => slot.CompleteMinBookingsCheck(0, Start.AddHours(-7)));
+
+        Assert.Equal("schedule.min_bookings_check_not_due", refusal.Message);
+    }
+
+    [Fact]
+    public void ABookingOpenedAfterItsMoment_IsNeverChecked()
+    {
+        var slot = ASlot();
+        slot.SetMinBookingsRule(new MinBookingsRule(3, 6));
+
+        slot.OpenBooking(nowUtc: Start.AddHours(-2));
+
+        Assert.False(slot.IsMinBookingsCheckDue(Start.AddHours(-1)));
+    }
+
+    [Fact]
+    public void ARuleSetAfterItsMoment_IsNeverChecked()
+    {
+        var slot = ASlot();
+        slot.OpenBooking(nowUtc: Start.AddDays(-10));
+
+        slot.SetMinBookingsRule(new MinBookingsRule(3, 6), Start.AddHours(-2));
+
+        Assert.False(slot.IsMinBookingsCheckDue(Start.AddHours(-1)));
+    }
+
+    [Fact]
+    public void ChangingTheRule_BeforeItsMoment_GivesItsOwnCheck()
+    {
+        var slot = AnOpenSlot(new MinBookingsRule(3, 6));
+
+        slot.SetMinBookingsRule(new MinBookingsRule(2, 3), Start.AddDays(-1));
+
+        Assert.False(slot.IsMinBookingsCheckDue(Start.AddHours(-4)));
+        Assert.True(slot.IsMinBookingsCheckDue(Start.AddHours(-3)));
+    }
+
+    [Fact]
+    public void APausedClass_IsNotDue()
+    {
+        var slot = AnOpenSlot(new MinBookingsRule(3, 6));
+        slot.Pause(Start.AddDays(-1), Start.AddDays(-5));
+
+        Assert.False(slot.IsMinBookingsCheckDue(Start.AddHours(-6)));
     }
 }

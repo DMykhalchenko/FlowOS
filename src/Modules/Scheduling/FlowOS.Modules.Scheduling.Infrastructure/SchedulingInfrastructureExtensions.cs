@@ -80,6 +80,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<CancelSlotHandler>();
         services.AddScoped<PauseSlotHandler>();
         services.AddScoped<EnterSlotAlarmHandler>();
+        services.AddScoped<ApplyMinBookingsRuleHandler>();
         services.AddScoped<MoveAlarmedSlotHandler>();
         services.AddScoped<ChooseNewTimeHandler>();
         services.AddScoped<SuggestNewTimeHandler>();

@@ -848,6 +848,10 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.ClassPlaceItemSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.ClassPlaceItemService>(
     "notifications-class-place-item", FlowOS.Web.Notifications.ActionItems.ClassPlaceItemService.SweepInterval);
+// D52-B1 / #10300 — «Скасувати, якщо мало записів»: the clock that checks a class at its moment, behind Release.Scheduling.MinBookingsCancel.
+builder.Services.AddScoped<FlowOS.Web.Scheduling.MinBookingsCancelSweeper>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Scheduling.MinBookingsCancelService>(
+    "scheduling-min-bookings-cancel", FlowOS.Web.Scheduling.MinBookingsCancelService.SweepInterval);
 builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.PaymentAwaitingPastClassSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.PaymentAwaitingPastClassService>(
     "notifications-payment-awaiting-past-class", FlowOS.Web.Notifications.ActionItems.PaymentAwaitingPastClassService.SweepInterval);
@@ -931,6 +935,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRemin
 // failure (#5262) — a throwing handler no longer denies the event to a co-subscriber — so registration
 // order here is no longer a correctness requirement, only reading order.
 builder.Services.AddScoped<IOutboxEventHandler, BookingHostCancellationNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, MinBookingsCancelledNotificationHandler>();
 // #6553 — the fourth subscriber to BookingCancelled: the person the booking was FOR, who until this had no
 // consumer addressing them at all.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.BookingParticipantCancellationNotificationHandler>();

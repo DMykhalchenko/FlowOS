@@ -940,6 +940,12 @@
   <data name="Notifications.Type.BookingHostCancelled.Templated" xml:space="preserve">
     <value>{Name} cancelled their booking on {ClassName}</value>
   </data>
+  <data name="Notifications.Type.ClassCancelledMinBookings" xml:space="preserve">
+    <value>A class was cancelled: too few bookings</value>
+  </data>
+  <data name="Notifications.Type.ClassCancelledMinBookings.Templated" xml:space="preserve">
+    <value>{ClassName} was cancelled: {Booked} of {Min} bookings</value>
+  </data>
   <data name="Notifications.Type.BookingParticipantCancelled" xml:space="preserve">
     <value>Your booking was cancelled</value>
   </data>
@@ -1312,6 +1318,15 @@ TraceId: {TraceId}</value>
   </data>
   <data name="Email.booking.host_cancelled.Body.Templated" xml:space="preserve">
     <value>{Name} cancelled their place in {ClassName}. See the details in FlowOS.</value>
+  </data>
+  <data name="Email.class.cancelled_min_bookings.Subject" xml:space="preserve">
+    <value>A class was cancelled: too few bookings</value>
+  </data>
+  <data name="Email.class.cancelled_min_bookings.Body" xml:space="preserve">
+    <value>One of your classes was cancelled because too few people had booked. See the details in FlowOS.</value>
+  </data>
+  <data name="Email.class.cancelled_min_bookings.Body.Templated" xml:space="preserve">
+    <value>{ClassName} was cancelled: {Booked} of {Min} bookings. See the details in FlowOS.</value>
   </data>
   <data name="Email.attendance.host_registered_participant.Subject" xml:space="preserve">
     <value>You registered a participant for your class</value>
