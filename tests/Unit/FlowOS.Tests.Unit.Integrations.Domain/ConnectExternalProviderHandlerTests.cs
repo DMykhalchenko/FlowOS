@@ -53,6 +53,20 @@ public sealed class ConnectExternalProviderHandlerTests
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }
 
+    private sealed class StubIntegrationRepository : ITenantIntegrationRepository
+    {
+        public List<TenantIntegration> Items { get; } = [];
+
+        public Task<IReadOnlyList<TenantIntegration>> GetByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult((IReadOnlyList<TenantIntegration>)Items.Where(i => i.TenantId == tenantId).ToList());
+
+        public Task<TenantIntegration?> FindAsync(TenantId t, ExternalProvider p, ExternalCapability c, CancellationToken ct)
+            => Task.FromResult(Items.FirstOrDefault(i => i.TenantId == t && i.Provider == p && i.Capability == c));
+
+        public Task AddAsync(TenantIntegration integration, CancellationToken ct) { Items.Add(integration); return Task.CompletedTask; }
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
     private sealed class NoOpEncryption : ICredentialEncryptionService
     {
         public string Encrypt(string plaintext, TenantId tenantId) => $"enc:{plaintext}";
@@ -62,8 +76,9 @@ public sealed class ConnectExternalProviderHandlerTests
     private static ConnectExternalProviderHandler BuildHandler(
         StubAccountRepository repo,
         StubOAuthStateStore stateStore,
-        InMemoryIntegrationEventLogger logger)
-        => new(repo, stateStore, logger, new NoOpEncryption());
+        InMemoryIntegrationEventLogger logger,
+        StubIntegrationRepository? integrations = null)
+        => new(repo, integrations ?? new StubIntegrationRepository(), stateStore, logger, new NoOpEncryption());
 
     [Fact]
     public async Task HandleAsync_WithValidState_CreatesConnectedAccount()
@@ -153,5 +168,61 @@ public sealed class ConnectExternalProviderHandlerTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(command, CancellationToken.None));
         Assert.Equal(IntegrationErrors.OAuthStateInvalid, ex.Message);
+    }
+
+    [Fact]
+    public async Task HandleAsync_ConnectingStudioCalendar_CreatesAndActivatesTheIntegration()
+    {
+        var integrations = new StubIntegrationRepository();
+        var stateStore = new StubOAuthStateStore();
+        var handler = BuildHandler(new StubAccountRepository(), stateStore, new InMemoryIntegrationEventLogger(), integrations);
+        var state = OAuthState.Generate(TimeSpan.FromMinutes(10));
+        await stateStore.StoreAsync(state, CancellationToken.None);
+
+        await handler.HandleAsync(new ConnectExternalProviderCommand(
+            Tenant, ExternalProvider.Google, ExternalCapability.CalendarSync,
+            state.Value, "g-1", "token", null, null, Guid.NewGuid(), Now, UsesAppCalendar: true), CancellationToken.None);
+
+        var integration = Assert.Single(integrations.Items);
+        Assert.True(integration.IsEnabled);
+        Assert.Equal(IntegrationStatus.Active, integration.Status);
+    }
+
+    [Fact]
+    public async Task HandleAsync_ReconnectingStudioCalendar_ReactivatesTheSameIntegration()
+    {
+        var integrations = new StubIntegrationRepository();
+        var stateStore = new StubOAuthStateStore();
+        var handler = BuildHandler(new StubAccountRepository(), stateStore, new InMemoryIntegrationEventLogger(), integrations);
+
+        for (var i = 0; i < 2; i++)
+        {
+            var state = OAuthState.Generate(TimeSpan.FromMinutes(10));
+            await stateStore.StoreAsync(state, CancellationToken.None);
+            await handler.HandleAsync(new ConnectExternalProviderCommand(
+                Tenant, ExternalProvider.Google, ExternalCapability.CalendarSync,
+                state.Value, "g-1", "token", null, null, Guid.NewGuid(), Now), CancellationToken.None);
+            if (i == 0)
+                integrations.Items[0].Deactivate(Now);
+        }
+
+        var integration = Assert.Single(integrations.Items);
+        Assert.True(integration.IsEnabled);
+    }
+
+    [Fact]
+    public async Task HandleAsync_ConnectingSignIn_CreatesNoTenantIntegration()
+    {
+        var integrations = new StubIntegrationRepository();
+        var stateStore = new StubOAuthStateStore();
+        var handler = BuildHandler(new StubAccountRepository(), stateStore, new InMemoryIntegrationEventLogger(), integrations);
+        var state = OAuthState.Generate(TimeSpan.FromMinutes(10));
+        await stateStore.StoreAsync(state, CancellationToken.None);
+
+        await handler.HandleAsync(new ConnectExternalProviderCommand(
+            Tenant, ExternalProvider.Google, ExternalCapability.SocialLogin,
+            state.Value, "g-1", "token", null, null, Guid.NewGuid(), Now), CancellationToken.None);
+
+        Assert.Empty(integrations.Items);
     }
 }

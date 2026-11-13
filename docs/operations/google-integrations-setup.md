@@ -459,6 +459,10 @@ Owner decision: no sensitive scope. A new studio connection (pattern A, `/connec
 
 **For the console (owner):** after the build with G3b is on production and no one needs the old grants, remove `calendar.events` from «Data access» (saving asks to confirm that it updates the pending verification request), so the registered list holds only non-sensitive scopes, and record the state of the verification request here. Until the staging walk below is done, this is not recorded as done.
 
+### Finding from the first walk on staging, 2026-11-13 (G3b, #10278)
+
+A space administrator connected the studio calendar on staging: the code exchange answered 200 and `POST /calendars` 200 created «FlowOS» (`external_accounts`: `is_connected`, `uses_app_calendar`, calendar id stored). A class created afterwards produced **no** Google call and no `tenant_calendar_sync_records` row. Cause, read from the staging database and the code: `integrations.tenant_integrations` was empty — nothing in `src/` ever created a `TenantIntegration` (only tests did), and `ActivateTenantCalendarSyncHandler` has no caller (#7978, the settings switch, is not built), so every sync handler returned at its first line, and a disconnect found no integration to disable. The studio calendar (pattern A) had therefore never synced end to end. Fix: connecting Google/CalendarSync now creates and activates the `TenantIntegration` (a reconnect re-activates it, a degraded one recovers); the settings row stays as the board shows it («Підключено» / «Відключити») with no extra switch, so #7978's switch is no longer needed for the sync to work. A connection made before this fix has no integration row until it is connected again.
+
 ### Walk of the studio calendar on staging (G3b)
 
 *To be filled in after the deploy:* space administrator account, consent screen shows only the non-sensitive permission, `POST /calendars` 200, `POST …/events` 200 on a class, `DELETE …/events/<id>` 204 on its cancel, nothing written to `primary`.
