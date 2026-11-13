@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Gamification.Application.Queries;
+using FlowOS.Modules.Gamification.Domain.Aggregates;
 using FlowOS.Modules.Gamification.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Gamification.Application.Commands;
@@ -20,19 +21,22 @@ public sealed class MoveGamificationOnMergeHandler
     private readonly IRewardGrantRepository _grants;
     private readonly IRewardRepository _rewards;
     private readonly IRewardRuleRepository _ruleRepository;
+    private readonly IAttendedVisitRepository _visits;
 
     public MoveGamificationOnMergeHandler(
         IAchievementRepository achievements,
         IPointTransactionRepository points,
         IRewardGrantRepository grants,
         IRewardRepository rewards,
-        IRewardRuleRepository ruleRepository)
+        IRewardRuleRepository ruleRepository,
+        IAttendedVisitRepository visits)
     {
         _achievements = achievements;
         _points = points;
         _grants = grants;
         _rewards = rewards;
         _ruleRepository = ruleRepository;
+        _visits = visits;
     }
 
     public async Task HandleAsync(MoveGamificationOnMergeCommand command, CancellationToken cancellationToken)
@@ -64,6 +68,17 @@ public sealed class MoveGamificationOnMergeHandler
                 continue;
             grant.MoveSubjectOnMerge(retired, survivor);
         }
+
+        // #7398 — a visit is keyed like an award (tenant, subject, source), so the survivor's own visit to the same class wins.
+        foreach (var visit in await _visits.GetHeldByActorAsync(retired, cancellationToken).ConfigureAwait(false))
+        {
+            if (await _visits.ExistsBySourceAsync(null, survivorSubject, AttendedVisit.SourceOf(visit.OccurrenceId, survivorSubject), cancellationToken).ConfigureAwait(false))
+                continue;
+            visit.MoveSubjectOnMerge(retired, survivor);
+        }
+
+        foreach (var visit in await _visits.GetOwnedByActorAsync(retired, cancellationToken).ConfigureAwait(false))
+            visit.MoveOwnerOnMerge(retired, survivor);
 
         // A reward has no unique key over its owner: nothing to collide with. Neither has a rule (#7397).
         foreach (var reward in await _rewards.GetOwnedByActorAsync(retired, cancellationToken).ConfigureAwait(false))

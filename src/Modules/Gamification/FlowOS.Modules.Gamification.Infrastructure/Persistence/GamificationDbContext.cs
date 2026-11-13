@@ -21,6 +21,7 @@ public sealed class GamificationDbContext : DbContext
     public DbSet<Reward> Rewards => Set<Reward>();
     public DbSet<RewardGrant> RewardGrants => Set<RewardGrant>();
     public DbSet<RewardRule> RewardRules => Set<RewardRule>();
+    public DbSet<AttendedVisit> AttendedVisits => Set<AttendedVisit>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -156,6 +157,53 @@ public sealed class GamificationDbContext : DbContext
             // only»: that restriction is temporary (RewardRule.AllowedKinds) and lifting it should not need a migration.
             b.HasIndex(nameof(RewardRule.OwnerKind), nameof(RewardRule.OwnerId), nameof(RewardRule.Trigger), nameof(RewardRule.IsActive))
              .HasDatabaseName("ix_reward_rules_owner_trigger_active");
+        });
+
+        builder.Entity<AttendedVisit>(b =>
+        {
+            // #7398 — the owner is the class's and the subject must pair with it: a studio's class is visited by its CRM client (tenant = the
+            // studio), a teacher's by a platform actor (no tenant). Both rules the factory holds, held here as well.
+            b.ToTable("attended_visits", "gamification", t =>
+            {
+                t.HasCheckConstraint("ck_attended_visits_tenant_matches_subject", TenantMatchesSubject);
+                t.HasCheckConstraint(
+                    "ck_attended_visits_tenant_matches_owner",
+                    "(owner_kind = 'Studio' AND tenant_id IS NOT NULL AND tenant_id = owner_id) OR (owner_kind = 'Practitioner' AND tenant_id IS NULL)");
+            });
+            b.HasKey(v => v.Id);
+            b.Property(v => v.Id)
+             .HasConversion(id => id.Value, raw => new AttendedVisitId(raw))
+             .HasColumnName("id");
+            b.Property(v => v.TenantId)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new TenantId(raw.Value) : (TenantId?)null)
+             .HasColumnName("tenant_id");
+            b.Property(v => v.OwnerKind).HasColumnName("owner_kind").HasConversion<string>().HasMaxLength(32);
+            b.Property(v => v.OwnerId).HasColumnName("owner_id");
+            b.Ignore(v => v.Owner);
+            b.Property(v => v.SubjectKind).HasColumnName("subject_kind").HasConversion<string>().HasMaxLength(32);
+            b.Property(v => v.SubjectId).HasColumnName("subject_id");
+            b.Ignore(v => v.Subject);
+            b.Property(v => v.OccurrenceId).HasColumnName("occurrence_id");
+            b.Property(v => v.AttendedAt).HasColumnName("attended_at");
+            b.Property(v => v.Source).HasColumnName("source").HasMaxLength(256);
+            b.Property(v => v.RecordedAt).HasColumnName("recorded_at");
+            b.Property(v => v.VoidedAt).HasColumnName("voided_at");
+            b.Ignore(v => v.IsVoided);
+            // ADR-0029 — a visit is voided and reinstated by reconciles of its class that may run at once (the seal and a correction); the row
+            // version makes the later save of a stale read fail, and GamificationSave turns that into the shared retry from a fresh read.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+
+            b.HasIndex(nameof(AttendedVisit.OccurrenceId)).HasDatabaseName("ix_attended_visits_occurrence");
+            // What a rule counts (the owner's classes) and, with #7335, what a streak reads (the subject's weeks).
+            b.HasIndex(nameof(AttendedVisit.OwnerKind), nameof(AttendedVisit.OwnerId), nameof(AttendedVisit.SubjectKind), nameof(AttendedVisit.SubjectId), nameof(AttendedVisit.AttendedAt))
+             .HasDatabaseName("ix_attended_visits_owner_subject_attended");
+            // One visit per class per subject; NULLS NOT DISTINCT for the same reason as every key here — a teacher's rows have no tenant.
+            b.HasIndex(nameof(AttendedVisit.TenantId), nameof(AttendedVisit.SubjectKind), nameof(AttendedVisit.SubjectId), nameof(AttendedVisit.Source))
+             .IsUnique()
+             .AreNullsDistinct(false)
+             .HasDatabaseName("uq_attended_visits_tenant_subject_source");
         });
 
         builder.Entity<RewardGrant>(b =>

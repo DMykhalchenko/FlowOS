@@ -33,7 +33,6 @@ internal sealed class GamificationTriggerService
     }
 
     // #5787 — OnAttendancePresentAsync removed: its only production caller (the POST /attendance
-    // handler) was deleted in #5767, leaving it wired to nothing but its own unit test. Points/
-    // achievements for attendance are not currently awarded by anything; AchievementType.FirstAttendance
-    // stays (append-only enum, DEC/AGENTS.md rule) for whenever a real trigger is wired.
+    // handler) was deleted in #5767. Attendance reaches Gamification through the outbox since #7398
+    // (AttendedVisitsReconciler): FirstAttendance, TenAttendances and the owner's «N attendances» rules.
 }

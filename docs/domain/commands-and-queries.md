@@ -424,6 +424,7 @@ Queries:
 - `gamification.rule_badge_required`, `gamification.rule_badge_not_allowed`, `gamification.rule_not_active`
 - `gamification.badge_name_invalid`, `gamification.badge_icon_invalid` (a key outside the fixed set of twelve), `gamification.badge_description_too_long`
 - `gamification.rule_subject_owner_mismatch`, `gamification.rule_limit_reached` (the 21st active rule of an owner)
+- `gamification.visit_owner_required`, `gamification.visit_occurrence_required` (#7398 — an attended visit names the class and its owner)
 
 ---
 

@@ -8,9 +8,11 @@ namespace FlowOS.Modules.Gamification.Application.Rewards;
 /// stored row — and then the award keeps the plain source it always had; a stored rule keys its award by its own id.
 /// <see cref="Badge"/> is set iff <see cref="Kind"/> is a badge. <see cref="Threshold"/> is how many times the trigger must happen
 /// before the rule fires: always 1 for the triggers evaluated today (a plan is completed once), and the number a counting evaluator
-/// (attendances, a streak) must honour — it travels here so that evaluator cannot resolve a rule and forget it.
+/// (attendances, a streak) must honour — it travels here so that evaluator cannot resolve a rule and forget it. <see cref="CountsFrom"/> is
+/// when a stored rule was created: a counting trigger counts only what happened from then on (DEC-369 addendum A); null for a default rule.
 /// </summary>
-public sealed record ResolvedRewardRule(RewardRuleId? RuleId, RewardKind Kind, int Value, BadgeSpec? Badge, int Threshold = 1);
+public sealed record ResolvedRewardRule(
+    RewardRuleId? RuleId, RewardKind Kind, int Value, BadgeSpec? Badge, int Threshold = 1, DateTimeOffset? CountsFrom = null);
 
 /// <summary>
 /// The seam between «something happened» and «what it gives» (#6571). Awards are decided by the owner's rules (DEC-248 D20-R1),
