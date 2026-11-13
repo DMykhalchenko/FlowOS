@@ -1140,9 +1140,6 @@
   <data name="PractitionerPublic.NotFoundPageTitle" xml:space="preserve">
     <value>Не знайдено — FlowOS</value>
   </data>
-  <data name="PractitionerPublic.PageTitleSuffix" xml:space="preserve">
-    <value> — FlowOS</value>
-  </data>
   <data name="PractitionerPublic.MetaDescriptionSuffix" xml:space="preserve">
     <value> — незалежний практик на FlowOS. Записуйтеся на найближчі заняття.</value>
   </data>
@@ -4159,6 +4156,14 @@
   </data>
   <data name="PublicHeader.MenuClose" xml:space="preserve">
     <value>Закрити меню</value>
+  </data>
+  <data name="Title.Schedule" xml:space="preserve">
+    <value>Розклад занять</value>
+    <comment>#10315 — the lead of the /s/{slug}/classes title: «Розклад занять: {Space} · {district}, {city} — FlowOS».</comment>
+  </data>
+  <data name="Title.Teacher" xml:space="preserve">
+    <value>викладач</value>
+    <comment>#10315 — the role in the /p/{slug} title: «{Name} · викладач · {disciplines} · {city} — FlowOS».</comment>
   </data>
   <data name="StudioHome.PageTitleSuffix" xml:space="preserve">
     <value> — простір</value>

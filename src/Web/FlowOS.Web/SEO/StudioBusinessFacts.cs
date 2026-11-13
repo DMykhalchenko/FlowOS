@@ -14,6 +14,7 @@ namespace FlowOS.Web.SEO;
 /// <param name="SameAs">The studio's public social accounts, in the canon render order.</param>
 /// <param name="District">The neighbourhood the space's owner picked (#10213, «Поділ»), only while it is on the list of the city its address names; null otherwise. People search by it («йога на Подолі»).</param>
 /// <param name="IsSportsActivityLocation">Every discipline the space teaches is in the <c>movement-body</c> direction (and there is at least one).</param>
+/// <param name="Disciplines">The discipline slugs the space teaches (its published classes, in slug order) — what the page title names (#10314 → #10315). Empty when none.</param>
 public sealed record StudioBusinessFacts(
     string? ImageRef,
     double? Latitude,
@@ -21,7 +22,8 @@ public sealed record StudioBusinessFacts(
     IReadOnlyList<string> SameAs,
     bool IsSportsActivityLocation,
     string TimeZoneId = StudioBusinessFacts.DefaultTimeZoneId,
-    District? District = null)
+    District? District = null,
+    IReadOnlyList<string>? Disciplines = null)
 {
     /// <summary>The zone a studio's class times are written in when the tenant carries none (every studio is in Ukraine today).</summary>
     public const string DefaultTimeZoneId = "Europe/Kyiv";
@@ -44,7 +46,8 @@ public sealed record StudioBusinessFacts(
             [.. tenant.SocialLinks.Select(l => l.Url)],
             IsMovementBodyOnly(taughtDisciplines, catalogue),
             string.IsNullOrWhiteSpace(tenant.TimeZoneId) ? DefaultTimeZoneId : tenant.TimeZoneId,
-            DistrictOf(tenant, cities));
+            DistrictOf(tenant, cities),
+            taughtDisciplines);
 
     // A stored slug counts only while it is on the list of the city the address names NOW: a space that moved city must not carry a stale district onto a public page.
     internal static District? DistrictOf(Tenant tenant, ICityReference? cities) =>
