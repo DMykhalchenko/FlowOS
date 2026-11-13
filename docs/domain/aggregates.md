@@ -668,6 +668,22 @@ Scope: **no marker** — a conversation has a person on one side and a person or
   - RewardRuleUpdated
   - RewardRuleDeactivated
 
+### Aggregate: AttendedVisit
+- Purpose: one class a subject attended, as Gamification records it — what the counting triggers count («N attendances», and the streak
+  of #7335) (#7398, DEC-248 item 8). Gamification's own state built from Attendance's events; it holds no part and no signal.
+- Scope: `INullableTenantOwned` with a `RewardOwner` — the owner of the CLASS (the slot's owner, a teacher's class in a studio hall
+  included); the tenant is derived from it, and the subject pairs with it (a studio's CRM client, a teacher's platform actor).
+- Invariants:
+  - one visit per (tenant, subject kind, subject id, `occurrence:<id>:<subject>`) — a NULLS NOT DISTINCT unique key
+  - presence only: a Student who was Present at a sealed class; never the teacher or the host, never a trust signal (RES-007)
+  - a presence corrected away voids the visit and a correction back reinstates it; a void counts for nothing, and what a rule already
+    gave is never taken back
+- Behaviors:
+  - record
+  - void / reinstate (idempotent; row version `xmin`, ADR-0029)
+  - move subject / move owner on account merge (a platform actor only)
+- Events: none — the visit is a projection of Attendance's own events, and those are what the data export describes.
+
 ---
 
 ## Leasing

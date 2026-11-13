@@ -18,14 +18,12 @@ public sealed record AwardForLearningPlanCommand(
 public sealed class AwardForLearningPlanHandler
 {
     private readonly IRewardRuleSource _rules;
-    private readonly AwardPointsHandler _points;
-    private readonly GrantRuleBadgeHandler _badges;
+    private readonly RuleRewardGiver _giver;
 
-    public AwardForLearningPlanHandler(IRewardRuleSource rules, AwardPointsHandler points, GrantRuleBadgeHandler badges)
+    public AwardForLearningPlanHandler(IRewardRuleSource rules, RuleRewardGiver giver)
     {
         _rules = rules;
-        _points = points;
-        _badges = badges;
+        _giver = giver;
     }
 
     public async Task HandleAsync(AwardForLearningPlanCommand command, CancellationToken cancellationToken)
@@ -40,20 +38,7 @@ public sealed class AwardForLearningPlanHandler
             // recorded under it stays idempotent when a message is redelivered (LearningPlanSources.ForRule).
             var source = rule.RuleId is { } ruleId ? LearningPlanSources.ForRule(command.Source, ruleId) : command.Source;
 
-            switch (rule.Kind)
-            {
-                case RewardKind.Points:
-                    await _points.HandleAsync(
-                        new AwardPointsCommand(command.TenantId, command.Subject, rule.Value, source, command.Reason),
-                        cancellationToken).ConfigureAwait(false);
-                    break;
-                case RewardKind.Badge when rule.RuleId is { } badgeRuleId && rule.Badge is { } badge:
-                    await _badges.HandleAsync(
-                        new GrantRuleBadgeCommand(command.TenantId, command.Subject, badgeRuleId, badge, source),
-                        cancellationToken).ConfigureAwait(false);
-                    break;
-                    // A free class and a discount are stored as rules but have no fulfilment yet (RewardRule.IsFulfilled): they give nothing.
-            }
+            await _giver.GiveAsync(command.TenantId, command.Subject, rule, source, command.Reason, cancellationToken).ConfigureAwait(false);
         }
     }
 

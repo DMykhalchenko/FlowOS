@@ -61,13 +61,31 @@ public sealed class RewardRuleTests
             RewardRule.Create(Studio, trigger, 1, RewardKind.Points, 5, null, Now)));
     }
 
-    [Theory]
-    [InlineData(RewardTrigger.Attendances)]
-    [InlineData(RewardTrigger.StreakWeeks)]
-    public void ATriggerNothingEvaluatesYet_IsNotAvailable(RewardTrigger trigger)
+    // #7335 builds the streak read model; until then nothing evaluates it.
+    [Fact]
+    public void ATriggerNothingEvaluatesYet_IsNotAvailable()
     {
         Assert.Equal("gamification.rule_trigger_not_available", KeyOf(() =>
-            RewardRule.Create(Studio, trigger, 3, RewardKind.Points, 5, null, Now)));
+            RewardRule.Create(Studio, RewardTrigger.StreakWeeks, 3, RewardKind.Points, 5, null, Now)));
+    }
+
+    // #7398 — the attended-visit ledger counts attendances, so an owner may now make a rule on them, with any count of at least one.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(10)]
+    public void AnAttendancesRule_IsAvailable_ForAnyCountOfAtLeastOne(int threshold)
+    {
+        var rule = RewardRule.Create(Teacher, RewardTrigger.Attendances, threshold, RewardKind.Badge, 0, Lotus, Now);
+
+        Assert.Equal(RewardTrigger.Attendances, rule.Trigger);
+        Assert.Equal(threshold, rule.Threshold);
+    }
+
+    [Fact]
+    public void AnAttendancesRule_OfNoVisits_IsRefused()
+    {
+        Assert.Equal("gamification.rule_threshold_invalid", KeyOf(() =>
+            RewardRule.Create(Studio, RewardTrigger.Attendances, 0, RewardKind.Points, 5, null, Now)));
     }
 
     [Theory]

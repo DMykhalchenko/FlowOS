@@ -27,6 +27,6 @@ public sealed class OwnerRewardRuleSource : IRewardRuleSource
         if (made.Count == 0)
             return await _defaults.GetRulesAsync(owner, trigger, cancellationToken).ConfigureAwait(false);
 
-        return [.. made.Where(r => r.IsActive).Select(r => new ResolvedRewardRule(r.Id, r.Kind, r.Value, r.Badge, r.Threshold))];
+        return [.. made.Where(r => r.IsActive).Select(r => new ResolvedRewardRule(r.Id, r.Kind, r.Value, r.Badge, r.Threshold, r.CreatedAt))];
     }
 }

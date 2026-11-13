@@ -58,7 +58,7 @@ public sealed class GamificationLearningPlanHandlersTests
     private static IRewardGrantRepository NoGrants() => Substitute.For<IRewardGrantRepository>();
 
     private static AwardForLearningPlanHandler Award(IPointTransactionRepository repo) =>
-        new(new DefaultRewardRuleSource(), new AwardPointsHandler(repo), new GrantRuleBadgeHandler(NoGrants()));
+        new(new DefaultRewardRuleSource(), new RuleRewardGiver(new AwardPointsHandler(repo), new GrantRuleBadgeHandler(NoGrants())));
 
     [Theory]
     [MemberData(nameof(BothOwnerKinds))]

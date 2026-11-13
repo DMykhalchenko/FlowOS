@@ -37,8 +37,7 @@ public sealed class LearningPlanAwardsOnPostgresTests(SharedPostgresContainer po
     {
         await using var ctx = NewContext();
         await new AwardForLearningPlanHandler(
-                new DefaultRewardRuleSource(), new AwardPointsHandler(new PointTransactionRepository(ctx)),
-                new GrantRuleBadgeHandler(new RewardGrantRepository(ctx)))
+                new DefaultRewardRuleSource(), new RuleRewardGiver(new AwardPointsHandler(new PointTransactionRepository(ctx)), new GrantRuleBadgeHandler(new RewardGrantRepository(ctx))))
             .HandleAsync(new AwardForLearningPlanCommand(tenant, owner, subject, trigger, source, "r"), CancellationToken.None);
     }
 

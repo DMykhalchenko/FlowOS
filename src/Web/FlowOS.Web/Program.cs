@@ -1083,6 +1083,13 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.Discipli
 // DEC-097 — a second, independent subscriber on OccurrenceSealed: appends the append-only
 // TeacherClientAct chain a teacher's portable client relationships are derived from (#4546).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.OccurrenceSealedTeacherClientActHandler>();
+// #7398 / DEC-248 item 8 — attendance reaches Gamification: every sealed class, and every later change of its presence, reconciles the
+// attended-visit ledger, which issues FirstAttendance / TenAttendances and the owner's «N attendances» rules.
+builder.Services.AddScoped<FlowOS.Web.Gamification.AttendedVisitsReconciler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.AttendedVisitsOnOccurrenceSealedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.AttendedVisitsOnParticipantMarkedPresentHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.AttendedVisitsOnOccurrencePresenceCorrectedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.AttendedVisitsOnParticipantRemovedAfterSealHandler>();
 // #5160 / DEC-118 / INV-REL-002 — a second, independent subscriber on BookingConfirmed (alongside
 // Payments' OrderOnBookingConfirmedHandler): the no-studio ClientBase write for a venue-less booking.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.AddEventParticipantOnVenuelessBookingConfirmedHandler>();
