@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Gamification.Application.Commands;
+using FlowOS.Modules.Gamification.Application.Queries;
 using FlowOS.Modules.Gamification.Application.Rewards;
 using FlowOS.Modules.Gamification.Domain.Aggregates;
 using FlowOS.Modules.Gamification.Domain.ValueObjects;
@@ -46,7 +47,8 @@ public sealed class AttendedVisitsOnPostgresTests(SharedPostgresContainer postgr
                 new OwnerRewardRuleSource(new RewardRuleRepository(ctx), new DefaultRewardRuleSource()),
                 new RuleRewardGiver(new AwardPointsHandler(new PointTransactionRepository(ctx)), new GrantRuleBadgeHandler(new RewardGrantRepository(ctx))),
                 new UnlockAchievementHandler(new AchievementRepository(ctx)),
-                TimeProvider.System)
+                TimeProvider.System,
+                new KyivWeeks())
             .HandleAsync(new ReconcileAttendedVisitsCommand(owner, occurrence, heldAt, present), CancellationToken.None);
     }
 
@@ -162,5 +164,47 @@ public sealed class AttendedVisitsOnPostgresTests(SharedPostgresContainer postgr
             Assert.Equal(toTheirClass.Id, Assert.Single(await visits.GetOwnedByActorAsync(survivor, CancellationToken.None)).Id);
             Assert.Equal(ProbeAnswer.Zero, await new GamificationActorEmptinessProbe(ctx).ProbeAsync(retired, CancellationToken.None));
         }
+    }
+
+    // #7335 — the «Навчання» read on the real database: a client of another person that shares the actor's Guid is not this person, and a
+    // grant of points (not a badge) is not a badge.
+    [Fact]
+    public async Task TheOverview_ReadsOnlyThePersonsOwnBadgeGrantsAndVisits_ByKindAndId()
+    {
+        var actor = PlatformActorId.New();
+        var me = GamificationSubject.OfActor(actor);
+        var notMe = GamificationSubject.OfClient(actor.Value);
+        var teacher = RewardOwner.Practitioner(PlatformActorId.New());
+        var studio = RewardOwner.Studio(TenantId.New());
+        var badge = RewardRule.Create(teacher, RewardTrigger.Attendances, 1, RewardKind.Badge, 0, BadgeSpec.Create("Перше", "attendance", null), RuleMade);
+        var other = RewardRule.Create(teacher, RewardTrigger.Attendances, 9, RewardKind.Badge, 0, BadgeSpec.Create("Дев'ять", "crown", null), RuleMade);
+        var now = new DateTimeOffset(2026, 11, 13, 10, 0, 0, TimeSpan.Zero);
+        await SaveAsync(
+            badge, other,
+            RewardGrant.GrantBadgeFromRule(null, me, badge.Id, badge.Badge!.Value, $"attendances@{badge.Id.Value}", now),
+            PointTransaction.Award(null, me, 10, "x", "r", now),
+            AttendedVisit.Record(teacher, me, Guid.NewGuid(), now.AddDays(-7), now),
+            AttendedVisit.Record(studio, notMe, Guid.NewGuid(), now, now));
+
+        await using var ctx = NewContext();
+        var overview = await new GetAchievementsOverviewQueryHandler(
+                new AttendedVisitRepository(ctx), new RewardGrantRepository(ctx), new RewardRuleRepository(ctx), new KyivWeeks(), new FixedTime(now))
+            .HandleAsync(new GetAchievementsOverviewQuery(actor, [], []), CancellationToken.None);
+
+        Assert.True(overview.HasVisits);
+        Assert.Equal(1, overview.LastWeeks.Sum());
+        Assert.Equal(
+            new[] { (badge.Id.Value, true), (other.Id.Value, false) },
+            overview.Badges.Select(b => (b.RuleId, b.Earned)));
+    }
+
+    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class KyivWeeks : IStreakTimeZone
+    {
+        public TimeZoneInfo Zone { get; } = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv");
     }
 }

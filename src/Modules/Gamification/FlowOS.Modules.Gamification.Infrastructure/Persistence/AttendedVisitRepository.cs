@@ -31,6 +31,12 @@ public sealed class AttendedVisitRepository : IAttendedVisitRepository
             v => v.TenantId == tenantId && v.SubjectKind == subject.Kind && v.SubjectId == subject.Id && v.VoidedAt == null,
             cancellationToken);
 
+    public async Task<IReadOnlyList<AttendedVisit>> GetLiveBySubjectAsync(GamificationSubject subject, CancellationToken cancellationToken)
+        => await _db.AttendedVisits
+            .AsNoTracking()
+            .Where(v => v.SubjectKind == subject.Kind && v.SubjectId == subject.Id && v.VoidedAt == null)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<AttendedVisit>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => await _db.AttendedVisits
             .Where(v => v.SubjectKind == GamificationSubjectKind.PlatformActor && v.SubjectId == actorId.Value)

@@ -20,12 +20,14 @@ public sealed record ReconcileAttendedVisitsCommand(
 /// <summary>
 /// Records a visit for every present subject (reinstating one a correction had voided), voids the visit of anyone no longer present, and then,
 /// for every present subject, issues what attending gives: the achievements <see cref="AchievementType.FirstAttendance"/> and
-/// <see cref="AchievementType.TenAttendances"/>, and the owner's «N attendances» rules.
+/// <see cref="AchievementType.TenAttendances"/>, the owner's «N attendances» rules and the owner's «a streak of N weeks» rules (#7335).
 /// </summary>
 /// <remarks>
 /// <para>A rule counts the subject's live visits to the owner's classes held from the moment the rule was created, and fires once its threshold
 /// is reached — <b>once per (rule, person)</b>, never again (DEC-369 addendum A, the owner's words). The award's source is therefore the rule's
 /// and not the class's (<see cref="AttendanceSources.ForRule"/>): keyed by the class, the N+1st visit would give the reward a second time.</para>
+/// <para>A streak rule (DEC-403) counts the calendar weeks in a row, Monday to Sunday on the studio's clock, each holding a live visit to the
+/// owner's classes held from the rule's creation, and fires the same way — once per (rule, person), source <c>streak@&lt;ruleId&gt;</c>.</para>
 /// <para>An achievement is held per (tenant, subject), so it counts every live visit under that scope, whichever owner's class it was.</para>
 /// <para>Nothing given is taken back when a visit is voided (DEC-369 item 3).</para>
 /// </remarks>
@@ -33,25 +35,29 @@ public sealed class ReconcileAttendedVisitsHandler
 {
     public const int TenAttendancesThreshold = 10;
     private const string Reason = "attendances";
+    private const string StreakReason = "streak_weeks";
 
     private readonly IAttendedVisitRepository _visits;
     private readonly IRewardRuleSource _rules;
     private readonly RuleRewardGiver _giver;
     private readonly UnlockAchievementHandler _achievements;
     private readonly TimeProvider _clock;
+    private readonly IStreakTimeZone _zone;
 
     public ReconcileAttendedVisitsHandler(
         IAttendedVisitRepository visits,
         IRewardRuleSource rules,
         RuleRewardGiver giver,
         UnlockAchievementHandler achievements,
-        TimeProvider clock)
+        TimeProvider clock,
+        IStreakTimeZone zone)
     {
         _visits = visits;
         _rules = rules;
         _giver = giver;
         _achievements = achievements;
         _clock = clock;
+        _zone = zone;
     }
 
     public async Task HandleAsync(ReconcileAttendedVisitsCommand command, CancellationToken cancellationToken)
@@ -65,12 +71,13 @@ public sealed class ReconcileAttendedVisitsHandler
         if (present.Count == 0)
             return;
 
-        var rules = await _rules.GetRulesAsync(command.Owner, RewardTrigger.Attendances, cancellationToken).ConfigureAwait(false);
+        var attendanceRules = await _rules.GetRulesAsync(command.Owner, RewardTrigger.Attendances, cancellationToken).ConfigureAwait(false);
+        var streakRules = await _rules.GetRulesAsync(command.Owner, RewardTrigger.StreakWeeks, cancellationToken).ConfigureAwait(false);
 
         foreach (var subject in present)
         {
             await UnlockAchievementsAsync(command, subject, cancellationToken).ConfigureAwait(false);
-            await FireRulesAsync(command.Owner, subject, rules, cancellationToken).ConfigureAwait(false);
+            await FireRulesAsync(command.Owner, subject, attendanceRules, streakRules, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -114,20 +121,38 @@ public sealed class ReconcileAttendedVisitsHandler
             await _achievements.HandleAsync(new UnlockAchievementCommand(tenantId, subject, AchievementType.TenAttendances, triggerRef), cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task FireRulesAsync(RewardOwner owner, GamificationSubject subject, IReadOnlyList<ResolvedRewardRule> rules, CancellationToken cancellationToken)
+    private async Task FireRulesAsync(
+        RewardOwner owner, GamificationSubject subject,
+        IReadOnlyList<ResolvedRewardRule> attendanceRules, IReadOnlyList<ResolvedRewardRule> streakRules,
+        CancellationToken cancellationToken)
     {
-        if (rules.Count == 0)
+        if (attendanceRules.Count == 0 && streakRules.Count == 0)
             return;
 
         var attendedAt = await _visits.GetAttendedAtAsync(owner, subject, cancellationToken).ConfigureAwait(false);
 
-        foreach (var rule in rules)
+        foreach (var rule in attendanceRules)
         {
-            var counted = rule.CountsFrom is { } from ? attendedAt.Count(at => at >= from) : attendedAt.Count;
-            if (counted < rule.Threshold)
+            if (CountedFrom(attendedAt, rule).Count() < rule.Threshold)
                 continue;
 
             await _giver.GiveAsync(owner.TenantId, subject, rule, AttendanceSources.ForRule(rule), Reason, cancellationToken).ConfigureAwait(false);
         }
+
+        if (streakRules.Count == 0)
+            return;
+
+        var now = _clock.GetUtcNow();
+        foreach (var rule in streakRules)
+        {
+            if (WeeklyStreak.Of(CountedFrom(attendedAt, rule), _zone.Zone, now).Weeks < rule.Threshold)
+                continue;
+
+            await _giver.GiveAsync(owner.TenantId, subject, rule, AttendanceSources.ForStreakRule(rule), StreakReason, cancellationToken).ConfigureAwait(false);
+        }
     }
+
+    // DEC-369 addendum A — a counting rule counts only what happened from its creation; a default rule (no creation) counts everything.
+    private static IEnumerable<DateTimeOffset> CountedFrom(IEnumerable<DateTimeOffset> attendedAt, ResolvedRewardRule rule) =>
+        rule.CountsFrom is { } from ? attendedAt.Where(at => at >= from) : attendedAt;
 }

@@ -20,6 +20,9 @@ public interface IAttendedVisitRepository
     // achievement is held per (tenant, subject) and not per owner.
     Task<int> CountLiveAsync(TenantId? tenantId, GamificationSubject subject, CancellationToken cancellationToken);
 
+    // #7335 — the subject's live visits to anyone's classes: the personal streak of «Навчання» and the owners the person has attended.
+    Task<IReadOnlyList<AttendedVisit>> GetLiveBySubjectAsync(GamificationSubject subject, CancellationToken cancellationToken);
+
     // For the account merge (DEC-137 §4): the visits the actor made, and the visits to the classes the actor owns as a teacher.
     Task<IReadOnlyList<AttendedVisit>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 

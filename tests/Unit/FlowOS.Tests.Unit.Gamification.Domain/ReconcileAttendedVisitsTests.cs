@@ -23,6 +23,7 @@ public sealed class ReconcileAttendedVisitsTests
     private static readonly BadgeSpec Lotus = BadgeSpec.Create("Три заняття", "attendance", null);
 
     private readonly InMemoryAttendedVisitRepository _visits = new();
+    private DateTimeOffset _now = RuleMade.AddDays(30);
     private readonly InMemoryRewardRuleRepository _rules = new();
     private readonly InMemoryPointTransactionRepository _points = new();
     private readonly InMemoryRewardGrantRepository _grants = new();
@@ -33,7 +34,8 @@ public sealed class ReconcileAttendedVisitsTests
         new OwnerRewardRuleSource(_rules, new DefaultRewardRuleSource()),
         new RuleRewardGiver(new AwardPointsHandler(_points), new GrantRuleBadgeHandler(_grants)),
         new UnlockAchievementHandler(_achievements),
-        new FixedClock(RuleMade.AddDays(30)));
+        new FixedClock(_now),
+        new TestStreakZone());
 
     private RewardRule Rule(RewardOwner owner, int threshold, RewardKind kind = RewardKind.Points, int value = 40, BadgeSpec? badge = null)
     {
@@ -113,6 +115,65 @@ public sealed class ReconcileAttendedVisitsTests
 
         await Attend(Studio, RuleMade.AddDays(4), Anna);
         Assert.Single(_points.Store);
+    }
+
+    // #7335, DEC-403 + DEC-369 addendum A — a streak of N weeks counts calendar weeks in a row from the rule's creation, fires on the Nth,
+    // and never again.
+    [Fact]
+    public async Task AStreakRuleOfThreeWeeks_FiresOnTheThirdWeekInARow_OnlyFromItsCreation_AndOnce()
+    {
+        var made = new DateTimeOffset(2026, 11, 2, 8, 0, 0, TimeSpan.Zero);
+        var rule = RewardRule.Create(Studio, RewardTrigger.StreakWeeks, 3, RewardKind.Points, 70, null, made);
+        _rules.Store.Add(rule);
+
+        async Task VisitWeek(int week)
+        {
+            var heldAt = made.AddDays(7 * week + 1);
+            _now = heldAt.AddHours(2);
+            await Attend(Studio, heldAt, Anna);
+        }
+
+        await VisitWeek(-1);
+        await VisitWeek(0);
+        await VisitWeek(1);
+        Assert.Empty(_points.Store);
+
+        await VisitWeek(2);
+        var award = Assert.Single(_points.Store);
+        Assert.Equal(70, award.Delta);
+        Assert.Equal(AttendanceSources.ForStreakRule(new ResolvedRewardRule(rule.Id, rule.Kind, rule.Value, null)), award.Source);
+
+        await VisitWeek(3);
+        Assert.Single(_points.Store);
+    }
+
+    // A teacher's streak counts only weeks with that teacher's classes; another owner's weeks fill the person's own streak, not the rule's.
+    [Fact]
+    public async Task ATeachersStreakRule_CountsOnlyWeeksOfThatTeachersClasses()
+    {
+        var made = new DateTimeOffset(2026, 11, 2, 8, 0, 0, TimeSpan.Zero);
+        _rules.Store.Add(RewardRule.Create(Teacher, RewardTrigger.StreakWeeks, 2, RewardKind.Points, 70, null, made));
+
+        _now = made.AddDays(1).AddHours(2);
+        await Attend(OtherTeacher, made.AddDays(1), Student);
+        _now = made.AddDays(8).AddHours(2);
+        await Attend(Teacher, made.AddDays(8), Student);
+
+        Assert.Empty(_points.Store);
+    }
+
+    [Fact]
+    public async Task AStreakBrokenByAnEmptyWeek_DoesNotFire()
+    {
+        var made = new DateTimeOffset(2026, 11, 2, 8, 0, 0, TimeSpan.Zero);
+        _rules.Store.Add(RewardRule.Create(Studio, RewardTrigger.StreakWeeks, 2, RewardKind.Points, 70, null, made));
+
+        _now = made.AddDays(1).AddHours(2);
+        await Attend(Studio, made.AddDays(1), Anna);
+        _now = made.AddDays(15).AddHours(2);
+        await Attend(Studio, made.AddDays(15), Anna);
+
+        Assert.Empty(_points.Store);
     }
 
     [Fact]

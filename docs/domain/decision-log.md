@@ -12081,3 +12081,17 @@ broken one (#4788).
 - Not decided here: a person ↔ Meta contact conversation (a teacher's own Instagram Direct, L1 follow-up); auto-replies; utility message templates (§3 item 2, a later decision); attachments beyond a link.
 - Impacted Docs: `AGENTS.md` (register rows of `Conversation` / `Message`), `docs/adr/0025-conversations-module-and-ownership.md` (a consequence line), `docs/architecture/meta-integration-v2.md` §5 L3, boards `InboxChatsMeta`, `ChatMeta`, `ChatMetaClosed`, `IntegrationsMetaOnInbox`.
 - Next Action: #10244 layers 1–4 (domain and inbound, reply path, UI, live check).
+
+## DEC-403
+- Title: Gamification — the streak of weeks: Monday to Sunday on the studio's clock, broken by a full week with no visit, one personal streak in «Навчання», and the badges a person can still earn (#7335)
+- Status: **ACCEPTED BY THE OWNER 2026-11-13** — four questions put in the session with a recommended option each; the owner chose the recommended option of all four.
+- Owner: Danylo
+- Related: #7335, #7398, #7358, DEC-217 (D15-S9), DEC-247 (D20-A1, A2), DEC-248 (D20-R2, R7), DEC-369 (addendum A), RES-007
+- Context: DEC-248 D20-R2 makes «a streak of N weeks» a trigger of an owner's rule, and DEC-247 puts the streak (a number + 12 bars) and the badges in «Навчання». Nothing said what a week is, what breaks a streak, whose streak «Навчання» shows, or which badges are «not earned». The visits are the attended-visit ledger of #7398 (presence only).
+- Decision:
+  1. **A week is Monday to Sunday on the studio's clock.** Today that clock is one configured zone, `StudioTime` (Europe/Kyiv; the owner ruling of 2026-07-19 declined per-tenant zones), reached by Gamification through `IStreakTimeZone` as Scheduling's weekly quota reaches it; `Tenant.TimeZoneId` is the seam when a second zone becomes real. A teacher with no studio and the personal number use the same clock.
+  2. **A full week with no attended class breaks the streak; there is no grace week.** The week that is still running never breaks it: with no visit yet this week, the streak runs through last week, and the first visit of the week adds one.
+  3. **«Навчання» shows one personal streak**: weeks with a visit to any class — any studio, any teacher — over every subject that is the person (their platform actor and their CRM client in each studio). An owner's «streak of N weeks» rule counts only the owner's own classes, from the rule's creation, and fires once per (rule, person) (DEC-369 addendum A); its award's source is `streak@<ruleId>`.
+  4. **Badges in «Навчання»:** earned — the badges the person's rule grants carry, as they were given (kept when the rule is later edited or switched off); not earned — the **active** badge rules of the person's places: the studios where they are a client, the teachers whose plan they are in, and the owners of every class they attended. Never another person's data, and no ranking (D20-A2).
+- Impacted Docs: `docs/domain/gamification.md`, `docs/domain/commands-and-queries.md`.
+- Next Action: #7358 draws «Навчання» on `PersonAchievementsOverviewReader`.

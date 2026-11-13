@@ -13,6 +13,9 @@ public interface IRewardGrantRepository
     // Every grant whose subject is this platform actor (Kind = PlatformActor AND Id), for the account merge (DEC-137 §4).
     Task<IReadOnlyList<RewardGrant>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 
+    // #7335 — the badges a subject was given by owners' rules (RuleKind = Badge), for «Навчання»; Kind AND Id.
+    Task<IReadOnlyList<RewardGrant>> GetRuleBadgesAsync(GamificationSubject subject, CancellationToken cancellationToken);
+
     Task AddAsync(RewardGrant grant, CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);

@@ -61,7 +61,8 @@ public sealed class AttendedVisitsReconcilerTests
             new DefaultRewardRuleSource(),
             new RuleRewardGiver(new AwardPointsHandler(Substitute.For<IPointTransactionRepository>()), new GrantRuleBadgeHandler(Substitute.For<IRewardGrantRepository>())),
             new UnlockAchievementHandler(achievements),
-            TimeProvider.System);
+            TimeProvider.System,
+            UtcWeeks());
         return new AttendedVisitsOnOccurrenceSealedHandler(
             new AttendedVisitsReconciler(new GetSealedStudentPresenceQueryHandler(_occurrences), _slots, _clients, reconcile, NullLogger<AttendedVisitsReconciler>.Instance));
     }
@@ -184,6 +185,13 @@ public sealed class AttendedVisitsReconcilerTests
 
         Assert.NotNull(presence);
         Assert.Equal([new PresentStudent(LinkedStudent.Value, true)], presence.Present);
+    }
+
+    private static IStreakTimeZone UtcWeeks()
+    {
+        var zone = Substitute.For<IStreakTimeZone>();
+        zone.Zone.Returns(TimeZoneInfo.Utc);
+        return zone;
     }
 
     private sealed class AlwaysAssembled : IPresenceProof
