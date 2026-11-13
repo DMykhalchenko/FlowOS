@@ -454,6 +454,15 @@ a.ev-hero-studio:focus-visible,
 .ev-reason:focus { border-bottom-color: var(--take); }
 .ev-reason::placeholder { color: var(--sumi-3); }
 
+/* #10302 (ConfirmCancelPaid / DeskConfirmCancelPaid) — the cancel step's rows: a paid booking and its outcome. */
+.ev-paid-head { margin-top: 14px; font-size: 12px; color: var(--sumi-3); }
+.ev-paid-row { padding: 10px 0 6px; border-bottom: 1px solid var(--line-1); }
+.ev-paid-who { display: flex; justify-content: space-between; align-items: baseline; }
+.ev-paid-name { font-size: 15px; font-weight: 600; color: var(--sumi); }
+.ev-paid-sum { font-size: 13px; color: var(--sumi-2); font-variant-numeric: tabular-nums; }
+.ev-paid-only { display: block; min-height: 44px; padding-top: 12px; font-size: 13px; color: var(--sumi-2); }
+.ev-paid-note { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--sumi-2); }
+
 /* register bottom-sheet — pay-timing options */
 /* #2494 — the booking and cancel SHEETS are gone. Their inputs are STEPS in the detail's own body, and
    the dock confirms (component-canon §6b: a detail sheet must not open a sheet). What used to live here

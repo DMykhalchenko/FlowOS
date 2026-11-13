@@ -8382,4 +8382,25 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="PractitionerPublic.InstagramConfirmed" xml:space="preserve">
     <value>confirmed</value>
   </data>
+  <data name="Slot.CancelPaidIntro" xml:space="preserve">
+    <value>The class is cancelled when you confirm. For each paid booking choose what the student gets. With no choice the money is refunded.</value>
+  </data>
+  <data name="Slot.CancelPaidHeading" xml:space="preserve">
+    <value>Paid bookings · {0}</value>
+  </data>
+  <data name="Slot.CancelPaidNote" xml:space="preserve">
+    <value>The one-class membership stays with the student, who picks the new date themself. Unpaid bookings are simply cancelled.</value>
+  </data>
+  <data name="Slot.CancelOutcomeRefund" xml:space="preserve">
+    <value>Refund</value>
+  </data>
+  <data name="Slot.CancelOutcomeMembership" xml:space="preserve">
+    <value>One-class membership</value>
+  </data>
+  <data name="Slot.CancelOutcomeMove" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="Slot.CancelRefundOnly" xml:space="preserve">
+    <value>Refund only</value>
+  </data>
 </root>

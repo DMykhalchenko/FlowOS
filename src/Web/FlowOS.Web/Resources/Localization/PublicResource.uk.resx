@@ -8385,4 +8385,25 @@
   <data name="PractitionerPublic.InstagramConfirmed" xml:space="preserve">
     <value>підтверджено</value>
   </data>
+  <data name="Slot.CancelPaidIntro" xml:space="preserve">
+    <value>Заняття скасується, коли ви підтвердите. Для кожного оплаченого запису оберіть, що отримає учень. Без вибору гроші повернуться.</value>
+  </data>
+  <data name="Slot.CancelPaidHeading" xml:space="preserve">
+    <value>Оплачені записи · {0}</value>
+  </data>
+  <data name="Slot.CancelPaidNote" xml:space="preserve">
+    <value>Абонемент на 1 заняття залишиться в учня, нову дату він обере сам. Неоплачені записи просто скасуються.</value>
+  </data>
+  <data name="Slot.CancelOutcomeRefund" xml:space="preserve">
+    <value>Повернути гроші</value>
+  </data>
+  <data name="Slot.CancelOutcomeMembership" xml:space="preserve">
+    <value>Абонемент на 1 заняття</value>
+  </data>
+  <data name="Slot.CancelOutcomeMove" xml:space="preserve">
+    <value>Перенести</value>
+  </data>
+  <data name="Slot.CancelRefundOnly" xml:space="preserve">
+    <value>Лише повернення грошей</value>
+  </data>
 </root>

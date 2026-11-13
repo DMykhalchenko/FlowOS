@@ -321,14 +321,22 @@ public interface IEventDetailClient
 
     // #8251 — the host's «Скасувати» on the dock (EventOwner / EventTeacher): the same CancelSlotCommand SlotDetail and the edit form send, from the sheet that has the class open. A tenant
     // class is cancelled under its tenant; a venue-less one (tenantId null) under the practitioner who owns it, the handler re-checking that. A default so a test double that does not care stays valid.
-    Task CancelClassAsync(TenantId? tenantId, PlatformActorId actorId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
+    // DEC-405 (#10302) — `outcomes` is what the host chose for each PAID booking in the cancel step (booking id → outcome); null or empty = no choice, which refunds.
+    Task CancelClassAsync(TenantId? tenantId, PlatformActorId actorId, Guid slotId, string reasonCode, IReadOnlyDictionary<Guid, ClassCancelOutcome>? outcomes, CancellationToken cancellationToken)
         => throw new NotSupportedException();
+
+    // DEC-405 (#10302) — the paid, live bookings of a studio class, for the cancel step's choice rows; empty for a class with no studio (no money runs through one) and for a test double.
+    Task<IReadOnlyList<PaidBookingForCancel>> GetPaidBookingsForCancelAsync(TenantId? tenantId, Guid slotId, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<PaidBookingForCancel>>([]);
 
     // #8251 (EventOwnerDraft) — the host's «Відкрити запис» on a draft: the same OpenSlotForBookingCommand the schedule list's sheet sends, under the tenant for a studio draft and under the owning
     // practitioner for a venue-less one (the handler re-checks the owner). A default so a test double that does not care stays valid.
     Task OpenClassAsync(TenantId? tenantId, PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
         => throw new NotSupportedException();
 }
+
+// DEC-405 (#10302) — one row of the cancel step: a live booking whose payment settled. CanKeepAsMembership is false for a booking with no CRM client in the place, which can only be refunded.
+public sealed record PaidBookingForCancel(Guid BookingId, string DisplayName, long AmountKopecks, bool CanKeepAsMembership);
 
 public sealed class EventDetailClient : IEventDetailClient
 {
@@ -1385,13 +1393,51 @@ public sealed class EventDetailClient : IEventDetailClient
         return conflicts.FirstOrDefault(c => c.SessionId == slotId);
     }
 
-    public async Task CancelClassAsync(TenantId? tenantId, PlatformActorId actorId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
+    public async Task CancelClassAsync(TenantId? tenantId, PlatformActorId actorId, Guid slotId, string reasonCode, IReadOnlyDictionary<Guid, ClassCancelOutcome>? outcomes, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
+        var requestingActor = tenantId is null ? actorId : (PlatformActorId?)null;
+        if (outcomes is { Count: > 0 })
+        {
+            await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Scheduling.CancelClassWithOutcomesService>().CancelAsync(
+                tenantId, new ScheduleSlotId(slotId), reasonCode, requestingActor,
+                outcomes.ToDictionary(o => new BookingId(o.Key), o => o.Value), cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         var handler = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Scheduling.Application.Commands.CancelSlotHandler>();
         await handler.HandleAsync(
-            new FlowOS.Modules.Scheduling.Application.Commands.CancelSlotCommand(tenantId, new ScheduleSlotId(slotId), reasonCode, RequestingActorId: tenantId is null ? actorId : null),
+            new FlowOS.Modules.Scheduling.Application.Commands.CancelSlotCommand(tenantId, new ScheduleSlotId(slotId), reasonCode, RequestingActorId: requestingActor),
             cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<PaidBookingForCancel>> GetPaidBookingsForCancelAsync(TenantId? tenantId, Guid slotId, CancellationToken cancellationToken)
+    {
+        if (tenantId is not { } tenant)
+            return [];
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var bookings = await sp.GetRequiredService<IBookingRepository>()
+            .GetBySlotIdsAsync([new SlotId(slotId)], cancellationToken).ConfigureAwait(false);
+        var payments = sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>();
+        var clients = sp.GetRequiredService<IClientRepository>();
+
+        var rows = new List<PaidBookingForCancel>();
+        foreach (var booking in bookings.Where(b => b.Status != BookingStatus.Cancelled && b.TenantIdOrNull == tenant))
+        {
+            var status = await payments.HandleAsync(new GetPaymentStatusByOrderIdQuery(tenant, BookingPaymentOrderId.For(booking.Id.Value)), cancellationToken).ConfigureAwait(false);
+            if (status.Status is not (PaymentStatus.Completed or PaymentStatus.Accepted) || status.AmountKopecks <= 0)
+                continue;
+
+            var isClient = booking.SubjectKind == BookingSubjectKind.Client;
+            var client = isClient
+                ? await clients.FindAsync(new FlowOS.Modules.CRM.Domain.ValueObjects.ClientId(booking.ClientId.Value), tenant, cancellationToken).ConfigureAwait(false)
+                : null;
+            rows.Add(new PaidBookingForCancel(booking.Id.Value, client is null ? string.Empty : $"{client.FirstName} {client.LastName}".Trim(), status.AmountKopecks, isClient));
+        }
+
+        return rows;
     }
 
     public async Task OpenClassAsync(TenantId? tenantId, PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)

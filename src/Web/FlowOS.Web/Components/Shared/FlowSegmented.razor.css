@@ -154,6 +154,16 @@
     text-shadow: none;
     transition: color .15s ease, border-color .15s ease, background .15s ease, scale var(--dur-pop-out) var(--ease-pop);
 }
+/* #10302 (ConfirmCancelPaid) — a filled row whose labels are sentences, not one word: they wrap to two lines inside their equal part instead of being cut with an ellipsis. */
+.seg-filled.seg-wrap .seg-item {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    line-height: 1.2;
+    font-size: 12px;
+    padding: 4px 4px 5px;
+}
+.seg-filled.seg-wrap .seg-item.seg-on { padding-bottom: 4px; }
 .seg-filled .seg-item.seg-on {
     padding-bottom: 0;
     border-bottom: 2px solid var(--take);

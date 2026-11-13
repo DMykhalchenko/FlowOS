@@ -25,6 +25,7 @@
 @using FlowOS.Web.Booking
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Practitioner
+@using FlowOS.Modules.Booking.Domain.Entities
 @using FlowOS.Web.Security
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Modules.CRM.Application.Queries
@@ -667,7 +668,41 @@
                         <strong>@_model.Title</strong>
                         <div>@StudioTime.ToDisplay(_model.StartUtc).ToString("d MMM, HH:mm")</div>
                     </Facts>
-                    <Consequences>@Localizer["Slot.CancelConsequences"]</Consequences>
+                    <Consequences>
+                        @if (_paidBookings.Count == 0)
+                        {
+                            @Localizer["Slot.CancelConsequences"]
+                        }
+                        else
+                        {
+                            @* #10302 (ConfirmCancelPaid / DeskConfirmCancelPaid, DEC-405) — per paid booking: refund, a one-class membership, or a move; no choice = a refund. *@
+                            <p>@Localizer["Slot.CancelPaidIntro"]</p>
+                            <div class="ev-paid-head">@string.Format(Localizer["Slot.CancelPaidHeading"].Value, _paidBookings.Count)</div>
+                            @foreach (var paid in _paidBookings)
+                            {
+                                var row = paid;
+                                <div class="ev-paid-row" data-testid="cancel-paid-row">
+                                    <div class="ev-paid-who">
+                                        <span class="ev-paid-name">@row.DisplayName</span>
+                                        <span class="ev-paid-sum">@(row.AmountKopecks / 100m) ₴</span>
+                                    </div>
+                                    @if (row.CanKeepAsMembership)
+                                    {
+                                        <FlowSegmented Filled="true" Class="seg-wrap"
+                                                       AriaLabel="@row.DisplayName"
+                                                       Items="@_outcomeLabels"
+                                                       ActiveIndex="@OutcomeIndex(row.BookingId)"
+                                                       ActiveIndexChanged="@(i => ChooseOutcome(row.BookingId, i))" />
+                                    }
+                                    else
+                                    {
+                                        <span class="ev-paid-only">@Localizer["Slot.CancelRefundOnly"]</span>
+                                    }
+                                </div>
+                            }
+                            <p class="ev-paid-note">@Localizer["Slot.CancelPaidNote"]</p>
+                        }
+                    </Consequences>
                     <RequiredStep>
                         <input class="ev-reason" type="text" maxlength="120" aria-label="@Localizer["Detail.CancelReasonPlaceholder"]" placeholder="@Localizer["Detail.CancelReasonPlaceholder"]"
                                value="@_hostCancelReason" @oninput="@(e => { _hostCancelReason = e.Value?.ToString() ?? string.Empty; })" />
@@ -3166,12 +3201,25 @@ else if (payOptions.Length == 1)
 
     private string _hostCancelReason = string.Empty;
 
-    private Task OpenCancelClass()
+    // #10302 — the paid bookings the step lists, and the choice per booking (outcome ordinal: 0 refund, 1 one-class membership, 2 move). A booking not in the map has no choice, which refunds.
+    private IReadOnlyList<PaidBookingForCancel> _paidBookings = [];
+    private readonly Dictionary<Guid, ClassCancelOutcome> _cancelOutcomes = [];
+    private string[] _outcomeLabels = [];
+
+    private int OutcomeIndex(Guid bookingId) => _cancelOutcomes.TryGetValue(bookingId, out var outcome) ? (int)outcome : 0;
+
+    private void ChooseOutcome(Guid bookingId, int index) => _cancelOutcomes[bookingId] = (ClassCancelOutcome)index;
+
+    private async Task OpenCancelClass()
     {
-        if (_busy || !CanCancelHostedClass) return Task.CompletedTask;
+        if (_busy || !CanCancelHostedClass) return;
         _hostCancelReason = string.Empty;
+        _cancelOutcomes.Clear();
+        _outcomeLabels = [Localizer["Slot.CancelOutcomeRefund"].Value, Localizer["Slot.CancelOutcomeMembership"].Value, Localizer["Slot.CancelOutcomeMove"].Value];
+        _paidBookings = _model?.TenantId is { } tenantId
+            ? await Client.GetPaidBookingsForCancelAsync(new TenantId(tenantId), SlotId, CancellationToken.None)
+            : [];
         EnterStep(Step.CancelClass);
-        return Task.CompletedTask;
     }
 
     // The step's confirm: true = the class is cancelled (the step closes and the detail re-reads, so the dock and the body say so); false = the refusal is in the notice and the step stays.
@@ -3185,7 +3233,8 @@ else if (payOptions.Length == 1)
         StateHasChanged();
         try
         {
-            await Client.CancelClassAsync(_model.TenantId is { } tenantId ? new TenantId(tenantId) : null, _actor.GetValueOrDefault(), SlotId, _hostCancelReason.Trim(), CancellationToken.None);
+            await Client.CancelClassAsync(_model.TenantId is { } tenantId ? new TenantId(tenantId) : null, _actor.GetValueOrDefault(), SlotId, _hostCancelReason.Trim(),
+                _cancelOutcomes.Where(o => _paidBookings.Any(p => p.BookingId == o.Key && p.CanKeepAsMembership)).ToDictionary(o => o.Key, o => o.Value), CancellationToken.None);
             _busy = false;
             _step = Step.None;
             await LoadAsync();
