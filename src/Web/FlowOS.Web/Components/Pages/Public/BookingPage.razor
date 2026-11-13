@@ -1908,6 +1908,22 @@ else
                 return;
             }
 
+            // #10305 — over `/p/{slug}` the page leaves for its own address the moment the seat is held (OnAfterRenderAsync), and
+            // the checkout is opened THERE (TryResumeOwedPaymentAsync). A checkout opened here wrote a Pending payment the own
+            // page then read as a return from the provider: «платіж обробляється», the seat held and no key to pay. The order
+            // the own page asks about is provisioned by the booking's outbox event, drained inline as the guest door does (#6354).
+            if (ReturnHref is not null)
+            {
+                await using (var drainScope = ScopeFactory.CreateAsyncScope())
+                {
+                    await FlowOS.Web.Booking.PublicBookingGuestRegisterEndpoints.DrainOutboxAsync(
+                        drainScope.ServiceProvider, Logger, CancellationToken.None);
+                }
+
+                _state = BookState.Success;
+                return;
+            }
+
             // Online prepay: generate a checkout against whichever online provider the owner has connected
             // (#5047, GenerateOnlineCheckoutHandler — never assumed to be LiqPay); the callback (POST
             // /payments/callback for LiqPay, /payments/mono/callback for monobank) settles the payment. The

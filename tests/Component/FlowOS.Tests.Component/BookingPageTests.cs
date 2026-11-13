@@ -1629,6 +1629,46 @@ public sealed class BookingPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.StartsWith($"http://localhost/s/demo-studio/book/{SlotId}?booked=", nav.Uri, StringComparison.Ordinal));
     }
 
+    private static IPaymentProviderCredentialResolver DemoCredentialResolver()
+    {
+        var resolver = Substitute.For<IPaymentProviderCredentialResolver>();
+        resolver.ResolveAsync(Arg.Any<ConnectionOwner>(), Arg.Any<PaymentProvider>(), Arg.Any<CancellationToken>())
+            .Returns(new ResolvedProviderCredential(
+                "priv", IsPlatformFallback: false, PublicKey: LiqPayCredential.Placeholder("demo_stand").PublicKey));
+        return resolver;
+    }
+
+    // #10305 — the checkout is opened on the booking page's own address, where the confirmation and the provider's return live.
+    // Opened over `/p` as well, it wrote a Pending payment the page then met as a «return from the provider»: «платіж обробляється»,
+    // the seat held and no key to pay. So over `/p` the seat is made and nothing is opened; the own page offers the pay key.
+    [Fact]
+    public void EmbeddedOverAPage_PayingByCard_OpensNoCheckoutBeforeLeaving()
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var resolver = DemoCredentialResolver();
+        var cut = RenderReady(trialPolicy: null, credentialResolver: resolver, returnHref: "/p/ada");
+        cut.Find(".bk-pay-way:not(.bk-pay-way--muted)").Click();   // «Карткою»
+        cut.Find(".bk-confirm-btn").Click();
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        cut.WaitForAssertion(() => Assert.StartsWith($"http://localhost/s/demo-studio/book/{SlotId}?booked=", nav.Uri, StringComparison.Ordinal));
+        resolver.DidNotReceiveWithAnyArgs().ResolveAsync(default!, default, default);
+    }
+
+    // The control of the test above: on the booking page's own address the same choice does open the checkout, so the
+    // «did not receive» there is not a resolver that is never asked.
+    [Fact]
+    public void OnTheOwnAddress_PayingByCard_OpensTheCheckout()
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var resolver = DemoCredentialResolver();
+        var cut = RenderReady(trialPolicy: null, credentialResolver: resolver);
+        cut.Find(".bk-pay-way:not(.bk-pay-way--muted)").Click();
+        cut.Find(".bk-confirm-btn").Click();
+
+        cut.WaitForAssertion(() => resolver.ReceivedWithAnyArgs().ResolveAsync(default!, default, default));
+    }
+
     [Fact]
     public void SignedInSheet_WithAChoiceOfWays_ChoosesNothingForTheVisitor_UntilTheyPick()
     {
