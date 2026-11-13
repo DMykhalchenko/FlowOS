@@ -69,13 +69,13 @@ Each permission below has: the use case in one paragraph (paste), the reviewer's
 
 **Reviewer steps.**
 1. Sign in as the review account's student side (or a second test user added as a role) → `/settings` → «Сповіщення» → Messenger → **«Підключити»** → the code / `m.me` link.
-2. In Messenger, open the Page link: the code is sent; the Page answers with a confirmation.
-3. The settings screen shows Messenger as connected.
+2. Open the Page link **from a Facebook account that is not an administrator of the Page, on a phone, in the Messenger / Facebook app** (measured 2026-11-13, §8): the link carries the code as a referral event; written from the Page's own administrator, or through messenger.com in a desktop browser, no code reaches FlowOS. Send one message.
+3. The settings screen shows Messenger as connected (Refresh after sending).
 4. Trigger a notification (a booking confirmation) → it arrives in Messenger from the Page within 24 h of the message in step 2.
 
 **Frames.** `NotifSettings` (before) → Messenger thread (recorded) → `NotifSettings` (connected) → the delivered notification (recorded).
 
-**Caveat to resolve before filing.** v2 doc §1: «Delivery to Messenger — never exercised against a live app». Step 4 has to be run once on a dev-mode app **before** the screencast is recorded; a review screencast that fails on camera is a rejection.
+**Caveat to resolve before filing.** Binding was exercised on prod on 2026-11-13 and works (§8). **Step 4, a notification delivered to Messenger, was not**: the only Messenger template is `booking.host_notified` («someone booked your class», to the host), and the review account's studio is withheld from every public surface by DEC-401, so a second person cannot book a class there (the booking page answers «Class not available»). A test class created for this was cancelled. Either show step 4 another way (see the open question in §8) or file `pages_messaging` without it; a screencast that fails on camera is a rejection.
 
 ## 6. Screenshots to produce
 
@@ -97,7 +97,7 @@ The agent can only produce what the app renders without a Meta account (1, 4); e
 - [ ] flowos-ops#2735 shipped; review account created on prod, flag on for the review days.
 - [ ] Prod env: `Meta__InstagramAppId/Secret`, `Meta__BusinessLoginConfigId` (system-user token; assets Pages + Instagram; permissions §0), redirect URIs registered (`meta-integrations-setup.md`).
 - [ ] Reviewer's test users added in the dashboard; the apps' privacy policy, data-deletion and deauthorize URLs are set (they exist: `/account/facebook-data-deletion`, `/account/facebook-deauthorize`).
-- [ ] §5 step 4 run once for real.
+- [ ] §5 step 4 (a notification delivered to Messenger) run once for real, or the decision to file without it recorded (§8).
 - [ ] Screencasts recorded in English UI or with English captions (Meta reviewers read English; the product UI is Ukrainian).
 - [ ] Nothing in the submission mentions a permission outside §0's «yes» rows.
 
@@ -110,4 +110,7 @@ Screenshots: issue #5374, comment «Screenshots» (private store).
 - The review account (`Owner` of its space, `Student`) had no Teacher role; it was added through Menu → Create → «Become a teacher» (Yoga, `/p/meta-review`, Київ). The public page `/p/meta-review` now exists.
 - After the Instagram Login keys were applied on prod and the Instagram redirect URL («Set up Instagram business login») was set, §2 ran end to end with the Instagram account `flowos.in.ua` (Instagram Tester, invite accepted): Connect → Instagram consent for «FlowOS Messaging-IG» («View profile and access media», one permission) → «@flowos.in.ua · confirmed» → «Instagram · confirmed · @flowos.in.ua ✓» on `/p/meta-review` → Disconnect → «Not connected». Frames `prod-ig-1…5` on #5374.
 - Meta app state seen read-only the same day: configuration «Space connect (L2)» (system-user token, Pages + Instagram accounts, `business_management`, `instagram_basic`, `pages_messaging`, `pages_show_list`); Facebook Login redirect URIs include `/connect/meta/callback` and `/connect/instagram/callback`; the app is **Unpublished** (development mode); «Instagram API with Instagram login» is marked legacy by Meta (Unified login is the recommended setup); **Become a Tech Provider** is offered on the dashboard before App Review can be submitted.
-- Not measured: the `business_management` before/after in Graph API Explorer (the token would be visible in the frame), a message delivered through `pages_messaging` (§5 step 4), and the Facebook disconnect.
+- **Teacher page visibility.** `/p/meta-review` appeared in the public `sitemap.xml` once the teacher role existed: DEC-401 withholds only the studio. The platform's catalogue hide («Сховати з каталогу» on `/platform/practitioners`) removed it from the sitemap (checked: other `/p/…` pages stayed, this one went); the direct address still opens by design. When the review account is created by script (flowos-ops#2741) and given the teacher role, that hide is a manual step.
+- **Messenger binding, prod, 2026-11-13.** The webhook works: Meta's own `messages` test reached `/messenger/webhook` (signed, accepted). A real message from the Page's own administrator never produced a delivery. With a second Facebook account added as app **Tester** (the invite appears under Settings → Apps and websites → Requests of that account), the m.me link opened **from a phone** gave a referral event (`SHORTLINK/OPEN_THREAD`, code present) → result `Activated`, then the message → `MessageRecorded`, and FlowOS showed Facebook «connected». Opening the same link through messenger.com in a desktop browser gave messages without the code (`code False … Ignored`). The Messenger web client also asks the person for the end-to-end PIN. Webhook logging that made this readable: #10285, #10292.
+- **Notification delivery to Messenger was not shown.** The only Messenger template is `booking.host_notified` (host told of a booking; recipient: the slot's linked instructor, else the studio's Host account). To trigger it a second FlowOS account has to book a class of the review studio, and DEC-401 makes that studio unbookable publicly. A free online test class and a studio instructor «meta-verification» were created on prod for this; booking failed with «Class not available», the class was **cancelled** (reason recorded, no bookings) and the instructor record remains. **Open question for the owner:** show delivery from another account that hosts an ordinary public studio, lift the studio's withholding for the test, or file `pages_messaging` without a delivery clip.
+- Not measured: the `business_management` before/after in Graph API Explorer (the token would be visible in the frame) and the Facebook disconnect.
