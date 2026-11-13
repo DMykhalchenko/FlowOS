@@ -12123,6 +12123,6 @@ broken one (#4788).
   3. **The default is refund.** A paid booking with no choice is refunded, as D50-S2 already says. An item in «Потребує дії» always leads to an action and closes.
   4. **One payment, exactly one outcome.** A repeated delivery of `ClassCancelled` changes nothing. An unpaid booking is only cancelled.
   5. **Scope.** A studio and an independent teacher; `TenantId` isolation is unchanged, and a studio-less teacher's membership carries no tenant (DEC-364 shape).
-- Not decided here: the outcome of a paid booking the student made with a membership (the class is returned to the membership, D50-S2); the notice text; the 1440 board (the same content in a panel with the keys inside, drawn after the phone board is approved).
+- Not decided here: the outcome of a paid booking the student made with a membership (the class is returned to the membership, D50-S2); the notice text.
 - Impacted Docs: `docs/ui/redesign/decisions-D50-event-facets.md` (D50-S2 extended), `docs/ui/redesign/board-index.md`, the Booking / Payments / Memberships domain docs when built.
 - Next Action: the owner's review of the board; then the code in layers (domain outcome and handler, sheet, live check) under #10302.

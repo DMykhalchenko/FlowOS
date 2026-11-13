@@ -307,7 +307,7 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 | `RentChargeDetail` | [`RentLedger`](canvas/RentLedger.html), [`RentCancel`](canvas/RentCancel.html) | — | — | — | [spec](../components/RentChargeDetail/spec.md) | — |
 | `CollaborationRequestDetail` | [`SpacePropose`](canvas/SpacePropose.html), [`LeaderSheet`](canvas/LeaderSheet.html) | — | — | — | [spec](../components/CollaborationRequestDetail/spec.md) | — |
 | `TerminalChargeSheet` | **нет доски** | — | — | — | [spec](../components/TerminalChargeSheet/spec.md) | — |
-| `FlowConfirmStep` | [`ConfirmCancel`](canvas/ConfirmCancel.html), [`ConfirmCancelPaid`](canvas/ConfirmCancelPaid.html) (отмена заняття, у якого є оплачені записи: у шторці по кожному запису вибір «Повернути гроші · Абонемент на 1 заняття · Перенести», без вибору — повернення; у шторці немає «Назад», D52-E2; 1440 — той самий вміст у панелі з ключами всередині, окремої дошки ще немає; #10302, DEC-405, на ратификацию), [`CancelDone`](canvas/CancelDone.html) | — | — | — | [spec](../components/FlowConfirmStep/spec.md) | — |
+| `FlowConfirmStep` | [`ConfirmCancel`](canvas/ConfirmCancel.html), [`ConfirmCancelPaid`](canvas/ConfirmCancelPaid.html) (отмена заняття, у якого є оплачені записи: у шторці по кожному запису вибір «Повернути гроші · Абонемент на 1 заняття · Перенести», без вибору — повернення; у шторці немає «Назад», D52-E2; 1440 — [`DeskConfirmCancelPaid`](canvas/DeskConfirmCancelPaid.html), діалог по центру, ключ усередині; #10302, DEC-405, на ратификацию), [`CancelDone`](canvas/CancelDone.html) | — | — | — | [spec](../components/FlowConfirmStep/spec.md) | — |
 
 ### Формы, поля, каркас
 
