@@ -110,11 +110,12 @@ internal static class SitemapEndpoints
             if (!page.InSitemap)
                 continue;
 
-            entries.Add(new((page.Target.City, page.Target.Group) switch
+            entries.Add(new((page.Target.City, page.Target.Group, page.Target.District) switch
             {
-                (null, _) => "/classes",
-                ({ } city, null) => $"/classes/{city}",
-                ({ } city, { } group) => $"/classes/{city}/{group}",
+                (null, _, _) => "/classes",
+                ({ } city, null, _) => $"/classes/{city}",
+                ({ } city, { } group, null) => $"/classes/{city}/{group}",
+                ({ } city, { } group, { } district) => $"/classes/{city}/{group}/{district}",
             }, null));
         }
 

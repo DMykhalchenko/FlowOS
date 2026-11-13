@@ -61,6 +61,7 @@ public sealed class SitemapCoverageTests
         ["/classes"] = "catalogue — the index, advertised when any page is Indexable",
         ["/classes/{City}"] = "catalogue — one entry per Indexable city page",
         ["/classes/{City}/{Group}"] = "catalogue — one entry per Indexable group page, and /classes/online/{group}",
+        ["/classes/{City}/{Group}/{District}"] = "catalogue — one entry per Indexable district page of a group (#10317)",
         ["/help"] = "static — the help centre's list",
         ["/help/{Slug}"] = "one per article in IHelpCatalogue.All (the page's own lookup is IHelpCatalogue.Find)",
         ["/s/{Slug}"] = "one per LISTABLE studio — the catalog's own predicate, shared in code via IPublicStudioDirectoryClient.GetAllListableStudiosAsync",

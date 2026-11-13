@@ -208,6 +208,15 @@ a.cc-teacher {
     line-height: 1.5;
 }
 
+/* #10317 — the line under the list (boards …District, DeskClassCatalogue): small, muted, its links in the take colour. */
+.cc-also {
+    margin: 16px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--sumi-2);
+}
+
+.cc-also a,
 .cc-thin a,
 .cc-link {
     font-weight: 600;

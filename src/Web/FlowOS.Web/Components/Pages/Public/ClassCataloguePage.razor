@@ -1,11 +1,12 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* Canon: docs/operations/visibility-baseline-2026-11.md §4 · boards ClassCatalogue, ClassCatalogueThin, ClassCatalogueOnline, ClassCatalogueIndex, DeskClassCatalogue, DeskClassCatalogueThin, DeskClassCatalogueCity,
-   DeskClassCatalogueIndex (D52-C13, #9976). The class catalogue: /classes (the cities and groups that have a page), /classes/{city} (a city's groups and its nearest classes), /classes/{city}/{group} and
-   /classes/online/{group} (the classes of one group, by day). Whether a page exists, and whether it may be indexed, is the resolver's decision (IClassCatalogueResolver) — the middleware answers an Absent page with a
+   DeskClassCatalogueIndex (D52-C13, #9976), ClassCatalogueDistrict, DeskClassCatalogueDistrict (#10317). The class catalogue: /classes (the cities and groups that have a page), /classes/{city} (a city's groups and its nearest classes), /classes/{city}/{group} and
+   /classes/online/{group} (the classes of one group, by day), /classes/{city}/{group}/{district} (the same, for the spaces of one district). Whether a page exists, and whether it may be indexed, is the resolver's decision (IClassCatalogueResolver) — the middleware answers an Absent page with a
    404 before this component runs, so the not-found text below is only the answer to a race. *@
 @page "/classes"
 @page "/classes/{City}"
 @page "/classes/{City}/{Group}"
+@page "/classes/{City}/{Group}/{District}"
 @layout LandingLayout
 @attribute [AllowAnonymous]
 @using System.Globalization
@@ -86,11 +87,19 @@ else
                 {
                     <span aria-current="page">@CityName(target.City)</span>
                 }
-                else
+                else if (target.District is null)
                 {
                     <a href="/classes/@target.City">@CityName(target.City)</a>
                     <span aria-hidden="true">›</span>
                     <span aria-current="page">@_text.GroupName(target.Group)</span>
+                }
+                else
+                {
+                    <a href="/classes/@target.City">@CityName(target.City)</a>
+                    <span aria-hidden="true">›</span>
+                    <a href="@target.WithoutDistrict.Path">@_text.GroupName(target.Group)</a>
+                    <span aria-hidden="true">›</span>
+                    <span aria-current="page">@_text.DistrictName(target.City, target.District)</span>
                 }
             }
         </nav>
@@ -127,6 +136,8 @@ else
 
     [Parameter] public string? Group { get; set; }
 
+    [Parameter] public string? District { get; set; }
+
     // §4.4: filters are query strings only; the page's canonical stays the unfiltered path.
     [SupplyParameterFromQuery(Name = "d")] public string? DisciplineQuery { get; set; }
 
@@ -152,6 +163,9 @@ else
     private IReadOnlyList<ClassCatalogueResolution> _all = [];
     private IReadOnlyDictionary<ClassCatalogueTarget, ClassCataloguePageContent> _contents = new Dictionary<ClassCatalogueTarget, ClassCataloguePageContent>();
     private ClassCatalogueResolution? _cityPage;
+
+    // #10317 — the district pages of this page's group in its city (on a district page: its siblings and itself).
+    private IReadOnlyList<ClassCatalogueResolution> _districts = [];
     private ClassCatalogueResolution? _onlinePage;
     private int _visible = PageSize;
 
@@ -161,7 +175,7 @@ else
         _visible = PageSize;
         var culture = CultureInfo.CurrentUICulture;
         var text = new ClassCatalogueText(Localizer, culture, Cities, CatalogueReader);
-        var target = ClassCatalogueTarget.TryParse(City, Group, Cities, CatalogueReader);
+        var target = ClassCatalogueTarget.TryParse(City, Group, District, Cities, CatalogueReader);
         if (target is null)
         {
             _resolution = null;
@@ -177,7 +191,10 @@ else
             return;
         }
 
-        _all = await Resolver.ResolveAllAsync(CancellationToken.None);
+        // #10317 — district pages are their own list: every place below that lists a city's groups, the index or online lists the pages without a district.
+        var all = await Resolver.ResolveAllAsync(CancellationToken.None);
+        _districts = [.. all.Where(r => r.Target.District is not null && r.Target.City == target.City && r.Target.Group == target.Group).OrderByDescending(r => r.Classes).ThenBy(r => r.Target.District, StringComparer.Ordinal)];
+        _all = [.. all.Where(r => r.Target.District is null)];
         var page = await Catalogue.GetPageAsync(target, CancellationToken.None);
         _contents = await ContentsAsync(_all.Where(r => r.Target.City is not null && r.Target.Group is not null && (target.City is null || r.Target.City == target.City)).Select(r => r.Target));
 
@@ -385,6 +402,49 @@ else
                 }
             </p>
         }
+        @DistrictLinks
+    </text>;
+
+    // #10317 — boards DeskClassCatalogue / ClassCatalogue (the group page) and …District (a district page): one line under the list. The group page names the district pages of its
+    // group that exist; a district page names the whole city's page of its group, its sibling districts and the group's online page. Nothing is drawn when there is nothing to name.
+    private RenderFragment DistrictLinks => @<text>
+        @{
+            var target = _resolution!.Target;
+        }
+        @if (target.City is { } city && city != ICityReference.OnlineSlug && target.Group is { } group)
+        {
+            @if (target.District is null && _districts.Count > 0)
+            {
+                <p class="cc-also">
+                    @Localizer["Catalogue.ByDistrict", _text!.GroupName(group)]
+                    @for (var i = 0; i < _districts.Count; i++)
+                    {
+                        var d = _districts[i];
+                        @(i == 0 ? " " : " · ")<a href="@d.CanonicalPath">@_text.DistrictName(city, d.Target.District!)</a>
+                    }
+                </p>
+            }
+            else if (target.District is not null)
+            {
+                var others = new List<(string Label, string Href)>();
+                if (_all.FirstOrDefault(r => r.Target == target.WithoutDistrict) is { } whole)
+                    others.Add((_text!.Heading(whole.Target), whole.CanonicalPath));
+                foreach (var d in _districts.Where(d => d.Target != target))
+                    others.Add((_text!.Heading(d.Target), d.CanonicalPath));
+                if (_onlinePage is not null)
+                    others.Add((_text!.Heading(_onlinePage.Target), _onlinePage.CanonicalPath));
+                @if (others.Count > 0)
+                {
+                    <p class="cc-also">
+                        @Localizer["Catalogue.MoreInCatalogue"]
+                        @for (var i = 0; i < others.Count; i++)
+                        {
+                            @(i == 0 ? " " : " · ")<a href="@others[i].Href">@others[i].Label</a>
+                        }
+                    </p>
+                }
+            }
+        }
     </text>;
 
     // «з пілатесу у Києві» — the group in the genitive and the city in the locative, the same two words the opening is made of.
@@ -392,7 +452,7 @@ else
     {
         var target = _resolution!.Target;
         var of = ClassCatalogueGroups.All(CatalogueReader).FirstOrDefault(g => g.Key == target.Group)?.ClassesOfUk ?? string.Empty;
-        return target.City == ICityReference.OnlineSlug ? of : $"{of} {_text!.Locative(target.City!)}";
+        return target.City == ICityReference.OnlineSlug ? of : $"{of} {_text!.PlaceLocative(target)}";
     }
 
     private RenderFragment CityBody => @<text>

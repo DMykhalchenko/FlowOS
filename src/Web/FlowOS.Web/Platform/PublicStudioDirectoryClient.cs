@@ -90,7 +90,7 @@ public interface IPublicStudioDirectoryClient
 /// </remarks>
 public sealed record ListableStudioRef(TenantId TenantId, string Slug);
 
-public sealed record ListablePlaceRef(TenantId TenantId, string Slug, string Name, string? StreetAddress, string? AddressLocality);
+public sealed record ListablePlaceRef(TenantId TenantId, string Slug, string Name, string? StreetAddress, string? AddressLocality, string? AddressDistrict = null);
 
 public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
 {
@@ -244,7 +244,7 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
 
         return listable
             .Where(t => !string.IsNullOrWhiteSpace(t.Slug))
-            .Select(t => new ListablePlaceRef(t.Id, t.Slug, t.Name, t.StreetAddress, t.AddressLocality))
+            .Select(t => new ListablePlaceRef(t.Id, t.Slug, t.Name, t.StreetAddress, t.AddressLocality, t.AddressDistrict))
             .ToList();
     }
 
