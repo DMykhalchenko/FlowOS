@@ -3,10 +3,10 @@ namespace FlowOS.Web.ClassCatalogue;
 
 /// <summary>
 /// How much the catalogue has to say about one page: the classes and the distinct teachers on it. <c>City</c> is a city slug or
-/// <see cref="FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference.OnlineSlug"/>; <c>Group</c> null is the city's page as a whole.
-/// Counts only — nothing here names a person, a space or a student.
+/// <see cref="FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference.OnlineSlug"/>; <c>Group</c> null is the city's page as a whole; <c>District</c> is a district slug
+/// of the city for the page of one group in one district (#10317), null otherwise. Counts only — nothing here names a person, a space or a student.
 /// </summary>
-public sealed record ClassCataloguePage(string City, string? Group, int Classes, int Teachers)
+public sealed record ClassCataloguePage(string City, string? Group, int Classes, int Teachers, string? District = null)
 {
     public ClassCataloguePageState State => ClassCatalogueThresholds.Evaluate(Classes, Teachers);
 }

@@ -28,7 +28,9 @@ internal static class ClassCatalogueJsonLd
             var cityName = cities.TryGetBySlug(target.City, out var city) ? city.NameUk : target.City;
             items.Add((cityName, origin + new ClassCatalogueTarget(target.City, null).Path));
             if (target.Group is { } group)
-                items.Add((text.GroupName(group), origin + target.Path));
+                items.Add((text.GroupName(group), origin + target.WithoutDistrict.Path));
+            if (target.District is { } district)
+                items.Add((text.DistrictName(target.City, district), origin + target.Path));
         }
 
         return JsonLdSchemas.BreadcrumbList(items);

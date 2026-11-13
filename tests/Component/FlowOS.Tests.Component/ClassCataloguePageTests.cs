@@ -15,7 +15,8 @@ namespace FlowOS.Tests.Component;
 public sealed class ClassCataloguePageTests : FlowOSTestContext
 {
     private static readonly JsonCityReference Cities = JsonCityReference.FromJson("""
-        { "version": "v1", "cities": [ { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [] } ] }
+        { "version": "v1", "cities": [ { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [],
+          "districts": [ { "slug": "podil", "nameUk": "Поділ", "locativeUk": "на Подолі" }, { "slug": "obolon", "nameUk": "Оболонь", "locativeUk": "на Оболоні" } ] } ] }
         """);
 
     private readonly CultureInfo _before = CultureInfo.CurrentUICulture;
@@ -98,6 +99,52 @@ public sealed class ClassCataloguePageTests : FlowOSTestContext
         var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "yoga"));
 
         Assert.Empty(cut.FindAll("a a"));
+    }
+
+    // #10317 (board DeskClassCatalogue) — the group page names its district pages under the list, the one with more classes first; nothing when the group has none.
+    [Fact]
+    public void AGroupPage_NamesItsDistrictPages_UnderTheList()
+    {
+        Page(new ClassCatalogueTarget("kyiv", "yoga"), ClassCataloguePageState.Indexable, 12, 4, [Row(0)]);
+        Page(new ClassCatalogueTarget("kyiv", "yoga", "obolon"), ClassCataloguePageState.Thin, 2, 1);
+        Page(new ClassCatalogueTarget("kyiv", "yoga", "podil"), ClassCataloguePageState.Indexable, 10, 3);
+
+        var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "yoga"));
+
+        var line = cut.Find(".cc-also");
+        Assert.StartsWith("Йога за районами:", line.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.Equal(["/classes/kyiv/yoga/podil", "/classes/kyiv/yoga/obolon"], line.QuerySelectorAll("a").Select(a => a.GetAttribute("href")));
+        Assert.Equal(["Поділ", "Оболонь"], line.QuerySelectorAll("a").Select(a => a.TextContent.Trim()));
+    }
+
+    [Fact]
+    public void AGroupPageWithNoDistrictPages_HasNoDistrictLine()
+    {
+        Page(new ClassCatalogueTarget("kyiv", "yoga"), ClassCataloguePageState.Indexable, 12, 4, [Row(0)]);
+
+        var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "yoga"));
+
+        Assert.Empty(cut.FindAll(".cc-also"));
+    }
+
+    // #10317 (board ClassCatalogueDistrict) — a district page: the district in the h1 and the crumbs (the group a link back), and under the list the city's page of the group, the other districts and online.
+    [Fact]
+    public void ADistrictPage_HasTheDistrictInItsWords_AndLeadsToTheGroupItsSiblingsAndOnline()
+    {
+        Page(new ClassCatalogueTarget("kyiv", "yoga", "podil"), ClassCataloguePageState.Indexable, 10, 3, [Row(0)]);
+        Page(new ClassCatalogueTarget("kyiv", "yoga"), ClassCataloguePageState.Indexable, 23, 6);
+        Page(new ClassCatalogueTarget("kyiv", "yoga", "obolon"), ClassCataloguePageState.Thin, 2, 1);
+        Page(new ClassCatalogueTarget("online", "yoga"), ClassCataloguePageState.Thin, 3, 1);
+
+        var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "yoga").Add(c => c.District, "podil"));
+
+        Assert.Equal("Йога на Подолі", cut.Find("h1.cc-title").TextContent.Trim());
+        Assert.Equal(["/practitioners", "/classes/kyiv", "/classes/kyiv/yoga"], cut.FindAll(".cc-crumbs a").Select(a => a.GetAttribute("href")));
+        Assert.Equal("Поділ", cut.Find(".cc-crumbs [aria-current=page]").TextContent.Trim());
+        var line = cut.Find(".cc-also");
+        Assert.StartsWith("Ще в каталозі:", line.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.Equal(["/classes/kyiv/yoga", "/classes/kyiv/yoga/obolon", "/classes/online/yoga"], line.QuerySelectorAll("a").Select(a => a.GetAttribute("href")));
+        Assert.Equal(["Йога у Києві", "Йога на Оболоні", "Онлайн-йога"], line.QuerySelectorAll("a").Select(a => a.TextContent.Trim()));
     }
 
     [Fact]

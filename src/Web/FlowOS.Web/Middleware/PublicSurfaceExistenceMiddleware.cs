@@ -50,9 +50,9 @@ internal sealed class PublicSurfaceExistenceMiddleware
     private static readonly Regex HelpArticleRoute =
         new(@"^/help/(?<slug>[^/]+)/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    // #9976 — the class catalogue: /classes, /classes/{city}, /classes/{city}/{group} (and /classes/online/{group}). Whether a page exists is the resolver's decision, not a lookup.
+    // #9976 — the class catalogue: /classes, /classes/{city}, /classes/{city}/{group}, /classes/{city}/{group}/{district} (#10317) (and /classes/online/{group}). Whether a page exists is the resolver's decision, not a lookup.
     private static readonly Regex ClassCatalogueRoute =
-        new(@"^/classes(?:/(?<city>[^/]+)(?:/(?<group>[^/]+))?)?/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        new(@"^/classes(?:/(?<city>[^/]+)(?:/(?<group>[^/]+)(?:/(?<district>[^/]+))?)?)?/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex StudioClassesRoute =
         new(@"^/s/(?<slug>[^/]+)/classes/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -148,7 +148,7 @@ internal sealed class PublicSurfaceExistenceMiddleware
         if (ClassCatalogueRoute.Match(path) is { Success: true } catalogueRoute)
         {
             var target = FlowOS.Web.ClassCatalogue.ClassCatalogueTarget.TryParse(
-                catalogueRoute.Groups["city"].Value, catalogueRoute.Groups["group"].Value, cities, catalogueReader);
+                catalogueRoute.Groups["city"].Value, catalogueRoute.Groups["group"].Value, catalogueRoute.Groups["district"].Value, cities, catalogueReader);
             var resolution = target is null ? null : await catalogue.ResolveAsync(target, context.RequestAborted).ConfigureAwait(false);
             if (resolution is null || resolution.State == FlowOS.Web.ClassCatalogue.ClassCataloguePageState.Absent)
             {

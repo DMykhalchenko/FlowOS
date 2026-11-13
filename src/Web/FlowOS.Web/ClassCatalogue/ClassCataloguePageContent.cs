@@ -58,5 +58,6 @@ public sealed record ClassCataloguePageContent(
     private static bool Belongs(ClassCatalogueTarget target, ClassCataloguePlaced p) =>
         target.City is not null
         && string.Equals(p.City, target.City, StringComparison.Ordinal)
-        && (target.Group is null || string.Equals(p.Group, target.Group, StringComparison.Ordinal));
+        && (target.Group is null || string.Equals(p.Group, target.Group, StringComparison.Ordinal))
+        && (target.District is null || string.Equals(p.District, target.District, StringComparison.Ordinal));
 }

@@ -51,7 +51,7 @@ public static class ClassCatalogueSupplyBuilder
         var confidential = taxonomy.GetAll().Where(e => e.Confidential).Select(e => e.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var notPlaced = new Dictionary<string, int>(StringComparer.Ordinal);
         var unknownLocalities = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-        var placed = new List<(string City, string Group, string? Teacher, PublicSlotDto Slot, ListablePlaceRef? Place)>();
+        var placed = new List<(string City, string Group, string? Teacher, PublicSlotDto Slot, ListablePlaceRef? Place, string? District)>();
 
         void Skip(string reason) => notPlaced[reason] = notPlaced.GetValueOrDefault(reason) + 1;
 
@@ -76,6 +76,7 @@ public static class ClassCatalogueSupplyBuilder
             }
 
             string? city;
+            string? district = null;
             ListablePlaceRef? classPlace = null;
             if (string.Equals(slot.Format, nameof(ClassFormat.Online), StringComparison.Ordinal))
             {
@@ -111,9 +112,12 @@ public static class ClassCatalogueSupplyBuilder
             {
                 city = resolved.Slug;
                 classPlace = place;
+                // #10317 — a stored district counts only while it is on the list of the city the address names now (the rule of StudioBusinessFacts.DistrictOf).
+                if (resolved.TryGetDistrict(place.AddressDistrict, out var inCity))
+                    district = inCity.Slug;
             }
 
-            placed.Add((city, group.Key, TeacherKey(slot), slot, classPlace));
+            placed.Add((city, group.Key, TeacherKey(slot), slot, classPlace, district));
         }
 
         var pages = new List<ClassCataloguePage>();
@@ -124,15 +128,21 @@ public static class ClassCatalogueSupplyBuilder
                 pages.Add(Page(byCity.Key, null, byCity));
 
             foreach (var byGroup in byCity.GroupBy(p => p.Group).OrderBy(g => g.Key, StringComparer.Ordinal))
+            {
                 pages.Add(Page(byCity.Key, byGroup.Key, byGroup));
+
+                // #10317 — one page per district of the group's classes in this city; a class whose space has no district is on the city's page only.
+                foreach (var byDistrict in byGroup.Where(p => p.District is not null).GroupBy(p => p.District!).OrderBy(g => g.Key, StringComparer.Ordinal))
+                    pages.Add(Page(byCity.Key, byGroup.Key, byDistrict) with { District = byDistrict.Key });
+            }
         }
 
         var supply = new ClassCatalogueSupply(
             fromUtc, toUtc, pages, slots.Count, slots.Count - placed.Count, notPlaced, [.. unknownLocalities]);
-        return new ClassCataloguePlacement(supply, [.. placed.Select(p => new ClassCataloguePlaced(p.City, p.Group, p.Slot, p.Place))]);
+        return new ClassCataloguePlacement(supply, [.. placed.Select(p => new ClassCataloguePlaced(p.City, p.Group, p.Slot, p.Place) { District = p.District })]);
     }
 
-    private static ClassCataloguePage Page(string city, string? group, IEnumerable<(string City, string Group, string? Teacher, PublicSlotDto Slot, ListablePlaceRef? Place)> classes)
+    private static ClassCataloguePage Page(string city, string? group, IEnumerable<(string City, string Group, string? Teacher, PublicSlotDto Slot, ListablePlaceRef? Place, string? District)> classes)
     {
         var list = classes.ToList();
         return new ClassCataloguePage(city, group, list.Count, list.Select(c => c.Teacher).Where(t => t is not null).Distinct(StringComparer.Ordinal).Count());

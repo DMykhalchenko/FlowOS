@@ -22,7 +22,8 @@ namespace FlowOS.Tests.Unit.Web.Middleware;
 public sealed class ClassCatalogueStateAnswerTests
 {
     private static readonly JsonCityReference Cities = JsonCityReference.FromJson("""
-        { "version": "v1", "cities": [ { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [] } ] }
+        { "version": "v1", "cities": [ { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [],
+          "districts": [ { "slug": "podil", "nameUk": "Поділ", "locativeUk": "на Подолі" } ] } ] }
         """);
 
     private static readonly JsonCatalogueReader Catalogue = JsonCatalogueReader.FromJson("""
@@ -77,6 +78,7 @@ public sealed class ClassCatalogueStateAnswerTests
     [InlineData("/classes/kyiv")]
     [InlineData("/classes/kyiv/yoga")]
     [InlineData("/classes/online/yoga")]
+    [InlineData("/classes/kyiv/yoga/podil")]
     public async Task AnAbsentPage_Answers404_AheadOfBlazor(string path)
     {
         var (context, reached) = await RunAsync(path, ClassCataloguePageState.Absent);
@@ -89,6 +91,8 @@ public sealed class ClassCatalogueStateAnswerTests
     [InlineData("/classes/atlantis")]
     [InlineData("/classes/kyiv/knitting")]
     [InlineData("/classes/online")]
+    [InlineData("/classes/kyiv/yoga/atlantis")]
+    [InlineData("/classes/online/yoga/podil")]
     public async Task AnAddressThatNamesNoPage_Answers404_EvenWhenEveryPageThereIsIsIndexable(string path)
     {
         var (context, reached) = await RunAsync(path, ClassCataloguePageState.Indexable);
@@ -101,6 +105,16 @@ public sealed class ClassCatalogueStateAnswerTests
     public async Task AThinPage_ReachesBlazor_AndSaysNoindexFollowInAHeader()
     {
         var (context, reached) = await RunAsync("/classes/kyiv/yoga", ClassCataloguePageState.Thin);
+
+        Assert.True(reached);
+        Assert.Equal("noindex, follow", context.Response.Headers["X-Robots-Tag"].ToString());
+    }
+
+    // #10317 — a district page answers by the same rule: Thin says so in a header, Indexable says nothing.
+    [Fact]
+    public async Task AThinDistrictPage_ReachesBlazor_AndSaysNoindexFollowInAHeader()
+    {
+        var (context, reached) = await RunAsync("/classes/kyiv/yoga/podil", ClassCataloguePageState.Thin);
 
         Assert.True(reached);
         Assert.Equal("noindex, follow", context.Response.Headers["X-Robots-Tag"].ToString());
@@ -120,6 +134,7 @@ public sealed class ClassCatalogueStateAnswerTests
     [InlineData("/classes/Kyiv/Yoga", "/classes/kyiv/yoga")]
     [InlineData("/classes/kyiv/yoga/", "/classes/kyiv/yoga")]
     [InlineData("/classes/KYIV", "/classes/kyiv")]
+    [InlineData("/classes/kyiv/yoga/Podil", "/classes/kyiv/yoga/podil")]
     public async Task AnAddressThatIsNotTheCanonicalOne_MovesToItPermanently(string requested, string canonical)
     {
         var (context, reached) = await RunAsync(requested, ClassCataloguePageState.Indexable);
