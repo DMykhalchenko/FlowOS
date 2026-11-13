@@ -78,9 +78,14 @@ internal sealed class SpaceAuthority : ISpaceAuthority, ISpaceOwnership
         if (owner is { } named)
             return named == actor;
 
-        return await HostsOf(space)
-            .AnyAsync(id => id == actor.Value, cancellationToken)
+        // No owner row: every Host of the space owns it — except one who is there AS an administrator. An accepted administrator holds the Host
+        // role too, so without this exclusion a space the migration left ownerless would make its administrators owners.
+        var isAdministrator = await _db.SpaceMembers.AsNoTracking()
+            .AnyAsync(m => m.TenantId == space && m.ActorId == actor && m.Role == SpaceRole.Administrator, cancellationToken)
             .ConfigureAwait(false);
+
+        return !isAdministrator
+            && await HostsOf(space).AnyAsync(id => id == actor.Value, cancellationToken).ConfigureAwait(false);
     }
 
     private IQueryable<SpaceMember> ActiveMembersOf(TenantId space)

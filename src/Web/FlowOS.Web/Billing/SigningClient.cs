@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Access;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Web.Localization;
+using FlowOS.Web.Security;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -90,8 +92,19 @@ public sealed class SigningClient : ISigningClient
     private const int ListLimit = 50;
 
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ISpaceOwnerGuard _owner;
 
-    public SigningClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+    public SigningClient(IServiceScopeFactory scopeFactory, ISpaceOwnerGuard owner)
+    {
+        _scopeFactory = scopeFactory;
+        _owner = owner;
+    }
+
+    // DEC-257 / #7435 — the signing documents are the tariff's and the invoices' paperwork, so a STUDIO's are the OWNER's: an administrator sees none
+    // and signs none. A practitioner's own documents have no owner/administrator split.
+    private async Task<bool> IsRefusedAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
+        => subject.Kind == SubscriptionSubjectKind.Studio
+           && !await _owner.IsOwnerOfAsync(new TenantId(subject.Id), cancellationToken).ConfigureAwait(false);
 
     public Task<IReadOnlyList<SigningRequestView>> ListForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken)
         => ListAsync(SubscriptionSubject.Practitioner(actor), cancellationToken);
@@ -125,6 +138,9 @@ public sealed class SigningClient : ISigningClient
 
     private async Task<IReadOnlyList<SigningRequestView>> ListAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
     {
+        if (await IsRefusedAsync(subject, cancellationToken).ConfigureAwait(false))
+            return [];
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         var subscriptions = scope.ServiceProvider.GetRequiredService<ISubscriptionRepository>();
 
@@ -151,6 +167,9 @@ public sealed class SigningClient : ISigningClient
     private async Task<SigningActionResult> StartSigningSessionAsync(
         SubscriptionSubject subject, DocumentSigningRequestId requestId, CancellationToken cancellationToken)
     {
+        if (await IsRefusedAsync(subject, cancellationToken).ConfigureAwait(false))
+            return SigningActionResult.Fail(SpaceAccessErrors.OwnerOnly);
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         var requests = scope.ServiceProvider.GetRequiredService<IDocumentSigningRequestRepository>();
 
@@ -175,6 +194,9 @@ public sealed class SigningClient : ISigningClient
     private async Task<SigningActionResult> RetrySigningAsync(
         SubscriptionSubject subject, DocumentSigningRequestId requestId, CancellationToken cancellationToken)
     {
+        if (await IsRefusedAsync(subject, cancellationToken).ConfigureAwait(false))
+            return SigningActionResult.Fail(SpaceAccessErrors.OwnerOnly);
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         var requests = scope.ServiceProvider.GetRequiredService<IDocumentSigningRequestRepository>();
 
@@ -318,6 +340,9 @@ public sealed class SigningClient : ISigningClient
     private async Task<SigningActionResult> SubmitSignedArtifactAsync(
         SubscriptionSubject subject, DocumentSigningRequestId requestId, byte[] artifact, CancellationToken cancellationToken)
     {
+        if (await IsRefusedAsync(subject, cancellationToken).ConfigureAwait(false))
+            return SigningActionResult.Fail(SpaceAccessErrors.OwnerOnly);
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         var requests = scope.ServiceProvider.GetRequiredService<IDocumentSigningRequestRepository>();
 

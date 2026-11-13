@@ -239,6 +239,11 @@ public sealed class SigningRequestBackfillTests
         services.AddSingleton<ILogger<SigningClient>>(NullLogger<SigningClient>.Instance);
         var provider = services.BuildServiceProvider();
 
-        return new SigningClient(provider.GetRequiredService<IServiceScopeFactory>());
+        return new SigningClient(provider.GetRequiredService<IServiceScopeFactory>(), new OwnerOfEverySpace());
+    }
+
+    private sealed class OwnerOfEverySpace : FlowOS.Web.Security.ISpaceOwnerGuard
+    {
+        public Task<bool> IsOwnerOfAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId space, CancellationToken cancellationToken) => Task.FromResult(true);
     }
 }

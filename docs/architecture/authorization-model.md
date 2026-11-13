@@ -95,6 +95,24 @@ There are no tenant-scoped authorization roles. The legacy "Studio roles"
 (StudioOwner, StudioAdmin, Instructor, Receptionist, Client) are dissolved — they
 are replaced by the facet model above and have no authorization significance.
 
+#### The owner and the administrators of a space (DEC-257, #7435)
+
+Inside the Host facet a space has two kinds of person: its **owner** and its **administrators**. The `Host` role is still the claim that a person works in a studio, and it stays behind every
+`StudioStaff` gate — an administrator holds it, so they can do everything a studio does. What they cannot do is the owner's three areas:
+
+| Owner-only area | Where it is enforced (server, not a hidden button) |
+|---|---|
+| the tariff and the invoices | `SubscriptionBillingClient` (purchase, cancellation, signer) refuses a studio mutation with `space.owner_only`; `/admin/settings/billing/plans` carries `[Authorize(Policy = SpaceOwner)]` |
+| the payment providers | `PaymentProviderConnectionsClient` (connect, rotate, payout, disconnect — a studio subject) refuses with `space.owner_only` |
+| deleting the space | the policy `AuthorizationPolicies.SpaceOwner` is ready; **no space-deletion operation exists yet**, and the one that arrives must sit behind it |
+
+How: the policy `space.owner` = the `Host` role **and** `SpaceOwnerRequirement` (the person is the owner of the space in their `tenant_id` claim, asked of `ISpaceOwnership` from a fresh scope). A Blazor
+client has no HTTP pipeline in front of it, so it asks `ISpaceOwnerGuard` (the circuit's person, the same `ISpaceOwnership`) before the mutation. An unnamed person or a failed read answers «not the owner».
+
+- **Who is the owner.** The `SpaceMember` row with `Role = Owner` (see `docs/domain/aggregates.md` → *SpaceMember*). A space with no owner row yet is owned by every Host account of it; the migration gives the single Host of a tenant its row.
+- **Who is «in» the space.** `ISpaceAuthority` answers «owner or administrator» as the union of an **active** `SpaceMember` row and a `Host` account whose home tenant is the space, so nobody loses access to messages and notes (DEC-262, DEC-271). An invited, not yet accepted person is in neither.
+- **Granting and taking away.** Accepting an invitation gives the account the `Host` role and the space as its home tenant; removal takes both back. Both rotate the account's security stamp, because the role and the tenant travel as claims in the cookie. An account holds **one** home space today, so a person who already runs a space of their own cannot also administer another (`space_member.person_has_own_space`).
+
 ## Scope Model
 
 - Platform scope: cross-tenant operations; requires a platform authorization role; strictly limited + audited.
