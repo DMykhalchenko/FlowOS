@@ -1,0 +1,91 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards LearningBadges / DeskLearningBadges (#7358): the title Cormorant 26 (30 in the panel), «Отримано N з M» 15 (14 in the panel) in
+   the second ink; a three-column grid, 18 px between rows, 20 px under the hero; a 64 px circle with a 28 px glyph, its name 12 under it,
+   6 px apart. Earned: the take hue at 18 % behind a 1.5 px take outline, the glyph in the take ink. Not earned: a dashed 1.5 px outline
+   and the glyph in the muted ink, the whole badge at 45 % (D15-S9 — the badge is not a control, so this is not a disabled state). */
+.lbs {
+    color: var(--sumi);
+}
+
+.lbs-ctx {
+    display: none;
+    font: 700 var(--text-xs)/1.2 var(--sans);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--take-ink);
+}
+
+.lbs-title {
+    margin: 0;
+    font: 600 26px/1.1 var(--display);
+}
+
+.lbs-sub {
+    margin: 2px 0 0;
+    font: 400 var(--text-md)/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+.lbs-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 18px;
+    margin-top: 20px;
+}
+
+.lbs-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.lbs-circle {
+    width: 64px;
+    height: 64px;
+    border-radius: 32px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.lbs-badge--earned .lbs-circle {
+    background: color-mix(in srgb, var(--take-hi) 18%, transparent);
+    border: 1.5px solid var(--take);
+    color: var(--take-ink);
+}
+
+.lbs-badge--ahead { opacity: .45; }
+
+.lbs-badge--ahead .lbs-circle {
+    background: transparent;
+    border: 1.5px dashed var(--sumi-2);
+    color: var(--sumi-2);
+}
+
+.lbs-name {
+    font: 400 12px/1.25 var(--sans);
+    text-align: center;
+}
+
+/* DeskLearningBadges: the panel's hero — the eyebrow, a larger title and a hairline of the ink at 45 % under it (DeskBooked's panel). */
+@media (min-width: 1024px) {
+    .lbs-ctx { display: block; }
+
+    .lbs-title {
+        margin-top: 6px;
+        font-size: 30px;
+        line-height: 1.05;
+    }
+
+    .lbs-sub {
+        margin-top: 6px;
+        font-size: var(--text-sm);
+    }
+
+    .lbs-hero {
+        padding-bottom: 16px;
+        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    }
+}

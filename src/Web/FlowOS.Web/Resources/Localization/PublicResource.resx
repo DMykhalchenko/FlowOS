@@ -1530,6 +1530,33 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.EnrollmentsPlans" xml:space="preserve">
     <value>Plans</value>
   </data>
+  <data name="Learning.Streak" xml:space="preserve">
+    <value>Streak</value>
+  </data>
+  <data name="Learning.StreakWeeksOne" xml:space="preserve">
+    <value>week in a row</value>
+  </data>
+  <data name="Learning.StreakWeeksFew" xml:space="preserve">
+    <value>weeks in a row</value>
+  </data>
+  <data name="Learning.StreakWeeksMany" xml:space="preserve">
+    <value>weeks in a row</value>
+  </data>
+  <data name="Learning.StreakBarsLabel" xml:space="preserve">
+    <value>Visits over 12 weeks</value>
+  </data>
+  <data name="Learning.Badges" xml:space="preserve">
+    <value>Badges</value>
+  </data>
+  <data name="Learning.BadgesEarned" xml:space="preserve">
+    <value>{0} of {1} earned</value>
+  </data>
+  <data name="Learning.BadgeEarned" xml:space="preserve">
+    <value>{0} — earned</value>
+  </data>
+  <data name="Learning.BadgeAhead" xml:space="preserve">
+    <value>{0} — not earned yet</value>
+  </data>
   <data name="Enrollment.ProgressOf" xml:space="preserve">
     <value>{0} of {1}</value>
   </data>

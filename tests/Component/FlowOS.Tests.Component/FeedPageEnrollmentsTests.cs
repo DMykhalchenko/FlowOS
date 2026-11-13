@@ -32,6 +32,7 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
     {
         var feedFocus = JSInterop.SetupModule($"./js/feed-focus.js?v={AssetVersion.Current}");
         feedFocus.SetupVoid("centreNow", _ => true).SetVoidResult();
+        Services.AddSingleton(EmptyAchievementsOverview.Reader());
     }
 
     [Fact]
