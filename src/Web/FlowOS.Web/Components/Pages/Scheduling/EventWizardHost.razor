@@ -15,6 +15,7 @@
 @inject ILogger<EventWizardHost> Logger
 @inject IStringLocalizer<SharedResource> Shared
 @inject StudioTime StudioClock
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 @* #7317 (DEC-204, D13-W1…W5) — the host of the five-step event wizard, behind `Release.Scheduling.EventWizard` (default-off; CreateSlotPage mounts it only
    when the flag is on). It owns what the shell does not: which step the person is on and where «Скасувати» goes. The ROWS of each step arrive in the next
@@ -175,6 +176,10 @@
     // #7373 — the studio whose weekly online limit a class counts against (a personal class counts against its teacher, the actor of the circuit).
     [Parameter] public TenantId? OwnerTenant { get; set; }
 
+    // D52-B1 (#10300) — the space's «cancel if too few bookings» rule a NEW class opens with. Read after the page's first render, so it is
+    // applied when it arrives — once, only while the switch is still off, never on a class being edited, resumed or held.
+    [Parameter] public MinBookingsRule? MinBookingsDefault { get; set; }
+
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private bool _isEdit;
@@ -184,6 +189,8 @@
     private bool _hallDefaulted;
     private IReadOnlyList<string> _titles = [];
     private EventWizardModel _model = default!;
+    private bool _startsFromDefaults;
+    private bool _minBookingsDefaultApplied;
     private IReadOnlyList<WhatError> _whatErrors = [];
     private IReadOnlyList<WhenError> _whenErrors = [];
     private IReadOnlyList<WhereError> _whereErrors = [];
@@ -203,6 +210,7 @@
     {
         _isEdit = Existing is not null;
         var held = Existing is null && Resume is null ? Session.Take(OwnerTenant) : null;
+        _startsFromDefaults = Existing is null && Resume is null && held is null;
         _model = Existing ?? Resume ?? held?.Model ?? EventWizardModel.CreateDefault(StudioClock, NowUtc);
         _step = _isEdit ? StepCount : Resume is not null ? Math.Clamp(ResumeStep, 1, StepCount) : held?.Step ?? 1;
         _titles =
@@ -225,6 +233,14 @@
         // again when the price changes (WhoStep), never over a value the person picked, and never over a class that is being edited, resumed or held.
         if (Existing is null && Resume is null)
             StudioTrialStart.Apply(_model, StudioTrial);
+
+        if (_startsFromDefaults && !_minBookingsDefaultApplied && MinBookingsDefault is { } minBookings
+            && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingMinBookingsCancel))
+        {
+            _minBookingsDefaultApplied = true;
+            if (!_model.MinBookingsOn)
+                _model.ApplyMinBookingsDefault(minBookings);
+        }
 
         // The instructor the page just created through «+ Додати інструктора» becomes the leader — once per new value, never over a later choice.
         if (InstructorToSelect is { } added && added != _selectedFromPage)

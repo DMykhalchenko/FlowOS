@@ -1395,6 +1395,14 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2048)")
                         .HasColumnName("default_meeting_link");
 
+                    b.Property<int?>("DefaultMinBookings")
+                        .HasColumnType("integer")
+                        .HasColumnName("default_min_bookings");
+
+                    b.Property<int?>("DefaultMinBookingsHoursBefore")
+                        .HasColumnType("integer")
+                        .HasColumnName("default_min_bookings_hours_before");
+
                     b.Property<string>("Gallery")
                         .IsRequired()
                         .HasColumnType("jsonb")

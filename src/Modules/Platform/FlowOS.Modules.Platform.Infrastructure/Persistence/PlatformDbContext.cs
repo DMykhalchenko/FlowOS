@@ -249,6 +249,8 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // Rental), and a store-generated column would let EF drop it from the INSERT.
             b.Property(t => t.PremisesKind).HasColumnName("premises_kind").HasDefaultValue(PremisesKind.Studio).ValueGeneratedNever();
             b.Property(t => t.OperatingMode).HasColumnName("operating_mode").HasDefaultValue(OperatingMode.Rental).ValueGeneratedNever();
+            b.Property(t => t.DefaultMinBookings).HasColumnName("default_min_bookings");
+            b.Property(t => t.DefaultMinBookingsHoursBefore).HasColumnName("default_min_bookings_hours_before");
             b.Property(t => t.DefaultMeetingLink).HasColumnName("default_meeting_link").HasMaxLength(MeetingLink.MaxLength);
             // #4086 — the studio's brand mark. A media KEY, not a URL, for the same reason as
             // FlowOSUser.AvatarRef above: the store owns how it is served (`/media/{ref}`), so the row

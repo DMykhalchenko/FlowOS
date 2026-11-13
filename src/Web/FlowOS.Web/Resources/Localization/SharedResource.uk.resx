@@ -4823,4 +4823,13 @@ Email: {Email}
   <data name="HostingRequestAuthor.CancelDone" xml:space="preserve">
     <value>Запит скасовано.</value>
   </data>
+  <data name="SpaceSettings.MinBookings.Heading" xml:space="preserve">
+    <value>Мало записів</value>
+  </data>
+  <data name="SpaceSettings.MinBookings.Switch" xml:space="preserve">
+    <value>Скасовувати заняття</value>
+  </data>
+  <data name="SpaceSettings.MinBookings.Note" xml:space="preserve">
+    <value>Діє для нових занять. У кожному занятті ці значення можна змінити.</value>
+  </data>
 </root>

@@ -235,8 +235,14 @@ public sealed class EventWizardModel
         set
         {
             _seats = value;
-            if (value >= 1 && MinBookings > value)
-                MinBookings = value;
+            if (value < 1)
+                return;
+
+            // A minimum that came from the space's default is the wish: it rises again when a larger hall's seats arrive after it.
+            if (_minBookingsWish is { } wish)
+                _minBookings = Math.Clamp(wish, 1, value);
+            else if (_minBookings > value)
+                _minBookings = value;
         }
     }
 
@@ -245,11 +251,32 @@ public sealed class EventWizardModel
     // D52-B1 (#10300) — «Скасувати, якщо мало записів»: off by default; the minimum is 1…Seats, the hours one of MinBookingsRule.AllowedHours (default 3).
     public bool MinBookingsOn { get; set; }
 
-    public int MinBookings { get; set; } = 1;
+    // Set by the person (stepper, a loaded class) it is theirs and no longer follows the seats up; only the default's wish does.
+    public int MinBookings
+    {
+        get => _minBookings;
+        set
+        {
+            _minBookings = value;
+            _minBookingsWish = null;
+        }
+    }
+
+    private int _minBookings = 1;
+    private int? _minBookingsWish;
 
     public int MinBookingsHours { get; set; } = MinBookingsRule.DefaultHoursBefore;
 
     public MinBookingsRule? MinBookingsForSave => MinBookingsOn ? new MinBookingsRule(MinBookings, MinBookingsHours) : null;
+
+    // A new class opens with the space's rule: switched on, the minimum held to the seats the class has.
+    public void ApplyMinBookingsDefault(MinBookingsRule rule)
+    {
+        MinBookingsOn = true;
+        _minBookingsWish = rule.MinBookings;
+        _minBookings = Math.Clamp(rule.MinBookings, 1, Math.Max(1, Seats));
+        MinBookingsHours = MinBookingsRule.AllowedHours.Contains(rule.HoursBefore) ? rule.HoursBefore : MinBookingsRule.DefaultHoursBefore;
+    }
 
     // The switch of an existing class: its stored rule, or off.
     private void ReadMinBookings(int? count, int? hours)

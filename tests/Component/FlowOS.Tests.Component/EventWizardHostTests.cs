@@ -489,4 +489,58 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         Assert.Empty(Quota.Calls);
         Assert.Empty(cut.FindAll(".wzq"));
     }
+
+    // D52-B1 (#10300) — a NEW class opens with the space's «cancel if too few bookings» rule on step 4 (only while the flag is on), the minimum held to the hall's seats.
+    private static readonly IReadOnlyList<HallDto> SmallHall = [new(Guid.NewGuid(), "Малий зал", 2, null, null, [])];
+
+    private async Task<IRenderedComponent<EventWizardHost>> RenderOnStepFourAsync(bool flagOn, MinBookingsRule? spaceDefault, IReadOnlyList<HallDto> halls)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(flagOn
+            ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingMinBookingsCancel)
+            : new OnlyReleaseFlagGate());
+        var cut = Render<EventWizardHost>(p => p
+            .Add(x => x.Halls, halls)
+            .Add(x => x.Instructors, OneTeacher)
+            .Add(x => x.MinBookingsDefault, spaceDefault));
+        await NameItAsync(cut);
+        await PressAsync(cut, 2);
+        await PressAsync(cut, 2);
+        await PressAsync(cut, 2);
+        return cut;
+    }
+
+    [Fact]
+    public async Task ANewClass_OpensWithTheSpacesMinBookingsRule_WhileTheFlagIsOn()
+    {
+        var cut = await RenderOnStepFourAsync(flagOn: true, new MinBookingsRule(5, 12), OneHall);
+
+        Assert.Equal("true", cut.Find(".wzo-mb .flow-switch").GetAttribute("aria-checked"));
+        Assert.Contains("5", cut.Find(".wzo-mb-row--count").TextContent);
+        Assert.Contains("12", cut.Find(".wzo-mb-note").TextContent);
+    }
+
+    [Fact]
+    public async Task ANewClass_WithNoSpaceDefault_StartsWithTheSwitchOff()
+    {
+        var cut = await RenderOnStepFourAsync(flagOn: true, spaceDefault: null, OneHall);
+
+        Assert.Equal("false", cut.Find(".wzo-mb .flow-switch").GetAttribute("aria-checked"));
+    }
+
+    [Fact]
+    public async Task TheSpacesRule_IsNotApplied_WhileTheFlagIsOff()
+    {
+        var cut = await RenderOnStepFourAsync(flagOn: false, new MinBookingsRule(5, 12), OneHall);
+
+        Assert.Empty(cut.FindAll(".wzo-mb"));
+    }
+
+    [Fact]
+    public async Task TheSpacesMinimum_IsHeldToTheHallsSeats()
+    {
+        var cut = await RenderOnStepFourAsync(flagOn: true, new MinBookingsRule(5, 3), SmallHall);
+
+        Assert.Contains("2", cut.Find(".wzo-mb-row--count").TextContent);
+        Assert.DoesNotContain("5", cut.Find(".wzo-mb-row--count").TextContent);
+    }
 }

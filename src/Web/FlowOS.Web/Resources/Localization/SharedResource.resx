@@ -4850,4 +4850,13 @@ Submitted: {SubmittedAt}</value>
   <data name="HostingRequestAuthor.CancelDone" xml:space="preserve">
     <value>Request cancelled.</value>
   </data>
+  <data name="SpaceSettings.MinBookings.Heading" xml:space="preserve">
+    <value>Too few bookings</value>
+  </data>
+  <data name="SpaceSettings.MinBookings.Switch" xml:space="preserve">
+    <value>Cancel classes</value>
+  </data>
+  <data name="SpaceSettings.MinBookings.Note" xml:space="preserve">
+    <value>Applies to new classes. You can change these values in each class.</value>
+  </data>
 </root>
