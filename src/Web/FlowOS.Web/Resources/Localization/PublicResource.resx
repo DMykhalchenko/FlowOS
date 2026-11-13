@@ -8420,4 +8420,34 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Slot.CancelRefundOnly" xml:space="preserve">
     <value>Refund only</value>
   </data>
+  <data name="Guides.Title" xml:space="preserve">
+    <value>Guides</value>
+  </data>
+  <data name="Guides.Back" xml:space="preserve">
+    <value>‹ FlowOS</value>
+  </data>
+  <data name="Guides.Crumbs" xml:space="preserve">
+    <value>Breadcrumbs</value>
+  </data>
+  <data name="Guides.Updated" xml:space="preserve">
+    <value>Updated {0}</value>
+  </data>
+  <data name="Guides.NearestClasses" xml:space="preserve">
+    <value>Nearest classes</value>
+  </data>
+  <data name="Guides.AllClasses" xml:space="preserve">
+    <value>All classes ›</value>
+  </data>
+  <data name="Guides.NotFound" xml:space="preserve">
+    <value>No such guide</value>
+  </data>
+  <data name="Guides.Fact.One" xml:space="preserve">
+    <value>FlowOS guides: where to practise, what it costs and how to start — {0} article.</value>
+  </data>
+  <data name="Guides.Fact.Few" xml:space="preserve">
+    <value>FlowOS guides: where to practise, what it costs and how to start — {0} articles.</value>
+  </data>
+  <data name="Guides.Fact.Many" xml:space="preserve">
+    <value>FlowOS guides: where to practise, what it costs and how to start — {0} articles.</value>
+  </data>
 </root>

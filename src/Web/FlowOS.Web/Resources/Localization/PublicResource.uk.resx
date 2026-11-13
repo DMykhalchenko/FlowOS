@@ -8423,4 +8423,34 @@
   <data name="Slot.CancelRefundOnly" xml:space="preserve">
     <value>Лише повернення грошей</value>
   </data>
+  <data name="Guides.Title" xml:space="preserve">
+    <value>Гіди</value>
+  </data>
+  <data name="Guides.Back" xml:space="preserve">
+    <value>‹ FlowOS</value>
+  </data>
+  <data name="Guides.Crumbs" xml:space="preserve">
+    <value>Навігація</value>
+  </data>
+  <data name="Guides.Updated" xml:space="preserve">
+    <value>Оновлено {0}</value>
+  </data>
+  <data name="Guides.NearestClasses" xml:space="preserve">
+    <value>Найближчі заняття</value>
+  </data>
+  <data name="Guides.AllClasses" xml:space="preserve">
+    <value>Усі заняття ›</value>
+  </data>
+  <data name="Guides.NotFound" xml:space="preserve">
+    <value>Такого гіда немає</value>
+  </data>
+  <data name="Guides.Fact.One" xml:space="preserve">
+    <value>Гіди FlowOS: де займатися, скільки це коштує й з чого почати — {0} стаття.</value>
+  </data>
+  <data name="Guides.Fact.Few" xml:space="preserve">
+    <value>Гіди FlowOS: де займатися, скільки це коштує й з чого почати — {0} статті.</value>
+  </data>
+  <data name="Guides.Fact.Many" xml:space="preserve">
+    <value>Гіди FlowOS: де займатися, скільки це коштує й з чого почати — {0} статей.</value>
+  </data>
 </root>

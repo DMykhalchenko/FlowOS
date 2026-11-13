@@ -1,0 +1,119 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Boards Guide (390), DeskGuide (1440); issue #10319. /guides/{slug}: an article of the platform with breadcrumbs, a fact lead, its sections, the live block of the nearest classes where the file asks for it, and Article, BreadcrumbList
+   and — only when the guide has real questions with answers — FAQPage markup. Public, no sign-in. A draft or an unknown slug is a 404 written by the existence middleware before this runs. *@
+@page "/guides/{Slug}"
+@layout ReadingLayout
+@attribute [AllowAnonymous]
+@using System.Globalization
+@using FlowOS.Web.Guides
+@using FlowOS.Web.SEO
+@inject IGuideCatalogue Catalogue
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+
+@if (_guide is null)
+{
+    <PageTitle>@Localizer["Guides.NotFound"] — FlowOS</PageTitle>
+    <main class="gd">
+        <p class="gd-lead" role="status">@Localizer["Guides.NotFound"]</p>
+        <a class="gd-link" href="/guides">@Localizer["Guides.Title"]</a>
+    </main>
+}
+else
+{
+    <PageTitle>@_guide.Title — FlowOS</PageTitle>
+    <PublicPageMeta Title="@_guide.Title" Description="@_guide.Description">
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Article(new JsonLdSchemas.ArticleFacts(
+            _guide.Title, _guide.Description, Url, SocialImage.Default(Origin), null, new DateTimeOffset(_guide.Updated.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), "FlowOS", Origin + "/", false)))</script>
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([
+            (Localizer["PractitionerPublic.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)),
+            (Localizer["Guides.Title"].Value, Origin + "/guides"),
+            (_guide.Title, Url)]))</script>
+        @if (_guide.Faq.Count > 0)
+        {
+            <script type="application/ld+json">@((MarkupString)JsonLdSchemas.FaqPage([.. _guide.Faq.Select(f => (f.Question, f.Answer))]))</script>
+        }
+    </PublicPageMeta>
+
+    <main class="gd">
+        <nav class="gd-crumbs" aria-label="@Localizer["Guides.Crumbs"]">
+            <a href="/">@Localizer["PractitionerPublic.BreadcrumbHome"]</a>
+            <span aria-hidden="true">›</span>
+            <a href="/guides">@Localizer["Guides.Title"]</a>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">@_guide.Title</span>
+        </nav>
+        <article>
+            @if (_guide.Kicker.Length > 0)
+            {
+                <p class="gd-kicker">@_guide.Kicker</p>
+            }
+            <h1 class="gd-title">@_guide.Title</h1>
+            <p class="gd-meta">@Localizer["Guides.Updated", _guide.Updated.ToString("d MMM yyyy", CultureInfo.CurrentUICulture)]</p>
+            @foreach (var block in _guide.Blocks)
+            {
+                @Render(block)
+            }
+        </article>
+    </main>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = string.Empty;
+
+    private Guide? _guide;
+
+    private string Origin => PublicSite.Origin(Nav.BaseUri);
+
+    private string Url => $"{Origin}/guides/{_guide!.Slug}";
+
+    protected override void OnParametersSet() => _guide = Catalogue.Find(Slug);
+
+    private RenderFragment Render(GuideBlock block) => block switch
+    {
+        GuideHeading { Level: 2 } h => @<h2 class="gd-h2">@h.Text</h2>,
+        GuideHeading h => @<h3 class="gd-h3">@h.Text</h3>,
+        GuideParagraph p => @<p class="gd-p">@Inlines(p.Inlines)</p>,
+        GuideList l => @<ul class="gd-list">@foreach (var item in l.Items) { <li>@Inlines(item)</li> }</ul>,
+        GuideTable t => TableFragment(t),
+        GuideClassesBlock c => @<GuideClasses City="@c.City" Group="@c.Group" District="@c.District" Space="@c.Space" Limit="@c.Limit" />,
+        _ => @<text></text>,
+    };
+
+    private static RenderFragment Inlines(IReadOnlyList<GuideInline> inlines) => @<text>@foreach (var part in inlines)
+    {
+        if (part.Href is { } href)
+        {
+            <a class="gd-link" href="@href" rel="@(href.StartsWith('/') ? null : "noopener")">@part.Text</a>
+        }
+        else if (part.Bold)
+        {
+            <strong>@part.Text</strong>
+        }
+        else
+        {
+            @part.Text
+        }
+    }</text>;
+
+    // From 48rem a table is a table; on the phone each row stacks under its first cell, the header words in front of the values (board Guide).
+    private static RenderFragment TableFragment(GuideTable table) => @<div class="gd-table-wrap">
+        <table class="gd-table">
+            <thead>
+                <tr>@foreach (var head in table.Header) { <th scope="col">@head</th> }</tr>
+            </thead>
+            <tbody>
+                @foreach (var row in table.Rows)
+                {
+                    <tr>
+                        @for (var i = 0; i < row.Count; i++)
+                        {
+                            <td data-label="@table.Header[i]">@Inlines(row[i])</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>;
+}

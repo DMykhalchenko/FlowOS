@@ -1,0 +1,102 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #10319 (boards Guide, DeskGuide): «Найближчі заняття» — the next few classes of a catalogue filter (city, group, optionally a district and a space), read when the page is drawn, each a link to book it. Drawn only while the
+   catalogue exists and the filter has a class; otherwise nothing at all, not an empty heading. *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Catalogue
+@using FlowOS.Web.ClassCatalogue
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
+@inject IClassCatalogueClient Catalogue
+@inject IClassCatalogueLinks Links
+@inject ICityReference Cities
+@inject ICatalogueReader Reader
+@inject StudioTime StudioTime
+@inject IStringLocalizer<PublicResource> Localizer
+
+@if (_rows.Count > 0)
+{
+    <section class="gc" aria-label="@Localizer["Guides.NearestClasses"]">
+        <h3 class="gc-h">@Localizer["Guides.NearestClasses"]</h3>
+        <ul class="gc-list">
+            @foreach (var row in _rows)
+            {
+                <li>
+                    <a class="gc-row" href="@BookHref(row)">
+                        <span class="gc-when">
+                            <span class="gc-day">@DayLabel(row.StartUtc)</span>
+                            <span class="gc-time">@StudioTime.ToDisplay(row.StartUtc).ToString("HH:mm", CultureInfo.InvariantCulture)</span>
+                        </span>
+                        <span class="gc-what">
+                            <span class="gc-title">@row.Title</span>
+                            <span class="gc-sub">@Sub(row)</span>
+                        </span>
+                        <span class="gc-price flow-price-key">@Price(row)</span>
+                    </a>
+                </li>
+            }
+        </ul>
+        <a class="gc-all" href="@AllHref">@Localizer["Guides.AllClasses"]</a>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public string City { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Group { get; set; } = "";
+
+    [Parameter] public string? District { get; set; }
+
+    [Parameter] public string? Space { get; set; }
+
+    [Parameter] public int Limit { get; set; } = 4;
+
+    private IReadOnlyList<ClassCatalogueRow> _rows = [];
+    private ClassCatalogueText? _text;
+
+    private string AllHref => Space is { Length: > 0 } space ? $"/s/{space}/classes" : new ClassCatalogueTarget(City, Group, District).Path;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _text = new ClassCatalogueText(Localizer, CultureInfo.CurrentUICulture, Cities, Reader);
+        if (!await Links.CatalogueExistsAsync(CancellationToken.None))
+        {
+            _rows = [];
+            return;
+        }
+
+        var content = await Catalogue.GetPageAsync(new ClassCatalogueTarget(City, Group, District), CancellationToken.None);
+        _rows = [.. content.Rows
+            .Where(r => Space is not { Length: > 0 } space || string.Equals(r.SpaceSlug, space, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(r => r.StartUtc)
+            .Take(Math.Max(1, Limit))];
+    }
+
+    // A class of a space books on the space's page; a teacher's own class, with no space, on the slug-less door (the same two addresses the catalogue uses).
+    private static string BookHref(ClassCatalogueRow row) =>
+        row.SpaceSlug is { } slug ? $"/s/{slug}/book/{row.SlotId}" : $"/events/{row.SlotId}/book";
+
+    private string DayLabel(DateTimeOffset startUtc)
+    {
+        var day = StudioTime.ToDisplay(startUtc).Date;
+        if (day == StudioTime.Today)
+            return Localizer["StudioClasses.Today"];
+        if (day == StudioTime.Today.AddDays(1))
+            return Localizer["StudioClasses.Tomorrow"];
+
+        return day.ToString("ddd, d MMM", CultureInfo.CurrentUICulture);
+    }
+
+    private string Sub(ClassCatalogueRow row)
+    {
+        var parts = new List<string>();
+        if (row.Teacher is { } teacher)
+            parts.Add(teacher);
+        if (row.FreeSeats is { } seats)
+            parts.Add(seats > 0 ? _text!.Count("Catalogue.Seats", seats) : Localizer["Catalogue.Full"].Value);
+
+        return string.Join(" · ", parts);
+    }
+
+    private string Price(ClassCatalogueRow row) =>
+        row.PriceKopecks is > 0 ? PublicPriceDisplay.Format(row.PriceKopecks.Value) : Localizer["StudioClasses.Free"].Value;
+}

@@ -69,7 +69,7 @@ public sealed class WithheldStudioAnswerTests
 
         await middleware.InvokeAsync(
             context, tenants, Substitute.For<IPractitionerProfileRepository>(), Substitute.For<IPublicContentClient>(),
-            Substitute.For<IPublicPlatformContentClient>(), Substitute.For<IHelpCatalogue>(), Substitute.For<IPractitionerHiddenActors>(),
+            Substitute.For<IPublicPlatformContentClient>(), Substitute.For<IHelpCatalogue>(), Substitute.For<FlowOS.Web.Guides.IGuideCatalogue>(), Substitute.For<IPractitionerHiddenActors>(),
             Substitute.For<IClassCatalogueResolver>(), Substitute.For<ICityReference>(), Substitute.For<ICatalogueReader>(),
             gate, new KeyLocalizer(), new NoClassActivity());
 

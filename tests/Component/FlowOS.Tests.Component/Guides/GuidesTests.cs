@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
+using System.Reflection;
+using System.Text.Json.Nodes;
+using Bunit;
+using FlowOS.BuildingBlocks.Domain.Catalogue;
+using FlowOS.Modules.Platform.Infrastructure.Catalogue;
+using FlowOS.Web.ClassCatalogue;
+using FlowOS.Web.Components.Pages.Public;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Guides;
+using FlowOS.Web.SEO;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component.Guides;
+
+// #10319 (boards Guide, DeskGuide, Guides, DeskGuides) — the guide file format, the embedded catalogue, the page, the block of nearest classes and the FAQ markup.
+public sealed class GuidesTests : FlowOSTestContext
+{
+    private static readonly DateTimeOffset Now = new(2026, 11, 14, 10, 0, 0, TimeSpan.Zero);
+    private readonly CultureInfo _before = CultureInfo.CurrentUICulture;
+
+    public GuidesTests() => CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("uk");
+
+    protected override void Dispose(bool disposing)
+    {
+        CultureInfo.CurrentUICulture = _before;
+        base.Dispose(disposing);
+    }
+
+    private const string Header = "---\ntitle: T\ndescription: D\nupdated: 2026-11-13\nstatus: published\n---\n";
+
+    [Fact]
+    public void TheOwnersFirstGuide_Parses_AsADraft_WithItsTableItsBlockAndFourQuestions()
+    {
+        var assembly = typeof(Guide).Assembly;
+        using var stream = assembly.GetManifestResourceStream(EmbeddedGuideCatalogue.ResourcePrefix + "yoga-na-podoli.md")!;
+        using var reader = new StreamReader(stream);
+
+        var guide = GuideParser.Parse("yoga-na-podoli", reader.ReadToEnd());
+
+        Assert.False(guide.Published);
+        Assert.Equal(4, guide.Faq.Count);
+        Assert.Equal("Скільки коштує перше заняття з йоги на Подолі?", guide.Faq[0].Question);
+        Assert.Single(guide.Blocks.OfType<GuideTable>());
+        var classes = Assert.Single(guide.Blocks.OfType<GuideClassesBlock>());
+        Assert.Equal(("kyiv", "yoga", "podil", "syntez", 4), (classes.City, classes.Group, classes.District, classes.Space, classes.Limit));
+        Assert.Empty(new EmbeddedGuideCatalogue(assembly).Failed);
+    }
+
+    [Fact]
+    public void ADraft_IsNotServed_ByTheCatalogue()
+    {
+        var catalogue = new EmbeddedGuideCatalogue(typeof(Guide).Assembly);
+
+        Assert.Null(catalogue.Find("yoga-na-podoli"));
+        Assert.DoesNotContain(catalogue.All, g => g.Slug == "yoga-na-podoli");
+    }
+
+    [Fact]
+    public void TheBody_IsASmallMarkdown_HeadingsListsBoldAndLinks_AndAFaqHeadingOpensTheQuestions()
+    {
+        var guide = GuideParser.Parse("g", Header + "Text **bold** and [a link](/classes/kyiv/yoga).\n\n- one\n- two\n\n## Q {faq}\n\n### Why?\n\nBecause.\n");
+
+        var paragraph = Assert.IsType<GuideParagraph>(guide.Blocks[0]);
+        Assert.Equal(["Text ", "bold", " and ", "a link", "."], paragraph.Inlines.Select(i => i.Text));
+        Assert.True(paragraph.Inlines[1].Bold);
+        Assert.Equal("/classes/kyiv/yoga", paragraph.Inlines[3].Href);
+        Assert.Equal(2, Assert.IsType<GuideList>(guide.Blocks[1]).Items.Count);
+        Assert.True(Assert.IsType<GuideHeading>(guide.Blocks[2]).IsFaq);
+        Assert.Equal(new GuideFaqItem("Why?", "Because."), Assert.Single(guide.Faq));
+    }
+
+    [Theory]
+    [InlineData("[x](javascript:alert(1))")]
+    [InlineData("[x](//evil.example)")]
+    [InlineData("[x](http://plain.example)")]
+    [InlineData("<script>x</script>\n:::classes group=yoga")]
+    [InlineData(":::classes city=kyiv")]
+    [InlineData(":::classes city=kyiv group=yoga limit=99")]
+    [InlineData(":::classes city=kyiv group=yoga colour=red")]
+    [InlineData("## Q {faq}\n\n### No answer?\n")]
+    public void ABrokenBody_IsRefused_NotHalfRead(string body) =>
+        Assert.Throws<FormatException>(() => GuideParser.Parse("g", Header + body));
+
+    [Fact]
+    public void TheFrontmatter_NeedsATitleADescriptionAndADate_AndAStatusThatIsKnown()
+    {
+        Assert.Throws<FormatException>(() => GuideParser.Parse("g", "---\ndescription: D\nupdated: 2026-11-13\n---\n"));
+        Assert.Throws<FormatException>(() => GuideParser.Parse("g", "---\ntitle: T\ndescription: D\nupdated: 13.11.2026\n---\n"));
+        Assert.Throws<FormatException>(() => GuideParser.Parse("g", "---\ntitle: T\ndescription: D\nupdated: 2026-11-13\nstatus: live\n---\n"));
+        Assert.Throws<FormatException>(() => GuideParser.Parse("g", "no frontmatter"));
+    }
+
+    [Fact]
+    public void FaqMarkup_IsOneQuestionPerItem_WithItsAnswerAsPlainText()
+    {
+        var json = JsonNode.Parse(JsonLdSchemas.FaqPage([("Q1?", "A1."), ("Q2?", "A2.")]))!;
+
+        Assert.Equal("FAQPage", (string?)json["@type"]);
+        var items = json["mainEntity"]!.AsArray();
+        Assert.Equal(2, items.Count);
+        Assert.Equal("Question", (string?)items[0]!["@type"]);
+        Assert.Equal("Q1?", (string?)items[0]!["name"]);
+        Assert.Equal("A1.", (string?)items[0]!["acceptedAnswer"]!["text"]);
+    }
+
+    private sealed class Catalogue(params Guide[] guides) : IGuideCatalogue
+    {
+        public IReadOnlyList<Guide> All => guides;
+
+        public IReadOnlyList<string> Failed => [];
+
+        public Guide? Find(string slug) => guides.FirstOrDefault(g => g.Slug == slug);
+    }
+
+    private static Guide Sample(string slug = "yoga", bool faq = true) =>
+        GuideParser.Parse(slug, Header.Replace("title: T", "title: Йога на Подолі") + "Lead text.\n\n## Таблиця\n\n| A | B |\n| --- | --- |\n| [x](/s/syntez) | 300 ₴ |\n"
+            + (faq ? "\n## Часті запитання {faq}\n\n### Скільки?\n\nВід 300 ₴.\n" : string.Empty));
+
+    [Fact]
+    public void ThePage_DrawsTheTitleTheCrumbsTheBlocksAndLinksOnlyTheSafeWay()
+    {
+        Services.AddSingleton<IGuideCatalogue>(new Catalogue(Sample()));
+
+        var cut = Render<GuidePage>(p => p.Add(c => c.Slug, "yoga"));
+
+        Assert.Equal("Йога на Подолі", cut.Find("h1.gd-title").TextContent);
+        Assert.Equal(["Головна", "Гіди"], cut.FindAll(".gd-crumbs a").Select(a => a.TextContent));
+        Assert.Equal("Таблиця", cut.Find("h2.gd-h2").TextContent);
+        Assert.Equal(["/s/syntez"], cut.FindAll(".gd-table a").Select(a => a.GetAttribute("href")));
+        Assert.Equal(["A", "B"], cut.FindAll(".gd-table td").Select(td => td.GetAttribute("data-label")));
+        Assert.Contains("Оновлено 13 лист. 2026", cut.Find(".gd-meta").TextContent);
+    }
+
+    [Fact]
+    public void TheIndex_SaysHowManyGuidesThereAre_AndLinksEach()
+    {
+        Services.AddSingleton<IGuideCatalogue>(new Catalogue(Sample("a"), Sample("b")));
+
+        var cut = Render<GuidesPage>();
+
+        Assert.Equal("Гіди", cut.Find("h1.gx-title").TextContent);
+        Assert.Contains("— 2 статті.", cut.Find(".gx-fact").TextContent);
+        Assert.Equal(["/guides/a", "/guides/b"], cut.FindAll(".gx-row").Select(a => a.GetAttribute("href")));
+    }
+
+    private sealed class Links(bool exists) : IClassCatalogueLinks
+    {
+        public Task<ClassCatalogueLink?> ForSpaceAsync(string spaceSlug, CancellationToken cancellationToken) => Task.FromResult<ClassCatalogueLink?>(null);
+
+        public Task<ClassCatalogueLink?> ForTeacherAsync(string teacherSlug, CancellationToken cancellationToken) => Task.FromResult<ClassCatalogueLink?>(null);
+
+        public Task<ClassCatalogueLink?> ForDirectionAsync(string directionKey, CancellationToken cancellationToken) => Task.FromResult<ClassCatalogueLink?>(null);
+
+        public Task<bool> CatalogueExistsAsync(CancellationToken cancellationToken) => Task.FromResult(exists);
+    }
+
+    private sealed class Catalog(IReadOnlyList<ClassCatalogueRow> rows) : IClassCatalogueClient
+    {
+        public Task<ClassCatalogueSupply> GetSupplyAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<ClassCataloguePlaced>> GetPlacedAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<ClassCataloguePageContent> GetPageAsync(ClassCatalogueTarget target, CancellationToken cancellationToken) =>
+            Task.FromResult(new ClassCataloguePageContent(target, rows, 0, 0, null));
+    }
+
+    private static ClassCatalogueRow Row(int day, string title, string space = "syntez", long? price = 30_000) =>
+        new(Guid.NewGuid(), Now.AddDays(day), Now.AddDays(day).AddHours(1), title, "yoga", "Ольга Русіна", space, "Синтез", null, price, false, FreeSeats: 5);
+
+    private IRenderedComponent<GuideClasses> Block(bool catalogueExists, int limit, string? space, params ClassCatalogueRow[] rows)
+    {
+        Services.AddSingleton<ICityReference>(JsonCityReference.FromJson("""{ "version": "v1", "cities": [ { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [] } ] }"""));
+        Services.AddSingleton<ICatalogueReader>(JsonCatalogueReader.FromJson("""
+            { "version": "v4",
+              "directions": [ { "key": "movement-body", "nameUk": "Рух", "nameEn": "Movement", "families": [ { "key": "yoga", "nameUk": "Йога", "nameEn": "Yoga", "classesOfUk": "з йоги" } ] } ],
+              "disciplines": [ { "name": "Vinyasa", "element": "Wood", "nameUk": "Віньяса", "nameEn": "Vinyasa", "direction": "movement-body", "family": "yoga" } ] }
+            """));
+        Services.AddSingleton<IClassCatalogueLinks>(new Links(catalogueExists));
+        Services.AddSingleton<IClassCatalogueClient>(new Catalog(rows));
+        return Render<GuideClasses>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "yoga").Add(c => c.District, "podil").Add(c => c.Space, space).Add(c => c.Limit, limit));
+    }
+
+    [Fact]
+    public void TheBlock_ShowsTheNextClassesInTimeOrder_UpToTheLimit_EachALinkToBookIt()
+    {
+        var cut = Block(true, 2, null, Row(3, "Третя"), Row(1, "Перша"), Row(2, "Друга"));
+
+        Assert.Equal(["Перша", "Друга"], cut.FindAll(".gc-title").Select(t => t.TextContent));
+        Assert.StartsWith("/s/syntez/book/", cut.FindAll(".gc-row")[0].GetAttribute("href"), StringComparison.Ordinal);
+        Assert.Contains("Ольга Русіна", cut.Find(".gc-sub").TextContent);
+        Assert.Contains("300", cut.Find(".gc-price").TextContent);
+        Assert.Equal("/classes/kyiv/yoga/podil", cut.Find(".gc-all").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void TheBlock_KeepsToTheSpaceItNames_AndItsLastLinkGoesToThatSpace()
+    {
+        var cut = Block(true, 4, "syntez", Row(1, "Своя"), Row(2, "Чужа", space: "other"));
+
+        Assert.Equal(["Своя"], cut.FindAll(".gc-title").Select(t => t.TextContent));
+        Assert.Equal("/s/syntez/classes", cut.Find(".gc-all").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void TheBlock_DrawsNothing_WithNoClass_OrWhileTheCatalogueIsOff()
+    {
+        Assert.Empty(Block(true, 4, null).Markup.Trim());
+    }
+
+    [Fact]
+    public void TheBlock_DrawsNothing_WhileTheCatalogueIsOff()
+    {
+        Assert.Empty(Block(false, 4, null, Row(1, "Перша")).Markup.Trim());
+    }
+}

@@ -1,0 +1,41 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Boards Guides (390), DeskGuides (1440); issue #10319. /guides: h1, the one fact sentence (D52-V1), the published guides newest first. Public. With none published the page is a 404 written by the existence middleware. *@
+@page "/guides"
+@layout ReadingLayout
+@attribute [AllowAnonymous]
+@using FlowOS.Web.Guides
+@using FlowOS.Web.Profile
+@using FlowOS.Web.SEO
+@inject IGuideCatalogue Catalogue
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+
+<PageTitle>@Localizer["Guides.Title"] — FlowOS</PageTitle>
+<PublicPageMeta Title="@Localizer["Guides.Title"]" Description="@Fact">
+    <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([
+        (Localizer["PractitionerPublic.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)),
+        (Localizer["Guides.Title"].Value, PublicSite.Origin(Nav.BaseUri) + "/guides")]))</script>
+</PublicPageMeta>
+
+<main class="gx">
+    <a class="gx-back" href="/">@Localizer["Guides.Back"]</a>
+    <h1 class="gx-title">@Localizer["Guides.Title"]</h1>
+    <p class="gx-fact">@Fact</p>
+    <ul class="gx-list">
+        @foreach (var guide in Catalogue.All)
+        {
+            <li>
+                <a class="gx-row" href="/guides/@guide.Slug">
+                    <span class="gx-name">@guide.Title</span>
+                    <span class="gx-desc">@guide.Description</span>
+                    <span class="gx-meta">@Localizer["Guides.Updated", guide.Updated.ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentUICulture)]</span>
+                </a>
+            </li>
+        }
+    </ul>
+</main>
+
+@code {
+    private string Fact => ProfileMetaFormatter.Plural(Localizer, "Guides.Fact", Catalogue.All.Count);
+}

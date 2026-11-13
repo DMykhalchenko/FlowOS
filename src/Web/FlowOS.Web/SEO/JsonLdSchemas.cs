@@ -553,6 +553,23 @@ internal static class JsonLdSchemas
         return obj.ToJsonString(Indented);
     }
 
+    /// <summary><c>FAQPage</c> (#10319): each question with its real answer, as plain text. Called only for a guide that has such questions — a page with none carries no FAQ markup (visibility baseline §5).</summary>
+    internal static string FaqPage(IReadOnlyList<(string Question, string Answer)> items)
+    {
+        var obj = new JsonObject
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "FAQPage",
+            ["mainEntity"] = new JsonArray([.. items.Select(item => (JsonNode)new JsonObject
+            {
+                ["@type"] = "Question",
+                ["name"] = item.Question,
+                ["acceptedAnswer"] = new JsonObject { ["@type"] = "Answer", ["text"] = item.Answer },
+            })]),
+        };
+        return obj.ToJsonString(Indented);
+    }
+
     private static string UtcIso(DateTimeOffset moment) =>
         moment.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 

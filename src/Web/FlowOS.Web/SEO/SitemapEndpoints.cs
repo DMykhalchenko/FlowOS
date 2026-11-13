@@ -49,6 +49,7 @@ internal static class SitemapEndpoints
         IPractitionerProfileRepository practitioners,
         ILegalDocumentRepository legalDocuments,
         FlowOS.Web.Help.IHelpCatalogue help,
+        FlowOS.Web.Guides.IGuideCatalogue guides,
         FlowOS.Web.ClassCatalogue.IClassCatalogueResolver classCatalogue,
         IPublicClassActivity classActivity,
         IConfiguration configuration,
@@ -102,6 +103,14 @@ internal static class SitemapEndpoints
         // and the article's own `updated` date is a real modification time (it moves with every edit of the text, spec.md → The source of an article).
         foreach (var article in help.All)
             entries.Add(new($"/help/{article.Slug}", new DateTimeOffset(article.Updated.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)));
+
+        // #10319 — the guides: the list while any is published, and each published guide with its own `updated` date (it moves with every edit of the text). A draft is in neither.
+        if (guides.All.Count > 0)
+        {
+            entries.Add(new("/guides", new DateTimeOffset(guides.All.Max(g => g.Updated).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)));
+            foreach (var guide in guides.All)
+                entries.Add(new($"/guides/{guide.Slug}", new DateTimeOffset(guide.Updated.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)));
+        }
 
         // #9976 — the class catalogue: only an Indexable page is advertised (a Thin one answers but is in no sitemap), and the list is empty while the release flag is off. The resolver is the one
         // decision about a page, so this list and the page's own answer cannot disagree. No lastmod: a slot carries no modification time, and a generated one would be a guess wearing a timestamp.
