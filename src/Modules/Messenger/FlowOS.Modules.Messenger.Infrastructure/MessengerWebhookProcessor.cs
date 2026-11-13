@@ -130,6 +130,8 @@ internal sealed class MessengerWebhookProcessor : IMessengerWebhookProcessor
 
             foreach (var messaging in entry.Messaging)
             {
+                LogEventShape(messaging, entry.Id, surface.Value);
+
                 if (messaging.Sender?.Id is not { Length: > 0 } pageScopedUserId)
                 {
                     _logger.LogInformation("Messenger webhook: an event on {PageId}/{Surface} has no sender; skipped.", entry.Id, surface);
@@ -175,11 +177,26 @@ internal sealed class MessengerWebhookProcessor : IMessengerWebhookProcessor
         }
     }
 
+    // The SHAPE of one event, never its content: which parts it carries and which keys Meta added that FlowOS does not read.
+    // A person's pairing code that never arrived could not otherwise be told apart from one that arrived somewhere unexpected.
+    private void LogEventShape(MetaMessagingEvent messaging, string pageId, MessengerSurface surface) =>
+        _logger.LogInformation(
+            "Messenger webhook: event shape on {PageId}/{Surface}: referral {HasReferral} ({ReferralSource}/{ReferralType}), "
+            + "postback {HasPostback}, message {HasMessage}, other keys [{OtherKeys}], message keys [{MessageKeys}].",
+            pageId, surface, messaging.Referral is not null, messaging.Referral?.Source, messaging.Referral?.Type,
+            messaging.Postback is not null, messaging.Message is not null,
+            KeyNames(messaging.OtherKeys), KeyNames(messaging.Message?.OtherKeys));
+
+    private static string KeyNames(IReadOnlyDictionary<string, System.Text.Json.JsonElement>? keys) =>
+        keys is null ? string.Empty : string.Join(",", keys.Keys);
+
     private async Task ProcessPlatformEntryAsync(
         MetaMessengerWebhookEntry entry, MetaPageId pageId, MessengerSurface surface, CancellationToken cancellationToken)
     {
         foreach (var messaging in entry.Messaging!)
         {
+            LogEventShape(messaging, entry.Id, surface);
+
             if (messaging.Sender?.Id is not { Length: > 0 } pageScopedUserId)
             {
                 _logger.LogInformation("Messenger platform webhook: an event on {Surface} has no sender; skipped.", surface);

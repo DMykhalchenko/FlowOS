@@ -69,6 +69,50 @@ public sealed class MessengerWebhookLoggingTests
     }
 
     [Fact]
+    public async Task AnEvent_LogsItsShape_NamesOnly()
+    {
+        var logger = new CapturingLogger();
+        var processor = Build(
+            logger,
+            new MessengerWebhookProcessorTests.FakePageConnectionRepository(null),
+            new PlatformMessengerOptions { FacebookPageId = "fb-platform", PageAccessToken = "token" });
+
+        await processor.ProcessAsync(
+            "{\"object\":\"page\",\"entry\":[{\"id\":\"fb-platform\",\"messaging\":[{\"sender\":{\"id\":\"" + SenderId
+            + "\"},\"recipient\":{\"id\":\"fb-platform\"},\"timestamp\":1,"
+            + "\"message\":{\"mid\":\"m1\",\"text\":\"message-text-secret\",\"is_echo\":false}}]}]}",
+            CancellationToken.None);
+
+        var shape = Assert.Single(logger.Lines, l => l.Contains("event shape on fb-platform/Facebook", StringComparison.Ordinal));
+        Assert.Contains("referral False", shape, StringComparison.Ordinal);
+        Assert.Contains("message True", shape, StringComparison.Ordinal);
+        Assert.Contains("recipient", shape, StringComparison.Ordinal);
+        Assert.Contains("timestamp", shape, StringComparison.Ordinal);
+        Assert.Contains("is_echo", shape, StringComparison.Ordinal);
+        Assert.DoesNotContain("message-text-secret", string.Join('\n', logger.Lines), StringComparison.Ordinal);
+        Assert.DoesNotContain(SenderId, string.Join('\n', logger.Lines), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AReferralEvent_LogsItsSourceAndType_ButNotTheCode()
+    {
+        var logger = new CapturingLogger();
+        var processor = Build(
+            logger,
+            new MessengerWebhookProcessorTests.FakePageConnectionRepository(null),
+            new PlatformMessengerOptions { FacebookPageId = "fb-platform", PageAccessToken = "token" });
+
+        await processor.ProcessAsync(
+            "{\"object\":\"page\",\"entry\":[{\"id\":\"fb-platform\",\"messaging\":[{\"sender\":{\"id\":\"" + SenderId
+            + "\"},\"referral\":{\"ref\":\"" + LinkCode + "\",\"source\":\"SHORTLINK\",\"type\":\"OPEN_THREAD\"}}]}]}",
+            CancellationToken.None);
+
+        var shape = Assert.Single(logger.Lines, l => l.Contains("event shape on fb-platform/Facebook", StringComparison.Ordinal));
+        Assert.Contains("referral True (SHORTLINK/OPEN_THREAD)", shape, StringComparison.Ordinal);
+        Assert.DoesNotContain(LinkCode, string.Join('\n', logger.Lines), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task APayloadWithoutEntries_IsLoggedAsSuch()
     {
         var logger = new CapturingLogger();
