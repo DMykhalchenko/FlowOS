@@ -18,6 +18,9 @@ public sealed class EfTeacherClientRepository : ITeacherClientRepository
             a => a.TeacherId == teacherId && a.ClientActorId == clientActorId && a.OccurrenceRef == occurrenceRef,
             cancellationToken);
 
+    public Task<bool> AnyActAsync(PlatformActorId teacherId, PlatformActorId clientActorId, CancellationToken cancellationToken)
+        => _db.TeacherClientActs.AnyAsync(a => a.TeacherId == teacherId && a.ClientActorId == clientActorId, cancellationToken);
+
     public Task AddActAsync(TeacherClientAct act, CancellationToken cancellationToken)
     {
         _db.TeacherClientActs.Add(act);

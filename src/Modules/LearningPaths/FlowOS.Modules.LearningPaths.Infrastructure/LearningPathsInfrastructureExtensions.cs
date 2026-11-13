@@ -39,6 +39,7 @@ public static class LearningPathsInfrastructureExtensions
         services.AddScoped<GetLearningPathStepsQueryHandler>();
 
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
+        services.AddScoped<IPractitionerStudentFact, PractitionerPlanStudentFact>();
         services.AddScoped<EnrolStudentHandler>();
         services.AddScoped<MarkStepCompleteHandler>();
         services.AddScoped<WithdrawEnrollmentHandler>();

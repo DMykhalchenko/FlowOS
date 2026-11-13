@@ -21,6 +21,9 @@ public interface ITeacherClientRepository
     Task<bool> ActExistsAsync(
         PlatformActorId teacherId, PlatformActorId clientActorId, Guid occurrenceRef, CancellationToken cancellationToken);
 
+    // #10290 — whether the pair has any act at all: the «attended a class of theirs» half of IPractitionerStudentFact.
+    Task<bool> AnyActAsync(PlatformActorId teacherId, PlatformActorId clientActorId, CancellationToken cancellationToken);
+
     Task AddActAsync(TeacherClientAct act, CancellationToken cancellationToken);
 
     Task<TeacherClientProfile?> FindProfileAsync(
