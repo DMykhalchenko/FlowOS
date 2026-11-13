@@ -12084,7 +12084,7 @@ broken one (#4788).
 
 ## DEC-403
 - Title: Gamification — the streak of weeks: Monday to Sunday on the studio's clock, broken by a full week with no visit, one personal streak in «Навчання», and the badges a person can still earn (#7335)
-- Status: **ACCEPTED BY THE OWNER 2026-11-13** — four questions put in the session with a recommended option each; the owner chose the recommended option of all four.
+- Status: **ACCEPTED BY THE OWNER 2026-11-13** — four questions put in the session with a recommended option each; the owner chose the recommended option of all four. Confirmed by the owner 2026-11-13 (the thread of #7358).
 - Owner: Danylo
 - Related: #7335, #7398, #7358, DEC-217 (D15-S9), DEC-247 (D20-A1, A2), DEC-248 (D20-R2, R7), DEC-369 (addendum A), RES-007
 - Context: DEC-248 D20-R2 makes «a streak of N weeks» a trigger of an owner's rule, and DEC-247 puts the streak (a number + 12 bars) and the badges in «Навчання». Nothing said what a week is, what breaks a streak, whose streak «Навчання» shows, or which badges are «not earned». The visits are the attended-visit ledger of #7398 (presence only).
@@ -12095,3 +12095,18 @@ broken one (#4788).
   4. **Badges in «Навчання»:** earned — the badges the person's rule grants carry, as they were given (kept when the rule is later edited or switched off); not earned — the **active** badge rules of the person's places: the studios where they are a client, the teachers whose plan they are in, and the owners of every class they attended. Never another person's data, and no ranking (D20-A2).
 - Impacted Docs: `docs/domain/gamification.md`, `docs/domain/commands-and-queries.md`.
 - Next Action: #7358 draws «Навчання» on `PersonAchievementsOverviewReader`.
+
+## DEC-404
+- Title: «Навчання» after launch — the visit history is replayed with no retroactive reward, attendance achievements and the points balance become visible, a teacher with no studio gives no «Використати» reward (owner, 2026-11-13)
+- Status: **DECIDED BY THE OWNER 2026-11-13** — the owner's reply in the Slack thread of #7358 to the report of what the chain #7398 → #7335 → #7358 left out (items 2–4 of that reply); recorded here as one entry, as the owner asked.
+- Owner: Danylo
+- Related: DEC-369 (item 6, addendum A and D), DEC-403, DEC-248, DEC-217, #7398, #7335, #7358, #7400, #7401, #10290, #10291
+- Context: the attended-visit ledger (#7398) started empty, so every streak and counter began at launch; `FirstAttendance` / `TenAttendances` and the points a rule gives were stored but shown nowhere; and DEC-369 D left a teacher's free class or discount open.
+- Decision:
+  1. **The history is replayed (option A).** Every class sealed before the attendance consumer existed gets its visits in `AttendedVisit`, mapped exactly as the live path maps them, so the streak, the counters and «N відвідувань» show the true history. **No reward and no achievement is issued for a threshold crossed in the past**: the replay records visits and nothing else. A rule created after launch still counts only from its own creation (DEC-403 item 3, DEC-369 addendum A); an achievement whose threshold the history already crossed unlocks at the person's next live visit. Built by #10291.
+  2. **Visibility.** `FirstAttendance` and `TenAttendances` show in «Значки» beside the badges of the rules; the points balance is a row of its own in «Навчання». **The owner draws both boards**; the code follows their approval.
+  3. **A teacher with no studio gives only badges for now, no «Використати» reward** (no free class, no discount). The payer question of DEC-369 D returns together with #7400. *(Reading, not decided here: DEC-369 item 6 also lets such a teacher give points; the owner's words «лише значки» are recorded as they are and the question of points is put to the owner in the same thread — nothing in the code changes until it is answered.)*
+- Not decided here: the rule editor itself (#7401 — the owner draws its boards: the space's list of rules and the sheet «Нове правило»); the states «Ви ще не записані…» and a failed read in «Навчання» (the owner draws them).
+- Impacted Docs: `docs/domain/gamification.md`.
+- Next Action: #10291 (the replay); the boards of item 2 and of #7401 (owner); #10290 (a teacher's reward redeemable by anyone, found by the same report).
+

@@ -37,6 +37,9 @@ public sealed class AttendedVisitRepository : IAttendedVisitRepository
             .Where(v => v.SubjectKind == subject.Kind && v.SubjectId == subject.Id && v.VoidedAt == null)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlySet<Guid>> GetRecordedOccurrenceIdsAsync(CancellationToken cancellationToken)
+        => (await _db.AttendedVisits.AsNoTracking().Select(v => v.OccurrenceId).Distinct().ToListAsync(cancellationToken)).ToHashSet();
+
     public async Task<IReadOnlyList<AttendedVisit>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => await _db.AttendedVisits
             .Where(v => v.SubjectKind == GamificationSubjectKind.PlatformActor && v.SubjectId == actorId.Value)

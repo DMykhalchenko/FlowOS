@@ -66,6 +66,9 @@ internal sealed class InMemoryAttendedVisitRepository : IAttendedVisitRepository
     public Task<int> CountLiveAsync(TenantId? tenantId, GamificationSubject subject, CancellationToken ct)
         => Task.FromResult(Store.Count(v => v.TenantId == tenantId && v.Subject == subject && !v.IsVoided));
 
+    public Task<IReadOnlySet<Guid>> GetRecordedOccurrenceIdsAsync(CancellationToken ct)
+        => Task.FromResult<IReadOnlySet<Guid>>(Store.Select(v => v.OccurrenceId).ToHashSet());
+
     public Task<IReadOnlyList<AttendedVisit>> GetLiveBySubjectAsync(GamificationSubject subject, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<AttendedVisit>>(Store.Where(v => v.Subject == subject && !v.IsVoided).ToList());
 

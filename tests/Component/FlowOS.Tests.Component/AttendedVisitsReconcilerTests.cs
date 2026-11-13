@@ -187,6 +187,38 @@ public sealed class AttendedVisitsReconcilerTests
         Assert.Equal([new PresentStudent(LinkedStudent.Value, true)], presence.Present);
     }
 
+    // #10291 (DEC-404) — the replay of classes sealed before the live consumer: the same mapping, visits only, and a class that already
+    // has a visit is not touched.
+    [Fact]
+    public async Task TheHistoryReplay_RecordsAPastClassAsTheLivePathWould_SkipsARecordedOne_AndGrantsNothing()
+    {
+        var teacherClass = Sealed(null, Slot(null, SlotOwner.Practitioner(TeacherId)), o =>
+            o.RecordStudentPresent(TrustSubjectRef.From(LinkedStudent), TrustSubjectRef.From(TeacherId), CommitKind.Booked));
+        var recordedClass = Sealed(null, Slot(null, SlotOwner.Practitioner(TeacherId)), o =>
+            o.RecordStudentPresent(TrustSubjectRef.From(UnknownStudent), TrustSubjectRef.From(TeacherId), CommitKind.Booked));
+        _occurrences.ListSealedIdsAsync(Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns([teacherClass.Id, recordedClass.Id]);
+        _visits.GetRecordedOccurrenceIdsAsync(Arg.Any<CancellationToken>()).Returns(new HashSet<Guid> { recordedClass.Id.Value });
+        var achievements = Substitute.For<IAchievementRepository>();
+        var reconciler = new AttendedVisitsReconciler(
+            new GetSealedStudentPresenceQueryHandler(_occurrences), _slots, _clients,
+            new ReconcileAttendedVisitsHandler(
+                _visits, new DefaultRewardRuleSource(),
+                new RuleRewardGiver(new AwardPointsHandler(Substitute.For<IPointTransactionRepository>()), new GrantRuleBadgeHandler(Substitute.For<IRewardGrantRepository>())),
+                new UnlockAchievementHandler(achievements), TimeProvider.System, UtcWeeks()),
+            NullLogger<AttendedVisitsReconciler>.Instance);
+
+        var added = await AttendedVisitsHistoryBackfill.RunAsync(
+            _occurrences, _visits, reconciler, new RecordAttendedVisitHistoryHandler(_visits, TimeProvider.System), NullLogger.Instance);
+
+        Assert.Equal(1, added);
+        var visit = Assert.Single(_recorded);
+        Assert.Equal(teacherClass.Id.Value, visit.OccurrenceId);
+        Assert.Equal(GamificationSubject.OfActor(LinkedStudent), visit.Subject);
+        Assert.Equal(RewardOwner.Practitioner(TeacherId), visit.Owner);
+        await _occurrences.Received(1).ListSealedIdsAsync(AttendedVisitsHistoryBackfill.LiveSince, Arg.Any<CancellationToken>());
+        Assert.Empty(achievements.ReceivedCalls());
+    }
+
     private static IStreakTimeZone UtcWeeks()
     {
         var zone = Substitute.For<IStreakTimeZone>();

@@ -52,16 +52,31 @@ public sealed class AttendedVisitsReconciler
 
     public async Task ReconcileAsync(ActOccurrenceId occurrenceId, CancellationToken cancellationToken)
     {
+        if (await ResolveAsync(occurrenceId, cancellationToken).ConfigureAwait(false) is not { } attended)
+            return;
+
+        await _reconcile.HandleAsync(
+            new ReconcileAttendedVisitsCommand(attended.Owner, attended.OccurrenceId, attended.AttendedAt, attended.Present),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// A sealed class as Gamification counts it: its owner, when it was held and its present Students as the owner's subjects. Null when
+    /// it is not sealed, its slot is gone or it has no owner. Shared with the history replay (#10291, DEC-404) so a past class is mapped
+    /// exactly as a live one is.
+    /// </summary>
+    public async Task<AttendedClass?> ResolveAsync(ActOccurrenceId occurrenceId, CancellationToken cancellationToken)
+    {
         // Null before the seal: presence before the seal is not a visit yet, and the seal reconciles it.
         var presence = await _presence.HandleAsync(new GetSealedStudentPresenceQuery(occurrenceId), cancellationToken).ConfigureAwait(false);
         if (presence is null)
-            return;
+            return null;
 
         var slot = await _slots.FindByIdAsync(new ScheduleSlotId(presence.SlotId), cancellationToken).ConfigureAwait(false);
         if (slot is null)
         {
             _logger.LogWarning("Occurrence {OccurrenceId} sealed for slot {SlotId}, which no longer exists; no visit recorded.", occurrenceId.Value, presence.SlotId);
-            return;
+            return null;
         }
 
         var owner = slot.Owner.Kind switch
@@ -71,7 +86,7 @@ public sealed class AttendedVisitsReconciler
             _ => default,
         };
         if (owner.IsUnowned)
-            return;
+            return null;
 
         var subjects = new List<GamificationSubject>(presence.Present.Count);
         foreach (var student in presence.Present)
@@ -80,9 +95,7 @@ public sealed class AttendedVisitsReconciler
                 subjects.Add(subject);
         }
 
-        await _reconcile.HandleAsync(
-            new ReconcileAttendedVisitsCommand(owner, occurrenceId.Value, slot.ScheduledRange.StartUtc, subjects),
-            cancellationToken).ConfigureAwait(false);
+        return new AttendedClass(owner, occurrenceId.Value, slot.ScheduledRange.StartUtc, subjects);
     }
 
     private async Task<GamificationSubject?> SubjectOfAsync(RewardOwner owner, PresentStudent student, CancellationToken cancellationToken)
