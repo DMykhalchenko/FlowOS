@@ -61,7 +61,7 @@ public sealed class ThinPublicPageAnswerTests
 
         await middleware.InvokeAsync(
             context, tenants, practitioners, Substitute.For<IPublicContentClient>(),
-            Substitute.For<IPublicPlatformContentClient>(), Substitute.For<IHelpCatalogue>(), hidden,
+            Substitute.For<IPublicPlatformContentClient>(), Substitute.For<IHelpCatalogue>(), Substitute.For<FlowOS.Web.Guides.IGuideCatalogue>(), hidden,
             Substitute.For<IClassCatalogueResolver>(), Substitute.For<ICityReference>(), Substitute.For<ICatalogueReader>(),
             Substitute.For<IWithheldTenants>(), new KeyLocalizer(), new FixedActivity(activity));
 

@@ -47,6 +47,10 @@ internal sealed class PublicSurfaceExistenceMiddleware
     private static readonly Regex DiscoverRoute =
         new(@"^/discover/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    // #10319 — /guides (the list) and /guides/{slug}: a guide exists when the embedded catalogue holds it published, and the list when it holds any.
+    private static readonly Regex GuideRoute =
+        new(@"^/guides(?:/(?<slug>[^/]+))?/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     private static readonly Regex HelpArticleRoute =
         new(@"^/help/(?<slug>[^/]+)/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -107,6 +111,7 @@ internal sealed class PublicSurfaceExistenceMiddleware
         IPublicContentClient contentPages,
         IPublicPlatformContentClient platformContentPages,
         IHelpCatalogue help,
+        FlowOS.Web.Guides.IGuideCatalogue guides,
         FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors hiddenActors,
         FlowOS.Web.ClassCatalogue.IClassCatalogueResolver catalogue,
         FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference cities,
@@ -164,6 +169,20 @@ internal sealed class PublicSurfaceExistenceMiddleware
 
             if (resolution.RobotsDirective is { } directive)
                 context.Response.Headers["X-Robots-Tag"] = directive;
+
+            await _next(context).ConfigureAwait(false);
+            return;
+        }
+
+        // #10319 — a draft or an unknown guide, and the list while nothing is published, answer 404 here, ahead of Blazor, like an unknown help article.
+        if (GuideRoute.Match(path) is { Success: true } guide)
+        {
+            var guideExists = guide.Groups["slug"].Success ? guides.Find(guide.Groups["slug"].Value) is not null : guides.All.Count > 0;
+            if (!guideExists)
+            {
+                await PublicNotFoundResponse.WriteAsync(context, localizer).ConfigureAwait(false);
+                return;
+            }
 
             await _next(context).ConfigureAwait(false);
             return;

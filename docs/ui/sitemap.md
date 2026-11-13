@@ -59,6 +59,8 @@ with no generator is a second source of truth that only ever gets less true.
 | `/pricing` | `Public/PricingPage.razor` | `page` | LandingLayout | anon |
 | `/contacts` | `Public/ContactsPage.razor` | `page` | LandingLayout | anon |
 | `/help` | `Public/HelpIndexPage.razor` | `page` | ReadingLayout | anon — the help centre's list (D52-H3, #9893); no site header or footer, the page draws its own list column |
+| `/guides` | `Public/GuidesPage.razor` | `page` | ReadingLayout | anon — the guides' list (#10319, boards `Guides`, `DeskGuides`); 404 while no guide is published |
+| `/guides/{Slug}` | `Public/GuidePage.razor` | `page` | ReadingLayout | anon — one guide, from `docs/guides/<slug>.md` (`status: published`); a draft or an unknown slug is a 404; Article, BreadcrumbList and FAQPage markup, a live «Найближчі заняття» block |
 | `/help/{Slug}` | `Public/HelpArticlePage.razor` | `page` | ReadingLayout | anon — one article, from `docs/help/articles/<slug>.md`; an unknown slug shows «Такої статті немає» |
 | `/feedback` | `Public/FeedbackPage.razor` | `page` | LandingLayout | anon — the anonymous door; the signed-in one is `/me/feedback` |
 | `/data-deletion` | `Public/DataDeletionPage.razor` | `page` | LandingLayout | anon |

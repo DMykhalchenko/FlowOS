@@ -729,6 +729,7 @@ builder.Services.AddSingleton<FlowOS.Web.WhatsNew.IChangelogSource>(
 builder.Services.AddHostedService<FlowOS.Web.WhatsNew.ReleasePublicationWorker>();
 // #9893 (D52-H3) — the help centre: articles embedded from docs/help/articles, pictures + marker rectangles from the capture run's manifest in wwwroot.
 builder.Services.AddSingleton<FlowOS.Web.Help.IHelpCatalogue>(new FlowOS.Web.Help.EmbeddedHelpCatalogue(typeof(Program).Assembly));
+builder.Services.AddSingleton<FlowOS.Web.Guides.IGuideCatalogue>(new FlowOS.Web.Guides.EmbeddedGuideCatalogue(typeof(Program).Assembly));
 builder.Services.AddScoped<FlowOS.Web.Help.HelpSheetState>();
 builder.Services.AddSingleton<FlowOS.Web.Help.IHelpShotCatalogue>(sp =>
     new FlowOS.Web.Help.WebRootHelpShotCatalogue(sp.GetRequiredService<IWebHostEnvironment>().WebRootFileProvider));
