@@ -21,12 +21,14 @@ public interface ISpaceOwnerGuard
 // Scoped to the circuit (it reads the circuit's own AuthenticationStateProvider), and asks ISpaceOwnership from a fresh child scope (ADR-0014).
 public sealed class SpaceOwnerGuard : ISpaceOwnerGuard
 {
-    private readonly AuthenticationStateProvider _authentication;
+    // The circuit's own provider, asked for at the moment of the question rather than held: this type is reached from components (the settings tree), and a Scoped non-Web dependency held in a
+    // constructor is what the scope-isolation guard (ADR-0014) refuses. `IServiceProvider` here IS the circuit's scope, so the answer is the same person.
+    private readonly IServiceProvider _circuit;
     private readonly IServiceScopeFactory _scopeFactory;
 
-    public SpaceOwnerGuard(AuthenticationStateProvider authentication, IServiceScopeFactory scopeFactory)
+    public SpaceOwnerGuard(IServiceProvider circuit, IServiceScopeFactory scopeFactory)
     {
-        _authentication = authentication;
+        _circuit = circuit;
         _scopeFactory = scopeFactory;
     }
 
@@ -34,7 +36,7 @@ public sealed class SpaceOwnerGuard : ISpaceOwnerGuard
     {
         try
         {
-            var state = await _authentication.GetAuthenticationStateAsync().ConfigureAwait(false);
+            var state = await _circuit.GetRequiredService<AuthenticationStateProvider>().GetAuthenticationStateAsync().ConfigureAwait(false);
             if (!Guid.TryParse(state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actor))
                 return false;
 

@@ -230,6 +230,32 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Equal(requestId, opened!.RequestId);
     }
 
+    // DEC-257 (#9859, board ActualAccessInvite): «Доступ · <простір>» has no class and no request, yet it is a control — the sheet it opens reads the item's own space. With NO space on the item it has nothing to
+    // open and stays static (the next test).
+    private static ActionItemRow SpaceInvitation(Guid? space) => new(new ActionItemDto(
+        Guid.NewGuid(), ActionItemType.SpaceAccessInvitation, ActionItemSubjectKind.SpaceMember, Guid.NewGuid(), null, Now.AddHours(-1), null,
+        ActionItemStatus.Open, null, false, space), "Доступ · Простір Дихання", null);
+
+    [Fact]
+    public void AnInvitationToAdministerASpace_IsAControl_AndOpensItsRow()
+    {
+        ActionItemRow? opened = null;
+
+        var cut = RenderBlock([SpaceInvitation(Guid.NewGuid())], EventCallback.Factory.Create<ActionItemRow>(this, r => opened = r));
+        cut.Find("button.na-row").Click();
+
+        Assert.Equal(ActionItemType.SpaceAccessInvitation, opened!.Item.Type);
+    }
+
+    [Fact]
+    public void AnInvitationWithNoSpace_HasNothingToOpen_AndStaysStatic()
+    {
+        var cut = RenderBlock([SpaceInvitation(null)]);
+
+        Assert.Empty(cut.FindAll("button.na-row"));
+        Assert.Single(cut.FindAll(".na-row--static"));
+    }
+
     [Fact]
     public void ARowWithNeitherAClassNorARequest_StaysStatic()
     {

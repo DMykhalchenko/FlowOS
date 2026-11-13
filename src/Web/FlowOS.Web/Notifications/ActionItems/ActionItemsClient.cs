@@ -26,7 +26,12 @@ namespace FlowOS.Web.Notifications.ActionItems;
 // `Pill` — what the row's tinted pill says when it is not the item type's short verb: the student's own unpaid booking says the sum («350 ₴», board ActualStudent), a #8215 projection.
 // `RequestId` — the hosting request a «Підтвердити заняття» row is about (D21-K1, #7431 S6d): that row opens the studio's sheet, not a class.
 // PayerName — «Ірина Ш.» and OwedKopecks — what is still owed, only on an unpaid booking (PaymentAwaiting): the host's row names WHO has not paid, its sheet says how much (bug #9021).
-public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId, string? Pill = null, Guid? RequestId = null, string? PayerName = null, long? OwedKopecks = null);
+public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId, string? Pill = null, Guid? RequestId = null, string? PayerName = null, long? OwedKopecks = null)
+{
+    // A row opens a sheet when there is something to open: a class, a hosting request, or an invitation to administer a space (its sheet reads the item's own tenant). Anything else says
+    // its verb and is not a control (#7311 slice 2).
+    public bool IsControl => SlotId is not null || RequestId is not null || ActionItemSheets.KindOf(this) == ActionItemSheetKind.SpaceInvitation;
+}
 
 // «Потребує дії» (D14-H1, #7311): the open items the person can act on now. The list is the screen's single source —
 // the badge of «Вхідні» counts through the same handler, so the number and the list cannot disagree (D24-Q14).

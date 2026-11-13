@@ -554,7 +554,7 @@
 
     // A live action: the tinted pill is the whole second half of the row, and it is there only while the action can still be taken.
     private RenderFragment OpenActionRow(ActionItemRow row) =>@<text>
-        @if (row.SlotId is not null || row.RequestId is not null)
+        @if (row.IsControl)
         {
             <div class="mn-row mn-row--action">
                 <button type="button" class="mn-row-open" data-action-type="@row.Item.Type" @onclick="() => OpenActionAsync(row)">
