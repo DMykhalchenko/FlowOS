@@ -1,0 +1,120 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The card of one person in «Доступи» (boards AccessSheet, AccessRemove, AccessSheetInvited, DeskAccess; DEC-257, D23-K2). An administrator: what they can and cannot do, and the key «Забрати
+   доступ», which asks once (AccessRemove) before it acts. An invited person: the line «Запрошення надіслано · чекає» and the key «Скасувати запрошення». Only the owner opens it. *@
+
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Platform.Application.Access
+@using FlowOS.Modules.Platform.Domain.Access
+@using FlowOS.Web.Access
+@inject ISpaceAccessClient Access
+@inject IStringLocalizer<AdminResource> Admin
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<AccessMemberSheet> Logger
+
+<LeaderDetailFrame OnClose="OnClose" Keys="Keys()">
+    <div class="ams">
+        @if (_confirming)
+        {
+            <div class="ams-title">@string.Format(Admin["Settings.Access.RemoveTitle"].Value, Person.DisplayName)</div>
+            <p class="ams-sub">@Admin["Settings.Access.RemoveSub"]</p>
+            <div class="ams-row"><span class="ams-row-title">@Admin["Settings.Access.RemoveMessages"]</span><span class="ams-row-val">@Admin["Settings.Access.RemoveMessagesValue"]</span></div>
+            <div class="ams-row"><span class="ams-row-title">@Admin["Settings.Access.RemoveHistory"]</span><span class="ams-row-val">@Admin["Settings.Access.RemoveHistoryValue"]</span></div>
+            <div class="ams-row"><span class="ams-row-title">@Admin["Settings.Access.RemoveEntry"]</span><span class="ams-row-val">@Admin["Settings.Access.RemoveEntryValue"]</span></div>
+        }
+        else if (Person.Status == SpaceMemberStatus.Invited)
+        {
+            <div class="ams-title">@Person.DisplayName</div>
+            <p class="ams-sub">@Admin["Settings.Access.InvitedSub"]</p>
+            <p class="ams-note">@Admin["Settings.Access.InvitedNote"]</p>
+        }
+        else
+        {
+            <div class="ams-title">@Person.DisplayName</div>
+            <p class="ams-sub">@Sub()</p>
+            <h3 class="ams-eyebrow">@Admin["Settings.Access.Can"]</h3>
+            @foreach (var key in CanKeys)
+            {
+                <div class="ams-can"><span class="ams-tick" aria-hidden="true">✓</span><span>@Admin[key]</span></div>
+            }
+            <p class="ams-note">@Admin["Settings.Access.Cannot"]</p>
+        }
+
+        @if (_message is not null)
+        {
+            <p class="ams-message" role="alert">@_message</p>
+        }
+    </div>
+</LeaderDetailFrame>
+
+@code {
+    private static readonly string[] CanKeys =
+    [
+        "Settings.Access.Can.Schedule", "Settings.Access.Can.Students", "Settings.Access.Can.Write", "Settings.Access.Can.Payments",
+    ];
+
+    [Parameter, EditorRequired] public TenantId Space { get; set; }
+
+    [Parameter, EditorRequired] public PlatformActorId Viewer { get; set; }
+
+    [Parameter, EditorRequired] public SpaceAccessPerson Person { get; set; } = default!;
+
+    /// <summary>Raised after the access was taken away or the invitation withdrawn, so the list behind the card reloads.</summary>
+    [Parameter, EditorRequired] public EventCallback OnChanged { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private bool _confirming;
+    private bool _busy;
+    private string? _message;
+
+    private string Sub() => Person.JoinedAtUtc is { } joined
+        ? string.Format(Admin["Settings.Access.MemberSub"].Value, joined.ToString("d MMMM", System.Globalization.CultureInfo.CurrentUICulture))
+        : Admin["Settings.Access.MemberSubNoDate"].Value;
+
+    // An invited person has nothing to lose yet, so withdrawing asks nothing; taking an administrator's access away asks once. ONE handler serves both presses: the frame re-hands the dock a key only
+    // when its label or enabled state changes, and «Забрати доступ» is the label of the question and of the answer, so a handler per step would leave the dock holding the first.
+    private IReadOnlyList<DockKey> Keys() =>
+    [
+        new DockKey(Person.Status == SpaceMemberStatus.Invited ? Admin["Settings.Access.Withdraw"].Value : Admin["Settings.Access.Remove"].Value,
+            _confirming ? "check" : "close", EventCallback.Factory.Create(this, PressAsync), DockKeyKind.Destructive, Enabled: !_busy),
+    ];
+
+    private async Task PressAsync()
+    {
+        if (Person.Status != SpaceMemberStatus.Invited && !_confirming)
+        {
+            _confirming = true;
+            return;
+        }
+
+        await RemoveAsync();
+    }
+
+    private async Task RemoveAsync()
+    {
+        _busy = true;
+        _message = null;
+        try
+        {
+            var result = await Access.RemoveAsync(Space, Viewer, Person.ActorId, CancellationToken.None);
+            if (!result.Success)
+            {
+                _message = result.ErrorCode == SpaceAccessErrors.OwnerOnly ? Admin["Settings.Access.Error.OwnerOnly"] : Shared["Common.UnexpectedError"];
+                return;
+            }
+
+            await OnChanged.InvokeAsync();
+            await OnClose.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Removing the access of {Member} to the space {Space} failed", Person.ActorId, Space);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

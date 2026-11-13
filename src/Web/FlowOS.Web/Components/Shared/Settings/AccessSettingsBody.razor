@@ -1,0 +1,205 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Доступи» body (DEC-257, D23-K2, D27-A1; boards Access, AccessEmpty, AccessAdmin, AccessInvite*, AccessRemove, AccessSheet, AccessSheetInvited, DeskAccess*): who runs the space. The
+   owner, then the administrators, with «+ Додати адміністратора» under them and the card «Лише власник» that marks what an administrator cannot reach. The OWNER changes the list; an
+   administrator sees it read-only (board AccessAdmin): no «+ Додати», rows that do not open. A person's card is the detail of the one FlowMasterDetail — a panel from 768 px, a sheet below
+   it, as in «Ведучі». Reads and writes through ISpaceAccessClient, each from its own child scope (ADR-0014). *@
+
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Platform.Domain.Access
+@using FlowOS.Web.Access
+@using Microsoft.AspNetCore.Components.Authorization
+@inherits TenantCatalogBody
+@inject ISpaceAccessClient Access
+@inject IStringLocalizer<AdminResource> Admin
+
+@{ RenderFragment list = @<div class="access-settings-body">
+    <div class="ac-head">
+        <h1 class="ac-title">@Admin["Settings.Access.Title"]</h1>
+        <p class="ac-sub">@Admin["Settings.Access.Subtitle"]</p>
+    </div>
+    @if (Loading)
+    {
+        <div aria-busy="true">
+            <FlowSkeleton Lines="3" />
+        </div>
+    }
+    else if (Failed)
+    {
+        <FlowErrorState Title="@Admin["Settings.Access.LoadError"]" OnRetry="LoadAsync" />
+    }
+    else if (_view is { } view)
+    {
+        <section class="ac-group">
+            <h3 class="ac-eyebrow"><span>@Admin["Settings.Access.Owner"]</span><span>@view.Owners.Count</span></h3>
+            <ul class="ac-list">
+                @foreach (var owner in view.Owners)
+                {
+                    <li class="ac-row">
+                        <span class="ac-main">
+                            @Avatar(owner)
+                            <span class="ac-body">
+                                <span class="ac-name">@owner.DisplayName</span>
+                                <span class="ac-caption">@(owner.IsViewer ? Admin["Settings.Access.OwnerSelf"] : Admin["Settings.Access.OwnerCaption"])</span>
+                            </span>
+                        </span>
+                    </li>
+                }
+            </ul>
+        </section>
+
+        <section class="ac-group">
+            <h3 class="ac-eyebrow"><span>@Admin["Settings.Access.Administrators"]</span>@if (view.Administrators.Count > 0) {<span>@view.Administrators.Count</span>}</h3>
+            @if (view.Administrators.Count == 0)
+            {
+                <p class="ac-empty">@Admin["Settings.Access.Empty"]</p>
+            }
+            else
+            {
+                <ul class="ac-list">
+                    @foreach (var person in view.Administrators)
+                    {
+                        <li class="ac-row">
+                            @if (view.ViewerIsOwner)
+                            {
+                                <button type="button" class="ac-main" name="access-member-open" @onclick="() => OpenMember(person)">
+                                    @RowBody(person)
+                                </button>
+                            }
+                            else
+                            {
+                                <span class="ac-main">@RowBody(person)</span>
+                            }
+                            @if (person.Status == SpaceMemberStatus.Invited)
+                            {
+                                <span class="ac-state">@Admin["Settings.Access.Waiting"]</span>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+            @if (view.ViewerIsOwner)
+            {
+                <button type="button" class="ac-add" name="access-invite-open" @onclick="OpenInvite">@Admin["Settings.Access.Add"]</button>
+            }
+            else
+            {
+                <p class="ac-empty">@Admin["Settings.Access.ReadOnly"]</p>
+            }
+        </section>
+
+        <div class="ac-owner-only">
+            <div class="ac-owner-only-title">@Admin["Settings.Access.OwnerOnlyTitle"]</div>
+            <div class="ac-owner-only-body">@Admin["Settings.Access.OwnerOnlyBody"]</div>
+        </div>
+    }
+</div>; }
+
+@if (_inviteOpen || _member is not null)
+{
+    <FlowMasterDetail Sheet="true" DetailOpen="true" OnDismiss="CloseCards">
+        <Master>@list</Master>
+        <Detail>
+            @if (_inviteOpen && Tenant is { } space && _viewer is { } viewer)
+            {
+                <AccessInviteSheet Space="space" Viewer="viewer" OnChanged="LoadAsync" OnClose="CloseCards" />
+            }
+            else if (_member is { } member && Tenant is { } memberSpace && _viewer is { } memberViewer)
+            {
+                <AccessMemberSheet Space="memberSpace" Viewer="memberViewer" Person="member" OnChanged="LoadAsync" OnClose="CloseCards" />
+            }
+        </Detail>
+    </FlowMasterDetail>
+}
+else
+{
+    @list
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private SpaceAccessView? _view;
+    private PlatformActorId? _viewer;
+    private bool _inviteOpen;
+    private SpaceAccessPerson? _member;
+
+    private RenderFragment Avatar(SpaceAccessPerson person) => __builder =>
+    {
+        if (person.AvatarUrl is not null)
+        {
+            <img class="ac-avatar" src="@person.AvatarUrl" alt="" loading="lazy" />
+        }
+        else
+        {
+            <span class="ac-avatar" aria-hidden="true">@Initials(person.DisplayName)</span>
+        }
+    };
+
+    private RenderFragment RowBody(SpaceAccessPerson person) => __builder =>
+    {
+        @Avatar(person)
+        <span class="ac-body">
+            <span class="ac-name">@person.DisplayName</span>
+            <span class="ac-caption">@AdministratorCaption(person)</span>
+        </span>
+    };
+
+    private string AdministratorCaption(SpaceAccessPerson person)
+    {
+        if (person.Status == SpaceMemberStatus.Invited)
+            return Admin["Settings.Access.InvitationSent"];
+
+        var since = person.JoinedAtUtc is { } joined
+            ? string.Format(Admin["Settings.Access.Since"].Value, joined.ToString("d MMMM", System.Globalization.CultureInfo.CurrentUICulture))
+            : null;
+        var parts = new List<string>();
+        if (person.IsViewer)
+            parts.Add(Admin["Settings.Access.You"]);
+        parts.Add(Admin["Settings.Access.WritesForSpace"]);
+        if (since is not null)
+            parts.Add(since);
+        return string.Join(" · ", parts);
+    }
+
+    private void OpenInvite()
+    {
+        CloseCards();
+        _inviteOpen = true;
+    }
+
+    private void OpenMember(SpaceAccessPerson person)
+    {
+        CloseCards();
+        _member = person;
+    }
+
+    private void CloseCards()
+    {
+        _inviteOpen = false;
+        _member = null;
+    }
+
+    protected override string LoadFailureMessage => "Loading the access list for the settings body failed.";
+
+    protected override async Task<Action> FetchAsync(TenantId? tenant)
+    {
+        var user = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User;
+        PlatformActorId? viewer = Guid.TryParse(user?.FindFirst(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId)?.Value, out var id) ? new PlatformActorId(id) : null;
+        if (tenant is not { } space || viewer is not { } actor)
+            return () => { _view = null; _viewer = null; };
+
+        var view = await Access.GetAsync(space, actor, CancellationToken.None);
+        return () =>
+        {
+            _view = view;
+            _viewer = actor;
+        };
+    }
+
+    private static string Initials(string name)
+    {
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return words.Length == 0 ? "" : string.Concat(words.Take(2).Select(w => char.ToUpperInvariant(w[0])));
+    }
+}

@@ -183,4 +183,60 @@ public sealed class SpaceAccessHandlersTests(SharedPostgresContainer postgres) :
         Assert.Equal("space_member.owner_cannot_be_removed", removeOwner.Message);
         Assert.Equal(SpaceAccessErrors.NotInvited, accept.Message);
     }
+
+    private static ListSpaceAccessHandler ListHandler(PlatformDbContext db)
+    {
+        var authority = new SpaceAuthority(db);
+        return new ListSpaceAccessHandler(new SpaceAccessStore(db), authority, authority);
+    }
+
+    [Fact]
+    public async Task TheList_ShowsTheOwnerAndTheAdministrators_ToTheOwner_AndReadOnlyToAnAdministrator()
+    {
+        var (space, owner) = await SeedSpaceWithOwnerAsync("+380671140010");
+        var (admin, adminEmail) = await SeedAsync(null, "+380671140011", FlowOSRoles.Teacher);
+        await using (var db = Db())
+            await Handlers(db).Invite.HandleAsync(new InviteSpaceAdministratorCommand(space, owner, adminEmail), default);
+        await using (var db = Db())
+            await Handlers(db).Accept.HandleAsync(new AcceptSpaceInvitationCommand(space, admin), default);
+
+        await using var read = Db();
+        var forOwner = await ListHandler(read).HandleAsync(new ListSpaceAccessQuery(space, owner), default);
+        var forAdmin = await ListHandler(read).HandleAsync(new ListSpaceAccessQuery(space, admin), default);
+
+        Assert.True(forOwner.ViewerIsOwner);
+        Assert.False(forAdmin.ViewerIsOwner);
+        Assert.Equal(2, forOwner.Members.Count);
+        Assert.Contains(forOwner.Members, m => m.ActorId == owner && m.Role == SpaceRole.Owner);
+        Assert.Contains(forOwner.Members, m => m.ActorId == admin && m.Role == SpaceRole.Administrator);
+        Assert.Empty(forOwner.ImplicitOwners);
+    }
+
+    [Fact]
+    public async Task ASpaceWithNoOwnerRow_ListsItsHostsAsOwners()
+    {
+        var space = TenantId.New();
+        var (first, _) = await SeedAsync(space, "+380671140012", FlowOSRoles.Host);
+        var (second, _) = await SeedAsync(space, "+380671140013", FlowOSRoles.Host);
+
+        await using var read = Db();
+        var list = await ListHandler(read).HandleAsync(new ListSpaceAccessQuery(space, first), default);
+
+        Assert.Empty(list.Members);
+        Assert.Equal(new[] { first.Value, second.Value }.Order(), list.ImplicitOwners.Select(a => a.Value).Order());
+        Assert.True(list.ViewerIsOwner);
+    }
+
+    [Fact]
+    public async Task APersonOutsideTheSpace_CannotReadItsList()
+    {
+        var (space, _) = await SeedSpaceWithOwnerAsync("+380671140014");
+        var (stranger, _) = await SeedAsync(null, "+380671140015", FlowOSRoles.Teacher);
+
+        await using var read = Db();
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => ListHandler(read).HandleAsync(new ListSpaceAccessQuery(space, stranger), default));
+
+        Assert.Equal(SpaceAccessErrors.NotAMember, refused.Message);
+    }
 }

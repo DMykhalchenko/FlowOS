@@ -8468,4 +8468,10 @@
   <data name="Peers.Heading.Online" xml:space="preserve">
     <value>Інші викладачі напряму «{0}» онлайн</value>
   </data>
+  <data name="Settings.List.Access" xml:space="preserve">
+    <value>Доступи</value>
+  </data>
+  <data name="Settings.Section.Access" xml:space="preserve">
+    <value>Доступи</value>
+  </data>
 </root>

@@ -250,6 +250,10 @@ else
             @* #7064 — «Підписка і тарифи» (studio subject). *@
             <SubscriptionSettingsBody Tenant="_tenantId" />
             break;
+        case SettingsTree.SpaceAccess:
+            @* DEC-257 / #7446 — «Доступи»: the owner and the administrators of the space; the owner changes the list, an administrator reads it. *@
+            <AccessSettingsBody Tenant="_tenantId" />
+            break;
         case SettingsTree.SpaceNotificationDefaults:
             @* #2863 — the studio's tenant-level defaults. Space-section by placement, so a student or
                teacher never reaches the tenant-defaults body. *@

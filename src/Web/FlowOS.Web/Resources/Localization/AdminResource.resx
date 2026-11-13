@@ -8989,4 +8989,148 @@
   <data name="Settings.List.TeachInstagram" xml:space="preserve">
     <value>Instagram</value>
   </data>
+  <data name="Settings.Access.Title" xml:space="preserve">
+    <value>Access</value>
+  </data>
+  <data name="Settings.Access.Subtitle" xml:space="preserve">
+    <value>Who runs the space</value>
+  </data>
+  <data name="Settings.Access.Owner" xml:space="preserve">
+    <value>Owner</value>
+  </data>
+  <data name="Settings.Access.OwnerSelf" xml:space="preserve">
+    <value>you · everything, including the tariff and payments</value>
+  </data>
+  <data name="Settings.Access.OwnerCaption" xml:space="preserve">
+    <value>owner of the space</value>
+  </data>
+  <data name="Settings.Access.Administrators" xml:space="preserve">
+    <value>Administrators</value>
+  </data>
+  <data name="Settings.Access.Empty" xml:space="preserve">
+    <value>Besides you, nobody runs the space.</value>
+  </data>
+  <data name="Settings.Access.Waiting" xml:space="preserve">
+    <value>waiting</value>
+  </data>
+  <data name="Settings.Access.InvitationSent" xml:space="preserve">
+    <value>invitation sent</value>
+  </data>
+  <data name="Settings.Access.Since" xml:space="preserve">
+    <value>since {0}</value>
+  </data>
+  <data name="Settings.Access.You" xml:space="preserve">
+    <value>you</value>
+  </data>
+  <data name="Settings.Access.WritesForSpace" xml:space="preserve">
+    <value>writes for the space</value>
+  </data>
+  <data name="Settings.Access.Add" xml:space="preserve">
+    <value>+ Add an administrator</value>
+  </data>
+  <data name="Settings.Access.ReadOnly" xml:space="preserve">
+    <value>Only the owner changes this list.</value>
+  </data>
+  <data name="Settings.Access.OwnerOnlyTitle" xml:space="preserve">
+    <value>Owner only</value>
+  </data>
+  <data name="Settings.Access.OwnerOnlyBody" xml:space="preserve">
+    <value>tariff and invoices · payment providers · delete the space</value>
+  </data>
+  <data name="Settings.Access.LoadError" xml:space="preserve">
+    <value>Could not load access</value>
+  </data>
+  <data name="Settings.Access.InviteTitle" xml:space="preserve">
+    <value>Add an administrator</value>
+  </data>
+  <data name="Settings.Access.InviteSub" xml:space="preserve">
+    <value>A person with a FlowOS account</value>
+  </data>
+  <data name="Settings.Access.InviteEmail" xml:space="preserve">
+    <value>Account e-mail</value>
+  </data>
+  <data name="Settings.Access.InviteHint" xml:space="preserve">
+    <value>The person becomes an administrator when they accept the invitation. An administrator can do everything except the tariff and invoices, the payment providers and deleting the space.</value>
+  </data>
+  <data name="Settings.Access.InviteSend" xml:space="preserve">
+    <value>Send the invitation</value>
+  </data>
+  <data name="Settings.Access.InviteSendShort" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="Settings.Access.Error.NotFound" xml:space="preserve">
+    <value>There is no account with this e-mail. The person has to sign up for FlowOS first.</value>
+  </data>
+  <data name="Settings.Access.Error.Busy" xml:space="preserve">
+    <value>This person already runs a space of their own and cannot administer another.</value>
+  </data>
+  <data name="Settings.Access.Error.AlreadyMember" xml:space="preserve">
+    <value>This person already runs the space.</value>
+  </data>
+  <data name="Settings.Access.Error.AlreadyInvited" xml:space="preserve">
+    <value>This person has already been invited.</value>
+  </data>
+  <data name="Settings.Access.Error.OwnerOnly" xml:space="preserve">
+    <value>Only the owner of the space can do this.</value>
+  </data>
+  <data name="Settings.Access.MemberSub" xml:space="preserve">
+    <value>Administrator · since {0}</value>
+  </data>
+  <data name="Settings.Access.MemberSubNoDate" xml:space="preserve">
+    <value>Administrator</value>
+  </data>
+  <data name="Settings.Access.Can" xml:space="preserve">
+    <value>Can</value>
+  </data>
+  <data name="Settings.Access.Can.Schedule" xml:space="preserve">
+    <value>The schedule and replacing a leader</value>
+  </data>
+  <data name="Settings.Access.Can.Students" xml:space="preserve">
+    <value>Students, cards and notes</value>
+  </data>
+  <data name="Settings.Access.Can.Write" xml:space="preserve">
+    <value>Write for the space</value>
+  </data>
+  <data name="Settings.Access.Can.Payments" xml:space="preserve">
+    <value>Payments and refunds</value>
+  </data>
+  <data name="Settings.Access.Cannot" xml:space="preserve">
+    <value>Cannot: the tariff and invoices, payment providers, delete the space</value>
+  </data>
+  <data name="Settings.Access.Remove" xml:space="preserve">
+    <value>Remove access</value>
+  </data>
+  <data name="Settings.Access.RemoveTitle" xml:space="preserve">
+    <value>Remove access of {0}?</value>
+  </data>
+  <data name="Settings.Access.RemoveSub" xml:space="preserve">
+    <value>The person will no longer run the space</value>
+  </data>
+  <data name="Settings.Access.RemoveMessages" xml:space="preserve">
+    <value>Messages</value>
+  </data>
+  <data name="Settings.Access.RemoveMessagesValue" xml:space="preserve">
+    <value>stay under the author's name</value>
+  </data>
+  <data name="Settings.Access.RemoveHistory" xml:space="preserve">
+    <value>Classes, students and history</value>
+  </data>
+  <data name="Settings.Access.RemoveHistoryValue" xml:space="preserve">
+    <value>stay</value>
+  </data>
+  <data name="Settings.Access.RemoveEntry" xml:space="preserve">
+    <value>Entry to the space</value>
+  </data>
+  <data name="Settings.Access.RemoveEntryValue" xml:space="preserve">
+    <value>closes</value>
+  </data>
+  <data name="Settings.Access.InvitedSub" xml:space="preserve">
+    <value>Invitation sent · waiting</value>
+  </data>
+  <data name="Settings.Access.InvitedNote" xml:space="preserve">
+    <value>Access opens when the person accepts the invitation.</value>
+  </data>
+  <data name="Settings.Access.Withdraw" xml:space="preserve">
+    <value>Withdraw the invitation</value>
+  </data>
 </root>

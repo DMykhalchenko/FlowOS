@@ -8989,4 +8989,148 @@
   <data name="Settings.List.TeachInstagram" xml:space="preserve">
     <value>Instagram</value>
   </data>
+  <data name="Settings.Access.Title" xml:space="preserve">
+    <value>Доступи</value>
+  </data>
+  <data name="Settings.Access.Subtitle" xml:space="preserve">
+    <value>Хто керує простором</value>
+  </data>
+  <data name="Settings.Access.Owner" xml:space="preserve">
+    <value>Власник</value>
+  </data>
+  <data name="Settings.Access.OwnerSelf" xml:space="preserve">
+    <value>ви · усе, зокрема тариф і оплата</value>
+  </data>
+  <data name="Settings.Access.OwnerCaption" xml:space="preserve">
+    <value>власник простору</value>
+  </data>
+  <data name="Settings.Access.Administrators" xml:space="preserve">
+    <value>Адміністратори</value>
+  </data>
+  <data name="Settings.Access.Empty" xml:space="preserve">
+    <value>Крім вас, простором не керує ніхто.</value>
+  </data>
+  <data name="Settings.Access.Waiting" xml:space="preserve">
+    <value>чекає</value>
+  </data>
+  <data name="Settings.Access.InvitationSent" xml:space="preserve">
+    <value>запрошення надіслано</value>
+  </data>
+  <data name="Settings.Access.Since" xml:space="preserve">
+    <value>з {0}</value>
+  </data>
+  <data name="Settings.Access.You" xml:space="preserve">
+    <value>ви</value>
+  </data>
+  <data name="Settings.Access.WritesForSpace" xml:space="preserve">
+    <value>пише від простору</value>
+  </data>
+  <data name="Settings.Access.Add" xml:space="preserve">
+    <value>+ Додати адміністратора</value>
+  </data>
+  <data name="Settings.Access.ReadOnly" xml:space="preserve">
+    <value>Список змінює власник.</value>
+  </data>
+  <data name="Settings.Access.OwnerOnlyTitle" xml:space="preserve">
+    <value>Лише власник</value>
+  </data>
+  <data name="Settings.Access.OwnerOnlyBody" xml:space="preserve">
+    <value>тариф і рахунки · провайдери оплати · видалити простір</value>
+  </data>
+  <data name="Settings.Access.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити доступи</value>
+  </data>
+  <data name="Settings.Access.InviteTitle" xml:space="preserve">
+    <value>Додати адміністратора</value>
+  </data>
+  <data name="Settings.Access.InviteSub" xml:space="preserve">
+    <value>Людина з обліковим записом FlowOS</value>
+  </data>
+  <data name="Settings.Access.InviteEmail" xml:space="preserve">
+    <value>E-mail облікового запису</value>
+  </data>
+  <data name="Settings.Access.InviteHint" xml:space="preserve">
+    <value>Людина стане адміністратором, коли прийме запрошення. Адміністратор може все, крім тарифу й рахунків, провайдерів оплати та видалення простору.</value>
+  </data>
+  <data name="Settings.Access.InviteSend" xml:space="preserve">
+    <value>Надіслати запрошення</value>
+  </data>
+  <data name="Settings.Access.InviteSendShort" xml:space="preserve">
+    <value>Надіслати</value>
+  </data>
+  <data name="Settings.Access.Error.NotFound" xml:space="preserve">
+    <value>Облікового запису з таким e-mail немає. Людина має спершу зареєструватися у FlowOS.</value>
+  </data>
+  <data name="Settings.Access.Error.Busy" xml:space="preserve">
+    <value>Ця людина вже веде власний простір і не може бути адміністратором іншого.</value>
+  </data>
+  <data name="Settings.Access.Error.AlreadyMember" xml:space="preserve">
+    <value>Ця людина вже керує простором.</value>
+  </data>
+  <data name="Settings.Access.Error.AlreadyInvited" xml:space="preserve">
+    <value>Запрошення цій людині вже надіслано.</value>
+  </data>
+  <data name="Settings.Access.Error.OwnerOnly" xml:space="preserve">
+    <value>Це може лише власник простору.</value>
+  </data>
+  <data name="Settings.Access.MemberSub" xml:space="preserve">
+    <value>Адміністратор · з {0}</value>
+  </data>
+  <data name="Settings.Access.MemberSubNoDate" xml:space="preserve">
+    <value>Адміністратор</value>
+  </data>
+  <data name="Settings.Access.Can" xml:space="preserve">
+    <value>Може</value>
+  </data>
+  <data name="Settings.Access.Can.Schedule" xml:space="preserve">
+    <value>Розклад і заміна ведучого</value>
+  </data>
+  <data name="Settings.Access.Can.Students" xml:space="preserve">
+    <value>Учні, картки й нотатки</value>
+  </data>
+  <data name="Settings.Access.Can.Write" xml:space="preserve">
+    <value>Писати від простору</value>
+  </data>
+  <data name="Settings.Access.Can.Payments" xml:space="preserve">
+    <value>Оплати й повернення</value>
+  </data>
+  <data name="Settings.Access.Cannot" xml:space="preserve">
+    <value>Не може: тариф і рахунки, провайдери оплати, видалити простір</value>
+  </data>
+  <data name="Settings.Access.Remove" xml:space="preserve">
+    <value>Забрати доступ</value>
+  </data>
+  <data name="Settings.Access.RemoveTitle" xml:space="preserve">
+    <value>Забрати доступ {0}?</value>
+  </data>
+  <data name="Settings.Access.RemoveSub" xml:space="preserve">
+    <value>Людина більше не керуватиме простором</value>
+  </data>
+  <data name="Settings.Access.RemoveMessages" xml:space="preserve">
+    <value>Повідомлення</value>
+  </data>
+  <data name="Settings.Access.RemoveMessagesValue" xml:space="preserve">
+    <value>лишаються з іменем автора</value>
+  </data>
+  <data name="Settings.Access.RemoveHistory" xml:space="preserve">
+    <value>Заняття, учні й історія</value>
+  </data>
+  <data name="Settings.Access.RemoveHistoryValue" xml:space="preserve">
+    <value>лишаються</value>
+  </data>
+  <data name="Settings.Access.RemoveEntry" xml:space="preserve">
+    <value>Вхід до простору</value>
+  </data>
+  <data name="Settings.Access.RemoveEntryValue" xml:space="preserve">
+    <value>закриється</value>
+  </data>
+  <data name="Settings.Access.InvitedSub" xml:space="preserve">
+    <value>Запрошення надіслано · чекає</value>
+  </data>
+  <data name="Settings.Access.InvitedNote" xml:space="preserve">
+    <value>Доступ відкриється, коли людина прийме запрошення.</value>
+  </data>
+  <data name="Settings.Access.Withdraw" xml:space="preserve">
+    <value>Скасувати запрошення</value>
+  </data>
 </root>

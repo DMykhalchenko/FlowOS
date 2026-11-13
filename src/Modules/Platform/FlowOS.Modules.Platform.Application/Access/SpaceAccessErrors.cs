@@ -19,4 +19,7 @@ public static class SpaceAccessErrors
     public const string NotFound = "space_member.not_found";
 
     public const string NotInvited = "space_member.not_invited";
+
+    /// <summary>The person asking for the list is neither the owner nor an administrator of the space.</summary>
+    public const string NotAMember = "space_member.not_a_member";
 }

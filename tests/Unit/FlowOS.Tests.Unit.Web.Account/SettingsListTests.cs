@@ -160,11 +160,11 @@ public sealed class SettingsListTests
     }
 
     [Fact]
-    public void ThePlaceRows_OfASpace_AreItsTenCategories_InTheCoverageOrder()
+    public void ThePlaceRows_OfASpace_AreItsElevenCategories_InTheCoverageOrder()
     {
         var rows = SettingsList.VisibleForPlace(SettingsPlace.Space, Context(AppFacet.Host, hasSpace: true));
 
-        Assert.Equal(["space-profile", "space-disciplines", "space-bookings", "rooms", "facilitators", "shop", "space-payments", "space-integrations", "space-notification-defaults", "space-subscription"],
+        Assert.Equal(["space-profile", "space-disciplines", "space-bookings", "rooms", "facilitators", "shop", "space-payments", "space-integrations", "space-notification-defaults", "space-access", "space-subscription"],
             rows.Select(r => r.Id).ToArray());
     }
 
