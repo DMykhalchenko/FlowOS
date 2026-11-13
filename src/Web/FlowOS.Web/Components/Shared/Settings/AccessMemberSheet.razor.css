@@ -1,0 +1,74 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The card of one person in «Доступи» (boards AccessSheet, AccessRemove, AccessSheetInvited, DeskAccess): the LeaderSheet's title and line, a «Може» list of 42 px rows with a tick,
+   rows of 52 px with a hairline for the removal, and the key at the foot. */
+
+.ams {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ams-title {
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
+}
+
+.ams-sub {
+    margin: 2px 0 8px;
+    font: 400 15px/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+.ams-eyebrow {
+    margin: 12px 0 2px;
+    font: 700 11px/1.2 var(--sans);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.ams-can {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 42px;
+    border-bottom: 1px solid var(--line-row);
+    font: 400 15px/1.3 var(--sans);
+}
+
+.ams-tick {
+    color: var(--take-ink);
+    font-weight: 700;
+}
+
+.ams-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.ams-row-title {
+    flex: 1 1 0;
+    font: 400 15px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.ams-row-val {
+    font: 700 15px/1.3 var(--sans);
+    color: var(--sumi);
+    text-align: right;
+}
+
+.ams-note {
+    margin: 10px 0 0;
+    font: 400 13px/1.4 var(--sans);
+    color: var(--sumi-3);
+}
+
+.ams-message {
+    margin: 8px 0 0;
+    font: 400 13px/1.4 var(--sans);
+    color: var(--rose-ink);
+}

@@ -1,0 +1,64 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Додати адміністратора» (boards AccessInvite*, DeskAccessInvite): the title and line of every card, one framed field with its label, a refusal in the rose ink under it, and the hint. */
+
+.avs {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.avs-title {
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
+}
+
+.avs-sub {
+    margin: 2px 0 6px;
+    font: 400 15px/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+.avs-field {
+    display: block;
+    margin-top: 14px;
+}
+
+.avs-label {
+    display: block;
+    font: 400 12px/1.3 var(--sans);
+    color: var(--sumi-3);
+}
+
+.avs-input {
+    display: block;
+    width: 100%;
+    height: 46px;
+    margin-top: 4px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    border-radius: 14px;
+    border: 1px solid var(--line-bd);
+    background: var(--plate);
+    font: 400 16px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.avs-input:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 0;
+}
+
+.avs-input--error { border-color: var(--rose-ink); }
+
+.avs-error {
+    display: block;
+    margin-top: 5px;
+    font: 400 13px/1.35 var(--sans);
+    color: var(--rose-ink);
+}
+
+.avs-hint {
+    margin: 8px 0 0;
+    font: 400 13px/1.4 var(--sans);
+    color: var(--sumi-3);
+}

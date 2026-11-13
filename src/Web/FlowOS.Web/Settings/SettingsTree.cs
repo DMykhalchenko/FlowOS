@@ -99,6 +99,8 @@ public static class SettingsTree
     public const string SpacePayments = "space-payments";
     public const string SpaceSubscription = "space-subscription";
     public const string SpaceNotificationDefaults = "space-notification-defaults";
+    // «Доступи» (DEC-257, D23-K2): the owner and the administrators of the space. Visible to both; an administrator reads it only.
+    public const string SpaceAccess = "space-access";
     // Studio Content-Hub pages catalogue, moved out of the «Сторінки» feed cell (#6954).
     public const string SpacePages = "space-pages";
     public const string SpaceLearningPaths = "space-learning-paths";
@@ -153,6 +155,7 @@ public static class SettingsTree
         new(SpacePayments, SettingsSection.Space, "Settings.Section.Payments"),
         new(SpaceSubscription, SettingsSection.Space, "Settings.Section.Subscription"),
         new(SpaceNotificationDefaults, SettingsSection.Space, "Settings.Section.StudioNotificationDefaults"),
+        new(SpaceAccess, SettingsSection.Space, "Settings.Section.Access"),
     ];
 
     public static IReadOnlyList<SettingsNode> Every => All;

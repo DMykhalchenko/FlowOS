@@ -397,7 +397,7 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-head")), Liveness);
         Assert.Equal("/me/feed?menu=1", cut.Find(".sgl-back").GetAttribute("href"));
-        Assert.Equal(10, cut.FindAll(".sgl-row").Count);
+        Assert.Equal(11, cut.FindAll(".sgl-row").Count);
         Assert.All(cut.FindAll(".sgl-row").Select(a => a.GetAttribute("href")!), href => Assert.StartsWith("/settings?place=space&active=", href));
         Assert.Empty(cut.FindAll(".sgl-heading"));                                       // the mark and the name above the list are its heading — no «Акаунт» group
     }

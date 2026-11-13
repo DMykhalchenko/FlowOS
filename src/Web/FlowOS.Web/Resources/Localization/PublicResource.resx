@@ -8435,4 +8435,10 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Peers.Heading.Online" xml:space="preserve">
     <value>Other teachers of “{0}” online</value>
   </data>
+  <data name="Settings.List.Access" xml:space="preserve">
+    <value>Access</value>
+  </data>
+  <data name="Settings.Section.Access" xml:space="preserve">
+    <value>Access</value>
+  </data>
 </root>

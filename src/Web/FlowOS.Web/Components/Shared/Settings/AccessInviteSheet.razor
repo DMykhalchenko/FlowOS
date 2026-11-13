@@ -1,0 +1,88 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Додати адміністратора» (boards AccessInvite, AccessInviteNotFound, AccessInviteBusy, DeskAccessInvite; DEC-257): one field — the e-mail of the person's FlowOS account — and the key
+   «Надіслати запрошення» at the foot. The refusals of InviteSpaceAdministratorHandler are shown under the field as the boards draw them. The card is the detail of «Доступи». *@
+
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Platform.Application.Access
+@using FlowOS.Web.Access
+@inject ISpaceAccessClient Access
+@inject IStringLocalizer<AdminResource> Admin
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<AccessInviteSheet> Logger
+
+<LeaderDetailFrame OnClose="OnClose" Keys="Keys()">
+    <div class="avs">
+        <div class="avs-title">@Admin["Settings.Access.InviteTitle"]</div>
+        <p class="avs-sub">@Admin["Settings.Access.InviteSub"]</p>
+
+        <label class="avs-field">
+            <span class="avs-label">@Admin["Settings.Access.InviteEmail"]</span>
+            <input class="@(_error is null ? "avs-input" : "avs-input avs-input--error")" type="email" name="access-invite-email" autocomplete="off" inputmode="email"
+                   @bind="_email" @bind:event="oninput" />
+            @if (_error is not null)
+            {
+                <span class="avs-error" role="alert">@_error</span>
+            }
+        </label>
+        <p class="avs-hint">@Admin["Settings.Access.InviteHint"]</p>
+    </div>
+</LeaderDetailFrame>
+
+@code {
+    [Parameter, EditorRequired] public TenantId Space { get; set; }
+
+    [Parameter, EditorRequired] public PlatformActorId Viewer { get; set; }
+
+    /// <summary>Raised after an invitation was sent, so the list behind the sheet reloads.</summary>
+    [Parameter, EditorRequired] public EventCallback OnChanged { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private string _email = string.Empty;
+    private string? _error;
+    private bool _busy;
+
+    private IReadOnlyList<DockKey> Keys() =>
+    [
+        new DockKey(Admin["Settings.Access.InviteSend"].Value, "check", EventCallback.Factory.Create(this, SendAsync),
+            Enabled: !_busy && !string.IsNullOrWhiteSpace(_email), VisibleLabel: Admin["Settings.Access.InviteSendShort"].Value),
+    ];
+
+    private async Task SendAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var result = await Access.InviteAsync(Space, Viewer, _email.Trim(), CancellationToken.None);
+            if (!result.Success)
+            {
+                _error = Localize(result.ErrorCode);
+                return;
+            }
+
+            await OnChanged.InvokeAsync();
+            await OnClose.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Inviting an administrator to the space {Space} failed", Space);
+            _error = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private string Localize(string? code) => code switch
+    {
+        SpaceAccessErrors.PersonNotFound => Admin["Settings.Access.Error.NotFound"],
+        SpaceAccessErrors.PersonHasOwnSpace => Admin["Settings.Access.Error.Busy"],
+        SpaceAccessErrors.AlreadyMember => Admin["Settings.Access.Error.AlreadyMember"],
+        SpaceAccessErrors.AlreadyInvited => Admin["Settings.Access.Error.AlreadyInvited"],
+        SpaceAccessErrors.OwnerOnly => Admin["Settings.Access.Error.OwnerOnly"],
+        _ => Shared["Common.UnexpectedError"],
+    };
+}

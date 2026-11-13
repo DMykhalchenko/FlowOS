@@ -41,6 +41,13 @@ internal sealed class SpaceAccessStore : ISpaceAccessStore
         => _db.Users.AsNoTracking()
             .AnyAsync(u => u.Id == actor.Value && u.TenantId != null && u.TenantId != space, cancellationToken);
 
+    public async Task<IReadOnlyList<SpaceMember>> ListMembersAsync(TenantId space, CancellationToken cancellationToken)
+        => await _db.SpaceMembers.AsNoTracking()
+            .Where(m => m.TenantId == space)
+            .OrderBy(m => m.CreatedAtUtc)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public void Add(SpaceMember member) => _db.SpaceMembers.Add(member);
 
     public void Remove(SpaceMember member) => _db.SpaceMembers.Remove(member);

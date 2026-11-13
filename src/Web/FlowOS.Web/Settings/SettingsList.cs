@@ -54,6 +54,7 @@ public static class SettingsList
         new("space-payments", SettingsSection.Space, "Settings.List.SpacePayments", [SettingsTree.SpacePayments]),
         new("space-integrations", SettingsSection.Space, "Settings.List.Integrations", [SettingsTree.Integrations]),
         new("space-notification-defaults", SettingsSection.Space, "Settings.List.SpaceNotificationDefaults", [SettingsTree.SpaceNotificationDefaults]),
+        new("space-access", SettingsSection.Space, "Settings.List.Access", [SettingsTree.SpaceAccess]),
         new("space-subscription", SettingsSection.Space, "Settings.List.SpaceSubscription", [SettingsTree.SpaceSubscription]),
     ];
 
@@ -64,7 +65,7 @@ public static class SettingsList
     private static readonly SettingsListRow[] SpacePlaceRows =
     [
         Role("space-profile"), Role("space-disciplines"), Role("space-bookings"), Role("rooms"), Role("facilitators"),
-        Role("shop"), Role("space-payments"), Role("space-integrations"), Role("space-notification-defaults"), Role("space-subscription"),
+        Role("shop"), Role("space-payments"), Role("space-integrations"), Role("space-notification-defaults"), Role("space-access"), Role("space-subscription"),
     ];
 
     private static readonly SettingsListRow[] TeachPlaceRows =

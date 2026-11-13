@@ -19,6 +19,8 @@ public interface ISpaceAccessStore
     /// <summary>The person already has a home space other than this one.</summary>
     Task<bool> HasOtherSpaceAsync(PlatformActorId actor, TenantId space, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<SpaceMember>> ListMembersAsync(TenantId space, CancellationToken cancellationToken);
+
     void Add(SpaceMember member);
 
     void Remove(SpaceMember member);
