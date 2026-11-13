@@ -3,6 +3,7 @@
 
 .peers {
     margin-top: 28px;
+    padding-inline: 16px;
 }
 
 .peers-h {
@@ -70,6 +71,10 @@
 }
 
 @media (min-width: 768px) {
+    .peers {
+        padding-inline: 0;
+    }
+
     .peers-list {
         grid-template-columns: 1fr 1fr;
         column-gap: 32px;
