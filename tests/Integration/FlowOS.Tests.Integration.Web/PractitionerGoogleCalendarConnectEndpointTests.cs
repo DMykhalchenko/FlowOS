@@ -45,7 +45,7 @@ public sealed class PractitionerGoogleCalendarConnectEndpointTests(PractitionerO
     }
 
     [Fact]
-    public async Task Start_WhenConfigured_RedirectsToGoogle_CarryingTheEventsScopeAndCookie()
+    public async Task Start_WhenConfigured_RedirectsToGoogle_CarryingTheNonSensitiveScopesAndCookie()
     {
         using var client = ActorClient(_factory, Guid.NewGuid());
 
@@ -57,7 +57,8 @@ public sealed class PractitionerGoogleCalendarConnectEndpointTests(PractitionerO
 
         var query = HttpUtility.ParseQueryString(location.Query);
         Assert.Equal(PractitionerOAuthWebFactory.ClientId, query["client_id"]);
-        Assert.Equal("https://www.googleapis.com/auth/calendar.events", query["scope"]);
+        Assert.Equal(
+            "https://www.googleapis.com/auth/calendar.app.created https://www.googleapis.com/auth/calendar.freebusy", query["scope"]);
         Assert.Equal("offline", query["access_type"]);
         Assert.Equal("consent", query["prompt"]);
         Assert.False(string.IsNullOrEmpty(query["state"]));
