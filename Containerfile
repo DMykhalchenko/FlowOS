@@ -89,6 +89,10 @@ COPY docs/changelog/ ./docs/changelog/
 # nothing and /help silently shows no articles — the build still succeeds (staging 09.11: «Нічого не знайдено»). The COPY itself
 # fails when docs/help/articles is absent from the context (.containerignore re-includes it).
 COPY docs/help/articles/ ./docs/help/articles/
+# Guides (#10319): FlowOS.Web.csproj embeds docs/guides/*.md for /guides. Without this COPY the glob matches nothing and /guides
+# answers 404 as if no guide were published — the build still succeeds (staging 13.11: a published guide, /guides 404). The COPY
+# itself fails when docs/guides is absent from the context (.containerignore re-includes it).
+COPY docs/guides/ ./docs/guides/
 
 # The `test -f` is the guard for the paragraph above, and it is part of THIS RUN deliberately: it must
 # fail the build, and a separate RUN would both weaken that and re-introduce DL3059. If the property

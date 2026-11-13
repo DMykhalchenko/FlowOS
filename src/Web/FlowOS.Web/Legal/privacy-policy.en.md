@@ -44,9 +44,11 @@ Drive, Contacts, Photos, YouTube, etc.). With `calendar.app.created` the platfor
 calendar named "FlowOS" in your account and creates, updates, and removes events only in it, mirroring
 the practitioner's own class schedule on the platform. With `calendar.freebusy` the platform receives
 from Google only the "busy" time ranges of your calendar (start and end, no titles, attendees, or
-places) to detect scheduling conflicts. Connections made earlier work with the `calendar.events`
-scope on your primary calendar until you connect the calendar again; the same `calendar.events`
-scope is used by a studio's shared calendar, which the studio's administrator connects. Nothing else
+places) to detect scheduling conflicts. A studio's shared calendar, which the studio's
+administrator connects, works the same way: it asks for `calendar.app.created` only, creates its own
+"FlowOS" calendar and writes the studio's classes only there. No Google scope the platform asks for
+is a sensitive one. Connections made earlier, by a teacher or a studio, keep the `calendar.events`
+scope on the primary calendar until the calendar is connected again. Nothing else
 on the Google account is read, and this only ever happens for a practitioner who deliberately
 connected their calendar — it is never triggered for a student or client.
 

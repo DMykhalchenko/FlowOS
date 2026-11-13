@@ -10,9 +10,10 @@ What Google asked for (console, «Data access», and the email thread of 28 Aug)
 |---|---|---|---|
 | `calendar.app.created` | no | a teacher's own connection: the calendar «FlowOS» (G3) | yes, as the main flow — it is what people are asked for now |
 | `calendar.freebusy` | no | the same connection: availability, no event details | yes, same flow |
-| `calendar.events` | **yes** | the **studio's shared calendar** (pattern A) and connections made before G3 | **yes, while it stays registered** — it is the scope the open review is about |
+| `calendar.app.created` | no | the studio's shared calendar (pattern A), since G3b (#10278): the same «FlowOS» calendar | yes, part C |
+| `calendar.events` | **yes** | only connections made **before** G3/G3b, until they are reconnected; no new connection asks for it | **no, once it is removed from the console** — see below |
 
-The honest consequence: as long as `calendar.events` is requested by anything, the review needs a video that shows it. **Option:** move the studio calendar (pattern A) to the same two non-sensitive scopes, then remove `calendar.events` from the console — no sensitive scope is left and no video or review is needed. That is a code change not done in G3 and the owner's call; this script covers the path where `calendar.events` stays.
+Owner decision 2026-11-13 («пока без сенсетив прав»): both patterns now ask only for non-sensitive scopes, so after `calendar.events` is removed from «Data access» no sensitive scope is registered and no verification video is required. This script is then only for the case the owner keeps `calendar.events` registered, or Google still asks for a video; in that case also show a pre-G3 connection (its consent screen reads «View and edit events on all your calendars»).
 
 ## Before recording
 
@@ -36,9 +37,9 @@ The honest consequence: as long as `calendar.events` is requested by anything, t
 7. Say: «Availability: every 15 minutes FlowOS asks Google only whether the teacher is busy — start and end, no titles — to avoid double-booking.» (There is nothing to click: it is the free/busy request; if wanted, create a personal event in the primary calendar and show that FlowOS does not display its title.)
 8. Back in settings press «Disconnect»; say tokens are deleted and the «FlowOS» calendar stays in the person's Google account until they delete it. (The policy says the same.)
 
-**C. Studio shared calendar — `calendar.events` (3:30–5:30).** *Space administrator account, staging.*
-1. Space settings → «Integrations» → Google Calendar → «Connect». On the consent screen **zoom on the client ID and on «View and edit events on all your calendars»**. Say why: «a studio connects its shared calendar so every class of the studio appears on it; FlowOS creates, updates and removes only the events it made.»
-2. Allow. Show «Connected». Create a class in the studio schedule; show it appears on the studio's Google calendar; cancel it; show it disappears.
+**C. Studio shared calendar — `calendar.app.created` (3:30–5:30).** *Space administrator account, staging.*
+1. Space settings → «Integrations» → Google Calendar → «Connect». On the consent screen **zoom on the client ID and on the one permission «Make secondary Google calendars, and see, create, change, and delete events on them»**. Say why: «a studio connects its shared calendar so every class of the studio appears on it; FlowOS creates its own calendar and writes only there.»
+2. Allow. Show «Connected» and the new calendar «FlowOS» in Google Calendar. Create a class in the studio schedule; show it appears in «FlowOS»; cancel it; show it disappears.
 3. Say: «Nothing else in the Google account is read.»
 
 **D. Privacy and the second client (5:30–6:30).**
