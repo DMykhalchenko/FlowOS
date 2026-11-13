@@ -25,17 +25,20 @@ public sealed record ConnectExternalProviderCommand(
 public sealed class ConnectExternalProviderHandler
 {
     private readonly IExternalAccountRepository _accounts;
+    private readonly ITenantIntegrationRepository _integrations;
     private readonly IOAuthStateStore _stateStore;
     private readonly IIntegrationEventLogger _eventLogger;
     private readonly ICredentialEncryptionService _encryption;
 
     public ConnectExternalProviderHandler(
         IExternalAccountRepository accounts,
+        ITenantIntegrationRepository integrations,
         IOAuthStateStore stateStore,
         IIntegrationEventLogger eventLogger,
         ICredentialEncryptionService encryption)
     {
         _accounts = accounts;
+        _integrations = integrations;
         _stateStore = stateStore;
         _eventLogger = eventLogger;
         _encryption = encryption;
@@ -71,11 +74,36 @@ public sealed class ConnectExternalProviderHandler
         await _accounts.AddAsync(account, cancellationToken).ConfigureAwait(false);
         await _accounts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
+        // The studio's shared calendar: connecting is what turns the sync on (the settings row has no other switch —
+        // board Integrations shows «Підключено» / «Відключити» only). Without this row every sync handler returns at
+        // once and a disconnect finds nothing to disable (staging 13.11: a connected calendar that received nothing).
+        if (command.Provider == ExternalProvider.Google && command.Capability == ExternalCapability.CalendarSync)
+            await ActivateCalendarSyncAsync(command, cancellationToken).ConfigureAwait(false);
+
         await _eventLogger.LogAsync(
             command.TenantId, command.Provider, command.Capability,
             IntegrationEventTypes.Connected, idempotencyKey: null, errorCode: null,
             detail: null, command.Now, cancellationToken).ConfigureAwait(false);
 
         return account;
+    }
+
+    private async Task ActivateCalendarSyncAsync(ConnectExternalProviderCommand command, CancellationToken cancellationToken)
+    {
+        var integration = await _integrations
+            .FindAsync(command.TenantId, command.Provider, command.Capability, cancellationToken).ConfigureAwait(false);
+
+        if (integration is null)
+        {
+            integration = TenantIntegration.Create(command.TenantId, command.Provider, command.Capability, command.ConnectedByUserId, command.Now);
+            await _integrations.AddAsync(integration, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (integration.Status == IntegrationStatus.Degraded)
+            integration.MarkRecovered(command.Now);
+        else
+            integration.Activate(command.Now);
+
+        await _integrations.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }
