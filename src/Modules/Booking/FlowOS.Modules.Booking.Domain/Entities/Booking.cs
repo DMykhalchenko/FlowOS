@@ -70,6 +70,10 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     public DateTimeOffset? CancelledAtUtc { get; private set; }
     public string? CancellationReasonCode { get; private set; }
 
+    // DEC-405 (#10302) — the outcome the person cancelling the class chose for this booking's payment. Null =
+    // no choice, which means a refund (D50-S2). Set while the booking is live, read when the class is cancelled.
+    public ClassCancelOutcome? ClassCancelOutcome { get; private set; }
+
     // #7368 — when this participant first joined the online class THROUGH FlowOS (the dock key ran the
     // join command). Null until then; set once and never cleared, so it is also the per-(participant, slot)
     // idempotency guard that makes a second tap and an outbox redelivery of OnlineJoined no-ops.
@@ -715,6 +719,16 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // on a class that will never happen. Idempotent (outbox delivery is at-least-once), and it raises the
     // same BookingCancelled every consumer already reads — refund, participant notice — under a reason code
     // consumers can tell apart from a person cancelling.
+    public void ChooseClassCancelOutcome(ClassCancelOutcome outcome)
+    {
+        if (Status == BookingStatus.Cancelled)
+        {
+            throw new InvalidOperationException("booking.class_cancel_outcome_after_cancellation");
+        }
+
+        ClassCancelOutcome = outcome;
+    }
+
     public void CancelBecauseClassCancelled(DateTimeOffset nowUtc)
     {
         if (Status == BookingStatus.Cancelled)
@@ -725,7 +739,8 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         Status = BookingStatus.Cancelled;
         CancelledAtUtc = nowUtc;
         CancellationReasonCode = BookingCancellationReasons.ClassCancelled;
-        AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, BookingCancellationReasons.ClassCancelled));
+        AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, BookingCancellationReasons.ClassCancelled,
+            ClassCancelOutcome: ClassCancelOutcome));
     }
 
     // #7328 — the compensation for a walk-in admission that failed after its booking was made (the presence

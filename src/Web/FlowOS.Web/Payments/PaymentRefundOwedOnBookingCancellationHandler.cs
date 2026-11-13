@@ -93,6 +93,13 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
         if (payload.WithoutRefund)
             return;
 
+        // DEC-405 (#10302) — the person who cancelled the class chose a one-class membership or a move for this
+        // booking: the money is kept and turned into that, so nothing is owed back. Exactly one outcome closes a
+        // payment; the membership itself is made by its own consumer of this same event.
+        if (payload.ClassCancelOutcome is FlowOS.Modules.Booking.Domain.Entities.ClassCancelOutcome.OneClassMembership
+            or FlowOS.Modules.Booking.Domain.Entities.ClassCancelOutcome.Move)
+            return;
+
         // Only a Charge/Cash row moved actual money. A Comp or WriteOff row settles the order with no money
         // changing hands (ADR-0017); flagging it RefundOwed would tell the host to hand back money that
         // was never collected in the first place, assuming the full order price instead of what was
@@ -131,7 +138,8 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
         GuidValue SlotId,
         DateTimeOffset OccurredAtUtc,
         string ReasonCode,
-        bool WithoutRefund = false);
+        bool WithoutRefund = false,
+        FlowOS.Modules.Booking.Domain.Entities.ClassCancelOutcome? ClassCancelOutcome = null);
 
     private sealed record GuidValue(Guid Value);
 }

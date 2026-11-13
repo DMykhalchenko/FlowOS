@@ -221,6 +221,10 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("cancelled_at_utc");
 
+                    b.Property<short?>("ClassCancelOutcome")
+                        .HasColumnType("smallint")
+                        .HasColumnName("class_cancel_outcome");
+
                     b.Property<DateTimeOffset?>("ConfirmedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("confirmed_at_utc");

@@ -2,6 +2,7 @@
 using System.Text.Json.Serialization;
 using FlowOS.BuildingBlocks.Domain.Privacy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Booking.Domain.Events;
@@ -40,7 +41,10 @@ public sealed record BookingCancelled(
     // DEC-274 item 2 (#7474) — true when the participant cancelled AFTER the window: the payment is kept, so
     // the refund consumer records no obligation. Additive: an event written before it deserializes as false.
     bool WithoutRefund = false,
-    [property: JsonIgnore] string? ReasonText = null) : ICarriesPersonalData
+    [property: JsonIgnore] string? ReasonText = null,
+    // DEC-405 (#10302) — what the person who cancelled the class chose for this booking's payment; null for every
+    // other cancellation and for an event written before it, which reads as «no choice» = refund.
+    ClassCancelOutcome? ClassCancelOutcome = null) : ICarriesPersonalData
 {
     [JsonIgnore]
     public TenantId TenantId => TenantIdOrNull

@@ -63,6 +63,7 @@ public static class BookingInfrastructureExtensions
         // #7368 — records an online join on the booking so OnlineJoined is published.
         services.AddScoped<MarkBookingOnlineJoinedHandler>();
         services.AddScoped<CancelBookingsForCancelledSlotHandler>();
+        services.AddScoped<ChooseClassCancelOutcomesHandler>();
         services.AddScoped<CloseWaitlistForCancelledSlotHandler>();
         services.AddScoped<CloseQueuedEntryOnBookingHandler>();
         services.AddScoped<GetClientBookingsQueryHandler>();
