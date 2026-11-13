@@ -80,7 +80,9 @@ public sealed record CreateScheduleSlotCommand(
     PaymentTerms? PaymentTerms = null,
     // DEC-229 item 3 (#7345) — the class as an ordered list of parts. Null = no parts given (reads as one part, today's behaviour for
     // every caller). Part 0 must carry the command's own Discipline and InstructorId; the minutes must add up to the class's length.
-    IReadOnlyList<SlotPartInput>? Parts = null);
+    IReadOnlyList<SlotPartInput>? Parts = null,
+    // D52-B1 (#10300) — «Скасувати, якщо мало записів». Null = the rule is off (every class before it).
+    MinBookingsRule? MinBookings = null);
 
 // One part of a class as the caller states it; the place in the list is its order.
 public sealed record SlotPartInput(string Discipline, StudioInstructorId? LeaderId, int Minutes);
@@ -266,6 +268,7 @@ public sealed class CreateScheduleSlotHandler
             parts: parts);
 
         slot.SetWhatToBring(command.WhatToBring);
+        slot.SetMinBookingsRule(command.MinBookings);
 
         if (command.OpenForBooking)
             slot.OpenBooking();

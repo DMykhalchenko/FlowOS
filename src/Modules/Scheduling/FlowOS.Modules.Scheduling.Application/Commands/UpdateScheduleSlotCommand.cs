@@ -57,7 +57,11 @@ public sealed record UpdateScheduleSlotCommand(
     // unchanged; the handler calls SetPaymentTerms, which refuses a real change once HasBookings is true.
     (PaymentTerms Terms, bool HasBookings)? PaymentTerms = null,
     // #7476 — null = leave the current text; blank = clear it; otherwise replace it. Silent: an edit after bookings notifies nobody.
-    string? WhatToBring = null);
+    string? WhatToBring = null,
+    // D52-B1 (#10300) — null = leave the rule as it is; an edit with a null Rule switches it off; otherwise sets it. On a series edit every repeat gets it.
+    MinBookingsEdit? MinBookings = null);
+
+public sealed record MinBookingsEdit(MinBookingsRule? Rule);
 
 public sealed class UpdateScheduleSlotHandler
 {
@@ -218,6 +222,9 @@ public sealed class UpdateScheduleSlotHandler
         // bookings (the mutator's own no-op guard makes an unchanged resubmit silent).
         if (command.PaymentTerms is { } edit)
             slot.SetPaymentTerms(edit.Terms, edit.HasBookings);
+
+        if (command.MinBookings is { } minBookings)
+            slot.SetMinBookingsRule(minBookings.Rule);
 
         // #3261 — reassign the instructor only when one is named AND it actually changed, so an ordinary edit does not raise a spurious SlotInstructorAssigned event on
         // every save. A null InstructorId means "leave the current assignment" (a caller that does not manage the instructor at all). Deliberately the LAST mutation before
