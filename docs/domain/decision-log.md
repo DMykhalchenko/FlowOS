@@ -12110,3 +12110,19 @@ broken one (#4788).
 - Impacted Docs: `docs/domain/gamification.md`.
 - Next Action: #10291 (the replay); the boards of item 2 and of #7401 (owner); #10290 (a teacher's reward redeemable by anyone, found by the same report).
 
+
+## DEC-405
+- Title: Cancelling a class that has paid bookings — the person who cancels chooses an outcome for each paid booking: refund, a one-class membership, or a later move (#10302)
+- Status: **PROPOSED — the owner answered the three open questions in the session of 2026-11-13 (the recommended option of each); ratified by the owner's approving review of the PR that adds this entry and the board `ConfirmCancelPaid`.**
+- Owner: Danylo
+- Related: #10302, #10301, D50-S2 (`decisions-D50-event-facets.md`), DEC-228, `ClassCancelled`, `BookingCancelled`, `PaymentRefundOwed`, `PaymentRefunded`
+- Context: D50-S2 says a class cancelled by its leader or space sends everyone booked a notice and «обов'язковий лист», and the money returns automatically. Nothing says what else a paid booking can become. Today `ClassCancelled` cancels the bookings silently, the payment goes to `RefundOwed` and waits for a manual refund (#10301).
+- Decision:
+  1. **A confirmation sheet comes before the cancellation.** When the class has at least one paid booking, cancelling it opens the sheet `ConfirmCancelPaid`; the class is not cancelled until the person confirms. A class with no paid booking keeps `ConfirmCancel`.
+  2. **The person who cancels chooses, per paid booking,** one of three outcomes: **refund** (`SettleRefund` closes the «Потребує дії» item), **a one-class membership** (a membership for exactly one class, created for the same student in the same place, the payment amount becoming its value; the student picks the class later), or **a move** (the payment is closed as credited to another class and the same one-class membership is created; the student picks the new day themself — the owner's answer: «ученик выбирает позже»). A move therefore ends as the one-class membership, the difference being only the word the student reads.
+  3. **The default is refund.** A paid booking with no choice is refunded, as D50-S2 already says. An item in «Потребує дії» always leads to an action and closes.
+  4. **One payment, exactly one outcome.** A repeated delivery of `ClassCancelled` changes nothing. An unpaid booking is only cancelled.
+  5. **Scope.** A studio and an independent teacher; `TenantId` isolation is unchanged, and a studio-less teacher's membership carries no tenant (DEC-364 shape).
+- Not decided here: the outcome of a paid booking the student made with a membership (the class is returned to the membership, D50-S2); the notice text.
+- Impacted Docs: `docs/ui/redesign/decisions-D50-event-facets.md` (D50-S2 extended), `docs/ui/redesign/board-index.md`, the Booking / Payments / Memberships domain docs when built.
+- Next Action: the owner's review of the board; then the code in layers (domain outcome and handler, sheet, live check) under #10302.
