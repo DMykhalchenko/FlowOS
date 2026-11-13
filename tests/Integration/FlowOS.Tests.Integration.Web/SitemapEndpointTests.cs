@@ -14,6 +14,7 @@ using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using FlowOS.Tests.TestKit;
+using FlowOS.Web.SEO;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -91,9 +92,9 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
 
     private static async Task<string> SeedAndFetchAsync(ScenarioWorld world)
     {
-        await SeedAsync(world);
+        var activity = await SeedAsync(world);
 
-        using var factory = new SitemapWebFactory(world.ConnectionString);
+        using var factory = new SitemapWebFactory(world.ConnectionString, activity);
         using var client = factory.CreateClient();
 
         var response = await client.GetAsync("/sitemap.xml");
@@ -270,22 +271,44 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
     public void Does_not_advertise_an_actor_page_whose_author_is_not_active()
         => Assert.DoesNotContain($"{BaseUrl}/p/borys-draft/pages/chernetka-avtora", _locations);
 
-    private static async Task SeedAsync(ScenarioWorld world)
+    // #10314 — a /p or /s page is advertised only when it is not thin. The window read is replaced by the activity this seed returns, so the facts say exactly who has a class:
+    // every advertised page below has one, and the three «thin» rows are each missing exactly one half of the rule.
+    [Fact]
+    public void Does_not_advertise_a_profile_whose_bio_is_shorter_than_the_line()
+        => Assert.DoesNotContain($"{BaseUrl}/p/short-bio", _locations);
+
+    [Fact]
+    public void Does_not_advertise_a_profile_with_a_bio_and_no_class_in_the_window()
+        => Assert.DoesNotContain($"{BaseUrl}/p/no-class", _locations);
+
+    [Fact]
+    public void Does_not_advertise_a_listable_space_with_no_class_in_the_window()
+    {
+        Assert.DoesNotContain($"{BaseUrl}/s/empty-studio", _locations);
+        Assert.DoesNotContain($"{BaseUrl}/s/empty-studio/classes", _locations);
+        Assert.DoesNotContain($"{BaseUrl}/s/empty-studio/shop", _locations);
+    }
+
+    private static async Task<PublicClassActivity> SeedAsync(ScenarioWorld world)
     {
         var now = DateTimeOffset.UtcNow;
 
         var syntez = TenantId.New();
         var quiet = TenantId.New();
+        var empty = TenantId.New();
 
         await using (var platform = new PlatformDbContext(world.OptionsFor<PlatformDbContext>()))
         {
             platform.Tenants.Add(Tenant.Create(syntez, "Синтез Йога", "syntez"));
             platform.Tenants.Add(Tenant.Create(quiet, "Quiet Studio", "quiet-studio"));
+            platform.Tenants.Add(Tenant.Create(empty, "Empty Studio", "empty-studio"));
             await platform.SaveChangesAsync();
         }
 
         var annaActor = PlatformActorId.New();
         var borysActor = PlatformActorId.New();
+        var shortBioActor = PlatformActorId.New();
+        var noClassActor = PlatformActorId.New();
 
         // #5423 — the accounts behind the internal/real pair below. Both are real rows in AspNetUsers on
         // the same email domain; the ONLY difference between them is the marker, which is the whole claim
@@ -304,6 +327,8 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
             practitioner.PractitionerProfiles.Add(ActiveProfile(harnessActor, "FlowOS Harness", "flowos-harness"));
             practitioner.PractitionerProfiles.Add(ActiveProfile(hostActor, "Oksana Host", "oksana-host"));
             practitioner.PractitionerProfiles.Add(ActiveProfile(PlatformActorId.New(), "Legacy Phone Slug", "legacy-phone-slug"));
+            practitioner.PractitionerProfiles.Add(ActiveProfile(shortBioActor, "Short Bio", "short-bio", new string('а', PublicPageIndexing.MinBioLength - 1)));
+            practitioner.PractitionerProfiles.Add(ActiveProfile(noClassActor, "No Class", "no-class"));
             await practitioner.SaveChangesAsync();
 
             // #6939 — a row written before the phone rule existed (#6937) cannot be built through
@@ -318,6 +343,11 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
             var published = ContentPage.Create(syntez, Slug.Create("pro-prostir"), "Про простір", [Block()], now);
             published.Publish(now);
             contentHub.ContentPages.Add(published);
+
+            // Listable by the same rule as syntez (a published page), but with no class in the window.
+            var emptyPage = ContentPage.Create(empty, Slug.Create("pro-prostir"), "Про простір", [Block()], now);
+            emptyPage.Publish(now);
+            contentHub.ContentPages.Add(emptyPage);
 
             contentHub.ContentPages.Add(
                 ContentPage.Create(syntez, Slug.Create("chernetka"), "Чернетка", [Block()], now));
@@ -341,6 +371,10 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
 
             await platformPages.SaveChangesAsync();
         }
+
+        return new PublicClassActivity(
+            new HashSet<Guid> { annaActor.Value, borysActor.Value, harnessActor.Value, hostActor.Value, shortBioActor.Value },
+            new HashSet<Guid> { syntez.Value, quiet.Value });
     }
 
     // #5423 — a real account row, marked or not, returning the actor id its profile is keyed by.
@@ -361,10 +395,13 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
 
     private static ContentBlock Block() => ContentBlock.CreateHeading(0, new HeadingPayload("Заголовок", 2));
 
-    private static PractitionerProfile ActiveProfile(PlatformActorId actorId, string name, string slug)
+    private static readonly string LongBio = new('а', PublicPageIndexing.MinBioLength);
+
+    private static PractitionerProfile ActiveProfile(PlatformActorId actorId, string name, string slug, string? bio = null)
     {
         var profile = PractitionerProfile.Create(actorId, name);
         profile.SetSlug(PractitionerSlug.From(slug));
+        profile.SetBio(new PractitionerBio(bio ?? LongBio));
         profile.AddDiscipline(new PractitionerDiscipline("Yoga", "Movement", DisciplineElement.Water));
         profile.Activate();
         return profile;
@@ -386,7 +423,7 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
 
 }
 
-internal sealed class SitemapWebFactory(string connectionString) : FlowOSWebFactory(connectionString)
+internal sealed class SitemapWebFactory(string connectionString, PublicClassActivity activity) : FlowOSWebFactory(connectionString)
 {
     // Every module points at the one container. Only the contexts the sitemap reads have tables there;
     // the rest are never touched by this request, and a DbContext that is never resolved never connects.
@@ -394,6 +431,8 @@ internal sealed class SitemapWebFactory(string connectionString) : FlowOSWebFact
     {
         services.RemoveAll<FlowOS.Web.ClassCatalogue.IClassCatalogueResolver>();
         services.AddSingleton<FlowOS.Web.ClassCatalogue.IClassCatalogueResolver>(new FixedCatalogue());
+        services.RemoveAll<IPublicClassActivity>();
+        services.AddSingleton<IPublicClassActivity>(new FixedClassActivity(activity));
         Repoint<PlatformDbContext>(services);
         Repoint<PractitionerDbContext>(services);
         Repoint<SchedulingDbContext>(services);
@@ -422,4 +461,9 @@ internal sealed class FixedCatalogue : FlowOS.Web.ClassCatalogue.IClassCatalogue
             Page("kyiv", "yoga", FlowOS.Web.ClassCatalogue.ClassCataloguePageState.Indexable),
             Page("kyiv", "pilates-barre", FlowOS.Web.ClassCatalogue.ClassCataloguePageState.Thin),
         ]);
+}
+
+internal sealed class FixedClassActivity(PublicClassActivity activity) : IPublicClassActivity
+{
+    public Task<PublicClassActivity> GetAsync(CancellationToken cancellationToken) => Task.FromResult(activity);
 }

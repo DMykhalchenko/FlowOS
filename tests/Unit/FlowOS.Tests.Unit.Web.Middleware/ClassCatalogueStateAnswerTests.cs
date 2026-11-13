@@ -67,7 +67,7 @@ public sealed class ClassCatalogueStateAnswerTests
         await middleware.InvokeAsync(
             context, Substitute.For<ITenantRepository>(), Substitute.For<IPractitionerProfileRepository>(), Substitute.For<IPublicContentClient>(),
             Substitute.For<IPublicPlatformContentClient>(), Substitute.For<IHelpCatalogue>(), Substitute.For<IPractitionerHiddenActors>(),
-            new FixedResolver(state), Cities, Catalogue, Substitute.For<IWithheldTenants>(), localizer);
+            new FixedResolver(state), Cities, Catalogue, Substitute.For<IWithheldTenants>(), localizer, new NoClassActivity());
 
         return (context, reached);
     }
@@ -136,5 +136,11 @@ public sealed class ClassCatalogueStateAnswerTests
 
         Assert.True(reached);
         Assert.Equal(200, context.Response.StatusCode);
+    }
+
+    private sealed class NoClassActivity : FlowOS.Web.SEO.IPublicClassActivity
+    {
+        public Task<FlowOS.Web.SEO.PublicClassActivity> GetAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(new FlowOS.Web.SEO.PublicClassActivity(new HashSet<Guid>(), new HashSet<Guid>()));
     }
 }

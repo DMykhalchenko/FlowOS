@@ -52,6 +52,12 @@ internal sealed class PractitionerProfileActivatedIndexNowHandler : IOutboxEvent
         if (profile is null || PractitionerSlug.LooksLikePhone(profile.Slug))
             return;
 
+        // #10314 — a thin profile (no bio worth showing, or no class in the window) is not advertised: the sitemap leaves it out by the same rule, and lists it once it qualifies.
+        var bio = (await practitioners.GetByActorIdsAsync([profile.ActorId], cancellationToken).ConfigureAwait(false)).FirstOrDefault()?.Bio?.Text;
+        var activity = await scope.ServiceProvider.GetRequiredService<IPublicClassActivity>().GetAsync(cancellationToken).ConfigureAwait(false);
+        if (!PublicPageIndexing.IsPractitionerIndexable(bio, activity.HasActor(profile.ActorId.Value)))
+            return;
+
         await scope.ServiceProvider.GetRequiredService<IIndexNowSubmitter>()
             .SubmitAsync($"/p/{profile.Slug}", cancellationToken)
             .ConfigureAwait(false);

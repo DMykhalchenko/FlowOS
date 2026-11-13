@@ -449,6 +449,8 @@ builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueClient, Flow
 builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueLinks, FlowOS.Web.ClassCatalogue.ClassCatalogueLinks>();
 builder.Services.AddSingleton<FlowOS.Web.ClassCatalogue.IClassCatalogueIndexMemory, FlowOS.Web.ClassCatalogue.ClassCatalogueIndexMemory>();
 builder.Services.AddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueResolver, FlowOS.Web.ClassCatalogue.ClassCatalogueResolver>();
+// #10314 — who has a public class in the ±30-day window: the one read behind «may /p and /s be indexed».
+builder.Services.AddSingleton<FlowOS.Web.SEO.IPublicClassActivity, FlowOS.Web.SEO.PublicClassActivityReader>();
 builder.Services.AddScoped<FlowOS.Web.Platform.INearbyStudioDirectoryClient, FlowOS.Web.Platform.NearbyStudioDirectoryClient>();
 builder.Services.AddScoped<IStudentBookingClient, StudentBookingClient>();
 builder.Services.AddScoped<IStudentWaitlistClient, StudentWaitlistClient>();

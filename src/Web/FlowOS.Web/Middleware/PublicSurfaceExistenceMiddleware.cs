@@ -112,7 +112,8 @@ internal sealed class PublicSurfaceExistenceMiddleware
         FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference cities,
         FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader catalogueReader,
         FlowOS.Modules.Platform.Application.Tenants.IWithheldTenants withheldTenants,
-        IStringLocalizer<PublicResource> localizer)
+        IStringLocalizer<PublicResource> localizer,
+        FlowOS.Web.SEO.IPublicClassActivity classActivity)
     {
         var path = context.Request.Path.Value ?? string.Empty;
 
@@ -168,7 +169,7 @@ internal sealed class PublicSurfaceExistenceMiddleware
             return;
         }
 
-        var exists = await ResolveAsync(path, tenants, withheldTenants, practitioners, contentPages, platformContentPages, help, hiddenActors, () => ViewerActorAsync(context), context.RequestAborted)
+        var (exists, subject) = await ResolveAsync(path, tenants, withheldTenants, practitioners, contentPages, platformContentPages, help, hiddenActors, () => ViewerActorAsync(context), context.RequestAborted)
             .ConfigureAwait(false);
 
         // null = not one of the routes this middleware governs; fall through to Blazor as normal.
@@ -178,7 +179,29 @@ internal sealed class PublicSurfaceExistenceMiddleware
             return;
         }
 
+        // #10314 — a page that exists but has nothing a search result could show answers its visitor and says «noindex, follow»: in the header here, and in the head through the request item
+        // (App.razor). TryAdd: a stricter value set above (the phone-shaped slug's «noindex, nofollow») stays.
+        if (subject is not null && !await IsIndexableAsync(subject, classActivity, context.RequestAborted).ConfigureAwait(false))
+        {
+            context.Response.Headers.TryAdd("X-Robots-Tag", FlowOS.Web.SEO.PublicPageIndexing.ThinDirective);
+            context.Items[FlowOS.Web.SEO.PublicPageIndexing.ThinItemKey] = true;
+        }
+
         await _next(context).ConfigureAwait(false);
+    }
+
+    /// <summary>What an index decision about a public page is made of: the space behind <c>/s/{slug}</c>, or the person and bio behind <c>/p/{slug}</c>.</summary>
+    internal sealed record IndexSubject(Guid? TenantId, Guid? ActorId, string? Bio);
+
+    internal static async Task<bool> IsIndexableAsync(IndexSubject subject, FlowOS.Web.SEO.IPublicClassActivity classActivity, CancellationToken cancellationToken)
+    {
+        var activity = await classActivity.GetAsync(cancellationToken).ConfigureAwait(false);
+        return subject switch
+        {
+            { TenantId: { } tenant } => FlowOS.Web.SEO.PublicPageIndexing.IsStudioIndexable(activity.HasTenant(tenant)),
+            { ActorId: { } actor } => FlowOS.Web.SEO.PublicPageIndexing.IsPractitionerIndexable(subject.Bio, activity.HasActor(actor)),
+            _ => true,
+        };
     }
 
     /// <summary>
@@ -231,7 +254,7 @@ internal sealed class PublicSurfaceExistenceMiddleware
         return raw is not null && Guid.TryParse(raw, out var actor) ? actor : null;
     }
 
-    private static async Task<bool?> ResolveAsync(
+    private static async Task<(bool? Exists, IndexSubject? Subject)> ResolveAsync(
         string path,
         ITenantRepository tenants,
         FlowOS.Modules.Platform.Application.Tenants.IWithheldTenants withheldTenants,
@@ -245,7 +268,7 @@ internal sealed class PublicSurfaceExistenceMiddleware
     {
         // #9973 — an unknown article slug answered 200 with «Такої статті немає»; the catalogue is in memory.
         if (HelpArticleRoute.Match(path) is { Success: true } article)
-            return help.Find(article.Groups["slug"].Value) is not null;
+            return (help.Find(article.Groups["slug"].Value) is not null, null);
 
         var studioMatch = StudioClassesRoute.Match(path) is { Success: true } classes ? classes
             : StudioShopRoute.Match(path) is { Success: true } shop ? shop
@@ -255,16 +278,18 @@ internal sealed class PublicSurfaceExistenceMiddleware
             var tenant = await tenants.FindBySlugAsync(studioMatch.Groups["slug"].Value, cancellationToken)
                 .ConfigureAwait(false);
             if (tenant is not { Status: TenantStatus.Active })
-                return false;
+                return (false, null);
+
+            var studioSubject = new IndexSubject(tenant.Id.Value, null, null);
 
             // DEC-401 / #10222 — a review account's studio does not exist for anybody but that account itself: the
             // reviewer signs in and reaches it, an anonymous visitor or a crawler gets the same 404 as for a slug
             // nobody holds. Asked only for a withheld studio, so every other studio pays one indexed read.
             if (!await withheldTenants.IsWithheldAsync(tenant.Id, cancellationToken).ConfigureAwait(false))
-                return true;
+                return (true, studioSubject);
 
-            return await viewerActor().ConfigureAwait(false) is { } viewer
-                && await withheldTenants.IsReviewAccountOfAsync(tenant.Id, viewer, cancellationToken).ConfigureAwait(false);
+            return (await viewerActor().ConfigureAwait(false) is { } viewer
+                && await withheldTenants.IsReviewAccountOfAsync(tenant.Id, viewer, cancellationToken).ConfigureAwait(false), studioSubject);
         }
 
         // Checked BEFORE the bare practitioner-profile route below: an actor's own content page must
@@ -276,41 +301,41 @@ internal sealed class PublicSurfaceExistenceMiddleware
             // #5229 — the route captures `[^/]+`, so this is handed anything without a slash. A value
             // that is not a slug names no profile, which is what this method reports: false, not a throw.
             if (!PractitionerSlug.TryFrom(practitionerPageMatch.Groups["slug"].Value, out var pageOwnerSlug))
-                return false;
+                return (false, null);
 
             var profile = await practitioners.FindBySlugAsync(pageOwnerSlug, cancellationToken)
                 .ConfigureAwait(false);
             if (profile is not { Status: PractitionerStatus.Active })
-                return false;
+                return (false, null);
 
             if (await HiddenEverywhereAsync(hiddenActors, profile.ActorId, cancellationToken).ConfigureAwait(false))
-                return false;
+                return (false, null);
 
             var page = await platformContentPages.GetPublishedPageAsync(
                 profile.ActorId, practitionerPageMatch.Groups["page"].Value, cancellationToken).ConfigureAwait(false);
-            return page is not null;
+            return (page is not null, null);
         }
 
         var practitionerMatch = PractitionerProfileRoute.Match(path);
         if (practitionerMatch.Success)
         {
             if (!PractitionerSlug.TryFrom(practitionerMatch.Groups["slug"].Value, out var profileSlug))
-                return false;
+                return (false, null);
 
             var profile = await practitioners.FindBySlugAsync(profileSlug, cancellationToken)
                 .ConfigureAwait(false);
 
             // #10012, DEC-139 item 4 — a person hidden Everywhere (a locked account) has no page at all, not even for its owner; at Catalogue the direct link answers.
             if (profile is not null && await HiddenEverywhereAsync(hiddenActors, profile.ActorId, cancellationToken).ConfigureAwait(false))
-                return false;
+                return (false, null);
 
             if (profile is { Status: PractitionerStatus.Active })
-                return true;
+                return (true, new IndexSubject(null, profile.ActorId.Value, profile.Bio?.Text));
 
             // D52-P10 — a profile that is not Active has no public page, but its OWNER opens it to see how it will look (and to publish it); anyone else gets the 404.
-            return profile is { Status: PractitionerStatus.Draft or PractitionerStatus.Suspended }
+            return (profile is { Status: PractitionerStatus.Draft or PractitionerStatus.Suspended }
                 && await viewerActor().ConfigureAwait(false) is { } viewer
-                && viewer == profile.ActorId.Value;
+                && viewer == profile.ActorId.Value, null);
         }
 
         var pageMatch = ContentPageRoute.Match(path);
@@ -318,10 +343,10 @@ internal sealed class PublicSurfaceExistenceMiddleware
         {
             var page = await contentPages.GetPublishedPageBySlugAsync(
                 pageMatch.Groups["tenant"].Value, pageMatch.Groups["slug"].Value, cancellationToken).ConfigureAwait(false);
-            return page is not null;
+            return (page is not null, null);
         }
 
-        return null;
+        return (null, null);
     }
 
     // Not seeded reads as hidden (DEC-139 item 8): the opposite failure serves a person the platform meant to take down.
