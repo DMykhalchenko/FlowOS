@@ -94,7 +94,7 @@ ADR-0019).
 
 | | Built | Not built (separate Task each) |
 |---|---|---|
-| Triggers | **a plan completed** (any plan of the owner, threshold 1) and **N attendances** (#7398, counted from the attended-visit ledger below) | **a streak of N weeks** — defined, but creation is refused (`gamification.rule_trigger_not_available`) until the streak read model (#7335) exists, so no owner is misled by a rule that never fires |
+| Triggers | **a plan completed** (any plan of the owner, threshold 1), **N attendances** (#7398) and **a streak of N weeks** (#7335, DEC-403), both counted from the attended-visit ledger below | — |
 | Rewards | **points** (what the plan consumers already award, now rules) and a **badge** | **a free class** (a one-visit membership, Memberships) and **a discount** (a coupon, Payments): stored as rules, **fulfilled by nothing yet** — a rule of that kind gives nothing |
 | Owner | a studio: every kind; a teacher with no studio: points and badges only | a teacher's free class or discount — needs a payment subject and a membership with no tenant; one row of `RewardRule.AllowedKinds` changes then |
 
@@ -135,6 +135,14 @@ ADR-0019).
   firing once its threshold is reached, **once per (rule, person)**: the award's source is `attendances@<ruleId>`, never the class, so
   the N+1st visit gives nothing. **Limit:** classes sealed before #7398 shipped have no visit; nothing replays them (no rule could
   exist before it, so no rule is affected — `TenAttendances` counts only from then on).
+- **The streak of weeks (#7335, DEC-403).** `WeeklyStreak` counts calendar weeks in a row — Monday to Sunday on the studio's clock
+  (`IStreakTimeZone`, today the one configured `StudioTime` zone) — each holding a live visit; a full week with none breaks it, there is
+  no grace week, and the running week never breaks it. An owner's «streak of N weeks» rule counts the owner's own classes from the rule's
+  creation and fires once per (rule, person) (`streak@<ruleId>`), evaluated with every reconcile of a visit. **«Навчання» reads
+  `GetAchievementsOverviewQuery`** through `PersonAchievementsOverviewReader` (Web): one personal streak over every subject that is the
+  person (their actor and each studio's client), the visits of the last 12 weeks, and the badges — earned as granted, not earned = the active
+  badge rules of their places (studios where they are a client, teachers of their plans, owners of the classes they attended). Only their
+  own rows; no ranking.
 - **A known limit — redeeming a teacher's reward (#6575).** `GrantRewardHandler` finds a reward by the subject's *tenant* (`RewardRepository.FindAsync`), so a teacher's reward (no tenant) is reachable by **any** platform actor with enough points, and a platform actor has one ledger across every teacher (DEC-154: no tenant to tell two teachers apart). It is **latent**: the only endpoint that redeems takes a studio tenant claim and a client id, so no product path hands an actor to the handler. The day one does — a student redeeming, or the free class of #7400 for a teacher — it must check that the student is that teacher's. `AnActorWithPoints_CanRedeemAnyTeachersReward_TodayNoRelationshipIsChecked` pins the behaviour and is the test to turn around.
 - **Person data.** A teacher's own rules are their data: the three rule events describe themselves in the data export, the account merge
   re-points them at the survivor (a studio's rule that shares the Guid is never moved), and the emptiness probe counts them.

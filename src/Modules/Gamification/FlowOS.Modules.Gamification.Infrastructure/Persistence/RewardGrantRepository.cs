@@ -18,6 +18,12 @@ public sealed class RewardGrantRepository : IRewardGrantRepository
         => _db.RewardGrants.AnyAsync(
             g => g.TenantId == tenantId && g.SubjectKind == subject.Kind && g.SubjectId == subject.Id && g.Source == source, cancellationToken);
 
+    public async Task<IReadOnlyList<RewardGrant>> GetRuleBadgesAsync(GamificationSubject subject, CancellationToken cancellationToken)
+        => await _db.RewardGrants
+            .AsNoTracking()
+            .Where(g => g.SubjectKind == subject.Kind && g.SubjectId == subject.Id && g.RuleKind == RewardKind.Badge)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<RewardGrant>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => await _db.RewardGrants
             .Where(g => g.SubjectKind == GamificationSubjectKind.PlatformActor && g.SubjectId == actorId.Value)

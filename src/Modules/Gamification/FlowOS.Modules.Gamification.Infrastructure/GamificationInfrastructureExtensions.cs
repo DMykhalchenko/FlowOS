@@ -60,6 +60,8 @@ public static class GamificationInfrastructureExtensions
         // #7398 — the attended-visit ledger, reconciled to every sealed class, and the «N attendances» rules it counts for.
         services.AddScoped<IAttendedVisitRepository, AttendedVisitRepository>();
         services.AddScoped<ReconcileAttendedVisitsHandler>();
+        // #7335 — one person's «Навчання» read: the streak of weeks and the badges earned and not earned.
+        services.AddScoped<GetAchievementsOverviewQueryHandler>();
         services.TryAddSingleton(TimeProvider.System);
 
         // DEC-137 §4 — the account merge's step and the emptiness probe for the person references this module holds.

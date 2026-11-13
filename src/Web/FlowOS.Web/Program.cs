@@ -294,6 +294,8 @@ builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.
 // not per-request state; see StudioTime for why it is not a per-tenant lookup.
 builder.Services.AddSingleton<FlowOS.Web.Scheduling.StudioTime>();
 builder.Services.AddSingleton<FlowOS.Modules.Scheduling.Application.Commands.IScheduleTimeZone>(sp => sp.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>());
+// #7335 / DEC-403 — the weeks of a streak are Monday to Sunday on the same studio clock.
+builder.Services.AddSingleton<FlowOS.Modules.Gamification.Application.Rewards.IStreakTimeZone>(sp => sp.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>());
 
 // #3537 — address suggestions are fetched by US now, not by the browser, so the geocoder call needs a
 // server-side HttpClient. A named/typed client rather than `new HttpClient()`: connection reuse matters
@@ -1086,6 +1088,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.Occurre
 // #7398 / DEC-248 item 8 — attendance reaches Gamification: every sealed class, and every later change of its presence, reconciles the
 // attended-visit ledger, which issues FirstAttendance / TenAttendances and the owner's «N attendances» rules.
 builder.Services.AddScoped<FlowOS.Web.Gamification.AttendedVisitsReconciler>();
+// #7335 — one person's «Навчання» read (streak, twelve weeks, badges), composed from CRM, LearningPaths and Gamification.
+builder.Services.AddScoped<FlowOS.Web.Gamification.PersonAchievementsOverviewReader>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.AttendedVisitsOnOccurrenceSealedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.AttendedVisitsOnParticipantMarkedPresentHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.AttendedVisitsOnOccurrencePresenceCorrectedHandler>();
