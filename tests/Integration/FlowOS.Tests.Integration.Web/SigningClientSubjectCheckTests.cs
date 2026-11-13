@@ -116,5 +116,17 @@ internal sealed class SigningClientWebFactory : FlowOSWebFactory
 {
     public SigningClientWebFactory(string connectionString) : base(connectionString) { }
 
-    protected override void ConfigureContexts(IServiceCollection services) => Repoint<PlatformDbContext>(services);
+    protected override void ConfigureContexts(IServiceCollection services)
+    {
+        Repoint<PlatformDbContext>(services);
+
+        // These tests are about the SUBJECT check (a request of another tenant is «not found»), not about who may sign: SigningClient asks the owner gate (DEC-257, #7435)
+        // for a studio, and there is no signed-in person on this host, so the gate is the owner of every space. SpaceOwnerClientGateTests covers the refusal.
+        services.AddScoped<FlowOS.Web.Security.ISpaceOwnerGuard, OwnerOfEverySpace>();
+    }
+
+    private sealed class OwnerOfEverySpace : FlowOS.Web.Security.ISpaceOwnerGuard
+    {
+        public Task<bool> IsOwnerOfAsync(TenantId space, CancellationToken cancellationToken) => Task.FromResult(true);
+    }
 }
