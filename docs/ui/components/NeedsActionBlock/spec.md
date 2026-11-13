@@ -27,6 +27,7 @@
 - The disc is terracotta (`--ouchre-ink`) when the item has a deadline within a day, green (`--take-ink`) for an offer (`TakeSeat`), neutral otherwise (D14-G1).
 - The time is the start of the class, otherwise the deadline; today is the bare time (`08:00`), another day carries its weekday (`пт 10:00`).
 - The pill is `--take-lo` + a 1px `--take` border (D13-L6). The verb follows the type and who holds it: `MarkAttendance` «Відмітити», `RefundOwed` «Повернути», `TakeSeat` «Взяти місце», `PaymentAwaiting` «Оплата», `HallRentalRequest` «Підтвердити», `JoinOnline` «Приєднатися» (the student) / «Відкрити» (a space's holder, D17-O2), `ClassPlace` «Вказати адресу» (below).
+- A `RefundOwed` row opens the payments cell's refund sheet (board `RefundSheet`, «Повернути кошти?») from the row itself, on «Актуальне» and «Події» alike — the item names a payment, not a class, and a refund owed after a cancelled class must not open that class (#10301). Once the payment no longer owes a refund the sheet draws nothing and the row is taken off.
 - A row whose subject is a class is a `<button>`; its hit height is 56px. A row with no class to open is the same layout as a static `<div>` (no hover, no press, no button role) until slice 2 gives it a sheet — it states the action without offering a control that does nothing.
 
 ## States
