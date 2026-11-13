@@ -44,6 +44,7 @@ internal static class EmailLetterMoodMap
         ["booking.host_notified"] = EmailLetterMood.Movement,
         ["booking.host_cancelled"] = EmailLetterMood.Movement,
         ["booking.host_seat_released"] = EmailLetterMood.Movement,
+        ["class.cancelled_min_bookings"] = EmailLetterMood.Movement,
         // #6126 — the roster analogue of the three keys above: something moved in work you host.
         [AttendanceHostRegisteredParticipantNotificationHandler.TemplateKey] = EmailLetterMood.Movement,
         // #6553 — the participant's own half of BookingCancelled. Not ЗАВЕРШЕНО, despite reading as a
@@ -156,6 +157,7 @@ internal static class EmailLetterMoodMap
         ["booking.host_notified"] = [new("Name"), new("ClassName")],
         ["booking.host_cancelled"] = [new("Name"), new("ClassName")],
         ["booking.host_seat_released"] = [new("Name"), new("ClassName")],
+        ["class.cancelled_min_bookings"] = [new("ClassName"), new("Booked"), new("Min")],
         [AttendanceHostRegisteredParticipantNotificationHandler.TemplateKey] = [new("Name"), new("ClassName")],
 
         // #4143 — the ВІКНО archetype. The value renders in the accent ink, the one sanctioned exception to

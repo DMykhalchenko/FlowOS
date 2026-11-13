@@ -940,6 +940,12 @@
   <data name="Notifications.Type.BookingHostCancelled.Templated" xml:space="preserve">
     <value>Скасовано запис: {Name} — «{ClassName}»</value>
   </data>
+  <data name="Notifications.Type.ClassCancelledMinBookings" xml:space="preserve">
+    <value>Заняття скасовано: замало записів</value>
+  </data>
+  <data name="Notifications.Type.ClassCancelledMinBookings.Templated" xml:space="preserve">
+    <value>Заняття «{ClassName}» скасовано: записів {Booked} з {Min}</value>
+  </data>
   <data name="Notifications.Type.BookingParticipantCancelled" xml:space="preserve">
     <value>Ваш запис скасовано</value>
   </data>
@@ -1304,6 +1310,15 @@ TraceId: {TraceId}</value>
   </data>
   <data name="Email.booking.host_cancelled.Body.Templated" xml:space="preserve">
     <value>Скасовано запис на заняття «{ClassName}»: {Name}. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.class.cancelled_min_bookings.Subject" xml:space="preserve">
+    <value>Заняття скасовано: замало записів</value>
+  </data>
+  <data name="Email.class.cancelled_min_bookings.Body" xml:space="preserve">
+    <value>Одне з ваших занять скасовано, бо записалося замало людей. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.class.cancelled_min_bookings.Body.Templated" xml:space="preserve">
+    <value>Заняття «{ClassName}» скасовано: записів {Booked} з {Min}. Деталі — у FlowOS.</value>
   </data>
   <data name="Email.attendance.host_registered_participant.Subject" xml:space="preserve">
     <value>Ви зареєстрували учасника на своє заняття</value>

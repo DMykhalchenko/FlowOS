@@ -458,6 +458,18 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2048)")
                         .HasColumnName("meeting_link");
 
+                    b.Property<DateTimeOffset?>("MinBookingsCheckedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("min_bookings_checked_at_utc");
+
+                    b.Property<int?>("MinBookingsCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("min_bookings_count");
+
+                    b.Property<int?>("MinBookingsHoursBefore")
+                        .HasColumnType("integer")
+                        .HasColumnName("min_bookings_hours_before");
+
                     b.Property<DateTimeOffset?>("MovedOnlineAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("moved_online_at_utc");

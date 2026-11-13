@@ -64,7 +64,9 @@ public sealed record CreateSlotSeriesCommand(
     GeoCoordinates? GeoLocation = null,
     // D52-G1 (#9684) — the days are picked, not derived: the exact starts of the series, one per class, all at the one time of day the host chose. When set, it REPLACES the
     // rule: Frequency, OccurrenceCount and UntilUtc are not read, every class lasts EndUtc − StartUtc, and the same checks run on each class as on a rule-made series.
-    IReadOnlyList<DateTimeOffset>? ExplicitStartsUtc = null);
+    IReadOnlyList<DateTimeOffset>? ExplicitStartsUtc = null,
+    // D52-B1 (#10300) — copied unchanged onto every occurrence; each is checked on its own. Null = off.
+    MinBookingsRule? MinBookings = null);
 
 public sealed class CreateSlotSeriesHandler
 {
@@ -238,6 +240,7 @@ public sealed class CreateSlotSeriesHandler
                 paymentTerms: command.PaymentTerms);
 
             slot.SetWhatToBring(command.WhatToBring);
+            slot.SetMinBookingsRule(command.MinBookings);
             slots.Add(slot);
         }
 

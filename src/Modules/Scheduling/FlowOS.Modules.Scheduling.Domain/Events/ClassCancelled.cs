@@ -17,4 +17,8 @@ public sealed record ClassCancelled(
     ScheduleSlotId SlotId,
     DateTimeOffset CancelledAtUtc,
     string ReasonCode,
-    bool WasBookingOpen);
+    bool WasBookingOpen,
+    // D52-B1 (#10300) — set only when the class was cancelled by the «мало записів» rule: how many were booked and how many it needed, so the notice to the
+    // teacher and the space says «записів 2 з 3» without counting again (the bookings are cancelled by this very event, so a later count would be 0).
+    int? BookedCount = null,
+    int? MinBookings = null);
