@@ -584,6 +584,19 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
         Assert.False(person.TryGetProperty("sameAs", out _), "no accounts were set, so sameAs must be omitted");
     }
 
+    // #10316 — the breadcrumb markup of a teacher's page has the directory between the home page and the teacher: Головна › Викладачі › name, read out of the prerendered HTML.
+    [Fact]
+    public async Task ThePractitionersBreadcrumb_PassesThroughTheDirectory()
+    {
+        var docs = await AllJsonLdAsync("/p/real-practitioner");
+
+        var crumbs = docs.Single(d => d.GetProperty("@type").GetString() == "BreadcrumbList").GetProperty("itemListElement").EnumerateArray().ToList();
+        Assert.Equal(3, crumbs.Count);
+        Assert.EndsWith("/practitioners", crumbs[1].GetProperty("item").GetString());
+        Assert.EndsWith("/p/real-practitioner", crumbs[2].GetProperty("item").GetString());
+        Assert.Equal("Real Practitioner", crumbs[2].GetProperty("name").GetString());
+    }
+
     private async Task<List<System.Text.Json.JsonElement>> AllJsonLdAsync(string path)
     {
         var response = await _client.GetAsync(path);

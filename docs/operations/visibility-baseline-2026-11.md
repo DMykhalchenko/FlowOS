@@ -492,6 +492,24 @@ space may be indexed is settled — yes (Q6).
 | `AggregateRating`, `Review` | — | **Not doing** | no real reviews; Довіра is not a rating |
 | `Product` on `/s/…/shop` | — | **Not doing in this epic** | out of the «find a class» chain |
 
+**Second pass (#10316, owner SEO notes 13.11).** Measured on production first: `Event` already had `image`,
+`description`, the `https://schema.org/…` enumerations and `addressCountry: "UA"`, so of the notes' audit only three
+things were still open, and they are now built:
+
+- **The first-class price inside each `Event`.** While a space's trial policy is on, a priced `Event` carries two
+  `Offer`s — the class's own price and the first-class one, named as the page names it («Перше заняття — 150 ₴»,
+  free = 0), with the same `url`, `availability` and `validFrom` — on `/s/{slug}/classes`, on catalogue pages and
+  on `/p/{slug}`. The page-level first-class `Offer` list stays.
+- **`Event`s on `/p/{slug}`.** The classes the teacher's page lists, in the next 14 days (cap 30), each in its
+  own space's context and named as performer (it is their own page). A class without a space is left out — no
+  business to organise it. The session read carries no room or seat count, so the place is the space (name and address)
+  and the offer reads as available, as on catalogue rows.
+- **The `/p` breadcrumb** is `Головна › Викладачі (/practitioners) › {name}` in the markup; the page draws no visible
+  breadcrumb, so nothing visible changes.
+
+An `Event`'s `description` is the class's own text (`ScheduleSlot.Description`, #5446) — what reads like a teacher's
+bio on `/s/syntez/classes` is what that space wrote for the class, not a fallback.
+
 Validation, per builder: a unit test for the properties Google documents as required and for the
 omission rule; one integration test that parses the JSON-LD out of the prerendered page; a Rich
 Results Test run on the pull request, its result written into the PR body.

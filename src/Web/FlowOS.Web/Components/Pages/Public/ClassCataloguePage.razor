@@ -43,7 +43,7 @@
         @* #9976 / #9977 — the breadcrumbs mirror the visible ones; an Indexable page that lists classes names them as Events, the first ones it shows, each in its own space's context. *@
         <script type="application/ld+json">@((MarkupString)ClassCatalogueJsonLd.Breadcrumbs(_resolution.Target, PublicSite.Origin(Nav.BaseUri), _text!, Cities, Localizer["Catalogue.H1.Root"].Value, Localizer["Catalogue.CrumbCatalogue"].Value))</script>
         @if (_resolution.State == ClassCataloguePageState.Indexable
-            && ClassCatalogueJsonLd.Events(_page, _resolution.Target.Group is null ? CityShown : PageSize, PublicSite.Origin(Nav.BaseUri), Cities) is { } events)
+            && ClassCatalogueJsonLd.Events(_page, _resolution.Target.Group is null ? CityShown : PageSize, PublicSite.Origin(Nav.BaseUri), Cities, kopecks => FlowOS.Web.SEO.JsonLdSchemas.FirstClassOfferFacts.Of(Localizer, kopecks)) is { } events)
         {
             <script type="application/ld+json">@((MarkupString)events)</script>
         }

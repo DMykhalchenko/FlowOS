@@ -24,6 +24,45 @@ public sealed class EventListJsonLdTests
 
     private static JsonElement Single(string? json) => JsonDocument.Parse(json!).RootElement.GetProperty("itemListElement")[0].GetProperty("item");
 
+    // #10316 — with the space's trial policy on, each priced Event carries the first-class price as a second Offer, named as the page names it, with the same url and availability.
+    [Fact]
+    public void WithAFirstClassOffer_APricedEventCarriesTwoOffers()
+    {
+        var context = Context() with { FirstClass = new JsonLdSchemas.FirstClassOfferFacts("Перше заняття — 150 ₴", 15_000) };
+
+        var offers = Single(JsonLdSchemas.EventList([Slot(price: 35_000)], context)).GetProperty("offers");
+
+        Assert.Equal(JsonValueKind.Array, offers.ValueKind);
+        Assert.Equal(2, offers.GetArrayLength());
+        Assert.Equal("350", offers[0].GetProperty("price").GetString());
+        Assert.False(offers[0].TryGetProperty("name", out _));
+        Assert.Equal("150", offers[1].GetProperty("price").GetString());
+        Assert.Equal("Перше заняття — 150 ₴", offers[1].GetProperty("name").GetString());
+        Assert.Equal("UAH", offers[1].GetProperty("priceCurrency").GetString());
+        Assert.Equal(offers[0].GetProperty("url").GetString(), offers[1].GetProperty("url").GetString());
+        Assert.Equal(offers[0].GetProperty("availability").GetString(), offers[1].GetProperty("availability").GetString());
+    }
+
+    [Fact]
+    public void AFreeFirstClass_IsAnOfferAtZero()
+    {
+        var context = Context() with { FirstClass = new JsonLdSchemas.FirstClassOfferFacts("Перше заняття безкоштовно", 0) };
+
+        Assert.Equal("0", Single(JsonLdSchemas.EventList([Slot()], context)).GetProperty("offers")[1].GetProperty("price").GetString());
+    }
+
+    [Fact]
+    public void WithoutAFirstClassOffer_TheOfferStaysOne() =>
+        Assert.Equal(JsonValueKind.Object, Single(JsonLdSchemas.EventList([Slot()], Context())).GetProperty("offers").ValueKind);
+
+    [Fact]
+    public void AnUnpricedClass_HasNoOffer_EvenWithAFirstClassOffer()
+    {
+        var context = Context() with { FirstClass = new JsonLdSchemas.FirstClassOfferFacts("Перше заняття — 150 ₴", 15_000) };
+
+        Assert.False(Single(JsonLdSchemas.EventList([Slot(price: null)], context)).TryGetProperty("offers", out _));
+    }
+
     [Fact]
     public void ItIsAnItemListOfEvents_InTheOrderOfTheirStart_WithPositions()
     {

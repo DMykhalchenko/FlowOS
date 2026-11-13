@@ -34,7 +34,7 @@ internal static class ClassCatalogueJsonLd
         return JsonLdSchemas.BreadcrumbList(items);
     }
 
-    public static string? Events(ClassCataloguePageContent page, int shown, string origin, ICityReference cities)
+    public static string? Events(ClassCataloguePageContent page, int shown, string origin, ICityReference cities, Func<long, JsonLdSchemas.FirstClassOfferFacts>? firstClass = null)
     {
         if (page.Target.City is null)
             return null;
@@ -53,7 +53,8 @@ internal static class ClassCatalogueJsonLd
                 row.Teacher, InstructorNameableInMarkup: false, ImageUrl: null, Description: null, HallName: null,
                 Format: row.Online ? nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online) : nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson));
             classes.Add((facts, new JsonLdSchemas.EventListContext(
-                origin, slug, JsonLdSchemas.BusinessId(origin, slug), space, row.Street, locality, StudioBusinessFacts.DefaultTimeZoneId, DateTimeOffset.MinValue)));
+                origin, slug, JsonLdSchemas.BusinessId(origin, slug), space, row.Street, locality, StudioBusinessFacts.DefaultTimeZoneId, DateTimeOffset.MinValue,
+                FirstClass: row.TrialKopecks is { } trial && firstClass is not null ? firstClass(trial) : null)));
         }
 
         return JsonLdSchemas.CatalogueEventList(classes);

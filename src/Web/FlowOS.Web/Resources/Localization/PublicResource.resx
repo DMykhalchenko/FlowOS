@@ -1143,6 +1143,10 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="PractitionerPublic.MetaDescriptionSuffix" xml:space="preserve">
     <value> — independent practitioner on FlowOS. Book classes and explore upcoming sessions.</value>
   </data>
+  <data name="PractitionerPublic.BreadcrumbTeachers" xml:space="preserve">
+    <value>Instructors</value>
+    <comment>#10316 — the middle step of the /p breadcrumb markup: Головна › Instructors (/practitioners) › name.</comment>
+  </data>
   <data name="PractitionerPublic.BreadcrumbHome" xml:space="preserve">
     <value>Home</value>
   </data>

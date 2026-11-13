@@ -73,7 +73,8 @@
         var events = JsonLdSchemas.EventList(_upcoming, new JsonLdSchemas.EventListContext(
             origin, Slug, JsonLdSchemas.BusinessId(origin, Slug), StudioName, _nap?.StreetAddress, _nap?.AddressLocality,
             _nap?.Business?.TimeZoneId ?? StudioBusinessFacts.DefaultTimeZoneId, Clock.GetUtcNow(),
-            _nap is { IsBookingOpen: false } ? _nap.BookingOpensAtUtc : null));
+            _nap is { IsBookingOpen: false } ? _nap.BookingOpensAtUtc : null,
+            JsonLdSchemas.FirstClassOfferFacts.Of(Localizer, _trial)));
         @if (events is not null)
         {
             <script type="application/ld+json">@((MarkupString)events)</script>

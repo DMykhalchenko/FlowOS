@@ -223,7 +223,25 @@ internal static class JsonLdSchemas
         DateTimeOffset NowUtc,
         // #10148 (owner 11.11, B) — the date from which the STUDIO takes bookings while its launch gate (#3745) is still closed (Tenant.BookingOpensAtUtc, passed only for a closed gate); null when the studio is
         // open or the context has no tenant (the catalogue). A class cannot be booked earlier than this, so it is a floor of Offer.validFrom.
-        DateTimeOffset? StudioBookingOpensAtUtc = null);
+        DateTimeOffset? StudioBookingOpensAtUtc = null,
+        // #10316 — the space's first-class offer, named as its page names it («Перше заняття — 300 ₴»), only while its trial policy is on; each priced Event then carries it as a second Offer. Free is 0.
+        FirstClassOfferFacts? FirstClass = null);
+
+    /// <summary>The first-class price a space offers a newcomer, with the words its page shows it under.</summary>
+    internal sealed record FirstClassOfferFacts(string Name, long Kopecks)
+    {
+        /// <summary>The offer of a space whose trial policy is on, named as the pages name it («Перше заняття — 300 ₴», «Перше заняття безкоштовно»); null while the policy is off.</summary>
+        public static FirstClassOfferFacts? Of(
+            Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource> l, FlowOS.Modules.Payments.Application.Queries.TrialClassPolicyResult? trial) =>
+            trial is { Enabled: true } on ? Of(l, on.Mode == FlowOS.Modules.Payments.Domain.ValueObjects.TrialPricingMode.Discounted ? on.DiscountedPriceKopecks ?? 0 : 0) : null;
+
+        /// <summary>The same, from the price alone (0 = free), for a read that carries the price and not the policy (the catalogue's rows).</summary>
+        public static FirstClassOfferFacts Of(
+            Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource> l, long kopecks) =>
+            new(kopecks > 0
+                ? l["StudioClasses.TrialOfferDiscountedPrice", FlowOS.Web.Payments.PublicPriceDisplay.Format(kopecks)].Value
+                : l["StudioClasses.TrialOfferFree"].Value, kopecks);
+    }
 
     /// <summary>The window and the cap of the classes the list names (baseline §5): the next 14 days, at most 30.</summary>
     internal static readonly TimeSpan EventWindow = TimeSpan.FromDays(14);
@@ -300,6 +318,24 @@ internal static class JsonLdSchemas
     }
 
     /// <summary>
+    /// <c>ItemList</c> of <c>Event</c> for the classes a teacher's own page lists (#10316): those in a space (a venue-less class has no business to organise it), in the next 14 days, at most <see cref="MaxEvents"/>, each in
+    /// the context of ITS space (its name and address), the teacher named as performer — this is their own public page. The session read carries no room or seat count, so the place is the space and the offer
+    /// reads as available, the same as the catalogue's rows. Null when there is none.
+    /// </summary>
+    internal static string? PractitionerEventList(
+        IEnumerable<PublicPractitionerSessionDto> sessions, string teacherName, string origin, DateTimeOffset nowUtc,
+        Func<FlowOS.Modules.Payments.Application.Queries.TrialClassPolicyResult?, FirstClassOfferFacts?> firstClass) =>
+        CatalogueEventList([.. sessions
+            .Where(s => s.TenantSlug is not null && s.StudioName is not null && s.StartUtc >= nowUtc && s.StartUtc <= nowUtc + EventWindow)
+            .OrderBy(s => s.StartUtc)
+            .Take(MaxEvents)
+            .Select(s => (
+                new ClassEventFacts(s.SlotId, s.Title, s.StartUtc, s.EndUtc, 1, 0, s.PriceKopecks, teacherName, InstructorNameableInMarkup: true,
+                    ImageUrl: null, Description: null, HallName: null, s.Format),
+                new EventListContext(origin, s.TenantSlug!, BusinessId(origin, s.TenantSlug!), s.StudioName!, s.StreetAddress, s.AddressLocality,
+                    StudioBusinessFacts.DefaultTimeZoneId, nowUtc, FirstClass: firstClass(s.Trial))))]);
+
+    /// <summary>
     /// ONE class as an <c>Event</c> on its own booking page (#9977): the same properties and the same rules as an item of <see cref="EventList"/> — the page used to say «offline» for every class, name no place, no offer and no performer.
     /// </summary>
     internal static string Event(PublicSlotDetail detail, EventListContext context)
@@ -359,13 +395,14 @@ internal static class JsonLdSchemas
 
         if (slot.PriceKopecks is { } kopecks)
         {
-            obj["offers"] = new JsonObject
+            var availability = slot.Capacity - slot.Booked > 0 ? "https://schema.org/InStock" : "https://schema.org/SoldOut";
+            var offer = new JsonObject
             {
                 ["@type"] = "Offer",
                 ["url"] = bookingUrl,
                 ["price"] = (kopecks / 100m).ToString("0.##", CultureInfo.InvariantCulture),
                 ["priceCurrency"] = "UAH",
-                ["availability"] = slot.Capacity - slot.Booked > 0 ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
+                ["availability"] = availability,
             };
 
             // validFrom is the moment from which the class can be booked — a stored fact or nothing, never an invented date (#10148): the later of the moment the class was published and, while the studio's launch gate
@@ -378,7 +415,28 @@ internal static class JsonLdSchemas
                 _ => (DateTimeOffset?)null,
             };
             if (validFrom is { } from)
-                obj["offers"]!["validFrom"] = LocalIso(from, zone);
+                offer["validFrom"] = LocalIso(from, zone);
+
+            // #10316 — the newcomer's price as a second Offer of the same class, so a result can say «від 300 ₴»; same url, availability and validFrom as the regular one.
+            if (context.FirstClass is { } first)
+            {
+                var firstOffer = new JsonObject
+                {
+                    ["@type"] = "Offer",
+                    ["name"] = first.Name,
+                    ["url"] = bookingUrl,
+                    ["price"] = (first.Kopecks / 100m).ToString("0.##", CultureInfo.InvariantCulture),
+                    ["priceCurrency"] = "UAH",
+                    ["availability"] = availability,
+                };
+                if (validFrom is { } firstFrom)
+                    firstOffer["validFrom"] = LocalIso(firstFrom, zone);
+                obj["offers"] = new JsonArray(offer, firstOffer);
+            }
+            else
+            {
+                obj["offers"] = offer;
+            }
         }
 
         obj["organizer"] = new JsonObject { ["@id"] = context.BusinessId };
