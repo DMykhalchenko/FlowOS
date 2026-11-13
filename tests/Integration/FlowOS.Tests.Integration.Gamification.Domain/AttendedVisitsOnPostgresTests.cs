@@ -198,6 +198,32 @@ public sealed class AttendedVisitsOnPostgresTests(SharedPostgresContainer postgr
             overview.Badges.Select(b => (b.RuleId, b.Earned)));
     }
 
+    // #10291 (DEC-404) — the replay on the real database: visits only, a re-run adds nothing, and no points or achievement row appears.
+    [Fact]
+    public async Task TheHistoryReplay_RecordsVisitsOnly_AndARerunAddsNothing()
+    {
+        var teacher = RewardOwner.Practitioner(PlatformActorId.New());
+        var student = GamificationSubject.OfActor(PlatformActorId.New());
+        var occurrence = Guid.NewGuid();
+        await SaveAsync(RewardRule.Create(teacher, RewardTrigger.Attendances, 1, RewardKind.Points, 10, null, RuleMade.AddDays(-90)));
+
+        async Task<int> Replay()
+        {
+            await using var ctx = NewContext();
+            return await new RecordAttendedVisitHistoryHandler(new AttendedVisitRepository(ctx), new FixedTime(RuleMade))
+                .HandleAsync(new RecordAttendedVisitHistoryCommand(teacher, occurrence, RuleMade.AddDays(-30), [student]), CancellationToken.None);
+        }
+
+        Assert.Equal(1, await Replay());
+        Assert.Equal(0, await Replay());
+
+        await using var read = NewContext();
+        Assert.Single(await read.AttendedVisits.Where(v => v.OccurrenceId == occurrence).ToListAsync());
+        Assert.Contains(occurrence, await new AttendedVisitRepository(read).GetRecordedOccurrenceIdsAsync(CancellationToken.None));
+        Assert.Equal(0, await read.PointTransactions.CountAsync(t => t.SubjectId == student.Id));
+        Assert.Equal(0, await read.Achievements.CountAsync(a => a.SubjectId == student.Id));
+    }
+
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;

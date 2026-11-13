@@ -1659,6 +1659,16 @@ if (applyMigrations)
         sp.GetRequiredService<FlowOS.Modules.Attendance.Application.Queries.IActOccurrenceRepository>(),
         sp.GetRequiredService<FlowOS.Modules.Practitioner.Application.Commands.RecordDisciplineMasteryIncrementHandler>());
 
+    // #10291 / DEC-404 — the attended-visit history: every class sealed before the live consumer (#7398) gets its visits, mapped as the
+    // live path maps them, with no reward and no achievement for a past threshold. Idempotent (a class with a visit is skipped), safe on
+    // every boot — same shape as the DisciplineMastery backfill above.
+    await FlowOS.Web.Gamification.AttendedVisitsHistoryBackfill.RunAsync(
+        sp.GetRequiredService<FlowOS.Modules.Attendance.Application.Queries.IActOccurrenceRepository>(),
+        sp.GetRequiredService<FlowOS.Modules.Gamification.Application.Queries.IAttendedVisitRepository>(),
+        sp.GetRequiredService<FlowOS.Web.Gamification.AttendedVisitsReconciler>(),
+        sp.GetRequiredService<FlowOS.Modules.Gamification.Application.Commands.RecordAttendedVisitHistoryHandler>(),
+        sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.Gamification.AttendedVisitsHistoryBackfill"));
+
     // #4629 — personal-data projection backfill: the projection (#4618) is built from outbox rows, and
     // the outbox landed 12 July 2026, so every aggregate that has not changed since then is invisible
     // to an export. Idempotent per instance (checked against what is already projected, not against a

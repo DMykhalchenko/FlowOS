@@ -120,6 +120,10 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
                 && p.Fulfilment == PartFulfilment.Present
                 && p.Role == ActRole.Student)));
     // #4018
+    public Task<IReadOnlyList<ActOccurrenceId>> ListSealedIdsAsync(DateTimeOffset sealedBefore, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<ActOccurrenceId>>(
+            [.. _store.Where(o => o.Status == OccurrenceStatus.Sealed && o.SealedAt < sealedBefore).Select(o => o.Id)]);
+
     public Task<IReadOnlyList<ActOccurrence>> FindAllSealedWithDisciplineAsync(CancellationToken ct)
         => Task.FromResult<IReadOnlyList<ActOccurrence>>(_store
             .Where(o => o.Status == OccurrenceStatus.Sealed && o.Discipline is not null)

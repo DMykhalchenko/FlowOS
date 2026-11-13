@@ -188,6 +188,14 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     // pushing it through IN-clauses/GroupBy in SQL (see CountConductedBySubjectsAsync above) — filtering
     // Parts in memory, the same way OccurrenceSealedMasteryHandler already does per occurrence, is the
     // path known to work. One-time backfill; not a hot path.
+    public async Task<IReadOnlyList<ActOccurrenceId>> ListSealedIdsAsync(DateTimeOffset sealedBefore, CancellationToken cancellationToken)
+        => await _db.ActOccurrences
+            .AsNoTracking()
+            .Where(o => o.Status == OccurrenceStatus.Sealed && o.SealedAt < sealedBefore)
+            .Select(o => o.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task<IReadOnlyList<ActOccurrence>> FindAllSealedWithDisciplineAsync(CancellationToken cancellationToken)
         => await Aggregates
             .Where(o => o.Status == OccurrenceStatus.Sealed && o.Discipline != null)
