@@ -1,0 +1,112 @@
+# Meta App Review — verification pack (scopes, scenarios, screenshots)
+
+Trace ID: TRC-META-INTEGRATIONS-002
+Related: #5374 (submission), #10243 (L1+L2), #10222 / DEC-401 (review account), flowos-ops#2735 (the account script), [`meta-integration-v2.md`](../architecture/meta-integration-v2.md) §5, [`meta-integrations-setup.md`](meta-integrations-setup.md)
+
+One App Review submission covers L1 + L2 (§5 of the v2 doc). This file is what the submitter pastes into the Meta dashboard and what the screencast follows. **It holds no credentials**: the reviewer's email and password go into Meta's «Test credentials» field by the owner, never here.
+
+## 0. What is requested, and what is deliberately not
+
+| Permission / feature | App (prod) | Built by | Requested now |
+|---|---|---|---|
+| `public_profile`, `email` | flowos.in.ua (Login) | sign-in with Facebook (DEC-116/121) | already live; Data Use Checkup closed (#4316) |
+| `instagram_business_basic` | Instagram API with Instagram Login | L1, `/connect/instagram/*` | **yes** |
+| `pages_show_list` | FlowOS Messaging | L2, `/connect/meta/*` | **yes** |
+| `business_management` | FlowOS Messaging | L2 | **yes** — hardest to pass; fallback is Meta Business Extension (v2 §3.4) |
+| `pages_messaging` | FlowOS Messaging | person binding + 24 h delivery (DEC-167) | **yes** (#5374) |
+| `instagram_business_manage_messages` / `instagram_manage_messages`, `HUMAN_AGENT` | — | L3, not built | **no** — asking for a permission the product does not use is a rejection |
+| `leads_retrieval`, `instagram_business_content_publish` | — | L4 / L5, not built | **no** |
+
+Each permission below has: the use case in one paragraph (paste), the reviewer's steps, the screens/frames that prove it, and what the screencast must show.
+
+## 1. Reviewer access (blocks the submission until done)
+
+- A **review account** (DEC-401): email + password, no phone gate, 30 days, studio withheld from every public surface, no data in it. Behind `Release.Account.ReviewAccount` (on at staging; **the owner turns it on in prod for the review days and off after**).
+- **Not yet creatable on prod: the script is flowos-ops#2735 (open).** Until it ships there is no account to paste into Meta's «Test credentials».
+- The reviewer needs a **teacher** surface for §2 and a **studio admin** surface for §3–4. DEC-401 gives the account a studio, so it is both; confirm the account has the teacher category (`/settings?place=teach`) before filing.
+- **Measured on prod 2026-11-13: the review account is `Owner` of its space and a `Student`, with no Teacher role, so `/settings?place=teach` shows only «Account» and the «Instagram» row of §2 is unreachable** (`SettingsPage.razor` shows «Викладання» only to a person who holds the Teacher facet). §2 needs a teacher role on the reviewer's account, or a second account that has it.
+- The reviewer's Facebook / Instagram test accounts: Meta supplies none. Give the reviewer a **Facebook test user with a Page that has a linked Instagram professional account**, added as a Tester/role on the app (the apps are still in development mode — #5374). The owner creates these in the Meta dashboard.
+
+## 2. `instagram_business_basic` — a teacher confirms their own Instagram (L1)
+
+**Use case (paste).** A FlowOS teacher links their own Instagram professional account so that the public page `/p/{slug}` shows the account's real @handle with a «verified» mark instead of a typed link. FlowOS reads only the account's id and username once, at consent time; it stores nothing else and keeps no Instagram token. It does not read media, messages or followers.
+
+**Reviewer steps.**
+1. Sign in at `https://flowos.in.ua` with the review account.
+2. `/settings` → «Викладання» → «Instagram» → **«Підключити»** (the Instagram row).
+3. Instagram's login screen asks for `instagram_business_basic`; sign in with the test Instagram account and allow.
+4. Back on the sheet: the @username appears as connected; «Відключити Instagram» is offered.
+5. Open the teacher's public page `/p/{slug}`: the handle shows with the verified mark.
+6. Disconnect → the handle and the mark disappear.
+
+**Frames.** `TeachInstagram` (empty) → Instagram consent (Meta's, recorded) → `TeachInstagramOn` → `DeskPublicContactVerified` → empty again. 390 px and 1440 px (`DeskTeachInstagram*`).
+
+**Screencast must show:** the consent dialog naming only `instagram_business_basic`, the handle read back into FlowOS, and the disconnect.
+
+## 3. `pages_show_list` — the studio picks the Page it connects (L2)
+
+**Use case (paste).** A studio administrator connects the studio's Facebook Page, and the Instagram account linked to it, so the studio's customers can reach the studio through Messenger. `pages_show_list` is used only to list the Pages the administrator manages, so the administrator chooses which one to connect; FlowOS stores the chosen Page's id and name.
+
+**Reviewer steps.**
+1. Sign in with the review account → `/settings?active=integrations` → row **«Facebook та Instagram»**.
+2. **«Підключити»** → Facebook Login for Business dialog (configuration `config_id`): choose the Page and the Instagram account → continue.
+3. Back on the sheet: the connected **Page name** and **@handle**, who connected, when.
+4. Disconnect.
+
+**Frames.** `IntegrationsMeta` → Facebook dialog (recorded) → `IntegrationsMetaOn` → `IntegrationsMeta` after disconnect. Error states (`IntegrationsMetaNoPagesChoice` / `Role` / `Unread`) are **not** shown to the reviewer; keep them for support.
+
+## 4. `business_management` — a Page owned by a business portfolio is visible (L2)
+
+**Use case (paste).** Many studios run their Page through a Meta business portfolio (Business Suite). Without `business_management`, such a Page is not returned to the app and the studio cannot connect it. FlowOS requests it only to see portfolio-owned Pages and to obtain a business system-user token, so the connection survives the connecting administrator leaving the studio. FlowOS does not read or change the portfolio itself.
+
+**Reviewer steps.** Same as §3 with a Page owned by a portfolio: the Page appears in the dialog and connects.
+
+**Screencast must show (Meta asks for it).** Before/after: the Page is absent from `/me/accounts` without the permission (Graph API Explorer, token without `business_management`), then present with it; then the same Page connected in FlowOS. The live symptom this answers is `/me/accounts → data: []` on prod (v2 §1).
+
+## 5. `pages_messaging` — Messenger binding and delivery (existing, DEC-167)
+
+**Use case (paste).** A FlowOS user links their own Messenger by sending a one-time code to the studio Page (`m.me/<page>?ref=<code>`); the Page replies once to confirm. Afterwards FlowOS sends that person their own class notifications in Messenger, **inside Meta's 24-hour window after their last message**. FlowOS does not message anyone who has not written first and sends no promotional content.
+
+**Reviewer steps.**
+1. Sign in as the review account's student side (or a second test user added as a role) → `/settings` → «Сповіщення» → Messenger → **«Підключити»** → the code / `m.me` link.
+2. In Messenger, open the Page link: the code is sent; the Page answers with a confirmation.
+3. The settings screen shows Messenger as connected.
+4. Trigger a notification (a booking confirmation) → it arrives in Messenger from the Page within 24 h of the message in step 2.
+
+**Frames.** `NotifSettings` (before) → Messenger thread (recorded) → `NotifSettings` (connected) → the delivered notification (recorded).
+
+**Caveat to resolve before filing.** v2 doc §1: «Delivery to Messenger — never exercised against a live app». Step 4 has to be run once on a dev-mode app **before** the screencast is recorded; a review screencast that fails on camera is a rejection.
+
+## 6. Screenshots to produce
+
+| # | Route / source | Viewports | Who makes it |
+|---|---|---|---|
+| 1 | `/settings?place=teach` → «Instagram», empty (`TeachInstagram`) | 390, 1440 | agent, from the app |
+| 2 | same, connected (`TeachInstagramOn`) | 390, 1440 | owner (needs Instagram) |
+| 3 | `/p/{slug}` with the verified handle | 390, 1440 | owner |
+| 4 | `/settings?active=integrations`, row + sheet empty (`IntegrationsMeta`) | 390, 1440 | agent, from the app |
+| 5 | sheet connected (`IntegrationsMetaOn`) | 390, 1440 | owner (needs Facebook) |
+| 6 | Meta consent dialogs (Instagram, Facebook Login for Business) | desktop | owner — a screenshot of Meta's own UI |
+| 7 | Graph API Explorer before/after `business_management` | desktop | owner |
+| 8 | Messenger thread + delivered notification | phone/desktop | owner |
+
+The agent can only produce what the app renders without a Meta account (1, 4); everything behind a Meta sign-in is the owner's, because signing in to Facebook / Instagram is not something an agent does.
+
+## 7. Before filing — checklist
+
+- [ ] flowos-ops#2735 shipped; review account created on prod, flag on for the review days.
+- [ ] Prod env: `Meta__InstagramAppId/Secret`, `Meta__BusinessLoginConfigId` (system-user token; assets Pages + Instagram; permissions §0), redirect URIs registered (`meta-integrations-setup.md`).
+- [ ] Reviewer's test users added in the dashboard; the apps' privacy policy, data-deletion and deauthorize URLs are set (they exist: `/account/facebook-data-deletion`, `/account/facebook-deauthorize`).
+- [ ] §5 step 4 run once for real.
+- [ ] Screencasts recorded in English UI or with English captions (Meta reviewers read English; the product UI is Ukrainian).
+- [ ] Nothing in the submission mentions a permission outside §0's «yes» rows.
+
+## 8. Measured on prod, 2026-11-13
+
+Screenshots: issue #5374, comment «Screenshots» (private store).
+
+- The Facebook dialog URL carries `scope=pages_show_list,pages_messaging,business_management` and **no `config_id`**: prod runs the scope fallback (user token), so `Meta__BusinessLoginConfigId` is not set there. The dialog offers Pages and Businesses only — **no Instagram account step**, so the Page connects without its Instagram.
+- «Review access request» lists the three permissions in plain words (business, Messenger conversations, list of Pages) — the frame Meta's reviewer reads.
+- The review account (`Owner` of its space, `Student`) had no Teacher role; it was added through Menu → Create → «Become a teacher» (Yoga, `/p/meta-review`, Київ). The public page `/p/meta-review` now exists.
+- «Teaching → Instagram» opens but has **no Connect button**: `Meta__InstagramAppId` / `Meta__InstagramAppSecret` are not set on prod, so §2 cannot be recorded yet.
+- Not measured: Disconnect, the `business_management` before/after in Graph API Explorer, a message delivered through `pages_messaging` (§5 step 4).
