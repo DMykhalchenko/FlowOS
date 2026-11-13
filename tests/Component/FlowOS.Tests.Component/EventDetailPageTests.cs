@@ -667,6 +667,49 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.DoesNotContain(DockKeys, k => k.Role is DockRoles.ConfirmOpener or DockRoles.Confirm));
     }
 
+    // #10302 (ConfirmCancelPaid, DEC-405) — a class with paid bookings: the step draws a row per paid booking with the three outcomes, and sends the host's choice with the cancellation.
+    [Fact]
+    public async Task ConfirmingTheCancelOfAClassWithPaidBookings_SendsTheChosenOutcomePerBooking_AndNoChoiceIsLeftOut()
+    {
+        var chosen = Guid.NewGuid();
+        var untouched = Guid.NewGuid();
+        var cut = RenderHostOfAClassAhead(Guid.NewGuid(), Guid.NewGuid());
+        _fake!.PaidBookings.Add(new FlowOS.Web.Scheduling.PaidBookingForCancel(chosen, "Марія Бондар", 45000, true));
+        _fake.PaidBookings.Add(new FlowOS.Web.Scheduling.PaidBookingForCancel(untouched, "Ірина Шевченко", 45000, true));
+        await OpenTheCancelStepAsync(cut);
+
+        Assert.Equal(2, cut.FindAll("[data-testid=cancel-paid-row]").Count);
+        var secondOfFirstRow = cut.FindAll("[data-testid=cancel-paid-row]")[0].QuerySelectorAll("button[role=radio]")[1];
+        await cut.InvokeAsync(() => secondOfFirstRow.Click());
+        await cut.InvokeAsync(() => cut.Find("input.ev-reason").Input("Teacher is ill"));
+        cut.WaitForAssertion(() => Assert.True(DockKeys[1].Enabled));
+        await cut.InvokeAsync(DockKeys[1].OnClick.InvokeAsync);
+
+        Assert.Single(_fake.CancelledClasses);
+        Assert.Equal(FlowOS.Modules.Booking.Domain.Entities.ClassCancelOutcome.OneClassMembership, _fake.SentOutcomes![chosen]);
+        Assert.False(_fake.SentOutcomes.ContainsKey(untouched));
+    }
+
+    [Fact]
+    public async Task APaidBookingWithNoClientInThePlace_OffersOnlyARefund()
+    {
+        var cut = RenderHostOfAClassAhead(Guid.NewGuid(), Guid.NewGuid());
+        _fake!.PaidBookings.Add(new FlowOS.Web.Scheduling.PaidBookingForCancel(Guid.NewGuid(), string.Empty, 45000, false));
+        await OpenTheCancelStepAsync(cut);
+
+        Assert.Empty(cut.FindAll("[data-testid=cancel-paid-row] button[role=radio]"));
+        Assert.Contains("Refund only", cut.Markup);
+    }
+
+    [Fact]
+    public async Task AClassWithNoPaidBookings_KeepsTheOrdinaryCancelStep()
+    {
+        var cut = RenderHostOfAClassAhead(Guid.NewGuid(), Guid.NewGuid());
+        await OpenTheCancelStepAsync(cut);
+
+        Assert.Empty(cut.FindAll("[data-testid=cancel-paid-row]"));
+    }
+
     [Fact]
     public async Task HostsCancelBack_ReturnsTheBodyAndTheSheetsOwnDock_WithoutCancellingAnything()
     {
@@ -4511,6 +4554,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // #8251 — the host's «Скасувати» step: what it sent, and the refusal the domain may answer instead.
         public List<(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? Tenant, Guid SlotId, string Reason)> CancelledClasses { get; } = [];
         public string? CancelClassRefusal { get; set; }
+        // #10302 — the paid bookings the cancel step lists, and the outcomes it sent.
+        public List<FlowOS.Web.Scheduling.PaidBookingForCancel> PaidBookings { get; } = [];
+        public IReadOnlyDictionary<Guid, FlowOS.Modules.Booking.Domain.Entities.ClassCancelOutcome>? SentOutcomes { get; private set; }
+        public Task<IReadOnlyList<FlowOS.Web.Scheduling.PaidBookingForCancel>> GetPaidBookingsForCancelAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? tenantId, Guid slotId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.PaidBookingForCancel>>(PaidBookings.ToList());
         // #8251 (EventOwnerDraft) — «Відкрити запис»: the draft becomes an open class, as the handler would make it.
         public List<(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? Tenant, Guid SlotId)> OpenedClasses { get; } = [];
         public Task OpenClassAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? tenantId, PlatformActorId actorId, Guid slotId, CancellationToken ct)
@@ -4519,11 +4567,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             _model = _model! with { Status = "BookingOpen" };
             return Task.CompletedTask;
         }
-        public Task CancelClassAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? tenantId, PlatformActorId actorId, Guid slotId, string reasonCode, CancellationToken ct)
+        public Task CancelClassAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? tenantId, PlatformActorId actorId, Guid slotId, string reasonCode, IReadOnlyDictionary<Guid, FlowOS.Modules.Booking.Domain.Entities.ClassCancelOutcome>? outcomes, CancellationToken ct)
         {
             if (CancelClassRefusal is { } refusal)
                 throw new InvalidOperationException(refusal);
             CancelledClasses.Add((tenantId, slotId, reasonCode));
+            SentOutcomes = outcomes;
             _model = _model! with { Status = "Cancelled" };
             return Task.CompletedTask;
         }
