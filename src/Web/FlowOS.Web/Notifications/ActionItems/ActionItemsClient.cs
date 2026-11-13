@@ -112,11 +112,15 @@ public sealed class ActionItemsClient : IActionItemsClient
                 .ConfigureAwait(false)).ToDictionary(p => p.Key, p => p.Value);
         var payerOf = await ResolvePayersAsync(sp, unpaid, cancellationToken).ConfigureAwait(false);
         var inviterOf = await ResolveInvitersAsync(sp, items, cancellationToken).ConfigureAwait(false);
+        var spaceAccessOf = await ResolveSpaceInvitationTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false);
 
         // «Марія Б.» is what the row of an invitation names (board ActualStudentInvite) — who invites, not the class (the sheet names the class).
         return [.. items.Select(item =>
         {
             var row = RowOf(item, slotOf, titles, hallNameOf, requestTitleOf, starts, payerOf);
+            if (spaceAccessOf.TryGetValue(item.Id, out var spaceTitle))
+                return row with { Title = spaceTitle };
+
             return inviterOf.TryGetValue(item.Id, out var inviter) ? row with { Title = inviter } : row;
         })];
     }
@@ -304,6 +308,26 @@ public sealed class ActionItemsClient : IActionItemsClient
 
             if (name is not null)
                 result[item.Id] = name;
+        }
+
+        return result;
+    }
+
+    // DEC-257 (#9859, board ActualAccessInvite) — «Доступ · Простір Дихання»: the row of an invitation to administer a space names the SPACE (the sheet names who invites).
+    private static async Task<Dictionary<Guid, string>> ResolveSpaceInvitationTitlesAsync(IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    {
+        var invitations = items.Where(i => i is { Type: ActionItemType.SpaceAccessInvitation, TenantId: not null }).ToList();
+        var result = new Dictionary<Guid, string>();
+        if (invitations.Count == 0)
+            return result;
+
+        var tenants = sp.GetRequiredService<FlowOS.Modules.Platform.Application.Tenants.ITenantRepository>();
+        var localizer = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
+        foreach (var item in invitations)
+        {
+            var tenant = await tenants.FindAsync(new TenantId(item.TenantId!.Value), cancellationToken).ConfigureAwait(false);
+            if (tenant is not null)
+                result[item.Id] = string.Format(localizer["Actual.Actions.SpaceAccess"].Value, tenant.Name);
         }
 
         return result;

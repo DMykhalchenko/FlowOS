@@ -49,4 +49,9 @@ public enum ActionItemType
     // Opened by BookingInvited, closed by the student's answer (BookingConfirmed / BookingInvitationDeclined), the teacher's withdrawal, or the lapse of the deadline
     // (BookingInvitationExpired). The recipient is the student, a person; the subject is the BOOKING that holds the seat. Appended — the type is persisted.
     ClassInvitation,
+
+    // «Доступ · Простір Дихання» (DEC-257, board ActualAccessInvite, #9859): the owner of a space invited the person to administer it, and they answer by accepting. Opened by
+    // SpaceAdministratorInvited, closed by SpaceInvitationAccepted or SpaceInvitationWithdrawn. The recipient is the person; the subject is the SpaceMember row that holds the invitation;
+    // the item's tenant is the space. No deadline: an invitation does not lapse, the owner takes it back. Appended — the type is persisted.
+    SpaceAccessInvitation,
 }

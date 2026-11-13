@@ -24,6 +24,9 @@ public enum ActionItemSheetKind
     /// <summary>A teacher's invitation (DEC-394, board StudentInviteReceive): «Прийняти / Відхилити».</summary>
     ClassInvitation,
 
+    /// <summary>The owner's invitation to administer a space (DEC-257, board AccessInviteReceive): «Прийняти».</summary>
+    SpaceInvitation,
+
     /// <summary>The studio's answer to a teacher's request to host a class (#7431 S6d, board HostingRequest).</summary>
     HostingRequest,
 }
@@ -44,6 +47,7 @@ public static class ActionItemSheets
         { SlotId: not null, Item.Type: ActionItemType.ClassPlace } => ActionItemSheetKind.ClassPlace,
         { SlotId: not null, Item: { Type: ActionItemType.PaymentAwaiting, TenantId: not null } } => ActionItemSheetKind.UnpaidBooking,
         { Item.Type: ActionItemType.ClassInvitation } => ActionItemSheetKind.ClassInvitation,
+        { Item: { Type: ActionItemType.SpaceAccessInvitation, TenantId: not null } } => ActionItemSheetKind.SpaceInvitation,
         { SlotId: not null } => ActionItemSheetKind.Class,
         { RequestId: not null, Item.TenantId: not null } => ActionItemSheetKind.HostingRequest,
         _ => ActionItemSheetKind.None,

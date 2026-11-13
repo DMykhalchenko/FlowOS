@@ -4859,4 +4859,28 @@ Submitted: {SubmittedAt}</value>
   <data name="SpaceSettings.MinBookings.Note" xml:space="preserve">
     <value>Applies to new classes. You can change these values in each class.</value>
   </data>
+  <data name="SpaceInvitation.Title" xml:space="preserve">
+    <value>Invitation to administer</value>
+  </data>
+  <data name="SpaceInvitation.Who" xml:space="preserve">
+    <value>{0} invites you to administer the space</value>
+  </data>
+  <data name="SpaceInvitation.Can" xml:space="preserve">
+    <value>You will be able to</value>
+  </data>
+  <data name="SpaceInvitation.OwnerOnly" xml:space="preserve">
+    <value>Owner only: the tariff and invoices, payment providers, deleting the space.</value>
+  </data>
+  <data name="SpaceInvitation.Withdraw" xml:space="preserve">
+    <value>Until you accept, the owner can take the invitation back.</value>
+  </data>
+  <data name="SpaceInvitation.Accept" xml:space="preserve">
+    <value>Accept</value>
+  </data>
+  <data name="SpaceInvitation.Gone" xml:space="preserve">
+    <value>This invitation is no longer there.</value>
+  </data>
+  <data name="Actual.Actions.SpaceAccess" xml:space="preserve">
+    <value>Access · {0}</value>
+  </data>
 </root>

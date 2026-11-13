@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Запрошення до адміністрування» (board AccessInviteReceive): the space as an eyebrow, the title, who invites, «Зможете» as four ticked lines of 42 px with a hairline, then two muted notes. */
+.sis { display: flex; flex-direction: column; gap: 4px; padding: 8px 20px 96px; }
+.sis-muted { margin: 0; color: var(--sumi-2); }
+.sis-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sumi-3); }
+.sis-title { margin: 4px 0 0; font: 600 28px/1.1 var(--display); color: var(--sumi); }
+.sis-who { margin: 4px 0 8px; font-size: 14px; color: var(--sumi-2); }
+.sis-can { margin: 12px 0 2px; font: 700 11px/1.2 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sumi-3); }
+.sis-line { display: flex; align-items: center; gap: 10px; min-height: 42px; border-bottom: 1px solid var(--line-row); font: 400 15px/1.3 var(--sans); }
+.sis-tick { color: var(--take-ink); font-weight: 700; }
+.sis-note { margin: 10px 0 0; font: 400 13px/1.4 var(--sans); color: var(--sumi-3); }
