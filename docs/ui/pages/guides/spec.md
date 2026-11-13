@@ -20,7 +20,7 @@ status: draft       # draft (default) or published
 
 Body, a small markdown subset (no raw HTML):
 
-- `## ` and `### ` headings; paragraphs; `- ` lists; pipe tables; `**bold**`; `[text](/path)` or `[text](https://…)` — no other link scheme.
+- `## ` and `### ` headings; paragraphs; `- ` lists; pipe tables; `**bold**`; a link written as text in square brackets followed by a FlowOS path (starting with one slash) or an `https://` address in round brackets — no other link scheme, no `//host`.
 - `## … {faq}` opens the FAQ: its `###` lines are questions, the paragraphs under them the answers. **`FAQPage` markup is written only from those**, a real question with its real answer (baseline §5); a guide with no such section carries none.
 - `:::classes city=kyiv group=yoga district=podil space=syntez limit=4` — the live block (keys: `city` and `group` required, `district`, `space`, `limit` 1–6, default 4).
 
