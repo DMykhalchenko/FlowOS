@@ -984,6 +984,9 @@ else
     // the page continues on its own address, where the confirmation, the provider's checkout and its return live.
     private Guid? _madeBookingId;
     private bool _leftForOwnPage;
+
+    private const int ResumeOrderAttempts = 8;
+    internal static TimeSpan ResumeOrderPollInterval { get; set; } = TimeSpan.FromMilliseconds(400);
     private bool _isSubmitting;
     private string? _errorKey;
 
@@ -1607,6 +1610,20 @@ else
         if (bookingId is not { } booking) return false;
 
         var payment = await EventDetail.GetBookingPaymentStateAsync(SlotId, booking, CancellationToken.None);
+
+        // #10305 — «may be owed, order not provisioned yet» (NeedsPayment without a debt): the booking's order comes from its outbox
+        // event, and the inline drain of the door that sent the visitor here returns EMPTY when the background worker has already
+        // claimed the row (FOR UPDATE SKIP LOCKED, #7756) while the worker is still writing the order. A visitor who lands in that
+        // window was told «оплату не завершено» with no checkout; measured on staging, one of two bookings over /p. The order lands
+        // within a second, so the read is repeated a few times before the page gives up and names the unpaid seat.
+        for (var attempt = 0;
+             attempt < ResumeOrderAttempts && payment is { NeedsPayment: true, HasOutstandingDebt: false } && RendererInfo.IsInteractive;
+             attempt++)
+        {
+            await Task.Delay(ResumeOrderPollInterval, Time);
+            payment = await EventDetail.GetBookingPaymentStateAsync(SlotId, booking, CancellationToken.None);
+        }
+
         if (payment is not { OwesPayment: true }) return false;
 
         // Workaround: opening a checkout WRITES a Pending payment, and this page is prerendered before its
