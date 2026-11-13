@@ -23,7 +23,7 @@ public interface IScheduleAdminClient
     // #5357 — createdByActorId: WHO is submitting this create call, so DEC-094 rule 2 can resolve a live
     // HostLease grant into practitioner ownership. Null (the default) keeps every caller that has no
     // notion of "the acting actor" (e.g. schedule import) studio-owned exactly as before.
-    Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null);
+    Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null);
 
     // #7306 / DEC-204 item 7 — the event wizard's «Чернетка»: save an INCOMPLETE slot as a Draft. Only the
     // title is required (the organiser is the tenant, or the actor for a tenant-less practitioner draft);
@@ -31,16 +31,16 @@ public interface IScheduleAdminClient
     // booking, not now (CreateScheduleSlotDraftHandler). The draft is always a single Class — type, series and
     // cover are chosen when it is completed. Returns the new draft's id. Distinct from CreateSlotAsync's own
     // openForBooking:false, which goes through the strict ScheduleSlot.Create and so cannot carry a half-filled slot.
-    Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null);
+    Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null);
     // #8531 — the draft of a repeating class: one lenient draft per occurrence, sharing a recurrence group; returns the ids in order.
-    Task<IReadOnlyList<Guid>> CreateSlotSeriesDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null);
+    Task<IReadOnlyList<Guid>> CreateSlotSeriesDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null);
 
     // #6479 — the null-tenant create path CreateSlotAsync above cannot take: no hall/tenant to resolve,
     // and the practitioner IS the owner (SlotOwner.Practitioner, INV-SCH-005) rather than an optional
     // actor a tenant-scoped grant might override. A sibling method rather than widening CreateSlotAsync
     // itself — that call already carries a dozen hall/tenant-scoped parameters a venue-less create has
     // no use for (hallId, instructorId are both tenant-roster concepts; there is no roster with no tenant).
-    Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false, FlowOS.BuildingBlocks.Domain.Online.ClassFormat format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null);
+    Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false, FlowOS.BuildingBlocks.Domain.Online.ClassFormat format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null);
     // Edit-form prefill (#2173): the editable field set of one slot, tenant-scoped; null when not found.
     Task<SlotEditDto?> GetSlotForEditAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
     // #6523 — the venue-less counterpart of GetSlotForEditAsync above: no TenantId (there is none), an
@@ -49,19 +49,19 @@ public interface IScheduleAdminClient
     // the two collapse to the same answer server-side (EditPlatformContentPage's own precedent).
     Task<SlotEditDto?> GetVenuelessSlotForEditAsync(PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken);
     // #3330 — eventType null = leave the stored type unchanged (matches instructorId's convention below).
-    Task<ScheduleSlotDto> UpdateSlotAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType? eventType = null);
+    Task<ScheduleSlotDto> UpdateSlotAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType? eventType = null, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null);
     // #7317 E3 — «Це й наступні заняття»: the same edit applied to this class and to every later class of its series. The classes it could not change come back as
     // conflicts (with the domain's reason key) instead of failing the whole edit; the class the person opened is refused outright if it cannot be changed.
-    Task<SeriesEditResult> UpdateSlotSeriesAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken);
+    Task<SeriesEditResult> UpdateSlotSeriesAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null);
     // #6523 — the venue-less counterpart of UpdateSlotAsync above: no hall/instructor/eventType concept
     // (the venue-less create form has none either), an actorId instead of a TenantId, re-checked
     // server-side against SlotOwner.Practitioner before anything is written.
     Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken);
     // #5357 — same createdByActorId rule as CreateSlotAsync, applied once to every generated occurrence.
-    Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null);
+    Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null);
     // #7431 — the venue-less counterpart of CreateSlotSeriesAsync (the event wizard's «особисто»): no tenant, so no hall and no instructor; the actor owns every occurrence.
     // The address and the point are the display place the occurrences share. Payment terms are the wizard's later slice.
-    Task<IReadOnlyList<ScheduleSlotDto>> CreateVenuelessSeriesAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null);
+    Task<IReadOnlyList<ScheduleSlotDto>> CreateVenuelessSeriesAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null);
     Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
     // #7431 / DEC-362 B-5 — the teacher's own venue-less draft placed in a studio's hall she rents: the owner stays her, the venue becomes the studio, and the command
     // refuses a draft that is not hers or a rental that does not cover the class. Opening it for booking is OpenSlotAsync, now under the studio's tenant.
@@ -156,34 +156,34 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         return await handler.HandleAsync(new GetHallsQuery(tenantId), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null)
+    public async Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<CreateScheduleSlotHandler>();
-        return await handler.HandleAsync(new CreateScheduleSlotCommand(tenantId, title, startUtc, endUtc, capacity, discipline, InstructorId: ToInstructorId(instructorId), HallId: hallId is null ? null : new HallId(hallId.Value), PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, EventType: eventType, OpenForBooking: openForBooking, CreatedByActorId: createdByActorId, ByInvitation: byInvitation, Format: format, MeetingLink: meetingLink), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new CreateScheduleSlotCommand(tenantId, title, startUtc, endUtc, capacity, discipline, InstructorId: ToInstructorId(instructorId), HallId: hallId is null ? null : new HallId(hallId.Value), PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, EventType: eventType, OpenForBooking: openForBooking, CreatedByActorId: createdByActorId, ByInvitation: byInvitation, Format: format, MeetingLink: meetingLink, MinBookings: minBookings), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null)
+    public async Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<CreateScheduleSlotDraftHandler>();
         var id = await handler.HandleAsync(
-            new CreateScheduleSlotDraftCommand(tenantId, title, CreatedByActorId: createdByActorId, StartUtc: startUtc, EndUtc: endUtc, Capacity: capacity, Discipline: discipline, HallId: hallId is null ? null : new HallId(hallId.Value), InstructorId: ToInstructorId(instructorId), PriceKopecks: priceKopecks, Description: description, Format: format, MeetingLink: meetingLink, PaymentTerms: paymentTerms),
+            new CreateScheduleSlotDraftCommand(tenantId, title, CreatedByActorId: createdByActorId, StartUtc: startUtc, EndUtc: endUtc, Capacity: capacity, Discipline: discipline, HallId: hallId is null ? null : new HallId(hallId.Value), InstructorId: ToInstructorId(instructorId), PriceKopecks: priceKopecks, Description: description, Format: format, MeetingLink: meetingLink, PaymentTerms: paymentTerms, MinBookings: minBookings),
             cancellationToken).ConfigureAwait(false);
         return id.Value;
     }
 
-    public async Task<IReadOnlyList<Guid>> CreateSlotSeriesDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null)
+    public async Task<IReadOnlyList<Guid>> CreateSlotSeriesDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<CreateSlotSeriesDraftHandler>();
         var ids = await handler.HandleAsync(
-            new CreateSlotSeriesDraftCommand(tenantId, title, createdByActorId, startUtc, endUtc, frequency, untilUtc, occurrenceCount, capacity, discipline, HallId: hallId is null ? null : new HallId(hallId.Value), InstructorId: ToInstructorId(instructorId), PriceKopecks: priceKopecks, Description: description, Format: format, MeetingLink: meetingLink, PaymentTerms: paymentTerms, ExplicitStartsUtc: explicitStartsUtc),
+            new CreateSlotSeriesDraftCommand(tenantId, title, createdByActorId, startUtc, endUtc, frequency, untilUtc, occurrenceCount, capacity, discipline, HallId: hallId is null ? null : new HallId(hallId.Value), InstructorId: ToInstructorId(instructorId), PriceKopecks: priceKopecks, Description: description, Format: format, MeetingLink: meetingLink, PaymentTerms: paymentTerms, ExplicitStartsUtc: explicitStartsUtc, MinBookings: minBookings),
             cancellationToken).ConfigureAwait(false);
         return [.. ids.Select(id => id.Value)];
     }
 
-    public async Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false, FlowOS.BuildingBlocks.Domain.Online.ClassFormat format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null)
+    public async Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false, FlowOS.BuildingBlocks.Domain.Online.ClassFormat format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<CreateScheduleSlotHandler>();
@@ -192,7 +192,7 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
                 TenantId: null, title, startUtc, endUtc, capacity, discipline,
                 PriceKopecks: priceKopecks, Description: description, CreatedByActorId: createdByActorId,
                 Location: location, GeoLocation: geoLocation, EventType: eventType, ByInvitation: byInvitation,
-                Format: format, MeetingLink: meetingLink, PaymentTerms: paymentTerms),
+                Format: format, MeetingLink: meetingLink, PaymentTerms: paymentTerms, MinBookings: minBookings),
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -210,22 +210,22 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         return await handler.HandleAsync(new GetSlotForEditQuery(TenantId: null, new ScheduleSlotId(slotId), RequestingActorId: actorId), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<ScheduleSlotDto> UpdateSlotAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType? eventType = null)
+    public async Task<ScheduleSlotDto> UpdateSlotAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType? eventType = null, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<UpdateScheduleSlotHandler>();
-        return await handler.HandleAsync(new UpdateScheduleSlotCommand(tenantId, new ScheduleSlotId(slotId), title, startUtc, endUtc, capacity, HallId: hallId is null ? null : new HallId(hallId.Value), Discipline: discipline, PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, InstructorId: ToInstructorId(instructorId), EventType: eventType), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new UpdateScheduleSlotCommand(tenantId, new ScheduleSlotId(slotId), title, startUtc, endUtc, capacity, HallId: hallId is null ? null : new HallId(hallId.Value), Discipline: discipline, PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, InstructorId: ToInstructorId(instructorId), EventType: eventType, MinBookings: minBookings), cancellationToken).ConfigureAwait(false);
     }
 
     // The event type is NOT sent: a series cannot be retyped (ScheduleSlot.SetEventType refuses claiming or abandoning Series), and the wizard locks that control for one.
-    public async Task<SeriesEditResult> UpdateSlotSeriesAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken)
+    public async Task<SeriesEditResult> UpdateSlotSeriesAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<UpdateScheduleSlotSeriesHandler>();
         return await handler.HandleAsync(
             new UpdateScheduleSlotSeriesCommand(new UpdateScheduleSlotCommand(
                 tenantId, new ScheduleSlotId(slotId), title, startUtc, endUtc, capacity, HallId: hallId is null ? null : new HallId(hallId.Value), Discipline: discipline,
-                PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, InstructorId: ToInstructorId(instructorId))),
+                PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, InstructorId: ToInstructorId(instructorId), MinBookings: minBookings)),
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -238,14 +238,14 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
             cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null)
+    public async Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<CreateSlotSeriesHandler>();
-        return await handler.HandleAsync(new CreateSlotSeriesCommand(tenantId, title, startUtc, endUtc, capacity, frequency, discipline, untilUtc, occurrenceCount, InstructorId: ToInstructorId(instructorId), HallId: hallId is null ? null : new HallId(hallId.Value), PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, OpenForBooking: openForBooking, CreatedByActorId: createdByActorId, Format: format, MeetingLink: meetingLink, ExplicitStartsUtc: explicitStartsUtc), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new CreateSlotSeriesCommand(tenantId, title, startUtc, endUtc, capacity, frequency, discipline, untilUtc, occurrenceCount, InstructorId: ToInstructorId(instructorId), HallId: hallId is null ? null : new HallId(hallId.Value), PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, OpenForBooking: openForBooking, CreatedByActorId: createdByActorId, Format: format, MeetingLink: meetingLink, ExplicitStartsUtc: explicitStartsUtc, MinBookings: minBookings), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<IReadOnlyList<ScheduleSlotDto>> CreateVenuelessSeriesAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null)
+    public async Task<IReadOnlyList<ScheduleSlotDto>> CreateVenuelessSeriesAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<CreateSlotSeriesHandler>();
@@ -253,7 +253,7 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
             new CreateSlotSeriesCommand(
                 TenantId: null, title, startUtc, endUtc, capacity, frequency, discipline, untilUtc, occurrenceCount,
                 PriceKopecks: priceKopecks, Description: description, CreatedByActorId: createdByActorId,
-                Format: format, MeetingLink: meetingLink, Location: location, GeoLocation: geoLocation, PaymentTerms: paymentTerms, ExplicitStartsUtc: explicitStartsUtc),
+                Format: format, MeetingLink: meetingLink, Location: location, GeoLocation: geoLocation, PaymentTerms: paymentTerms, ExplicitStartsUtc: explicitStartsUtc, MinBookings: minBookings),
             cancellationToken).ConfigureAwait(false);
     }
 

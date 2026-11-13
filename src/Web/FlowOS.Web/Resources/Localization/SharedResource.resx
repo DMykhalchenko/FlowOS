@@ -2696,6 +2696,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Review.SeatsPrice" xml:space="preserve">
     <value>Seats &amp; price</value>
   </data>
+  <data name="Wizard.Review.MinBookings" xml:space="preserve">
+    <value>Cancelled if fewer than {0} bookings {1} h before the start</value>
+  </data>
+  <data name="Wizard.Review.MinBookingsNone" xml:space="preserve">
+    <value>Cancelled if there are no bookings {0} h before the start</value>
+  </data>
   <data name="Wizard.Review.Change" xml:space="preserve">
     <value>Edit</value>
   </data>
@@ -2842,6 +2848,27 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Wizard.Who.Price" xml:space="preserve">
     <value>Price, ₴</value>
+  </data>
+  <data name="Wizard.Who.MinBookings" xml:space="preserve">
+    <value>Cancel if too few bookings</value>
+  </data>
+  <data name="Wizard.Who.MinBookingsSub" xml:space="preserve">
+    <value>we refund those booked and tell them why</value>
+  </data>
+  <data name="Wizard.Who.MinBookingsMin" xml:space="preserve">
+    <value>Minimum bookings</value>
+  </data>
+  <data name="Wizard.Who.MinBookingsHours" xml:space="preserve">
+    <value>Check this many hours before the start</value>
+  </data>
+  <data name="Wizard.Who.MinBookingsNote" xml:space="preserve">
+    <value>If fewer than {1} people have booked {0} hours before the start, the class is cancelled automatically.</value>
+  </data>
+  <data name="Wizard.Who.MinBookingsNoteSpace" xml:space="preserve">
+    <value>The starting values come from your space’s settings, “Classes and policies”.</value>
+  </data>
+  <data name="Wizard.Who.ErrMinBookings" xml:space="preserve">
+    <value>The minimum is from 1 to {0}.</value>
   </data>
   <data name="Wizard.Who.ErrPrice" xml:space="preserve">
     <value>The price can't be negative</value>

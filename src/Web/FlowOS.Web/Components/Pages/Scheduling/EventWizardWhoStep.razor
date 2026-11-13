@@ -8,6 +8,7 @@
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
 @inject IStringLocalizer<SharedResource> Shared
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 @* #7317 step 4 «Хто й скільки» (docs/ui/pages/admin/schedule/new/spec.md → The five steps), slice S4a: the seats and the
    price. «Веде» (teacher pick-row), the memberships, the trial/queue switches and the person/space payment blocks arrive
@@ -112,6 +113,41 @@
     {
         <p class="wzo-fact">@TrialPolicyLine</p>
     }
+
+    @* D52-B1 (#10300, board EventPayTermsMinBookings): «Скасувати, якщо мало записів» — a switch; on, the minimum (1…seats) and the hours before the start (1·2·3·6·12·24).
+       Drawn only while Release.Scheduling.MinBookingsCancel is on: with it off nothing cancels a class, and a rule that never fires must not be offered. *@
+    @if (ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingMinBookingsCancel))
+    {
+    <div class="wzo-mb">
+        <div class="wzo-mb-row">
+            <span class="wzo-mb-text">
+                <span class="wzo-mb-title">@Shared["Wizard.Who.MinBookings"]</span>
+                <span class="wzo-mb-sub">@Shared["Wizard.Who.MinBookingsSub"]</span>
+            </span>
+            <FlowSwitch Checked="Model.MinBookingsOn" aria-label="@Shared["Wizard.Who.MinBookings"]" OnToggle="ToggleMinBookings" />
+        </div>
+        @if (Model.MinBookingsOn)
+        {
+            <div class="wzo-mb-row wzo-mb-row--count" role="group" aria-label="@Shared["Wizard.Who.MinBookingsMin"]">
+                <span class="wzo-mb-title wzo-mb-title--plain">@Shared["Wizard.Who.MinBookingsMin"]</span>
+                <FlowStepper Value="@Model.MinBookings.ToString(CultureInfo.InvariantCulture)"
+                             DecreaseLabel="@Shared["Common.Decrease"].Value" IncreaseLabel="@Shared["Common.Increase"].Value"
+                             CanDecrease="@(Model.MinBookings > 1)" CanIncrease="@(Model.MinBookings < Model.Seats)"
+                             OnDecrease="DecrementMinBookings" OnIncrease="IncrementMinBookings" />
+            </div>
+            <div class="wzo-group">
+                <div class="wzo-label-b">@Shared["Wizard.Who.MinBookingsHours"]</div>
+                <FlowSegmented Filled="true" Items="_hoursLabels" AriaLabel="@Shared["Wizard.Who.MinBookingsHours"].Value"
+                               ActiveIndex="HoursIndex" ActiveIndexChanged="OnHoursChanged" />
+            </div>
+            @if (Has(WhoError.MinBookingsInvalid))
+            {
+                <p class="wzo-err" role="alert">@string.Format(Shared["Wizard.Who.ErrMinBookings"].Value, Model.Seats)</p>
+            }
+            <p class="wzo-mb-note">@MinBookingsNote</p>
+        }
+    </div>
+    }
 </div>
 
 @code {
@@ -154,10 +190,12 @@
 
     private string[] _payLabels = [];
     private string[] _trialLabels = [];
+    private string[] _hoursLabels = [];
 
     protected override void OnInitialized()
     {
         _payLabels = [Shared["Wizard.Who.PayPrepay"].Value, Shared["Wizard.Who.PayOnSite"].Value];
+        _hoursLabels = [.. MinBookingsRule.AllowedHours.Select(hours => hours.ToString(CultureInfo.InvariantCulture))];
         _trialLabels =
         [
             Shared["Wizard.Who.TrialFree"].Value,
@@ -165,6 +203,46 @@
             Shared["Wizard.Who.TrialFull"].Value,
             Shared["Wizard.Who.TrialCustom"].Value,
         ];
+    }
+
+    // D52-B1: the sentence says what will happen with the numbers chosen. A space's class starts from the space's defaults; a teacher's own class has none to name.
+    private string MinBookingsNote =>
+        string.Format(Shared["Wizard.Who.MinBookingsNote"].Value, Model.MinBookingsHours, Model.MinBookings)
+        + (Model.IsPersonal ? string.Empty : " " + Shared["Wizard.Who.MinBookingsNoteSpace"].Value);
+
+    private int HoursIndex => MinBookingsRule.AllowedHours.ToList().IndexOf(Model.MinBookingsHours);
+
+    private async Task ToggleMinBookings()
+    {
+        Model.MinBookingsOn = !Model.MinBookingsOn;
+        await ChangedAsync();
+    }
+
+    private async Task DecrementMinBookings()
+    {
+        if (Model.MinBookings > 1)
+        {
+            Model.MinBookings--;
+            await ChangedAsync();
+        }
+    }
+
+    private async Task IncrementMinBookings()
+    {
+        if (Model.MinBookings < Model.Seats)
+        {
+            Model.MinBookings++;
+            await ChangedAsync();
+        }
+    }
+
+    private async Task OnHoursChanged(int index)
+    {
+        if (index >= 0 && index < MinBookingsRule.AllowedHours.Count)
+        {
+            Model.MinBookingsHours = MinBookingsRule.AllowedHours[index];
+            await ChangedAsync();
+        }
     }
 
     private int PayIndex => Array.IndexOf(PayOrder, Model.PayTiming);

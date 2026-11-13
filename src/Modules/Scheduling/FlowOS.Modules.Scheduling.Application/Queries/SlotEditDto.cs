@@ -40,7 +40,10 @@ public sealed record SlotEditDto(
     // #8251 (EditOverviewFeed) — whether the class is shown in the space's feed and on its page, so «Змінити» can show the switch it is set by.
     bool IncludeInPublicFeed = true,
     // #7476 — the edit form carries it forward.
-    string? WhatToBring = null)
+    string? WhatToBring = null,
+    // D52-B1 (#10300) — «Скасувати, якщо мало записів» as the edit form reads it back; both null = the rule is off.
+    int? MinBookingsCount = null,
+    int? MinBookingsHoursBefore = null)
 {
     public static SlotEditDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -61,5 +64,7 @@ public sealed record SlotEditDto(
         slot.Format,
         slot.RecurrenceGroupId is not null,
         IncludeInPublicFeed: slot.IncludeInPublicFeed,
-        WhatToBring: slot.WhatToBring);
+        WhatToBring: slot.WhatToBring,
+        MinBookingsCount: slot.MinBookingsCount,
+        MinBookingsHoursBefore: slot.MinBookingsHoursBefore);
 }

@@ -33,7 +33,9 @@ public sealed record CreateSlotSeriesDraftCommand(
     // #7476 — copied into every occurrence of the series.
     string? WhatToBring = null,
     // D52-G1 (#9684) — as on CreateSlotSeriesCommand: the picked days replace the rule (Frequency, OccurrenceCount and UntilUtc are not read), one draft per start.
-    IReadOnlyList<DateTimeOffset>? ExplicitStartsUtc = null);
+    IReadOnlyList<DateTimeOffset>? ExplicitStartsUtc = null,
+    // D52-B1 (#10300) — copied into every occurrence; each is checked on its own.
+    MinBookingsRule? MinBookings = null);
 
 public sealed class CreateSlotSeriesDraftHandler
 {
@@ -98,6 +100,7 @@ public sealed class CreateSlotSeriesDraftHandler
                 command.HallId, command.InstructorId, command.PriceKopecks, command.Description, command.Format, command.MeetingLink,
                 paymentTerms: command.PaymentTerms, recurrenceGroupId: groupId);
             draft.SetWhatToBring(command.WhatToBring);
+            draft.SetMinBookingsRule(command.MinBookings);
             slots.Add(draft);
         }
 

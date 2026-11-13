@@ -56,3 +56,14 @@
 .wzo-disc-pct { font: 700 18px var(--sans); color: var(--sumi); }
 .wzo-nochan { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--sumi-2); }
 .wzo-nochan a { font-weight: 700; color: var(--take-ink); text-decoration: none; white-space: nowrap; }
+
+/* D52-B1 (#10300), board EventPayTermsMinBookings, measured at 390: the switch row is 60 px with the title 16/400 and the line under it 12 px in the secondary ink; the minimum row is 64 px,
+   its label 15 px on the left and the stepper on the right; the note is 12 px / 1.45 in the secondary ink. Hairlines are the 13 % ink the rest of the step uses. */
+.wzo-mb { display: flex; flex-direction: column; gap: 14px; }
+.wzo-mb-row { display: flex; align-items: center; gap: 10px; min-height: 60px; border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent); }
+.wzo-mb-row--count { min-height: 64px; }
+.wzo-mb-text { flex: 1 1 0; display: flex; flex-direction: column; gap: 2px; }
+.wzo-mb-title { font-size: 16px; color: var(--sumi); }
+.wzo-mb-title--plain { flex: 1 1 0; font-size: 15px; }
+.wzo-mb-sub { font-size: 12px; color: var(--sumi-2); }
+.wzo-mb-note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--sumi-2); }
