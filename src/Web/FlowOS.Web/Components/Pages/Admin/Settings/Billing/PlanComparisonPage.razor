@@ -1,5 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/admin/settings/billing/plans"
+@attribute [Authorize(Policy = AuthorizationPolicies.SpaceOwner)]
 @using FlowOS.Web.Components.Shared.Settings
 @using FlowOS.Web.Settings
 @using System.Globalization
@@ -8,6 +9,7 @@
 @using FlowOS.Modules.Platform.Application.Billing
 @using FlowOS.Modules.Platform.Domain.Subscriptions
 @using FlowOS.Web.Admin
+@using FlowOS.Web.Security
 @using FlowOS.Web.Billing
 @using FlowOS.Web.Components.Shared
 @inject ISubscriptionBillingClient SubscriptionClient
@@ -18,7 +20,7 @@
 
 @* #3183/#4477/#4531 — the in-app upgrade destination (canon: docs/ui/pages/admin/settings/billing/plans/spec.md).
    Reached from the in-ring «Розблокувати Pro» affordance and from Studio Settings → Billing. Authorization
-   is inherited from Admin/_Imports.razor ([Authorize(Policy = StudioStaff)]).
+   is inherited from Admin/_Imports.razor ([Authorize(Policy = StudioStaff)]), and narrowed here to the space's OWNER (DEC-257: the tariff is not an administrator's).
 
    DEC-093 (supersedes DEC-088, #4531): there is ONE paid tier (Pro) — 500 / 2 700 / 5 000 UAH are its
    month / six-month / year PERIODS, not three plans. Старт and Бізнес are withdrawn from sale (the enum

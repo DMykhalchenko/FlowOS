@@ -6,6 +6,12 @@ public static class AuthorizationPolicies
     public const string StudioStaff = "studio.staff";
     public const string Practitioner = "practitioner";
 
+    /// <summary>
+    /// The OWNER of the space — not an administrator (DEC-257). Behind it: the tariff and the invoices, the payment providers, deleting the space.
+    /// Host-role gates (<see cref="StudioStaff"/>) admit both; this one admits the owner only.
+    /// </summary>
+    public const string SpaceOwner = "space.owner";
+
     // FacetRoutes.Profile maps both Teacher and Host to /practitioner/profile — the shared role-profile
     // destination (page-canon §5a) — so its authorization must accept either, not Teacher alone.
     public const string PractitionerOrHost = "practitioner-or-host";

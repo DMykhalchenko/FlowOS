@@ -3,9 +3,11 @@ using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Access;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Web.Security;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Payments;
@@ -94,11 +96,20 @@ public sealed record PaymentsAdminResult(bool Success, string? ErrorCode = null)
 public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectionsClient
 {
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ISpaceOwnerGuard _owner;
 
-    public PaymentProviderConnectionsClient(IServiceScopeFactory scopeFactory)
+    public PaymentProviderConnectionsClient(IServiceScopeFactory scopeFactory, ISpaceOwnerGuard owner)
     {
         _scopeFactory = scopeFactory;
+        _owner = owner;
     }
+
+    // DEC-257 / #7435 — the payment providers are the OWNER's: an administrator passes every studio gate and is refused HERE, on the server, with a
+    // typed error. A practitioner's own connection (a person, not a space) has no owner/administrator split and is not asked.
+    private async Task<PaymentsAdminResult?> RefuseNonOwnerAsync(PaymentsSubject subject, CancellationToken cancellationToken)
+        => !subject.IsPractitioner && !await _owner.IsOwnerOfAsync(new TenantId(subject.Id), cancellationToken).ConfigureAwait(false)
+            ? PaymentsAdminResult.Fail(SpaceAccessErrors.OwnerOnly)
+            : null;
 
     public async Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
     {
@@ -167,6 +178,9 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
         PaymentsSubject subject, PaymentProvider provider, string credential, Guid connectedByUserId,
         CancellationToken cancellationToken)
     {
+        if (await RefuseNonOwnerAsync(subject, cancellationToken).ConfigureAwait(false) is { } refused)
+            return refused;
+
         await using var scope = _scopeFactory.CreateAsyncScope();
 
         // #4337 — THE boundary for this rule, not the markup. PaymentsSettingsBody drives this client over
@@ -213,6 +227,9 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
     public async Task<PaymentsAdminResult> RotateAsync(
         PaymentsSubject subject, PaymentProvider provider, string newCredential, CancellationToken cancellationToken)
     {
+        if (await RefuseNonOwnerAsync(subject, cancellationToken).ConfigureAwait(false) is { } refused)
+            return refused;
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RotatePaymentProviderCredentialHandler>();
         try
@@ -231,6 +248,9 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
     public async Task<PaymentsAdminResult> ConnectMonobankTerminalAsync(
         PaymentsSubject subject, string merchantToken, Guid connectedByUserId, CancellationToken cancellationToken)
     {
+        if (await RefuseNonOwnerAsync(subject, cancellationToken).ConfigureAwait(false) is { } refused)
+            return refused;
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<ConnectMonobankTerminalHandler>();
         try
@@ -249,6 +269,9 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
     public async Task<PaymentsAdminResult> RotateMonobankTerminalAsync(
         PaymentsSubject subject, string merchantToken, CancellationToken cancellationToken)
     {
+        if (await RefuseNonOwnerAsync(subject, cancellationToken).ConfigureAwait(false) is { } refused)
+            return refused;
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RotateMonobankTerminalCredentialHandler>();
         try
@@ -267,6 +290,9 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
     public async Task<PaymentsAdminResult> UpdatePayoutAsync(
         PaymentsSubject subject, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken)
     {
+        if (await RefuseNonOwnerAsync(subject, cancellationToken).ConfigureAwait(false) is { } refused)
+            return refused;
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<UpdatePayoutDestinationHandler>();
         try
@@ -284,6 +310,9 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
 
     public async Task<PaymentsAdminResult> DisconnectAsync(PaymentsSubject subject, PaymentProvider provider, CancellationToken cancellationToken)
     {
+        if (await RefuseNonOwnerAsync(subject, cancellationToken).ConfigureAwait(false) is { } refused)
+            return refused;
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<DisconnectPaymentProviderHandler>();
         try

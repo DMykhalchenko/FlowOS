@@ -102,6 +102,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
     public DbSet<PhoneVerificationCode> PhoneVerificationCodes => Set<PhoneVerificationCode>();
     public DbSet<SubjectHiding> SubjectHidings => Set<SubjectHiding>();
     public DbSet<AccountMerge> AccountMerges => Set<AccountMerge>();
+    public DbSet<FlowOS.Modules.Platform.Domain.Access.SpaceMember> SpaceMembers => Set<FlowOS.Modules.Platform.Domain.Access.SpaceMember>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -616,6 +617,32 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // application, this index is the hard concurrency floor against a genuine double-submit.
             b.HasIndex(m => new { m.SurvivorAccountId, m.RetiredAccountId, m.Status })
              .HasDatabaseName("ix_account_merges_pair_status");
+        });
+
+        // DEC-257 / #7435 — who owns and who administers a space. Roles and statuses are strings: a new value never renumbers a stored row.
+        builder.Entity<FlowOS.Modules.Platform.Domain.Access.SpaceMember>(b =>
+        {
+            b.ToTable("space_members", "platform");
+            b.HasKey(m => m.Id);
+            b.Property(m => m.Id).HasColumnName("id");
+            b.Property(m => m.TenantId).HasColumnName("tenant_id")
+             .HasConversion(id => id.Value, raw => new TenantId(raw));
+            b.Property(m => m.ActorId).HasColumnName("actor_id")
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw));
+            b.Property(m => m.Role).HasColumnName("role").HasConversion<string>().HasMaxLength(16);
+            b.Property(m => m.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(16);
+            b.Property(m => m.InvitedBy).HasColumnName("invited_by")
+             .HasConversion(id => id == null ? (Guid?)null : id.Value.Value, raw => raw == null ? (PlatformActorId?)null : new PlatformActorId(raw.Value));
+            b.Property(m => m.CreatedAtUtc).HasColumnName("created_at_utc");
+            b.Property(m => m.JoinedAtUtc).HasColumnName("joined_at_utc");
+            b.Ignore(m => m.GrantsAccess);
+            // ADR-0029 — Invited → Active is a transition; two concurrent accepts or an accept racing a removal must not both win.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+
+            // One row per person per space; the one-owner rule's floor is a partial unique index, the application checks first.
+            b.HasIndex(m => new { m.TenantId, m.ActorId }).IsUnique().HasDatabaseName("uq_space_members_tenant_actor");
+            b.HasIndex(m => m.TenantId).IsUnique().HasFilter("role = 'Owner'").HasDatabaseName("uq_space_members_one_owner");
+            b.HasIndex(m => m.ActorId).HasDatabaseName("ix_space_members_actor");
         });
 
         builder.Entity<ConversionLead>(b =>

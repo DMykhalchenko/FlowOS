@@ -42,6 +42,19 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - TenantSettingsConfigured
   - TenantSuspended
 
+### Aggregate: SpaceMember (DEC-257, #7435)
+- Purpose: one person's access to one space — its **owner**, or an **administrator** the owner invited. A space has one owner and any number of administrators.
+- Scope: tenant-owned (`ITenantOwned`). The person is a `PlatformActorId` (the account's own id).
+- Invariants:
+  - one row per person per space; one `Owner` row per space (a partial unique index is the floor)
+  - an invited administrator (`Invited`) grants nothing; only an `Active` row opens a gate
+  - the owner cannot be removed (`space_member.owner_cannot_be_removed`); an owner cannot invite themselves (`space_member.cannot_invite_self`)
+  - `Role` and `Status` are persisted as strings; the row carries an `xmin` row version (ADR-0029): an accept racing a removal cannot both win
+- Behaviors: `CreateOwner`, `InviteAdministrator`, `Accept` (idempotent), `EnsureRemovable`.
+- Commands (Platform.Application): `InviteSpaceAdministrator`, `AcceptSpaceInvitation`, `RemoveSpaceAdministrator`. Inviting and removing are the owner's (`space.owner_only`); the invitee must have an account (found by email, `space_member.person_not_found`) and no other home space (`space_member.person_has_own_space` — `FlowOSUser.TenantId` is set once). Accepting gives the account the `Host` role and the space as its home tenant in the same save, and rotates its security stamp; removing takes both back.
+- Domain events: none (the change is read by `ISpaceAuthority` / `ISpaceOwnership`, never subscribed to).
+- Mapping of existing Host accounts (migration `AddSpaceMembers`): a tenant with exactly **one** Host account gets that account as its `Owner` row (the creator of the tenant is the owner). A tenant with several Hosts (seeds, fixtures) gets none, and `SpaceAuthority` reads a space with no `Owner` row as «every Host of it is the owner», so nobody loses an area they held.
+
 ### Aggregate: TenantBranding
 - Purpose: manage tenant's visual identity configuration and enforce WCAG compliance before activation.
 - Scope: tenant-scoped (owns TenantId).
