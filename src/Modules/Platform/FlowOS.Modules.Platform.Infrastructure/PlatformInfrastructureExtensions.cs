@@ -260,6 +260,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<IReviewAccountStore, FlowOS.Modules.Platform.Infrastructure.Identity.ReviewAccountStore>();
         services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IStudioHostProbe, FlowOS.Modules.Platform.Infrastructure.Identity.StudioHostProbe>();
         services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.ISpaceAuthority, FlowOS.Modules.Platform.Infrastructure.Identity.SpaceAuthority>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Access.ISpaceOwnership, FlowOS.Modules.Platform.Infrastructure.Identity.SpaceAuthority>();
         // #5975, action A / DEC-137 — the account merge.
         services.AddScoped<FlowOS.Modules.Platform.Application.Merges.IAccountMergeStore,
             FlowOS.Modules.Platform.Infrastructure.Merges.AccountMergeStore>();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Domain.Access;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
@@ -116,5 +117,69 @@ public sealed class SpaceAuthorityTests(SharedPostgresContainer postgres) : IAsy
 
         foreach (var actor in new[] { host, other })
             Assert.Equal(people.Contains(actor.Value), await authority.IsOwnerOrAdminAsync(actor, space, default));
+    }
+
+    private async Task AddMemberAsync(SpaceMember member)
+    {
+        await using var db = Db();
+        db.SpaceMembers.Add(member);
+        await db.SaveChangesAsync();
+    }
+
+    private static readonly DateTimeOffset Now = new(2026, 11, 13, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task AnActiveAdministrator_IsInTheSpace_AnInvitedOneIsNot()
+    {
+        var space = TenantId.New();
+        var owner = await SeedAsync(space, "+380671120010", FlowOSRoles.Host);
+        var accepted = await SeedAsync(TenantId.New(), "+380671120011", FlowOSRoles.Teacher);
+        var pending = await SeedAsync(TenantId.New(), "+380671120012", FlowOSRoles.Teacher);
+        var acceptedRow = SpaceMember.InviteAdministrator(space, accepted, owner, Now);
+        acceptedRow.Accept(Now);
+        await AddMemberAsync(acceptedRow);
+        await AddMemberAsync(SpaceMember.InviteAdministrator(space, pending, owner, Now));
+
+        await using var db = Db();
+        var authority = new SpaceAuthority(db);
+
+        Assert.True(await authority.IsOwnerOrAdminAsync(accepted, space, default));
+        Assert.False(await authority.IsOwnerOrAdminAsync(pending, space, default));
+        Assert.Contains(accepted.Value, (await authority.GetOwnersAndAdminsAsync(space, default)).Select(p => p.Value));
+        Assert.DoesNotContain(pending.Value, (await authority.GetOwnersAndAdminsAsync(space, default)).Select(p => p.Value));
+        Assert.Contains(space, await authority.GetSpacesOfAsync(accepted, default));
+        Assert.DoesNotContain(space, await authority.GetSpacesOfAsync(pending, default));
+    }
+
+    [Fact]
+    public async Task OnlyTheOwnerRow_OwnsASpaceThatHasOne()
+    {
+        var space = TenantId.New();
+        var owner = await SeedAsync(space, "+380671120013", FlowOSRoles.Host);
+        var otherHost = await SeedAsync(space, "+380671120014", FlowOSRoles.Host);
+        await AddMemberAsync(SpaceMember.CreateOwner(space, owner, Now));
+
+        await using var db = Db();
+        var authority = new SpaceAuthority(db);
+
+        Assert.True(await authority.IsOwnerAsync(owner, space, default));
+        Assert.False(await authority.IsOwnerAsync(otherHost, space, default));
+        Assert.True(await authority.IsOwnerOrAdminAsync(otherHost, space, default));
+    }
+
+    [Fact]
+    public async Task ASpaceWithNoOwnerRow_IsOwnedByEveryHostOfIt_SoNobodyLosesAnArea()
+    {
+        var space = TenantId.New();
+        var first = await SeedAsync(space, "+380671120015", FlowOSRoles.Host);
+        var second = await SeedAsync(space, "+380671120016", FlowOSRoles.Host);
+        var teacher = await SeedAsync(space, "+380671120017", FlowOSRoles.Teacher);
+
+        await using var db = Db();
+        var authority = new SpaceAuthority(db);
+
+        Assert.True(await authority.IsOwnerAsync(first, space, default));
+        Assert.True(await authority.IsOwnerAsync(second, space, default));
+        Assert.False(await authority.IsOwnerAsync(teacher, space, default));
     }
 }
