@@ -238,6 +238,10 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("remaining_visits");
 
+                    b.Property<Guid?>("SourceBookingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_booking_id");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");
@@ -267,6 +271,11 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "ClientId")
                         .HasDatabaseName("ix_memberships_tenant_client");
+
+                    b.HasIndex("TenantId", "SourceBookingId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_memberships_tenant_source_booking")
+                        .HasFilter("source_booking_id IS NOT NULL");
 
                     b.ToTable("memberships", "memberships");
                 });

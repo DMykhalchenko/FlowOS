@@ -122,6 +122,10 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     private static DateTimeOffset NormaliseToDayBoundary(DateTimeOffset boundary) =>
         new(boundary.Date, TimeSpan.Zero);
 
+    // DEC-405 (#10302) — the cancelled-class booking this membership was made from, null for every other one.
+    // Unique per (tenant, booking), so a redelivered cancellation cannot make a second one.
+    public Guid? SourceBookingId { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
 
@@ -140,7 +144,8 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         DateTimeOffset validFrom,
         DateTimeOffset validUntil,
         DateTimeOffset purchasedAt,
-        bool coversIndividualSessions)
+        bool coversIndividualSessions,
+        Guid? sourceBookingId)
     {
         Id = id;
         TenantId = tenantId;
@@ -153,6 +158,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         ValidUntil = validUntil;
         PurchasedAt = purchasedAt;
         CoversIndividualSessions = coversIndividualSessions;
+        SourceBookingId = sourceBookingId;
     }
 
     // The name is free-typed through POST /memberships. A blank one used to surface as ArgumentException and an
@@ -176,7 +182,8 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         DateTimeOffset validUntil,
         bool isUnlimited = false,
         DateTimeOffset? purchasedAt = null,
-        bool coversIndividualSessions = false)
+        bool coversIndividualSessions = false,
+        Guid? sourceBookingId = null)
     {
         planName = EnsurePlanName(planName);
 
@@ -203,7 +210,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         // acquisition ORDER, which is unobservable when two rows are created in the same millisecond.
         var membership = new Membership(
             MembershipId.New(), tenantId, clientId, planName, initialVisits, isUnlimited, validFrom, validUntil,
-            purchasedAt ?? DateTimeOffset.UtcNow, coversIndividualSessions);
+            purchasedAt ?? DateTimeOffset.UtcNow, coversIndividualSessions, sourceBookingId);
         membership._events.Add(new MembershipActivated(
             tenantId, membership.Id, clientId, planName, initialVisits, validFrom, validUntil, DateTimeOffset.UtcNow));
         return membership;

@@ -35,7 +35,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         var payment = CompletedPayment();
         var (payments, orders) = RepositoriesReturning(payment);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
@@ -50,7 +50,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         var payment = CompletedPayment();
         var (payments, orders) = RepositoriesReturning(payment);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
             .HandleAsync(CancellationMessage(FlowOS.Modules.Booking.Domain.Entities.BookingCancellationReasons.MovedOnline), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
@@ -63,7 +63,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         payment.Accept("cash", DateTimeOffset.UtcNow);
         var (payments, orders) = RepositoriesReturning(payment);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
@@ -81,7 +81,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         var (payments, orders) = RepositoriesReturning(payment);
         _order.RepointSubject(BookingPaymentOrderId.For(Guid.NewGuid()), 10000, "Class", DateTimeOffset.UtcNow);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.Completed, payment.Status);
@@ -98,7 +98,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         _order.RepointSubject(BookingPaymentOrderId.For(Guid.NewGuid()), 10000, "Class", DateTimeOffset.UtcNow);
         _order.RepointSubject(SubjectRef, 10000, "Class", DateTimeOffset.UtcNow);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
@@ -113,7 +113,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         var payment = CompletedPayment();
         var (payments, orders) = RepositoriesReturning(payment);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
             .HandleAsync(CancellationMessage(withoutRefund: true), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.Completed, payment.Status);
@@ -132,7 +132,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         var payment = CompletedPayment();
         var (payments, orders) = RepositoriesReturning(payment);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
             .HandleAsync(CancellationMessage(reasonCode: "class_cancelled", classCancelOutcome: outcome), CancellationToken.None);
 
         Assert.Equal(expected, payment.Status);
@@ -146,7 +146,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         var orders = Substitute.For<IOrderRepository>();
         orders.FindBySubjectRefAsync(_tenant, SubjectRef, Arg.Any<CancellationToken>()).Returns((Order?)null);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
         await payments.DidNotReceive().TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
@@ -159,7 +159,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
     {
         var (payments, orders) = RepositoriesReturning();
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.True(_order.IsVoided);
@@ -176,7 +176,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         var payment = NewPayment();
         var (payments, orders) = RepositoriesReturning(payment);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.Pending, payment.Status);
@@ -196,7 +196,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         second.Accept("cash", DateTimeOffset.UtcNow);
         var (payments, orders) = RepositoriesReturning(first, second);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundOwed, first.Status);
@@ -213,7 +213,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         var comp = CompPayment("booking-comp-second");
         var (payments, orders) = RepositoriesReturning(charge, comp);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundOwed, charge.Status);
@@ -229,7 +229,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         var comp = CompPayment();
         var (payments, orders) = RepositoriesReturning(comp);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.Accepted, comp.Status);
@@ -247,7 +247,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         payment.MarkRefundOwed("booking.cancelled", DateTimeOffset.UtcNow);
         var (payments, orders) = RepositoriesReturning(payment);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
@@ -262,7 +262,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         var (payments, orders) = RepositoriesReturning(payment);
         _order.Void([], "booking.cancelled", DateTimeOffset.UtcNow);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.True(_order.IsVoided);
@@ -298,6 +298,31 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         return (payments, orders);
     }
 
+    // The settle handler with no refund rail registered: it refuses after reading the payment, which is what the
+    // tests below observe (and what a cash row or an unsupported rail does in production).
+    private static FlowOS.Modules.Payments.Application.Commands.SettleRefundHandler NoProviderSettle(IPaymentRepository payments, IOrderRepository orders) =>
+        new(payments, orders, Substitute.For<FlowOS.Modules.Payments.Application.Security.IRefundProviderRegistry>());
+
+    // DEC-405 / D50-S2 — a class the host cancelled is refunded by itself; a person's own cancellation is not.
+    [Theory]
+    [InlineData("class_cancelled", true)]
+    [InlineData("client.cancel", false)]
+    public async Task OnlyAHostCancelledClass_AsksTheProviderToRefundAtOnce(string reasonCode, bool asked)
+    {
+        var payment = CompletedPayment();
+        var (payments, orders) = RepositoriesReturning(payment);
+        payments.FindAsync(payment.Id, _tenant, Arg.Any<CancellationToken>()).Returns(payment);
+
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+            .HandleAsync(CancellationMessage(reasonCode: reasonCode), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
+        if (asked)
+            await payments.Received(1).FindAsync(payment.Id, _tenant, Arg.Any<CancellationToken>());
+        else
+            await payments.DidNotReceive().FindAsync(Arg.Any<PaymentId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>());
+    }
+
     private OutboxMessage CancellationMessage(string reasonCode = "client.cancel", bool withoutRefund = false, int? classCancelOutcome = null) =>
         OutboxMessage.For(
             _tenant,
@@ -329,7 +354,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
                 null, FlowOS.Modules.Booking.Domain.ValueObjects.BookingId.New(), FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject.OfActor(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New()), new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(Guid.NewGuid()), DateTimeOffset.UtcNow, "slot_owner_cancelled")),
             DateTimeOffset.UtcNow);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
             .HandleAsync(venueless, CancellationToken.None);
 
         await orders.DidNotReceiveWithAnyArgs().FindBySubjectRefAsync(default, default!, default);
