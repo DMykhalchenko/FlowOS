@@ -1,0 +1,46 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Modules.Payments.Application.Queries
+@using FlowOS.Modules.Payments.Domain.Aggregates
+@using FlowOS.Web.Practitioner
+@inject IHostPaymentClient PaymentClient
+@inject ILogger<RefundOwedSheet> Logger
+
+@* Bug #10301 — the sheet of a «Потребує дії» row for a refund owed (board RefundSheet): the row names a payment only by id, so this loads it and hands it to the payments cell's own
+   RefundSheet. A payment that no longer owes a refund (paid back in the meantime) has nothing to ask: the page takes the row off. *@
+@if (_payment is { } payment)
+{
+    <RefundSheet Payment="payment" TenantId="TenantId" OnClose="OnClose" OnSettled="OnSettled" />
+}
+
+@code {
+    private PaymentDto? _payment;
+
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+
+    [Parameter, EditorRequired] public Guid PaymentId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The refund was confirmed, or the payment no longer owes one: the page drops the row.</summary>
+    [Parameter] public EventCallback OnSettled { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var payment = await PaymentClient.GetStatusAsync(TenantId, PaymentId, CancellationToken.None);
+            if (payment is null || payment.Status != nameof(PaymentStatus.RefundOwed))
+            {
+                await OnSettled.InvokeAsync();
+                return;
+            }
+
+            _payment = payment;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading payment {PaymentId} for its refund sheet failed", PaymentId);
+            await OnClose.InvokeAsync();
+        }
+    }
+}

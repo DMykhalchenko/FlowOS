@@ -18,6 +18,9 @@ public enum ActionItemSheetKind
     /// <summary>An unpaid booking (bug #9021, board ActualHostUnpaidSheet): «Нагадати» and «Прийняти оплату».</summary>
     UnpaidBooking,
 
+    /// <summary>A refund the studio owes (bug #10301, board RefundSheet): a class was cancelled after the payer had paid. The sheet is the one «Повернути кошти?» of the payments cell.</summary>
+    RefundOwed,
+
     /// <summary>A teacher's invitation (DEC-394, board StudentInviteReceive): «Прийняти / Відхилити».</summary>
     ClassInvitation,
 
@@ -37,6 +40,7 @@ public static class ActionItemSheets
     // The order is the order the Actual page has always tried them in: the specific sheets first, the class last.
     public static ActionItemSheetKind KindOf(ActionItemRow row) => row switch
     {
+        { Item: { Type: ActionItemType.RefundOwed, SubjectKind: ActionItemSubjectKind.Payment, TenantId: not null } } => ActionItemSheetKind.RefundOwed,
         { SlotId: not null, Item.Type: ActionItemType.ClassPlace } => ActionItemSheetKind.ClassPlace,
         { SlotId: not null, Item: { Type: ActionItemType.PaymentAwaiting, TenantId: not null } } => ActionItemSheetKind.UnpaidBooking,
         { Item.Type: ActionItemType.ClassInvitation } => ActionItemSheetKind.ClassInvitation,

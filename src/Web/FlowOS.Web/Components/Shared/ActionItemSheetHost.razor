@@ -17,6 +17,10 @@
             @* Bug #9021 (board ActualHostUnpaidSheet) — the sheet of an unpaid booking: «Нагадати» and «Прийняти оплату». *@
             <UnpaidBookingSheet Row="row" Actor="Actor" OnClose="OnClose" OnAcceptPayment="@(() => OnAcceptPayment.InvokeAsync(row))" OnDismissed="@(() => OnResolved.InvokeAsync(row))" />
             break;
+        case ActionItemSheetKind.RefundOwed when Pane == ActionItemSheetPane.Sheet && row.Item.TenantId is { } refundTenant:
+            @* Bug #10301 (board RefundSheet) — a refund owed after a cancelled class: the payments cell's «Повернути кошти?» sheet, opened from the row. *@
+            <RefundOwedSheet TenantId="refundTenant" PaymentId="row.Item.SubjectId" OnClose="OnClose" OnSettled="@(() => OnResolved.InvokeAsync(row))" />
+            break;
         case ActionItemSheetKind.ClassInvitation when Pane == ActionItemSheetPane.Sheet:
             @* DEC-394 — «Запрошення на заняття»: the student's answer to a teacher's invitation (board StudentInviteReceive). *@
             <ClassInvitationSheet Actor="Actor" BookingId="row.Item.SubjectId" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />

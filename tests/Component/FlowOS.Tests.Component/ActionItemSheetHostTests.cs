@@ -36,6 +36,17 @@ public sealed class ActionItemSheetHostTests : FlowOSTestContext
         Assert.Equal(ActionItemSheetKind.Class, ActionItemSheets.KindOf(personal));
     }
 
+    // Bug #10301 — a refund owed after a cancelled class resolves to a slot through its payment's booking, and used to open that (cancelled) class, which has no refund on it.
+    [Fact]
+    public void ARefundOwed_OpensTheRefundSheet_EvenThoughItsPaymentLeadsToAClass()
+    {
+        var withStudio = Row(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, Guid.NewGuid(), tenantId: Guid.NewGuid());
+        var personal = Row(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, Guid.NewGuid());
+
+        Assert.Equal(ActionItemSheetKind.RefundOwed, ActionItemSheets.KindOf(withStudio));
+        Assert.Equal(ActionItemSheetKind.Class, ActionItemSheets.KindOf(personal));
+    }
+
     [Fact]
     public void AnInvitation_OpensTheAnswer_EvenWithoutAClass()
     {
