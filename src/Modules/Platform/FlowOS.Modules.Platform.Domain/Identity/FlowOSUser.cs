@@ -230,6 +230,16 @@ public sealed class FlowOSUser : IdentityUser<Guid>
         TenantId = tenantId;
     }
 
+    // DEC-257 / #7435 — an administrator removed from a space leaves it. Only the space the person actually belongs to is released:
+    // clearing the tenant of someone who has since moved elsewhere would revoke the wrong access.
+    public void ReleaseTenant(TenantId tenantId)
+    {
+        if (TenantId != tenantId)
+            throw new InvalidOperationException("user.tenant_mismatch");
+
+        TenantId = null;
+    }
+
     // #2666 — an empty ref is not a face, and storing one would render a broken <img> at every avatar in the
     // product. Clearing is its own verb, so the intent is in the call rather than in a sentinel value.
     public void SetAvatar(string avatarRef)

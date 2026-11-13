@@ -182,4 +182,19 @@ public sealed class SpaceAuthorityTests(SharedPostgresContainer postgres) : IAsy
         Assert.True(await authority.IsOwnerAsync(second, space, default));
         Assert.False(await authority.IsOwnerAsync(teacher, space, default));
     }
+
+    [Fact]
+    public async Task AnAdministratorOfASpaceWithNoOwnerRow_IsNotItsOwner()
+    {
+        var space = TenantId.New();
+        var host = await SeedAsync(space, "+380671120018", FlowOSRoles.Host);
+        var admin = await SeedAsync(space, "+380671120019", FlowOSRoles.Host);
+        await AddMemberAsync(SpaceMember.InviteAdministrator(space, admin, host, Now));
+
+        await using var db = Db();
+        var authority = new SpaceAuthority(db);
+
+        Assert.True(await authority.IsOwnerAsync(host, space, default));
+        Assert.False(await authority.IsOwnerAsync(admin, space, default));
+    }
 }

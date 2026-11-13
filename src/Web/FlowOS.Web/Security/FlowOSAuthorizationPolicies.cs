@@ -22,6 +22,12 @@ public static class FlowOSAuthorizationPolicies
             policy.RequireAuthenticatedUser();
             policy.RequireRole(FlowOSRoles.Host);
         });
+        options.AddPolicy(AuthorizationPolicies.SpaceOwner, policy =>
+        {
+            policy.RequireAuthenticatedUser();
+            policy.RequireRole(FlowOSRoles.Host);
+            policy.AddRequirements(new SpaceOwnerRequirement());
+        });
         options.AddPolicy(AuthorizationPolicies.Practitioner, policy =>
         {
             policy.RequireAuthenticatedUser();

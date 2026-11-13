@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Access;
 using FlowOS.Modules.Platform.Application.Billing;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
+using FlowOS.Web.Security;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Billing;
@@ -133,8 +135,19 @@ public sealed record SignerIdentityView(string FullName, SignerRole Role, string
 public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
 {
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ISpaceOwnerGuard _owner;
 
-    public SubscriptionBillingClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+    public SubscriptionBillingClient(IServiceScopeFactory scopeFactory, ISpaceOwnerGuard owner)
+    {
+        _scopeFactory = scopeFactory;
+        _owner = owner;
+    }
+
+    // DEC-257 / #7435 — the tariff and the invoices are the OWNER's. Every STUDIO mutation asks here, on the server, before it reaches a handler; a
+    // practitioner's own subscription has no owner/administrator split.
+    private async Task<bool> IsRefusedAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
+        => subject.Kind == SubscriptionSubjectKind.Studio
+           && !await _owner.IsOwnerOfAsync(new TenantId(subject.Id), cancellationToken).ConfigureAwait(false);
 
     public Task<SubscriptionBillingView> GetForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken)
         => GetAsync(SubscriptionSubject.Practitioner(actor), cancellationToken);
@@ -151,6 +164,9 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
         SubscriptionSubject subject, BillingPeriod period, string? resultUrl,
         IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken)
     {
+        if (await IsRefusedAsync(subject, cancellationToken).ConfigureAwait(false))
+            return SubscriptionPurchaseResult.Fail(SpaceAccessErrors.OwnerOnly);
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<StartSubscriptionPurchaseHandler>();
         try
@@ -184,6 +200,9 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
 
     private async Task<SubscriptionCancellationResult> RequestCancellationAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
     {
+        if (await IsRefusedAsync(subject, cancellationToken).ConfigureAwait(false))
+            return new SubscriptionCancellationResult(false, SpaceAccessErrors.OwnerOnly);
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RequestSubscriptionCancellationHandler>();
 
@@ -248,6 +267,9 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
     private async Task<SignerIdentityResult> SetSignerIdentityAsync(
         SubscriptionSubject subject, string fullName, SignerRole role, string? taxIdentifier, CancellationToken cancellationToken)
     {
+        if (await IsRefusedAsync(subject, cancellationToken).ConfigureAwait(false))
+            return new SignerIdentityResult(false, SpaceAccessErrors.OwnerOnly);
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<SetSignerIdentityHandler>();
 

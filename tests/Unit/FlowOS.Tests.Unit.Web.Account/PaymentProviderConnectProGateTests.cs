@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Payments;
+using FlowOS.Web.Security;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -101,7 +102,13 @@ public sealed class PaymentProviderConnectProGateTests
         var services = new ServiceCollection();
         services.AddScoped<IProEntitlementQuery>(_ => new StubEntitlementQuery(isPro, proKindIsPractitioner));
         services.AddScoped<IProTrialGrantService>(_ => new StubTrialGrantService(canGrantTrial));
-        return new PaymentProviderConnectionsClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
+        return new PaymentProviderConnectionsClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), new OwnerOfEverySpace());
+    }
+
+    // These tests are about the Pro gate, so the person is the owner and the owner gate (DEC-257) stays out of the way; SpaceOwnerClientGateTests covers it.
+    private sealed class OwnerOfEverySpace : ISpaceOwnerGuard
+    {
+        public Task<bool> IsOwnerOfAsync(TenantId space, CancellationToken cancellationToken) => Task.FromResult(true);
     }
 
     // `proKindIsPractitioner` null answers the same for both subject kinds; set, it answers `isPro` for that

@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Access;
+using FlowOS.Modules.Platform.Domain.Access;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Infrastructure.Identity;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Platform.Privacy;
+
+/// <summary>DEC-257 / #7435 — the owner invites an administrator, who holds nothing until they accept; removal takes everything back.</summary>
+[Trait("Category", "RequiresContainer")]
+[Collection(PlatformPrivacyPostgresCollection.Name)]
+public sealed class SpaceAccessHandlersTests(SharedPostgresContainer postgres) : IAsyncLifetime
+{
+    private string _connectionString = "";
+
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"space_access_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseFromTemplateAsync(databaseName, PlatformDatabaseTemplate.Key, PlatformDatabaseTemplate.MigrateAsync);
+        _connectionString = postgres.GetConnectionString(databaseName);
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private PlatformDbContext Db() => new(
+        new DbContextOptionsBuilder<PlatformDbContext>()
+            .UseNpgsql(_connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public"))
+            .Options);
+
+    private static (InviteSpaceAdministratorHandler Invite, AcceptSpaceInvitationHandler Accept, RemoveSpaceAdministratorHandler Remove, SpaceAuthority Authority) Handlers(PlatformDbContext db)
+    {
+        var store = new SpaceAccessStore(db);
+        var authority = new SpaceAuthority(db);
+        return (new InviteSpaceAdministratorHandler(store, authority, TimeProvider.System),
+            new AcceptSpaceInvitationHandler(store, TimeProvider.System),
+            new RemoveSpaceAdministratorHandler(store, authority),
+            authority);
+    }
+
+    private async Task<(PlatformActorId Id, string Email)> SeedAsync(TenantId? tenant, string phone, string roleName)
+    {
+        await using var db = Db();
+        var email = $"{Guid.NewGuid():N}@example.com";
+        var user = tenant is { } space
+            ? FlowOSUser.CreateTenantUser(AccountPhoneKey.Create(phone), space, email)
+            : FlowOSUser.CreateTenantUser(AccountPhoneKey.Create(phone), TenantId.New(), email);
+        if (tenant is null)
+            user.ReleaseTenant(user.TenantId!.Value);
+
+        user.NormalizedUserName = user.UserName!.ToUpperInvariant();
+        user.NormalizedEmail = email.ToUpperInvariant();
+        db.Users.Add(user);
+        var role = await db.Roles.SingleOrDefaultAsync(r => r.Name == roleName);
+        if (role is null)
+        {
+            role = new FlowOSRole(roleName) { NormalizedName = roleName.ToUpperInvariant() };
+            db.Roles.Add(role);
+            await db.SaveChangesAsync();
+        }
+
+        db.UserRoles.Add(new IdentityUserRole<Guid> { UserId = user.Id, RoleId = role.Id });
+        await db.SaveChangesAsync();
+        return (new PlatformActorId(user.Id), email);
+    }
+
+    private async Task<(TenantId Space, PlatformActorId Owner)> SeedSpaceWithOwnerAsync(string phone)
+    {
+        var space = TenantId.New();
+        var (owner, _) = await SeedAsync(space, phone, FlowOSRoles.Host);
+        await using var db = Db();
+        db.SpaceMembers.Add(SpaceMember.CreateOwner(space, owner, TimeProvider.System.GetUtcNow()));
+        await db.SaveChangesAsync();
+        return (space, owner);
+    }
+
+    [Fact]
+    public async Task AnInvitedPerson_HoldsNothingUntilTheyAccept_ThenIsAHostOfTheSpace_AndRemovalTakesItAllBack()
+    {
+        var (space, owner) = await SeedSpaceWithOwnerAsync("+380671140001");
+        var (teacher, teacherEmail) = await SeedAsync(null, "+380671140002", FlowOSRoles.Teacher);
+
+        await using (var db = Db())
+            await Handlers(db).Invite.HandleAsync(new InviteSpaceAdministratorCommand(space, owner, teacherEmail), default);
+
+        await using (var db = Db())
+        {
+            var h = Handlers(db);
+            Assert.False(await h.Authority.IsOwnerOrAdminAsync(teacher, space, default));
+            Assert.Null((await db.Users.AsNoTracking().SingleAsync(u => u.Id == teacher.Value)).TenantId);
+        }
+
+        await using (var db = Db())
+            await Handlers(db).Accept.HandleAsync(new AcceptSpaceInvitationCommand(space, teacher), default);
+
+        await using (var db = Db())
+        {
+            var h = Handlers(db);
+            Assert.True(await h.Authority.IsOwnerOrAdminAsync(teacher, space, default));
+            Assert.False(await h.Authority.IsOwnerAsync(teacher, space, default));
+            Assert.True(await h.Authority.IsOwnerAsync(owner, space, default));
+            Assert.Equal(space, (await db.Users.AsNoTracking().SingleAsync(u => u.Id == teacher.Value)).TenantId);
+            Assert.True(await (from ur in db.UserRoles
+                               join r in db.Roles on ur.RoleId equals r.Id
+                               where ur.UserId == teacher.Value && r.Name == FlowOSRoles.Host
+                               select ur).AnyAsync());
+        }
+
+        await using (var db = Db())
+            await Handlers(db).Remove.HandleAsync(new RemoveSpaceAdministratorCommand(space, owner, teacher), default);
+
+        await using (var db = Db())
+        {
+            var h = Handlers(db);
+            Assert.False(await h.Authority.IsOwnerOrAdminAsync(teacher, space, default));
+            Assert.Null((await db.Users.AsNoTracking().SingleAsync(u => u.Id == teacher.Value)).TenantId);
+            Assert.False(await (from ur in db.UserRoles
+                                join r in db.Roles on ur.RoleId equals r.Id
+                                where ur.UserId == teacher.Value && r.Name == FlowOSRoles.Host
+                                select ur).AnyAsync());
+            Assert.True(await h.Authority.IsOwnerOrAdminAsync(owner, space, default));
+        }
+    }
+
+    [Fact]
+    public async Task AnAdministrator_CannotInviteOrRemove_WithTheOwnerOnlyError()
+    {
+        var (space, owner) = await SeedSpaceWithOwnerAsync("+380671140003");
+        var (admin, adminEmail) = await SeedAsync(null, "+380671140004", FlowOSRoles.Teacher);
+        var (other, otherEmail) = await SeedAsync(null, "+380671140005", FlowOSRoles.Teacher);
+        await using (var db = Db())
+            await Handlers(db).Invite.HandleAsync(new InviteSpaceAdministratorCommand(space, owner, adminEmail), default);
+        await using (var db = Db())
+            await Handlers(db).Accept.HandleAsync(new AcceptSpaceInvitationCommand(space, admin), default);
+
+        await using var act = Db();
+        var h = Handlers(act);
+        var invite = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => h.Invite.HandleAsync(new InviteSpaceAdministratorCommand(space, admin, otherEmail), default));
+        var remove = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => h.Remove.HandleAsync(new RemoveSpaceAdministratorCommand(space, admin, owner), default));
+
+        Assert.Equal(SpaceAccessErrors.OwnerOnly, invite.Message);
+        Assert.Equal(SpaceAccessErrors.OwnerOnly, remove.Message);
+        Assert.NotEqual(other, admin);
+    }
+
+    [Fact]
+    public async Task ThePersonMustHaveAnAccount_AndNotARunSpaceOfTheirOwn()
+    {
+        var (space, owner) = await SeedSpaceWithOwnerAsync("+380671140006");
+        var (_, foreignHostEmail) = await SeedAsync(TenantId.New(), "+380671140007", FlowOSRoles.Host);
+
+        await using var db = Db();
+        var h = Handlers(db);
+        var unknown = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => h.Invite.HandleAsync(new InviteSpaceAdministratorCommand(space, owner, "nobody@example.com"), default));
+        var busy = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => h.Invite.HandleAsync(new InviteSpaceAdministratorCommand(space, owner, foreignHostEmail), default));
+
+        Assert.Equal(SpaceAccessErrors.PersonNotFound, unknown.Message);
+        Assert.Equal(SpaceAccessErrors.PersonHasOwnSpace, busy.Message);
+    }
+
+    [Fact]
+    public async Task TheOwner_IsNotRemoved_AndAPersonWithNoInvitationCannotAccept()
+    {
+        var (space, owner) = await SeedSpaceWithOwnerAsync("+380671140008");
+        var (stranger, _) = await SeedAsync(null, "+380671140009", FlowOSRoles.Teacher);
+
+        await using var db = Db();
+        var h = Handlers(db);
+        var removeOwner = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => h.Remove.HandleAsync(new RemoveSpaceAdministratorCommand(space, owner, owner), default));
+        var accept = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => h.Accept.HandleAsync(new AcceptSpaceInvitationCommand(space, stranger), default));
+
+        Assert.Equal("space_member.owner_cannot_be_removed", removeOwner.Message);
+        Assert.Equal(SpaceAccessErrors.NotInvited, accept.Message);
+    }
+}
