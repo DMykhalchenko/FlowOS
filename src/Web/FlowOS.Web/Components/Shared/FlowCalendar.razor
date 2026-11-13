@@ -21,7 +21,7 @@
      Mode=Week  → a feed-barrel day list of FlowFeedItem rows.
    Supersedes FlowMonthGrid + FlowCalendarGrid. *@
 
-<div @ref="_shell" class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") @(PhoneBoards ? "fcal-shell--phone" : "") @(_list ? "fcal-shell--list" : "") @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "") @(TextOn ? "fcal-shell--text" : "")">
+<div @ref="_shell" class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") @(PhoneBoards ? "fcal-shell--phone" : "") @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "") @(TextOn ? "fcal-shell--text" : "")">
     @* Header — paging arrows at the far edges, the Тиждень/Місяць toggle centred; below it a quiet
        period line names the month + year (e.g. «Липень 2026»), not just the year (§5, TRC-CALENDAR-001).
        The selected day's full date reads in the day-detail inspector, not repeated here (#2068). *@
@@ -44,7 +44,7 @@
                                ActiveIndex="_modeIndex"
                                ActiveIndexChanged="OnModeChanged"
                                Divided="true"
-                               Class="@(ListOffered ? "fcal-seg fcal-seg--list" : "fcal-seg")" />
+                               Class="fcal-seg" />
             }
             else
             {
@@ -220,34 +220,6 @@
         <div class="fcal-empty">
             <p class="fcal-empty-msg">@Localizer["Feed.Error"]</p>
             <button type="button" class="fcal-retry" @onclick="Reload">@Localizer["Feed.Retry"]</button>
-        </div>
-    }
-    else if (_mode == CalendarMode.Month && _list)
-    {
-        @* «Список» (DeskCalList, D13 / DEC-207): the days from today (the whole month for another one), a row per class — time · role dot · name · who · where · state — under a day header
-           of two parts. The same filter row and legend as the grid. An empty month draws nothing: there is no board for it (нет доски). *@
-        var now = DateTimeOffset.UtcNow;
-        <div class="fcal-list">
-            @foreach (var day in ByDayCells())
-            {
-                var (dayWord, dayDate) = ByDayParts(day.Date);
-                <section class="fcal-list-day" aria-label="@ByDayLabel(day.Date)">
-                    <h3 class="fcal-list-hdr"><span class="fcal-list-word">@dayWord</span><span class="fcal-list-date">@dayDate</span></h3>
-                    @foreach (var item in day.Items)
-                    {
-                        var it = item;
-                        var (state, tone) = ClassState(it, now);
-                        <button type="button" class="fcal-list-row" @onclick="() => SelectItem(it)">
-                            <time class="fcal-list-time" datetime="@it.StartUtc.ToString("O")">@StudioTime.ToDisplay(it.StartUtc).ToString("HH:mm", CultureInfo.InvariantCulture)</time>
-                            <span class="fcal-ev-dot @RoleDotClass(it)" aria-hidden="true"></span>
-                            <span class="fcal-list-name">@it.Title</span>
-                            <span class="fcal-list-who">@ListWho(it)</span>
-                            <span class="fcal-list-where">@it.Location</span>
-                            <span class="fcal-list-state"><span class="fcal-list-state-text fcal-list-state-text--@tone">@state</span></span>
-                        </button>
-                    }
-                </section>
-            }
         </div>
     }
     else if (_mode == CalendarMode.Month)
@@ -477,7 +449,7 @@
                     }
                     @if (pickedDay.Items.Count == 0 && pickedRequests.Count == 0)
                     {
-                        <div class="fcal-pstate fcal-pstate--day"><div class="fcal-pstate-sub">@Localizer["Calendar.PhoneDayEmpty.Line"]</div></div>
+                        <div class="fcal-pstate fcal-pstate--day"><div class="fcal-pstate-sub">@string.Format(CultureInfo.CurrentUICulture, Localizer["Calendar.PhoneDayEmpty.Line"].Value, pickedLabel)</div></div>
                     }
                 </section>
                 @if (undated.Count > 0)
@@ -701,10 +673,6 @@
     [Parameter]
     public CalendarMode Mode { get; set; } = CalendarMode.Month;
 
-    // «Список» (DeskCalList, D13): a third view of the month window — the days from today, a row per class. Offered where the board draws it (/calendar), from 768.
-    [Parameter]
-    public bool AllowList { get; set; }
-
     [Parameter, EditorRequired]
     public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<TItem>>> LoadItems { get; set; } = default!;
 
@@ -718,6 +686,14 @@
     // has none to offer. A failed read fails the calendar's load, so a person with a request never sees the calendar claim she has none.
     [Parameter]
     public Func<Task<IReadOnlyList<MyRequestRow>>>? LoadMyRequests { get; set; }
+
+    // #8518 (board HostingRequestAuthor) — a tap on her own PENDING request asks the host to open the sheet of that request; with no handler the row stays a plain row (a row that opens nothing must not look like it does).
+    [Parameter]
+    public EventCallback<MyRequestRow> OnOpenRequest { get; set; }
+
+    // The host bumps this when something it owns changed a request (the author withdrew one): the requests are read again.
+    [Parameter]
+    public int RequestsVersion { get; set; }
 
     [Parameter]
     public string EmptyMessage { get; set; } = string.Empty;
@@ -828,8 +804,6 @@
     }
 
     // «ви ведете» for a class the viewer teaches, the teacher's name otherwise (board DeskCalList).
-    private string ListWho(TItem item) => item.CalendarRole == CalendarEventRole.Teaching ? Localizer["Calendar.YouTeach"].Value : item.InstructorName ?? string.Empty;
-
     private static string RoleDotClass(TItem item) => item.CalendarRole switch
     {
         CalendarEventRole.Teaching => "fcal-ev-dot--teaching",
@@ -1146,9 +1120,6 @@
         if (_narrow == narrow)
             return;
         _narrow = narrow;
-        // A window turned into a phone while the list was chosen lands on the month — the same window, without a mode that has no item.
-        if (narrow)
-            _list = false;
         Rebuild();
         StateHasChanged();
     });
@@ -1303,6 +1274,13 @@
     private bool DraftOpensWizard(MyRequestRow row) =>
         row.Kind == MyRequestKind.Draft && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard);
 
+    // #8518 — her own PENDING request opens its sheet (board HostingRequestAuthor) wherever the host handles the tap.
+    private bool PendingOpensSheet(MyRequestRow row) => row.Kind == MyRequestKind.Pending && OnOpenRequest.HasDelegate;
+
+    // The row is a block with role="button" (a full-width button is forbidden by component-canon §4): Enter and Space open it as a button does.
+    private Task OpenRequestOnKeyAsync(KeyboardEventArgs e, MyRequestRow row) =>
+        e.Key is "Enter" or " " ? OnOpenRequest.InvokeAsync(row) : Task.CompletedTask;
+
     private RenderFragment RequestRowOf(MyRequestRow row, bool showSaved) => __builder =>
     {
         var pending = row.Kind == MyRequestKind.Pending;
@@ -1315,6 +1293,10 @@
         if (DraftOpensWizard(row))
         {
             <a class="fcal-req fcal-req--link" href="@($"/admin/schedule/new?draft={row.Id}")" aria-label="@label">@RequestRowBody(row, sub, chip, time)</a>
+        }
+        else if (PendingOpensSheet(row))
+        {
+            <div class="fcal-req fcal-req--link" role="button" tabindex="0" aria-label="@label" @onclick="() => OnOpenRequest.InvokeAsync(row)" @onkeydown="e => OpenRequestOnKeyAsync(e, row)">@RequestRowBody(row, sub, chip, time)</div>
         }
         else
         {
@@ -1352,14 +1334,6 @@
                         OnOpen="@(() => (open ?? SelectItem)(it))" />
         </div>
     };
-
-    // The days that have classes: from today when the window is the current month (the board starts at «Сьогодні»), the whole month otherwise.
-    private IEnumerable<DayCell> ByDayCells()
-    {
-        var today = DateOnly.FromDateTime(StudioTime.Today);
-        var showsToday = _cells.Any(c => c.IsCurrentMonth && c.Date == today);
-        return _cells.Where(c => c.IsCurrentMonth && c.Items.Count > 0 && (!showsToday || c.Date >= today));
-    }
 
     // The board's header is two parts, the day word on the left and the date at the right edge: «Сьогодні» | «пн, 12 жовтня», «Завтра» | «вт, 13 жовтня», «Четвер» | «15 жовтня».
     private (string Word, string Date) ByDayParts(DateOnly day)
@@ -1506,16 +1480,10 @@
     // host must supply the step (#6667).
     private bool CanProposeOnPanelDay => Role != CalendarRole.Creator && ProposeStep is not null && !PanelDayIsPast;
 
-    private bool _list;
+    // The view switch has two items at every width, «Тиждень · Місяць» (owner, 2026-11-11, #10088): a third item that JS hid after the circuit connected made the phone draw three and then two, and the grid jumped.
+    private int _modeIndex => _mode == CalendarMode.Week ? 0 : 1;
 
-    // «Список» is a desktop view (DeskCalList, from 768 px): the phone's switch has two items, «Тиждень · Місяць» (owner, #ops-general 07.11 21:34, #9785). The width is what JS tells us in PhoneWidth.
-    private bool ListOffered => AllowList && !_narrow;
-
-    private int _modeIndex => _list && ListOffered ? 0 : (_mode == CalendarMode.Week ? 0 : 1) + (ListOffered ? 1 : 0);
-
-    private string[] _modeLabels => ListOffered
-        ? [Localizer["Calendar.ModeList"], Localizer["Calendar.ModeWeek"], Localizer["Calendar.ModeMonth"]]
-        : [Localizer["Calendar.ModeWeek"], Localizer["Calendar.ModeMonth"]];
+    private string[] _modeLabels => [Localizer["Calendar.ModeWeek"], Localizer["Calendar.ModeMonth"]];
 
     private static string[] DayHeaders =>
         Enumerable.Range(0, 7)
@@ -1587,11 +1555,15 @@
         SyncDockFilter();
     }
 
+    private int _requestsVersionSeen;
+
     protected override async Task OnParametersSetAsync()
     {
+        var requestsChanged = RequestsVersion != _requestsVersionSeen;
+        _requestsVersionSeen = RequestsVersion;
         // The host took the followed loader away (no actor, a changed scope): the value cannot stay chosen, or the filter would keep only rows of a role nothing loads any more.
         var droppedFollowing = LoadFollowed is null && (_sources.Remove(FeedFilter.SourceTeachers) | _sources.Remove(FeedFilter.SourceSpaces));
-        if (ReferenceEquals(LoadItems, _loadedWith) && !droppedFollowing)
+        if (ReferenceEquals(LoadItems, _loadedWith) && !droppedFollowing && !requestsChanged)
             return;
         _loadedWith = LoadItems;
         await LoadAsync();
@@ -1599,11 +1571,8 @@
 
     private async Task OnModeChanged(int index)
     {
-        var list = ListOffered && index == 0;
-        var weekIndex = ListOffered ? 1 : 0;
-        var next = list || index != weekIndex ? CalendarMode.Month : CalendarMode.Week;
-        if (next == _mode && list == _list) return;
-        _list = list;
+        var next = index == 0 ? CalendarMode.Week : CalendarMode.Month;
+        if (next == _mode) return;
         _mode = next;
         ClosePanel();
         _selectedWeekDay = null;

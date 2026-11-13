@@ -7,7 +7,7 @@
 /* The list route is a list page (#9462): the rows are the scroller and reserve the dock and its fade themselves, so the page keeps no bottom padding of its own. */
 .ts.flow-list-page {
     /* The content area keeps 12 px on top and no sides on a list page; this page kept 16 and 16 (24 and 24 from 768 px) — the rest is its own padding, so the title and the rows stay where the board puts them. */
-    padding: 18px 32px 0;
+    padding: 0 16px;
 }
 
 @media (min-width: 768px) {
@@ -26,9 +26,59 @@
     display: none;
 }
 
+.ts-desk-tabs {
+    display: none;
+}
+
+/* Board DeskMyStudents: ONE row of text tabs - «Ходять · Нові · Зникли · Усі | Підписники» - 15px, the open one 700 in ink with a 2px green underline,
+   the count 500 in the quiet ink, 22px between, a hairline under the row. It stands in for the «Учні · Підписники» pair and the strip of segments, which a phone keeps. */
 @media (min-width: 1024px) {
-    .ts ::deep .ts-seg-strip {
+    .ts ::deep .ts-tabs--folded {
+        display: none;
+    }
+
+    .ts-desk-tabs {
         display: flex;
+        gap: 22px;
+        margin-top: 18px;
+        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    }
+
+    .ts-desk-tab {
+        appearance: none;
+        margin: 0 0 -1px;
+        padding: 0 0 10px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: none;
+        font: 600 15px/1.3 var(--sans);
+        color: var(--sumi-2);
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+    .ts-desk-tab[aria-selected="true"] {
+        border-bottom-color: var(--take);
+        font-weight: 700;
+        color: var(--sumi);
+    }
+
+    .ts-desk-tab:focus-visible {
+        outline: var(--focus-ring);
+        outline-offset: 2px;
+    }
+
+    .ts-desk-n {
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        color: var(--sumi-2);
+    }
+
+    .ts-desk-sep {
+        align-self: center;
+        width: 1px;
+        height: 22px;
+        background: var(--line-row);
     }
 }
 
@@ -95,14 +145,15 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    border: 1.5px solid var(--take);
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--line-soft);
     border-radius: 50%;
+    background: var(--paper-3);
     box-sizing: border-box;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--take-ink);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi);
 }
 
 .ts-what {
@@ -117,12 +168,12 @@
     white-space: nowrap;
     text-overflow: ellipsis;
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 400;
     color: var(--sumi);
 }
 
 .ts-sub {
-    font-size: 13px;
+    font-size: 12px;
     color: var(--sumi-3);
 }
 
@@ -141,30 +192,43 @@
 
 /* The table of board DeskMyStudents: the rows of the phone keep their markup and become a grid. */
 @media (min-width: 1024px) {
+    /* The board draws no order line on a wide screen: the open tab says which list this is, the column heads say the rest. */
+    .ts-order {
+        display: none;
+    }
+
     .ts-cols {
         display: grid;
-        grid-template-columns: 36px minmax(0, 2fr) minmax(0, 1.3fr) 130px 150px 56px;
-        gap: 16px;
-        padding: 10px 0 6px;
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--sumi-3);
+        grid-template-columns: 36px minmax(0, 1fr) 128px 112px 92px 40px;
+        column-gap: 12px;
+        padding: 14px 0 6px;
+        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--sumi-2);
     }
 
     .ts-flags {
         display: flex;
+        flex-wrap: wrap;
         gap: 8px;
-        padding: 8px 0 0;
+        margin-top: 14px;
     }
 
     .ts-flag {
-        min-height: 32px;
-        padding: 0 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 36px;
+        padding: 0 14px;
         border: 1px solid var(--line-row);
-        border-radius: 16px;
+        border-radius: 18px;
         background: transparent;
         font: inherit;
         font-size: 13px;
+        font-weight: 600;
         color: var(--sumi);
         cursor: pointer;
     }
@@ -181,7 +245,17 @@
     }
 
     .ts-flag-n {
-        color: var(--sumi-3);
+        font-weight: 500;
+        color: var(--sumi-2);
+    }
+
+    .ts-flag-n::before {
+        content: "· ";
+    }
+
+    /* The base text rule sets -0.01em on every element, so the heads' own 0.08em did not reach their spans (measured on staging: -0.11px, the board draws 0.88px). */
+    .ts-cols > span {
+        letter-spacing: inherit;
     }
 
     .ts-cols-who {
@@ -194,19 +268,36 @@
 
     .ts-row {
         display: grid;
-        grid-template-columns: 36px minmax(0, 2fr) minmax(0, 1.3fr) 130px 150px 56px;
-        gap: 16px;
+        grid-template-columns: 36px minmax(0, 1fr) 128px 112px 92px 40px;
+        column-gap: 12px;
+        min-height: 58px;
+        padding: 0;
+    }
+
+    .ts-row .ts-disc {
+        width: 36px;
+        height: 36px;
+    }
+
+    .ts-row .ts-name {
+        font-weight: 600;
     }
 
     .ts-col {
         display: block;
         font-size: 13px;
-        color: var(--sumi-3);
+        color: var(--sumi-2);
+    }
+
+    .ts-col-contact {
+        color: var(--sumi-2);
     }
 
     .ts-col-n {
         text-align: right;
+        font-size: 14px;
         font-weight: 600;
+        font-variant-numeric: tabular-nums;
         color: var(--sumi);
     }
 
@@ -225,6 +316,11 @@
     font-size: 20px;
     font-weight: 600;
     color: var(--sumi);
+}
+
+/* A phone (#10116): board MyStudentsEmpty draws the empty title at 26. */
+@media (max-width: 767px) {
+    .ts-empty-title { font-size: 26px; }
 }
 
 .ts-ways {
@@ -274,10 +370,132 @@
     .ts-invite--desk {
         display: inline-flex;
         gap: 8px;
+        padding: 0 16px 0 10px;
+        background: transparent;
+        font-weight: 600;
     }
 }
 
 /* #9279 — the row of the student whose card is open beside the table (board DeskMyStudents). */
 .ts-row--on {
     background: var(--take-lo);
+}
+
+/* Board DeskMyStudents: the open row is a quiet 7 % of ink, not the green wash. */
+@media (min-width: 1024px) {
+    .ts-row--on {
+        background: color-mix(in srgb, var(--sumi) 7%, transparent);
+    }
+}
+
+/* Board MyStudentsEmpty (phone, #10116): the kicker above the title, two half-width tabs with the count inside the label, the empty title and text at 26 and 15, and the three ways as a column of green numbered discs.
+   From 768 px the page keeps its own face (the desktop boards are not drawn for the empty state). */
+.ts-kicker {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .ts-kicker {
+        display: flex;
+        align-items: center;
+        min-height: 30px;
+        margin: 0;
+        font: 700 11px/1.2 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--sumi-2);
+    }
+
+    .ts ::deep .ts-tabs {
+        justify-content: stretch;
+        gap: 0;
+        height: 42px;
+        margin-top: 8px;
+    }
+
+    .ts ::deep .ts-tabs .fgb-tab {
+        flex: 1 1 0;
+        justify-content: center;
+        align-items: center;
+        height: 100%;
+        padding: 0;
+        border-radius: 0;
+        border-bottom: 2px solid transparent;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--sumi-2);
+    }
+
+    .ts ::deep .ts-tabs .fgb-tab--active {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--sumi);
+        border-bottom-color: var(--take);
+    }
+
+    .ts ::deep .ts-tabs .fgb-count {
+        font: inherit;
+        color: inherit;
+    }
+
+    .ts ::deep .ts-tabs .fgb-count::before {
+        content: "· ";
+    }
+
+    .ts-empty-title {
+        margin: 26px 0 0;
+        line-height: 1.15;
+    }
+
+    .ts-empty .ts-quiet {
+        margin: 6px 0 12px;
+        font-size: 15px;
+        line-height: 1.4;
+        color: var(--sumi-2);
+    }
+
+    .ts-ways {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: ts-way;
+        border-top: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    }
+
+    .ts-ways li {
+        display: flex;
+        gap: 12px;
+        margin: 0;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line-row);
+        font-size: 15px;
+        line-height: 1.35;
+        counter-increment: ts-way;
+    }
+
+    .ts-ways + .ts-invite {
+        margin-top: 16px;
+    }
+
+    .ts-ways li::before {
+        content: counter(ts-way);
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border: 1.5px solid var(--take);
+        border-radius: 50%;
+        box-sizing: border-box;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--take-ink);
+    }
+}
+
+/* Board MyStudents (#10116): the page already stands in the 16 px column, so the shared strip of numerals keeps no side padding of its own (it stood at x = 32). */
+.ts ::deep .cs {
+    padding-left: 0;
+    padding-right: 0;
 }

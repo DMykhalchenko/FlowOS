@@ -258,9 +258,11 @@
         .cls-skel { animation: none; }
     }
 
+    /* The frame (PublicDeskFrame) already gives the phone page its 16px side gutter (board SpaceClasses: text at x = 16); a second 16px
+       here put every line at 32 (#10124). Only the vertical rhythm is the page's own. */
     @media (max-width: 480px) {
         .cls-shell {
-            padding: 20px 16px max(20px, env(safe-area-inset-bottom));
+            padding: 20px 0 max(20px, env(safe-area-inset-bottom));
         }
     }
 
@@ -436,6 +438,12 @@
        only ≥ the tablet breakpoint, so on a narrow width they stack into an agenda-like column. */
     .cls-switcher { display: none; }
 
+    /* D52-C14a (#10107): the list is the phone's page and is always in the DOM (a crawler reads it too); from 1024px the switch «Тиждень · Місяць»
+       and the active grid show instead and the list hides. The server does not know the viewport, so the choice is this one media query. */
+    .cls-view--week,
+    .cls-view--month { display: none; }
+
+
     /* The toolbar (DeskSpaceClasses): the filters on the left and the view switch on the right, one hairline under both. On the phone it is
        only the filters, so it adds no box of its own. */
     .cls-toolbar { display: contents; }
@@ -510,8 +518,6 @@
         .cls-filters { margin-top: 0; }
 
         .cls-filter-trigger { min-width: 112px; }
-
-        .cls-switcher { display: flex; margin-left: auto; }
 
         .cls-map { height: 220px; margin-top: 32px; }
 
@@ -754,4 +760,13 @@
             flex-direction: column;
             margin-top: 22px;
         }
+    }
+
+    /* Last in the file on purpose: it must beat the ≥768px rules above it (.cls-trial-line is display: flex there). */
+    @media (min-width: 1024px) {
+        .cls-switcher { display: flex; margin-left: auto; }
+        .cls-view--agenda { display: none; }
+        .cls-view--week,
+        .cls-view--month { display: block; }
+        .cls-lede-block .cls-trial-line { display: none; }
     }

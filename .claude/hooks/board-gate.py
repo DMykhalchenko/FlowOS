@@ -52,6 +52,7 @@ INDEX = "docs/ui/redesign/board-index.md"
 CANVAS = "docs/ui/redesign/canvas/"
 TABLE_ISSUE = 8226
 NO_BOARD = "нет доски"
+ROUTE_BOARDS = "Маршруты:"
 UI_SUFFIXES = (".razor", ".razor.css", ".css", ".js")
 STATE_RE = re.compile(r"^(сверяется|совпадает|нет доски|дефект P\d #\d+)$")
 
@@ -90,6 +91,11 @@ def parse_index(root):
         boards = []
         for cell in cells[:3]:
             boards += re.findall(r"canvas/([A-Za-z0-9_]+)\.html", cell)
+        note = cells[5] if len(cells) > 5 else ""
+        if not key.startswith("/") and ROUTE_BOARDS in note:
+            boards += re.findall(
+                r"canvas/([A-Za-z0-9_]+)\.html", note.split(ROUTE_BOARDS, 1)[1]
+            )
         key = norm_route(key) if key.startswith("/") else key
         rows[key] = {
             "boards": list(dict.fromkeys(boards)),
@@ -233,9 +239,11 @@ def edit_verdict(root, fp, content, state, index):
     names = ", ".join(f"{b}.html" for b in row["boards"])
     return (
         f"board-gate: {fp} belongs to `{key}`, and this session has not opened its approved board. "
-        f"Open one of [{names}] in {CANVAS} (Read it) — {INDEX} is the map — then edit. The board is "
-        f"the only visual source (AGENTS.md → Before any UI change). Genuine exception: "
-        f"{OVERRIDE_ENV}=1 (logged)."
+        f"Open one of [{names}] in {CANVAS} with the Read tool — {INDEX} is the map — then edit. "
+        f"Only a Read of the board counts: reading it through python or another script does not "
+        f"register, and a restarted session starts with nothing opened, so boards read before the "
+        f"restart must be opened again. The board is the only visual source (AGENTS.md → Before any "
+        f"UI change). Genuine exception: {OVERRIDE_ENV}=1 (logged)."
     )
 
 

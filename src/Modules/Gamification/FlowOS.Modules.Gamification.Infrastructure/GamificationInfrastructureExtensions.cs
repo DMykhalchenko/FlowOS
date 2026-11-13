@@ -8,6 +8,7 @@ using FlowOS.Modules.Gamification.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FlowOS.Modules.Gamification.Infrastructure;
 
@@ -52,8 +53,18 @@ public static class GamificationInfrastructureExtensions
         services.AddScoped<DeactivateRewardRuleHandler>();
         services.AddScoped<GetOwnerRewardRulesQueryHandler>();
         services.AddScoped<GrantRuleBadgeHandler>();
+        services.AddScoped<RuleRewardGiver>();
         services.AddScoped<AwardForLearningPlanHandler>();
         services.AddScoped<ReverseLearningPlanAwardsHandler>();
+
+        // #7398 — the attended-visit ledger, reconciled to every sealed class, and the «N attendances» rules it counts for.
+        services.AddScoped<IAttendedVisitRepository, AttendedVisitRepository>();
+        services.AddScoped<ReconcileAttendedVisitsHandler>();
+        // #10291 (DEC-404) — the replay of the visits of classes sealed before the live consumer; records visits, grants nothing.
+        services.AddScoped<RecordAttendedVisitHistoryHandler>();
+        // #7335 — one person's «Навчання» read: the streak of weeks and the badges earned and not earned.
+        services.AddScoped<GetAchievementsOverviewQueryHandler>();
+        services.TryAddSingleton(TimeProvider.System);
 
         // DEC-137 §4 — the account merge's step and the emptiness probe for the person references this module holds.
         services.AddScoped<MoveGamificationOnMergeHandler>();

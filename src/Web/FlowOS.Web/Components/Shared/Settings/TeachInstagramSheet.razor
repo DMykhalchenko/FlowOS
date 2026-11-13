@@ -1,0 +1,201 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Meta v2 L1 (#10243): «Викладання» → «Instagram» — boards TeachInstagram (not connected) and TeachInstagramOn (confirmed), with their 1440
+   panels DeskTeachInstagram*. A teacher's OWN Instagram, confirmed through Instagram Login (no Facebook Page); the connection belongs to the
+   person, never to a space. Connect is a plain <a> to /connect/instagram/start (a consent dialog needs a full-page navigation); the outcome
+   of that round trip comes back as `instagram=` / `reason=` and is handed in by SettingsPage, which opens this sheet for it. *@
+
+@using FlowOS.Modules.Messenger.Application.Queries
+@using FlowOS.Modules.Messenger.Infrastructure
+@using FlowOS.Web.Messenger
+@using FlowOS.Web.Practitioner
+@using Microsoft.Extensions.Options
+@inject IPractitionerInstagramClient Instagram
+@inject IPractitionerClient PractitionerClient
+@inject IOptions<MetaAppOptions> MetaApp
+@inject NavigationManager Nav
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+@inject IJSRuntime JS
+@inject FlowOS.Web.Components.ShellDockState Dock
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@implements IAsyncDisposable
+
+<FlowSheet CssClass="tis-sheet" Label="@Localizer["TeachInstagram.Title"]" OnClose="CloseAsync">
+    <h2 class="tis-title">@Localizer["TeachInstagram.Title"]</h2>
+    @if (_loading)
+    {
+        <p class="tis-loading" aria-busy="true">@Localizer["MessengerSettings.Loading"]</p>
+    }
+    else if (_confirmed is { } confirmed)
+    {
+        <div class="tis-sub" name="instagram-handle">@($"@{confirmed.Username}")</div>
+        <div class="tis-state">@Localizer["TeachInstagram.Confirmed"]</div>
+        @Message()
+        @if (_slug is { } slug)
+        {
+            <div class="tis-eyebrow">@Localizer["TeachInstagram.LinkEyebrow"]</div>
+            <div class="tis-row" name="instagram-link-row">
+                <span class="tis-info">
+                    <span class="tis-name">@ProfileDisplay(slug)</span>
+                    <span class="tis-small">@Localizer["TeachInstagram.LinkSub"]</span>
+                </span>
+                <button type="button" class="tis-action" name="instagram-copy" @onclick="CopyAsync">
+                    @(_copied ? Localizer["SocialLinks.Copied"] : Localizer["PublicCalendarFeed.CopyPill"])
+                </button>
+            </div>
+        }
+        <button type="button" class="tis-danger" name="instagram-disconnect" disabled="@_busy" @onclick="DisconnectAsync">
+            @(_busy ? Localizer["MessengerSettings.Disconnecting"] : Localizer["TeachInstagram.Disconnect"])
+        </button>
+    }
+    else
+    {
+        <div class="tis-sub">@Localizer["MessengerSettings.StateNotConnected"]</div>
+        @Message()
+        <p class="tis-text">@Localizer["TeachInstagram.Intro"]</p>
+        <p class="tis-note">@Localizer["TeachInstagram.IntroNote"]</p>
+        <div class="tis-eyebrow">@Localizer["TeachInstagram.AccountEyebrow"]</div>
+        <div class="tis-row">
+            <span class="tis-info">
+                <span class="tis-name">@Localizer["TeachInstagram.Title"]</span>
+                <span class="tis-small">@Localizer["TeachInstagram.NotConnectedWord"]</span>
+            </span>
+            @if (MetaApp.Value.IsInstagramLoginConfigured)
+            {
+                <a class="tis-action" name="instagram-connect" href="/connect/instagram/start">@Localizer["MetaSettings.Connect"]</a>
+            }
+        </div>
+    }
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The outcome of /connect/instagram/callback: connected | error | unconfigured.</summary>
+    [Parameter] public string? Outcome { get; set; }
+
+    /// <summary>With `error`: declined | session | taken | refused.</summary>
+    [Parameter] public string? Reason { get; set; }
+
+    private PractitionerInstagramView? _confirmed;
+    private string? _slug;
+    private bool _loading = true;
+    private bool _busy;
+    private bool _copied;
+    private string? _message;
+    private bool _isError;
+    private int _dockToken;
+    private IJSObjectReference? _module;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _dockToken = Dock.EnterOver(new FlowOS.Web.Components.DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty,
+            Keys: [new FlowOS.Web.Components.DockKey(Shared["Common.Done"].Value, "check", EventCallback.Factory.Create(this, CloseAsync), FlowOS.Web.Components.DockKeyKind.Primary)]));
+
+        ApplyOutcome();
+        try
+        {
+            _confirmed = await Instagram.GetAsync(ActorId, CancellationToken.None);
+            _slug = (await PractitionerClient.GetOwnProfileAsync(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(ActorId), CancellationToken.None))?.Slug;
+        }
+        catch
+        {
+            _message = Localizer["MessengerSettings.LoadStatusFailed"];
+            _isError = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // `connected` needs no line: the confirmed board is the answer. Everything else is one line, as on the space's sheet.
+    private void ApplyOutcome()
+    {
+        var key = (Outcome, Reason) switch
+        {
+            ("unconfigured", _) => "TeachInstagram.Unconfigured",
+            ("error", "declined") => "TeachInstagram.Declined",
+            ("error", "session") => "MessengerSettings.ConnectFailedSession",
+            ("error", "taken") => "TeachInstagram.Taken",
+            ("error", _) => "TeachInstagram.Refused",
+            _ => null,
+        };
+        if (key is not null)
+        {
+            _message = Localizer[key];
+            _isError = true;
+        }
+    }
+
+    private RenderFragment Message() => __builder =>
+    {
+        if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
+        }
+    };
+
+    private async Task DisconnectAsync()
+    {
+        if (_busy) return;
+        _busy = true;
+        _message = null;
+        try
+        {
+            await Instagram.DisconnectAsync(ActorId, CancellationToken.None);
+            _confirmed = await Instagram.GetAsync(ActorId, CancellationToken.None);
+        }
+        catch
+        {
+            _message = Localizer["MessengerSettings.DisconnectFailed"];
+            _isError = true;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // The board writes the address without its scheme («flowos.in.ua/p/olena-koval»); the copy is the full URL.
+    private string ProfileUrl(string slug) => $"{PublicSite.Origin(Nav.BaseUri)}/p/{slug}";
+
+    private string ProfileDisplay(string slug) => $"{new Uri(PublicSite.BaseUri(Nav.BaseUri)).Host}/p/{slug}";
+
+    private async Task CopyAsync()
+    {
+        if (_slug is not { } slug) return;
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/social-links.js?v={FlowOS.Web.AssetVersion.Current}");
+            // No Clipboard API (insecure context) or refused: the address is selectable in the row, which is the fallback.
+            if (!await _module.InvokeAsync<bool>("copyText", ProfileUrl(slug)))
+                return;
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+
+        _copied = true;
+    }
+
+    private async Task CloseAsync()
+    {
+        if (_dockToken != 0) Dock.Exit(_dockToken);
+        _dockToken = 0;
+        await OnClose.InvokeAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_dockToken != 0) Dock.Exit(_dockToken);
+        if (_module is not null)
+        {
+            try { await _module.DisposeAsync(); }
+            catch (JSDisconnectedException) { }
+        }
+    }
+}

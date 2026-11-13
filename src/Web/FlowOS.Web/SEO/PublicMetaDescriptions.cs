@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Globalization;
+using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Web.Feed;
 using FlowOS.Web.Localization;
@@ -121,6 +122,16 @@ internal static class PublicMetaDescriptions
 
         return sentences;
     }
+
+    /// <summary>«Поділ, Київ» — the city with the space's district before it (#10213); the city alone when there is no district, null when there is neither. The district is a neighbourhood people search by.</summary>
+    internal static string? CityWithDistrict(string? city, District? district) =>
+        Join(district?.NameUk, city);
+
+    /// <summary>The title of /s/{slug}: «{Name} — простір на Подолі» with a district, the plain «{Name} — простір» without.</summary>
+    internal static string StudioTitle(IStringLocalizer<PublicResource> l, string name, District? district) =>
+        district is null
+            ? name + l["StudioHome.PageTitleSuffix"].Value
+            : name + string.Format(CultureInfo.InvariantCulture, l["StudioHome.PageTitleSuffixDistrict"].Value, district.LocativeUk);
 
     /// <summary>The page title of a content page: «{Page title} — {Space}, {city}»; a part with no data is dropped.</summary>
     internal static string ContentTitle(string pageTitle, string? space, string? city)

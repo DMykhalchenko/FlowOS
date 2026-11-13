@@ -111,6 +111,7 @@ async function neverCache(send) {
 // account's session instead.
 async function clearCookies(send) {
   await send('Network.clearBrowserCookies');
+  await applyCfSession(send);
 }
 
 // setup(send, opts) — enableDomains + neverCache + clearCookies, the sequence every shooter runs
@@ -119,6 +120,53 @@ async function setup(send, opts) {
   await enableDomains(send, opts);
   await neverCache(send);
   await clearCookies(send);
+}
+
+// cfAccess(ws, send, baseUrl) — a Cloudflare Access SERVICE TOKEN for a public staging host behind Access (#10079, the stand of #10061).
+// The token is read from $FLOWOS_CF_ACCESS_ID / $FLOWOS_CF_ACCESS_SECRET or the first two lines of ~/.flowos/cf-access (never printed, never in a tracked file) and is spent HERE, in Node:
+// one request with `CF-Access-Client-Id` / `CF-Access-Client-Secret` makes Access answer with a `CF_Authorization` cookie, and that cookie — not the secret — is put in the browser
+// for the staging host. So the secret never reaches the browser or any host the page loads, and nothing depends on request interception (Fetch.enable with a URL pattern did NOT
+// catch the navigation request in the pinned headless-shell: measured 2026-11-11, 0 pauses for the staging origin). The cookie lasts about a day; `clearCookies` puts it back after
+// it wipes the profile, so a public run (anonymous to the APP) still passes the Access gate. Returns true when the cookie is in, false when there is no token or the base is not https
+// — the caller then runs exactly as before (a localhost server, the tunnel); throws when a token is present but Access does not accept it, because a silent fall-through would
+// photograph the Access login page and call it the app.
+let cfSession = null;
+
+function cfAccessCredentials() {
+  const id = process.env.FLOWOS_CF_ACCESS_ID, secret = process.env.FLOWOS_CF_ACCESS_SECRET;
+  if (id && secret) return { id: id.trim(), secret: secret.trim() };
+  // Two places and two shapes (#10121): ~/.flowos/cf-access, or the owner's cf_service_token_verify.txt, each as two raw
+  // lines (id, then secret) OR as Name=value lines (CF-Access-Client-Id=…, CF-Access-Client-Secret=…, any order).
+  const fs = require('fs'), dir = require('path').join(require('os').homedir(), '.flowos');
+  for (const f of ['cf-access', 'cf_service_token_verify.txt']) {
+    let lines;
+    try { lines = fs.readFileSync(require('path').join(dir, f), 'utf8').split(/\r?\n/).map(l => l.trim()).filter(Boolean); } catch { continue; }
+    const named = Object.fromEntries(lines.filter(l => /^[A-Za-z-]+\s*[=:]/.test(l)).map(l => { const i = l.search(/[=:]/); return [l.slice(0, i).trim().toLowerCase(), l.slice(i + 1).trim()]; }));
+    const id = named['cf-access-client-id'], secret = named['cf-access-client-secret'];
+    if (id && secret) return { id, secret };
+    if (lines.length >= 2 && !lines.some(l => /^[A-Za-z-]+\s*[=:]/.test(l))) return { id: lines[0], secret: lines[1] };
+  }
+  return null;
+}
+
+async function applyCfSession(send) {
+  if (!cfSession) return;
+  await send('Network.setCookie', { name: 'CF_Authorization', value: cfSession.value, domain: cfSession.host, path: '/', secure: true, httpOnly: true, sameSite: 'None' });
+}
+
+async function cfAccess(ws, send, baseUrl) {
+  const creds = cfAccessCredentials();
+  const url = new URL(baseUrl);
+  if (!creds || url.protocol !== 'https:') return false;
+  const res = await fetch(url.origin + '/', {
+    redirect: 'manual',
+    headers: { 'CF-Access-Client-Id': creds.id, 'CF-Access-Client-Secret': creds.secret },
+  });
+  const cookie = res.headers.getSetCookie().map(c => c.split(';')[0]).find(c => c.startsWith('CF_Authorization='));
+  if (!cookie) throw new Error(`cloudflare access: a service token is configured but ${url.origin} did not accept it (HTTP ${res.status}, no CF_Authorization cookie) — check the Service Auth policy and that the secret was copied whole`);
+  cfSession = { host: url.hostname, value: cookie.slice('CF_Authorization='.length) };
+  await applyCfSession(send);
+  return true;
 }
 
 async function nav(send, url, waitMs = 2500) {
@@ -369,9 +417,44 @@ async function assertPointerMedia(send, want) {
   return m;
 }
 
+// pngDistinct(base64) -> the number of distinct pixel values in a PNG, capped at 64; 0 when it cannot be decoded.
+// A blank capture (the container returned a white file with no error, 2026-11-11, #10121) is ONE colour. Size is not
+// a signal: a flat white and a flat red PNG are both a few hundred bytes. Handles the 8-bit RGB/RGBA the browser emits.
+function pngDistinct(b64) {
+  const zlib = require('zlib');
+  const buf = Buffer.from(b64, 'base64');
+  if (buf.length < 33 || buf.readUInt32BE(0) !== 0x89504e47) return 0;
+  const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20), depth = buf[24], ctype = buf[25];
+  const bpp = ctype === 6 ? 4 : ctype === 2 ? 3 : 0;
+  if (depth !== 8 || !bpp || !w || !h) return 0;
+  const parts = [];
+  for (let o = 8; o + 8 <= buf.length;) {
+    const len = buf.readUInt32BE(o), type = buf.toString('latin1', o + 4, o + 8);
+    if (type === 'IDAT') parts.push(buf.subarray(o + 8, o + 8 + len));
+    o += 12 + len;
+  }
+  const raw = zlib.inflateSync(Buffer.concat(parts)), stride = w * bpp;
+  const prev = Buffer.alloc(stride), cur = Buffer.alloc(stride), seen = new Set();
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (stride + 1)], line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    for (let i = 0; i < stride; i++) {
+      const a = i >= bpp ? cur[i - bpp] : 0, b = prev[i], c = i >= bpp ? prev[i - bpp] : 0;
+      let x = line[i];
+      if (f === 1) x += a; else if (f === 2) x += b; else if (f === 3) x += (a + b) >> 1;
+      else if (f === 4) { const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c); x += (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c); }
+      cur[i] = x & 255;
+    }
+    for (let i = 0; i < stride; i += bpp) { seen.add(cur[i] | cur[i + 1] << 8 | cur[i + 2] << 16); if (seen.size >= 64) return 64; }
+    cur.copy(prev);
+  }
+  return seen.size;
+}
+// looksDrawn(base64) — false for a one-colour image (blank) or one that cannot be decoded. FLOWOS_ALLOW_BLANK=1 skips it.
+function looksDrawn(b64) { return process.env.FLOWOS_ALLOW_BLANK === '1' || pngDistinct(b64) >= 2; }
+
 module.exports = {
   httpGet, wsConnect, connect, sleep, evaluate,
   enableDomains, neverCache, clearCookies, setup, setTheme,
-  nav, clickSelector, fillAndSubmitLogin,
-  setDeviceMetrics, readPointerMedia, assertPointerMedia, captureFullPage,
+  nav, clickSelector, fillAndSubmitLogin, cfAccess,
+  setDeviceMetrics, readPointerMedia, assertPointerMedia, captureFullPage, pngDistinct, looksDrawn, cfAccessCredentials,
 };

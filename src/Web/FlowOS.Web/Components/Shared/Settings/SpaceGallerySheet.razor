@@ -15,7 +15,7 @@
 @inject ILogger<SpaceGallerySheet> Logger
 
 <SpaceFieldSheet Title="@Localizer["StudioSettings.GalleryHeading"].Value" OnSave="SaveAsync" OnClose="CloseAsync" CanSave="CanSave">
-    <div class="sgs">
+    <div class="sgs" data-fu-host>
         @if (_order.Count == 0)
         {
             <p class="sgs-sub">@Localizer["GalleryEdit.EmptyHint"]</p>
@@ -33,7 +33,14 @@
         @if (!string.IsNullOrWhiteSpace(_message))
         {
             <p class="@MessageClass" role="@(_messageKind == MessageKind.Success ? "status" : "alert")">@_message</p>
+            @if (_code is not null)
+            {
+                @* D52-U1 (#10178): an unexpected failure carries a short code on its own line, small and grey, for support to ask about. *@
+                <p class="sgs-code">@string.Format(Shared["Common.ErrorCode"].Value, _code)</p>
+            }
         }
+
+        <FlowUploadStatus />
 
         <GalleryTileGrid Refs="_order" Pending="_uploading" CanAdd="@(_order.Count < MaxItems)" OnMove="MoveAsync" OnRemove="RemoveItem">
             <AddContent>
@@ -43,6 +50,7 @@
                             OnUnsupported="ShowUnsupported"
                             OnTooLarge="ShowTooLarge"
                             MaxBytes="MaxFileBytes"
+                            StatusInHost="true"
                             Disabled="@(_uploading || _saving)"
                             ConfirmLabel="@Shared["Common.Done"].Value"
                             TriggerClass="sgs-add"
@@ -91,6 +99,7 @@
     private bool _uploading;
     private bool _saving;
     private string? _message;
+    private string? _code;
     private MessageKind _messageKind;
 
     // «your file is wrong (here's why)» and «we broke (try again)» are different banners (#2487): a ClientRejection is the person's own input, a ServerFailure is not.
@@ -163,7 +172,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Space gallery upload failed");
-            ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
+            ShowError(Shared["Common.UnexpectedError"], isClientRejection: false, code: "gallery.upload");
         }
         finally
         {
@@ -206,7 +215,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Space gallery save failed");
-            ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
+            ShowError(Shared["Common.UnexpectedError"], isClientRejection: false, code: "gallery.save");
         }
         finally
         {
@@ -217,11 +226,13 @@
     private void ClearMessage()
     {
         _message = null;
+        _code = null;
         _messageKind = MessageKind.Success;
     }
 
-    private void ShowError(string message, bool isClientRejection)
+    private void ShowError(string message, bool isClientRejection, string? code = null)
     {
+        _code = code;
         _message = message;
         _messageKind = isClientRejection ? MessageKind.ClientRejection : MessageKind.ServerFailure;
     }

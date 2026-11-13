@@ -57,8 +57,7 @@ public sealed class RewardRulesOnPostgresTests(SharedPostgresContainer postgres)
         await using var ctx = NewContext();
         await new AwardForLearningPlanHandler(
                 new OwnerRewardRuleSource(new RewardRuleRepository(ctx), new DefaultRewardRuleSource()),
-                new AwardPointsHandler(new PointTransactionRepository(ctx)),
-                new GrantRuleBadgeHandler(new RewardGrantRepository(ctx)))
+                new RuleRewardGiver(new AwardPointsHandler(new PointTransactionRepository(ctx)), new GrantRuleBadgeHandler(new RewardGrantRepository(ctx))))
             .HandleAsync(
                 new AwardForLearningPlanCommand(owner.TenantId, owner, subject, RewardTrigger.PlanCompleted, LearningPlanSources.PlanCompleted(enrollment), "r"),
                 CancellationToken.None);
@@ -287,7 +286,7 @@ public sealed class RewardRulesOnPostgresTests(SharedPostgresContainer postgres)
         {
             await new MoveGamificationOnMergeHandler(
                     new AchievementRepository(ctx), new PointTransactionRepository(ctx), new RewardGrantRepository(ctx),
-                    new RewardRepository(ctx), new RewardRuleRepository(ctx))
+                    new RewardRepository(ctx), new RewardRuleRepository(ctx), new AttendedVisitRepository(ctx))
                 .HandleAsync(new MoveGamificationOnMergeCommand(survivor.Value, retired.Value), CancellationToken.None);
         }
 

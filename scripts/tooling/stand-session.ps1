@@ -37,10 +37,35 @@ function Get-Signature([string]$Payload) {
     ([BitConverter]::ToString($hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes($Payload))) -replace '-', '').ToLowerInvariant()
 }
 
+# A staging host behind Cloudflare Access takes a SERVICE TOKEN (flowos#10079): the id and the secret from $env:FLOWOS_CF_ACCESS_ID / $env:FLOWOS_CF_ACCESS_SECRET or ~/.flowos/cf-access (two raw lines, or Name=value
+# lines), sent as headers over https only and never printed. With none, or for a loopback address, the call goes as before.
+$cfHeaders = @{}
+$cfId = $env:FLOWOS_CF_ACCESS_ID; $cfSecret = $env:FLOWOS_CF_ACCESS_SECRET
+if (-not ($cfId -and $cfSecret)) {
+    # Two files and two shapes, as .claude/skills/verify/scripts/_cdp.js reads them (#10121): two raw lines (id, then secret)
+    # or Name=value / Name: value lines (CF-Access-Client-Id, CF-Access-Client-Secret, any order).
+    foreach ($name in 'cf-access', 'cf_service_token_verify.txt') {
+        $cfFile = Join-Path $HOME ".flowos/$name"
+        if (-not (Test-Path $cfFile)) { continue }
+        $cfLines = @(Get-Content $cfFile | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        $named = @{}
+        foreach ($line in $cfLines) {
+            if ($line -match '^([A-Za-z-]+)\s*[=:]\s*(.+)$') { $named[$Matches[1].ToLowerInvariant()] = $Matches[2].Trim() }
+        }
+        if ($named['cf-access-client-id'] -and $named['cf-access-client-secret']) {
+            $cfId = $named['cf-access-client-id']; $cfSecret = $named['cf-access-client-secret']; break
+        }
+        if ($named.Count -eq 0 -and $cfLines.Count -ge 2) { $cfId = $cfLines[0]; $cfSecret = $cfLines[1]; break }
+    }
+}
+if ($cfId -and $cfSecret -and $BaseUrl -like 'https://*') {
+    $cfHeaders = @{ 'CF-Access-Client-Id' = $cfId; 'CF-Access-Client-Secret' = $cfSecret }
+}
+
 $exp = [DateTimeOffset]::UtcNow.AddMinutes($Minutes).ToUnixTimeSeconds()
 if ($Phone) {
     $reply = Invoke-WebRequest -Method Post -Uri "$($BaseUrl.TrimEnd('/'))/account/stand-session/phone-code" `
-        -Body @{ phone = $Phone.Trim(); exp = $exp; sig = (Get-Signature "phone:$($Phone.Trim())|${exp}") } -SkipHttpErrorCheck
+        -Body @{ phone = $Phone.Trim(); exp = $exp; sig = (Get-Signature "phone:$($Phone.Trim())|${exp}") } -Headers $cfHeaders -SkipHttpErrorCheck
     if ($reply.StatusCode -ne 200) { throw "no code for ${Phone}: HTTP $($reply.StatusCode)" }
     return $reply.Content
 }
@@ -48,7 +73,7 @@ if ($Phone) {
 $sig = Get-Signature "$($Email.Trim().ToLowerInvariant())|${exp}"
 
 $response = Invoke-WebRequest -Method Post -Uri "$($BaseUrl.TrimEnd('/'))/account/stand-session" `
-    -Body @{ email = $Email; exp = $exp; sig = $sig } -SkipHttpErrorCheck -MaximumRedirection 0
+    -Body @{ email = $Email; exp = $exp; sig = $sig } -Headers $cfHeaders -SkipHttpErrorCheck -MaximumRedirection 0
 if ($response.StatusCode -ne 204) { throw "stand sign-in refused: HTTP $($response.StatusCode)" }
 
 $cookie = @($response.Headers['Set-Cookie']) | Where-Object { $_ -match '^\.AspNetCore\.Identity\.Application|^\.AspNetCore\.|^FlowOS' } | Select-Object -First 1

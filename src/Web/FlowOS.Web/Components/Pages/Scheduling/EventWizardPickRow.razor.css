@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* #7431 — the row of boards EventOrg / EventTeach. Tokens only; the leading mark is the smaller of the sheet's. */
 .wzr { display: flex; flex-direction: column; gap: 4px; }
-.wzr-label { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--sumi-3); }
+.wzr-label { font-size: 12px; font-weight: 400; color: var(--sumi-3); }
 .wzr-row {
     display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line-1);
-    background: none; font: inherit; font-size: 17px; text-align: left; color: var(--sumi); cursor: pointer;
+    background: none; font: inherit; font-size: 16px; text-align: left; color: var(--sumi); cursor: pointer;
 }
 .wzr-row:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .wzr-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wzr-role { flex: 0 0 auto; font-size: 14px; color: var(--sumi-2); }
+.wzr-role { flex: 0 0 auto; font-size: 13px; color: var(--sumi-2); }
 .wzr-placeholder { flex: 1 1 auto; color: var(--sumi-2); }
 .wzr-chev { flex: 0 0 auto; color: var(--sumi-3); }

@@ -31,6 +31,7 @@
 @using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Modules.Payments.Application.Queries
 @using FlowOS.Modules.LearningPaths.Application.Queries
+@using FlowOS.Modules.Gamification.Application.Queries
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.JSInterop
 @inject IActiveFeedStore FeedStore
@@ -175,7 +176,7 @@
         <RefundSheet Payment="refundItem.Payment" TenantId="@(_tenantId?.Value ?? Guid.Empty)" OnSettled="@(() => RefundSheetSettled(refundItem))" OnClose="CloseRefundSheet" />
     }
 
-    <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _extendingMembership is not null || _payingExtension is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null || _addStudentOpen)">
+    <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedBadges is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _extendingMembership is not null || _payingExtension is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null || _addStudentOpen || _importOpen)">
         <Master>
     @* #7362 (board MainAlarm, D16-A2) — while a class of the space is in an alarm, the host's «Розклад» opens with the terracotta banner: when it began, what the space does, «Маршрут». *@
     @if (SpaceAlarmSince is { } alarmSince)
@@ -806,6 +807,12 @@
                         }
                     </div>
                 }
+                @* #7358 — boards Learning, DeskLearningBadges: «Серія» and the row «Значки» under the plans, shown even with no plan
+                   (each only when its data exists); the row opens the «Значки» sheet. *@
+                if (_actorId is { } learner && !PeriodNarrowed)
+                {
+                    <LearningProgress ActorId="learner" OnOpenBadges="OpenBadges" BadgesOpen="@(_selectedBadges is not null)" />
+                }
             }
             else if (_active?.Role == FeedRole.Waitlist)
             {
@@ -902,7 +909,7 @@
                    NOTHING until you picked a client. The axis is not invented: a membership has a
                    ValidUntil, so the cell's time IS when it runs out, and it answers the operator's real
                    question — what is running out, and when. Still-valid above «зараз», expired below.
-                   Tap a row → MembershipDetail: «Призупинити» (danger, Active-only, reason-code first) and
+                   Tap a row → MembershipDetail: «Призупинити» (danger, Active-only, no reason — boards MembershipSheet / MembershipSheetSuspended), «Відновити» (Suspended-only) and
                    «Редагувати» are dock keys there, never row buttons. *@
                 <div class="fd-ct">
                     @if (_membershipCounts is { } counts)
@@ -956,7 +963,7 @@
                                     </div>
                                 }
                                 <div class="fd-item @(item.Membership.MembershipId == CreatedId ? "fd-item--created" : null)" role="listitem" data-fd-now="@(item.Membership.MembershipId == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenMembership(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
+                                    <FlowSwipeRow Keys="MembershipSwipeKeys(item)"><FlowCard Item="@item" OnOpen="@(() => OpenMembership(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" /></FlowSwipeRow>
                                 </div>
                             }
                             @PeriodLineAt(rows, end: true)
@@ -1531,6 +1538,10 @@
                                   OnStepCompleted="EnrollmentStepCompleted" OnResolved="EnrollmentResolved"
                                   OnClose="ClearSelection" />
             }
+            else if (_selectedBadges is { } badges)
+            {
+                <LearningBadgesSheet Overview="badges" />
+            }
             else if (_selectedPayment is { } payment)
             {
                 <PaymentDetail Payment="payment" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
@@ -1587,7 +1598,7 @@
             else if (_selectedMembership is { } membershipItem)
             {
                 <MembershipDetail Membership="membershipItem.Membership" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
-                                  OnSuspended="MembershipSuspended" OnClose="ClearSelection" />
+                                  OnSuspended="MembershipChanged" OnResumed="MembershipChanged" OnClose="ClearSelection" />
             }
             else if (_selectedOrder is { } orderItem)
             {
@@ -1617,7 +1628,12 @@
             else if (_addStudentOpen && _tenantId is { } addTenant)
             {
                 @* #9445 (boards StudentAdd, StudentAddInvite, DeskStudentAdd) — «Додати учня» is a sheet on «Учні», not a page: /admin/crm/new redirects here with ?add=1. *@
-                <AddStudentSheet TenantId="addTenant.Value" OnDone="AddStudentDone" OnClose="CloseAddStudent" />
+                <AddStudentSheet TenantId="addTenant.Value" OnDone="AddStudentDone" OnClose="CloseAddStudent" OnImport="OpenImportFromAdd" />
+            }
+            else if (_importOpen && _tenantId is { } importTenant)
+            {
+                @* #10255 (boards ImportClientsPaste, ImportClients, ImportClientsConsent, ImportClientsFix, ImportClientsDone and their DeskImportClients* twins) — «Імпорт учнів» is a sheet on «Учні»: /admin/crm/import redirects here with ?import=1. *@
+                <ClientImportSheet TenantId="importTenant.Value" OnDone="ImportDone" OnClose="CloseImport" />
             }
             else if (_wlJoinOpen && _tenantId is { } wlTenant)
             {
@@ -1678,6 +1694,10 @@
     [SupplyParameterFromQuery(Name = "add")]
     public bool? RequestedAdd { get; set; }
 
+    // #10255 — /admin/crm/import lands on «Учні» with the «Імпорт учнів» sheet open.
+    [SupplyParameterFromQuery(Name = "import")]
+    public bool? RequestedImport { get; set; }
+
     // #9482 — /me/close/{id} (the notification, the calendar, an old link) lands here with the sheet «Як пройшло» of that class open.
     [SupplyParameterFromQuery(Name = "close")]
     public Guid? RequestedClose { get; set; }
@@ -1707,6 +1727,42 @@
 
     private bool _addStudentOpen;
     private bool _addStudentHonoured;
+    private bool _importOpen;
+    private bool _importHonoured;
+
+    private void OpenImport()
+    {
+        if (_tenantId is null) return;
+        ClearSelection();
+        _importOpen = true;
+    }
+
+    // «Додати кількох — з файлу ›» in the sheet «Додати учня»: the one sheet gives way to the other.
+    private void OpenImportFromAdd()
+    {
+        DropAddFromUrl();
+        OpenImport();
+    }
+
+    private void CloseImport()
+    {
+        ClearSelection();
+        DropImportFromUrl();
+    }
+
+    private void DropImportFromUrl()
+    {
+        if (RequestedImport is null) return;
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["import"] = null }), replace: true);
+    }
+
+    // The import finished: back to the roster, reloaded so the new students are in it. The sheet already said how many were added.
+    private async Task ImportDone(int added)
+    {
+        ClearSelection();
+        await LoadActiveAsync();
+        Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.ClientsId}&view={FeedGroupPolicy.ViewAll}");
+    }
 
     private string AddStudentHref => $"/me/feed?group={FeedGroupPolicy.ClientsId}&add=true";
 
@@ -1959,6 +2015,8 @@
     // #5241/#5246 — «Навчання» rows open a detail sheet (EnrollmentDetail), the student's own working
     // surface (MarkStepComplete/Withdraw). The «Шляхи» plan sheet moved to LearningPathsSettingsBody (#6954).
     private EnrollmentFeedItem? _selectedEnrollment;
+    // #7358 — the «Значки» sheet of «Навчання», holding the read it was opened with.
+    private AchievementsOverviewDto? _selectedBadges;
     private string _query = string.Empty;
 
     // #6172 — the period scope, absorbing #6140's «Показати минуле». Default All (every row, past included
@@ -2803,6 +2861,14 @@
             _addStudentHonoured = true;
             _addStudentOpen = true;
         }
+
+        if (RequestedImport != true)
+            _importHonoured = false;
+        else if (!_importHonoured && _active?.Role == FeedRole.Clients && _tenantId is not null)
+        {
+            _importHonoured = true;
+            _importOpen = true;
+        }
     }
 
     // The cell and sub-view the URL actually names — a retired cell id resolves through its permanent alias.
@@ -3607,7 +3673,11 @@
     {
         _ when HasDockActions => PaymentsPageActions(),
         _ when _activeId == FeedGroupPolicy.ActualId && _actorId is not null => ActualPageActions(),
-        FeedRole.Clients when _tenantId is not null => [new DockPageAction(Localizer["Feed.ClientsAddStudent"], "person_add", Create: true, OnClick: EventCallback.Factory.Create(this, OpenAddStudent), HeadLabel: Localizer["Feed.ClientsAddHead"], AriaLabel: Localizer["Feed.ClientsAddStudent"])],
+        FeedRole.Clients when _tenantId is not null =>
+        [
+            new DockPageAction(Localizer["Feed.ClientsAddStudent"], "person_add", Create: true, OnClick: EventCallback.Factory.Create(this, OpenAddStudent), HeadLabel: Localizer["Feed.ClientsAddHead"], AriaLabel: Localizer["Feed.ClientsAddStudent"]),
+            new DockPageAction(Localizer["Feed.ClientsImport"], "upload", OnClick: EventCallback.Factory.Create(this, OpenImport), HeadLabel: Localizer["Feed.ClientsImportHead"], AriaLabel: Localizer["Feed.ClientsImport"]),
+        ],
         FeedRole.Orders => [new DockPageAction(Localizer["Feed.OrdersPlace"], "plus", Create: true, Href: "/admin/shop/orders/new", HeadLabel: Localizer["Feed.OrdersHead"], AriaLabel: Localizer["Feed.OrdersPlace"])],
         FeedRole.Waitlist when _actualFacet == FeedRole.Host => [new DockPageAction(Localizer["Feed.WaitlistJoin"], "plus", Create: true, OnClick: EventCallback.Factory.Create(this, OpenWaitlistJoin), HeadLabel: Localizer["Feed.WaitlistJoinHead"], AriaLabel: Localizer["Feed.WaitlistJoin"])],
         _ when _active?.AllowsCreate == true || _active?.Role == FeedRole.Slots => WithEmptyAssist([CreateClassAction(), .. RoleLinkActions()]),
@@ -4141,6 +4211,12 @@
     // #5246 — «Навчання» rows open the sheet. («Шляхи» plan rows moved to LearningPathsSettingsBody, #6954.)
     private void OpenEnrollment(EnrollmentFeedItem item) => _selectedEnrollment = item;
 
+    private void OpenBadges(AchievementsOverviewDto overview)
+    {
+        ClearSelection();
+        _selectedBadges = overview;
+    }
+
     // A step tap does not close the sheet (unlike Withdraw, #5245's scope) — only the underlying data
     // refreshes. LoadActiveAsync reassigns _items with fresh instances, so the selection is re-pointed to
     // the reloaded row sharing this EnrollmentId rather than left holding the stale pre-tap instance —
@@ -4414,7 +4490,56 @@
         await LoadActiveAsync();
     }
 
-    private async Task MembershipSuspended()
+    // D15-W4 / DEC-329 S3 (board SwipePlans, #10079): a row of «Абонементи» swipes to «Продовжити» (the positive key first — the same sheet the row of «Закінчуються» opens) and «Пауза» (the service key);
+    // a suspended one swipes to «Відновити». The rows of «Закінчуються» carry a visible «Продовжити», so they get no swipe (W1). Pause and resume run at once — they are reversible — and the toast gives the pause back.
+    private IReadOnlyList<FlowSwipeKey> MembershipSwipeKeys(MembershipFeedItem item)
+    {
+        var membership = item.Membership;
+        if (membership.Status == nameof(FlowOS.Modules.Memberships.Domain.Aggregates.MembershipStatus.Suspended))
+            return [new FlowSwipeKey(Shared["Swipe.ResumeMembership"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => ChangeMembershipFromRow(item, resume: true)))];
+
+        var keys = new List<FlowSwipeKey>(2)
+        {
+            new FlowSwipeKey(Shared["Swipe.ExtendMembership"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => ExtendMembership(item))),
+        };
+        if (!membership.HasLapsed)
+            keys.Add(new FlowSwipeKey(Shared["Swipe.PauseMembership"], FlowSwipeTone.Quiet, EventCallback.Factory.Create(this, () => ChangeMembershipFromRow(item, resume: false))));
+        return keys;
+    }
+
+    private async Task ChangeMembershipFromRow(MembershipFeedItem item, bool resume, bool withUndo = true)
+    {
+        if (_tenantId is not { } tenant)
+            return;
+
+        try
+        {
+            if (resume)
+                await MembershipsAdmin.ResumeMembershipAsync(tenant, item.Membership.MembershipId, CancellationToken.None);
+            else
+                await MembershipsAdmin.SuspendMembershipAsync(tenant, item.Membership.MembershipId, "studio.manual", CancellationToken.None);
+        }
+        catch (InvalidOperationException ex)
+        {
+            Notices.Announce(FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.Localize(ex.Message));
+            return;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Changing membership {MembershipId} from its row failed", item.Membership.MembershipId);
+            Notices.Announce(Shared["Common.UnexpectedError"].Value);
+            return;
+        }
+
+        await LoadActiveAsync();
+        var text = Shared[resume ? "Membership.ResumedToast" : "Membership.PausedToast"].Value;
+        if (withUndo)
+            Notices.ShowToast(text, Shared["Common.Cancel"].Value, () => ChangeMembershipFromRow(item, !resume, withUndo: false));
+        else
+            Notices.ShowToast(text);
+    }
+
+    private async Task MembershipChanged()
     {
         _selectedMembership = null;
         await LoadActiveAsync();
@@ -4524,6 +4649,7 @@
         _selectedCollaborationRequest = null;
         _selectedSessionInterest = null;
         _selectedEnrollment = null;
+        _selectedBadges = null;
         _selectedClassPlace = null;
         // #2973 — this line was missing, and its absence did not close ONE sheet badly: DetailOpen is a
         // disjunction over every selection field, so a client left set here pins the whole detail pane open
@@ -4534,6 +4660,7 @@
         _wlJoinOpen = false;
         _enrolPresetClient = null;
         _addStudentOpen = false;
+        _importOpen = false;
 
         // #6198 — every sibling detail sheet above is now closed, so no sheet's dock keys (e.g.
         // EventDetail's «Редагувати»/«Додати запис») should still be showing. ShellDockState.ExitOwnedFamily

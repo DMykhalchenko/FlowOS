@@ -166,6 +166,8 @@
        page leaves no side margins. A wide screen keeps the header and the pane beside the list. */
     .flow-shell--convo .flow-header { display: none; }
     .flow-shell--convo .flow-content { padding: 0; }
+
+    .flow-shell--sent .flow-header { display: none; }
 }
 
 /* P0 «Оболочка» (D46-N5) — with the rail on, from 1024 px the frame is [rail | page]: no header, no resting dock. The context dock (a form's or a detail's own keys) stays until each such surface carries
@@ -226,6 +228,17 @@
        selector above never matched them and their rows stood 24 px too far left. «Повідомлення» has its own side padding (12 + the scroller's 8), so it takes 8 to put the row at the same x. */
     .flow-shell--rail ::deep .flow-list-page:is(.cl-page, .fsp-page, .dem-page) {
         margin-inline: 24px;
+    }
+
+    /* #10095 (D52-K4a): the calendar's own side gutter of 12 is on top of the page's 24, so its head stood at x = 160; with the rail the shell adds none. */
+    .flow-shell--rail ::deep .cal-shell {
+        padding-inline: 0;
+    }
+
+    /* «Події» (board DeskEvents, owner 11.11, #10101): the column stands at the left, no centring — the shell's 24 above is the plate's right edge + 36 (D52-K4a), the ring of a row on that line. */
+    .flow-shell--rail ::deep .mn-shell:not(.mn-shell--convo) .mn-col {
+        --mn-side: 0px;
+        margin-inline: 0 auto;
     }
 
     .flow-shell--rail ::deep .flow-list-page.ms-shell:not(.ms-shell--convo) {

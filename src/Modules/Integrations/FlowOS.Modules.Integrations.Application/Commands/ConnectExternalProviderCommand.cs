@@ -19,7 +19,8 @@ public sealed record ConnectExternalProviderCommand(
     string? RefreshToken,
     DateTimeOffset? AccessTokenExpiresAt,
     Guid ConnectedByUserId,
-    DateTimeOffset Now);
+    DateTimeOffset Now,
+    bool UsesAppCalendar = false);
 
 public sealed class ConnectExternalProviderHandler
 {
@@ -65,7 +66,7 @@ public sealed class ConnectExternalProviderHandler
         var account = ExternalAccount.Connect(
             command.TenantId, command.Provider, command.Capability,
             command.ExternalAccountReference, encryptedAccess, encryptedRefresh,
-            command.AccessTokenExpiresAt, command.ConnectedByUserId, command.Now);
+            command.AccessTokenExpiresAt, command.ConnectedByUserId, command.Now, command.UsesAppCalendar);
 
         await _accounts.AddAsync(account, cancellationToken).ConfigureAwait(false);
         await _accounts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

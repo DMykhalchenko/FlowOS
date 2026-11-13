@@ -43,7 +43,7 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
         var cut = RenderFeed(FeedGroupPolicy.ActualId, new StubActionItems([OpenRow("Ранкова хатха")]));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".na-row")));
-        Assert.EndsWith("· 1", cut.Find(".na-title").TextContent.Trim());
+        Assert.Equal("1", cut.Find(".na-title .na-count").TextContent.Trim());
         Assert.Equal("Ранкова хатха", cut.Find(".na-name").TextContent);
     }
 

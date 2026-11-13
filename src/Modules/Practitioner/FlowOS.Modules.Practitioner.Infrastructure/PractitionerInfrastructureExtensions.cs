@@ -195,6 +195,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<GetPractitionerCalendarBusyBlocksHandler>();
         services.AddScoped<PreparePractitionerCalendarSyncHandler>();
         services.AddScoped<CompletePractitionerCalendarSyncHandler>();
+        services.AddScoped<SetPractitionerFlowOsCalendarHandler>();
         services.AddScoped<PreparePractitionerCalendarDeleteHandler>();
         services.AddScoped<CompletePractitionerCalendarDeleteHandler>();
 

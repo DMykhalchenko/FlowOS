@@ -1,0 +1,185 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Online
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Components
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Scheduling
+@implements IDisposable
+@inject ShellDockState Dock
+@inject IHostingRequestClient Requests
+@inject IPractitionerClient Practitioners
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Public
+@inject StudioTime StudioTime
+
+@* #8518 (board HostingRequestAuthor, slice c of #8266): the teacher's own pending request to a studio, opened from its row in «Календар». The sheet says what she asked for — when, where (the studio; the hall is the studio's to assign),
+   who, the seats and the price, that the settlement follows the studio's rules — and that the studio sees it in «Потребує дії». The dock is ONE key, «Скасувати запит»: a sheet has no «Назад» (D52-E2), it closes by swipe, scrim or Escape.
+   The board draws no confirm step; the domain refuses a request that is no longer pending and the sheet says so. *@
+<FlowSheet OnClose="CloseAsync" Label="@Shared["HostingRequestAuthor.Title"].Value">
+    @if (_confirming)
+    {
+        <div class="hra">
+            <FlowConfirmStep Question="@Shared["HostingRequestAuthor.CancelQuestion"].Value"
+                             ConfirmLabel="@Shared["HostingRequestAuthor.Cancel"].Value"
+                             ConfirmIcon="cancel"
+                             DoneAnnouncement="@Shared["HostingRequestAuthor.CancelDone"].Value"
+                             Notice="@_notice"
+                             OnConfirm="ConfirmCancelAsync"
+                             OnBack="BackFromConfirm">
+                <Facts>
+                    <strong>@Request.Title</strong>
+                    <div>@Request.StudioName@(WhenText is { } confirmWhen ? $" · {confirmWhen}" : null)</div>
+                </Facts>
+                <Consequences>@Shared["HostingRequestAuthor.CancelConsequences"]</Consequences>
+            </FlowConfirmStep>
+        </div>
+    }
+    else
+    {
+        <div class="hra">
+            <p class="hra-eyebrow">@Shared["HostingRequestAuthor.Eyebrow"]</p>
+            <h2 class="hra-title">@Request.Title</h2>
+            <p class="hra-sub">@string.Format(System.Globalization.CultureInfo.CurrentUICulture, Public["Calendar.MyRequests.PendingSub"].Value, Request.StudioName)</p>
+            <span class="hra-chip">@Public["Calendar.MyRequests.Pending"]</span>
+            <dl class="hra-facts">
+                @if (WhenText is { } when)
+                {
+                    <div class="hra-row"><dt>@Shared["HostingRequestAuthor.When"]</dt><dd>@when<span class="hra-line">@Shared["HostingRequestAuthor.Once"]</span></dd></div>
+                }
+                <div class="hra-row">
+                    <dt>@Shared["HostingRequestAuthor.Where"]</dt>
+                    <dd>@(Request.Format == ClassFormat.Online ? Shared["HostingRequestAuthor.Online"].Value : Request.StudioName)@if (Request.Format != ClassFormat.Online)
+                        {
+                            <span class="hra-line">@Shared["HostingRequestAuthor.HallByStudio"]</span>
+                        }
+                    </dd>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(_authorName))
+                {
+                    <div class="hra-row"><dt>@Shared["HostingRequestAuthor.Who"]</dt><dd>@_authorName</dd></div>
+                }
+                @if (Request.Seats is { } seats)
+                {
+                    <div class="hra-row"><dt>@Shared["HostingRequestAuthor.SeatsPrice"]</dt><dd>@SeatsPriceText(seats)</dd></div>
+                }
+                <div class="hra-row"><dt>@Shared["HostingRequest.Payment"]</dt><dd>@Shared["HostingRequest.PaymentRules"]</dd></div>
+            </dl>
+            <p class="hra-note">@Shared["HostingRequestAuthor.Note"]</p>
+        </div>
+    }
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter, EditorRequired] public MyRequestRow Request { get; set; } = default!;
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The author withdrew the request: the page reads her requests again and closes the sheet.</summary>
+    [Parameter] public EventCallback OnCancelled { get; set; }
+
+    private string? _authorName;
+    private string? _notice;
+    private bool _confirming;
+    private int _dockToken;
+
+    protected override async Task OnInitializedAsync()
+    {
+        RefreshDock();
+        try
+        {
+            _authorName = (await Practitioners.GetOwnProfileAsync(Actor, CancellationToken.None))?.DisplayName;
+        }
+        catch (Exception)
+        {
+            // The name is a courtesy; the request is as clear without the row.
+            _authorName = null;
+        }
+    }
+
+    private string? WhenText
+    {
+        get
+        {
+            if (Request.StartUtc is not { } startUtc)
+                return null;
+
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            var start = StudioTime.ToDisplay(startUtc);
+            var range = Request.EndUtc is { } endUtc ? $"{start.ToString("HH:mm", culture)}–{StudioTime.ToDisplay(endUtc).ToString("HH:mm", culture)}" : start.ToString("HH:mm", culture);
+            return $"{start.ToString("ddd, d MMM", culture)} · {range}";
+        }
+    }
+
+    private string SeatsPriceText(int seats)
+    {
+        var price = Request.PriceKopecks is > 0 ? PublicPriceDisplay.Format(Request.PriceKopecks.Value) : Shared["HostingRequestAuthor.Free"].Value;
+        return $"{string.Format(System.Globalization.CultureInfo.CurrentUICulture, Shared["HostingRequestAuthor.Seats"].Value, seats)} · {price}";
+    }
+
+    private void RefreshDock()
+    {
+        if (_confirming)
+            return;
+
+        // A neutral key: DockKeyKind.Danger is the confirmation step's alone (DockDangerKeyRatchetGuardTests, D41-F6a) — the key opens the step, the step carries the destructive key.
+        var keys = new List<DockKey>
+        {
+            new(Shared["HostingRequestAuthor.Cancel"].Value, "close", EventCallback.Factory.Create(this, OpenConfirm)),
+        };
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+
+        StateHasChanged();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    // The confirmation is a STEP of this sheet (D41-F6a): it owns the dock («Назад» and the destructive key) while it is up, and the sheet takes its own dock back when it closes.
+    private void OpenConfirm()
+    {
+        _notice = null;
+        _confirming = true;
+        if (_dockToken != 0)
+        {
+            Dock.Exit(_dockToken);
+            _dockToken = 0;
+        }
+    }
+
+    private void BackFromConfirm()
+    {
+        _confirming = false;
+        _notice = null;
+        RefreshDock();
+    }
+
+    private async Task<bool> ConfirmCancelAsync()
+    {
+        try
+        {
+            await Requests.CancelMyRequestAsync(Actor, Request.StudioTenantId, Request.Id, CancellationToken.None);
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+            StateHasChanged();
+            return false;
+        }
+
+        await OnCancelled.InvokeAsync();
+        return true;
+    }
+
+    public void Dispose()
+    {
+        Dock.Exit(_dockToken);
+    }
+}

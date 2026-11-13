@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Web;
 using FlowOS.Modules.Integrations.Application.Commands;
+using FlowOS.Modules.Integrations.Application.GoogleCalendar;
 using FlowOS.Modules.Integrations.Application.OAuth;
 using FlowOS.Modules.Integrations.Application.Queries;
 using FlowOS.Modules.Integrations.Domain.Enums;
@@ -64,11 +65,12 @@ internal static class IntegrationsGoogleConnectEndpoints
         query["response_type"] = "code";
         // openid: id_token carries the Google account "sub" ExternalAccount.Connect requires as its
         // externalAccountReference (GoogleOAuthClient.ExchangeCodeAsync) — the tenant Pattern A flow has
-        // no other source for it, unlike Practitioner's Pattern B (calendar.events-only; a practitioner's
-        // own integration is keyed by actor, not by a Google account id). access_type=offline +
+        // no other source for it, unlike Practitioner's Pattern B (a practitioner's own integration is
+        // keyed by actor, not by a Google account id). G3b (#10278): calendar.app.created instead of
+        // calendar.events — non-sensitive; FlowOS writes only to a secondary calendar it creates. access_type=offline +
         // prompt=consent: without both, Google issues a refresh token only on a tenant's very FIRST
         // consent ever — a later reconnect after a revoke would silently come back access-token-only.
-        query["scope"] = "openid https://www.googleapis.com/auth/calendar.events";
+        query["scope"] = "openid https://www.googleapis.com/auth/calendar.app.created";
         query["access_type"] = "offline";
         query["prompt"] = "consent";
 
@@ -80,6 +82,7 @@ internal static class IntegrationsGoogleConnectEndpoints
         IOAuthStateStore stateStore,
         IGoogleOAuthClient oauth,
         ConnectExternalProviderHandler handler,
+        EnsureTenantFlowOsCalendarHandler ensureCalendar,
         IOptions<GoogleOAuthOptions> options,
         IConfiguration configuration,
         CancellationToken cancellationToken)
@@ -116,8 +119,17 @@ internal static class IntegrationsGoogleConnectEndpoints
                 new ConnectExternalProviderCommand(
                     tenantId, ExternalProvider.Google, ExternalCapability.CalendarSync,
                     stateValue, tokens.ExternalAccountReference!, tokens.AccessToken, tokens.RefreshToken,
-                    now.AddSeconds(tokens.ExpiresInSeconds), GetUserId(request), now),
+                    now.AddSeconds(tokens.ExpiresInSeconds), GetUserId(request), now, UsesAppCalendar: true),
                 cancellationToken).ConfigureAwait(false);
+
+            try
+            {
+                await ensureCalendar.HandleAsync(new EnsureTenantFlowOsCalendarCommand(tenantId), cancellationToken).ConfigureAwait(false);
+            }
+            catch (InvalidOperationException)
+            {
+                // Best effort by design: the first sync creates the calendar if this did not.
+            }
         }
         catch (InvalidOperationException)
         {

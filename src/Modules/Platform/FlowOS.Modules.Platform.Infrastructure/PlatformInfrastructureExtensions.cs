@@ -168,6 +168,7 @@ public static class PlatformInfrastructureExtensions
             });
 
         services.AddScoped<ITenantRepository, TenantRepository>();
+        services.AddScoped<IWithheldTenants, FlowOS.Modules.Platform.Infrastructure.Tenants.WithheldTenants>();
         services.AddScoped<IEmptinessProbe, OpenIddictSubjectEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, SubjectHidingEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, DataExportPackageEmptinessProbe>();
@@ -180,6 +181,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<DeactivateTenantHandler>();
         services.AddScoped<UpdateStudioSettingsHandler>();
         services.AddScoped<ChangeStudioAddressHandler>();
+        services.AddScoped<ChangeStudioDistrictHandler>();
         services.AddScoped<SetGoogleSignInEnabledHandler>();
         services.AddScoped<SetFacebookSignInEnabledHandler>();
         services.AddScoped<SetTenantBookingGateHandler>();
@@ -254,6 +256,7 @@ public static class PlatformInfrastructureExtensions
         // #5879 — the platform-admin Users page: read-only person lookup, plus the audit its every read owes.
         services.AddScoped<IPersonAccountReader, FlowOS.Modules.Platform.Infrastructure.Identity.PersonAccountReader>();
         services.AddScoped<IAccountControlStore, FlowOS.Modules.Platform.Infrastructure.Identity.AccountControlStore>();
+        services.AddScoped<IReviewAccountStore, FlowOS.Modules.Platform.Infrastructure.Identity.ReviewAccountStore>();
         services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IStudioHostProbe, FlowOS.Modules.Platform.Infrastructure.Identity.StudioHostProbe>();
         services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.ISpaceAuthority, FlowOS.Modules.Platform.Infrastructure.Identity.SpaceAuthority>();
         // #5975, action A / DEC-137 — the account merge.

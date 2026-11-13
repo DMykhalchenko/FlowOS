@@ -491,6 +491,24 @@ public sealed class EventWizardModel
         return model;
     }
 
+    // #10112 — a class of a teacher WITHOUT a studio, opened on the overview. The teacher organises it herself, and the address it was created with (#6538) is not editable: booked people
+    // travel to it, so the update has no place to carry one and the overview draws the «Де» row without «Змінити» (PlaceLocked). An online class has no address to lock.
+    public static EventWizardModel FromVenuelessSlot(SlotEditDto slot, DateTime startLocal, int bookedCount = 0)
+    {
+        var model = FromSlot(slot, startLocal, null, bookedCount);
+        model.SetOrganiser(EventOrganiser.Self);
+        if (model.IsOnline || string.IsNullOrWhiteSpace(slot.Location))
+            return model;
+
+        model.SetPlace(EventPlace.Elsewhere);
+        model.Address = slot.Location.Trim();
+        model.PlaceLocked = true;
+        return model;
+    }
+
+    // The address of this class cannot be changed any more (see FromVenuelessSlot): the overview shows the place and offers no «Змінити» for it.
+    public bool PlaceLocked { get; private set; }
+
     // #9040 — «Дублювати заняття»: the wizard's state for a NEW class made from an existing one. The settings travel (what it is, where, who leads, seats, price, how long, at what time of day
     // and its feed choice); the DAY does not — a copy on the original's own day and hall would clash with it — so the date is the nearest day on which its time is still ahead, and the person
     // picks another on «Коли». Nothing that marks an EDIT travels (the originals the edit compares against, the series, the booked count), and neither does the meeting link (DEC-163, as for FromSlot) nor the cover (a clone never carries it, as on the flat form).

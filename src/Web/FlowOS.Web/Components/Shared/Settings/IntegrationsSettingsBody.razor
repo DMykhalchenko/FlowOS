@@ -300,8 +300,10 @@ else
     // here would give the same Meta Page two independent "connected" states, and this row would keep
     // reading Не під'єднано forever after a studio connects via Messenger — worse than not showing it.
     // See docs/ui/pages/admin/settings/spec.md §Інтеграції.
-    private static bool IsExcluded(TenantIntegrationAdminItem item)
-        => item.Provider == "Meta" && item.Capability == "Messaging";
+    //
+    // Meta v2 L2 (#10243, meta-integration-v2.md §3.7): every other Meta row («Конверсії реклами», «Бізнес-профіль», «Імпорт лідів») gives
+    // way to the one «Facebook та Instagram» row in «Канали простору» — board Integrations / IntegrationsMore.
+    private static bool IsExcluded(TenantIntegrationAdminItem item) => item.Provider == "Meta";
 
     private async Task RevokeAsync(TenantIntegrationAdminItem item)
     {

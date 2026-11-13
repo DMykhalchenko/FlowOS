@@ -173,7 +173,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, null);
         var cut = RenderPageWithNap(nap, "test-browser-key", Slot(OpenId, 10, 3, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda + .cls-map")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-shell > .cls-map")));
     }
 
     // The first-class chip is under the header in the list and beside the period in the week and the month — one chip in each, never two.
@@ -184,16 +184,14 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
             SlotToday(OpenId, 10, 3, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-trial-line")));
-        Assert.Empty(cut.FindAll(".cls-period-nav .cls-trial-line"));
-
-        SwitchTo(cut, 0);
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-period-nav .cls-trial-line")));
-        Assert.Single(cut.FindAll(".cls-trial-line"));
+        // Both are in the DOM and CSS shows one: the list's chip below 1024px, the period's chip (week, then month) from 1024px.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-lede-block .cls-trial-line")));
+        Assert.Single(cut.FindAll(".cls-period-nav .cls-trial-line"));   // the week is the default view
 
         SwitchTo(cut, 1);
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-period-nav .cls-trial-line")));
-        Assert.Single(cut.FindAll(".cls-trial-line"));
+        Assert.Single(cut.FindAll(".cls-lede-block .cls-trial-line"));
+        Assert.Equal(2, cut.FindAll(".cls-trial-line").Count);
     }
 
     // The month's chosen-day rows are the wide row (DeskSpaceClassesMonth): the hall joins the person under the title and the seats get
@@ -332,11 +330,13 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     [Fact]
     public void Started_ShowsBookingClosed_NoBookLink()
     {
+        // A class that already began is in the week (the default view from 1024px), not in the list, which holds what is still to come.
         var cut = RenderPage(SlotStartedToday(OpenId, capacity: 10, booked: 3));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
-        Assert.Equal("Booking closed", cut.Find(".pcr-chip").TextContent);
-        Assert.Empty(cut.FindAll("a.pcr-chip"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row")));
+        Assert.Equal("Booking closed", cut.Find(".cls-week-seats").TextContent);
+        Assert.Empty(cut.FindAll("a.cls-week-row"));
+        Assert.Empty(cut.FindAll(".cls-view--agenda .pcr"));
     }
 
     [Fact]
@@ -353,10 +353,9 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     {
         var cut = RenderPage(SlotStartedToday(OpenId, capacity: 10, booked: 10)); // 0 left AND started
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
-        Assert.Equal("Booking closed", cut.Find(".pcr-chip").TextContent);
-        Assert.Empty(cut.FindAll(".pcr-who--full"));
-        Assert.Empty(cut.FindAll("a.pcr-chip"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row")));
+        Assert.Equal("Booking closed", cut.Find(".cls-week-seats").TextContent);
+        Assert.Empty(cut.FindAll("a.cls-week-row"));
     }
 
     // ── #3745: the tenant-level booking-acceptance gate, independent of any slot's own status ──
@@ -522,7 +521,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
             Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-trial-line")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-lede-block .cls-trial-line")));
         Assert.Contains("First class free", cut.Markup);
         // The line sits outside the card entirely, not inside its footer (canon § Trial offer mark).
         Assert.Empty(cut.Find(".pcr").QuerySelectorAll(".cls-trial-line"));
@@ -535,7 +534,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Discounted, DiscountedPriceKopecks: 20_000),
             Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-trial-line")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-lede-block .cls-trial-line")));
         // #5594 — the amount, previously never shown anywhere on this mark.
         Assert.Contains("First class — 200\u00A0₴", cut.Markup);
     }
@@ -551,7 +550,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             Slot(FillingId, capacity: 10, booked: 9, PublicClassStatus.Open, priceKopecks: 50_000),
             Slot(FullId, capacity: 10, booked: 10, PublicClassStatus.Open, priceKopecks: 30_000));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-trial-line")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-lede-block .cls-trial-line")));
     }
 
     [Fact]
@@ -576,7 +575,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             Slot(CancelledId, capacity: 10, booked: 2, PublicClassStatus.Cancelled, priceKopecks: 88_800));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr--cancelled")));
-        Assert.Single(cut.FindAll(".cls-trial-line"));
+        Assert.Single(cut.FindAll(".cls-lede-block .cls-trial-line"));
     }
 
     // ── #3963: the same price, in the field a crawler reads ──
@@ -668,8 +667,8 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     {
         var cut = RenderPage(); // no slots
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-empty")));
-        Assert.Single(cut.FindAll(".cls-empty-action"));                        // the one relevant next action
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda .cls-empty")));
+        Assert.Single(cut.FindAll(".cls-view--agenda .cls-empty-action"));      // the one relevant next action
     }
 
     [Fact]
@@ -756,29 +755,45 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Equal(studioClock.StartOfDay(new DateTime(2027, 1, 18)), capturedTo);
     }
 
-    // Clicks a switcher segment (0 = Week, 1 = Month, 2 = List) and waits for the view to render.
+    // Clicks a switcher segment (0 = Week, 1 = Month) and waits for the view to render.
     private static void SwitchTo(IRenderedComponent<StudioClassesPage> cut, int index)
     {
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-switcher button.seg-item")));
         cut.FindAll(".cls-switcher button.seg-item")[index].Click();
     }
 
+    // D52-C14a (#10107): the list is the phone's page and is always in the DOM; the week is the default view from 1024px (CSS picks which
+    // shows); the month is in the DOM only once chosen.
     [Fact]
-    public void Agenda_IsTheDefaultView_TheGridsAreNotInTheDom()
+    public void ListAndWeek_AreInTheDom_TheMonthIsNot()
     {
         var cut = RenderPage(SlotToday(OpenId, 10, 3, PublicClassStatus.Open));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda")));
-        Assert.Empty(cut.FindAll(".cls-week-grid"));   // only the active view is rendered
+        Assert.Single(cut.FindAll(".cls-view--week"));
+        Assert.Single(cut.FindAll(".cls-week-grid"));
         Assert.Empty(cut.FindAll(".cls-month-grid"));
+        Assert.Equal("week", cut.Find(".cls-shell").GetAttribute("data-view"));
     }
 
     [Fact]
-    public void Switcher_OffersThreeSegments()
+    public void Switcher_OffersTwoSegments_WeekFirstAndActive_NoList()
     {
         var cut = RenderPage(SlotToday(OpenId, 10, 3, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".cls-switcher button.seg-item").Count));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-switcher button.seg-item").Count));
+        Assert.Equal(["Week", "Month"], cut.FindAll(".cls-switcher button.seg-item").Select(b => b.TextContent.Trim()));
+    }
+
+    [Fact]
+    public void ListRows_AreInTheDomWhatEverTheVisibleView_ForTheCrawlerAndThePhone()
+    {
+        var cut = RenderPage(SlotToday(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda .pcr")));
+        SwitchTo(cut, 1); // Month
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-grid")));
+        Assert.Single(cut.FindAll(".cls-view--agenda .pcr"));
     }
 
     [Fact]
@@ -1296,9 +1311,9 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         cut.FindAll(".cls-filter-trigger")[1].Click(); // hall — Ada never taught in Studio B
         cut.FindAll(".cls-filter-row").Single(r => r.TextContent.Contains("Studio B")).Click();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-empty")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda .cls-empty")));
         Assert.Empty(cut.FindAll(".pcr"));
-        Assert.Single(cut.FindAll(".cls-empty-action")); // the existing empty state's one next action, reused
+        Assert.Single(cut.FindAll(".cls-view--agenda .cls-empty-action")); // the existing empty state's one next action, reused
     }
 
     // #5470 code review — two distinct halls sharing a display name (Hall.Create/Update enforce no

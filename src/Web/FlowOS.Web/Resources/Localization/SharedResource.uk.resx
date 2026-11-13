@@ -73,8 +73,29 @@
   <data name="Common.Upload.Failed" xml:space="preserve">
     <value>Не вдалося додати фото. Перевірте зв’язок і спробуйте ще раз.</value>
   </data>
+  <data name="Common.Upload.OpenFailed" xml:space="preserve">
+    <value>Не вдалося відкрити це фото. Оберіть інше.</value>
+  </data>
+  <data name="Common.Upload.NoAnswer" xml:space="preserve">
+    <value>Застосунок не відповів. Перевірте зв’язок і спробуйте ще раз.</value>
+  </data>
+  <data name="Common.Upload.PrepareFailed" xml:space="preserve">
+    <value>Не вдалося підготувати фото. Спробуйте ще раз.</value>
+  </data>
   <data name="Common.Crop.Title" xml:space="preserve">
     <value>Кадрування фото</value>
+  </data>
+  <data name="Common.Crop.TitleWide" xml:space="preserve">
+    <value>Кадрування обкладинки</value>
+  </data>
+  <data name="Common.Crop.InstructionSquare" xml:space="preserve">
+    <value>Перетягніть фото, щоб обличчя було в колі. Збережеться лише те, що в колі.</value>
+  </data>
+  <data name="Common.Crop.InstructionWide" xml:space="preserve">
+    <value>Перетягніть фото, щоб потрібне було в рамці. Збережеться лише те, що в рамці.</value>
+  </data>
+  <data name="Common.Crop.InstructionFree" xml:space="preserve">
+    <value>Перетягніть фото і потягніть за кути рамки. Збережеться лише те, що в рамці.</value>
   </data>
   <data name="Common.Crop.Rotate" xml:space="preserve">
     <value>Повернути</value>
@@ -177,6 +198,9 @@
   </data>
   <data name="Common.UnexpectedError" xml:space="preserve">
     <value>Сталася неочікувана помилка. Спробуйте ще раз.</value>
+  </data>
+  <data name="Common.ErrorCode" xml:space="preserve">
+    <value>Код: {0}</value>
   </data>
   <data name="Common.Reconnecting" xml:space="preserve">
     <value>Відновлення з’єднання з сервером…</value>
@@ -1889,6 +1913,18 @@ Email: {Email}
   <data name="MeFeedback.Title" xml:space="preserve">
     <value>Що сталося?</value>
   </data>
+  <data name="MeFeedback.TitleDesk" xml:space="preserve">
+    <value>Напишіть нам</value>
+  </data>
+  <data name="MeFeedback.Intro" xml:space="preserve">
+    <value>Напишіть, що пішло не так або що б ви змінили. Ми читаємо кожен відгук.</value>
+  </data>
+  <data name="MeFeedback.DoneHeadTitle" xml:space="preserve">
+    <value>Відгук надіслано</value>
+  </data>
+  <data name="MeFeedback.DoneIntro" xml:space="preserve">
+    <value>Ми повернемося з відповіддю там, де ви попросили.</value>
+  </data>
   <data name="MeFeedback.MessageLabel" xml:space="preserve">
     <value>Повідомлення</value>
   </data>
@@ -1990,6 +2026,9 @@ Email: {Email}
   </data>
   <data name="MeFeedback.FactSpaceHint" xml:space="preserve">
     <value>без вашого контакту</value>
+  </data>
+  <data name="MeFeedback.DoneSpaceSentence" xml:space="preserve">
+    <value>Простір «{0}» вже отримав ваш текст — оплату й запис перевіряє він.</value>
   </data>
   <data name="MeFeedback.ErrorMessage" xml:space="preserve">
     <value>Будь ласка, введіть повідомлення.</value>
@@ -4007,6 +4046,9 @@ Email: {Email}
   <data name="MyStudents.ContactNotShared" xml:space="preserve">
     <value>не розкрито</value>
   </data>
+  <data name="MyStudents.Kicker" xml:space="preserve">
+    <value>Викладання</value>
+  </data>
   <data name="MyStudents.Title" xml:space="preserve">
     <value>Мої учні</value>
   </data>
@@ -4081,6 +4123,21 @@ Email: {Email}
   </data>
   <data name="Swipe.Resume" xml:space="preserve">
     <value>Продовжити</value>
+  </data>
+  <data name="Swipe.ExtendMembership" xml:space="preserve">
+    <value>Продовжити</value>
+  </data>
+  <data name="Swipe.PauseMembership" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="Swipe.ResumeMembership" xml:space="preserve">
+    <value>Відновити</value>
+  </data>
+  <data name="Membership.PausedToast" xml:space="preserve">
+    <value>Абонемент призупинено</value>
+  </data>
+  <data name="Membership.ResumedToast" xml:space="preserve">
+    <value>Абонемент відновлено</value>
   </data>
   <data name="MyStudents.Write" xml:space="preserve">
     <value>Написати</value>
@@ -4621,5 +4678,107 @@ Email: {Email}
   </data>
   <data name="Menu.D.TileVenues" xml:space="preserve">
     <value>Майданчики</value>
+  </data>
+  <data name="Notifications.Row.Booked" xml:space="preserve">
+    <value>записав(ла)ся</value>
+  </data>
+  <data name="Notifications.Row.Cancelled" xml:space="preserve">
+    <value>скасував(ла)</value>
+  </data>
+  <data name="Notifications.Row.Paid" xml:space="preserve">
+    <value>оплатив(ла)</value>
+  </data>
+  <data name="Notifications.Row.ClassClosed" xml:space="preserve">
+    <value>завершено</value>
+  </data>
+  <data name="Notifications.Body.Paid" xml:space="preserve">
+    <value>Надійшла оплата за ваше заняття</value>
+  </data>
+  <data name="Notifications.Body.PaidClass" xml:space="preserve">
+    <value>Надійшла оплата за ваше заняття «{0}»</value>
+  </data>
+  <data name="Notifications.Method.card" xml:space="preserve">
+    <value>карткою</value>
+  </data>
+  <data name="Notifications.Method.cash" xml:space="preserve">
+    <value>готівкою</value>
+  </data>
+  <data name="EventDetail.Fact.Class" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="EventDetail.Fact.Amount" xml:space="preserve">
+    <value>Сума</value>
+  </data>
+  <data name="EventDetail.Fact.Method" xml:space="preserve">
+    <value>Спосіб</value>
+  </data>
+  <data name="EventDetail.Fact.Who" xml:space="preserve">
+    <value>Хто</value>
+  </data>
+  <data name="MyNotifications.Action.DoneMark" xml:space="preserve">
+    <value>відмічено</value>
+  </data>
+  <data name="MyNotifications.Action.DoneRefund" xml:space="preserve">
+    <value>повернено</value>
+  </data>
+  <data name="MyNotifications.Action.DoneConfirm" xml:space="preserve">
+    <value>підтверджено</value>
+  </data>
+  <data name="MyNotifications.Action.DoneTakeSeat" xml:space="preserve">
+    <value>місце взято</value>
+  </data>
+  <data name="MyNotifications.Action.DoneReply" xml:space="preserve">
+    <value>відповідь надіслано</value>
+  </data>
+  <data name="MyNotifications.Action.DoneOther" xml:space="preserve">
+    <value>виконано</value>
+  </data>
+  <data name="HostingRequestAuthor.Title" xml:space="preserve">
+    <value>Мій запит студії</value>
+  </data>
+  <data name="HostingRequestAuthor.Eyebrow" xml:space="preserve">
+    <value>Ви надіслали запит</value>
+  </data>
+  <data name="HostingRequestAuthor.When" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="HostingRequestAuthor.Once" xml:space="preserve">
+    <value>один раз</value>
+  </data>
+  <data name="HostingRequestAuthor.Where" xml:space="preserve">
+    <value>Де</value>
+  </data>
+  <data name="HostingRequestAuthor.HallByStudio" xml:space="preserve">
+    <value>зал призначить студія</value>
+  </data>
+  <data name="HostingRequestAuthor.Online" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
+  <data name="HostingRequestAuthor.Who" xml:space="preserve">
+    <value>Хто</value>
+  </data>
+  <data name="HostingRequestAuthor.SeatsPrice" xml:space="preserve">
+    <value>Місця й ціна</value>
+  </data>
+  <data name="HostingRequestAuthor.Seats" xml:space="preserve">
+    <value>{0} місць</value>
+  </data>
+  <data name="HostingRequestAuthor.Free" xml:space="preserve">
+    <value>безкоштовно</value>
+  </data>
+  <data name="HostingRequestAuthor.Note" xml:space="preserve">
+    <value>Студія побачить запит у «Потребує дії». Заняття зʼявиться в її розкладі після підтвердження — ми повідомимо вас.</value>
+  </data>
+  <data name="HostingRequestAuthor.Cancel" xml:space="preserve">
+    <value>Скасувати запит</value>
+  </data>
+  <data name="HostingRequestAuthor.CancelQuestion" xml:space="preserve">
+    <value>Скасувати запит?</value>
+  </data>
+  <data name="HostingRequestAuthor.CancelConsequences" xml:space="preserve">
+    <value>Студія більше його не побачить. Ви зможете надіслати новий запит.</value>
+  </data>
+  <data name="HostingRequestAuthor.CancelDone" xml:space="preserve">
+    <value>Запит скасовано.</value>
   </data>
 </root>

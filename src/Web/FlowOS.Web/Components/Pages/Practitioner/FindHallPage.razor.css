@@ -8,7 +8,14 @@
     width: min(560px, calc(100% - 2 * var(--fh-gutter)));
     margin: 0 auto;
     padding: calc(var(--fh-gutter) + 24px - 12px) 16px 0;
-    gap: 12px;
+}
+
+/* #8305 (390): board FindHall draws the title, the rows and the list at x = 16, width 358 — the shell is already at x = 16, so its own 16 px of side padding doubled the gutter (x = 32, width 326, the class of #8297). */
+@media (max-width: 767.98px) {
+    /* #10114 (D52-K6): the title stands at y = 80, the one band of every phone page — the content area spends --screen-top-gap, so the column adds no room above it (ScreenTopGapGuardTests). */
+    .fh-shell {
+        padding: 0;
+    }
 }
 
 @media (min-width: 768px) {
@@ -21,18 +28,19 @@
 .fh-scroll {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    margin-top: 14px;
 }
 
 .fh-title {
-    margin: 0 0 4px;
+    margin: 0;
     font-family: var(--display);
-    font-size: 22px;
+    font-size: 24px;
+    line-height: 1.1;
     font-weight: 600;
     color: var(--sumi);
 }
 
-.fh-params { display: flex; flex-direction: column; }
+.fh-params { display: flex; flex-direction: column; margin-top: 6px; }
 
 .fh-row {
     display: flex;
@@ -50,7 +58,12 @@
     color: var(--sumi-3);
 }
 
-.fh-when { display: flex; gap: 8px; }
+/* Board FindHallWhen: «Дата» and «Початок» are two rows one under the other, a 12 px label over a 16 px value and a hairline (56 px each) — the two washi fields of #9605, stacked and set like the summary rows. */
+.fh-when { display: flex; flex-direction: column; }
+.fh-when ::deep .dtf-label,
+.fh-when ::deep .ftf-lbl { padding-top: 8px; margin-bottom: 2px; font-size: 12px; color: var(--sumi-2); }
+.fh-when ::deep .dtf-trigger,
+.fh-when ::deep .ftf-trigger { min-height: 0; padding: 0 0 8px; }
 
 .fh-input {
     -webkit-appearance: none;
@@ -110,7 +123,18 @@
 .fh-opt-main { font-size: 16px; color: var(--sumi); }
 .fh-opt-sub { font-size: 13px; color: var(--sumi-3); }
 
-.fh-summary { margin: 4px 0 0; font-size: 13px; color: var(--sumi-3); }
+.fh-summary {
+    margin: 0;
+    padding-bottom: 7px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--sumi);
+}
+.fh-summary-sort { font-size: 12px; font-weight: 400; color: var(--sumi-2); }
 
 .fh-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; transition: opacity var(--dur-fade); }
 .fh-list.is-loading { opacity: .6; }
@@ -124,8 +148,8 @@
     gap: 12px;
     flex: 1;
     min-width: 0;
-    min-height: 64px;
-    padding: 10px 2px;
+    min-height: 68px;
+    padding: 10px 0;
     border: 0;
     background: transparent;
     font: inherit;
@@ -139,16 +163,29 @@
 @media (hover: hover) { .fh-item-btn:hover { background: var(--paper-2); } }
 
 /* The skeleton reserves the final row height, so the list does not jump when it arrives. */
-.fh-item--skeleton { min-height: 64px; background: var(--paper-2); border-radius: 2px; }
+.fh-item--skeleton { min-height: 68px; background: var(--paper-2); border-radius: 2px; }
 
-.fh-thumb { flex: none; width: 48px; height: 48px; object-fit: cover; border-radius: 6px; }
+.fh-thumb { flex: none; width: 48px; height: 48px; object-fit: cover; border-radius: 12px; }
 
 .fh-item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.fh-item-name { font-size: 16px; color: var(--sumi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fh-item-meta { font-size: 13px; color: var(--sumi-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fh-item-name { font-size: 15px; font-weight: 600; color: var(--sumi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fh-item-meta { font-size: 12px; color: var(--sumi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.fh-price { flex: none; font-size: 16px; font-weight: 600; color: var(--sumi); }
-.fh-price--free { color: var(--take-ink); }
+.fh-price {
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--take-hi) 24%, transparent);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--take-ink);
+    white-space: nowrap;
+}
 
 .fh-note, .fh-field-error { margin: 12px 0; font-size: 14px; color: var(--sumi-3); }
 .fh-note-hint { display: block; margin-top: 2px; font-size: 13px; }
@@ -173,9 +210,7 @@
 .fh-more { align-self: center; }
 
 /* #8305 — board FindHall: the query is summary rows (label over value, a chevron); each opens a short sheet (FindHallWhen / FindHallDuration / FindHallWhere). */
-.fh-pair { display: flex; gap: 12px; }
-.fh-pair .fh-sum { flex: 1 1 0; min-width: 0; }
-.fh-pair .fh-sum:first-child { flex-grow: 1.7; }
+.fh-pair { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); column-gap: 16px; }
 
 .fh-sum {
     width: 100%;
@@ -196,18 +231,20 @@
 .fh-sum:focus-visible { outline: 2px solid var(--ouchre-ink); outline-offset: -2px; }
 
 .fh-sum-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
-.fh-sum-k { font-size: 12px; color: var(--sumi-3); }
+.fh-sum-k { font-size: 12px; color: var(--sumi-2); }
 .fh-sum-v { margin-top: 2px; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fh-sum-v--empty { color: var(--sumi-3); }
-.fh-sum ::deep svg { flex: none; color: var(--sumi-3); }
+.fh-sum-v--empty { color: var(--sumi-2); }
+.fh-sum-count { flex: none; font-size: 13px; color: var(--sumi-2); }
+.fh-sum ::deep svg { flex: none; color: var(--sumi-2); }
 
 .fh-sheet-title { margin: 0 0 8px; font-family: var(--display); font-weight: 600; font-size: 26px; line-height: 1.1; color: var(--sumi); }
-.fh-sheet-hint { margin: 10px 0 0; font-size: 13px; line-height: 1.4; color: var(--sumi-3); }
+.fh-sheet-hint { margin: 10px 0 0; font-size: 13px; line-height: 1.4; color: var(--sumi-2); }
 .fh-radius-k { display: block; margin-top: 14px; }
 .fh-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .fh-sheet .fh-seg { flex-wrap: nowrap; justify-content: space-between; margin-top: 12px; }
 .fh-sheet .fh-seg-opt { flex: 1 1 0; }
-.fh-sheet .fh-seg-opt { white-space: nowrap; padding: 0 4px; font-size: 14px; font-weight: 600; }
+.fh-sheet .fh-seg-opt { white-space: nowrap; padding: 0 4px; font-size: 14px; font-weight: 600; color: var(--sumi-2); }
+.fh-sheet .fh-seg-opt.is-on { color: var(--take-ink); }
 /* Board FindHallWhere: a framed field, text from the left; focus takes a 2 px take frame (D52-F1), no ring. */
 .fh-sheet .fh-input {
     width: 100%;

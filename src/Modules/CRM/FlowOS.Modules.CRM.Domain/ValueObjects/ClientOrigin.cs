@@ -16,4 +16,6 @@ public enum ClientOrigin
     Manual,
     // «абонемент» — the person bought a membership before ever booking (MembershipPurchaseClient).
     Membership,
+    // «імпорт» — the host brought the person in from a file or a pasted table (DEC-277 D27-S1, the student import of #10255).
+    Import,
 }

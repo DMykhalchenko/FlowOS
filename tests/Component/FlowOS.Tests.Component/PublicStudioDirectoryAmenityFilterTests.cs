@@ -50,6 +50,7 @@ public sealed class PublicStudioDirectoryAmenityFilterTests
         services.AddScoped(_ => pages);
         services.AddScoped(_ => slots);
         services.AddScoped(_ => places);
+        services.AddScoped<FlowOS.Modules.Platform.Application.Tenants.IWithheldTenants>(_ => new NoWithheldTenants());
         return new PublicStudioDirectoryClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
     }
 
@@ -104,5 +105,17 @@ public sealed class PublicStudioDirectoryAmenityFilterTests
 
         Assert.Empty(items);
         Assert.False(hasMore);
+    }
+    // #10222 / DEC-401 — the listability rule now asks the platform which studios are withheld; none is, here.
+    private sealed class NoWithheldTenants : FlowOS.Modules.Platform.Application.Tenants.IWithheldTenants
+    {
+        public Task<IReadOnlySet<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId>> WithheldAmongAsync(
+            IReadOnlyCollection<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId> candidateIds, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlySet<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId>>(new HashSet<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId>());
+
+        public Task<bool> IsWithheldAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, CancellationToken cancellationToken) => Task.FromResult(false);
+
+        public Task<bool> IsReviewAccountOfAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid actorId, CancellationToken cancellationToken) =>
+            Task.FromResult(false);
     }
 }

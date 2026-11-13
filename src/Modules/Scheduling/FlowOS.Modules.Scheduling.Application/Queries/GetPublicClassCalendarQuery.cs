@@ -78,7 +78,8 @@ public sealed class GetPublicClassCalendarHandler
                 slot.HallId is { } hallId && namesByHallId.TryGetValue(hallId.Value, out var hallName) ? hallName : null,
                 slot.HallId?.Value,
                 EventType: slot.EventType.ToString(),
-                Format: slot.Format.ToString()));
+                Format: slot.Format.ToString(),
+                BookingOpenedAtUtc: slot.BookingOpenedAtUtc));
         }
 
         return result;
@@ -146,4 +147,7 @@ public sealed record PublicClassSlot(
     string Format = "InPerson",
     // #9977, DEC-139 — whether the teacher may be NAMED in public MARKUP (JSON-LD): false when the person behind the class is hidden from the catalogue (or the hiding projection is not seeded). The class and the name on its
     // card are untouched (a catalogue hide keeps classes, DEC-139 item 4); only a structured-data «performer» is withheld, because the markup is what search and AI answers read. Set by the Web layer, which holds the projection.
-    bool InstructorNameableInMarkup = true);
+    bool InstructorNameableInMarkup = true,
+    // #10148 — when the class was published (first opened for booking), straight off ScheduleSlot.BookingOpenedAtUtc; null for a class opened before the field existed. Says Offer.validFrom in the
+    // Event markup; absent means the markup has no validFrom (nothing is filled backwards).
+    DateTimeOffset? BookingOpenedAtUtc = null);

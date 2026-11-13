@@ -280,6 +280,7 @@ internal sealed class IntegrationsAdminAuthHandler : AuthenticationHandler<Authe
     public const string UserIdHeader = "X-Test-User-Id";
     public const string RoleHeader = "X-Test-Role";
     public const string TenantHeader = "X-Test-Tenant-Id";
+    public const string ActorHeader = "X-Test-Actor-Id";
 
     public IntegrationsAdminAuthHandler(
         IOptionsMonitor<AuthenticationSchemeOptions> options,
@@ -301,6 +302,10 @@ internal sealed class IntegrationsAdminAuthHandler : AuthenticationHandler<Authe
 
         if (Request.Headers.TryGetValue(TenantHeader, out var tenant))
             claims.Add(new Claim("tenant_id", tenant.ToString()));
+
+        // #10243 — the person-level doors (/connect/instagram) read the platform actor, not a tenant.
+        if (Request.Headers.TryGetValue(ActorHeader, out var actor))
+            claims.Add(new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, actor.ToString()));
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, SchemeName));
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, SchemeName)));

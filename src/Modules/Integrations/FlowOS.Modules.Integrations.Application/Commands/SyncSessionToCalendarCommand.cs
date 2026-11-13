@@ -19,8 +19,6 @@ public sealed record SyncSessionToCalendarCommand(
 
 public sealed class SyncSessionToCalendarHandler
 {
-    private const string CalendarId = "primary";
-
     private readonly ITenantIntegrationRepository _integrations;
     private readonly IExternalAccountRepository _accounts;
     private readonly ITenantCalendarSyncRecordRepository _records;
@@ -89,12 +87,15 @@ public sealed class SyncSessionToCalendarHandler
         {
             var accessToken = _encryption.Decrypt(account.AccessTokenRef, command.TenantId);
             var payload = new GoogleCalendarEventPayload(command.Title, command.StartUtc, command.EndUtc, command.Location, publicDescription: null);
+            var calendarId = await TenantFlowOsCalendar
+                .ResolveAsync(account, command.TenantId, accessToken, now, _tokenRefresh, _adapter, _accounts, cancellationToken)
+                .ConfigureAwait(false);
             var googleEventId = await _tokenRefresh.ExecuteWithRefreshAsync(
                 account, command.TenantId, accessToken, now,
-                token => _adapter.InsertEventAsync(token, CalendarId, payload, cancellationToken),
+                token => _adapter.InsertEventAsync(token, calendarId, payload, cancellationToken),
                 cancellationToken).ConfigureAwait(false);
 
-            record.MarkSynced(googleEventId, now);
+            record.MarkSynced(googleEventId, now, account.UsesAppCalendar ? calendarId : null);
         }
         catch (InvalidOperationException ex)
         {

@@ -2,6 +2,8 @@ using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
@@ -12,10 +14,17 @@ using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Attendance;
 using FlowOS.Web.Notifications;
+using FlowOS.Web.Payments;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using BookingBookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
+using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
 
 namespace FlowOS.Tests.Component;
 
@@ -48,7 +57,9 @@ public sealed class PaymentHostNotificationHandlerTests
         Payment? payment,
         Order? order,
         PlatformActorId? host,
-        bool telegramBound = true)
+        bool telegramBound = true,
+        Booking? booking = null,
+        ScheduleSlot? slot = null)
     {
         var attempted = new List<(NotificationChannel, string, string, string, IReadOnlyDictionary<string, string>)>();
 
@@ -92,19 +103,27 @@ public sealed class PaymentHostNotificationHandlerTests
         clients.FindAsync(Arg.Any<ClientId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<Client?>(null));
 
+        var bookings = Substitute.For<IBookingRepository>();
+        bookings.FindAsync(Arg.Any<BookingBookingId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(booking));
+
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(slot));
+
         PaymentHostNotificationHandler handler = route switch
         {
             Route.Card => new PaymentCompletedHostNotificationHandler(
-                payments, orders, hostResolver, reachability, request, clients,
+                payments, orders, hostResolver, reachability, request, clients, bookings, slots,
                 NullLogger<PaymentCompletedHostNotificationHandler>.Instance),
             Route.Monobank => new MonobankPaymentCompletedHostNotificationHandler(
-                payments, orders, hostResolver, reachability, request, clients,
+                payments, orders, hostResolver, reachability, request, clients, bookings, slots,
                 NullLogger<MonobankPaymentCompletedHostNotificationHandler>.Instance),
             Route.Pos => new PosChargeCompletedHostNotificationHandler(
-                payments, orders, hostResolver, reachability, request, clients,
+                payments, orders, hostResolver, reachability, request, clients, bookings, slots,
                 NullLogger<PosChargeCompletedHostNotificationHandler>.Instance),
             Route.Cash => new PaymentAcceptedHostNotificationHandler(
-                payments, orders, hostResolver, reachability, request, clients,
+                payments, orders, hostResolver, reachability, request, clients, bookings, slots,
                 NullLogger<PaymentAcceptedHostNotificationHandler>.Instance),
             _ => throw new ArgumentOutOfRangeException(nameof(route)),
         };
@@ -330,5 +349,56 @@ public sealed class PaymentHostNotificationHandlerTests
             ASettlementMessage(Route.Card, tenantId, Guid.NewGuid()), CancellationToken.None);
 
         Assert.Empty(built.Attempted);
+    }
+
+    // A fixed instant far enough ahead that the slot is never in the past.
+    private static readonly DateTimeOffset ClassStart = new(2099, 6, 1, 9, 0, 0, TimeSpan.Zero);
+
+    private static ScheduleSlot AFutureSlot(TenantId tenantId, string title)
+    {
+        var start = ClassStart;
+        return ScheduleSlot.Create(tenantId, title, new TimeRange(start, start.AddHours(1)), capacity: 10, discipline: "yoga", HallId.New(), null);
+    }
+
+    private static Booking ABookingOf(TenantId tenantId, ScheduleSlot slot) =>
+        Booking.Create(
+            tenantId, new BookingClientId(Guid.NewGuid()), new BookingSlotId(slot.Id.Value),
+            tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: ClassStart, nowUtc: ClassStart.AddDays(-2));
+
+    // D52-E8 / #10171: the payment detail's «Заняття» row and its main key «До заняття» need the class, and the event carries none — it is reached through the order's booking.
+    [Fact]
+    public async Task HandleAsync_PaymentForAClassBooking_ParametersNameTheClassAndOpenTheHostsBooking()
+    {
+        var tenantId = TenantId.New();
+        var slot = AFutureSlot(tenantId, "Ранкова хатха");
+        var booking = ABookingOf(tenantId, slot);
+        var order = Order.Create(tenantId, ConnectionOwner.Studio(tenantId), PaymentClientId.ForCrmClient(Guid.NewGuid()), BookingPaymentOrderId.For(booking.Id.Value), 50000, "Yoga class", ClassStart.AddDays(-2));
+        var payment = ASettledPayment(tenantId, order, Route.Card);
+        var built = Build(Route.Card, payment, order, new PlatformActorId(Guid.NewGuid()), booking: booking, slot: slot);
+
+        await built.Handler.HandleAsync(ASettlementMessage(Route.Card, tenantId, payment.Id.Value), default);
+
+        var parameters = built.Attempted[0].Parameters;
+        Assert.Equal("Ранкова хатха", parameters["ClassName"]);
+        Assert.Equal(
+            NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost, slot.Id.Value, booking.Id.Value),
+            parameters[NotificationParameterKeys.TargetRoute]);
+    }
+
+    // The control: an order that is not a booking's (a membership, a shop order — here the harness's own «booking-1», which is no id) carries no class, and the row keeps the key «Відкрити».
+    [Fact]
+    public async Task HandleAsync_PaymentForAnOrderWithNoBooking_CarriesNoClassAndNoTarget()
+    {
+        var tenantId = TenantId.New();
+        var order = AnOrder(tenantId);
+        var payment = ASettledPayment(tenantId, order, Route.Card);
+        var built = Build(Route.Card, payment, order, new PlatformActorId(Guid.NewGuid()));
+
+        await built.Handler.HandleAsync(ASettlementMessage(Route.Card, tenantId, payment.Id.Value), default);
+
+        var parameters = built.Attempted[0].Parameters;
+        Assert.False(parameters.ContainsKey("ClassName"));
+        Assert.False(parameters.ContainsKey(NotificationParameterKeys.TargetRoute));
     }
 }

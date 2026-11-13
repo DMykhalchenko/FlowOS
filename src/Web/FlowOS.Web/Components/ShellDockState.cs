@@ -28,7 +28,7 @@ public sealed class ShellDockState
     // loses Закрити/Зберегти and no later switch brings it back.
     private int _token;
     private int _issued;
-    private (DockContext Context, int Token, bool CanSave)? _under;
+    private readonly List<(DockContext Context, int Token, bool CanSave)> _covered = [];
 
     private readonly ILogger<ShellDockState>? _logger;
 
@@ -71,7 +71,7 @@ public sealed class ShellDockState
         EnforceKeyLimit(context);
         var token = ++_issued;
         _token = token;
-        _under = null;
+        _covered.Clear();
         Current = context;
         _originPath = CurrentPath();
         CanSave = false;
@@ -82,13 +82,16 @@ public sealed class ShellDockState
 
     /// A surface that covers another one for a while (a sheet over a wizard) enters OVER it: the dock is not a stack, so the covered context is kept here and
     /// handed back, with its own token and its «can save» state, when the covering surface exits. If the covered surface exits FIRST (the page is left with the
-    /// sheet still open) its Exit(token) drops the kept context, so the later exit of the sheet leaves the dock empty instead of resurrecting one nobody owns. ONE level only: a second EnterOver replaces what was kept, so a sheet opened over a sheet would lose the surface beneath both — no such surface exists yet.
+    /// sheet still open) its Exit(token) drops the kept context, so the later exit of the sheet leaves the dock empty instead of resurrecting one nobody owns. A sheet opened over a sheet keeps both surfaces beneath (the crop step over an avatar sheet over its page, #10197): they come back one at a time, innermost first.
     public int EnterOver(DockContext context)
     {
         EnforceKeyLimit(context);
-        (DockContext, int, bool)? under = Current is null ? null : (Current, _token, CanSave);
+        var under = Current is null ? ((DockContext, int, bool)?)null : (Current, _token, CanSave);
+        var keptBelow = _covered.ToArray();
         var token = Enter(context);
-        _under = under;
+        _covered.AddRange(keptBelow);
+        if (under is { } covered)
+            _covered.Add(covered);
         return token;
     }
 
@@ -122,17 +125,19 @@ public sealed class ShellDockState
     {
         if (Current is null)
             return;
-        if (_under is { } under && token == under.Token)
+        var coveredIndex = _covered.FindIndex(c => c.Token == token);
+        if (coveredIndex >= 0)
         {
-            _under = null;
+            _covered.RemoveAt(coveredIndex);
             return;
         }
 
         if (token != _token)
             return;
-        if (_under is { } covered)
+        if (_covered.Count > 0)
         {
-            _under = null;
+            var covered = _covered[^1];
+            _covered.RemoveAt(_covered.Count - 1);
             _token = covered.Token;
             Current = covered.Context;
             CanSave = covered.CanSave;
@@ -158,7 +163,7 @@ public sealed class ShellDockState
 
     private void ForceExit()
     {
-        _under = null;
+        _covered.Clear();
         Current = null;
         _originPath = null;
         CanSave = false;

@@ -6,7 +6,7 @@
 |---|---|
 | **Route** | `/s/{Slug}/buy/{PlanId:guid}` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/MembershipPurchasePage.razor` — built by #3741. *(This cell carried a planned-route marker until the route existed. `PageSpecRouteGuardTests` treats such a marker as SELF-CLEARING and fails once the `@page` lands, so it has to be dropped in the same change that builds the page — left in place it would go on excusing a route it is supposed to police. Do not restate the marker's literal wording here, even to explain it: the guard's regex matches the phrase followed by an issue number wherever it appears in this cell, so a note ABOUT the marker re-arms the marker. That is not hypothetical — it failed exactly this way in #3741.)* |
-| **Layout** | LandingLayout |
+| **Layout** | `ReadingLayout` (no site header, no footer) — the page draws the board's own top row «‹ Назад» + the wordmark (D52-S8a, #10084) |
 | **Auth** | **mixed**, exactly as `../book/[SlotId]/spec.md` — `[AllowAnonymous]` on the attribute, with the page redirecting to `/account/sign-in?returnUrl=…` itself at the one branch that converts. Not `[Authorize]`: this app's default policy already demands an authenticated user, so `AuthorizeRouteView` would redirect an anonymous visitor **before this component's code runs**, and a plan that was withdrawn or never existed would send them to sign in to be told so (#3794 learned this live on the sibling route). |
 | **Archetype** | Tenant-Mobile (conversion surface) — a **form/detail** surface under `component-canon.md` §4a, explicitly *not* a public feed (§6d names `BookingPage` and `ConversionFormPage` as this same case) |
 | **Board** | `canvas/BuyPlan.html` — via [`board-index.md`](../../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
@@ -129,6 +129,11 @@ A **plan card** (`mp-plan-card`) — name · terms · price — rendered in ever
   the cash (`RecordOfflinePaymentCommand` → `MembershipOnPaymentAcceptedHandler`), so the page claims no membership before
   that. The board draws no label for the key in this state; the page keeps «Оплатити <сума>». The board's «30 днів від першого
   заняття» is NOT built: validity runs from the day of payment.
+- **The frame is the board's (D52-S8a, owner 11.11, #10084):** column x = 24, 342 wide at 390; a top row `.mp-top` — «‹ Назад»
+  (Golos 15/600, green) to `/s/{Slug}` on the left, the wordmark on the right; no public header, no breadcrumb, no footer;
+  the policy line and the «Оплатити» key (`.mp-foot`) are the last block of a full-height frame and stand at its foot. The radio
+  mark is the board's flat 22 px ring (2 px `--cta-fill` + a 10 px dot when chosen), not the washi embossed one; the consent line
+  says «правилами повернення простору»; «Для кого» prints the last four digits of the phone in pairs, «••• 12 45».
 - **Back-link to `/s/{Slug}`** in every state — the discovery-graph edge this route owes its visitor
   (`page-canon.md` §6). It is the studio's **name**, never the slug.
 

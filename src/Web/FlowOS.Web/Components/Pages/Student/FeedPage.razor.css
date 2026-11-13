@@ -252,8 +252,9 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    /* 16px inline: the text lines up with the rows' content (the class row and FlowCard both inset 16px); the line spans the full width, as theirs do. */
-    padding: 16px 16px 7px;
+    /* 16px inline, text and line alike: the boards draw every hairline of the list from x = 16 to the right margin (ActualStudent 16–374, #10117). */
+    margin-inline: 16px;
+    padding: 16px 0 7px;
     border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
     color: var(--sumi);
 }
@@ -600,6 +601,16 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
 /* The segments are the strip from 1024 px and the three numerals below it, so the filter's «Вид» is a third face of the same axis at every width: it is not drawn on this cell (#8286 layer 8). */
 .me-feed--clients ::deep .ff-slot:has([data-category="view"]) {
     display: none;
+}
+
+/* #10117 — the row's hairline is inset like the day header's (board ActualStudent: 16 to the right margin). The row keeps its 16px padding and its 1px border (now
+   transparent, so the height is the same); the line is a background strip drawn in that border. No pseudo-element: the feed adds no line of its own (#8766). */
+.fd ::deep [class~="cr"] {
+    border-bottom-color: transparent;
+    background-image: linear-gradient(var(--line-row), var(--line-row));
+    background-repeat: no-repeat;
+    background-position: 16px 100%;
+    background-size: calc(100% - 32px) 1px;
 }
 
 /* The hall column of the class row on the wide feed (board DeskActual, «Камерний зал»): time · title · hall · state. Scoped to the feed list, so the narrow day panel (#8154) keeps its three columns. */

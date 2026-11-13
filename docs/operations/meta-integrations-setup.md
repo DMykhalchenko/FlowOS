@@ -145,7 +145,7 @@ handler is shared, so there is nothing extra to register for linking.
 **A second, separate set of redirect URIs is needed for Messenger Page connect** (#3709/#3970 —
 the studio-admin "Підключити сторінку" flow at `/admin/settings?active=messenger`, distinct from
 Tier 1 login above). `MessengerPageConnectEndpoints.StartAsync` redirects to Facebook's own
-`/v19.0/dialog/oauth` with `redirect_uri` built by `BuildCallbackUri` — this **is** an OAuth
+`/{GraphApiVersion}/dialog/oauth` (`Meta:GraphApiVersion`, default `v25.0`) with `redirect_uri` built by `BuildCallbackUri` — this **is** an OAuth
 redirect flow, and Facebook validates that `redirect_uri` against the app's "Valid OAuth Redirect
 URIs" exactly like the login flow does, so it needs its own entries, one pair per stage (Facebook
 and Instagram are separate callback paths even though they share one Meta app):
@@ -155,6 +155,16 @@ and Instagram are separate callback paths even though they share one Meta app):
 | **Local (dev)** | `http://localhost:8080/connect/messenger-page/facebook/callback`, `http://localhost:8080/connect/messenger-page/instagram/callback` |
 | **Staging** | `https://staging.<domain>/connect/messenger-page/facebook/callback`, `https://staging.<domain>/connect/messenger-page/instagram/callback` |
 | **Production** | `https://<domain>/connect/messenger-page/facebook/callback`, `https://<domain>/connect/messenger-page/instagram/callback` |
+
+**And one more, for the space's «Facebook та Instagram» connect through Facebook Login for Business** (Meta v2 L2,
+#10243, `MetaBusinessConnectEndpoints`, `/settings?active=integrations`): one callback, no surface in the path, because
+one consent connects the Page and the Instagram account linked to it.
+
+| Stage | Redirect URI (Facebook Login for Business connect) |
+|-------|------------------------------------------|
+| **Local (dev)** | `http://localhost:8080/connect/meta/callback` |
+| **Staging** | `https://staging.<domain>/connect/meta/callback` |
+| **Production** | `https://<domain>/connect/meta/callback` |
 
 `BuildCallbackUri` derives `<domain>` from the incoming request's scheme+host unless
 `Meta:OAuthRedirectBaseUrl` is set, in which case it overrides the base outright — check which
@@ -210,6 +220,33 @@ that must be registered on the app. Its base is read directly off `IConfiguratio
 Meta__OAuthRedirectBaseUrl = <optional — overrides the auto-detected scheme+host, e.g.
                                https://staging.<domain>>
 ```
+
+**A teacher's own Instagram — Instagram API with Instagram Login** (Meta v2 L1, #10243, `PractitionerInstagramConnectEndpoints`,
+`/connect/instagram/*`, scope `instagram_business_basic` only):
+
+```
+Meta__InstagramAppId     = <Instagram app id>       # Meta app → Instagram → API setup with Instagram login — NOT Meta__AppId
+Meta__InstagramAppSecret = <Instagram app secret>   # SECRET — likewise the Instagram one, not Meta__AppSecret
+```
+
+Register `https://<domain>/connect/instagram/callback` (and the staging host's) under that product's **Business login settings →
+OAuth redirect URIs**; it is built from the same `Meta__OAuthRedirectBaseUrl` as the other Meta callbacks. Either value empty: the door
+refuses in-app (`/settings?place=teach&instagram=unconfigured`). Nothing is stored but the confirmed Instagram user id and @username —
+the short-lived token is used once to read `/me` and dropped.
+
+**Facebook Login for Business configuration** (Meta v2 L2, #10243, [`meta-integration-v2.md`](../architecture/meta-integration-v2.md) §3.4):
+
+```
+Meta__BusinessLoginConfigId = <configuration id>   # not a secret; Meta app → Facebook Login for Business → Configurations
+```
+
+Create the configuration on the Meta app that serves Messenger (prod: FlowOS Messaging) with token type **System-user access
+token**, assets **Pages** and **Instagram accounts**, and the permissions `pages_show_list`, `pages_messaging`, `business_management`
+(L3 adds the messaging permissions of Instagram). With the id set, `/connect/meta/start` sends `config_id` (and
+`override_default_response_type=true`, which Meta requires for a system-user token in the code flow) instead of a scope list, and the
+connection records `token_grant = BusinessSystemUser` when `/debug_token` reports `SYSTEM_USER`. Unset, the connect still works with
+`scope=pages_show_list,pages_messaging,business_management` and a token derived from the admin's own user token (`token_grant = User`):
+portfolio-owned Pages become visible, but the connection depends on that admin keeping their role.
 
 Unset by default: `BuildCallbackUri` falls back to the current request's own scheme and host, which
 is correct as long as the deployment terminates TLS (or forwards `X-Forwarded-Proto`, as staging's

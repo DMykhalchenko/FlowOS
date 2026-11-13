@@ -61,13 +61,44 @@ public sealed class RewardRuleTests
             RewardRule.Create(Studio, trigger, 1, RewardKind.Points, 5, null, Now)));
     }
 
+    // #7335 — with the streak evaluated, every trigger an owner may choose is available.
     [Theory]
+    [InlineData(RewardTrigger.PlanCompleted)]
     [InlineData(RewardTrigger.Attendances)]
     [InlineData(RewardTrigger.StreakWeeks)]
-    public void ATriggerNothingEvaluatesYet_IsNotAvailable(RewardTrigger trigger)
+    public void EveryTriggerAnOwnerMayChoose_IsAvailable(RewardTrigger trigger)
     {
-        Assert.Equal("gamification.rule_trigger_not_available", KeyOf(() =>
-            RewardRule.Create(Studio, trigger, 3, RewardKind.Points, 5, null, Now)));
+        Assert.True(RewardRule.IsOwnerSelectable(trigger));
+        Assert.True(RewardRule.IsAvailable(trigger));
+    }
+
+    [Fact]
+    public void AStreakRule_IsCreated_ForAnyCountOfWeeksOfAtLeastOne()
+    {
+        var rule = RewardRule.Create(Teacher, RewardTrigger.StreakWeeks, 4, RewardKind.Badge, 0, Lotus, Now);
+
+        Assert.Equal(4, rule.Threshold);
+        Assert.Equal("gamification.rule_threshold_invalid", KeyOf(() =>
+            RewardRule.Create(Teacher, RewardTrigger.StreakWeeks, 0, RewardKind.Badge, 0, Lotus, Now)));
+    }
+
+    // #7398 — the attended-visit ledger counts attendances, so an owner may now make a rule on them, with any count of at least one.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(10)]
+    public void AnAttendancesRule_IsAvailable_ForAnyCountOfAtLeastOne(int threshold)
+    {
+        var rule = RewardRule.Create(Teacher, RewardTrigger.Attendances, threshold, RewardKind.Badge, 0, Lotus, Now);
+
+        Assert.Equal(RewardTrigger.Attendances, rule.Trigger);
+        Assert.Equal(threshold, rule.Threshold);
+    }
+
+    [Fact]
+    public void AnAttendancesRule_OfNoVisits_IsRefused()
+    {
+        Assert.Equal("gamification.rule_threshold_invalid", KeyOf(() =>
+            RewardRule.Create(Studio, RewardTrigger.Attendances, 0, RewardKind.Points, 5, null, Now)));
     }
 
     [Theory]

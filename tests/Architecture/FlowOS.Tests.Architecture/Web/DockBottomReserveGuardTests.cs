@@ -134,6 +134,28 @@ public sealed class DockBottomReserveGuardTests
         }
     }
 
+    // #10160 (design chat, 11.11) — a sheet that HIDES the dock has no dock for its last field to clear, so its bottom is its own 24px plus the home-indicator inset, never the dock's fade reserve. The rule is
+    // the shared panel's, for every HidesDock sheet: FlowSheet marks the panel, FlowSheetPanel.razor.css pads it. (Measured 495px on the discipline detail sheet and 531px on add-own before, against the 450px board.)
+    [Fact]
+    public void SheetThatHidesTheDock_DoesNotKeepTheFadeReserve()
+    {
+        var shared = Path.Combine(WebRoot, "Components", "Shared");
+        var panelCss = File.ReadAllText(Path.Combine(shared, "FlowSheetPanel.razor.css"));
+        var sheet = File.ReadAllText(Path.Combine(shared, "FlowSheet.razor"));
+
+        Assert.Contains("HidesDock ? \"fsh-sheet--nodock\"", sheet);
+        var rule = Regex.Match(panelCss, @"\.fsh-sheet--nodock\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
+        Assert.Contains("calc(24px + env(safe-area-inset-bottom))", rule);
+        Assert.DoesNotContain("--dock-fade-h", rule);
+    }
+
+    // The board TeachDiscDetail draws the phone sheet 450px tall, more than its content: the detail sheet keeps that height on a phone (measured 450 at 390, 323 without it).
+    [Fact]
+    public void DisciplineDetailSheet_KeepsTheBoardsPhoneHeight()
+    {
+        Assert.Matches(@"@media \(max-width: 599px\)\s*\{\s*\.fsh-sheet\.tdb-sheet--detail\s*\{\s*min-height\s*:\s*450px\s*;", AppCss);
+    }
+
     [Fact]
     public void Feed_ReservesThePillOnly_SoItsRowsStillDissolveUnderTheDock()
     {

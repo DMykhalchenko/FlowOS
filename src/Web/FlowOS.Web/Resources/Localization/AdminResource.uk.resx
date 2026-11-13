@@ -2347,11 +2347,8 @@
   <data name="Collaborations.Loading" xml:space="preserve">
     <value>Завантаження…</value>
   </data>
-  <data name="Collaborations.EmptyTitle" xml:space="preserve">
-    <value>Поки немає співпраць.</value>
-  </data>
-  <data name="Collaborations.EmptyHint" xml:space="preserve">
-    <value>Запрошення до співпраці надсилає простір — щойно воно надійде, ви побачите його тут. Або відкрийте свій простір, щоб працювати незалежно.</value>
+  <data name="Collaborations.EmptyBody" xml:space="preserve">
+    <value>Тут будуть простори, з якими ви співпрацюєте, і їхні запрошення. Знайдіть простір, що чекає ваших напрямів, — або простір запросить вас сам, коли знайде вас у «Ведучих».</value>
   </data>
   <data name="Collaborations.HostOwnStudio" xml:space="preserve">
     <value>Відкрити простір</value>
@@ -3745,6 +3742,9 @@
   <data name="StudioSettings.LogoUploadLabel" xml:space="preserve">
     <value>Завантажити логотип</value>
   </data>
+  <data name="StudioSettings.LogoReplace" xml:space="preserve">
+    <value>Завантажити інше</value>
+  </data>
   <data name="StudioSettings.LogoRemove" xml:space="preserve">
     <value>Прибрати</value>
   </data>
@@ -3840,6 +3840,201 @@
   </data>
   <data name="ImportSchedule.BackToText" xml:space="preserve">
     <value>Назад до тексту</value>
+  </data>
+  <data name="ClientImport.Title" xml:space="preserve">
+    <value>Імпорт учнів</value>
+  </data>
+  <data name="ClientImport.Lead" xml:space="preserve">
+    <value>Імʼя, телефон і email — у будь-якому порядку. Таблицю з Google Контактів (файл CSV) розпізнаємо самі.</value>
+  </data>
+  <data name="ClientImport.Example" xml:space="preserve">
+    <value>Ірина Мороз; 067 123 45 67; ira@example.com</value>
+  </data>
+  <data name="ClientImport.HowTo" xml:space="preserve">
+    <value>Як вивантажити з Google Контактів</value>
+  </data>
+  <data name="ClientImport.Template" xml:space="preserve">
+    <value>Завантажити шаблон .csv</value>
+  </data>
+  <data name="ClientImport.RawLabel" xml:space="preserve">
+    <value>Учні — вставте таблицю сюди</value>
+  </data>
+  <data name="ClientImport.RawRequired" xml:space="preserve">
+    <value>Вставте таблицю або виберіть файл.</value>
+  </data>
+  <data name="ClientImport.FileTooLarge" xml:space="preserve">
+    <value>Файл більший за 1 МБ. Розбийте його на кілька.</value>
+  </data>
+  <data name="ClientImport.FileUnreadable" xml:space="preserve">
+    <value>Не вдалося прочитати файл. Збережіть його як CSV UTF-8.</value>
+  </data>
+  <data name="ClientImport.GoogleContacts" xml:space="preserve">
+    <value>Google Контакти</value>
+  </data>
+  <data name="ClientImport.GoogleNote" xml:space="preserve">
+    <value>Колонки Google Контактів розпізнано: імʼя, телефон, email.</value>
+  </data>
+  <data name="ClientImport.MergedNote" xml:space="preserve">
+    <value>Злито повторів у файлі: {0} — той самий телефон чи email, що в рядку вище.</value>
+  </data>
+  <data name="ClientImport.GroupCheck" xml:space="preserve">
+    <value>Перевірте</value>
+  </data>
+  <data name="ClientImport.GroupReady" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="ClientImport.GroupNotAdded" xml:space="preserve">
+    <value>Не додано</value>
+  </data>
+  <data name="ClientImport.GroupAdded" xml:space="preserve">
+    <value>Додано</value>
+  </data>
+  <data name="ClientImport.RowN" xml:space="preserve">
+    <value>рядок {0}</value>
+  </data>
+  <data name="ClientImport.RowTitle" xml:space="preserve">
+    <value>Рядок {0}</value>
+  </data>
+  <data name="ClientImport.Merge" xml:space="preserve">
+    <value>Обʼєднати</value>
+  </data>
+  <data name="ClientImport.Skip" xml:space="preserve">
+    <value>Пропустити</value>
+  </data>
+  <data name="ClientImport.Fix" xml:space="preserve">
+    <value>Виправити</value>
+  </data>
+  <data name="ClientImport.More" xml:space="preserve">
+    <value>ще {0}</value>
+  </data>
+  <data name="ClientImport.Consent" xml:space="preserve">
+    <value>Ці люди погодились, щоб простір зберігав їхні контакти у FlowOS</value>
+  </data>
+  <data name="ClientImport.ConsentReason" xml:space="preserve">
+    <value>Підтвердьте згоду, щоб додати</value>
+  </data>
+  <data name="ClientImport.WillAdd.One" xml:space="preserve">
+    <value>Додамо {0} учня</value>
+  </data>
+  <data name="ClientImport.WillAdd.Few" xml:space="preserve">
+    <value>Додамо {0} учнів</value>
+  </data>
+  <data name="ClientImport.WillAdd.Many" xml:space="preserve">
+    <value>Додамо {0} учнів</value>
+  </data>
+  <data name="ClientImport.DoneSub.One" xml:space="preserve">
+    <value>Додано {0}</value>
+  </data>
+  <data name="ClientImport.DoneSub.Few" xml:space="preserve">
+    <value>Додано {0}</value>
+  </data>
+  <data name="ClientImport.DoneSub.Many" xml:space="preserve">
+    <value>Додано {0}</value>
+  </data>
+  <data name="ClientImport.DoneCaption" xml:space="preserve">
+    <value>Додано {0}, не додано {1}</value>
+  </data>
+  <data name="ClientImport.ToStudents" xml:space="preserve">
+    <value>До учнів</value>
+  </data>
+  <data name="ClientImport.OriginImport" xml:space="preserve">
+    <value>імпорт</value>
+  </data>
+  <data name="ClientImport.Merged" xml:space="preserve">
+    <value>обʼєднано</value>
+  </data>
+  <data name="ClientImport.NoContact" xml:space="preserve">
+    <value>без контакту</value>
+  </data>
+  <data name="ClientImport.Why.PhoneExists" xml:space="preserve">
+    <value>цей телефон уже є</value>
+  </data>
+  <data name="ClientImport.Why.EmailExists" xml:space="preserve">
+    <value>цей email уже є</value>
+  </data>
+  <data name="ClientImport.Why.NameRequired" xml:space="preserve">
+    <value>немає імені</value>
+  </data>
+  <data name="ClientImport.Why.PhoneInvalid" xml:space="preserve">
+    <value>телефон не розпізнано</value>
+  </data>
+  <data name="ClientImport.Why.EmailInvalid" xml:space="preserve">
+    <value>email не розпізнано</value>
+  </data>
+  <data name="ClientImport.Why.TooMany" xml:space="preserve">
+    <value>більше 500 рядків — решту не прочитано</value>
+  </data>
+  <data name="ClientImport.FixTitle" xml:space="preserve">
+    <value>Виправити рядок {0}</value>
+  </data>
+  <data name="ClientImport.FixName" xml:space="preserve">
+    <value>Імʼя</value>
+  </data>
+  <data name="ClientImport.FixPhone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="ClientImport.FixEmail" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="ClientImport.FixEmailPlaceholder" xml:space="preserve">
+    <value>пошта</value>
+  </data>
+  <data name="ClientImport.FixHint" xml:space="preserve">
+    <value>Імʼя потрібне. Телефон або email можна залишити порожніми — учня буде додано без контакту.</value>
+  </data>
+  <data name="ClientImport.FixNameRequired" xml:space="preserve">
+    <value>Вкажіть імʼя.</value>
+  </data>
+  <data name="AddStudent.ImportRow" xml:space="preserve">
+    <value>Додати кількох — з файлу</value>
+  </data>
+  <data name="ImportSchedule.TabCalendar" xml:space="preserve">
+    <value>Календар</value>
+  </data>
+  <data name="ImportSchedule.UploadIcs" xml:space="preserve">
+    <value>Завантажити .ics</value>
+  </data>
+  <data name="ImportSchedule.CalendarFile" xml:space="preserve">
+    <value>{0} · Google Календар</value>
+  </data>
+  <data name="ImportSchedule.IcsEvents.One" xml:space="preserve">
+    <value>{0} подія</value>
+  </data>
+  <data name="ImportSchedule.IcsEvents.Few" xml:space="preserve">
+    <value>{0} події</value>
+  </data>
+  <data name="ImportSchedule.IcsEvents.Many" xml:space="preserve">
+    <value>{0} подій</value>
+  </data>
+  <data name="ImportSchedule.IcsPeriod" xml:space="preserve">
+    <value>Період</value>
+  </data>
+  <data name="ImportSchedule.IcsWeeks.One" xml:space="preserve">
+    <value>{0} тиждень</value>
+  </data>
+  <data name="ImportSchedule.IcsWeeks.Few" xml:space="preserve">
+    <value>{0} тижні</value>
+  </data>
+  <data name="ImportSchedule.IcsWeeks.Many" xml:space="preserve">
+    <value>{0} тижнів</value>
+  </data>
+  <data name="ImportSchedule.IcsSeats" xml:space="preserve">
+    <value>Місць у групі</value>
+  </data>
+  <data name="ImportSchedule.IcsDiscipline" xml:space="preserve">
+    <value>Дисципліна за замовчуванням</value>
+  </data>
+  <data name="ImportSchedule.IcsRequired" xml:space="preserve">
+    <value>Спершу оберіть файл .ics, який ви експортували з Google Календаря.</value>
+  </data>
+  <data name="ImportSchedule.IcsNotUtf8" xml:space="preserve">
+    <value>Цей файл не в кодуванні UTF-8, тож це не схоже на експорт календаря. Експортуйте його з Google Календаря ще раз.</value>
+  </data>
+  <data name="ImportSchedule.IcsUnreadable" xml:space="preserve">
+    <value>Не вдалося прочитати файл. Спробуйте ще раз.</value>
+  </data>
+  <data name="ImportSchedule.BackToCalendar" xml:space="preserve">
+    <value>Обрати інший файл</value>
   </data>
   <data name="ImportSchedule.RowsSection" xml:space="preserve">
     <value>Рядки</value>
@@ -5595,6 +5790,12 @@
   </data>
   <data name="Audit.Action.platform.users.unlock" xml:space="preserve">
     <value>Розблоковано акаунт</value>
+  </data>
+  <data name="Audit.Action.platform.users.review_account_create" xml:space="preserve">
+    <value>Створено акаунт для перевірки</value>
+  </data>
+  <data name="Audit.Action.platform.users.review_account_revoke" xml:space="preserve">
+    <value>Завершено акаунт для перевірки</value>
   </data>
   <data name="Audit.Action.platform.users.sessions_end" xml:space="preserve">
     <value>Завершено всі сеанси акаунта</value>
@@ -7486,14 +7687,20 @@
   <data name="FindHall.ShowMore" xml:space="preserve">
     <value>Показати ще</value>
   </data>
-  <data name="FindHall.Summary.One" xml:space="preserve">
-    <value>{0} зал · Вільні о {1}</value>
+  <data name="FindHall.FreeAt" xml:space="preserve">
+    <value>Вільні о {0}</value>
   </data>
-  <data name="FindHall.Summary.Few" xml:space="preserve">
-    <value>{0} зали · Вільні о {1}</value>
+  <data name="FindHall.SortByDistance" xml:space="preserve">
+    <value>за відстанню</value>
   </data>
-  <data name="FindHall.Summary.Many" xml:space="preserve">
-    <value>{0} залів · Вільні о {1}</value>
+  <data name="FindHall.Count.One" xml:space="preserve">
+    <value>{0} зал</value>
+  </data>
+  <data name="FindHall.Count.Few" xml:space="preserve">
+    <value>{0} зали</value>
+  </data>
+  <data name="FindHall.Count.Many" xml:space="preserve">
+    <value>{0} залів</value>
   </data>
   <data name="FindHall.Metres" xml:space="preserve">
     <value>{0} м</value>
@@ -8516,7 +8723,19 @@
     <value>Поверх, двір, вхід.</value>
   </data>
   <data name="StudioSettings.AddressCityLabel" xml:space="preserve">
-    <value>Місто, район</value>
+    <value>Місто</value>
+  </data>
+  <data name="StudioSettings.AddressDistrictLabel" xml:space="preserve">
+    <value>Район</value>
+  </data>
+  <data name="StudioSettings.AddressDistrictPick" xml:space="preserve">
+    <value>{0} · виберіть свій район</value>
+  </data>
+  <data name="StudioSettings.AddressDistrictNone" xml:space="preserve">
+    <value>Не вибрано</value>
+  </data>
+  <data name="StudioSettings.AddressDistrictHint" xml:space="preserve">
+    <value>Район — зі списку міста: за ним вас знаходять у пошуку «йога Поділ».</value>
   </data>
   <data name="Visibility.Heading" xml:space="preserve">
     <value>Видимість у пошуку</value>
@@ -8658,5 +8877,116 @@
   </data>
   <data name="Visibility.Item.Contact" xml:space="preserve">
     <value>Контакт у «Зв'язок»</value>
+  </data>
+  <data name="MetaSettings.RowName" xml:space="preserve">
+    <value>Facebook та Instagram</value>
+  </data>
+  <data name="MetaSettings.RowSub" xml:space="preserve">
+    <value>сторінка й Instagram простору</value>
+  </data>
+  <data name="MetaSettings.Intro" xml:space="preserve">
+    <value>Підключіть сторінку Facebook простору і пов'язаний із нею акаунт Instagram.</value>
+  </data>
+  <data name="MetaSettings.IntroNote" xml:space="preserve">
+    <value>Потрібна роль на сторінці або доступ до неї в бізнес-портфоліо Meta.</value>
+  </data>
+  <data name="MetaSettings.PageEyebrow" xml:space="preserve">
+    <value>Сторінка</value>
+  </data>
+  <data name="MetaSettings.PickInFacebook" xml:space="preserve">
+    <value>сторінку оберете у вікні Facebook</value>
+  </data>
+  <data name="MetaSettings.Connect" xml:space="preserve">
+    <value>Підключити</value>
+  </data>
+  <data name="MetaSettings.Works" xml:space="preserve">
+    <value>працює</value>
+  </data>
+  <data name="MetaSettings.ConnectedCount" xml:space="preserve">
+    <value>Підключено · {0}</value>
+  </data>
+  <data name="MetaSettings.FacebookSince" xml:space="preserve">
+    <value>сторінка Facebook · з {0}</value>
+  </data>
+  <data name="MetaSettings.InstagramSince" xml:space="preserve">
+    <value>Instagram · з {0}</value>
+  </data>
+  <data name="MetaSettings.ChooseOther" xml:space="preserve">
+    <value>Обрати іншу сторінку</value>
+  </data>
+  <data name="MetaSettings.Disconnect" xml:space="preserve">
+    <value>Відключити</value>
+  </data>
+  <data name="MetaSettings.NoPages" xml:space="preserve">
+    <value>Сторінок не знайдено</value>
+  </data>
+  <data name="MetaSettings.NoPagesChoice" xml:space="preserve">
+    <value>У вікні Facebook доступ до сторінок не було дозволено, тому FlowOS не бачить жодної.</value>
+  </data>
+  <data name="MetaSettings.NoPagesChoiceStep1" xml:space="preserve">
+    <value>Натисніть «Підключити ще раз».</value>
+  </data>
+  <data name="MetaSettings.NoPagesChoiceStep2" xml:space="preserve">
+    <value>У вікні Facebook позначте сторінку простору і залиште дозволи увімкненими.</value>
+  </data>
+  <data name="MetaSettings.NoPagesRole" xml:space="preserve">
+    <value>Сторінка простору належить бізнес-портфоліо, а у вашого акаунта Facebook немає доступу до неї.</value>
+  </data>
+  <data name="MetaSettings.NoPagesRoleStep1" xml:space="preserve">
+    <value>Попросіть адміністратора портфоліо в Meta Business Suite надати вам доступ до сторінки.</value>
+  </data>
+  <data name="MetaSettings.NoPagesRoleStep2" xml:space="preserve">
+    <value>Поверніться сюди й натисніть «Підключити ще раз».</value>
+  </data>
+  <data name="MetaSettings.NoPagesUnread" xml:space="preserve">
+    <value>Facebook не надіслав список сторінок. Спробуйте ще раз за кілька хвилин.</value>
+  </data>
+  <data name="MetaSettings.Reconnect" xml:space="preserve">
+    <value>Підключити ще раз</value>
+  </data>
+  <data name="MetaSettings.ConnectRefused" xml:space="preserve">
+    <value>Facebook не прийняв підключення. Спробуйте ще раз за кілька хвилин.</value>
+  </data>
+  <data name="TeachInstagram.Title" xml:space="preserve">
+    <value>Instagram</value>
+  </data>
+  <data name="TeachInstagram.Confirmed" xml:space="preserve">
+    <value>підтверджено</value>
+  </data>
+  <data name="TeachInstagram.LinkEyebrow" xml:space="preserve">
+    <value>Посилання для профілю Instagram</value>
+  </data>
+  <data name="TeachInstagram.LinkSub" xml:space="preserve">
+    <value>запис на ваші заняття</value>
+  </data>
+  <data name="TeachInstagram.Disconnect" xml:space="preserve">
+    <value>Відключити Instagram</value>
+  </data>
+  <data name="TeachInstagram.Intro" xml:space="preserve">
+    <value>Підключіть професійний акаунт Instagram (Business або Creator). Сторінка Facebook для цього не потрібна.</value>
+  </data>
+  <data name="TeachInstagram.IntroNote" xml:space="preserve">
+    <value>Ваш профіль на FlowOS покаже цей акаунт як підтверджений.</value>
+  </data>
+  <data name="TeachInstagram.AccountEyebrow" xml:space="preserve">
+    <value>Акаунт</value>
+  </data>
+  <data name="TeachInstagram.NotConnectedWord" xml:space="preserve">
+    <value>не підключено</value>
+  </data>
+  <data name="TeachInstagram.Declined" xml:space="preserve">
+    <value>Підключення не завершилося в Instagram. Якщо ви закрили вікно випадково, спробуйте ще раз.</value>
+  </data>
+  <data name="TeachInstagram.Taken" xml:space="preserve">
+    <value>Цей акаунт Instagram уже підтверджено для іншої людини на FlowOS.</value>
+  </data>
+  <data name="TeachInstagram.Refused" xml:space="preserve">
+    <value>Instagram не прийняв підключення. Спробуйте ще раз за кілька хвилин.</value>
+  </data>
+  <data name="TeachInstagram.Unconfigured" xml:space="preserve">
+    <value>Підключити Instagram тут поки неможливо: у цьому середовищі FlowOS не налаштовано вхід через Instagram.</value>
+  </data>
+  <data name="Settings.List.TeachInstagram" xml:space="preserve">
+    <value>Instagram</value>
   </data>
 </root>

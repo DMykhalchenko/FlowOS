@@ -21,7 +21,8 @@
     }
     else
     {
-        <h2 class="na-title" id="na-title">@Shared["Actual.Actions.Title"] · @Rows.Count</h2>
+        @* Board ActualStudent: the title at the left, the count at the right edge (12px, muted), one line under both. *@
+        <h2 class="na-title" id="na-title"><span>@Shared["Actual.Actions.Title"]</span><span class="na-count">@Rows.Count</span></h2>
         <ul class="na-list">
             @foreach (var row in Rows)
             {

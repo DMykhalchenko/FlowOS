@@ -268,7 +268,15 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
                 .ListTenantIdsWithBookingOpenSlotAsync(candidateIds, now, now.Add(BookableHorizon), cancellationToken)
                 .ConfigureAwait(false);
 
+        // DEC-401 / #10222 — the one place a studio is kept out of every list: discover, the localities, the class
+        // catalogue, the sitemap and the places all read through here, so a review account's studio is withheld by
+        // asking once. Asked of the platform, not restated: the fact is derived from the owning account.
+        var withheld = await sp.GetRequiredService<IWithheldTenants>()
+            .WithheldAmongAsync(candidateIds, cancellationToken)
+            .ConfigureAwait(false);
+
         return candidates
+            .Where(t => !withheld.Contains(t.Id))
             .Where(t => publishedTenantIds.Contains(t.Id) || bookableTenantIds.Contains(t.Id))
             .ToList();
     }

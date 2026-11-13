@@ -103,4 +103,59 @@ public sealed class HallWindowLockTests(SharedPostgresContainer postgres) : IAsy
 
         await rentals.SaveChangesAsync(CancellationToken.None);
     }
+
+    // flowos-ops#2731 — a unit of work that fails before it saves used to leave the lock's transaction open on the scoped context, and the
+    // next BeginTransaction on it threw «already in a transaction» (it took a staging start-up down in a loop).
+    [Fact]
+    public async Task ReleasingTheLock_EndsTheTransactionItOpened_SoTheContextCanBeginAnother()
+    {
+        await using var scheduling = SchedulingContext();
+        var slots = new ScheduleSlotRepository(scheduling);
+        await slots.LockHallWindowAsync(TenantId.New(), new HallId(Guid.NewGuid()), CancellationToken.None);
+        Assert.NotNull(scheduling.Database.CurrentTransaction);
+
+        await slots.ReleaseHallWindowLockAsync(CancellationToken.None);
+
+        Assert.Null(scheduling.Database.CurrentTransaction);
+        await using var next = await scheduling.Database.BeginTransactionAsync();
+    }
+
+    [Fact]
+    public async Task ReleasingWhenNoLockWasTaken_IsANoOp()
+    {
+        await using var scheduling = SchedulingContext();
+        await using var held = await scheduling.Database.BeginTransactionAsync();
+        var slots = new ScheduleSlotRepository(scheduling);
+
+        await slots.ReleaseHallWindowLockAsync(CancellationToken.None);
+
+        Assert.Equal(held.TransactionId, scheduling.Database.CurrentTransaction!.TransactionId);
+    }
+
+    // #10203 — the Leasing twin: a decision refused before it saves must hand back the transaction the hall lock opened.
+    [Fact]
+    public async Task ReleasingTheRentalLock_EndsTheTransactionItOpened_SoTheContextCanBeginAnother()
+    {
+        await using var leasing = LeasingContext();
+        var rentals = new HallRentalRequestRepository(leasing);
+        await rentals.LockHallAsync(TenantId.New(), Guid.NewGuid(), CancellationToken.None);
+        Assert.NotNull(leasing.Database.CurrentTransaction);
+
+        await rentals.ReleaseHallLockAsync(CancellationToken.None);
+
+        Assert.Null(leasing.Database.CurrentTransaction);
+        await using var next = await leasing.Database.BeginTransactionAsync();
+    }
+
+    [Fact]
+    public async Task ReleasingTheRentalLockWhenNoneWasTaken_IsANoOp()
+    {
+        await using var leasing = LeasingContext();
+        await using var held = await leasing.Database.BeginTransactionAsync();
+        var rentals = new HallRentalRequestRepository(leasing);
+
+        await rentals.ReleaseHallLockAsync(CancellationToken.None);
+
+        Assert.Equal(held.TransactionId, leasing.Database.CurrentTransaction!.TransactionId);
+    }
 }

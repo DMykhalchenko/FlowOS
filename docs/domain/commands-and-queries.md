@@ -407,12 +407,14 @@ Queries:
 - DeactivateRewardRule
 - AwardForLearningPlan (the owner's rules decide; a stored rule's award is keyed `<fact>@<ruleId>`)
 - ReverseLearningPlanAwards (points reversed; a granted reward — a rule's badge included — is not taken back)
+- ReconcileAttendedVisits (#7398 — a sealed class's present set; FirstAttendance / TenAttendances, «N attendances» and, #7335, «streak of N weeks» rules)
 
 ### Queries
 - GetClientAchievements
 - GetClientRewards
 - GetClientChallengeProgress
 - GetOwnerRewardRules (an owner reads their own rules only)
+- GetAchievementsOverview (#7335, DEC-403 — one person's streak, last 12 weeks, badges earned and not earned; only the subjects that are them)
 
 ### Typical errors
 - `gamification.achievement_already_unlocked`
@@ -424,6 +426,7 @@ Queries:
 - `gamification.rule_badge_required`, `gamification.rule_badge_not_allowed`, `gamification.rule_not_active`
 - `gamification.badge_name_invalid`, `gamification.badge_icon_invalid` (a key outside the fixed set of twelve), `gamification.badge_description_too_long`
 - `gamification.rule_subject_owner_mismatch`, `gamification.rule_limit_reached` (the 21st active rule of an owner)
+- `gamification.visit_owner_required`, `gamification.visit_occurrence_required` (#7398 — an attended visit names the class and its owner)
 
 ---
 

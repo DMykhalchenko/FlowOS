@@ -1,9 +1,11 @@
 using Bunit;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Memberships;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 
 namespace FlowOS.Tests.Component;
 
@@ -11,7 +13,11 @@ namespace FlowOS.Tests.Component;
 // state is the badge row, not the hero's context line; «Діє до» and the visits left are labelled facts.
 public sealed class MembershipDetailTests : FlowOSTestContext
 {
-    public MembershipDetailTests() => Services.AddScoped(_ => Substitute.For<IMembershipAdminClient>());
+    public MembershipDetailTests()
+    {
+        Services.AddScoped(_ => Substitute.For<IMembershipAdminClient>());
+        Services.AddScoped(_ => Substitute.For<FlowOS.Web.Admin.IStudioSettingsClient>());
+    }
 
     private IRenderedComponent<MembershipDetail> RenderDetail(string status, int remaining, bool unlimited = false)
     {
@@ -26,13 +32,15 @@ public sealed class MembershipDetailTests : FlowOSTestContext
     [InlineData("Active", "ok")]
     [InlineData("Suspended", "wait")]
     [InlineData("Expired", "term")]
-    public void Status_IsTheOneBadge_ToneFollowingTheState(string status, string tone)
+    public void Status_IsADotAndAWord_ToneFollowingTheState(string status, string tone)
     {
         var cut = RenderDetail(status, remaining: 3);
 
-        var badge = Assert.Single(cut.FindAll(".mbd-badge"));
-        Assert.Contains($"mbd-badge--{tone}", badge.ClassList);
-        Assert.Empty(cut.FindAll(".mbd-hero-sub"));
+        var state = Assert.Single(cut.FindAll(".mbd-state"));
+        Assert.Contains($"mbd-state--{tone}", state.ClassList);
+        Assert.Single(state.QuerySelectorAll(".mbd-state-dot"));
+        Assert.Empty(cut.FindAll(".mbd-badge"));
+        Assert.Empty(cut.FindAll(".mbd-hero-ctx"));
     }
 
     [Fact]
@@ -40,7 +48,7 @@ public sealed class MembershipDetailTests : FlowOSTestContext
     {
         var cut = RenderDetail("Frozen", remaining: 3);
 
-        Assert.Empty(cut.FindAll(".mbd-badge"));
+        Assert.Empty(cut.FindAll(".mbd-state"));
         Assert.DoesNotContain("Frozen", cut.Markup);
     }
 
@@ -55,20 +63,42 @@ public sealed class MembershipDetailTests : FlowOSTestContext
                 new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2020, 2, 1, 0, 0, 0, TimeSpan.Zero), HasLapsed: true))
             .Add(c => c.TenantId, Guid.NewGuid()));
 
-        var badge = Assert.Single(cut.FindAll(".mbd-badge"));
-        Assert.Contains("mbd-badge--term", badge.ClassList);
+        var state = Assert.Single(cut.FindAll(".mbd-state"));
+        Assert.Contains("mbd-state--term", state.ClassList);
+        Assert.Empty(cut.FindAll(".mbd-badge"));
         Assert.Single(cut.FindAll(".mbd-row"));
     }
 
     [Fact]
-    public void ASpentMembership_CarriesASecondBadge_AndAnActiveOneWithVisitsDoesNot()
+    public void ASpentMembership_CarriesTheSpentBadge_AndAnActiveOneWithVisitsDoesNot()
     {
         var spent = RenderDetail("Active", remaining: 0);
         var live = RenderDetail("Active", remaining: 3);
 
-        Assert.Equal(2, spent.FindAll(".mbd-badge").Count);
-        Assert.Contains("mbd-badge--wait", spent.FindAll(".mbd-badge")[1].ClassList);
-        Assert.Single(live.FindAll(".mbd-badge"));
+        var badge = Assert.Single(spent.FindAll(".mbd-badge"));
+        Assert.Contains("mbd-badge--wait", badge.ClassList);
+        Assert.Empty(live.FindAll(".mbd-badge"));
+    }
+
+    // Boards (#10099): «Ірина Мороз · Простір Дихання» under the plan title — the client alone until the space's name is read.
+    [Fact]
+    public void TheLineUnderTheTitle_IsTheClient_AndTheSpaceOnceItsNameIsRead()
+    {
+        var cut = RenderDetail("Active", remaining: 3);
+
+        Assert.Equal("Daria Koval", cut.Find(".mbd-hero-line").TextContent.Trim());
+    }
+
+    [Fact]
+    public void VisitsLeft_OfTheTotal_WhenTheTakenOnesAreKnown()
+    {
+        var cut = Render<MembershipDetail>(p => p
+            .Add(c => c.Membership, new TenantMembershipView(
+                Guid.NewGuid(), Guid.NewGuid(), "Daria Koval", "8 visits", "Active", 2,
+                ValidFrom, ValidUntil, ConsumedVisits: 6))
+            .Add(c => c.TenantId, Guid.NewGuid()));
+
+        Assert.Equal("2 of 8", cut.FindAll(".mbd-row")[1].QuerySelector(".mbd-row-rt")!.TextContent.Trim());
     }
 
     [Fact]
@@ -84,10 +114,72 @@ public sealed class MembershipDetailTests : FlowOSTestContext
     {
         var cut = RenderDetail("Active", remaining: 0, unlimited: true);
 
-        var badge = Assert.Single(cut.FindAll(".mbd-badge"));
-        Assert.Contains("mbd-badge--ok", badge.ClassList);
+        Assert.Contains("mbd-state--ok", Assert.Single(cut.FindAll(".mbd-state")).ClassList);
+        Assert.Empty(cut.FindAll(".mbd-badge"));
         var visits = cut.FindAll(".mbd-row")[1];
         Assert.DoesNotContain("0", visits.QuerySelector(".mbd-row-rt")!.TextContent);
         Assert.Equal("Unlimited", visits.QuerySelector(".mbd-row-rt")!.TextContent.Trim());
+    }
+
+    // Boards MembershipSheet / MembershipSheetSuspended (#8676, #10079): active — «Редагувати · Призупинити», suspended — «Редагувати · Відновити»; no reason field, no dialog.
+    // A fixed term far ahead: the sheet reads «lapsed» from ValidUntil against the clock, so a membership that must stay active needs a date that cannot pass.
+    private static readonly DateTimeOffset ValidFrom = new(2020, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset ValidUntil = new(2099, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    private IReadOnlyList<DockKey> DockKeys() => Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+
+    [Fact]
+    public void Active_DockHasEditAndAnImmediatePause_AndNoReasonField()
+    {
+        var cut = RenderDetail("Active", remaining: 3);
+
+        Assert.Equal(["Edit", "Suspend"], DockKeys().Skip(1).Select(k => k.Label).ToArray());
+        Assert.Equal("pause", DockKeys()[^1].IconName);
+        Assert.Equal(DockKeyKind.Danger, DockKeys()[^1].Kind);
+        Assert.Empty(cut.FindAll("input"));
+    }
+
+    [Fact]
+    public void Suspended_DockHasEditAndResume_NotSuspend()
+    {
+        RenderDetail("Suspended", remaining: 3);
+
+        Assert.Equal(["Edit", "Resume"], DockKeys().Skip(1).Select(k => k.Label).ToArray());
+        Assert.Equal("play", DockKeys()[^1].IconName);
+        Assert.Equal(DockKeyKind.Primary, DockKeys()[^1].Kind);
+    }
+
+    [Fact]
+    public async Task Pause_CallsTheClientAtOnce_WithTheManualCode()
+    {
+        var client = Services.GetRequiredService<IMembershipAdminClient>();
+        var called = false;
+        var cut = Render<MembershipDetail>(p => p
+            .Add(c => c.Membership, new TenantMembershipView(Guid.NewGuid(), Guid.NewGuid(), "Daria Koval", "8 visits", "Active", 3,
+                ValidFrom, ValidUntil))
+            .Add(c => c.TenantId, Guid.NewGuid())
+            .Add(c => c.OnSuspended, () => called = true));
+
+        await cut.InvokeAsync(() => DockKeys()[^1].OnClick.InvokeAsync());
+
+        await client.Received(1).SuspendMembershipAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), "studio.manual", Arg.Any<CancellationToken>());
+        Assert.True(called);
+    }
+
+    [Fact]
+    public async Task Resume_CallsTheClientAndTellsTheFeed()
+    {
+        var client = Services.GetRequiredService<IMembershipAdminClient>();
+        var called = false;
+        var cut = Render<MembershipDetail>(p => p
+            .Add(c => c.Membership, new TenantMembershipView(Guid.NewGuid(), Guid.NewGuid(), "Daria Koval", "8 visits", "Suspended", 3,
+                ValidFrom, ValidUntil))
+            .Add(c => c.TenantId, Guid.NewGuid())
+            .Add(c => c.OnResumed, () => called = true));
+
+        await cut.InvokeAsync(() => DockKeys()[^1].OnClick.InvokeAsync());
+
+        await client.Received(1).ResumeMembershipAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        Assert.True(called);
     }
 }

@@ -46,7 +46,7 @@
             <button type="button" class="fh-sum" aria-haspopup="dialog" name="fh-open-duration" @onclick="() => OpenParamSheet(ParamSheet.Duration)">
                 <span class="fh-sum-text">
                     <span class="fh-sum-k">@Localizer["FindHall.Duration"]</span>
-                    <span class="fh-sum-v">@HoursText(_hours)</span>
+                    <span class="fh-sum-v">@HoursText(_minutes)</span>
                 </span>
                 <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
             </button>
@@ -60,6 +60,10 @@
                 <span class="fh-sum-k">@Localizer["FindHall.Where"]</span>
                 <span class="fh-sum-v @(_origin is null ? "fh-sum-v--empty" : null)">@WhereText</span>
             </span>
+            @if (_state is FindHallState.Ready && _origin is not null)
+            {
+                <span class="fh-sum-count">@HallCount</span>
+            }
             <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
         </button>
     </div>
@@ -95,11 +99,11 @@
             {
                 <span class="fh-sr" id="fh-hours-label">@Localizer["FindHall.Duration"]</span>
                 <div class="fh-seg" role="radiogroup" aria-labelledby="fh-hours-label">
-                    @foreach (var hours in DurationOptions)
+                    @foreach (var minutes in DurationOptions)
                     {
-                        <button type="button" role="radio" aria-checked="@(hours == _hours)" class="fh-seg-opt @(hours == _hours ? "is-on" : null)"
-                                @onclick="() => SetHoursAsync(hours)">
-                            @HoursText(hours)
+                        <button type="button" role="radio" aria-checked="@(minutes == _minutes)" class="fh-seg-opt @(minutes == _minutes ? "is-on" : null)"
+                                @onclick="() => SetDurationAsync(minutes)">
+                            @HoursText(minutes)
                         </button>
                     }
                 </div>
@@ -168,7 +172,10 @@
     }
     else if (_state is FindHallState.Ready or FindHallState.Loading)
     {
-        <p class="fh-summary" aria-live="polite">@Summary</p>
+        <p class="fh-summary" aria-live="polite">
+            <span>@string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.FreeAt"].Value, _time.ToString("HH:mm", CultureInfo.InvariantCulture))</span>
+            <span class="fh-summary-sort">@Localizer["FindHall.SortByDistance"]</span>
+        </p>
         <ul class="fh-list @(_state == FindHallState.Loading ? "is-loading" : null)" aria-busy="@(_state == FindHallState.Loading)">
             @foreach (var hall in _halls)
             {
@@ -207,8 +214,8 @@
 
     @if (_selected is { } selected && _selectedStart is { } start && _searcher is { } searcher)
     {
-        <BookHallSheet Hall="selected" Start="start" Hours="_hours" HourOptions="DurationOptions" Searcher="searcher" OwnStudios="_ownStudios" Gone="_selectedGone"
-                       OnHoursChanged="SetHoursAsync" OnBooked="SearchAfterBookingAsync" OnClose="CloseSheet" />
+        <BookHallSheet Hall="selected" Start="start" Minutes="_minutes" DurationOptions="BookOptions" Searcher="searcher" OwnStudios="_ownStudios" Gone="_selectedGone"
+                       OnDurationChanged="SetDurationAsync" OnBooked="SearchAfterBookingAsync" OnClose="CloseSheet" />
     }
 </div>
 }
@@ -221,12 +228,17 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private static readonly int[] DurationOptions = [1, 2, 3, 4, 6, 8];
+    private static readonly int[] DurationOptions = [60, 120, 180, 240, 360, 480];
+
+    // Board BookHall: the booking segment is 1 · 1,5 · 2 h; a longer search (3 h and up) keeps its own length as a fourth option so the sheet never shows no choice lit.
+    private static readonly int[] BookingSteps = [60, 90, 120];
+
+    private IReadOnlyList<int> BookOptions => BookingSteps.Contains(_minutes) ? BookingSteps : [.. BookingSteps, _minutes];
     private static readonly double[] RadiusOptions = [1, 2, 5, 10, 25];
 
     private DateOnly _date;
     private TimeOnly _time;
-    private int _hours = 1;
+    private int _minutes = 60;
     private double _radiusKm = 2;
     private string _placeText = string.Empty;
     private GeoCoordinates? _origin;
@@ -246,8 +258,7 @@
     private CancellationTokenSource? _typing;
     private CancellationTokenSource? _searching;
 
-    private string Summary => FlowOS.Web.Profile.ProfileMetaFormatter.Plural(
-        Localizer, "FindHall.Summary", _halls.Count, _time.ToString("HH:mm", CultureInfo.InvariantCulture));
+    private string HallCount => FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "FindHall.Count", _halls.Count);
 
     private bool _enabled;
 
@@ -293,9 +304,9 @@
         return RestartSearchAsync();
     }
 
-    private Task SetHoursAsync(int hours)
+    private Task SetDurationAsync(int minutes)
     {
-        _hours = hours;
+        _minutes = minutes;
         return RestartSearchAsync();
     }
 
@@ -431,7 +442,7 @@
         try
         {
             var query = new FindFreeHallsQuery(
-                searcher, origin, _radiusKm, _date, _hours, _time, Clock.GetUtcNow(), _take + 1, _ownStudios);
+                searcher, origin, _radiusKm, _date, _minutes, _time, Clock.GetUtcNow(), _take + 1, _ownStudios);
             var found = await FindHall.FindAsync(query, token);
             if (token.IsCancellationRequested)
                 return;
@@ -521,9 +532,11 @@
         _ => Localizer["FindHall.Where"].Value,
     };
 
-    private string WhenText => $"{new DateTime(_date, _time).ToString("ddd, d MMM", CultureInfo.CurrentCulture)} · {_time.ToString("HH:mm", CultureInfo.InvariantCulture)}";
+    // Boards FindHall / FindHallWhen draw the day as «ср, 14 жовт» — the month abbreviation without the dot the culture's format brings.
+    private string WhenText => $"{new DateTime(_date, _time).ToString("ddd, d MMM", CultureInfo.CurrentCulture).Replace(".", string.Empty)} · {_time.ToString("HH:mm", CultureInfo.InvariantCulture)}";
 
-    private string HoursText(int hours) => string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.Hours"].Value, hours);
+    // 90 minutes read «1,5 год» (the culture's decimal mark), a whole hour reads «1 год».
+    private string HoursText(int minutes) => string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.Hours"].Value, minutes / 60.0);
 
     private string WhereText
     {

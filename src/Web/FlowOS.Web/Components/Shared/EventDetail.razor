@@ -376,7 +376,7 @@
            show (a host on their own class sees none). *@
         var payOptions = _step == Step.None && CanBookNow ? PayTimings : [];
         var selectedTiming = SelectedPayTiming;
-        var showStatus = _myBookingId is not null && _step != Step.Pay && (!BookedHeadShown || _paymentState is { Mark: not BookingPaymentMark.None });
+        var showStatus = _myBookingId is not null && _step != Step.Pay && (!BookedHeadShown || (_paymentState is { Mark: not BookingPaymentMark.None } && !UnpaidBannerShown));
         @if ((_model.PriceKopecks is { } && !BookedHeadShown) || showStatus || payOptions.Length > 0 || ShowCancelTerms || JoinOpensLineShown || JoinLinkRevealed || BookedFactsShown)
         {
             @if (!BookedHeadShown)
@@ -389,7 +389,18 @@
                price also carries on the public class card and booking page, never Money.ToDisplay's
                internal/admin form). Booking never requires payment (presence is the act), so this is
                the class's stated price, not a paywall. The discount badge shares the row (revision 4). *@
-            @if (_model.PriceKopecks is { } && (!BookedHeadShown || _paymentState is { OwesPayment: true }))
+            @* #10175 (EventStudentUnpaid, ratified #9418) — a booking that still owes payment draws the top block «Оплатіть до чт 15:00 · 300 ₴» in place of the «Вартість» row and its «Очікує оплату» pill. *@
+            @if (UnpaidBannerShown)
+            {
+                <div class="ev-unpaid" role="status" data-testid="ev-unpaid-banner">
+                    @UnpaidBannerText
+                    @if (_paymentState?.PayByUtc is not null)
+                    {
+                        <span class="ev-unpaid-sub">@Localizer["Detail.Booked.PayBySub"]</span>
+                    }
+                </div>
+            }
+            @if (_model.PriceKopecks is { } && !BookedHeadShown)
             {
                 <div class="ev-row ev-row--price">
                     @* Revision 4 (owner review 2026-09-30) — the label «Вартість» and the discount badge share ONE level
@@ -567,13 +578,12 @@
                 </div>
             </FlowSheet>
         }
-        @* #8251 (EventStudentUnpaid) — «Перенести на інше заняття» is a ROW of the body, not a key on the dock (the board's dock is «Сплатити · Скасувати запис»): a move, so it opens the reschedule step. *@
-        @if (CanRescheduleBooking)
+        @* #10175 (D52-E11): the student's «Перенести» is a key of the dock; only a host booked on a class of her own space (the dock of EventOwnerBooked draws no fourth key) keeps the row of the body. *@
+        @if (CanRescheduleBooking && HostDockShown)
         {
             <button type="button" class="ev-row-link" disabled="@_busy" @onclick="OpenRescheduleFromDock">
                 <span class="ev-row-text">
                     <span class="ev-row-title">@Localizer["Detail.RescheduleRow"]</span>
-                    <span class="ev-row-hint">@Localizer["Detail.RescheduleRowHint"]</span>
                 </span>
                 <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
             </button>
@@ -1179,6 +1189,8 @@
         {
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.RescheduleStepAria"]" @ref="_stepRef">
                 <p class="ev-step-hint">@Localizer["Detail.RescheduleHint"]</p>
+                @* #10175 (D52-E11, board EventMoveOwn): «оплата перейде разом із записом» was the hint of the body row; it is said here, on the first step of the move. *@
+                <p class="ev-step-hint">@Localizer["Detail.RescheduleRowHint"]</p>
                 @if (_rescheduleLoading)
                 {
                     <p class="ev-step-hint">@Localizer["Detail.RescheduleLoading"]</p>
@@ -1553,6 +1565,9 @@
     private bool _ownerYouLead;
     private bool OwnerViewShown => _ownerRoster is not null && _step == Step.None;
 
+    // #10175 (D52-E11) — the viewer has the host's dock on this class (Edit, Message, …): the move of her own booking stays a row of the body, the board of that dock draws no fourth key.
+    private bool HostDockShown => OwnerViewShown || _canEdit;
+
     private bool FollowerViewShown => _followerView && _myBookingId is null && !_joinedQueue && _step == Step.None;
 
     // #8254 — the not-booked student's sheet (board Detail). Only a person who could be a plain student of this class sees it: not the host or the leader, not a follower (their own view), not
@@ -1731,6 +1746,10 @@ else if (payOptions.Length == 1)
 
     // The person's own cancellation of the booking, as ONE key for both docks (a studio class and a class with no studio): worded «без повернення» once the window has
     // passed (D26-K4), null when the class has begun. Kept in one place so the old confirmation shape (DockKeyKind.Danger, D41-F6a) is not spread any further.
+    // #10175 (D52-E11) — «Перенести» of a booked student: a neutral round key with ⇄ (D52-R15); it opens the reschedule step.
+    private DockKey MoveDockKey() =>
+        new(Localizer["Detail.Reschedule"].Value, "swap", EventCallback.Factory.Create(this, OpenRescheduleFromDock), Enabled: !_busy);
+
     private DockKey? CancelBookingDockKey() =>
         CanCancelBooking
             ? new DockKey(Localizer[CancelIsWithoutRefund ? "Detail.CancelBookingNoRefund" : "Detail.CancelBooking"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelFromDock), DockKeyKind.Danger, Enabled: !_busy)
@@ -2854,6 +2873,11 @@ else if (payOptions.Length == 1)
                 // refuses — keys = the guards). #8251 (EventStudentUnpaid): it is no longer a dock key but a row of
                 // the body (CanRescheduleBooking), so the dock is Join · Сплатити · Скасувати запис — three at most.
                 var offerPay = _paymentState is { OwesPayment: true } && _model.StartUtc > DateTimeOffset.UtcNow;
+                var cancelPrecedesPay = offerPay && BookedFactsShown;
+                // #10175 (D52-E11, owner 12.11) — «Перенести» is a round neutral key of the dock (⇄), between the cancel and the main key; gone when the move is not available (a class that began).
+                // A host booked on a class of her own space has the dock of EventOwnerBooked (three keys, the board draws no fourth): for her the move stays a row of the body.
+                var offerMove = CanRescheduleBooking && !HostDockShown;
+                var moveAdded = false;
 
                 // #3402 — the key this whole fix exists for: an in-app booking that still needs an online
                 // payment gets a real route back to it.
@@ -2884,15 +2908,28 @@ else if (payOptions.Length == 1)
                     // the verb only". The pay STEP in the body still names the sum — it is the last
                     // surface before the provider, and sending someone to pay without saying how much is
                     // a different defect from this one.
-                    keys.Add(new DockKey(Localizer["Detail.Pay"].Value, "check", EventCallback.Factory.Create(this, OpenPayWay), DockKeyKind.Primary, Enabled: !_busy));
+                    // #10175 (EventStudentUnpaid, owner 12.11: the board's render, not its note) — the main key stands on the right, as in every dock of the boards: «Скасувати запис · Оплатити», the key with the ₴.
+                    if (cancelPrecedesPay && cancelBookingKey is not null)
+                        keys.Add(cancelBookingKey);
+                    if (offerMove)
+                    {
+                        keys.Add(MoveDockKey());
+                        moveAdded = true;
+                    }
+                    keys.Add(new DockKey(Localizer["Detail.Pay"].Value, BookedFactsShown ? "hryvnia" : "check", EventCallback.Factory.Create(this, OpenPayWay), DockKeyKind.Primary, Enabled: !_busy));
                 }
 
                 // #9239 — «Зберегти як» sits before the destructive key. Not while the booking owes payment: EventStudentUnpaid draws «Сплатити · Скасувати запис» («У календар» leaves the
                 // dock while payment is the action that matters), and the dock never grows past three keys.
-                if (BookedFactsShown && !offerPay && keys.Count <= (cancelBookingKey is null ? 3 : 2))
+                // The move and the cancel keep their room first; «Зберегти як» takes what is left.
+                var reservedKeys = (cancelBookingKey is null ? 0 : 1) + (offerMove && !moveAdded ? 1 : 0);
+                if (BookedFactsShown && !offerPay && keys.Count <= DockContext.MaxKeys - 1 - reservedKeys)
                     keys.Add(SaveAsKey());
 
-                if (cancelBookingKey is not null)
+                if (offerMove && !moveAdded)
+                    keys.Add(MoveDockKey());
+
+                if (!cancelPrecedesPay && cancelBookingKey is not null)
                     keys.Add(cancelBookingKey);
             }
             // #2523 — no booking key on a class the viewer RUNS. Not «Записатися» and not «Долучитись»
@@ -4087,6 +4124,26 @@ else if (payOptions.Length == 1)
     }
 
     // The deadline row exists only when the booking carries one (#7323): «до пт», or the time when it falls today.
+    // #10175 — the booked panel of a booking that owes payment: «Оплатіть до чт 15:00 · 300 ₴» (the time alone when the deadline falls today), «Оплатіть · 300 ₴» when the booking carries no deadline.
+    private bool UnpaidBannerShown => BookedHeadShown && _paymentState is { OwesPayment: true };
+
+    private string UnpaidBannerText
+    {
+        get
+        {
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            var sum = FlowOS.Web.Feed.ClassMoneyText.Sum(PayDueKopecks, culture);
+            if (_paymentState?.PayByUtc is not { } due)
+                return string.Format(culture, Localizer["ClassRow.AlertPay"].Value, sum);
+
+            var local = StudioTime.ToDisplay(due);
+            var when = local.Date == StudioTime.Today
+                ? local.ToString("HH:mm", culture)
+                : $"{local.ToString("ddd", culture)} {local.ToString("HH:mm", culture)}";
+            return string.Format(culture, Localizer["ClassRow.AlertPayBy"].Value, when, sum);
+        }
+    }
+
     private string? PayByText => _paymentState?.PayByUtc is { } due
         ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Detail.PayWay.By"].Value,
             StudioTime.ToDisplay(due).Date == StudioTime.Today

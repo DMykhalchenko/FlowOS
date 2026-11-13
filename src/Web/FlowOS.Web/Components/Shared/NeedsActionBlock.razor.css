@@ -6,12 +6,21 @@
 }
 
 .na-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
     margin: 0;
     padding: 0 0 7px;
     border-bottom: 1px solid var(--line-1);
     font-size: 13px;
     font-weight: 700;
     color: var(--sumi);
+}
+
+.na-count {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--sumi-2);
 }
 
 .na-list {
@@ -67,8 +76,9 @@
     box-sizing: border-box;
 }
 
+/* #10143 (boards Actual, ActualMovedPending): the urgent disc is terracotta, the token of the alarm — not the amber of --ouchre-ink. */
 .na-disc--urgent {
-    color: var(--ouchre-ink);
+    color: var(--key-rose);
 }
 
 .na-disc--offer {
@@ -76,7 +86,7 @@
 }
 
 .na-disc--neutral {
-    color: var(--sumi-3);
+    color: var(--sumi-2);
 }
 
 .na-what {
@@ -139,8 +149,8 @@
     height: 36px;
     padding: 0 14px;
     border-radius: 18px;
-    border: 1px solid var(--take);
-    background: var(--take-lo);
+    border: 1px solid var(--take-pill-line);
+    background: var(--take-pill-bg);
     box-sizing: border-box;
     font-size: 13px;
     font-weight: 700;

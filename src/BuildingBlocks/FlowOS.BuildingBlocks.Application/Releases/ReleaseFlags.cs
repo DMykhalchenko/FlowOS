@@ -275,5 +275,14 @@ public static class ReleaseFlags
         purpose: "The class catalogue /classes/{city}/{group} (#9976): classes across spaces with an existence threshold. Dark until the boards of §4.8 are approved and the owner has read the "
             + "real supply and fixed the thresholds; then the flag goes.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard, LandingDirections, ClassesCatalogue];
+    /// <summary>The review account (#10222, DEC-401): an account a platform admin made for an external reviewer (Meta App Review) is exempt from the phone gate until its 30-day expiry —
+    /// the claims factory emits the exemption claim and the shell's account-key gate honours it only while this flag is on. Built in layers; with the flag off nothing changes for anyone.
+    /// On at staging for the live check; on in production only for the days a review runs, by the owner's word; deleted with the last layer's removal.</summary>
+    public static readonly ReleaseFlag AccountReviewAccount = new(
+        name: "Release.Account.ReviewAccount",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The phone-gate exemption of a time-limited review account (#10222, DEC-401). On at staging; off in production until a review runs and the owner says so.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard, LandingDirections, ClassesCatalogue, AccountReviewAccount];
 }

@@ -259,3 +259,13 @@
 .tc-mention-name { font: 600 15px var(--sans); }
 .tc-mention-role { font: 400 13px var(--sans); color: var(--sumi-3); }
 .tc-mention { color: var(--take-ink); font-weight: 600; }
+
+/* A phone (board ChatTeam, #10102): the same head and composer as the conversation of two (InboxConversation.razor.css) — the glyph «‹» 24 at x = 12, the logo at x = 38 (42 with its border), the name at x = 90, the field at x = 58, 42 high — with every key a 44 px target. */
+@media (max-width: 767.98px) {
+    .tc-head { padding-block: 9px; }
+    .tc-back { flex: none; margin: -1px -12px -1px -16px; font-size: 24px; }
+    .tc-head .tc-logo { width: 42px; height: 42px; }
+    .tc-field { padding: 9px 14px; min-height: 42px; }
+    .tc-tpl { margin-left: -4px; }
+    .tc-send { margin-right: -4px; }
+}

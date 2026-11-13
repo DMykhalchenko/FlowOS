@@ -635,7 +635,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var cut = await RenderPhoneMonth(true);
 
         var dayName = StudioToday.ToString("d MMMM", System.Globalization.CultureInfo.CurrentUICulture);
-        Assert.Equal(Localize("Calendar.PhoneDayEmpty.Line"), cut.Find(".fcal-pstate--day .fcal-pstate-sub").TextContent.Trim());
+        // D52-C9 / C1 (#10095): the phrase names the date — «14 листопада занять немає», not «Занять немає».
+        Assert.Equal(string.Format(Localize("Calendar.PhoneDayEmpty.Line"), dayName), cut.Find(".fcal-pstate--day .fcal-pstate-sub").TextContent.Trim());
         Assert.Empty(cut.FindAll(".fcal-pstate-btn"));
         Assert.Equal(string.Format(Localize("Calendar.PhoneDay.NewClassOn"), dayName), cut.Find(".fcal-byday-add").GetAttribute("aria-label"));
 
@@ -659,7 +660,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     {
         var cut = await RenderPhoneMonth(false);
 
-        Assert.Equal(Localize("Calendar.PhoneDayEmpty.Line"), cut.Find(".fcal-pstate-sub").TextContent.Trim());
+        var dayName = StudioToday.ToString("d MMMM", System.Globalization.CultureInfo.CurrentUICulture);
+        Assert.Equal(string.Format(Localize("Calendar.PhoneDayEmpty.Line"), dayName), cut.Find(".fcal-pstate-sub").TextContent.Trim());
         Assert.NotEmpty(cut.FindAll(".fcal-byday-hdr"));
         Assert.Empty(cut.FindAll(".fcal-byday-add"));
     }
@@ -859,6 +861,78 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.DoesNotContain("10", group.QuerySelectorAll(".fcal-req-s")[0].TextContent.Replace("Studio Rukh", string.Empty));
         Assert.Single(cut.FindAll(".fcal-req-note"));
         Assert.Empty(cut.FindAll(".fcal-dot--request"));
+    }
+
+    // #8518 (board HostingRequestAuthor) — a PENDING request opens its own sheet: with a handler the row is a button-like row that reports the row; without one it stays a plain row (a row that opens nothing must not look like it does).
+    [Fact]
+    public async Task PhoneMonth_APendingRow_IsAButtonThatOpensItsSheet_WhenTheHostHandlesIt()
+    {
+        MyRequestsOn();
+        var start = new DateTimeOffset(StudioToday.Year, StudioToday.Month, StudioToday.Day, 10, 0, 0, TimeSpan.Zero);
+        var pending = RequestRow(FlowOS.Web.Scheduling.MyRequestKind.Pending, "Evening vinyasa", start.AddHours(8), start);
+        FlowOS.Web.Scheduling.MyRequestRow? opened = null;
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([]))
+            .Add(c => c.LoadMyRequests, () => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>([pending]))
+            .Add(c => c.OnOpenRequest, EventCallback.Factory.Create<FlowOS.Web.Scheduling.MyRequestRow>(this, row => opened = row)));
+
+        await cut.WaitForStateAsync(() => cut.FindAll("div.fcal-req[role=button]").Count == 1);
+
+        await cut.InvokeAsync(() => cut.Find("div.fcal-req[role=button]").Click());
+        Assert.Equal(pending, opened);
+        Assert.Empty(cut.FindAll("div.fcal-req:not([role=button])"));
+
+        // The keyboard opens it as a button does: Enter yes, another key no.
+        opened = null;
+        await cut.InvokeAsync(() => cut.Find("div.fcal-req[role=button]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "a" }));
+        Assert.Null(opened);
+        await cut.InvokeAsync(() => cut.Find("div.fcal-req[role=button]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" }));
+        Assert.Equal(pending, opened);
+    }
+
+    // The negative half: the same row with no handler is a plain row, and a DRAFT is still the link to the wizard, never this button.
+    [Fact]
+    public async Task PhoneMonth_APendingRow_WithNoHandler_IsAPlainRow_AndADraftIsNeverTheSheetButton()
+    {
+        MyRequestsAndWizardOn();
+        var start = new DateTimeOffset(StudioToday.Year, StudioToday.Month, StudioToday.Day, 10, 0, 0, TimeSpan.Zero);
+        var draft = RequestRow(FlowOS.Web.Scheduling.MyRequestKind.Draft, "Back yoga", start, start);
+        var pending = RequestRow(FlowOS.Web.Scheduling.MyRequestKind.Pending, "Evening vinyasa", start.AddHours(8), start);
+        var withoutHandler = RenderPhoneWithRequests([], () => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>([draft, pending]));
+        await withoutHandler.WaitForStateAsync(() => withoutHandler.FindAll(".fcal-req").Count == 2);
+        Assert.Empty(withoutHandler.FindAll("[role=button].fcal-req"));
+        Assert.Single(withoutHandler.FindAll("div.fcal-req"));
+
+        var withHandler = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([]))
+            .Add(c => c.LoadMyRequests, () => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>([draft, pending]))
+            .Add(c => c.OnOpenRequest, EventCallback.Factory.Create<FlowOS.Web.Scheduling.MyRequestRow>(this, _ => { })));
+        await withHandler.WaitForStateAsync(() => withHandler.FindAll(".fcal-req").Count == 2);
+        Assert.Single(withHandler.FindAll("div.fcal-req[role=button]"));
+        Assert.Single(withHandler.FindAll("a.fcal-req"));
+    }
+
+    // The host bumps RequestsVersion when the author withdrew a request: the requests are read again, and the withdrawn row leaves the list.
+    [Fact]
+    public async Task PhoneMonth_ABumpedRequestsVersion_ReadsTheRequestsAgain()
+    {
+        MyRequestsOn();
+        var start = new DateTimeOffset(StudioToday.Year, StudioToday.Month, StudioToday.Day, 10, 0, 0, TimeSpan.Zero);
+        var pending = RequestRow(FlowOS.Web.Scheduling.MyRequestKind.Pending, "Evening vinyasa", start.AddHours(8), start);
+        var gone = false;
+        Func<Task<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>> load = () => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>(gone ? [] : [pending]);
+        IReadOnlyList<TestCalItem> items = [];
+        Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<TestCalItem>>> loadItems = (_, _) => Task.FromResult(items);
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month).Add(c => c.LoadItems, loadItems).Add(c => c.LoadMyRequests, load).Add(c => c.RequestsVersion, 0));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-req").Count == 1);
+
+        gone = true;
+        cut.Render(p => p.Add(c => c.Mode, CalendarMode.Month).Add(c => c.LoadItems, loadItems).Add(c => c.LoadMyRequests, load).Add(c => c.RequestsVersion, 1));
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-req").Count == 0);
     }
 
     // The control: PhoneBoards on, the request flag off — nothing of it is drawn and the reader is not even asked.
@@ -1219,14 +1293,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         return MakeItem(title, DateOnly.FromDateTime(start.UtcDateTime)) with { StartUtc = start, EndUtc = start.AddMinutes(minutes), CapacityTotal = total, CapacityBooked = booked };
     }
 
-    // A class that starts an hour from now: the list is drawn "from today" and a row already past at the hour the suite runs is not in
-    // it, so a fixed hour of today (08:00) made the test fail every day after it (#8299).
-    private static TestCalItem ComingUp(string title)
-    {
-        var start = DateTimeOffset.UtcNow.AddHours(1);
-        return MakeItem(title, DateOnly.FromDateTime(start.UtcDateTime)) with { StartUtc = start, EndUtc = start.AddMinutes(60), CapacityTotal = 12 };
-    }
-
     private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderWeekGrid(params TestCalItem[] items)
     {
         var cut = ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p => p
@@ -1397,96 +1463,49 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal("22", cut.Find(".fcal-wgrid-scroll").GetAttribute("data-vis-end"));
     }
 
-    // ── #8201 C5 — «Список» (DeskCalList): the days from today, a row per class ──
+    // ── #10088 — the view switch has two items at every width ──
 
-    private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderList(params TestCalItem[] items)
+    private static readonly string[] SwitchItems = ["Week", "Month"];
+
+    private string[] SwitchLabels(IRenderedComponent<FlowCalendar<TestCalItem>> cut) =>
+        cut.FindAll(".seg-item").Select(s => s.TextContent.Trim()).ToArray();
+
+    // The phone used to draw «Список · Тиждень · Місяць» until JS reported the width, then drop one and move the grid (measured: 296 px → 178 px, the grid 31 px up). The first frame is now the final one.
+    [Fact]
+    public async Task Switch_HasWeekAndMonth_OnTheFirstRender_AndWhateverWidthJsReports()
     {
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
-            .Add(c => c.Mode, CalendarMode.Month)
-            .Add(c => c.AllowList, true)
-            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-grid").Count > 0);
-        await cut.InvokeAsync(() => cut.FindAll(".seg-item")[0].Click());
-        return cut;
-    }
-
-    [Fact]
-    public async Task List_IsTheSegmentsFirstOfThree_WhereTheHostAllowsIt_AndNotOtherwise()
-    {
-        var cut = await RenderList(MakeItem("A", StudioToday));
-        Assert.Equal(["List", "Week", "Month"], cut.FindAll(".seg-item").Select(s => s.TextContent.Trim()).ToArray());
-
-        var plain = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
-        await plain.WaitForStateAsync(() => plain.FindAll(".fcal-grid").Count > 0);
-        Assert.Equal(2, plain.FindAll(".seg-item").Count);
-    }
 
-    // #9785 (owner, #ops-general 07.11 21:34): the phone's switch has no «Список» — month and week only. A window that turns into a phone while the list is chosen lands on the month.
-    [Fact]
-    public async Task OnAPhone_TheSwitchHasNoList_AndAListThatWasChosenFallsBackToTheMonth()
-    {
-        var cut = await RenderList(MakeItem("A", StudioToday));
-        Assert.NotEmpty(cut.FindAll(".fcal-list"));
+        Assert.Equal(SwitchItems, SwitchLabels(cut));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-grid").Count > 0);
+        Assert.Equal(SwitchItems, SwitchLabels(cut));
 
         await cut.InvokeAsync(() => cut.Instance.PhoneWidth(true));
-
-        Assert.Equal(["Week", "Month"], cut.FindAll(".seg-item").Select(s => s.TextContent.Trim()).ToArray());
-        Assert.Empty(cut.FindAll(".fcal-list"));
-        Assert.NotEmpty(cut.FindAll(".fcal-grid"));
-        Assert.Equal("true", cut.FindAll(".seg-item")[1].GetAttribute("aria-checked"));
+        Assert.Equal(SwitchItems, SwitchLabels(cut));
 
         await cut.InvokeAsync(() => cut.Instance.PhoneWidth(false));
-
-        Assert.Equal(["List", "Week", "Month"], cut.FindAll(".seg-item").Select(s => s.TextContent.Trim()).ToArray());
+        Assert.Equal(SwitchItems, SwitchLabels(cut));
+        Assert.Empty(cut.FindAll(".fcal-seg--list"));
     }
 
     [Fact]
-    public async Task List_DrawsADayHeaderOfTwoParts_AndARowPerClass_FromToday()
+    public async Task Switch_WeekAndMonth_ChooseTheView()
     {
-        var today = StudioToday;
-        var cut = await RenderList(
-            ComingUp("Morning") with { RoleValue = CalendarEventRole.Teaching, InstructorNameValue = "Teacher" },
-            MakeItem("Tomorrow class", today.AddDays(1)) with { InstructorNameValue = "Olena K." });
-
-        Assert.NotEmpty(cut.FindAll(".fcal-list"));
-        Assert.Empty(cut.FindAll(".fcal-grid"));
-        var headers = cut.FindAll(".fcal-list-hdr");
-        Assert.True(headers.Count >= 1);
-        Assert.NotEmpty(headers[0].QuerySelectorAll(".fcal-list-word"));
-        Assert.NotEmpty(headers[0].QuerySelectorAll(".fcal-list-date"));
-        var rows = cut.FindAll(".fcal-list-row");
-        Assert.Contains(rows, r => r.QuerySelector(".fcal-list-name")!.TextContent.Trim() == "Morning" && r.QuerySelector(".fcal-list-who")!.TextContent.Trim() == "you teach");
-    }
-
-    [Fact]
-    public async Task List_ARowOpensItsClass()
-    {
-        var opened = new List<string>();
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
-            .Add(c => c.AllowList, true)
-            .Add(c => c.OnItemSelected, EventCallback.Factory.Create<TestCalItem>(this, i => opened.Add(i.Title)))
-            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([MakeItem("Opened", StudioToday)])));
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([MakeItem("A", StudioToday)])));
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-grid").Count > 0);
+        Assert.Equal("true", cut.FindAll(".seg-item")[1].GetAttribute("aria-checked"));
+
         await cut.InvokeAsync(() => cut.FindAll(".seg-item")[0].Click());
-
-        await cut.InvokeAsync(() => cut.Find(".fcal-list-row").Click());
-
-        Assert.Equal(["Opened"], opened);
-    }
-
-    [Fact]
-    public async Task List_BackToTheMonth_DrawsTheGridAgain()
-    {
-        var cut = await RenderList(MakeItem("A", StudioToday));
+        Assert.Equal("true", cut.FindAll(".seg-item")[0].GetAttribute("aria-checked"));
         Assert.Empty(cut.FindAll(".fcal-grid"));
 
-        await cut.InvokeAsync(() => cut.FindAll(".seg-item")[2].Click());
-
+        await cut.InvokeAsync(() => cut.FindAll(".seg-item")[1].Click());
+        Assert.Equal("true", cut.FindAll(".seg-item")[1].GetAttribute("aria-checked"));
         Assert.NotEmpty(cut.FindAll(".fcal-grid"));
-        Assert.Empty(cut.FindAll(".fcal-list"));
     }
 
     [Fact]

@@ -17,11 +17,12 @@ namespace FlowOS.Modules.Practitioner.Application.Commands;
 // composes both modules: it calls Prepare here, then the adapter directly, then Complete with the outcome.
 // The decrypted access token exists only for the duration of that one Web-layer call — it is never stored,
 // logged, or returned from anywhere but Prepare.
-public sealed record PreparePractitionerCalendarSyncCommand(PlatformActorId ActorId, TenantId TenantId, Guid SessionId);
+public sealed record PreparePractitionerCalendarSyncCommand(PlatformActorId ActorId, TenantId? TenantId, Guid SessionId);
 
 // Null from the handler below means "no-op, do not call the adapter" — see the handler's own remarks for
 // the three cases that produce it.
-public sealed record PractitionerCalendarSyncPreparation(PractitionerIntegrationId IntegrationId, string AccessToken);
+public sealed record PractitionerCalendarSyncPreparation(
+    PractitionerIntegrationId IntegrationId, string AccessToken, bool UsesAppCalendar = false, string? FlowOsCalendarId = null);
 
 public sealed class PreparePractitionerCalendarSyncHandler
 {
@@ -78,12 +79,12 @@ public sealed class PreparePractitionerCalendarSyncHandler
             return null;
         }
 
-        return new PractitionerCalendarSyncPreparation(integration.Id, token.AccessToken!);
+        return new PractitionerCalendarSyncPreparation(integration.Id, token.AccessToken!, integration.UsesAppCalendar, integration.FlowOsCalendarId);
     }
 }
 
 public sealed record CompletePractitionerCalendarSyncCommand(
-    TenantId TenantId, PractitionerIntegrationId IntegrationId, Guid SessionId, string? GoogleEventId, string? Error);
+    TenantId? TenantId, PractitionerIntegrationId IntegrationId, Guid SessionId, string? GoogleEventId, string? Error, string? GoogleCalendarId = null);
 
 public sealed class CompletePractitionerCalendarSyncHandler
 {
@@ -101,7 +102,7 @@ public sealed class CompletePractitionerCalendarSyncHandler
         var record = existing ?? PractitionerCalendarSyncRecord.Create(command.TenantId, command.IntegrationId, command.SessionId, now);
 
         if (command.GoogleEventId is { } googleEventId)
-            record.MarkSynced(googleEventId, now);
+            record.MarkSynced(googleEventId, now, command.GoogleCalendarId);
         else
             record.MarkFailed(command.Error ?? "unknown_error", now);
 
@@ -115,9 +116,9 @@ public sealed class CompletePractitionerCalendarSyncHandler
 // ClassCancelled carries no instructor/actor info (see Scheduling.Domain.Events.ClassCancelled), so unlike
 // insert, delete never resolves a PlatformActorId — it looks the existing record up by (TenantId,
 // SessionId) alone and, when nothing further needs Google's API, finishes the whole job itself.
-public sealed record PreparePractitionerCalendarDeleteCommand(TenantId TenantId, Guid SessionId);
+public sealed record PreparePractitionerCalendarDeleteCommand(TenantId? TenantId, Guid SessionId);
 
-public sealed record PractitionerCalendarDeletePreparation(PractitionerIntegrationId IntegrationId, string GoogleEventId, string AccessToken);
+public sealed record PractitionerCalendarDeletePreparation(PractitionerIntegrationId IntegrationId, string GoogleEventId, string AccessToken, string? GoogleCalendarId = null);
 
 public sealed class PreparePractitionerCalendarDeleteHandler
 {
@@ -182,11 +183,11 @@ public sealed class PreparePractitionerCalendarDeleteHandler
             return null;
         }
 
-        return new PractitionerCalendarDeletePreparation(record.PractitionerIntegrationId, googleEventId, token.AccessToken!);
+        return new PractitionerCalendarDeletePreparation(record.PractitionerIntegrationId, googleEventId, token.AccessToken!, record.GoogleCalendarId);
     }
 }
 
-public sealed record CompletePractitionerCalendarDeleteCommand(TenantId TenantId, Guid SessionId, bool Success, string? Error);
+public sealed record CompletePractitionerCalendarDeleteCommand(TenantId? TenantId, Guid SessionId, bool Success, string? Error);
 
 public sealed class CompletePractitionerCalendarDeleteHandler
 {
@@ -217,3 +218,23 @@ public sealed class CompletePractitionerCalendarDeleteHandler
 // mechanism of the bug rather than an innocent simplification: reading ONLY the access token is what made
 // RefreshToken and ExpiresAtUtc write-only fields, so a credential's expiry was structurally unreadable
 // from every path that used it. PractitionerGoogleAccessTokens now owns the whole payload.
+
+// G3 (#10257) — remembers the secondary calendar «FlowOS» once it exists on the person's account.
+public sealed record SetPractitionerFlowOsCalendarCommand(PractitionerIntegrationId IntegrationId, string CalendarId);
+
+public sealed class SetPractitionerFlowOsCalendarHandler
+{
+    private readonly IPractitionerIntegrationRepository _integrations;
+
+    public SetPractitionerFlowOsCalendarHandler(IPractitionerIntegrationRepository integrations) => _integrations = integrations;
+
+    public async Task HandleAsync(SetPractitionerFlowOsCalendarCommand command, CancellationToken cancellationToken)
+    {
+        var integration = await _integrations.FindByIdAsync(command.IntegrationId, cancellationToken).ConfigureAwait(false);
+        if (integration is null)
+            return;
+
+        integration.SetFlowOsCalendar(command.CalendarId);
+        await _integrations.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}

@@ -81,10 +81,11 @@
                 </a>
             </div>
             <div class="dk-wrap">
-                @* A button, not a link — there is no page behind it, so it is never lit as "current".
-                   Disabled under a hard gate: the sheet cannot be raised past it (FlowDock spec → Locked). *@
+                @* A button, not a link — a tap raises the sheet and never navigates. It is lit while the sheet is up, and (D52-K17) on a page the sheet's tiles opened, where
+                   it names where the person is. Disabled under a hard gate: the sheet cannot be raised past it (FlowDock spec → Locked). *@
                 <button type="button" @ref="_menuKey"
-                        class="dk-key dk-key--menu @(MenuOpen ? "is-on" : "")"
+                        class="dk-key dk-key--menu @(MenuOpen || OnLauncherDestination ? "is-on" : "")"
+                        aria-current="@(!MenuOpen && OnLauncherDestination ? "page" : null)"
                         aria-expanded="@(MenuOpen ? "true" : "false")"
                         aria-controls="@LauncherSheet.SheetId"
                         disabled="@(IsLocked || SheetUp)"
@@ -223,6 +224,8 @@ else if (_warmMenu)
     // sheet whose key is gone.
     private bool _menuOpen;
     private bool MenuOpen => _menuOpen && !Dock.ContextActive && !IsLocked;
+
+    private bool OnLauncherDestination => !Dock.ContextActive && !IsLocked && LauncherDestinations.IsLauncherDestination(Nav.ToBaseRelativePath(Nav.Uri));
     // A FlowSheet is up (§4d: the dock stays above it and keeps the page's keys). «Меню» cannot raise a
     // second sheet over it — the launcher would stack on top of a sheet that owns the scrim (#6916).
     private bool SheetUp => Sheets.Entries.Count > 0;

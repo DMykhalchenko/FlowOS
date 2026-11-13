@@ -64,7 +64,10 @@ public sealed partial class JsonCityReference : ICityReference
                 slug,
                 Required(raw.NameUk, $"nameUk of city '{slug}'"),
                 Required(raw.LocativeUk, $"locativeUk of city '{slug}'"),
-                (raw.Aliases ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim()).ToList()));
+                (raw.Aliases ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim()).ToList())
+            {
+                Districts = ReadDistricts(slug, raw.Districts),
+            });
         }
 
         if (cities.Count == 0)
@@ -109,9 +112,31 @@ public sealed partial class JsonCityReference : ICityReference
         return Spaces().Replace(sb.ToString(), " ").Trim();
     }
 
+    private static List<District> ReadDistricts(string citySlug, IReadOnlyList<RawDistrict>? raws)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var districts = new List<District>();
+        foreach (var raw in raws ?? [])
+        {
+            var slug = Required(raw.Slug, $"district slug of city '{citySlug}'");
+            if (!SlugFormat().IsMatch(slug))
+                throw new InvalidOperationException($"District slug '{slug}' of city '{citySlug}' must be lower-case latin words joined by hyphens.");
+            if (!seen.Add(slug))
+                throw new InvalidOperationException($"District '{slug}' of city '{citySlug}' is duplicated.");
+
+            districts.Add(new District(
+                slug,
+                Required(raw.NameUk, $"nameUk of district '{slug}'"),
+                Required(raw.LocativeUk, $"locativeUk of district '{slug}'")));
+        }
+
+        return districts;
+    }
+
     private static string Required(string? value, string what) =>
         string.IsNullOrWhiteSpace(value) ? throw new InvalidOperationException($"Cities config has a blank {what}.") : value.Trim();
 
     private sealed record Document(string? Version, IReadOnlyList<RawCity>? Cities);
-    private sealed record RawCity(string? Slug, string? NameUk, string? LocativeUk, IReadOnlyList<string>? Aliases);
+    private sealed record RawCity(string? Slug, string? NameUk, string? LocativeUk, IReadOnlyList<string>? Aliases, IReadOnlyList<RawDistrict>? Districts);
+    private sealed record RawDistrict(string? Slug, string? NameUk, string? LocativeUk);
 }

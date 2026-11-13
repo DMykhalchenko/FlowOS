@@ -21,6 +21,7 @@ public sealed class MessengerDbContext : DbContext
     public DbSet<MessengerPageConnection> MessengerPageConnections => Set<MessengerPageConnection>();
     public DbSet<MessengerLinkCode> MessengerLinkCodes => Set<MessengerLinkCode>();
     public DbSet<PlatformMessengerBinding> PlatformMessengerBindings => Set<PlatformMessengerBinding>();
+    public DbSet<PractitionerInstagramConnection> PractitionerInstagramConnections => Set<PractitionerInstagramConnection>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -93,6 +94,8 @@ public sealed class MessengerDbContext : DbContext
             b.Property(x => x.Surface).HasColumnName("surface");
             b.Property(x => x.PageAccessToken).HasColumnName("page_access_token").HasMaxLength(1024);
             b.Property(x => x.Username).HasColumnName("username").HasMaxLength(255);
+            b.Property(x => x.PageName).HasColumnName("page_name").HasMaxLength(255);
+            b.Property(x => x.TokenGrant).HasColumnName("token_grant").HasMaxLength(32).HasConversion<string>();
             b.Property(x => x.Status).HasColumnName("status");
             b.Property(x => x.ConnectedAtUtc).HasColumnName("connected_at_utc");
             b.Property(x => x.LastHealthyAtUtc).HasColumnName("last_healthy_at_utc");
@@ -193,6 +196,35 @@ public sealed class MessengerDbContext : DbContext
             // Activate() is check-then-act with no lock; a redelivered webhook must lose the row match
             // rather than double-commit (same discipline as MessengerLinkCode, #2591).
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+        });
+
+        // Meta v2 L1 (#10243) — a teacher's own Instagram, confirmed through Instagram Login. IPlatformOwned: no tenant column.
+        builder.Entity<PractitionerInstagramConnection>(b =>
+        {
+            b.ToTable("practitioner_instagram_connections", "messenger");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).HasColumnName("id");
+            b.Property(x => x.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(x => x.InstagramUserId).HasColumnName("instagram_user_id")
+             .HasMaxLength(PractitionerInstagramConnection.InstagramUserIdMaxLength).IsRequired();
+            b.Property(x => x.Username).HasColumnName("username")
+             .HasMaxLength(PractitionerInstagramConnection.UsernameMaxLength).IsRequired();
+            b.Property(x => x.AccountType).HasColumnName("account_type").HasMaxLength(32);
+            b.Property(x => x.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(16);
+            b.Property(x => x.ConnectedAtUtc).HasColumnName("connected_at_utc");
+            b.Property(x => x.DisconnectedAtUtc).HasColumnName("disconnected_at_utc");
+            b.Ignore(x => x.DomainEvents);
+
+            // One row per person: reconnecting updates it.
+            b.HasIndex(x => x.ActorId).IsUnique().HasDatabaseName("IX_practitioner_instagram_connections_actor");
+
+            // One person per live Instagram account — the handler checks first, this holds it under a race.
+            b.HasIndex(x => x.InstagramUserId)
+             .IsUnique()
+             .HasFilter($"status = '{nameof(PractitionerInstagramConnectionStatus.Connected)}'")
+             .HasDatabaseName("IX_practitioner_instagram_connections_ig_user_connected");
         });
     }
 }

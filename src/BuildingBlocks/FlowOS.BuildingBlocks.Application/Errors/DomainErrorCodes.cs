@@ -140,6 +140,14 @@ public static class DomainErrorCodes
         // A row that failed to be CREATED for a reason the domain did not name (a storage failure,
         // e.g.). The row is reported, not the batch — see ConfirmScheduleImportHandler.
         public const string ImportRowNotCreated = "schedule.import.row_not_created";
+
+        // Google v2 G1 (#10255) — a Google Calendar / iCalendar (.ics) export read as a schedule source.
+        public const string IcsNotACalendar = "schedule.import.ics_not_a_calendar";
+        public const string IcsEventUnreadable = "schedule.import.ics_event_unreadable";
+        public const string IcsAllDayEvent = "schedule.import.ics_all_day_event";
+        public const string IcsTimeZoneUnknown = "schedule.import.ics_time_zone_unknown";
+        public const string IcsRecurrenceUnsupported = "schedule.import.ics_recurrence_unsupported";
+        public const string IcsTooManyOccurrences = "schedule.import.ics_too_many_occurrences";
     }
 
     public static class HostLease
@@ -251,6 +259,12 @@ public static class DomainErrorCodes
         public const string ClientBlocked = "crm.client_blocked";
         public const string ClientNotFound = "crm.client_not_found";
         public const string ClientDuplicate = "crm.client_duplicate";
+
+        // Google v2 G1 (#10255) — the student import review: problems a row carries before it is created.
+        public const string ImportPhoneExists = "crm.import.phone_exists";
+        public const string ImportEmailExists = "crm.import.email_exists";
+        public const string ImportTooManyRows = "crm.import.too_many_rows";
+        public const string ImportRowNotCreated = "crm.import.row_not_created";
     }
 
     public static class Attendance

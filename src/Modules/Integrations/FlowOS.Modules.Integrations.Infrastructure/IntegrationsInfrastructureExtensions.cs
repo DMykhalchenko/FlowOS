@@ -107,6 +107,7 @@ public static class IntegrationsInfrastructureExtensions
         services.AddScoped<ConnectExternalProviderHandler>();
         services.AddScoped<RefreshExternalTokenHandler>();
         services.AddScoped<ProbeGoogleIntegrationHealthHandler>();
+        services.AddScoped<EnsureTenantFlowOsCalendarHandler>();
 
         return services;
     }

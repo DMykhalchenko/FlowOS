@@ -30,6 +30,7 @@ else
         {
             <div class="tdb-guide"><p>@Localizer["Disciplines.GuideText"]</p></div>
         }
+        <h1 class="tdb-title">@Localizer["TeachDisc.Title"]</h1>
         <p class="tdb-intro">@Localizer["TeachDisc.Intro"]</p>
 
         <label class="tdb-search">
@@ -158,6 +159,9 @@ else
             </div>
         </section>
 
+        @* Board TeachDiscSettings (D52-N16): no foot «Назад · Зберегти» — the app dock stays and every choice is saved at once. *@
+        <p class="tdb-saved">@Localizer["TeachDisc.SavedAtOnce"]</p>
+
         @if (GateActive)
         {
             <div class="tdb-save-row">
@@ -169,7 +173,7 @@ else
 
     @if (_detail is { } detail)
     {
-        <FlowSheet OnClose="CloseDetail" Label="@NameOf(detail)" CssClass="tdb-sheet" HidesDock="true">
+        <FlowSheet OnClose="CloseDetail" Label="@NameOf(detail)" CssClass="tdb-sheet tdb-sheet--detail" HidesDock="true">
             <div class="tdb-sheet-head">
                 <button type="button" class="tdb-sheet-remove" @onclick="RemoveDetail">@Localizer["TeachDisc.Remove"]</button>
                 <b class="tdb-sheet-title"><span class="tdb-dot @DotClass(detail)" aria-hidden="true"></span>@NameOf(detail)</b>

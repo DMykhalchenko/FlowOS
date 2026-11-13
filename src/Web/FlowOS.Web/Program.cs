@@ -277,6 +277,8 @@ builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.VerificationStandScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.VerificationStandMembershipsScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.VerificationStandExtrasScenario>();
+builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.VerificationStandClassesScenario>();
+builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.VerificationStandStatesScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoHotelingScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoLearningPlansScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoSoloTeacherScenario>();
@@ -292,6 +294,8 @@ builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.
 // not per-request state; see StudioTime for why it is not a per-tenant lookup.
 builder.Services.AddSingleton<FlowOS.Web.Scheduling.StudioTime>();
 builder.Services.AddSingleton<FlowOS.Modules.Scheduling.Application.Commands.IScheduleTimeZone>(sp => sp.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>());
+// #7335 / DEC-403 — the weeks of a streak are Monday to Sunday on the same studio clock.
+builder.Services.AddSingleton<FlowOS.Modules.Gamification.Application.Rewards.IStreakTimeZone>(sp => sp.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>());
 
 // #3537 — address suggestions are fetched by US now, not by the browser, so the geocoder call needs a
 // server-side HttpClient. A named/typed client rather than `new HttpClient()`: connection reuse matters
@@ -689,6 +693,7 @@ builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformIntegrationsAdminClient,
 // wires one cannot resolve the handler at all.
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.IAccountLockNotifier, FlowOS.Web.Platform.AccountLockNotifier>();
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.AccountControlHandler>();
+builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.ReviewAccountHandler>();
 // #5975, action A / DEC-137 — the account merge.
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Merges.MergeAccountsHandler>();
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Merges.ReleaseEmptyDuplicateHandler>();
@@ -1080,6 +1085,15 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.Discipli
 // DEC-097 — a second, independent subscriber on OccurrenceSealed: appends the append-only
 // TeacherClientAct chain a teacher's portable client relationships are derived from (#4546).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.OccurrenceSealedTeacherClientActHandler>();
+// #7398 / DEC-248 item 8 — attendance reaches Gamification: every sealed class, and every later change of its presence, reconciles the
+// attended-visit ledger, which issues FirstAttendance / TenAttendances and the owner's «N attendances» rules.
+builder.Services.AddScoped<FlowOS.Web.Gamification.AttendedVisitsReconciler>();
+// #7335 — one person's «Навчання» read (streak, twelve weeks, badges), composed from CRM, LearningPaths and Gamification.
+builder.Services.AddScoped<FlowOS.Web.Gamification.PersonAchievementsOverviewReader>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.AttendedVisitsOnOccurrenceSealedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.AttendedVisitsOnParticipantMarkedPresentHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.AttendedVisitsOnOccurrencePresenceCorrectedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.AttendedVisitsOnParticipantRemovedAfterSealHandler>();
 // #5160 / DEC-118 / INV-REL-002 — a second, independent subscriber on BookingConfirmed (alongside
 // Payments' OrderOnBookingConfirmedHandler): the no-studio ClientBase write for a venue-less booking.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.AddEventParticipantOnVenuelessBookingConfirmedHandler>();
@@ -1201,7 +1215,9 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Integrations.CalendarSyncRetryWor
 // a 401 on a token whose stored expiry still looks fine is refreshed once and retried once. Web-layer
 // because it composes Integrations' exception type with Practitioner's credential (AGENTS.md).
 builder.Services.AddScoped<FlowOS.Web.Practitioner.PractitionerGoogleCalendarCall>();
+builder.Services.AddScoped<FlowOS.Web.Practitioner.PractitionerFlowOsCalendar>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.SlotInstructorAssignedPractitionerCalendarSyncHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.ScheduleCreatedStudioLessPractitionerCalendarSyncHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.ClassCancelledPractitionerCalendarSyncHandler>();
 // #4530 — the trigger half of #4504: Scheduling's own events reach a studio's registered Telegram
 // announcement GROUPS. Registered AFTER the calendar consumers above on purpose — the drainer runs every
@@ -1349,6 +1365,7 @@ builder.Services.AddScoped<FlowOS.Web.Telegram.ITelegramConnectClient, FlowOS.We
 // #3708 — the same caller shape as Telegram above, for the Facebook/Instagram delivery row.
 builder.Services.AddScoped<IMessengerConnectClient, MessengerConnectClient>();
 builder.Services.AddScoped<IPlatformMessengerConnectClient, PlatformMessengerConnectClient>();
+builder.Services.AddScoped<IPractitionerInstagramClient, PractitionerInstagramClient>();
 // #3709 — the studio-admin twin: status + disconnect for the tenant's Page connection.
 builder.Services.AddScoped<IMessengerAdminClient, MessengerAdminClient>();
 // Serializes concurrent entity-picker loads on the per-circuit DbContext (#2015).
@@ -1511,6 +1528,14 @@ builder.Services.AddHealthChecks()
     .AddCheck<FlowOS.Web.Hiding.HidingProjectionHealthCheck>("hiding-projections", tags: ["deep"]);
 
 var app = builder.Build();
+// #10222 / DEC-401 — `review-account create|revoke` is an operator command run INSIDE the image (flowos-ops#2735), not a route: the
+// host is built, the one command runs, and the process exits before anything listens. Never reachable over HTTP.
+if (FlowOS.Web.Account.ReviewAccountCommand.Handles(args))
+{
+    Environment.ExitCode = await FlowOS.Web.Account.ReviewAccountCommand.RunAsync(app.Services, args, Console.In, Console.Out, Console.Error);
+    return;
+}
+
 // #8027 — one line about who this host may write to, so a mis-set switch shows in the log of the first start and not in somebody's inbox.
 app.Logger.LogInformation("{EmailRecipientPolicy}", FlowOS.Modules.Notifications.Infrastructure.Email.EmailRecipientPolicyStartupLog.Describe(
     app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<FlowOS.Modules.Notifications.Infrastructure.Email.EmailOptions>>().Value.RecipientPolicy));
@@ -1634,6 +1659,16 @@ if (applyMigrations)
         sp.GetRequiredService<FlowOS.Modules.Attendance.Application.Queries.IActOccurrenceRepository>(),
         sp.GetRequiredService<FlowOS.Modules.Practitioner.Application.Commands.RecordDisciplineMasteryIncrementHandler>());
 
+    // #10291 / DEC-404 — the attended-visit history: every class sealed before the live consumer (#7398) gets its visits, mapped as the
+    // live path maps them, with no reward and no achievement for a past threshold. Idempotent (a class with a visit is skipped), safe on
+    // every boot — same shape as the DisciplineMastery backfill above.
+    await FlowOS.Web.Gamification.AttendedVisitsHistoryBackfill.RunAsync(
+        sp.GetRequiredService<FlowOS.Modules.Attendance.Application.Queries.IActOccurrenceRepository>(),
+        sp.GetRequiredService<FlowOS.Modules.Gamification.Application.Queries.IAttendedVisitRepository>(),
+        sp.GetRequiredService<FlowOS.Web.Gamification.AttendedVisitsReconciler>(),
+        sp.GetRequiredService<FlowOS.Modules.Gamification.Application.Commands.RecordAttendedVisitHistoryHandler>(),
+        sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.Gamification.AttendedVisitsHistoryBackfill"));
+
     // #4629 — personal-data projection backfill: the projection (#4618) is built from outbox rows, and
     // the outbox landed 12 July 2026, so every aggregate that has not changed since then is invisible
     // to an export. Idempotent per instance (checked against what is already projected, not against a
@@ -1660,10 +1695,19 @@ if (applyMigrations)
     // DEC-377 / #8294 — the person · occurrence read model: an exact rebuild from the outbox log, or only its check. OFF unless asked
     // for, by setting Scheduling:OccurrenceRelations:Rebuild to "check" (replays inside a transaction that is rolled back and logs
     // the drift) or "rebuild" (commits when no handler failed). The first fill after a deploy is "rebuild"; set it back afterwards.
-    await FlowOS.Web.Scheduling.OccurrenceRelationRebuildJob.RunAsync(
-        builder.Configuration["Scheduling:OccurrenceRelations:Rebuild"],
-        sp.GetRequiredService<FlowOS.Web.Scheduling.OccurrenceRelationRebuilder>(),
-        sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.Scheduling.OccurrenceRelationRebuildJob"));
+    // flowos-ops#2731 — a check or a rebuild that throws is logged and the app starts: an unhandled exception here ended the process on
+    // every start, and the container restarted into the same crash while the deploy's health wait gave up on it.
+    try
+    {
+        await FlowOS.Web.Scheduling.OccurrenceRelationRebuildJob.RunAsync(
+            builder.Configuration["Scheduling:OccurrenceRelations:Rebuild"],
+            sp.GetRequiredService<FlowOS.Web.Scheduling.OccurrenceRelationRebuilder>(),
+            sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.Scheduling.OccurrenceRelationRebuildJob"));
+    }
+    catch (Exception ex) when (ex is not OperationCanceledException)
+    {
+        app.Logger.LogError(ex, "Occurrence relations: the start-up check/rebuild failed; the app starts without it");
+    }
 }
 
 // #9975, DEC-139 item 7 — seed the hiding projection by replaying the outbox log. OUTSIDE the applyMigrations block for the same reason as the platform-administrator grant below: that switch is
@@ -1951,6 +1995,8 @@ app.MapTelegramMiniAppEndpoints();
 app.MapTelegramMiniAppReadEndpoints();
 app.MapTelegramAdminEndpoints();
 app.MapMessengerPageConnectEndpoints();
+app.MapMetaBusinessConnectEndpoints();
+app.MapPractitionerInstagramConnectEndpoints();
 app.MapContentAdminEndpoints();
 app.MapPublicContentEndpoints();
 app.MapMediaEndpoints();

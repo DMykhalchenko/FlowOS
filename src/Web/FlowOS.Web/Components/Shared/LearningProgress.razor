@@ -1,0 +1,102 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Серія» and the row «Значки» of «Навчання» (#7358; boards Learning, DeskLearningBadges). Under the plans: the section label «Серія»,
+   the streak of weeks as a number (Cormorant 40) over «тижнів поспіль», and twelve bars — one per week, oldest first, the running week
+   last; a bar's height says how many classes that week held, the weeks of the current streak are full strength and the older ones 55 %.
+   Then the row «Значки · N з M ›», which opens the «Значки» sheet.
+
+   An element shows only when its data exists (D15-S9): no attended class → no «Серія»; no badge earned and none to earn → no row.
+   «Нагороди» is not here: a free class and a discount are fulfilled by nothing yet (#7400, owner 2026-11-13).
+
+   The read is the signed-in person's own (GetAchievementsOverviewQuery, DEC-403): nothing here takes a person from the page. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Gamification.Application.Queries
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Gamification
+@using FlowOS.Web.Localization
+@using Microsoft.Extensions.Localization
+@inject PersonAchievementsOverviewReader Reader
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<LearningProgress> Logger
+
+@if (_overview is { } overview)
+{
+    @if (overview.HasVisits)
+    {
+        <div class="lp-label">@Localizer["Learning.Streak"]</div>
+        <div class="lp-streak">
+            <div class="lp-streak-count">
+                <div class="lp-streak-number">@overview.StreakWeeks</div>
+                <div class="lp-streak-words">@Localizer[ClassMoneyText.Plural(overview.StreakWeeks, "Learning.StreakWeeks")]</div>
+            </div>
+            <div class="lp-bars" role="img" aria-label="@Localizer["Learning.StreakBarsLabel"]">
+                @for (var i = 0; i < overview.LastWeeks.Count; i++)
+                {
+                    var visits = overview.LastWeeks[i];
+                    <span class="lp-bar @BarHeight(visits) @(InStreak(overview, i) ? null : "lp-bar--before") @(visits == 0 ? "lp-bar--empty" : null)"></span>
+                }
+            </div>
+        </div>
+    }
+
+    @if (overview.Badges.Count > 0)
+    {
+        <button type="button" class="lp-row" aria-current="@(BadgesOpen ? "true" : null)" @onclick="OpenBadges">
+            <span class="lp-row-title">@Localizer["Learning.Badges"]</span>
+            <span class="lp-row-count">@BadgesCount(overview)</span>
+            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+        </button>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public PlatformActorId ActorId { get; set; }
+
+    [Parameter] public EventCallback<AchievementsOverviewDto> OnOpenBadges { get; set; }
+
+    // At 1440 the sheet is the panel beside the list, and the row that opened it stays marked (DeskLearningBadges).
+    [Parameter] public bool BadgesOpen { get; set; }
+
+    private AchievementsOverviewDto? _overview;
+    private PlatformActorId? _loadedFor;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedFor == ActorId)
+            return;
+
+        _loadedFor = ActorId;
+        try
+        {
+            _overview = await Reader.ReadAsync(ActorId, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The plans above are the cell's content; the streak and the badges add to it. A failed read leaves them out rather than
+            // replacing the cell with an error, and says so in the log.
+            Logger.LogWarning(ex, "Learning cell: the streak and badges read failed for {ActorId}; the section is not shown.", ActorId.Value);
+            _overview = null;
+        }
+    }
+
+    internal string BadgesCount(AchievementsOverviewDto overview) =>
+        string.Format(Localizer["Enrollment.ProgressOf"].Value, overview.Badges.Count(b => b.Earned), overview.Badges.Count);
+
+    private Task OpenBadges() => _overview is { } overview ? OnOpenBadges.InvokeAsync(overview) : Task.CompletedTask;
+
+    // Board Learning: an empty week is a 6 px stub; one class 14, two 20, three or more 28.
+    private static string BarHeight(int visits) => visits switch
+    {
+        0 => "lp-bar--h0",
+        1 => "lp-bar--h1",
+        2 => "lp-bar--h2",
+        _ => "lp-bar--h3",
+    };
+
+    // The weeks of the current streak: the last ones, ending this week — or last week while this one has no visit yet (DEC-403).
+    internal static bool InStreak(AchievementsOverviewDto overview, int index)
+    {
+        var last = overview.LastWeeks.Count - 1;
+        var end = overview.LastWeeks[last] > 0 ? last : last - 1;
+        return index <= end && index > end - overview.StreakWeeks;
+    }
+}

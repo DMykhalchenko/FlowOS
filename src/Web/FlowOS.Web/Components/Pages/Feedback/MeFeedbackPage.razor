@@ -31,15 +31,34 @@
 
 <div class="mf-shell">
     @* Boards FeedbackForm / DeskFeedbackForm (#9371): «Назад» stands at the top left on every width; a key that only closes is not in the foot. *@
-    <button type="button" class="mf-back" @onclick="GoBack">
-        <FlowIcon Name="back-arrow" Size="16" />
-        <span>@Localizer[Done ? "MeFeedback.BackToFeed" : "MeFeedback.Close"]</span>
-    </button>
+    <div class="mf-top">
+        <button type="button" class="mf-back" @onclick="GoBack">
+            <FlowIcon Name="back-arrow" Size="16" />
+            <span>@Localizer[Done ? "MeFeedback.BackToFeed" : "MeFeedback.Close"]</span>
+        </button>
+        @* Board FeedbackSent (phone): the app's header steps aside (MainLayout, flow-shell--sent) and the wordmark stands at the top right in its place. *@
+        @if (Done)
+        {
+            <span class="mf-logo mf-phone-only"><FlowWordmark Size="FlowWordmarkSize.Nav" /></span>
+        }
+    </div>
+    @* Boards FeedbackForm / FeedbackSent (phone) and DeskFeedbackForm / DeskFeedbackSent (from 768 px): the phone's head is «Що сталося?»; the desktop's left column carries
+       «Напишіть нам» with its intro, and the panel carries «Що сталося?». Each pair is one heading shown per width, so a screen reader meets one h1. *@
     @if (!Done)
     {
         <div class="mf-head">
             <p class="mf-eyebrow">@Localizer["MeFeedback.Eyebrow"]</p>
-            <h1 class="mf-title">@Localizer["MeFeedback.Title"]</h1>
+            <h1 class="mf-title mf-phone-only">@Localizer["MeFeedback.Title"]</h1>
+            <h1 class="mf-title mf-title--desk mf-desk-only">@Localizer["MeFeedback.TitleDesk"]</h1>
+            <p class="mf-intro mf-desk-only">@Localizer["MeFeedback.Intro"]</p>
+        </div>
+    }
+    else
+    {
+        <div class="mf-head mf-desk-only">
+            <p class="mf-eyebrow">@Localizer["MeFeedback.Eyebrow"]</p>
+            <h1 class="mf-title mf-title--desk">@Localizer["MeFeedback.DoneHeadTitle"]</h1>
+            <p class="mf-intro">@Localizer["MeFeedback.DoneIntro"]</p>
         </div>
     }
     @* From 768 px the form stands in a glass panel and its one key is the bar at the panel's foot (D52-L2, #9340 layer 6). *@
@@ -50,8 +69,9 @@
             <div class="mf-done-mark" aria-hidden="true">
                 <FlowIcon Name="check" Size="26" />
             </div>
-            <h1 class="mf-done-title">@Localizer["MeFeedback.DoneTitle"]</h1>
-            <p class="mf-done-body">@Localizer[DoneBodyKey]</p>
+            <h1 class="mf-done-title mf-phone-only">@Localizer["MeFeedback.DoneTitle"]</h1>
+            <h2 class="mf-done-title mf-done-title--desk mf-desk-only">@Localizer["MeFeedback.DoneTitle"]</h2>
+            <p class="mf-done-body">@DoneBody</p>
             <div class="mf-facts">
                 @if (Number is { } number)
                 {
@@ -80,6 +100,7 @@
     else
     {
         <form id="mf-form" method="post" action="/public/feedback" class="mf-form">
+            <h2 class="mf-panel-title mf-desk-only">@Localizer["MeFeedback.Title"]</h2>
             <input type="hidden" name="ReturnTo" value="/me/feedback" />
 
             @* #5604 — name/email are NEVER a visible field on this page: they travel as hidden inputs, resolved once from the account (OnInitializedAsync below). *@
@@ -87,6 +108,7 @@
             <input type="hidden" name="Email" value="@Email" />
             <input type="hidden" name="screen" value="@Screen" />
             <input type="hidden" name="space" value="@Space" />
+            <input type="hidden" name="spaceName" value="@SpaceName" />
 
             @* Board FeedbackForm (#8303, DEC-328 D38-F1): the type first, the text, the context that is added by itself, where to answer, the hand-over. *@
             <div class="mf-chips" role="radiogroup" aria-label="@Localizer["MeFeedback.KindLabel"]">
@@ -101,7 +123,7 @@
 
             <div class="mf-field @(Failed("message") ? "err" : null)">
                 <label for="mf-message" class="mf-sr">@Localizer["MeFeedback.MessageLabel"]</label>
-                <textarea id="mf-message" name="Message" required maxlength="4000" rows="4"
+                <textarea id="mf-message" name="Message" required maxlength="4000" rows="3"
                           placeholder="@Localizer["MeFeedback.MessagePlaceholder"]"
                           aria-describedby="@(Failed("message") ? "mf-message-err" : null)">@Message</textarea>
                 @if (Failed("message"))
@@ -213,6 +235,11 @@
     // «7f3a-91c2»: the first eight characters of the trace id, as the board draws it.
     private string? ShortTrace => Trace is { Length: >= 8 } t ? $"{t[..4]}-{t[4..8]}" : null;
 
+    // Board FeedbackSent: when a space got the text, the line by channel carries a second sentence naming it.
+    private string DoneBody => Handed && !string.IsNullOrWhiteSpace(SpaceName)
+        ? $"{Localizer[DoneBodyKey]} {string.Format(CultureInfo.CurrentCulture, Localizer["MeFeedback.DoneSpaceSentence"].Value, SpaceName)}"
+        : Localizer[DoneBodyKey];
+
     private string DoneBodyKey => Channel switch
     {
         "Telegram" => "MeFeedback.DoneBodyTelegram",
@@ -263,7 +290,7 @@
 
         // One key, as on the boards: «Надіслати» before sending, «До «Актуальне»» after. «Назад» is the page's own link, not a dock key.
         var key = Done
-            ? new DockKey(Localizer["MeFeedback.DoneAction"], "check", EventCallback.Factory.Create(this, GoBack), DockKeyKind.Primary)
+            ? new DockKey(Localizer["MeFeedback.DoneAction"], "arrow-right", EventCallback.Factory.Create(this, GoBack), DockKeyKind.Primary)
             : new DockKey(Localizer["MeFeedback.Submit"], "check", EventCallback.Factory.Create(this, SubmitAsync), DockKeyKind.Primary);
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: [key]));

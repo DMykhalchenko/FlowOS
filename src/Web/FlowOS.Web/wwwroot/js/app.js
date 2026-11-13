@@ -420,16 +420,104 @@ window.flowosCrop = (function () {
         });
     });
 
+    // D52-U1 (owner ruling 11.11, #10169) - after a file is picked the person always sees the work or the
+    // failure, never silence. The state lives on the control's root (`.fu[data-pick]`, '' | 'opening' | 'failed')
+    // and is written HERE, not by the circuit: the first thing a phone does after the picker is a round trip
+    // to the server, and a dropped or stalled circuit is exactly the case where nothing could be said from C#.
+    // CSS shows the line for each state (FlowUpload.razor.css).
+    var pickTimers = {};
+    var OPENING_LIMIT_MS = 20000;
+    var DECODE_LIMIT_MS = 30000;
+
+    // D52-U1 (#10178): a failure names WHAT failed, because the person's next move differs: 'noanswer' (the page did not answer - check the connection),
+    // 'unreadable' (the photo cannot be opened - choose another), 'prepare' (the framed photo could not be encoded - try again). The line shown is the one whose
+    // data-reason matches; the others stay hidden. Anything the script cannot tell apart is 'noanswer', never an accusation of the photo.
+    function setPick(inputId, state, reason) {
+        var input = document.getElementById(inputId);
+        var control = input && input.closest('.fu');
+        // A surface with a status row of its own marks it `data-fu-host`; the lines stand there, not in the tile.
+        var root = control && (control.closest('[data-fu-host]') || control);
+        if (!root) return;
+
+        root.dataset.pick = state;
+        if (state === 'failed') root.dataset.pickReason = reason || 'noanswer';
+        else delete root.dataset.pickReason;
+
+        // The live-region role goes on with the state, never at rest: a hidden line that already says "alert" is
+        // an error on a page that has none (and what a test or a reader looking for errors would find).
+        var opening = root.querySelector('.fu-pick-opening');
+        if (opening) {
+            if (state === 'opening') opening.setAttribute('role', 'status');
+            else opening.removeAttribute('role');
+        }
+        root.querySelectorAll('.fu-pick-failed').forEach(function (line) {
+            if (state === 'failed' && line.dataset.reason === root.dataset.pickReason) line.setAttribute('role', 'alert');
+            else line.removeAttribute('role');
+        });
+    }
+
+    function holdPick(inputId, ms, onExpire) {
+        clearTimeout(pickTimers[inputId]);
+        pickTimers[inputId] = setTimeout(onExpire, ms);
+    }
+
+    function releasePick(inputId) {
+        clearTimeout(pickTimers[inputId]);
+        delete pickTimers[inputId];
+    }
+
+    function failPick(inputId, why, reason) {
+        releasePick(inputId);
+        setPick(inputId, 'failed', reason);
+        if (window.console && console.warn) console.warn('FlowUpload: the picked photo could not be opened (' + why + ')');
+    }
+
+    // The moment a crop-mode input gets a file - before Blazor has been told anything. A pick that never
+    // reaches `begin` (no circuit, the sheet never drawn) ends in the failed line instead of in silence.
+    document.addEventListener('change', function (e) {
+        var input = e.target;
+        if (!input || !input.classList || !input.classList.contains('fu-input') || input.dataset.crop !== '1') return;
+        if (!input.files || input.files.length === 0) return;
+
+        setPick(input.id, 'opening');
+        holdPick(input.id, OPENING_LIMIT_MS, function () { failPick(input.id, 'no answer from the page', 'noanswer'); });
+    });
+
     return {
+        // The picked photo was refused after framing (the browser could not encode it) and the surface wired no message of its own.
+        failed: function (inputId) { failPick(inputId, 'the framed photo could not be encoded', 'prepare'); },
+
         // Paint the picked file into the stage. Returns false when there is nothing to crop, so the
         // caller can fall back rather than sit in a cropping state with an empty frame.
-        begin: function (inputId, stageId) {
+        begin: function (inputId, stageId, dotnet) {
             var input = document.getElementById(inputId);
             var stage = document.getElementById(stageId);
-            if (!input || !stage || !input.files || input.files.length === 0) return false;
+            if (!input || !stage || !input.files || input.files.length === 0) {
+                failPick(inputId, !input ? 'no input' : !stage ? 'no stage' : 'no file in the input', !input || !stage ? 'noanswer' : 'unreadable');
+                return false;
+            }
 
             var img = imgOf(stage);
-            if (!img) return false;
+            if (!img) {
+                failPick(inputId, 'no image element', 'noanswer');
+                return false;
+            }
+
+            // The sheet is up: from here the stage's own veil (#10157) says "reading", and the line under the
+            // trigger steps aside. A decode that fails or hangs is reported on the same terms - the sheet is
+            // closed through C# and the failed line is what remains.
+            setPick(inputId, '');
+            var failed = false;
+            function fail(why) {   // every call here is a photo the browser could not read or decode in time
+                // The person closed the sheet while the photo was being read: nothing is owed to them any more.
+                if (!stage.isConnected) { releasePick(inputId); return; }
+                if (failed || stage.dataset.ready === '1') return;
+                failed = true;
+                stage.dataset.ready = 'error';
+                failPick(inputId, why, 'unreadable');
+                if (dotnet) dotnet.invokeMethodAsync('OnReadFailed').catch(function () { });
+            }
+            holdPick(inputId, DECODE_LIMIT_MS, function () { fail('not decoded in time'); });
 
             // Painting is ASYNCHRONOUS, so `begin` cannot report a decode failure by returning false —
             // it has already returned by then. A file the browser cannot paint (a PDF forced past the
@@ -462,18 +550,19 @@ window.flowosCrop = (function () {
                         orig: orig, src: reader.result, rot: 0, flip: false,
                         mime: type === null ? 'image/jpeg' : 'image/' + type[1]
                     };
+                    releasePick(inputId);
                     stage.dataset.ready = '1';
                     active = stage;
                     layout(stage);
                     syncRange(stage);
                 };
-                img.onerror = function () { stage.dataset.ready = 'error'; };
+                img.onerror = function () { fail('the browser could not decode the photo'); };
                 var orig = new Image();
                 orig.onerror = img.onerror;
                 orig.onload = function () { img.src = reader.result; };
                 orig.src = reader.result;
             };
-            reader.onerror = function () { stage.dataset.ready = 'error'; };
+            reader.onerror = function () { fail('the file could not be read'); };
             reader.readAsDataURL(input.files[0]);
             return true;
         },
@@ -505,8 +594,9 @@ window.flowosCrop = (function () {
             // actually had under the frame. `s <= 1` is guaranteed by the zoom clamp, which is what makes
             // this an extract rather than an enlargement (#3072).
             var canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.round(sw));
-            canvas.height = Math.max(1, Math.round(sh));
+            var out = geometry.outputScale(sw, sh, 2560);
+            canvas.width = Math.max(1, Math.round(sw * out));
+            canvas.height = Math.max(1, Math.round(sh * out));
             // A turned photo is drawn from the oriented ORIGINAL, not from the re-encoded display copy.
             var o = orientationOf(stage);
             var from = o.rot === 0 && !o.flip ? img : orientedCanvas(stage);
@@ -516,7 +606,10 @@ window.flowosCrop = (function () {
             // refuses would reproduce #2651 one layer deeper, where the error is harder to trace.
             var url = canvas.toDataURL(mime, quality || 0.92);
             var comma = url.indexOf(',');
-            return comma < 0 ? null : url.substring(comma + 1);
+            // A canvas the browser could not hold encodes to "data:," — an empty payload, which C# reads as
+            // «not decoded yet» and waits on for ever. It is a failure, said as one.
+            if (comma < 0 || comma === url.length - 1) return 'error';
+            return url.substring(comma + 1);
         }
     };
 })();

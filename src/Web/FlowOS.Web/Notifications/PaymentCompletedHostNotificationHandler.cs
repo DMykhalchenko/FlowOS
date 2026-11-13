@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Attendance;
 using Microsoft.Extensions.Logging;
 
@@ -17,8 +19,10 @@ public sealed class PaymentCompletedHostNotificationHandler : PaymentHostNotific
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
         IClientRepository clients,
+        IBookingRepository bookings,
+        IScheduleSlotRepository slots,
         ILogger<PaymentCompletedHostNotificationHandler> logger)
-        : base(payments, orders, hostResolver, reachability, requestNotification, clients, logger)
+        : base(payments, orders, hostResolver, reachability, requestNotification, clients, bookings, slots, logger)
     {
     }
 

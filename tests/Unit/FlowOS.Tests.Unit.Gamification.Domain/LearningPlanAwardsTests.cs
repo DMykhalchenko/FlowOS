@@ -59,7 +59,7 @@ public sealed class LearningPlanAwardsTests
 
     private static AwardForLearningPlanHandler AwardHandler(
         InMemoryPointTransactionRepository repo, IRewardRuleSource rules, InMemoryRewardGrantRepository? grants = null) =>
-        new(rules, new AwardPointsHandler(repo), new GrantRuleBadgeHandler(grants ?? new InMemoryRewardGrantRepository()));
+        new(rules, new RuleRewardGiver(new AwardPointsHandler(repo), new GrantRuleBadgeHandler(grants ?? new InMemoryRewardGrantRepository())));
 
     private static ResolvedRewardRule PointsRule(int points, RewardRuleId? id = null) => new(id, RewardKind.Points, points, null);
 

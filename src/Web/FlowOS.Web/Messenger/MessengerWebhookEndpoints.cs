@@ -72,6 +72,8 @@ internal static class MessengerWebhookEndpoints
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
+            logger.LogInformation("Messenger webhook: a signed delivery of {Length} chars was accepted.", rawJson.Length);
+
             await processor.ProcessAsync(rawJson, ct);
 
             // Meta requires 200 within 20s regardless of downstream outcome, or it will retry —

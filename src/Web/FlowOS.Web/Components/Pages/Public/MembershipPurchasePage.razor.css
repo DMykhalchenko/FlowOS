@@ -3,25 +3,51 @@
    Canon: docs/ui/pages/s/[Slug]/buy/[PlanId]/{spec.md, mockup.html}; component-canon §3 (the lit key),
    §4a (form/detail surface). Sized to the phone first — this is where the decision is made. */
 
+    /* BuyPlan (D52-S8a): the step's own frame - gutter 24, a top row, the policy line and the pay key anchored to the foot
+       of the screen (.mp-foot takes the free height with margin-top:auto). ReadingLayout draws no chrome around it. */
     .mp-shell {
+        min-height: 100dvh;
         max-width: 420px;
         margin: 0 auto;
-        padding: 24px 20px max(24px, env(safe-area-inset-bottom));
+        box-sizing: border-box;
+        padding: 14px 24px max(30px, env(safe-area-inset-bottom));
         display: flex;
         flex-direction: column;
         align-items: flex-start;
         gap: 16px;
     }
 
-    /* The discovery-graph edge this route owes its visitor (page-canon §6). --take-ink, not --take: plain
-       --take as text on the public paper measures 3.70:1, under AA (#3493). */
+    .mp-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        height: 48px;
+        flex-shrink: 0;
+        margin-bottom: -8px;
+    }
+
+    .mp-brand {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        color: var(--sumi);
+    }
+
+    .mp-brand:focus-visible {
+        outline: var(--focus-ring);
+        outline-offset: var(--focus-ring-offset);
+    }
+
+    /* The discovery-graph edge this route owes its visitor (page-canon §6), as the board draws it: Golos 15/600 green.
+       --take-ink, not --take: plain --take as text on the public paper measures 3.70:1, under AA (#3493). */
     .mp-back {
         display: inline-flex;
         align-items: center;
         min-height: 44px;
-        margin-bottom: -8px;
         font-family: var(--sans);
-        font-size: 13px;
+        font-size: 15px;
+        font-weight: 600;
         color: var(--take-ink, #4b6132);
         text-decoration: none;
     }
@@ -180,6 +206,27 @@
     }
 
     .mp-way-text { flex: 1; }
+
+    /* BuyPlan draws a flat 22 px ring with an inner dot, not the washi embossed mark (D52-S8a, owner 11.11): the chosen
+       row's ring is 2 px --cta-fill with a 10 px dot, the other's a 1.5 px quiet line. */
+    .mp-way .flow-radio-mark {
+        background: transparent;
+        box-shadow: none;
+        border: 1.5px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    }
+
+    .mp-way[aria-checked="true"] .flow-radio-mark { border: 2px solid var(--cta-fill); }
+
+    .mp-way .flow-radio-mark::after {
+        inset: auto;
+        top: 50%;
+        left: 50%;
+        width: 10px;
+        height: 10px;
+        translate: -50% -50%;
+        background: var(--cta-fill);
+        box-shadow: none;
+    }
     .mp-way-title { display: block; font-family: var(--sans); font-size: 15px; color: var(--sumi); }
     .mp-way-hint { display: block; font-family: var(--sans); font-size: 12px; color: var(--sumi-2); }
 
@@ -271,7 +318,3 @@
     .mp-sk-terms { height: 13px; width: 78%; margin-bottom: 6px; }
     .mp-sk-validity { height: 13px; width: 46%; margin-bottom: 12px; }
     .mp-sk-price { height: 17px; width: 34%; }
-
-    @media (max-width: 480px) {
-        .mp-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
-    }

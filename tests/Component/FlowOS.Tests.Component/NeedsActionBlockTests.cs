@@ -79,7 +79,7 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
             Row(ActionItemType.TakeSeat, "Mat Pilates", startsAt: Now.AddDays(1)),
         ]);
 
-        Assert.EndsWith("· 2", cut.Find(".na-title").TextContent.Trim());
+        Assert.Equal("2", cut.Find(".na-title .na-count").TextContent.Trim());
         Assert.Equal(2, cut.FindAll(".na-row").Count);
     }
 
@@ -150,6 +150,17 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
 
         var discs = cut.FindAll(".na-disc").Select(d => d.ClassList.Single(c => c.StartsWith("na-disc--"))).ToArray();
         Assert.Equal(["na-disc--offer", "na-disc--urgent", "na-disc--neutral"], discs);
+    }
+
+    // #10143 (boards Actual, ActualMovedPending): a class that ended unmarked and a class moved after an alarm are terracotta whatever their deadline.
+    [Theory]
+    [InlineData(ActionItemType.MarkAttendance)]
+    [InlineData(ActionItemType.MovedClass)]
+    public void AClassToMarkAndAMovedClass_AreUrgent_WithNoDeadline(ActionItemType type)
+    {
+        var cut = RenderBlock([Row(type, "Клас", startsAt: Now.AddDays(3))]);
+
+        Assert.Contains("na-disc--urgent", cut.Find(".na-disc").ClassName);
     }
 
     // «Додайте адресу заняття» (INV-SCH-020, #8950; board ActualClassPlace): the place-mark circle, the class and the pill «Вказати адресу», urgent as the board draws it even

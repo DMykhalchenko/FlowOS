@@ -162,19 +162,39 @@ public sealed class ShellDockStateTests : FlowOSTestContext
         Assert.Same(first, dock.Current);
     }
 
-    // One level only: a second EnterOver replaces what was kept, so the surface under both is not handed back by the upper exit.
+    // A sheet over a sheet over a page (the crop step over the avatar sheet over its page, #10197): each exit hands back the one beneath, innermost first.
     [Fact]
-    public void ASecondEnterOver_KeepsOnlyOneLevelOfCoveredContext()
+    public void ASecondEnterOver_KeepsEverySurfaceBeneath_AndHandsThemBackOneByOne()
     {
         var dock = NewDock();
-        dock.Enter(Ctx());
+        var page = Ctx();
+        dock.Enter(page);
         var middle = Ctx();
-        dock.EnterOver(middle);
+        var middleToken = dock.EnterOver(middle);
         var topToken = dock.EnterOver(Ctx());
 
         dock.Exit(topToken);
-
         Assert.Same(middle, dock.Current);
+
+        dock.Exit(middleToken);
+        Assert.Same(page, dock.Current);
+    }
+
+    [Fact]
+    public void TheMiddleSurfaceExitingFirst_DropsOnlyItself()
+    {
+        var dock = NewDock();
+        var page = Ctx();
+        dock.Enter(page);
+        var middleToken = dock.EnterOver(Ctx());
+        var top = Ctx();
+        var topToken = dock.EnterOver(top);
+
+        dock.Exit(middleToken);
+        Assert.Same(top, dock.Current);
+
+        dock.Exit(topToken);
+        Assert.Same(page, dock.Current);
     }
 
     // ── the limit of three keys (owner, 2026-10-21; boards EventOwner, EventTeacher, RentRequest, HostingRequest, EditOverview) ──

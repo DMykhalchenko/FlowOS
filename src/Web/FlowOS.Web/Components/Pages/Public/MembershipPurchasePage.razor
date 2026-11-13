@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/s/{Slug}/buy/{PlanId:guid}"
-@layout LandingLayout
+@layout ReadingLayout
 @attribute [AllowAnonymous]
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
@@ -26,6 +26,16 @@
    Emitting structured data for a plan here would be publishing the very thing that table declines. *@
 
 <div class="mp-shell">
+    @* The board's own top row (BuyPlan, D52-S8a — owner 11.11, #10084): «‹ Назад» on the left, the wordmark on the right,
+       no public header, no breadcrumb, no footer — ReadingLayout draws none of them. «‹» is always here (the step is
+       reached from the space page or from a plan link), so D52-S8's show-only-when-there-is-somewhere-to-go does not
+       apply. The back-link is the discovery-graph edge this route owes its visitor (page-canon §6), in EVERY state
+       including the refusals — a link that appeared on some states would read as a bug. It goes to the space's page,
+       never history.back(): a link shared in a DM has no history. *@
+    <header class="mp-top">
+        <a class="mp-back" href="/s/@Slug">@Localizer["Purchase.BackGeneric"]</a>
+        <a class="mp-brand" href="/" aria-label="FlowOS"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
+    </header>
     @if (_state == PurchaseState.Loading)
     {
         <div class="mp-skeleton" aria-busy="true">
@@ -37,11 +47,6 @@
     }
     else
     {
-        @* The back-link is the discovery-graph edge this route owes its visitor (page-canon §6), rendered in
-           EVERY state below including the refusals — a link that appeared on some states would read as a bug.
-           Labelled with the studio's NAME, never the slug. *@
-        <a class="mp-back" href="/s/@Slug">@BackLinkLabel</a>
-
         @if (_state == PurchaseState.NotFound)
         {
             <p class="mp-refusal">@Localizer["Purchase.NotFound"]</p>
@@ -258,11 +263,38 @@
             <span class="mp-whom-label">@Localizer["Purchase.ForWhom"]</span>
             @if (_whom is not null)
             {
-                <span class="mp-whom-value">@(string.IsNullOrEmpty(_whom.PhoneMasked) ? _whom.DisplayName : _whom.DisplayName + " · " + _whom.PhoneMasked)</span>
+                <span class="mp-whom-value">@WhomValue(_whom)</span>
             }
         </span>
         <a class="mp-whom-change" href="/me/account">@Localizer["Purchase.Change"]</a>
     </div>;
+
+    // BuyPlan draws the contact as «Олена Коваль · ••• 12 45»: the last four digits in pairs behind three dots, whatever
+    // the number's country (PhoneMask keeps a +380 prefix and a four-dot form for a foreign one — the board has neither).
+    // An account with no name arrives with the mask as its DisplayName and no PhoneMasked (ErrorPageIdentityClient), so the
+    // mask is looked for in either field.
+    private static string WhomValue(SignedInIdentity whom)
+    {
+        var name = IsMask(whom.DisplayName) ? string.Empty : whom.DisplayName;
+        var mask = BoardMask(whom.PhoneMasked) ?? BoardMask(whom.DisplayName);
+        return (name, mask) switch
+        {
+            ({ Length: > 0 }, not null) => $"{name} · {mask}",
+            ({ Length: > 0 }, null) => name,
+            _ => mask ?? whom.DisplayName,
+        };
+    }
+
+    private static bool IsMask(string value) => value.Contains('•');
+
+    private static string? BoardMask(string? value)
+    {
+        if (value is null || !IsMask(value))
+            return null;
+
+        var digits = new string([.. value.Where(char.IsDigit)]);
+        return digits.Length < 4 ? value : $"••• {digits[^4..^2]} {digits[^2..]}";
+    }
 
     // The SNAPSHOT: what this client actually agreed to, for a purchase that is in flight or cancelled. Read
     // from the purchase and never from the live plan — the studio may re-price between the tap and the
@@ -306,12 +338,6 @@
     // not repeat any of its work, the redirect included (NavigateTo is not idempotent against a component
     // that keeps asking).
     private bool _redirectingToSignIn;
-
-    // The studio's name once known; the slug is never shown to a reader. Before the context loads there is
-    // no name to show, and the generic label is the honest stand-in rather than the raw slug.
-    private string BackLinkLabel => _context is { StudioName.Length: > 0 } c
-        ? "‹ " + c.StudioName
-        : Localizer["Purchase.BackGeneric"];
 
     private string PlanPriceDisplay => _plan is not null ? PublicPriceDisplay.Format(_plan.PriceKopecks) : string.Empty;
 

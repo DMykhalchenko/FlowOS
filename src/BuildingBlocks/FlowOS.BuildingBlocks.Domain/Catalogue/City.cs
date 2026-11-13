@@ -6,4 +6,14 @@ namespace FlowOS.BuildingBlocks.Domain.Catalogue;
 /// (<c>kyiv</c>), <c>LocativeUk</c> the form a Ukrainian sentence needs («у Києві») — stored, never derived, because a
 /// declension cannot be computed from a name. <c>Aliases</c> are the spellings a geocoder returns for the same place.
 /// </summary>
-public sealed record City(string Slug, string NameUk, string LocativeUk, IReadOnlyList<string> Aliases);
+public sealed record City(string Slug, string NameUk, string LocativeUk, IReadOnlyList<string> Aliases)
+{
+    /// <summary>The neighbourhoods a space of this city may pick from (#10213); empty when the city has no list.</summary>
+    public IReadOnlyList<District> Districts { get; init; } = [];
+
+    public bool TryGetDistrict(string? slug, out District district)
+    {
+        district = Districts.FirstOrDefault(d => string.Equals(d.Slug, slug, StringComparison.Ordinal))!;
+        return district is not null;
+    }
+}

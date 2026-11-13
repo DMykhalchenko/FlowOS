@@ -90,6 +90,10 @@ internal static class JsonLdSchemas
             };
         }
 
+        // #10213: the neighbourhood the owner picked from the city's list — what «йога на Подолі» is matched against. PostalAddress has no district property, so it is the area served.
+        if (facts?.District is { } district)
+            obj["areaServed"] = new JsonObject { ["@type"] = "Place", ["name"] = district.NameUk };
+
         if (telephone is not null) obj["telephone"] = telephone;
 
         var cleanMap = hasMap is null ? null : WithoutTrackingParameters(hasMap);
@@ -216,7 +220,10 @@ internal static class JsonLdSchemas
         string? StreetAddress,
         string? AddressLocality,
         string TimeZoneId,
-        DateTimeOffset NowUtc);
+        DateTimeOffset NowUtc,
+        // #10148 (owner 11.11, B) — the date from which the STUDIO takes bookings while its launch gate (#3745) is still closed (Tenant.BookingOpensAtUtc, passed only for a closed gate); null when the studio is
+        // open or the context has no tenant (the catalogue). A class cannot be booked earlier than this, so it is a floor of Offer.validFrom.
+        DateTimeOffset? StudioBookingOpensAtUtc = null);
 
     /// <summary>The window and the cap of the classes the list names (baseline §5): the next 14 days, at most 30.</summary>
     internal static readonly TimeSpan EventWindow = TimeSpan.FromDays(14);
@@ -311,13 +318,15 @@ internal static class JsonLdSchemas
     /// <summary>What one event needs, whichever read it came from (the classes list or the booking page's own slot).</summary>
     internal sealed record ClassEventFacts(
         Guid Id, string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Capacity, int Booked, long? PriceKopecks,
-        string? InstructorName, bool InstructorNameableInMarkup, string? ImageUrl, string? Description, string? HallName, string Format)
+        string? InstructorName, bool InstructorNameableInMarkup, string? ImageUrl, string? Description, string? HallName, string Format,
+        // #10148 (owner 11.11, A) — when the class was published (first opened for booking); null for a class opened before the field existed.
+        DateTimeOffset? BookingOpenedAtUtc = null)
     {
         public static ClassEventFacts From(PublicClassSlot s) => new(
-            s.Id, s.Title, s.StartUtc, s.EndUtc, s.Capacity, s.BookedCount, s.PriceKopecks, s.InstructorName, s.InstructorNameableInMarkup, s.ImageUrl, s.Description, s.HallName, s.Format);
+            s.Id, s.Title, s.StartUtc, s.EndUtc, s.Capacity, s.BookedCount, s.PriceKopecks, s.InstructorName, s.InstructorNameableInMarkup, s.ImageUrl, s.Description, s.HallName, s.Format, s.BookingOpenedAtUtc);
 
         public static ClassEventFacts From(PublicSlotDetail d) => new(
-            d.Id, d.Title, d.StartUtc, d.EndUtc, d.Capacity, d.Capacity - d.Available, d.PriceKopecks, d.InstructorName, d.InstructorNameableInMarkup, d.ImageUrl, d.Description, null, d.Format);
+            d.Id, d.Title, d.StartUtc, d.EndUtc, d.Capacity, d.Capacity - d.Available, d.PriceKopecks, d.InstructorName, d.InstructorNameableInMarkup, d.ImageUrl, d.Description, null, d.Format, d.BookingOpenedAtUtc);
     }
 
     private static JsonObject ClassEvent(ClassEventFacts slot, EventListContext context, TimeZoneInfo zone)
@@ -358,6 +367,18 @@ internal static class JsonLdSchemas
                 ["priceCurrency"] = "UAH",
                 ["availability"] = slot.Capacity - slot.Booked > 0 ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
             };
+
+            // validFrom is the moment from which the class can be booked — a stored fact or nothing, never an invented date (#10148): the later of the moment the class was published and, while the studio's launch gate
+            // is closed, the day the studio opens. A class with neither (opened before the field existed, in an open studio) says no validFrom at all.
+            var validFrom = (slot.BookingOpenedAtUtc, context.StudioBookingOpensAtUtc) switch
+            {
+                ({ } published, { } studioOpens) => published > studioOpens ? published : studioOpens,
+                ({ } published, null) => published,
+                (null, { } studioOpens) => studioOpens,
+                _ => (DateTimeOffset?)null,
+            };
+            if (validFrom is { } from)
+                obj["offers"]!["validFrom"] = LocalIso(from, zone);
         }
 
         obj["organizer"] = new JsonObject { ["@id"] = context.BusinessId };

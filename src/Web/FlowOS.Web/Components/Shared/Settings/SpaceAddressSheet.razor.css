@@ -82,3 +82,57 @@
 
 /* A pinned point that cannot be kept until a street exists: guidance, not a refusal, so the body ink (--ouchre does not clear AA as text, #3571). */
 .sas-msg--note { color: var(--sumi-2); }
+
+/* #10213, D52-C13: «Місто» and «Район ›» side by side (board SpaceEditAddress); the district list is a sheet of plain rows (board SpaceEditAddressDistrict). */
+.sas-city-row { display: flex; gap: 10px; align-items: flex-end; }
+.sas-city { flex: 1 1 0; min-width: 0; }
+
+.sas-district-row {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0;
+    font-family: var(--sans);
+    text-align: left;
+    color: var(--sumi);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+}
+.sas-district-row:focus-visible, .sas-district:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+
+.sas-district-label { font-size: 12px; color: var(--sumi-2); }
+
+.sas-district-value {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 2px;
+    font-size: 16px;
+    border-bottom: 1px solid var(--line);
+}
+
+.sas-sub { margin: -4px 0 0; font-size: 13px; color: var(--sumi-2); }
+
+.sas-districts { display: flex; flex-direction: column; }
+
+.sas-district {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 46px;
+    padding: 0;
+    font-family: var(--sans);
+    font-size: 16px;
+    text-align: left;
+    color: var(--sumi);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+}
+.sas-district--on { font-weight: 600; }
+.sas-district-check { color: var(--take-ink); }

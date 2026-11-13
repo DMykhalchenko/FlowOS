@@ -47,6 +47,21 @@ public sealed class PublicMetaDescriptionsTests : FlowOSTestContext
         Assert.Contains(expected, text);
     });
 
+    // #10213 — «йога на Подолі» needs the word on the page: the title takes the locative, the address line takes the district before the city.
+    [Fact]
+    public void StudioTitleAndAddressLine_NameTheDistrict_WhenThereIsOne() => InUkrainian(() =>
+    {
+        var podil = new FlowOS.BuildingBlocks.Domain.Catalogue.District("podil", "Поділ", "на Подолі");
+
+        Assert.Equal("Синтез — простір на Подолі", PublicMetaDescriptions.StudioTitle(L, "Синтез", podil));
+        Assert.Equal("Синтез — простір", PublicMetaDescriptions.StudioTitle(L, "Синтез", null));
+
+        var text = PublicMetaDescriptions.StudioHome(L, Uk, "Синтез", "вул. Юрківська, 28", PublicMetaDescriptions.CityWithDistrict("Київ", podil), 0, null, null);
+        Assert.StartsWith("Синтез — вул. Юрківська, 28, Поділ, Київ.", text);
+        Assert.Equal("Київ", PublicMetaDescriptions.CityWithDistrict("Київ", null));
+        Assert.Null(PublicMetaDescriptions.CityWithDistrict(null, null));
+    });
+
     [Fact]
     public void StudioHome_UsesEveryClauseThatHasData() => InUkrainian(() =>
     {

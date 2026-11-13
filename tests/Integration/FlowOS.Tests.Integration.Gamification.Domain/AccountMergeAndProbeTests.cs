@@ -48,7 +48,7 @@ public sealed class AccountMergeAndProbeTests(SharedPostgresContainer postgres) 
         await using var ctx = NewContext();
         await new MoveGamificationOnMergeHandler(
                 new AchievementRepository(ctx), new PointTransactionRepository(ctx),
-                new RewardGrantRepository(ctx), new RewardRepository(ctx), new RewardRuleRepository(ctx))
+                new RewardGrantRepository(ctx), new RewardRepository(ctx), new RewardRuleRepository(ctx), new AttendedVisitRepository(ctx))
             .HandleAsync(new MoveGamificationOnMergeCommand(survivor.Value, retired.Value), CancellationToken.None);
     }
 

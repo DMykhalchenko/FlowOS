@@ -21,7 +21,6 @@ namespace FlowOS.Web.Practitioner;
 // Application-layer handler, the way TenantCalendarSyncRecord's consumer (#4426/#4427/#4429) is.
 public sealed class SlotInstructorAssignedPractitionerCalendarSyncHandler : IOutboxEventHandler
 {
-    private const string CalendarId = "primary";
 
     private readonly GetSlotForEditHandler _slots;
     private readonly GetStudioInstructorsHandler _instructors;
@@ -30,6 +29,7 @@ public sealed class SlotInstructorAssignedPractitionerCalendarSyncHandler : IOut
     private readonly IGoogleCalendarAdapter _adapter;
     private readonly PractitionerGoogleCalendarCall _calls;
     private readonly IPractitionerCalendarSyncEventPublisher _events;
+    private readonly PractitionerFlowOsCalendar _calendar;
 
     public SlotInstructorAssignedPractitionerCalendarSyncHandler(
         GetSlotForEditHandler slots,
@@ -38,7 +38,8 @@ public sealed class SlotInstructorAssignedPractitionerCalendarSyncHandler : IOut
         CompletePractitionerCalendarSyncHandler complete,
         IGoogleCalendarAdapter adapter,
         PractitionerGoogleCalendarCall calls,
-        IPractitionerCalendarSyncEventPublisher events)
+        IPractitionerCalendarSyncEventPublisher events,
+        PractitionerFlowOsCalendar calendar)
     {
         _slots = slots;
         _instructors = instructors;
@@ -47,6 +48,7 @@ public sealed class SlotInstructorAssignedPractitionerCalendarSyncHandler : IOut
         _adapter = adapter;
         _calls = calls;
         _events = events;
+        _calendar = calendar;
     }
 
     public string EventType => typeof(FlowOS.Modules.Scheduling.Domain.Events.SlotInstructorAssigned).FullName!;
@@ -100,19 +102,32 @@ public sealed class SlotInstructorAssignedPractitionerCalendarSyncHandler : IOut
         // #4570 — a 401 gets exactly one silent refresh and one retry here too. Unlike the pull job this
         // path records no Degraded of its own (the 15-minute sweep owns that lifecycle, see Prepare's
         // remarks), so the outcome only decides what this cycle reports.
-        var call = await _calls
-            .ExecuteAsync(
-                prepared.IntegrationId, prepared.AccessToken,
-                (token, ct) => _adapter.InsertEventAsync(token, CalendarId, eventPayload, ct),
-                now, cancellationToken)
+        // G3 (#10257): a connection made with the non-sensitive scopes writes to its secondary calendar
+        // «FlowOS», created on first use; an older one keeps the primary calendar.
+        var target = await _calendar
+            .ResolveAsync(prepared.IntegrationId, prepared.UsesAppCalendar, prepared.FlowOsCalendarId, prepared.AccessToken, cancellationToken)
             .ConfigureAwait(false);
 
-        var googleEventId = call.Outcome is PractitionerGoogleCallOutcome.Succeeded ? call.Value : null;
-        var error = call.Failure?.Message;
+        string? googleEventId = null;
+        var error = target.Error;
+        if (target.CalendarId is { } calendarId)
+        {
+            var call = await _calls
+                .ExecuteAsync(
+                    prepared.IntegrationId, prepared.AccessToken,
+                    (token, ct) => _adapter.InsertEventAsync(token, calendarId, eventPayload, ct),
+                    now, cancellationToken)
+                .ConfigureAwait(false);
+
+            googleEventId = call.Outcome is PractitionerGoogleCallOutcome.Succeeded ? call.Value : null;
+            error = call.Failure?.Message;
+        }
+
+        var recordedCalendarId = prepared.UsesAppCalendar ? target.CalendarId : null;
 
         await _complete
             .HandleAsync(
-                new CompletePractitionerCalendarSyncCommand(tenantId, prepared.IntegrationId, slot.Id, googleEventId, error),
+                new CompletePractitionerCalendarSyncCommand(tenantId, prepared.IntegrationId, slot.Id, googleEventId, error, recordedCalendarId),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -136,9 +151,113 @@ public sealed class SlotInstructorAssignedPractitionerCalendarSyncHandler : IOut
     private sealed record GuidValue(Guid Value);
 }
 
+// G3 (#10257) — a class with no studio (an independent teacher's own class, DEC-109) reaches the owner's own
+// Google Calendar. SlotInstructorAssigned never fires for it (nobody is assigned from a studio roster), so the
+// push is driven by ScheduleCreated, which names the owner. A class that has a studio is left to the handler
+// above: this one answers only when the event carries no tenant and a practitioner owner.
+public sealed class ScheduleCreatedStudioLessPractitionerCalendarSyncHandler : IOutboxEventHandler
+{
+    private const int PractitionerOwnerKind = (int)FlowOS.Modules.Scheduling.Domain.ValueObjects.SlotOwnerKind.Practitioner;
+
+    private readonly PreparePractitionerCalendarSyncHandler _prepare;
+    private readonly CompletePractitionerCalendarSyncHandler _complete;
+    private readonly IGoogleCalendarAdapter _adapter;
+    private readonly PractitionerGoogleCalendarCall _calls;
+    private readonly IPractitionerCalendarSyncEventPublisher _events;
+    private readonly PractitionerFlowOsCalendar _calendar;
+    private readonly TimeProvider _time;
+
+    public ScheduleCreatedStudioLessPractitionerCalendarSyncHandler(
+        PreparePractitionerCalendarSyncHandler prepare,
+        CompletePractitionerCalendarSyncHandler complete,
+        IGoogleCalendarAdapter adapter,
+        PractitionerGoogleCalendarCall calls,
+        IPractitionerCalendarSyncEventPublisher events,
+        TimeProvider time,
+        PractitionerFlowOsCalendar calendar)
+    {
+        _prepare = prepare;
+        _complete = complete;
+        _adapter = adapter;
+        _calls = calls;
+        _events = events;
+        _calendar = calendar;
+        _time = time;
+    }
+
+    public string EventType => typeof(FlowOS.Modules.Scheduling.Domain.Events.ScheduleCreated).FullName!;
+
+    public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
+    {
+        var payload = JsonSerializer.Deserialize<ScheduleCreatedPayload>(message.Payload);
+        if (payload?.SlotId is null || payload.StartUtc is null || payload.EndUtc is null)
+            throw new InvalidOperationException("outbox.schedule_created_unreadable");
+
+        if (payload.TenantId is not null || payload.Owner is not { Kind: PractitionerOwnerKind } owner || owner.Id == Guid.Empty)
+            return;
+
+        var actorId = new PlatformActorId(owner.Id);
+        var prepared = await _prepare
+            .HandleAsync(new PreparePractitionerCalendarSyncCommand(actorId, null, payload.SlotId.Value), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (prepared is null)
+            return;
+
+        var eventPayload = new GoogleCalendarEventPayload(
+            payload.Title ?? string.Empty, payload.StartUtc.Value, payload.EndUtc.Value,
+            location: string.IsNullOrWhiteSpace(payload.Location) ? "Online" : payload.Location, publicDescription: null);
+
+        var now = _time.GetUtcNow();
+        // G3 (#10257): a connection made with the non-sensitive scopes writes to its secondary calendar
+        // «FlowOS», created on first use; an older one keeps the primary calendar.
+        var target = await _calendar
+            .ResolveAsync(prepared.IntegrationId, prepared.UsesAppCalendar, prepared.FlowOsCalendarId, prepared.AccessToken, cancellationToken)
+            .ConfigureAwait(false);
+
+        string? googleEventId = null;
+        var error = target.Error;
+        if (target.CalendarId is { } calendarId)
+        {
+            var call = await _calls
+                .ExecuteAsync(
+                    prepared.IntegrationId, prepared.AccessToken,
+                    (token, ct) => _adapter.InsertEventAsync(token, calendarId, eventPayload, ct),
+                    now, cancellationToken)
+                .ConfigureAwait(false);
+
+            googleEventId = call.Outcome is PractitionerGoogleCallOutcome.Succeeded ? call.Value : null;
+            error = call.Failure?.Message;
+        }
+
+        var recordedCalendarId = prepared.UsesAppCalendar ? target.CalendarId : null;
+
+        await _complete
+            .HandleAsync(
+                new CompletePractitionerCalendarSyncCommand(null, prepared.IntegrationId, payload.SlotId.Value, googleEventId, error, recordedCalendarId),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (googleEventId is not null)
+            await _events
+                .PublishAsync(new PractitionerCalendarSyncCompleted(actorId, prepared.IntegrationId, SessionsPushed: 1, BusyBlocksDetected: 0, ConflictsDetected: 0, now), cancellationToken)
+                .ConfigureAwait(false);
+        else
+            await _events
+                .PublishAsync(new PractitionerCalendarSyncFailed(actorId, prepared.IntegrationId, error ?? "unknown_error", now), cancellationToken)
+                .ConfigureAwait(false);
+    }
+
+    private sealed record ScheduleCreatedPayload(
+        GuidValue? TenantId, GuidValue? SlotId, string? Title, DateTimeOffset? StartUtc, DateTimeOffset? EndUtc, string? Location, OwnerValue? Owner);
+
+    private sealed record OwnerValue(int Kind, Guid Id);
+
+    private sealed record GuidValue(Guid Value);
+}
+
 public sealed class ClassCancelledPractitionerCalendarSyncHandler : IOutboxEventHandler
 {
-    private const string CalendarId = "primary";
 
     private readonly PreparePractitionerCalendarDeleteHandler _prepare;
     private readonly CompletePractitionerCalendarDeleteHandler _complete;
@@ -171,12 +290,9 @@ public sealed class ClassCancelledPractitionerCalendarSyncHandler : IOutboxEvent
         if (payload?.SlotId is null)
             throw new InvalidOperationException("outbox.class_cancelled_unreadable");
 
-        // #4952/DEC-109 — see SlotInstructorAssignedPractitionerCalendarSyncHandler: the delete path is
-        // also keyed by (TenantId, SessionId); a venue-less slot has none synced to delete.
-        if (payload.TenantId is null)
-            return;
-
-        var tenantId = new TenantId(payload.TenantId.Value);
+        // G3 (#10257) — a venue-less slot's record carries a null tenant (see PractitionerCalendarSyncRecord),
+        // so the delete is keyed by (null tenant, SessionId) and finds it; a slot with nothing synced finds nothing.
+        TenantId? tenantId = payload.TenantId is { } tenant ? new TenantId(tenant.Value) : null;
 
         // Prepare resolves (and, when no Google event was ever created, fully finishes) the deletion by
         // (TenantId, SessionId) alone — see PreparePractitionerCalendarDeleteHandler's own remarks.
@@ -193,7 +309,7 @@ public sealed class ClassCancelledPractitionerCalendarSyncHandler : IOutboxEvent
         var call = await _calls
             .ExecuteAsync(
                 prepared.IntegrationId, prepared.AccessToken,
-                (token, ct) => _adapter.DeleteEventAsync(token, CalendarId, prepared.GoogleEventId, ct),
+                (token, ct) => _adapter.DeleteEventAsync(token, prepared.GoogleCalendarId ?? PractitionerFlowOsCalendar.PrimaryCalendarId, prepared.GoogleEventId, ct),
                 now, cancellationToken)
             .ConfigureAwait(false);
 

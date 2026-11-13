@@ -101,7 +101,7 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains("Olena booked a spot in Yoga", cut.Markup);
+            Assert.Equal("Olena signed up", cut.Find(".mn-template").TextContent);
             Assert.DoesNotContain("Someone booked your class", cut.Markup);
         });
     }
@@ -556,6 +556,40 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         });
     }
 
+    // D52-T1 / D52-E8: a payment row is «хто» + the action, with no dash and no colon; the detail carries the class, the amount, the way and the person, and ends in «Сховати» + the target key.
+    [Fact]
+    public void APaymentRow_SaysWhoAndWhat_AndItsDetailCarriesEveryFactTheEventHas()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Email.ToString(), "payment.host_received",
+                $"actor:{actorId}", "order:1", "Requested", new DateTimeOffset(2026, 11, 11, 10, 0, 0, TimeSpan.Zero), IsRead: false,
+                LabelParameters: new Dictionary<string, string> { ["Name"] = "Ірина М.", ["Price"] = "300 ₴", ["Method"] = "card", ["ClassName"] = "Ранкова хатха" })
+        ];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.mn-card-open")));
+        Assert.Equal("Ірина М.", cut.Find(".mn-template .mn-who").TextContent);
+        Assert.Equal("Ірина М. paid", cut.Find(".mn-template").TextContent);
+        Assert.DoesNotContain("—", cut.Find(".mn-template").TextContent);
+        Assert.DoesNotContain(":", cut.Find(".mn-template").TextContent);
+
+        cut.Find("button.mn-card-open").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=event-detail]")));
+        var detail = cut.Find("[data-testid=event-detail]").TextContent;
+        Assert.Contains("Ірина М. — paid", detail);
+        Assert.Contains("“Ранкова хатха” has arrived — 300 ₴ by card.", detail);
+        // #10171: the board labels the class row «Заняття» (EventDetail.Fact.Class), not «Що» (the unpaid-booking sheet's own word).
+        Assert.Matches(@"Class\s*Ранкова хатха", detail);
+        Assert.DoesNotContain("What", detail);
+        Assert.Contains("Amount", detail);
+        Assert.Contains("Method", detail);
+        Assert.Contains("Who", detail);
+        Assert.DoesNotContain(">Close<", cut.Markup);
+    }
+
     // #4139 — a host-addressed BOOKING card navigates to the destination its own row carries, and the two
     // recipients of the identical template key go to different places. That is the whole claim: the page
     // reads the row, not the key, and a resolver that went back to reading the key would send the
@@ -589,6 +623,33 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         });
     }
 
+    // D52-E8 / #10171: the main key of a class event reads «До заняття», and a host's payment opens its booking (a bookings-group target, not /me/event) — so the label follows the class the event names, not the shape of the route. The control: the same event without a class keeps «Відкрити».
+    [Theory]
+    [InlineData("Ранкова хатха", "To the class")]
+    [InlineData(null, "Open")]
+    public void APaymentDetailsMainKey_NamesTheClassWhenTheEventHasOne(string? className, string expectedKey)
+    {
+        var actorId = Guid.NewGuid();
+        var parameters = new Dictionary<string, string> { ["Name"] = "Ірина М.", ["Price"] = "300 ₴" };
+        if (className is not null)
+            parameters["ClassName"] = className;
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Email.ToString(), "payment.host_received",
+                $"actor:{actorId}", "order:1", "Requested", new DateTimeOffset(2026, 11, 11, 10, 0, 0, TimeSpan.Zero), IsRead: false,
+                TargetRoute: "/me/feed?group=bookings&item=" + Guid.NewGuid(), LabelParameters: parameters)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.mn-card-open")));
+        cut.Find("button.mn-card-open").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=event-detail]")));
+        Assert.Contains(expectedKey, cut.Markup);
+        Assert.Equal(className is not null, cut.Markup.Contains("To the class", StringComparison.Ordinal));
+    }
+
     // The control for the pair above, and the reason they are not enough on their own: the SAME key with
     // no stored target — every such row written before #4139 — must still not navigate. Without this, a
     // page that had quietly gone back to the `Contains("booking")` catch-all would pass both cases above
@@ -619,6 +680,29 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
             Assert.Contains(notificationId, _notificationsClient.MarkedOneIds);
             Assert.Equal(before, nav.Uri);
         });
+    }
+
+    // #10143 (boards Inbox, InboxDelivery): money that arrived is an offer — a green mark; a booking is neutral.
+    [Fact]
+    public void ThePaymentMark_IsAnOffer_AndABookingMarkIsNeutral()
+    {
+        var actorId = Guid.NewGuid();
+        var moment = new DateTimeOffset(2026, 11, 11, 9, 0, 0, TimeSpan.Zero);
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Email.ToString(), "payment.host_received",
+                $"actor:{actorId}", "payment:1", "Requested", moment, IsRead: false),
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Email.ToString(), "booking.confirmed",
+                $"actor:{actorId}", "booking:2", "Requested", moment.AddMinutes(-5), IsRead: false)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".mn-mark").Count));
+        var tones = cut.FindAll(".mn-mark").Select(m => m.ClassList.Single(c => c.StartsWith("mn-mark--"))).ToArray();
+        Assert.Equal(["mn-mark--offer", "mn-mark--neutral"], tones);
     }
 
     // D14 (boards Inbox / InboxDark): unread is a DOT ON THE TYPE MARK — not a control of its own and not a heavier weight. Reading without opening is the swipe's «Прочитано»; the dot goes with the

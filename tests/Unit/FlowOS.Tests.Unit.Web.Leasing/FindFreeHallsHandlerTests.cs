@@ -58,8 +58,8 @@ public sealed class FindFreeHallsHandlerTests
         new GetPlaceAmenitiesHandler(_places),
         new GetOwnPractitionerProfileHandler(_profiles));
 
-    private static FindFreeHallsQuery Search(double lat = 50.45, double lon = 30.52, double radiusKm = 20, int hours = 2, PlatformActorId? by = null)
-        => new(by ?? Teacher, GeoCoordinates.Create(lat, lon), radiusKm, Day, hours, null, Now);
+    private static FindFreeHallsQuery Search(double lat = 50.45, double lon = 30.52, double radiusKm = 20, int minutes = 120, PlatformActorId? by = null)
+        => new(by ?? Teacher, GeoCoordinates.Create(lat, lon), radiusKm, Day, minutes, null, Now);
 
     // A studio near the origin with one hall, and — when rentable is not null — the hall's own terms row (DEC-381: a hall is for rent by ITS row; the studio's row never makes one rentable).
     private (Tenant Studio, Hall Hall) AddStudio(string name, double lat, double lon, bool? rentable, long hourPrice = 30_000)
@@ -187,10 +187,12 @@ public sealed class FindFreeHallsHandlerTests
 
     [Theory]
     [InlineData(0, DomainErrorCodes.HallSearch.DurationInvalid)]
-    [InlineData(9, DomainErrorCodes.HallSearch.DurationInvalid)]
-    public async Task ADurationOutsideOneToEightHoursIsRefused(int hours, string code)
+    [InlineData(30, DomainErrorCodes.HallSearch.DurationInvalid)]
+    [InlineData(100, DomainErrorCodes.HallSearch.DurationInvalid)]
+    [InlineData(9 * 60, DomainErrorCodes.HallSearch.DurationInvalid)]
+    public async Task ADurationOutsideOneToEightHoursOrOffTheHalfHourStepIsRefused(int minutes, string code)
     {
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Handler().HandleAsync(Search(hours: hours), CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Handler().HandleAsync(Search(minutes: minutes), CancellationToken.None));
 
         Assert.Equal(code, ex.Message);
     }

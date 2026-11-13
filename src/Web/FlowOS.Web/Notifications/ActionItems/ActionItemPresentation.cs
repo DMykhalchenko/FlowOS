@@ -26,11 +26,12 @@ public static class ActionItemPresentation
         _ => "info",
     };
 
-    // Terracotta — urgent (a deadline within a day), green — an offer, neutral — the rest (D14-G1).
+    // Terracotta — urgent (a deadline within a day), green — an offer, neutral — the rest (D14-G1). A class that ended and was not marked, and a class moved after an alarm that waits for
+    // a new time, are drawn terracotta by the boards (Actual, ActualMovedPending) whatever their deadline.
     public static string Tone(ActionItemDto item, DateTimeOffset now) => item.Type switch
     {
         ActionItemType.TakeSeat => ToneOffer,
-        ActionItemType.ClassPlace => ToneUrgent,
+        ActionItemType.ClassPlace or ActionItemType.MarkAttendance or ActionItemType.MovedClass => ToneUrgent,
         _ when item.DeadlineUtc is { } deadline && deadline - now < TimeSpan.FromDays(1) => ToneUrgent,
         _ => ToneNeutral,
     };
@@ -50,5 +51,16 @@ public static class ActionItemPresentation
         ActionItemType.ClassPlace => "Actual.Actions.Verb.AddPlace",
         ActionItemType.ClassInvitation => "Actual.Actions.Verb.Reply",
         _ => "Actual.Actions.Verb.Open",
+    };
+
+    // D52-T1: a closed row says what was DONE, in the past tense of the verb the open row carried («Відмітити» → «відмічено») — «зроблено» never said which action it was.
+    public static string DoneKey(ActionItemDto item) => item.Type switch
+    {
+        ActionItemType.MarkAttendance => "MyNotifications.Action.DoneMark",
+        ActionItemType.RefundOwed => "MyNotifications.Action.DoneRefund",
+        ActionItemType.TakeSeat => "MyNotifications.Action.DoneTakeSeat",
+        ActionItemType.HallRentalRequest or ActionItemType.SlotHostingRequest => "MyNotifications.Action.DoneConfirm",
+        ActionItemType.ClassInvitation => "MyNotifications.Action.DoneReply",
+        _ => "MyNotifications.Action.DoneOther",
     };
 }

@@ -24,6 +24,10 @@ public sealed class TenantCalendarSyncRecord : ITenantOwned
     public TenantIntegrationId TenantIntegrationId { get; private set; }
     public Guid SessionId { get; private set; }
     public string? GoogleEventId { get; private set; }
+
+    // G3b (#10278) — the Google calendar the event was written to; null means the primary one (a record made
+    // before the secondary calendar). Update and delete go to this one, not to whichever the connection uses now.
+    public string? GoogleCalendarId { get; private set; }
     public CalendarSyncState State { get; private set; }
     public string? LastError { get; private set; }
     public int AttemptCount { get; private set; }
@@ -81,12 +85,14 @@ public sealed class TenantCalendarSyncRecord : ITenantOwned
     // and never cleared by a later state change — a Failed transition after this point describes an
     // UPDATE attempt failing against an event that still exists, not the loss of the original one.
     // AttemptCount resets: a fresh success closes out whatever retry history led to it.
-    public void MarkSynced(string googleEventId, DateTimeOffset now)
+    public void MarkSynced(string googleEventId, DateTimeOffset now, string? googleCalendarId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(googleEventId);
         EnsureNotDeleted();
 
         GoogleEventId = googleEventId;
+        if (googleCalendarId is not null)
+            GoogleCalendarId = googleCalendarId;
         State = CalendarSyncState.Synced;
         LastError = null;
         AttemptCount = 0;

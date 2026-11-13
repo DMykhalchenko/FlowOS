@@ -282,6 +282,28 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void InvitationOfASpace_RowNamesTheDirection_AndAnOwnRequestDoesNot()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
+        {
+            Own =
+            [
+                MakeDto(Guid.NewGuid(), "Invited", tenantName: "Ясень") with { InitiatedBy = CollaborationPartyRole.Studio, TenantDisciplines = ["hatha", "yoga-nidra"] },
+                MakeDto(Guid.NewGuid(), "Invited", tenantName: "Обрій") with { InitiatedBy = CollaborationPartyRole.Practitioner, TenantDisciplines = ["hatha"] },
+            ],
+        });
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            var captions = cut.FindAll("[data-testid=collaboration-row] .cl-caption").Select(c => c.TextContent).ToList();
+            Assert.Equal("invites you to lead · Hatha", captions[0]);
+            Assert.DoesNotContain("Hatha", captions[1]);
+        });
+    }
+
+    [Fact]
     public void OwnRequest_SheetOffersWithdraw_NotAnAnswer()
     {
         Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
@@ -432,7 +454,7 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
 
         var cut = RenderPage(AppFacet.Teacher);
 
-        var hint = cut.Find(".cl-empty-hint").TextContent;
+        var hint = cut.Find(".cl-empty-body").TextContent;
         Assert.NotEmpty(hint);
         Assert.DoesNotContain("profile is active", hint, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("profile becomes active", hint, StringComparison.OrdinalIgnoreCase);

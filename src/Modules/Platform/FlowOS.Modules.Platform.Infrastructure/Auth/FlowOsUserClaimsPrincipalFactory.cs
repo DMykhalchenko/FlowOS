@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Modules.Platform.Domain.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
@@ -17,12 +18,24 @@ internal sealed class FlowOsUserClaimsPrincipalFactory
     // #5137 — mirrors FlowOS.Web.Components.FlowClaimTypes.PhoneConfirmed.
     private const string PhoneConfirmedClaimType = "phone_confirmed";
 
+    // #10222 / DEC-401 — mirrors FlowOS.Web.Components.FlowClaimTypes.ReviewExemption.
+    private const string ReviewExemptionClaimType = "review_exemption";
+
+    private readonly IReleaseFlagGate? _releaseFlags;
+    private readonly TimeProvider _clock;
+
+    // The gate and the clock are optional so a host that builds its own service collection (a test fixture) keeps
+    // working: no gate means the flag is off, which is today's behaviour.
     public FlowOsUserClaimsPrincipalFactory(
         UserManager<FlowOSUser> userManager,
         RoleManager<FlowOSRole> roleManager,
-        IOptions<IdentityOptions> options)
+        IOptions<IdentityOptions> options,
+        IReleaseFlagGate? releaseFlags = null,
+        TimeProvider? clock = null)
         : base(userManager, roleManager, options)
     {
+        _releaseFlags = releaseFlags;
+        _clock = clock ?? TimeProvider.System;
     }
 
     protected override async Task<ClaimsIdentity> GenerateClaimsAsync(FlowOSUser user)
@@ -50,6 +63,13 @@ internal sealed class FlowOsUserClaimsPrincipalFactory
         // docs/ui/pages/me/settings/spec.md. Claim answers "hold?"; the database answers "release?".
         if (user.PhoneNumberConfirmed)
             identity.AddClaim(new Claim(PhoneConfirmedClaimType, "true"));
+
+        // #10222 / DEC-401 — a DISTINCT claim, never phone_confirmed: that one says "this number was proved" and the
+        // settings page asserts it against the database, so lending it to an account with no number would be a lie
+        // told in two places. Absent-means-gated holds here too: the claim exists only while the flag is on AND the
+        // exemption is in force now, so a lapse, a revoke or the flag going off all err toward holding.
+        if (_releaseFlags?.IsEnabled(ReleaseFlags.AccountReviewAccount) == true && user.HoldsReviewExemption(_clock.GetUtcNow()))
+            identity.AddClaim(new Claim(ReviewExemptionClaimType, "true"));
 
         return identity;
     }

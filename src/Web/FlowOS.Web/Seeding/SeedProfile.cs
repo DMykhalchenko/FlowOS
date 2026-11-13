@@ -31,6 +31,10 @@ internal static class SeedProfile
         "verification-stand-memberships",
         // #10061: a teacher with no collaborations and a studio-less teacher with a priced class — the two states the staging run could not reach.
         "verification-stand-extras",
+        // #10134: the studio schedule of tenant vstand (upcoming classes, the first-class policy) — what /s/vstand/classes needs to be measured.
+        "verification-stand-classes",
+        // #10125: the states the #8226 verification could not measure (a class with a hall and a named teacher, a payable booking, a waitlist place, ...), each for a named account.
+        "verification-stand-states",
         "demo-hoteling",
         "demo-learning-plans",
         "demo-solo-teacher",

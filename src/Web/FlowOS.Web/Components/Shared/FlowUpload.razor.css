@@ -290,6 +290,34 @@
     .fu-crop-hint--keys { display: block; }
 }
 
+/* D52-P7 boards UploadCrop* (390) / DeskUploadCrop* (1440): the title and the line under it, above the frame. */
+.fu-crop-title {
+    margin: 6px 0 0;
+    color: var(--sumi);
+    font: 600 26px/1.1 var(--display);
+}
+
+.fu-crop-instruction {
+    margin: 6px 0 16px;
+    color: var(--sumi-2);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.38;
+}
+
+@media (min-width: 1024px) {
+    .fu-crop-title { font-size: 28px; }
+
+    /* Boards DeskUploadCrop*: the frame is 320 px (avatar) or 480 px wide, not the dialog's whole width - with the title above it a 560 px frame pushed «Скасувати · Готово» below the dialog's fold. `fit` in app.js reads this as the room. */
+    .fu-crop { max-width: 480px; }
+    .fu-crop[data-aspect="1"] { max-width: 320px; }
+}
+
+/* On a phone the one «Готово» is the dock key; the inline one is the 1440 px panel's (board DeskUploadCrop*). */
+@media (max-width: 1023.98px) {
+    .fu-crop-confirm { display: none; }
+}
+
 /* The Cancel key exists on the 1440 px panel only; a phone sheet closes by swipe, scrim or Escape. */
 .fu-crop-cancel {
     display: none;
@@ -316,6 +344,37 @@
 
 .fu-hidden {
     display: none;
+}
+
+/* #10157 - the photo is being read and decoded (the script sets `data-ready="1"` when it can be framed, `error` when it cannot): the stage under the veil, the line, no framing keys, «Готово» off. */
+.fu-reading {
+    display: none;
+    margin: 12px 0 0;
+    color: var(--sumi-2, var(--sumi));
+    font-size: .9375rem;
+    line-height: 1.38;
+}
+
+.fu-crop:not([data-ready="1"]):not([data-ready="error"])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--paper) 45%, transparent);
+    pointer-events: none;
+}
+
+.fu-crop:not([data-ready="1"]):not([data-ready="error"]) ~ .fu-reading {
+    display: block;
+}
+
+.fu-crop:not([data-ready="1"]):not([data-ready="error"]) ~ :is(.fu-crop-tools, .fu-ratios, .fu-zoom, .fu-crop-hint) {
+    display: none;
+}
+
+.fu-crop:not([data-ready="1"]):not([data-ready="error"]) ~ .fu-crop-acts .fu-trigger:not(.fu-crop-cancel) {
+    opacity: .5;
+    pointer-events: none;
 }
 
 .fu-uploading {

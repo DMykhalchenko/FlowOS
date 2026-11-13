@@ -73,6 +73,15 @@
         };
     }
 
+    // The factor (<= 1) that brings the framed area's longer side down to `maxSide`. A phone's camera hands over
+    // 12-50 MP; the crop extracts at SOURCE resolution (#3072), and that canvas re-encoded as JPEG is past the
+    // 10 MB limit and past what a mobile browser's canvas can hold (a silent empty result). Nothing on a public
+    // page is shown wider than `maxSide`, so the extra pixels cost the upload and buy nothing.
+    function outputScale(sw, sh, maxSide) {
+        var longest = Math.max(sw, sh);
+        return longest > maxSide ? maxSide / longest : 1;
+    }
+
     // #9156 — rotate and flip. The photo is turned by a quarter turn COUNTER-clockwise per step, and the
     // mirror is applied AFTER the turn, in the oriented picture, so "flip" always means left-right as the
     // person sees it. Orientation is carried as (rot, flip) and applied to the ORIGINAL pixels once, never
@@ -136,7 +145,7 @@
     }
 
     var api = {
-        clamp: clamp, cover: cover, zoomCeiling: zoomCeiling, frame: frame, sourceRect: sourceRect,
+        clamp: clamp, cover: cover, zoomCeiling: zoomCeiling, frame: frame, sourceRect: sourceRect, outputScale: outputScale,
         orient: orient, orientMatrix: orientMatrix, rotateFocal: rotateFocal, flipFocal: flipFocal,
         wheelFactor: wheelFactor, pinchZoom: pinchZoom, keyStep: keyStep, frameRatio: frameRatio
     };

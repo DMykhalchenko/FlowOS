@@ -7,7 +7,13 @@
     flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
-    padding: 14px var(--space-4) 0;
+    padding: 0 var(--space-4);
+}
+
+@media (min-width: 768px) {
+    .sgl {
+        padding-top: 14px;
+    }
 }
 
 /* The title stays and the groups scroll (the list-page mechanism, #9462); the scroller reserves the dock and its fade itself. */

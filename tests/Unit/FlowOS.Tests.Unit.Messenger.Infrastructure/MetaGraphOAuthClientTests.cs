@@ -1,5 +1,7 @@
 using System.Net;
+using FlowOS.Modules.Messenger.Domain.Entities;
 using FlowOS.Modules.Messenger.Infrastructure;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Xunit;
 
@@ -122,5 +124,91 @@ public sealed class MetaGraphOAuthClientTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
             () => client.GetPagesAsync("bad-token", CancellationToken.None));
         Assert.Equal("messenger.meta_pages_rejected", ex.Message);
+    }
+
+    private sealed class RecordingLogger : ILogger<MetaGraphOAuthClient>
+    {
+        public List<string> Messages { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Messages.Add(formatter(state, exception));
+    }
+
+    // #5374 — «no usable Page» used to be silent. When the list ends up empty the client writes what tells the causes apart: how many items
+    // Meta sent and which permissions the token carries — and never the token itself.
+    [Fact]
+    public async Task GetPagesAsync_WhenNoUsablePage_LogsTheItemCountAndTheGrantedPermissions_NeverTheToken()
+    {
+        var handler = new StubHttpMessageHandler(request => request.RequestUri!.AbsolutePath.EndsWith("/me/accounts", StringComparison.Ordinal)
+            ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"data":[{"id":"1","name":"No token page"}]}""") }
+            : new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"data":[{"permission":"pages_show_list","status":"granted"},{"permission":"pages_messaging","status":"declined"}]}"""),
+            });
+        var logger = new RecordingLogger();
+        var client = new MetaGraphOAuthClient(new HttpClient(handler), Options.Create(new MetaAppOptions
+        {
+            AppId = "app-id",
+            AppSecret = "app-secret",
+            GraphApiBaseUrl = "https://graph.example.test/v19.0",
+        }), logger);
+
+        var pages = await client.GetPagesAsync("secret-user-token", CancellationToken.None);
+
+        Assert.Empty(pages);
+        var line = Assert.Single(logger.Messages);
+        Assert.Contains("1 item(s) returned", line);
+        Assert.Contains("pages_show_list:granted", line);
+        Assert.Contains("pages_messaging:declined", line);
+        Assert.DoesNotContain("secret-user-token", line);
+    }
+
+    [Fact]
+    public async Task GetPagesAsync_WhenAPageIsUsable_WritesNothingToTheLog()
+    {
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK, """{"data":[{"id":"1","name":"P","access_token":"t"}]}""");
+        var logger = new RecordingLogger();
+        var client = new MetaGraphOAuthClient(new HttpClient(handler), Options.Create(new MetaAppOptions
+        {
+            AppId = "app-id",
+            AppSecret = "app-secret",
+            GraphApiBaseUrl = "https://graph.example.test/v19.0",
+        }), logger);
+
+        Assert.Single(await client.GetPagesAsync("user-token", CancellationToken.None));
+
+        Assert.Empty(logger.Messages);
+    }
+
+    // Meta v2 L2 (#10243) — /debug_token names the token's kind; the app token signs the question.
+    [Theory]
+    [InlineData("""{"data":{"type":"SYSTEM_USER","is_valid":true}}""", MetaTokenGrant.BusinessSystemUser)]
+    [InlineData("""{"data":{"type":"USER","is_valid":true}}""", MetaTokenGrant.User)]
+    public async Task GetTokenGrantAsync_ReadsTheKindFromDebugToken(string body, MetaTokenGrant expected)
+    {
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK, body);
+
+        var grant = await Make(handler).GetTokenGrantAsync("exchanged-token", CancellationToken.None);
+
+        Assert.Equal(expected, grant);
+        var query = System.Web.HttpUtility.ParseQueryString(Assert.Single(handler.Requests).RequestUri!.Query);
+        Assert.EndsWith("/debug_token", handler.Requests[0].RequestUri!.AbsolutePath, StringComparison.Ordinal);
+        Assert.Equal("exchanged-token", query["input_token"]);
+        Assert.Equal("app-id|app-secret", query["access_token"]);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK, """{"data":{"type":"PAGE"}}""")]
+    [InlineData(HttpStatusCode.OK, """{"data":{}}""")]
+    [InlineData(HttpStatusCode.OK, "not json")]
+    [InlineData(HttpStatusCode.BadRequest, """{"error":{"message":"Invalid OAuth access token."}}""")]
+    public async Task GetTokenGrantAsync_AnythingButUserOrSystemUser_IsUnknown(HttpStatusCode status, string body)
+    {
+        var grant = await Make(StubHttpMessageHandler.Returning(status, body)).GetTokenGrantAsync("t", CancellationToken.None);
+
+        Assert.Null(grant);
     }
 }

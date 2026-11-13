@@ -9,10 +9,12 @@ using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Student;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
+using FlowOS.Web.Memberships;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Xunit;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
 
@@ -77,6 +79,62 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".asr"));
     }
 
+    // DEC-329 S3 / board SwipePlans (#10079): an active membership swipes to «Продовжити» + «Пауза», a suspended one to «Відновити»; the pause runs at once.
+    [Fact]
+    public async Task MembershipRows_SwipeToExtendAndPause_OrToResume_AndPauseRunsAtOnce()
+    {
+        var active = MembershipRow("Active", FarFuture);
+        var suspended = MembershipRow("Suspended", FarFuture);
+        var client = Substitute.For<IMembershipAdminClient>();
+        Services.AddScoped(_ => client);
+        var store = new PolicyFeedStore { MembershipRows = [active, suspended] };
+        Services.AddScoped<IActiveFeedStore>(_ => store);
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group={FeedGroupPolicy.MembershipsId}");
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudioOwner())))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fsr-key").Count), Wait);
+        var labels = cut.FindAll(".fsr-key").Select(k => k.TextContent.Trim()).Order().ToArray();
+        Assert.Equal(["Extend", "Pause", "Resume"], labels);
+
+        await cut.InvokeAsync(() => cut.FindAll(".fsr-key").Single(k => k.TextContent.Trim() == "Pause").Click());
+
+        await client.Received(1).SuspendMembershipAsync(Arg.Any<TenantId>(), active.Membership.MembershipId, "studio.manual", Arg.Any<CancellationToken>());
+        await client.DidNotReceive().ResumeMembershipAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    // A membership whose term is over can still be extended, not paused: the domain refuses suspending an expired one, and a key that cannot succeed is a lie (#2506).
+    [Fact]
+    public void LapsedMembershipRow_SwipesToExtendOnly()
+    {
+        var lapsed = MembershipRow("Active", FarFuture);
+        var lapsedView = lapsed.Membership with { HasLapsed = true };
+        Services.AddScoped(_ => Substitute.For<IMembershipAdminClient>());
+        var store = new PolicyFeedStore { MembershipRows = [lapsed with { Membership = lapsedView }] };
+        Services.AddScoped<IActiveFeedStore>(_ => store);
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group={FeedGroupPolicy.MembershipsId}");
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudioOwner())))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsr-key")), Wait);
+        Assert.Equal("Extend", cut.Find(".fsr-key").TextContent.Trim());
+    }
+
+    // A fixed term far ahead: whether a row has lapsed is the view's own flag, never the clock of the test.
+    private static readonly DateTimeOffset FarFuture = new(2099, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    private static MembershipFeedItem MembershipRow(string status, DateTimeOffset validUntil) => new(
+        new TenantMembershipView(Guid.NewGuid(), Guid.NewGuid(), "Daria Koval", "8 visits", status, 5, validUntil.AddDays(-60), validUntil),
+        "Daria Koval");
+
     private static ClaimsPrincipal StudioOwner() => new(new ClaimsIdentity(
     [
         new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
@@ -90,6 +148,9 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
     private sealed class PolicyFeedStore : IActiveFeedStore
     {
         public List<IReadOnlyCollection<string>> RolesAsked { get; } = [];
+
+        // What the «Абонементи» cell lists; every other cell stays empty.
+        public IReadOnlyList<IEventFeedItem> MembershipRows { get; init; } = [];
 
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
             => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
@@ -105,7 +166,7 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
             return Task.FromResult<IReadOnlyList<FeedGroup>>(
             [
                 .. FeedGroupPolicy.Resolve(roles).Select(d => new FeedGroup(d.Id, d.LabelKey, d.AllowsCreate, d.Role,
-                    (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]))),
+                    (_, _) => Task.FromResult(d.Id == FeedGroupPolicy.MembershipsId ? MembershipRows : []))),
             ]);
         }
     }

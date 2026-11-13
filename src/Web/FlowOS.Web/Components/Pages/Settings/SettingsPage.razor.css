@@ -4,8 +4,8 @@
 
 .settings-surface {
     /* The list-page mechanism (app.css, #9462) gives the surface the content area's height and its flex column; the master-detail below takes what is left and each pane is bounded, so the title or «‹ Назад»
-       stays and the category's body (or the list's rows) is the one scroller. 4 px on top: the content area keeps 12, this page kept 16. */
-    padding-top: 4px;
+       stays and the category's body (or the list's rows) is the one scroller. Nothing on top on a phone (#10114, D52-K6): the content area keeps the 12 px gap, so the title stands at y = 80. */
+    padding-top: 0;
 }
 
 /* The content area keeps no sides on a list page; the wide surface keeps the 24 px it had and 12 on top (the 4 above plus the 8 the page had besides). */
@@ -84,8 +84,35 @@
     text-decoration: none;
 }
 
+/* The way back and a note at its right end (board TeachDiscSettings): the row owns the top margin and the gutter, the link only its height. */
+.stg-back-row {
+    margin-top: 8px;
+    padding-inline: var(--space-4);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.stg-back-row .stg-back {
+    margin-top: 0;
+    padding-inline: 0;
+}
+
+/* Board TeachDisc draws the whole column at x = 20, 350 wide; the settings tree's phone gutter is 16 (#10115). */
+.stg-back-row--teach-disc {
+    padding-inline: 20px;
+}
+
+.stg-back-note {
+    font-size: 12px;
+    color: var(--sumi-2);
+    white-space: nowrap;
+}
+
 @media (min-width: 768px) {
-    .stg-back {
+    .stg-back,
+    .stg-back-row {
         display: none;
     }
 

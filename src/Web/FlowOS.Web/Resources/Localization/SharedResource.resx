@@ -73,8 +73,29 @@
   <data name="Common.Upload.Failed" xml:space="preserve">
     <value>Could not add the photo. Check your connection and try again.</value>
   </data>
+  <data name="Common.Upload.OpenFailed" xml:space="preserve">
+    <value>Could not open this photo. Choose another one.</value>
+  </data>
+  <data name="Common.Upload.NoAnswer" xml:space="preserve">
+    <value>The app did not respond. Check your connection and try again.</value>
+  </data>
+  <data name="Common.Upload.PrepareFailed" xml:space="preserve">
+    <value>Could not prepare the photo. Try again.</value>
+  </data>
   <data name="Common.Crop.Title" xml:space="preserve">
     <value>Crop photo</value>
+  </data>
+  <data name="Common.Crop.TitleWide" xml:space="preserve">
+    <value>Crop cover</value>
+  </data>
+  <data name="Common.Crop.InstructionSquare" xml:space="preserve">
+    <value>Drag the photo so the face sits in the circle. Only what is in the circle is saved.</value>
+  </data>
+  <data name="Common.Crop.InstructionWide" xml:space="preserve">
+    <value>Drag the photo so what matters sits in the frame. Only what is in the frame is saved.</value>
+  </data>
+  <data name="Common.Crop.InstructionFree" xml:space="preserve">
+    <value>Drag the photo and pull the frame corners. Only what is in the frame is saved.</value>
   </data>
   <data name="Common.Crop.Rotate" xml:space="preserve">
     <value>Rotate</value>
@@ -177,6 +198,9 @@
   </data>
   <data name="Common.UnexpectedError" xml:space="preserve">
     <value>An unexpected error occurred. Please try again.</value>
+  </data>
+  <data name="Common.ErrorCode" xml:space="preserve">
+    <value>Code: {0}</value>
   </data>
   <data name="Common.Reconnecting" xml:space="preserve">
     <value>Reconnecting to the server…</value>
@@ -1916,6 +1940,18 @@ Submitted: {SubmittedAt}</value>
   <data name="MeFeedback.Title" xml:space="preserve">
     <value>What happened?</value>
   </data>
+  <data name="MeFeedback.TitleDesk" xml:space="preserve">
+    <value>Write to us</value>
+  </data>
+  <data name="MeFeedback.Intro" xml:space="preserve">
+    <value>Tell us what went wrong or what you would change. We read every message.</value>
+  </data>
+  <data name="MeFeedback.DoneHeadTitle" xml:space="preserve">
+    <value>Feedback sent</value>
+  </data>
+  <data name="MeFeedback.DoneIntro" xml:space="preserve">
+    <value>We will get back to you where you asked us to.</value>
+  </data>
   <data name="MeFeedback.MessageLabel" xml:space="preserve">
     <value>Message</value>
   </data>
@@ -2017,6 +2053,9 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="MeFeedback.FactSpaceHint" xml:space="preserve">
     <value>without your contact</value>
+  </data>
+  <data name="MeFeedback.DoneSpaceSentence" xml:space="preserve">
+    <value>The space “{0}” already has your text — it checks the payment and the booking.</value>
   </data>
   <data name="MeFeedback.ErrorMessage" xml:space="preserve">
     <value>Please enter a message.</value>
@@ -4034,6 +4073,9 @@ Submitted: {SubmittedAt}</value>
   <data name="MyStudents.ContactNotShared" xml:space="preserve">
     <value>not shared</value>
   </data>
+  <data name="MyStudents.Kicker" xml:space="preserve">
+    <value>Teaching</value>
+  </data>
   <data name="MyStudents.Title" xml:space="preserve">
     <value>My students</value>
   </data>
@@ -4105,6 +4147,21 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Swipe.CancelClass" xml:space="preserve">
     <value>Cancel</value>
+  </data>
+  <data name="Swipe.ExtendMembership" xml:space="preserve">
+    <value>Extend</value>
+  </data>
+  <data name="Swipe.PauseMembership" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Swipe.ResumeMembership" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="Membership.PausedToast" xml:space="preserve">
+    <value>Membership paused</value>
+  </data>
+  <data name="Membership.ResumedToast" xml:space="preserve">
+    <value>Membership resumed</value>
   </data>
   <data name="Swipe.Resume" xml:space="preserve">
     <value>Resume</value>
@@ -4648,5 +4705,107 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Menu.D.TileVenues" xml:space="preserve">
     <value>Venues</value>
+  </data>
+  <data name="Notifications.Row.Booked" xml:space="preserve">
+    <value>signed up</value>
+  </data>
+  <data name="Notifications.Row.Cancelled" xml:space="preserve">
+    <value>cancelled</value>
+  </data>
+  <data name="Notifications.Row.Paid" xml:space="preserve">
+    <value>paid</value>
+  </data>
+  <data name="Notifications.Row.ClassClosed" xml:space="preserve">
+    <value>finished</value>
+  </data>
+  <data name="Notifications.Body.Paid" xml:space="preserve">
+    <value>A payment for your class has arrived</value>
+  </data>
+  <data name="Notifications.Body.PaidClass" xml:space="preserve">
+    <value>A payment for your class “{0}” has arrived</value>
+  </data>
+  <data name="Notifications.Method.card" xml:space="preserve">
+    <value>by card</value>
+  </data>
+  <data name="Notifications.Method.cash" xml:space="preserve">
+    <value>in cash</value>
+  </data>
+  <data name="EventDetail.Fact.Class" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="EventDetail.Fact.Amount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="EventDetail.Fact.Method" xml:space="preserve">
+    <value>Method</value>
+  </data>
+  <data name="EventDetail.Fact.Who" xml:space="preserve">
+    <value>Who</value>
+  </data>
+  <data name="MyNotifications.Action.DoneMark" xml:space="preserve">
+    <value>marked</value>
+  </data>
+  <data name="MyNotifications.Action.DoneRefund" xml:space="preserve">
+    <value>refunded</value>
+  </data>
+  <data name="MyNotifications.Action.DoneConfirm" xml:space="preserve">
+    <value>confirmed</value>
+  </data>
+  <data name="MyNotifications.Action.DoneTakeSeat" xml:space="preserve">
+    <value>seat taken</value>
+  </data>
+  <data name="MyNotifications.Action.DoneReply" xml:space="preserve">
+    <value>replied</value>
+  </data>
+  <data name="MyNotifications.Action.DoneOther" xml:space="preserve">
+    <value>done</value>
+  </data>
+  <data name="HostingRequestAuthor.Title" xml:space="preserve">
+    <value>My request to the studio</value>
+  </data>
+  <data name="HostingRequestAuthor.Eyebrow" xml:space="preserve">
+    <value>You sent a request</value>
+  </data>
+  <data name="HostingRequestAuthor.When" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="HostingRequestAuthor.Once" xml:space="preserve">
+    <value>once</value>
+  </data>
+  <data name="HostingRequestAuthor.Where" xml:space="preserve">
+    <value>Where</value>
+  </data>
+  <data name="HostingRequestAuthor.HallByStudio" xml:space="preserve">
+    <value>the studio will assign a hall</value>
+  </data>
+  <data name="HostingRequestAuthor.Online" xml:space="preserve">
+    <value>online</value>
+  </data>
+  <data name="HostingRequestAuthor.Who" xml:space="preserve">
+    <value>Who</value>
+  </data>
+  <data name="HostingRequestAuthor.SeatsPrice" xml:space="preserve">
+    <value>Seats and price</value>
+  </data>
+  <data name="HostingRequestAuthor.Seats" xml:space="preserve">
+    <value>{0} seats</value>
+  </data>
+  <data name="HostingRequestAuthor.Free" xml:space="preserve">
+    <value>free</value>
+  </data>
+  <data name="HostingRequestAuthor.Note" xml:space="preserve">
+    <value>The studio will see the request in «Needs action». The class will appear in its schedule once it confirms — we will let you know.</value>
+  </data>
+  <data name="HostingRequestAuthor.Cancel" xml:space="preserve">
+    <value>Cancel request</value>
+  </data>
+  <data name="HostingRequestAuthor.CancelQuestion" xml:space="preserve">
+    <value>Cancel the request?</value>
+  </data>
+  <data name="HostingRequestAuthor.CancelConsequences" xml:space="preserve">
+    <value>The studio will no longer see it. You can send a new request.</value>
+  </data>
+  <data name="HostingRequestAuthor.CancelDone" xml:space="preserve">
+    <value>Request cancelled.</value>
   </data>
 </root>

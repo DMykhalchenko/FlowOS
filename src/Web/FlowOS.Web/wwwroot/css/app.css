@@ -837,7 +837,7 @@ a {
    .flow-list-page--wide marks a page whose LIST is the screen only from 768 px: below it another surface (an open conversation) is the screen and the page keeps the old behaviour.
    Guarded by ListPageMechanismGuardTests: a page of the list kind that does not use these classes fails the build. */
 .flow-content:has(.flow-list-page:not(.flow-list-page--wide)) {
-    padding: 12px 0 0;
+    padding: var(--screen-top-gap) 0 0;
     overflow: hidden;
 }
 
@@ -1554,6 +1554,7 @@ a:active > * > .flow-price-key {
 
     .flow-content {
         padding: var(--space-4);
+        padding-top: var(--screen-top-gap);
         padding-bottom: calc(var(--space-4) + var(--dock-fade-h));
     }
 }
@@ -2686,6 +2687,11 @@ html.lp-menu-open { overflow: hidden; }
    not have; the panel's class is outside the component's scoped CSS, so the reserve is given back here. Wide screens pad
    the window by a fixed 20px 24px and do not read the variable. */
 .fsh-sheet.ws-sheet { --dock-fade-h: 0px; }
+
+/* #10160 — the board TeachDiscDetail draws the phone sheet 450px tall (its content ends well above that); the content-fit sheet is 323px. Phone only: from 600px the panel is a centred dialog. */
+@media (max-width: 599px) {
+    .fsh-sheet.tdb-sheet--detail { min-height: 450px; }
+}
 
 /* #9444 (boards CollaborationSheet, FindSpaceSheet, owner 04.11) — a sheet whose actions are round keys (ActionRow, D52-K1): the keys are the sheet's FOOT, not a tinted plate in
    its middle, and the sheet covers the app's dock (FlowSheet HidesDock). The panel becomes a column: the content above scrolls when it does not fit, the foot is pinned to the

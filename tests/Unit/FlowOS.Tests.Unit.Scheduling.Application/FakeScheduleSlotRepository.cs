@@ -175,6 +175,17 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
         return Task.CompletedTask;
     }
 
+    // flowos-ops#2731 — how many times a unit of work that failed before saving gave its lock's transaction back.
+    public int HallWindowLockReleases { get; private set; }
+
+    public Exception? ThrowOnOverlapRead { get; set; }
+
+    public Task ReleaseHallWindowLockAsync(CancellationToken cancellationToken)
+    {
+        HallWindowLockReleases++;
+        return Task.CompletedTask;
+    }
+
     // #3352 — mirrors ScheduleSlotRepository.GetOverlappingAsync exactly (interval overlap + hall/instructor
     // scope + self-exclusion), so handler tests exercise the same semantics the real EF query provides.
     public Task<IReadOnlyList<ScheduleSlot>> GetOverlappingAsync(
@@ -187,6 +198,9 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
         CancellationToken cancellationToken)
     {
         OverlapReads++;
+        if (ThrowOnOverlapRead is { } failure)
+            throw failure;
+
         return Task.FromResult<IReadOnlyList<ScheduleSlot>>(
             _store.Where(s =>
                 s.TenantId == tenantId &&

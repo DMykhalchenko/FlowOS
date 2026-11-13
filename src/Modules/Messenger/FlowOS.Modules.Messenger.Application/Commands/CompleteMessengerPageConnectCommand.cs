@@ -43,15 +43,27 @@ public sealed class CompleteMessengerPageConnectHandler
         var token = await _oauth.ExchangeCodeAsync(command.Code, command.RedirectUri, cancellationToken);
         var pages = await _oauth.GetPagesAsync(token.AccessToken, cancellationToken);
 
-        var page = pages.Count > 0 ? pages[0] : throw new InvalidOperationException("messenger.no_pages_available");
+        if (pages.Count == 0)
+            throw new InvalidOperationException(await MetaNoPagesCause.ResolveAsync(_oauth, token.AccessToken, cancellationToken));
+
+        var page = pages[0];
 
         // Encrypted here, at the module's own Application boundary — never as plaintext past this point
         // (DEC-064 discipline, #3707 DoD). ConnectMessengerPageCommand's PageAccessToken is ciphertext by
         // the time it reaches persistence; MetaGraphMessengerSender decrypts it symmetrically on send.
         var encryptedToken = _encryption.Encrypt(page.AccessToken, command.TenantId);
 
+        // ig.me needs the account's username, which the Pages list does not carry (#3858) — only the Instagram surface asks for it.
+        var username = command.Surface == MessengerSurface.Instagram
+            ? await _oauth.GetInstagramUsernameAsync(page.Id, page.AccessToken, cancellationToken)
+            : null;
+
         await _connect.HandleAsync(
-            new ConnectMessengerPageCommand(command.TenantId, new MetaPageId(page.Id), command.Surface, encryptedToken),
+            new ConnectMessengerPageCommand(command.TenantId, new MetaPageId(page.Id), command.Surface, encryptedToken, username, page.Name),
             cancellationToken);
     }
+
+    public const string NoPagesAvailable = "messenger.no_pages_available";
+    public const string NoPagesPermissionNotGranted = "messenger.no_pages.permission_not_granted";
+    public const string NoPagesNoDirectRole = "messenger.no_pages.no_direct_role";
 }

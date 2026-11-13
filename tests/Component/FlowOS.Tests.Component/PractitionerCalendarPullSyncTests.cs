@@ -980,6 +980,13 @@ public sealed class PractitionerCalendarPullSyncTests
             => throw new NotSupportedException();
         public Task DeleteEventAsync(string accessToken, string calendarId, string eventId, CancellationToken ct) => throw new NotSupportedException();
         public Task PingAsync(string accessToken, string calendarId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<string> CreateCalendarAsync(string accessToken, string summary, CancellationToken ct) => throw new NotSupportedException();
+
+        // G3 (#10257): a connection made with calendar.freebusy asks free/busy instead of listing events — the
+        // answer has the same shape (start/end only), so the stub serves both from one configuration.
+        public Task<IReadOnlyList<GoogleCalendarBusyBlock>> QueryFreeBusyAsync(
+            string accessToken, string calendarId, DateTimeOffset windowStartUtc, DateTimeOffset windowEndUtc, CancellationToken ct)
+            => ListBusyBlocksAsync(accessToken, calendarId, windowStartUtc, windowEndUtc, ct);
 
         public Task<IReadOnlyList<GoogleCalendarBusyBlock>> ListBusyBlocksAsync(
             string accessToken, string calendarId, DateTimeOffset windowStartUtc, DateTimeOffset windowEndUtc, CancellationToken ct)

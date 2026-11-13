@@ -3,9 +3,12 @@
 @using Microsoft.JSInterop
 @using Microsoft.Extensions.Localization
 @using FlowOS.Web.Localization
+@implements IDisposable
 @inject IJSRuntime JS
 @inject IStringLocalizer<SharedResource> Loc
 @inject ILogger<FlowUpload> Logger
+@using FlowOS.Web.Components
+@inject ShellDockState Dock
 
 @* FlowUpload (#2662) — THE upload control. It did not exist, and that is why nothing looked alike.
 
@@ -53,7 +56,13 @@
     </label>
 
     @* The mechanism, not the control: visually hidden, driven by the label's for/id. *@
-    <InputFile id="@_inputId" class="fu-input" accept="@Accept" OnChange="HandleAsync" />
+    <InputFile id="@_inputId" class="fu-input" accept="@Accept" OnChange="HandleAsync" data-crop="@(CropShape is null ? null : "1")" />
+
+    @* D52-U1 (#10169): the lines a pick shows before the sheet exists live in FlowUploadStatus - here, or in the surface's own status row (StatusInHost). *@
+    @if (!StatusInHost)
+    {
+        <FlowUploadStatus />
+    }
 
     @* #2933 — the crop step. A SHEET on a phone (§1), image on top, decision in the thumb zone. The
        picked file is painted by JS straight from the input: it never travels to the server, and only
@@ -64,7 +73,13 @@
            tap close it, and it carries no Cancel of its own. It replaced a native modal dialog (#4146), whose
            top layer covers the dock and so could not show the dock key. The shared host draws the panel
            at the shell root, below the dock, whatever stacking context the avatar's `.pf-hero` is in. *@
-        <FlowSheet Label="@CropText" OnClose="CancelCropAsync" OnOpened="PaintCropAsync">
+        <FlowSheet LabelledBy="@_titleId" OnClose="CancelCropAsync" OnOpened="PaintCropAsync">
+            @* D52-P7 boards UploadCrop* / DeskUploadCrop*: the title and the one line that says what the frame keeps are drawn above the stage. *@
+            <h2 class="fu-crop-title" id="@_titleId">@CropText</h2>
+            @if (InstructionText is { } instruction)
+            {
+                <p class="fu-crop-instruction">@instruction</p>
+            }
             @* #3072 — the stage IS the destination frame: the photo moves BEHIND it. Nothing is drawn on
                top of the photo, because the person is positioning it, not selecting a region of it. *@
             <div class="fu-crop@(_applying ? " fu-crop--busy" : null)" id="@_stageId" data-aspect="@CropAspect" data-no-swipe tabindex="0" role="group" aria-label="@StageText">
@@ -85,6 +100,8 @@
                     }
                 }
             </div>
+            @* The picked photo is read and decoded in the browser before it can be framed - on a phone a 12-50 MP photo takes seconds and the stage stayed empty (#10157). The same state as UploadUploading («Завантажую фото…», the stage under a veil, the framing keys and «Готово» stepping aside) stands until the script marks the stage ready; it is keyed to the script's `data-ready`, so no round trip to the server is needed to show it. *@
+            <p class="fu-reading" role="status" data-testid="fu-reading">@Loc["Common.Upload.Uploading"]</p>
             @* #9156 — rotate and flip act on the picked photo in the browser; nothing here talks to the server,
                so the original still never crosses the wire. Delegated listeners in app.js (no inline handler). *@
             <div class="fu-crop-tools@(_applying ? " fu-hidden" : null)">
@@ -126,11 +143,11 @@
                 <p class="fu-error fu-apply-error" role="alert">@Loc["Common.Upload.Failed"]</p>
             }
             <div class="fu-crop-acts">
-                <button type="button" class="fu-trigger" @onclick="ConfirmCropAsync" disabled="@_applying">
+                <button type="button" class="fu-trigger fu-crop-confirm" @onclick="ConfirmCropAsync" disabled="@_applying">
                     <span class="fu-label">@ConfirmText</span>
                 </button>
-                @* Desktop only (board DeskUploadCrop*): the 1440 px panel carries its own actions. On a phone the
-                   sheet closes by swipe, scrim or Escape and has no Cancel (D52-E2). *@
+                @* Desktop only (board DeskUploadCrop*): the 1440 px panel carries its own «Скасувати · Готово». On a phone the
+                   one «Готово» is the dock key the crop step takes over (SyncDock), and the sheet closes by swipe, scrim or Escape (D52-E2). *@
                 <button type="button" class="fu-trigger fu-crop-cancel" @onclick="CancelCropAsync">
                     <span class="fu-label">@Loc["Common.Cancel"]</span>
                 </button>
@@ -165,6 +182,9 @@
     /// ONE flag, and a bool. The caller passes its own busy state. The control never infers "disabled" from a
     /// nullable string — that inference is exactly what #2658 turned into a permanently dead button.
     [Parameter] public bool Disabled { get; set; }
+
+    /// D52-U1 - the surface renders `<FlowUploadStatus />` in a status row of its own, inside an element marked `data-fu-host`, so the lines this control would show under its trigger (a narrow tile in the galleries) stand where the boards put them.
+    [Parameter] public bool StatusInHost { get; set; }
 
     [Parameter] public string? Error { get; set; }
 
@@ -219,7 +239,16 @@
     [Parameter] public string? ZoomLabel { get; set; }
 
     private string ConfirmText => ConfirmLabel ?? Loc["Common.Crop.Confirm"];
-    private string CropText => CropLabel ?? Loc["Common.Crop.Title"];
+    private string CropText => CropLabel ?? Loc[CropShape == Shared.CropShape.Wide ? "Common.Crop.TitleWide" : "Common.Crop.Title"].Value;
+
+    // The board's line under the title, per shape. A surface that passes its own `CropHint` owns the wording of its own board, so the shared line steps aside.
+    private string? InstructionText => CropHint is not null ? null : CropShape switch
+    {
+        Shared.CropShape.Square => Loc["Common.Crop.InstructionSquare"].Value,
+        Shared.CropShape.Free => Loc["Common.Crop.InstructionFree"].Value,
+        Shared.CropShape.Wide or Shared.CropShape.Portrait => Loc["Common.Crop.InstructionWide"].Value,
+        _ => null
+    };
     private string ZoomText => ZoomLabel ?? Loc["Common.Crop.Zoom"];
     private string RotateText => Loc["Common.Crop.Rotate"];
     private string FlipText => Loc["Common.Crop.Flip"];
@@ -256,6 +285,10 @@
 
     private readonly string _stageId = $"fus-{Guid.NewGuid():N}";
     private readonly string _zoomId = $"fuz-{Guid.NewGuid():N}";
+    private readonly string _titleId = $"fut-{Guid.NewGuid():N}";
+    private int _dockToken;
+    private bool _dockApplying;
+    private DotNetObjectReference<FlowUpload>? _self;
     private bool _cropping;
     private bool _applying;
     private bool _applyFailed;
@@ -310,14 +343,91 @@
     // `flowosCrop.begin` needs to place the photo.
     private async Task PaintCropAsync()
     {
-        var began = await JS.InvokeAsync<bool>("flowosCrop.begin", _inputId, _stageId);
-        if (!began)
+        _self ??= DotNetObjectReference.Create(this);
+
+        bool began;
+        try
         {
-            // An empty stage with working buttons is worse than no crop step: the person would frame
-            // nothing and press confirm. Fall back to closed rather than show it.
-            _cropping = false;
-            StateHasChanged();
+            began = await JS.InvokeAsync<bool>("flowosCrop.begin", _inputId, _stageId, _self);
         }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The crop script did not start for the picked photo");
+            began = false;
+        }
+
+        if (!began)
+            await CloseUnopenedAsync();
+    }
+
+    // D52-U1: the script reports a photo it could not read or decode (or not in time) - it has already put the
+    // failed line on the control, so what is left is to take the empty sheet away.
+    [JSInvokable]
+    public Task OnReadFailed() => InvokeAsync(CloseUnopenedAsync);
+
+    // An empty stage with working buttons is worse than no crop step: the person would frame nothing and press
+    // confirm. The sheet closes - and the script has said why, in the line under the trigger, never in silence.
+    private Task CloseUnopenedAsync()
+    {
+        if (!_cropping)
+            return Task.CompletedTask;
+
+        Logger.LogWarning("The picked photo could not be opened for cropping");
+        _cropping = false;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    // A surface that wired no OnUnsupported still owes the person a word (D52-U1): the control's own failed line.
+    private async Task ShowFailedLineAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("flowosCrop.failed", _inputId);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The failed line could not be shown for the picked photo");
+        }
+    }
+
+    protected override void OnAfterRender(bool firstRender) => SyncDock();
+
+    // On a phone the crop step owns the dock: its «Готово» is the only one (boards UploadCrop*), instead of the key of the surface beneath, which would drop the crop. The 1440 px panel draws its own keys.
+    private void SyncDock()
+    {
+        if (!_cropping)
+        {
+            ReleaseDock();
+            return;
+        }
+
+        if (_dockToken != 0 && _dockApplying == _applying)
+            return;
+
+        var context = new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty,
+            Keys: [new DockKey(ConfirmText, "check", EventCallback.Factory.Create(this, ConfirmCropAsync), DockKeyKind.Primary, Enabled: !_applying)]);
+        if (_dockToken == 0)
+            _dockToken = Dock.EnterOver(context);
+        else
+            Dock.Replace(_dockToken, context);
+        _dockApplying = _applying;
+    }
+
+    private void ReleaseDock()
+    {
+        if (_dockToken == 0)
+            return;
+
+        Dock.Exit(_dockToken);
+        _dockToken = 0;
+    }
+
+    public void Dispose()
+    {
+        ReleaseDock();
+        _self?.Dispose();
     }
 
     private Task CancelCropAsync()
@@ -356,7 +466,10 @@
             if (base64 == "error")
             {
                 _cropping = false;
-                await OnUnsupported.InvokeAsync();
+                if (OnUnsupported.HasDelegate)
+                    await OnUnsupported.InvokeAsync();
+                else
+                    await ShowFailedLineAsync();
                 return;
             }
 

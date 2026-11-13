@@ -36,6 +36,18 @@ public sealed class FlowUploadApplyStateTests : FlowOSTestContext
         Assert.Contains("fu-hidden", cut.Find(".fu-zoom").ClassName!);
     }
 
+    // #10157 - a phone photo takes seconds to read and decode before it can be framed; the sheet says so from the moment it opens (CSS keys the line to the script's own `data-ready`).
+    [Fact]
+    public void FromTheMomentTheSheetOpens_ItCarriesTheReadingLine_ForTheScriptToHoldUntilThePhotoIsReady()
+    {
+        var cut = OpenSheet(_ => { });
+
+        var line = cut.Find("[data-testid=fu-reading]");
+        Assert.Equal("status", line.GetAttribute("role"));
+        Assert.Equal("Uploading the photo…", line.TextContent.Trim());
+        Assert.Empty(cut.FindAll(".fu-uploading"));
+    }
+
     [Fact]
     public void WhenTheTransferFails_TheSheetStaysOpenWithAMessage_AndDeliversNothing()
     {

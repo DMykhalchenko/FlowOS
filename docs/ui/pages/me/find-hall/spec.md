@@ -40,9 +40,9 @@ decision, not an accident.
 - Header (wordmark · search · bell · role badge · account), nav-mode dock — the shell, unchanged.
 - Page title «Знайти зал».
 - Three **line-rows** (`FlowField` line style, §4a): **Коли** · **На скільки** · **Де**. Each opens its own picker.
-- A result **summary line**: «N залів» · «Вільні о HH:MM» · sort «за відстанню».
+- A result **summary line** (board FindHall): «Вільні о HH:MM» on the left (13/700) and the sort «за відстанню» on the right (12), over a 1 px hairline; the count «N залів» is the trailing value of the **Де** row, shown only while a list stands. The price of a row is a pill (36 px, 13/700, the take tint), the same for a paid hour and for «безкоштовно». On a phone the title stands in the shared band (`--screen-top-gap`, #10114), so the column adds no room above it.
 - Result rows (a list, `FlowFeedItem`-style row, one mobile-width column).
-- Rental sheet (slice 3) with a contextual dock «Назад · Забронювати».
+- Rental sheet (slice 3) whose one key, «Забронювати», is the main key of the app dock (no «Назад», D52-K1).
 
 ## Parameters («коли · на скільки · де»)
 
@@ -94,10 +94,10 @@ A typed error from the search shows its `DomainErrorLocalizer` text (uk/en) next
 
 The sheet follows the short-sheet rule §4e (D17-K1…K4): the title and «who / where» («Камерний зал / Простір
 Дихання · 600 м»), the **time line** «18:00 – 19:30» with the date on the right (the duration is not
-written), then fact rows: **duration as a segment** (1 · 1,5 · 2 год), **«Залу напряму · 600 ₴»** (text:
+written) — a request for 1,5 h is a window of 90 minutes (the half-hour step of `RentalTerms`); the search reads a day hour by hour, so 1,5 h from 18:00 is offered only when 18:00 and 19:00 are both free (a half-hour that is free inside a busy hour is not offered, never the reverse), then fact rows: **duration as a segment** (1 · 1,5 · 2 год), **«Залу напряму · 600 ₴»** (text:
 the platform takes no payment), **«Підтвердження · вручну / автоматично»**, and the switch
 **«Одразу створити заняття»** (on by default) which opens the event wizard with the hall and the time. Dock:
-**«Назад · Забронювати»**. A request that is over the quota or declined shows the typed error copy of
+**«Забронювати»** alone — the main key of the app dock (board BookHall; no «Назад», D52-K1: the sheet closes by a swipe or a tap beside it; after a request the key reads «Закрити»). A request that is over the quota or declined shows the typed error copy of
 `hall_rental.*`. Until the event wizard is on (`Release.Scheduling.EventWizard`), the switch is hidden.
 
 ## Privacy — what a studio publishes for rent and what it does not (owner, 2026-10-18)

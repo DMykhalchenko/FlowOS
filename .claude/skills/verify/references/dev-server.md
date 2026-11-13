@@ -42,3 +42,34 @@ curl -s --retry 40 --retry-delay 2 --retry-connrefused -o /dev/null -w "%{http_c
 
 The dev server reads `appsettings.Development.json` which overrides `DataProtection.KeyPath` to `.flowos/dp-keys` (relative, writable).
 
+
+## The staging flags, and a local stand — `staging-flags.js` (#10121)
+
+The local server starts with every `Release.*` flag OFF; staging runs `appsettings.Staging.json` → `Release` (24 flags
+on, `Account.TelegramSignIn` is explicitly off). A measurement on the flag-off path is a measurement of a screen
+staging does not show (#10083: a false defect; «no rail» at 1440: a wrong conclusion). Start the server with them, and
+prove it on the process, not on the shell that launched it:
+
+```bash
+env $(node .claude/skills/verify/scripts/staging-flags.js) dotnet run --no-build --project src/Web/FlowOS.Web/FlowOS.Web.csproj
+node .claude/skills/verify/scripts/staging-flags.js --check <pid>     # 24/24 staging Release flags are set on pid …  (exit 1 otherwise)
+```
+
+`--stand` adds `VerificationStand__Enabled` and a throwaway secret kept in `~/.flowos/stand-secret-local` (mode 600), so
+`scripts/tooling/stand-session.ps1` can sign in as a seeded account with no password typed and no lockout after three
+wrong ones: `env $(…staging-flags.js) $(…staging-flags.js --stand) dotnet run …`, then
+`FLOWOS_STAND_SECRET=$(cat ~/.flowos/stand-secret-local) pwsh scripts/tooling/stand-session.ps1 -BaseUrl http://localhost:5000 -Email <account>`
+and hand the printed `--cookie=` to `cdpshot.js`. The accounts are in the generated table of `references/credentials.md`
+(`node scripts/accounts.js --write` rebuilds it, `--check` fails when it is stale).
+
+## The browser container and the table row
+
+`node scripts/chrome-up.js [--force]` probes the container (the CDP port answers, a page evaluates, a screenshot of a page
+that draws a red field and text is not one colour) and restarts it when any step fails. Since #10121 a capture that
+decodes to ONE colour makes `_harness.js` throw instead of writing a white file (`FLOWOS_ALLOW_BLANK=1` keeps it); a
+page that scrolls inside the app shell (every signed-in route at 1440) is captured as one screen by `fullShot` — its
+`scrollHeight` is the window's, and only a document-scrolling page (the public landing, 7346 px) is stitched. A
+viewport taller than about 2000 px fails with `-32000` in this container: say so, do not retry it.
+
+`node scripts/table-set.js '<route>' --checker=Name --state='…' --note='…' [--apply]` changes ONE row of the #8226
+table (dry run by default; the guard re-reads `updated_at` and refuses on a change; `--list` prints rows).

@@ -49,9 +49,17 @@ A fifth copy would have re-derived them again. **One control, so the traps are s
 3. **The accept list is the server's allowlist, not `image/*`.** A picker that offers HEIC to a server
    that refuses it produces a raw error the user cannot act on (#2651).
 4. **A size guard before the upload, not after.** The rejection must be a localized message, in place.
-5. **State set:** idle · picking · **cropping** (#2933, when `CropShape` is set) · uploading (with the
+5. **State set:** idle · picking · **cropping** (#2933, when `CropShape` is set; #10157: while the picked photo is read and decoded the sheet shows the UploadUploading state - the stage under a veil, «Завантажую фото…», the framing keys and «Готово» off - until the script marks the stage ready) · uploading (with the
    preview reserving the final dimensions — zero layout shift) · error-with-retry · max-reached.
    **Never a spinner where the image will be.**
+   **After a pick the person always sees the work or the failure, never silence (D52-U1, owner 11.11, #10169).**
+   The script writes the state on the control (`data-pick`: `opening` / `failed`) the moment a file is chosen,
+   before the circuit has heard of it: «Завантажую фото…» while the crop sheet opens, then - when no file was
+   found, the sheet could not be drawn, the photo cannot be read or decoded, or nothing answered in time - the
+   failure line «Не вдалося відкрити фото. Спробуйте інше.» with the trigger beside it to choose another. The
+   empty sheet is closed, never left open and never closed without a word: a silent "fall back to closed" is a
+   defect. The two lines are `FlowUploadStatus`; a surface with a status row above its content (both galleries)
+   renders it there inside an element marked `data-fu-host` and passes `StatusInHost`.
 6. **Touch:** trigger ≥ 44 × 44 px hit area.
 7. **The crop exists so the person can POSITION what is visible (#2933)** — it is a framing control, not
    a compression one. Every surface renders into a fixed frame (a round avatar, a wide cover), so part of

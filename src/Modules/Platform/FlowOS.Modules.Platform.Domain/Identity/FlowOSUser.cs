@@ -111,6 +111,15 @@ public sealed class FlowOSUser : IdentityUser<Guid>
 
     public bool IsOperatorLocked => OperatorLockKind is not null;
 
+    // DEC-401 / #10222 — a REVIEW ACCOUNT: an account a platform admin made for an external reviewer (Meta
+    // App Review) who has no phone number to give the door. Presence of the expiry IS the status, so there
+    // is no second flag to disagree with it. It is a scoped exception to DEC-116 (the account key is the
+    // phone), not a new kind of key: the account still signs in by email + password only, and the
+    // exemption below is bounded in time.
+    public DateTimeOffset? ReviewAccountExpiresAt { get; private set; }
+
+    public bool IsReviewAccount => ReviewAccountExpiresAt is not null;
+
     // #5975, action A / DEC-137 §4 — presence means this account row was the RETIRED side of an account
     // merge: kept, disabled, its keys freed, so the merge audit entry's account id keeps resolving to
     // something (DEC-137 §4's own wording). Deliberately a separate field from OperatorLockKind: a merged
@@ -167,6 +176,19 @@ public sealed class FlowOSUser : IdentityUser<Guid>
             PhoneNumber = phone.Value,
             Attribution = attribution
         };
+
+    // DEC-401 / #10222 — the one account that has NO phone: keyed by its email, because a review account is for a
+    // reviewer who has no number to give the door (DEC-116's key is the phone for everyone else). It is created
+    // UNMARKED and carries no password here; the caller sets the hash and marks it in the same unit of work, so no
+    // phone-less ordinary account can ever be saved — MarkAsReviewAccount refuses an account with no password.
+    public static FlowOSUser CreateReviewAccount(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            throw new InvalidOperationException("user.review_account_email_required");
+
+        var trimmed = email.Trim();
+        return new() { Id = Guid.NewGuid(), Email = trimmed, UserName = trimmed };
+    }
 
     public static FlowOSUser CreateTenantUser(
         AccountPhoneKey phone, TenantId tenantId, string? email = null, AttributionInfo? attribution = null) =>
@@ -279,6 +301,40 @@ public sealed class FlowOSUser : IdentityUser<Guid>
         LockoutEnd = null;
         AccessFailedCount = 0;
     }
+
+    // DEC-401 — who may create one (a platform admin, never an HTTP endpoint) is the application's and the
+    // admin script's check; what the account refuses is what it alone can know: a review account signs in by
+    // email + password, so it must HAVE both, and an exemption that is already over is no exemption.
+    public void MarkAsReviewAccount(DateTimeOffset now, DateTimeOffset expiresAt)
+    {
+        if (string.IsNullOrWhiteSpace(Email))
+            throw new InvalidOperationException("user.review_account_email_required");
+        if (string.IsNullOrEmpty(PasswordHash))
+            throw new InvalidOperationException("user.review_account_password_required");
+        if (expiresAt <= now)
+            throw new InvalidOperationException("user.review_account_expiry_must_be_future");
+        if (IsReviewAccount)
+            throw new InvalidOperationException("user.already_review_account");
+
+        ReviewAccountExpiresAt = expiresAt;
+    }
+
+    // Rotates the stamp for the reason LockByOperator does: a cookie minted while the exemption held carries
+    // the claim that lets it past the phone gate, and must stop validating the moment the exemption is gone.
+    public void RevokeReviewAccount()
+    {
+        if (!IsReviewAccount)
+            throw new InvalidOperationException("user.not_review_account");
+
+        ReviewAccountExpiresAt = null;
+        RotateSecurityStamp();
+    }
+
+    // The ONE question the phone gate asks of an account: is the exemption in force NOW. An expired review
+    // account is still marked (the audit trail keeps it) but falls back to the normal gate — a lapse errs
+    // toward holding, never toward letting through.
+    public bool HoldsReviewExemption(DateTimeOffset now) =>
+        ReviewAccountExpiresAt is { } expiresAt && now < expiresAt;
 
     // «Sign out everywhere». The stamp is what every cookie and every circuit is validated against, so
     // changing it is the whole mechanism — whether a live session NOTICES is the host's validation

@@ -395,3 +395,60 @@ After setting it, restart the app and check both consumers:
 - `docs/architecture/google-integration-blueprint.md` — architecture blueprint (TRC-GOOGLE-INTEGRATIONS-001, #338)
 - `docs/security/social-auth.md` — social auth baseline
 - `docs/operations/liqpay-setup.md`, `docs/operations/telegram-setup.md` — sibling guides
+
+---
+
+## Audit 2026-11-12 (G0) — what the Google Cloud console says, read-only
+
+Read in the console by a person's signed-in browser session, project `flowos-503815`, on 2026-11-12. Nothing was changed: no secret, scope, URI or setting. Every line is what the console showed that day; it decays, so re-read before relying on it.
+
+| Area | What the console shows |
+|---|---|
+| Branding | Verified and shown to users (verification center). App name `FlowOS`, home page on `flowos.in.ua`. The old finding that the consent screen shows a domain instead of the name (#4508/#4511) no longer holds. |
+| Audience | **In production**, user type **External**, OAuth user cap **2 / 100** — the cap applies while a requested sensitive scope is unapproved. |
+| Data access — registered scopes | One sensitive scope: `calendar.events` («View and edit events on all your calendars»). Non-sensitive list empty (sign-in scopes are not listed), restricted list empty. The justification field is 988 / 1000 characters; a demo-video link is present. |
+| Verification of data access | **Under review** by Google's Trust and Safety team. Passed: homepage requirements (reviewed 5 Nov 2026), branding guidelines (5 Nov), request minimum scopes (28 Aug). **Open, 2 items** — see below. |
+| OAuth clients | Two web clients: `flowos-prod` (created 16 Aug, last used 12 Nov) and `flowos-staging` (created 10 Aug, last used 9 Nov). No client for local development or the demo stand. |
+| Redirect URIs | Each client carries the same three paths on its own host: `/signin-google`, `/connect/practitioner-google-calendar/callback`, `/connect/integrations/google-calendar/callback` — matching the two connect endpoints and the sign-in handler in the code. The registration gap of #5791 is closed on both clients. JavaScript origins: none. |
+| Client secrets | Each client has **two enabled secrets** (created 2 Sep and 9 Sep); the console warns that more than one raises the risk. Which of the two the running app uses was not checked. |
+
+### What Google is waiting for — the two open items
+
+1. **Privacy policy requirements** (last reviewed 5 Nov 2026). The policy: does not state with whom Google user data is shared, transferred or disclosed; does not specify data-protection mechanisms for sensitive data; does not say how long Google user data is kept or how it is deleted. All three are changes to the public privacy policy text, not to the product.
+2. **App functionality** (last reviewed 28 Aug 2026). The demo video does not sufficiently demonstrate the app's functionality. The console's own advice for recording it: use a staging environment or a separate test project rather than deploying the unverified scope to production traffic.
+
+Both items are the owner's to resolve; Google continues the review once they are, by reply on the email thread with Trust and Safety.
+
+### Not checked in this pass
+
+The calendar connect on production with an ordinary account (lesson of #5629); the text of the live privacy policy; the content of the demo video; which of the two secrets is in each stand's configuration; why both clients show a warning mark in the list; enabled APIs and their quotas; Search Console ownership of the domain; the console's Settings page.
+
+### Walk of the practitioner calendar connect on staging, 2026-11-12 (pattern B, in progress)
+
+Account: a review account (DEC-401) given a teacher role (yoga, a public page, Kyiv). Seen so far: `/settings?active=google-calendar` shows «Google Календар — Стан: Не підключено — Підключити», and the link goes to Google with `scope=calendar.events` only, `access_type=offline`, `prompt=consent`, the staging client and the registered `/connect/practitioner-google-calendar/callback` — no `redirect_uri_mismatch`. Google's account chooser names the app «FlowOS» with its logo (branding verified). **Finding:** the list of settings categories on `/settings` for this teacher shows only the «Акаунт» group; the «Google Календар» category is reachable by its direct address but is not in the list. The consent itself and everything after it (callback, connected state, disconnect, reconnect) are not yet walked.
+
+**Result of the walk (staging, same day).** Consent given by the owner on the Google screen; the callback exchanged the code (`oauth2.googleapis.com/token` answered 200) and redirected with `gcal=connected`; the settings page then showed «Підключено» with a «Від'єднати» action. Not yet walked: disconnect, reconnect, an expired or revoked token.
+
+**Finding — pattern B pushes nothing for a teacher with no studio.** A class was then created by that teacher (yoga, tomorrow 20:00, an address, no space): the calendar shows it, and the staging log shows **no** call to the Google Calendar API afterwards. The reason is in the code, not in the connection: `SlotInstructorAssignedPractitionerCalendarSyncHandler` returns at once when the slot's `TenantId` is null (venue-less slot, #4952/DEC-109), because the whole push path looks the instructor up in a studio roster. So the independent teacher — the person pattern B exists for under the person-first model — gets a connected calendar that never receives a class. A pattern-B push for a studio-less slot needs its own path, keyed by the practitioner and not by a tenant. Measured on one class on staging; a class in a studio was not compared.
+
+**Second finding, same class creation.** The log carries an error from `BookingOpenedStudioAnnouncementHandler` — «Outbox message … carries no readable TenantId/SlotId; announcement ClassScheduled cannot be composed» — for the same studio-less class. Not a Google matter; recorded because the cause is the same missing tenant.
+
+**Disconnect (staging, same day).** «Від'єднати» answers «Google Календар від'єднано», the state returns to «Не підключено», and the log shows `POST oauth2.googleapis.com/revoke` answered 200 — the token is revoked at Google and not only forgotten locally. Reconnect starts the same redirect (`prompt=consent`, so Google asks again); its result is the next line.
+
+**Reconnect (staging, same day).** After the revoke the same redirect asked for consent again, the code exchange answered 200 and the page showed «Підключено» — the connect, disconnect, reconnect cycle of pattern B works end to end on staging. Still not walked: a revoked or expired token on a connected account, pattern A (the studio calendar, which has no settings surface yet — #7978), and any of this on production.
+
+### Sensitivity of the v2 scopes, read in the console 2026-11-13 (G3, #10257)
+
+Read-only, on «Data access → Add or remove scopes», filtered by `calendar`, nothing saved. Google marks `calendar.app.created` («Make secondary Google calendars, and see, create, change, and delete events on them»), `calendar.freebusy` («View your availability in your calendars») and `calendar.events.freebusy` («See the availability on Google calendars you have access to») with **no lock** — they are non-sensitive. `calendar.events` (the scope registered today), `calendar.events.owned`, `calendar.events.readonly`, `calendar.readonly`, `calendar.calendars` and `calendar.settings` carry the lock. **Consequence for the decision:** the secondary-calendar «FlowOS» with `calendar.app.created` + `calendar.freebusy` needs no sensitive-scope verification at all; the open verification items (privacy text, demo video) stay for the scopes that remain sensitive until the connection is moved off `calendar.events`. Not yet measured: whether a non-sensitive-only app still shows the unverified-app screen for the 100-user cap (it does not for non-sensitive scopes per Google's documentation — a claim to confirm on staging after the scope change).
+
+### Scope decision for the personal calendar, 2026-11-13 (G3 layer 2, #10257)
+
+A new connection (pattern B, `/connect/practitioner-google-calendar`) asks for `calendar.app.created` and `calendar.freebusy` instead of `calendar.events`. After the callback FlowOS creates a secondary calendar «FlowOS» on the person's account (`PractitionerIntegration.FlowOsCalendarId`) and writes classes only there; availability is read as free/busy from the primary calendar, so no event title, attendee or place is ever readable. A connection made earlier keeps `calendar.events` and the primary calendar (`UsesAppCalendar = false`) — nothing is migrated without the person's own reconnect; reconnecting (which already asks for consent again) moves it. A sync record remembers the calendar its event was written to (`GoogleCalendarId`, null = primary), so a cancel after the move still deletes from the right place. Pattern A (the studio's shared calendar, `/connect/integrations/google-calendar`) is unchanged and still asks for `calendar.events`; moving it is not part of G3. **For the console:** add `calendar.app.created` and `calendar.freebusy` to «Data access» (both non-sensitive); `calendar.events` stays while pattern A and older connections use it.
+
+**Correction to the finding of 2026-11-12 above (G3 layer 3, #10257).** The «Google Календар» category is not missing from the settings list: since the menu owns the role groups (D52), the plain `/settings` list shows only the account group by design, and the teacher's categories are listed under `/settings?place=teach` (`SettingsList.TeachPlaceRows`, board `SettingsPlaceTeach` shows the row) — reached from «Меню → Викладаю → Налаштування». The live check of that path with the review account is part of the staging walk that follows the deploy. The booked-class «Додати в календар» (Google link and `.ics`, board `BookedSheetSaveAsCalendar`) was built in #9239 and needs no new layer.
+
+**Privacy policy (same layer).** `privacy-policy.uk.md` / `.en.md` now name the two new scopes and the secondary calendar, say that older connections and the studio's shared calendar still use `calendar.events`, carry the Google API Services User Data Policy Limited Use statement, and say that the «FlowOS» calendar stays in the person's Google account after disconnect while the stored tokens and the busy ranges are deleted. **Found while writing it:** `PractitionerCalendarBusyBlockRepository.ReplaceWindowAsync` replaces only the window from «now» forward, so busy ranges that have already passed are never purged until the connection is revoked — the text does not promise a shorter retention than that. A purge of past ranges is a separate, small change.
+
+### Walk of the personal calendar v2 on staging, 2026-11-13 (G3, #10257)
+
+Build `847e2d616` on staging, review account `google.review` (a teacher with no studio), reconnected by the owner on the Google consent screen after disconnecting the older connection; the two scopes `calendar.app.created` and `calendar.freebusy` were registered in «Data access» first (both non-sensitive; saving asked to confirm that it updates the pending verification request, and it was confirmed). Read from the web container's log: the callback exchanged the code (`oauth2.googleapis.com/token` 200) and `POST /calendars` answered 200 — the secondary calendar «FlowOS» was created right after the callback; the pull job's availability read is `POST /freeBusy` 200; a class created by the teacher with no studio (Yoga, 14 Nov 02:00, an address) produced `POST /calendars/<FlowOS calendar>/events` 200, and cancelling it `DELETE …/events/<id>` 204 on the same calendar — nothing was written to `primary`. The settings category «Google Календар» is listed under `/settings?place=teach` and shows «Підключено». **Not seen by me:** the consent screen itself (the owner clicked it) and the calendar as Google shows it to the person; **still open for G3:** the demo video on staging and the single verification submission (owner).

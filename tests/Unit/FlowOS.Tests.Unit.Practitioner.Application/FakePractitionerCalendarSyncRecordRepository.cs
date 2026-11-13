@@ -14,11 +14,11 @@ internal sealed class FakePractitionerCalendarSyncRecordRepository : IPractition
     public IReadOnlyList<PractitionerCalendarSyncRecord> All => _store;
 
     public Task<PractitionerCalendarSyncRecord?> FindAsync(
-        PractitionerIntegrationId practitionerIntegrationId, TenantId tenantId, Guid sessionId, CancellationToken cancellationToken)
+        PractitionerIntegrationId practitionerIntegrationId, TenantId? tenantId, Guid sessionId, CancellationToken cancellationToken)
         => Task.FromResult(_store.FirstOrDefault(
             r => r.PractitionerIntegrationId == practitionerIntegrationId && r.TenantId == tenantId && r.SessionId == sessionId));
 
-    public Task<PractitionerCalendarSyncRecord?> FindByTenantAndSessionAsync(TenantId tenantId, Guid sessionId, CancellationToken cancellationToken)
+    public Task<PractitionerCalendarSyncRecord?> FindByTenantAndSessionAsync(TenantId? tenantId, Guid sessionId, CancellationToken cancellationToken)
         => Task.FromResult(_store.FirstOrDefault(r => r.TenantId == tenantId && r.SessionId == sessionId));
 
     public Task AddAsync(PractitionerCalendarSyncRecord record, CancellationToken cancellationToken)

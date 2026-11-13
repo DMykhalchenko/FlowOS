@@ -40,6 +40,9 @@
          login reassignment, a real role-conflict query) is worth proving against real Postgres rather
          than only against the fake the handler unit tests use. -->
     <InternalsVisibleTo Include="FlowOS.Tests.Integration.Platform.Privacy" />
+    <!-- #10222 / DEC-401 — WithheldTenants is internal (an EF read behind IWithheldTenants); the predicate that keeps a review
+         account's studio out of every public list is proved against a real DbContext, not a fake of it. -->
+    <InternalsVisibleTo Include="FlowOS.Tests.Unit.Web.Account" />
   </ItemGroup>
 
   <ItemGroup>

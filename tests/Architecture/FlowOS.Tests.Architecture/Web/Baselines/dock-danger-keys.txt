@@ -5,7 +5,7 @@ src/Web/FlowOS.Web/Components/Shared/BookingDetail.razor	2
 src/Web/FlowOS.Web/Components/Shared/EventDetail.razor	2
 src/Web/FlowOS.Web/Components/Shared/FlowCreatePanel.razor	1
 src/Web/FlowOS.Web/Components/Shared/LearningPathEditor.razor	1
-src/Web/FlowOS.Web/Components/Shared/MembershipDetail.razor	2
+src/Web/FlowOS.Web/Components/Shared/MembershipDetail.razor	1
 src/Web/FlowOS.Web/Components/Shared/PractitionerDetail.razor	2
 src/Web/FlowOS.Web/Components/Shared/SessionInterestDetail.razor	2
 src/Web/FlowOS.Web/Components/Shared/WaitlistDetail.razor	1

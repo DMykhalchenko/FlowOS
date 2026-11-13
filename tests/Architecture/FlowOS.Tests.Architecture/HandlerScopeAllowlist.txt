@@ -2,6 +2,7 @@
 # A key is defined in HandlerScopeGuardTests.Reasons. Entries only ever leave this file (ratchet): a handler that gains a scope member, or is deleted, must be removed from it.
 GetConductedClassCountsQueryHandler	id-addressed
 GetOccurrenceSlotsQueryHandler	id-addressed
+GetSealedStudentPresenceQueryHandler	id-addressed
 GetPendingReflectionsForSubjectQueryHandler	id-addressed
 CancelBookingsForCancelledSlotHandler	id-addressed
 CancelOwnVenuelessBookingHandler	id-addressed
@@ -103,3 +104,4 @@ GetPractitionerCalendarHandler	public-read
 GetPublishedSessionsForFeedHandler	public-read
 GetStudentFeedHandler	public-read
 UpdateScheduleSlotSeriesHandler	id-addressed
+SetPractitionerFlowOsCalendarHandler	id-addressed

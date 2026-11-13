@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Messenger.Domain.Entities;
+
 namespace FlowOS.Modules.Messenger.Application.Ports;
 
 public sealed record MetaOAuthTokenResult(string AccessToken, int ExpiresInSeconds);
@@ -31,4 +33,17 @@ public interface IMetaOAuthClient
 
     // #3709 — the Pages the consenting admin manages, each carrying its own page access token.
     Task<IReadOnlyList<MetaPageResult>> GetPagesAsync(string userAccessToken, CancellationToken cancellationToken);
+
+    // Meta v2 L0 (#10247) — the permissions the token actually carries, as the names Meta marks `granted`. Null when Meta could not be read:
+    // an unreadable answer is not «nothing granted», so the caller must not turn it into a cause.
+    Task<IReadOnlyList<string>?> GetGrantedPermissionsAsync(string userAccessToken, CancellationToken cancellationToken);
+
+    // Meta v2 L0 (#10247) — the @username of the Instagram professional account linked to a Page, read with the Page's own token. Null when
+    // none is linked or Meta refuses: the connection is complete without it, ig.me links just stay unavailable (#3858).
+    Task<string?> GetInstagramUsernameAsync(string pageId, string pageAccessToken, CancellationToken cancellationToken);
+
+    // Meta v2 L2 (#10243) — whose authority an exchanged token carries: a person's (User) or the space's business portfolio's system user
+    // (Facebook Login for Business with a system-user configuration). Null when Meta could not say; the caller records that as a user grant,
+    // the weaker claim, rather than promising a token that survives the admin.
+    Task<MetaTokenGrant?> GetTokenGrantAsync(string accessToken, CancellationToken cancellationToken);
 }

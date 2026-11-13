@@ -15,8 +15,6 @@ public sealed record RemoveSessionFromCalendarCommand(TenantId TenantId, Guid Se
 
 public sealed class RemoveSessionFromCalendarHandler
 {
-    private const string CalendarId = "primary";
-
     private readonly ITenantCalendarSyncRecordRepository _records;
     private readonly IExternalAccountRepository _accounts;
     private readonly IGoogleCalendarAdapter _adapter;
@@ -76,7 +74,7 @@ public sealed class RemoveSessionFromCalendarHandler
                     // separate "not found" branch is needed here.
                     await _tokenRefresh.ExecuteWithRefreshAsync(
                         account, command.TenantId, accessToken, now,
-                        token => _adapter.DeleteEventAsync(token, CalendarId, googleEventId, cancellationToken),
+                        token => _adapter.DeleteEventAsync(token, record.GoogleCalendarId ?? TenantFlowOsCalendar.PrimaryCalendarId, googleEventId, cancellationToken),
                         cancellationToken).ConfigureAwait(false);
                 }
                 catch (InvalidOperationException ex)

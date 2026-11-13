@@ -64,6 +64,10 @@ public interface IActOccurrenceRepository
     // backfill runs once for the whole platform, not per actor.
     Task<IReadOnlyList<ActOccurrence>> FindAllSealedWithDisciplineAsync(CancellationToken cancellationToken);
 
+    // #10291 (DEC-404) — the id of every occurrence sealed before the instant, across every tenant: what the one-time replay of the
+    // attended-visit history walks. Ids only; each is then read through GetSealedStudentPresenceQuery, the same read the live path uses.
+    Task<IReadOnlyList<ActOccurrenceId>> ListSealedIdsAsync(DateTimeOffset sealedBefore, CancellationToken cancellationToken);
+
     // DEC-059 — occurrences still Open at/before the cutoff (OpenedAt &lt;= cutoff), for
     // OccurrenceTimeoutService to seal via TimeoutSealActOccurrenceCommand. System-wide (all tenants) —
     // the timeout sweep is not tenant-scoped.

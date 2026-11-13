@@ -25,6 +25,11 @@
        above, so the installed PWA's chrome/status-bar tint never disagrees with the rendered page. Kept
        in sync with a live toggle (no reload) by theme.js, which owns the client-side half. *@
     <meta name="theme-color" content="@(Theme == FlowOS.Web.ThemeCookie.Dark ? "#181712" : "#e8ddc8")" />
+    @* The two Cyrillic faces that size the first frame (#10088): the display title and the body text. Without a preload the first paint uses the fallback face, the calendar's title is 66 px wider
+       than in Cormorant, the segment no longer fits beside it and drops to a second row (the header wraps by design below 360 px), and the whole page moves up 31 px when the face arrives.
+       The URL and `crossorigin` must equal the @font-face request or the browser fetches the file twice. *@
+    <link rel="preload" href="/fonts/cormorant-garamond-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/golos-text-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="css/radzen-theme.css?v=@FlowOS.Web.AssetVersion.Current" />
     <link rel="stylesheet" href="css/app.css?v=@FlowOS.Web.AssetVersion.Current" />
     <link rel="stylesheet" href="FlowOS.Web.styles.css?v=@FlowOS.Web.AssetVersion.Current" />

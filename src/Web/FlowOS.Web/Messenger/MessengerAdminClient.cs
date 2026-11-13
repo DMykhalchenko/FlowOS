@@ -10,7 +10,15 @@ namespace FlowOS.Web.Messenger;
 /// (AC2: honest absence, never silence) rather than omitting the row.
 /// <param name="StatusCode">"Connected" | "Degraded" | "NotConnected" — never the disconnected-vs-never-
 /// connected distinction, which the repository does not expose and the settings row does not need.</param>
-public sealed record MessengerPageStatusDto(MessengerSurface Surface, string StatusCode, string? DegradeReason);
+/// <param name="PageName">Meta v2 L2 (#10243): which Page is connected — null for a connection made before #10247 stored it.</param>
+/// <param name="Username">The Instagram @username, Instagram surface only.</param>
+public sealed record MessengerPageStatusDto(
+    MessengerSurface Surface,
+    string StatusCode,
+    string? DegradeReason,
+    string? PageName = null,
+    string? Username = null,
+    DateTimeOffset? ConnectedAtUtc = null);
 
 public interface IMessengerAdminClient
 {
@@ -43,7 +51,8 @@ public sealed class MessengerAdminClient : IMessengerAdminClient
             var connection = await pages.FindConnectedByTenantAsync(tenant, surface, cancellationToken).ConfigureAwait(false);
             results.Add(connection is null
                 ? new MessengerPageStatusDto(surface, "NotConnected", null)
-                : new MessengerPageStatusDto(surface, connection.Status.ToString(), connection.DegradeReason));
+                : new MessengerPageStatusDto(
+                    surface, connection.Status.ToString(), connection.DegradeReason, connection.PageName, connection.Username, connection.ConnectedAtUtc));
         }
 
         return results;

@@ -753,9 +753,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioClasses.ViewMonth" xml:space="preserve">
     <value>Month</value>
   </data>
-  <data name="StudioClasses.ViewAgenda" xml:space="preserve">
-    <value>List</value>
-  </data>
   <data name="StudioClasses.PrevPeriod" xml:space="preserve">
     <value>Previous period</value>
   </data>
@@ -1533,6 +1530,33 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.EnrollmentsPlans" xml:space="preserve">
     <value>Plans</value>
   </data>
+  <data name="Learning.Streak" xml:space="preserve">
+    <value>Streak</value>
+  </data>
+  <data name="Learning.StreakWeeksOne" xml:space="preserve">
+    <value>week in a row</value>
+  </data>
+  <data name="Learning.StreakWeeksFew" xml:space="preserve">
+    <value>weeks in a row</value>
+  </data>
+  <data name="Learning.StreakWeeksMany" xml:space="preserve">
+    <value>weeks in a row</value>
+  </data>
+  <data name="Learning.StreakBarsLabel" xml:space="preserve">
+    <value>Visits over 12 weeks</value>
+  </data>
+  <data name="Learning.Badges" xml:space="preserve">
+    <value>Badges</value>
+  </data>
+  <data name="Learning.BadgesEarned" xml:space="preserve">
+    <value>{0} of {1} earned</value>
+  </data>
+  <data name="Learning.BadgeEarned" xml:space="preserve">
+    <value>{0} — earned</value>
+  </data>
+  <data name="Learning.BadgeAhead" xml:space="preserve">
+    <value>{0} — not earned yet</value>
+  </data>
   <data name="Enrollment.ProgressOf" xml:space="preserve">
     <value>{0} of {1}</value>
   </data>
@@ -1967,6 +1991,9 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Membership.Suspend" xml:space="preserve">
     <value>Suspend</value>
+  </data>
+  <data name="Membership.Resume" xml:space="preserve">
+    <value>Resume</value>
   </data>
   <data name="Membership.ValidUntil" xml:space="preserve">
     <value>Valid until</value>
@@ -2520,6 +2547,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.ClientsAddHead" xml:space="preserve">
     <value>Student</value>
   </data>
+  <data name="Feed.ClientsImport" xml:space="preserve">
+    <value>Import students</value>
+  </data>
+  <data name="Feed.ClientsImportHead" xml:space="preserve">
+    <value>Import</value>
+  </data>
   <data name="Feed.OrdersHead" xml:space="preserve">
     <value>Order</value>
   </data>
@@ -3015,6 +3048,9 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Detail.PayWay.By" xml:space="preserve">
     <value>by {0}</value>
+  </data>
+  <data name="Detail.Booked.PayBySub" xml:space="preserve">
+    <value>otherwise the place goes to the queue</value>
   </data>
   <data name="Detail.PayStepAria" xml:space="preserve">
     <value>Payment</value>
@@ -4120,6 +4156,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioHome.PageTitleSuffix" xml:space="preserve">
     <value> — studio</value>
   </data>
+  <data name="StudioHome.PageTitleSuffixDistrict" xml:space="preserve">
+    <value> — studio {0}</value>
+  </data>
   <data name="StudioHome.MetaDescriptionSuffix" xml:space="preserve">
     <value> — yoga and wellness studio: classes, teachers, how to find us.</value>
   </data>
@@ -4424,7 +4463,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value> and the </value>
   </data>
   <data name="Purchase.Consent.Refund" xml:space="preserve">
-    <value>refund rules</value>
+    <value>the space's refund rules</value>
   </data>
   <data name="Purchase.Consent.After" xml:space="preserve">
     <value>.</value>
@@ -5311,6 +5350,9 @@ Your feedback no. {1}</value>
   <data name="Membership.Fact.VisitsLeft" xml:space="preserve">
     <value>Visits left</value>
   </data>
+  <data name="Membership.Fact.VisitsOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
   <data name="Membership.Fact.Visits" xml:space="preserve">
     <value>Visits</value>
   </data>
@@ -5902,7 +5944,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Class</value>
   </data>
   <data name="Calendar.PhoneDayEmpty.Line" xml:space="preserve">
-    <value>No classes</value>
+    <value>No classes on {0}</value>
   </data>
   <data name="Calendar.PhoneDay.NewClassOn" xml:space="preserve">
     <value>New class on {0}</value>
@@ -5964,12 +6006,6 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Calendar.WeekStrip" xml:space="preserve">
     <value>Days of the week</value>
   </data>
-  <data name="Calendar.ModeList" xml:space="preserve">
-    <value>List</value>
-  </data>
-  <data name="Calendar.YouTeach" xml:space="preserve">
-    <value>you teach</value>
-  </data>
   <data name="Feed.ClientsAddStudent" xml:space="preserve">
     <value>Add a student</value>
   </data>
@@ -6008,6 +6044,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Feed.ClientsOrigin.Membership" xml:space="preserve">
     <value>membership</value>
+  </data>
+  <data name="Feed.ClientsOrigin.Import" xml:space="preserve">
+    <value>import</value>
   </data>
   <data name="Feed.ClientsMembershipUntil" xml:space="preserve">
     <value>{0} · until {1}</value>
@@ -7596,6 +7635,15 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="ProfileSocial.Publish" xml:space="preserve">
     <value>Publish</value>
   </data>
+  <data name="TeachDisc.Title" xml:space="preserve">
+    <value>What I teach</value>
+  </data>
+  <data name="TeachDisc.Visible" xml:space="preserve">
+    <value>visible on /p and in the catalogue</value>
+  </data>
+  <data name="TeachDisc.SavedAtOnce" xml:space="preserve">
+    <value>Changes are saved at once.</value>
+  </data>
   <data name="TeachDisc.Intro" xml:space="preserve">
     <value>Any practical skill. ★ — up to three main ones. Tap a chosen one — year and certificate.</value>
   </data>
@@ -8330,5 +8378,8 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Meta.NextClass" xml:space="preserve">
     <value>Next class: {0}</value>
+  </data>
+  <data name="PractitionerPublic.InstagramConfirmed" xml:space="preserve">
+    <value>confirmed</value>
   </data>
 </root>

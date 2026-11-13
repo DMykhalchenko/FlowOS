@@ -49,7 +49,9 @@ public sealed record StudioSettingsDto(
     // #7444, DEC-259 — the accent of the space's «Записатися» key as `#rrggbb`; null is «not chosen» (the screen shows the default olive).
     string? AccentHex = null,
     // D52-P8, #7444 — «Уточнення» after the street (floor, yard, entrance); null is none.
-    string? AddressNote = null);
+    string? AddressNote = null,
+    // #10213 — the neighbourhood picked from the fixed list of the space's city (a slug of cities.json); null is none.
+    string? AddressDistrict = null);
 
 // #5499 — `Network` is the SocialNetwork member NAME, not its ordinal, same reason the stored column is:
 // the canon order this list arrives in may gain a member without renumbering what is already stored.
@@ -122,6 +124,9 @@ public interface IStudioSettingsClient
     Task<StudioSettingsDto> ReorderGalleryAsync(TenantId tenantId, IReadOnlyList<string> order, CancellationToken cancellationToken);
     // D52-P8: the address as ONE value — street, city, the clarification and the pin in a single commit.
     Task ChangeAddressAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? addressNote, double? latitude, double? longitude, CancellationToken cancellationToken);
+
+    /// <summary>#10213 — writes the district; refused unless it is on the list of the city the stored address resolves to. Blank clears it.</summary>
+    Task ChangeDistrictAsync(TenantId tenantId, string actor, string? districtSlug, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handlers/repository from a fresh DI child scope instead of
@@ -153,7 +158,7 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
             return null;
 
         var taught = await sp.GetRequiredService<FlowOS.Modules.Scheduling.Application.Queries.ITenantTaughtDisciplinesReader>().GetAsync(tenant.Id, cancellationToken).ConfigureAwait(false);
-        var facts = FlowOS.Web.SEO.StudioBusinessFacts.From(tenant, taught, sp.GetRequiredService<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>());
+        var facts = FlowOS.Web.SEO.StudioBusinessFacts.From(tenant, taught, sp.GetRequiredService<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(), sp.GetRequiredService<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>());
 
         // The same read the public classes page and its Event list make, over the same window.
         var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
@@ -210,7 +215,8 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         tenant.Gallery.Select(g => g.Key).ToList(),
         tenant.CancellationWindowHours,
         tenant.Accent?.Hex,
-        tenant.AddressNote);
+        tenant.AddressNote,
+        tenant.AddressDistrict);
 
     public async Task SetAccentAsync(TenantId tenantId, string? hex, CancellationToken cancellationToken)
     {
@@ -308,6 +314,13 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
                 tenantId, actor, streetAddress, addressLocality, addressNote,
                 GeoCoordinates.CreateOptional(latitude, longitude)),
             cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task ChangeDistrictAsync(TenantId tenantId, string actor, string? districtSlug, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ChangeStudioDistrictHandler>();
+        await handler.HandleAsync(new ChangeStudioDistrictCommand(tenantId, actor, districtSlug), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<StudioSettingsDto> ReorderGalleryAsync(TenantId tenantId, IReadOnlyList<string> order, CancellationToken cancellationToken)

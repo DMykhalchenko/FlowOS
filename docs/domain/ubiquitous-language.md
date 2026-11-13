@@ -43,6 +43,13 @@ The **domain** names are English and do not change (`Studio`, `Hall`, `Tenant`, 
 - Must not be confused with: Client (a studio's CRM record of that person) or Tenant (a studio the person may own/work at). "Delete my account" means deleting this one platform identity, not a per-tenant record.
 - Example: "The user requested deletion of their account, not just their membership at one studio."
 
+## Review Account
+- Meaning: an Account a platform admin created for an external reviewer (Meta App Review) who has no phone number to give the door. It signs in by email + password, is exempt from the phone gate only until its expiry (30 days), and its studio is withheld from every public surface (DEC-401).
+- Context: Platform / Identity.
+- Related terms: Account, PlatformActorId.
+- Must not be confused with: a new kind of account key (the key is still the phone, DEC-116; this is a time-limited, revocable exception) or a test/seed account (nothing is seeded on production).
+- Example: "The reviewer signed in with the review account; once it expired the phone gate held it again."
+
 ## Privacy Request
 - Meaning: a tracked, auditable record that an authenticated user submitted an export or deletion request for their own account (#2144).
 - Context: Platform / Privacy.
@@ -414,7 +421,7 @@ The **domain** names are English and do not change (`Studio`, `Hall`, `Tenant`, 
 - Example: "Challenge: 8 visits in 30 days."
 
 ## RewardRule
-- Meaning: an owner's rule «за що → що» — when a trigger happens (a plan completed; later N attendances, a streak of N weeks) the subject is given points, a badge, a free class or a discount. Owned by a studio or by a teacher with no studio. A trust signal is never a trigger.
+- Meaning: an owner's rule «за що → що» — when a trigger happens (a plan completed, N attendances; later a streak of N weeks) the subject is given points, a badge, a free class or a discount. Owned by a studio or by a teacher with no studio. A trust signal is never a trigger.
 - Context: Gamification.
 - Related terms: Reward, Achievement, BadgeSpec.
 - Must not be confused with: Reward (a priced benefit a client redeems) or the code-only default rules (10 / 5 / 50 points) an owner has until they make their own for a trigger.

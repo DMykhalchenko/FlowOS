@@ -180,6 +180,10 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(u => u.OperatorLockReason)
              .HasColumnName("operator_lock_reason")
              .HasMaxLength(512);
+            // #10222 / DEC-401 — the review account's expiry; NULL for every ordinary account, which is every row but the
+            // few an admin marks. Presence is the status, so there is no second column and no index to maintain.
+            b.Property(u => u.ReviewAccountExpiresAt)
+             .HasColumnName("review_account_expires_at");
             b.Property(u => u.SocialMediaLink)
              .HasConversion(
                  link => link == null ? null : link.Value.Value,
@@ -215,6 +219,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
              .HasDefaultValue(Tenant.DefaultTimeZoneId);
             b.Property(t => t.StreetAddress).HasColumnName("street_address").HasMaxLength(500);
             b.Property(t => t.AddressLocality).HasColumnName("address_locality").HasMaxLength(200);
+            b.Property(t => t.AddressDistrict).HasColumnName("address_district").HasMaxLength(Tenant.MaxAddressDistrictLength);
             b.Property(t => t.AddressNote).HasColumnName("address_note").HasMaxLength(Tenant.MaxAddressNoteLength);
             // A complex property, not an owned entity or a JSON document: the pair stays two plain
             // columns, so promoting it to a value object (#3532) is a change in the domain only and

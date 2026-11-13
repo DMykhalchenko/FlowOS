@@ -79,9 +79,11 @@ public sealed class RewardRule : INullableTenantOwned, IHasDomainEvents
 
     /// <summary>
     /// Whether something evaluates the trigger today. A rule for one that nothing evaluates would never fire and the owner would be
-    /// misled, so creation refuses it until its consumer exists (the attendance consumer, the streak read model — separate Tasks).
+    /// misled, so creation refuses it until its consumer exists. Attendances are counted since #7398 (the attended-visit ledger) and a
+    /// streak of weeks since #7335 (DEC-403), so every trigger an owner may choose is evaluated now.
     /// </summary>
-    public static bool IsAvailable(RewardTrigger trigger) => trigger is RewardTrigger.PlanCompleted;
+    public static bool IsAvailable(RewardTrigger trigger) =>
+        trigger is RewardTrigger.PlanCompleted or RewardTrigger.Attendances or RewardTrigger.StreakWeeks;
 
     /// <summary>Whether granting the kind is built. FreeClass and Discount are stored as rules; their fulfilment is Memberships' and Payments'.</summary>
     public static bool IsFulfilled(RewardKind kind) => kind is RewardKind.Points or RewardKind.Badge;

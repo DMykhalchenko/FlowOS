@@ -48,6 +48,8 @@ public sealed class IntegrationsDbContext : DbContext
             b.Property(e => e.ConnectedAt).HasColumnName("connected_at");
             b.Property(e => e.UpdatedAt).HasColumnName("updated_at");
             b.Property(e => e.RevokedAt).HasColumnName("revoked_at");
+            b.Property(e => e.UsesAppCalendar).HasColumnName("uses_app_calendar").HasDefaultValue(false);
+            b.Property(e => e.FlowOsCalendarId).HasColumnName("flowos_calendar_id").HasMaxLength(512);
             b.Ignore(e => e.DomainEvents);
             b.HasIndex(nameof(ExternalAccount.TenantId)).HasDatabaseName("ix_external_accounts_tenant_id");
         });
@@ -147,6 +149,7 @@ public sealed class IntegrationsDbContext : DbContext
              .HasColumnName("tenant_integration_id");
             b.Property(e => e.SessionId).HasColumnName("session_id");
             b.Property(e => e.GoogleEventId).HasColumnName("google_event_id").HasMaxLength(512);
+            b.Property(e => e.GoogleCalendarId).HasColumnName("google_calendar_id").HasMaxLength(512);
             b.Property(e => e.State).HasColumnName("state");
             b.Property(e => e.LastError).HasColumnName("last_error").HasMaxLength(1024);
             b.Property(e => e.AttemptCount).HasColumnName("attempt_count");

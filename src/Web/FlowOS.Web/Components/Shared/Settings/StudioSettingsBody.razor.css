@@ -273,41 +273,7 @@
     line-height: 1.5;
 }
 
-/* ── #4086 — the logo row ─────────────────────────────────────────────────────────────────────────
-   The mark at the size it renders at on both public surfaces, so what the owner sees here is what a
-   visitor sees. Trigger IS the mark (Profile.razor's avatar pattern), remove sits beside it. */
-.ssb-logo {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    align-self: stretch;
-    gap: 0;
-}
-
-/* `::deep` IS REQUIRED and must not be removed (#2821). `.ssb-logo-trigger` is FlowUpload's own
-   <label>, handed this class through `TriggerClass`, so it carries FLOWUPLOAD's b-* scope, not this
-   component's: a plain `.ssb-logo-trigger {…}` compiles to `.ssb-logo-trigger[b-studiosettings]` and
-   matches nothing — the control would render unstyled. `.ssb-logo` is our own element, so scoping the
-   ancestor works. The rules below it need no ::deep: that markup is authored in THIS file (inside
-   <TriggerContent>), and Blazor stamps the scope by authoring component, not by render site. */
-.ssb-logo ::deep .fu {
-    align-items: center;
-}
-
-.ssb-logo ::deep .ssb-logo-trigger {
-    position: relative;
-    display: inline-grid;
-    place-items: center;
-    cursor: pointer;
-    border-radius: 26%;
-}
-
-/* While busy the label is inert — FlowUpload applies `fu-trigger--disabled` (pointer-events: none)
-   from `Disabled`; this only restates the cursor. */
-.ssb-logo ::deep .fu-trigger--disabled {
-    cursor: progress;
-}
-
+/* ── #4086 — the logo mark, at the size it renders at on both public surfaces, so what the owner sees here is what a visitor sees. The sheet's controls are .ssb-logo-acts below (D52-P7). */
 /* 56px, and the squircle the public front door uses — not the classes header's circle. The owner is
    choosing an asset for both masks, and the more constraining of the two is the honest preview. */
 .ssb-logo-mark {
@@ -361,17 +327,14 @@
 /* A quiet text affordance, not a destructive key: removing returns the studio to its initial disc,
    which is a complete public rendering. 44px hit area without looking like a button. */
 .ssb-logo-remove {
-    margin-bottom: -12px; /* #7160 — as the profile's «Прибрати» (#7145): the 12px bottom padding hangs below the cell so the underline lands on the address line's bottom border; the 44px hit area is unchanged */
     background: none;
     border: 0;
-    padding: 12px 4px;
+    padding: 0;
     min-height: 44px;
     font: inherit;
-    font-size: 12.5px;
-    color: var(--sumi-3);
+    font-weight: 600;
+    color: var(--rose-ink);
     cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 3px;
 }
 
 /* §1a (#4053) — a bare :hover LATCHES on touch and never clears, so the row would keep claiming a
@@ -486,6 +449,28 @@
     align-items: center;
     gap: 16px;
     margin-top: 18px;
+}
+
+/* D52-P7(2): «Завантажити інше» and «Прибрати» in one column, from one edge, as the avatar sheet draws them (pinf-sheet-acts; boards SpaceEditLogo, DeskSpaceEditLogo). */
+.ssb-logo-acts {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.ssb-logo-acts ::deep .fu-icon {
+    display: none;
+}
+
+.ssb-logo-acts ::deep .fu-trigger {
+    padding: 0;
+    justify-content: flex-start;
+    text-shadow: none;
+}
+
+.ssb-logo-acts ::deep .fu-trigger--disabled {
+    cursor: progress;
 }
 
 .ssb-rows {

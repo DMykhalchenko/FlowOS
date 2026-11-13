@@ -18,8 +18,6 @@ public sealed record ProbeGoogleIntegrationHealthQuery(TenantId TenantId);
 
 public sealed class ProbeGoogleIntegrationHealthHandler
 {
-    private const string CalendarId = "primary";
-
     private readonly ITenantIntegrationRepository _integrations;
     private readonly IExternalAccountRepository _accounts;
     private readonly IGoogleCalendarAdapter _adapter;
@@ -65,9 +63,12 @@ public sealed class ProbeGoogleIntegrationHealthHandler
         try
         {
             var accessToken = _encryption.Decrypt(account.AccessTokenRef, query.TenantId);
+            var calendarId = await TenantFlowOsCalendar
+                .ResolveAsync(account, query.TenantId, accessToken, now, _tokenRefresh, _adapter, _accounts, cancellationToken)
+                .ConfigureAwait(false);
             await _tokenRefresh.ExecuteWithRefreshAsync(
                 account, query.TenantId, accessToken, now,
-                token => _adapter.PingAsync(token, CalendarId, cancellationToken),
+                token => _adapter.PingAsync(token, calendarId, cancellationToken),
                 cancellationToken).ConfigureAwait(false);
 
             // Already Active and the ping just confirmed it: nothing to write. Writing LastSyncAt here

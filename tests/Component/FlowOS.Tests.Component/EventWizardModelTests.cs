@@ -1052,4 +1052,38 @@ public sealed class EventWizardModelTests
         Assert.Equal(EventFormat.Online, model.Format);
         Assert.Equal("https://meet.example.com/room", model.MeetingLink);
     }
+
+    // #10112 — a class of a teacher without a studio opens on the overview: she organises it herself, and the address it was created with is shown but not editable.
+    [Fact]
+    public void FromVenuelessSlot_IsTheTeachersOwn_WithTheAddressItWasCreatedWith_Locked()
+    {
+        var dto = Slot(hall: null) with { Location = "  вул. Хрещатик, 1  " };
+
+        var model = EventWizardModel.FromVenuelessSlot(dto, new DateTime(2026, 10, 20, 12, 0, 0));
+
+        Assert.True(model.IsEditing);
+        Assert.True(model.IsSelf);
+        Assert.Equal(EventPlace.Elsewhere, model.Place);
+        Assert.Equal("вул. Хрещатик, 1", model.Address);
+        Assert.True(model.PlaceLocked);
+        Assert.Null(model.HallId);
+        Assert.Null(model.InstructorId);
+        Assert.Equal(12, model.Seats);
+    }
+
+    [Fact]
+    public void FromVenuelessSlot_AnOnlineClass_HasNoAddressToLock()
+    {
+        var model = EventWizardModel.FromVenuelessSlot(Slot(ClassFormat.Online) with { Location = "somewhere" }, new DateTime(2026, 10, 20, 12, 0, 0));
+
+        Assert.True(model.IsSelf);
+        Assert.False(model.PlaceLocked);
+        Assert.Equal(string.Empty, model.Address);
+    }
+
+    [Fact]
+    public void FromSlot_NeverLocksThePlace()
+    {
+        Assert.False(EventWizardModel.FromSlot(Slot(hall: Guid.NewGuid()), new DateTime(2026, 10, 20, 12, 0, 0), hallCapacity: 20).PlaceLocked);
+    }
 }

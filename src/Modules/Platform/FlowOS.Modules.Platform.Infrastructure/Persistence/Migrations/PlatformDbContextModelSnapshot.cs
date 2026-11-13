@@ -651,6 +651,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("retired_by_merge_id");
 
+                    b.Property<DateTimeOffset?>("ReviewAccountExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("review_account_expires_at");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
 
@@ -1351,6 +1355,11 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasMaxLength(7)
                         .HasColumnType("character varying(7)")
                         .HasColumnName("accent_hex");
+
+                    b.Property<string>("AddressDistrict")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("address_district");
 
                     b.Property<string>("AddressLocality")
                         .HasMaxLength(200)

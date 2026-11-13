@@ -33,7 +33,7 @@
 
 | State | Shape |
 |---|---|
-| rows | the title «Потребує дії · N» over the rows |
+| rows | the title «Потребує дії» with the count N right-aligned (12, muted; board `ActualStudent`, #10117) over the rows |
 | nothing open | **one row** «✓ Усі важливі справи зроблено» (D14-H4); the feed stays below |
 | loading | nothing renders (no skeleton, no empty row) until the first read answers |
 | read failed | the block is left out and the failure is logged; the feed is not affected |

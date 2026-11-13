@@ -50,6 +50,8 @@ file sealed class FakeRewardGrantRepository : IRewardGrantRepository
         => Task.FromResult(Store.Any(g => g.TenantId == t && g.Subject == s && g.Source == source));
     public Task<IReadOnlyList<RewardGrant>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<RewardGrant>>(Store.Where(g => g.Subject == GamificationSubject.OfActor(actorId)).ToList());
+    public Task<IReadOnlyList<RewardGrant>> GetRuleBadgesAsync(GamificationSubject subject, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<RewardGrant>>(Store.Where(g => g.Subject == subject && g.RuleKind == RewardKind.Badge).ToList());
     public Task AddAsync(RewardGrant g, CancellationToken ct) { Store.Add(g); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }

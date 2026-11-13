@@ -11,25 +11,26 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<BookHallSheet> Logger
+@inject ShellDockState Dock
+@implements IDisposable
 
 @* #7361 slice 3 — «Оренда залу» (docs/ui/pages/me/find-hall/spec.md → Rental sheet, board BookHall.html). The short sheet of component-canon §4e: the title and
    «who / where», the time line, fact rows (the urgency in the colour of the value, no captions, nothing the previous screen already shows), dock «Назад · Забронювати».
    The sum is TEXT — «Залу напряму» — because the platform takes no payment: rent is recorded and paid to the hall directly (DEC-221). *@
 <FlowSheet Label="@Hall.HallName" OnClose="OnClose">
     <div class="bh-sheet">
-        <ShortSheet Title="@Hall.HallName" Who="@Who" Start="@Start" End="@Start.AddHours(Hours)" Aside="@StudioTime.ToDisplay(Start).ToString("ddd, d MMM", CultureInfo.CurrentCulture)"
+        <ShortSheet Title="@Hall.HallName" Who="@Who" Start="@Start" End="@Start.AddMinutes(Minutes)" Aside="@StudioTime.ToDisplay(Start).ToString("ddd, d MMM", CultureInfo.CurrentCulture)"
                     AriaLabel="@Hall.HallName">
-        <div class="bh-row">
-            <span class="bh-label" id="bh-hours-label">@Localizer["FindHall.Duration"]</span>
-            <div class="bh-seg" role="radiogroup" aria-labelledby="bh-hours-label">
-                @foreach (var hours in HourOptions)
-                {
-                    <button type="button" role="radio" aria-checked="@(hours == Hours)" class="bh-seg-opt @(hours == Hours ? "is-on" : null)"
-                            disabled="@(_busy || _outcome is not null)" @onclick="() => OnHoursChanged.InvokeAsync(hours)">
-                        @string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.Hours"].Value, hours)
-                    </button>
-                }
-            </div>
+        @* Board BookHall: the duration is a bare segment, no caption over it (the name is for the screen reader). *@
+        <span class="bh-sr" id="bh-hours-label">@Localizer["FindHall.Duration"]</span>
+        <div class="bh-seg" role="radiogroup" aria-labelledby="bh-hours-label">
+            @foreach (var minutes in DurationOptions)
+            {
+                <button type="button" role="radio" aria-checked="@(minutes == Minutes)" class="bh-seg-opt @(minutes == Minutes ? "is-on" : null)"
+                        disabled="@(_busy || _outcome is not null)" @onclick="() => OnDurationChanged.InvokeAsync(minutes)">
+                    @string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.Hours"].Value, minutes / 60.0)
+                </button>
+            }
         </div>
 
             <ShortSheetRow Label="@Localizer["FindHall.Sheet.Direct"].Value" Value="@SumText" />
@@ -50,14 +51,6 @@
         {
             <p class="bh-done" role="status">@(outcome.Confirmed ? Localizer["FindHall.Sheet.Confirmed"] : Localizer["FindHall.Sheet.Pending"])</p>
         }
-
-        <FlowPlate Class="bh-dock">
-            <button type="button" class="bh-btn bh-btn--back" @onclick="OnClose">@(_outcome is null ? Localizer["FindHall.Sheet.Back"] : Localizer["FindHall.Sheet.Close"])</button>
-            @if (_outcome is null)
-            {
-                <button type="button" class="bh-btn bh-btn--book" disabled="@(_busy || Gone)" @onclick="BookAsync">@(_busy ? "…" : Localizer["FindHall.Sheet.Book"])</button>
-            }
-        </FlowPlate>
     </div>
 </FlowSheet>
 
@@ -67,9 +60,10 @@
     /// <summary>The start the teacher is asking for — one of the hall's free starts the search returned.</summary>
     [Parameter, EditorRequired] public DateTimeOffset Start { get; set; }
 
-    [Parameter, EditorRequired] public int Hours { get; set; }
+    /// <summary>The length asked for, in minutes (a multiple of the half-hour step).</summary>
+    [Parameter, EditorRequired] public int Minutes { get; set; }
 
-    [Parameter, EditorRequired] public IReadOnlyList<int> HourOptions { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<int> DurationOptions { get; set; } = [];
 
     /// <summary>The signed-in person asking. Passed by the page from the session — the sheet reads no claim itself.</summary>
     [Parameter, EditorRequired] public PlatformActorId Searcher { get; set; }
@@ -79,7 +73,7 @@
     /// <summary>True when the search that followed a change of duration no longer lists this start: the hour is taken, and «Забронювати» is off.</summary>
     [Parameter] public bool Gone { get; set; }
 
-    [Parameter, EditorRequired] public EventCallback<int> OnHoursChanged { get; set; }
+    [Parameter, EditorRequired] public EventCallback<int> OnDurationChanged { get; set; }
 
     [Parameter, EditorRequired] public EventCallback OnBooked { get; set; }
 
@@ -99,9 +93,27 @@
             ? FoundHallText.Sum(quote.PriceKopecks, CultureInfo.CurrentCulture)
             : "…";
 
+    private int _dockToken;
+
+    // Board BookHall: the sheet's one key is the main key of the app dock — «Забронювати» (no «Назад», D52-K1: the sheet closes by swipe or a tap beside it). After a request the key is «Закрити».
+    private void SyncDock()
+    {
+        var keys = new List<DockKey>
+        {
+            _outcome is null
+                ? new(_busy ? "…" : Localizer["FindHall.Sheet.Book"].Value, "check", EventCallback.Factory.Create(this, BookAsync), DockKeyKind.Primary, Enabled: !_busy && !Gone)
+                : new(Localizer["FindHall.Sheet.Close"].Value, "close", OnClose),
+        };
+        Dock.Exit(_dockToken);
+        _dockToken = Dock.Enter(new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+
     protected override async Task OnParametersSetAsync()
     {
-        var key = $"{Hall.HallId}|{Start:O}|{Hours}";
+        SyncDock();
+        var key = $"{Hall.HallId}|{Start:O}|{Minutes}";
         if (key == _quotedFor || Hall.FreeForSearcher)
             return;
 
@@ -110,7 +122,7 @@
         _message = null;
         try
         {
-            var quote = await RentHall.QuoteAsync(new HallWindow(Hall.LandlordTenantId, Hall.HallId, Start, Hours), CancellationToken.None);
+            var quote = await RentHall.QuoteAsync(new HallWindow(Hall.LandlordTenantId, Hall.HallId, Start, Minutes), CancellationToken.None);
             // A quicker change of duration has already asked for another sum: this answer is for a window no longer on screen.
             if (key == _quotedFor)
                 _quote = quote;
@@ -135,7 +147,7 @@
         _message = null;
         try
         {
-            _outcome = await RentHall.RequestAsync(Searcher, OwnStudios, new HallWindow(Hall.LandlordTenantId, Hall.HallId, Start, Hours), CancellationToken.None);
+            _outcome = await RentHall.RequestAsync(Searcher, OwnStudios, new HallWindow(Hall.LandlordTenantId, Hall.HallId, Start, Minutes), CancellationToken.None);
             await OnBooked.InvokeAsync();
         }
         catch (InvalidOperationException ex)
@@ -150,6 +162,7 @@
         finally
         {
             _busy = false;
+            SyncDock();
         }
     }
 }

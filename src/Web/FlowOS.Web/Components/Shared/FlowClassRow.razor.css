@@ -120,9 +120,13 @@
     color: var(--sumi-2);
 }
 
-.cr-s--paused,
-.cr-s--movedpending {
+.cr-s--paused {
     color: var(--ouchre-ink);
+}
+
+/* #10143 (board ActualMovedPending): «перенесено» is terracotta like the alarm below, not the amber of a pause — the class is not paused, it waits for the host to choose a new time. */
+.cr-s--movedpending {
+    color: var(--key-rose);
 }
 
 /* #7362 (board MainAlarm) — the alarm is terracotta, apart from the amber of a pause. */

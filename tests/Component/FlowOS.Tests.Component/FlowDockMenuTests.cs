@@ -49,6 +49,44 @@ public sealed class FlowDockMenuTests : FlowOSTestContext
         Assert.Equal("page", CalendarKey(cut).GetAttribute("aria-current"));
     }
 
+    // D52-K17 (owner 2026-11-12, #8305): «Меню» names where the person is on a page a launcher tile opened; «Актуальне» and «Календар» keep theirs.
+    [Theory]
+    [InlineData("practitioner/find-hall", true)]
+    [InlineData("practitioner/collaborations", true)]
+    [InlineData("admin/schedule/new", true)]
+    [InlineData("me/feed?group=orders", true)]
+    [InlineData("me/feed?group=orders&view=all", true)]
+    [InlineData("me/feed", false)]
+    [InlineData("me/feed?group=actual", false)]
+    [InlineData("me/feed?view=all", false)]
+    [InlineData("calendar", false)]
+    [InlineData("me/messages", false)]
+    [InlineData("practitionerx/find-hall", false)]
+    public void MenuIsLit_OnAPageALauncherTileOpens_AndOnlyThere(string path, bool lit)
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo(path);
+
+        var cut = Render<FlowDock>();
+
+        var menu = cut.Find(".dk-key--menu");
+        Assert.Equal(lit, (menu.GetAttribute("class") ?? string.Empty).Contains("is-on", StringComparison.Ordinal));
+        Assert.Equal(lit ? "page" : null, menu.GetAttribute("aria-current"));
+        Assert.Equal("false", menu.GetAttribute("aria-expanded"));
+        Assert.Contains(Text("Nav.Menu"), menu.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void OnALauncherPage_OnlyMenuIsLit_AndTheSheetIsNotUp()
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("practitioner/find-hall");
+
+        var cut = Render<FlowDock>();
+
+        Assert.DoesNotContain("is-on", CalendarKey(cut).GetAttribute("class") ?? string.Empty);
+        Assert.DoesNotContain("is-on", cut.FindAll(".dk-key").First(k => k.GetAttribute("href") == "/me/feed").GetAttribute("class") ?? string.Empty);
+        Assert.Empty(cut.FindAll(".ls-sheet"));
+    }
+
     // #8851 — a tap on «Актуальне» while the bare feed is already open has nothing to navigate to: it scrolls to the top (D52-R14).
     [Fact]
     public void Pressing_Actual_OnTheOpenFeed_ScrollsToTheTop()

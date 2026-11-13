@@ -753,9 +753,6 @@
   <data name="StudioClasses.ViewMonth" xml:space="preserve">
     <value>Місяць</value>
   </data>
-  <data name="StudioClasses.ViewAgenda" xml:space="preserve">
-    <value>Список</value>
-  </data>
   <data name="StudioClasses.PrevPeriod" xml:space="preserve">
     <value>Попередній період</value>
   </data>
@@ -1533,6 +1530,33 @@
   <data name="Feed.EnrollmentsPlans" xml:space="preserve">
     <value>Плани</value>
   </data>
+  <data name="Learning.Streak" xml:space="preserve">
+    <value>Серія</value>
+  </data>
+  <data name="Learning.StreakWeeksOne" xml:space="preserve">
+    <value>тиждень поспіль</value>
+  </data>
+  <data name="Learning.StreakWeeksFew" xml:space="preserve">
+    <value>тижні поспіль</value>
+  </data>
+  <data name="Learning.StreakWeeksMany" xml:space="preserve">
+    <value>тижнів поспіль</value>
+  </data>
+  <data name="Learning.StreakBarsLabel" xml:space="preserve">
+    <value>Відвідування за 12 тижнів</value>
+  </data>
+  <data name="Learning.Badges" xml:space="preserve">
+    <value>Значки</value>
+  </data>
+  <data name="Learning.BadgesEarned" xml:space="preserve">
+    <value>Отримано {0} з {1}</value>
+  </data>
+  <data name="Learning.BadgeEarned" xml:space="preserve">
+    <value>{0} — отримано</value>
+  </data>
+  <data name="Learning.BadgeAhead" xml:space="preserve">
+    <value>{0} — ще не отримано</value>
+  </data>
   <data name="Enrollment.ProgressOf" xml:space="preserve">
     <value>{0} з {1}</value>
   </data>
@@ -1970,6 +1994,9 @@
   </data>
   <data name="Membership.Suspend" xml:space="preserve">
     <value>Призупинити</value>
+  </data>
+  <data name="Membership.Resume" xml:space="preserve">
+    <value>Відновити</value>
   </data>
   <data name="Membership.ValidUntil" xml:space="preserve">
     <value>Чинний до</value>
@@ -2523,6 +2550,12 @@
   <data name="Feed.ClientsAddHead" xml:space="preserve">
     <value>Учень</value>
   </data>
+  <data name="Feed.ClientsImport" xml:space="preserve">
+    <value>Імпорт учнів</value>
+  </data>
+  <data name="Feed.ClientsImportHead" xml:space="preserve">
+    <value>Імпорт</value>
+  </data>
   <data name="Feed.OrdersHead" xml:space="preserve">
     <value>Замовлення</value>
   </data>
@@ -3018,6 +3051,9 @@
   </data>
   <data name="Detail.PayWay.By" xml:space="preserve">
     <value>до {0}</value>
+  </data>
+  <data name="Detail.Booked.PayBySub" xml:space="preserve">
+    <value>інакше місце звільниться для черги</value>
   </data>
   <data name="Detail.PayStepAria" xml:space="preserve">
     <value>Оплата</value>
@@ -4123,6 +4159,9 @@
   <data name="StudioHome.PageTitleSuffix" xml:space="preserve">
     <value> — простір</value>
   </data>
+  <data name="StudioHome.PageTitleSuffixDistrict" xml:space="preserve">
+    <value> — простір {0}</value>
+  </data>
   <data name="StudioHome.MetaDescriptionSuffix" xml:space="preserve">
     <value> — простір на FlowOS: заняття, викладачі, як нас знайти.</value>
   </data>
@@ -4427,7 +4466,7 @@
     <value> і </value>
   </data>
   <data name="Purchase.Consent.Refund" xml:space="preserve">
-    <value>правилами повернення</value>
+    <value>правилами повернення простору</value>
   </data>
   <data name="Purchase.Consent.After" xml:space="preserve">
     <value>.</value>
@@ -5314,6 +5353,9 @@
   <data name="Membership.Fact.VisitsLeft" xml:space="preserve">
     <value>Залишилось візитів</value>
   </data>
+  <data name="Membership.Fact.VisitsOf" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
   <data name="Membership.Fact.Visits" xml:space="preserve">
     <value>Візити</value>
   </data>
@@ -5905,7 +5947,7 @@
     <value>Заняття</value>
   </data>
   <data name="Calendar.PhoneDayEmpty.Line" xml:space="preserve">
-    <value>Занять немає</value>
+    <value>{0} занять немає</value>
   </data>
   <data name="Calendar.PhoneDay.NewClassOn" xml:space="preserve">
     <value>Нове заняття на {0}</value>
@@ -5967,12 +6009,6 @@
   <data name="Calendar.WeekStrip" xml:space="preserve">
     <value>Дні тижня</value>
   </data>
-  <data name="Calendar.ModeList" xml:space="preserve">
-    <value>Список</value>
-  </data>
-  <data name="Calendar.YouTeach" xml:space="preserve">
-    <value>ви ведете</value>
-  </data>
   <data name="Feed.ClientsAddStudent" xml:space="preserve">
     <value>Додати учня</value>
   </data>
@@ -6011,6 +6047,9 @@
   </data>
   <data name="Feed.ClientsOrigin.Membership" xml:space="preserve">
     <value>абонемент</value>
+  </data>
+  <data name="Feed.ClientsOrigin.Import" xml:space="preserve">
+    <value>імпорт</value>
   </data>
   <data name="Feed.ClientsMembershipUntil" xml:space="preserve">
     <value>{0} · до {1}</value>
@@ -7599,6 +7638,15 @@
   <data name="ProfileSocial.Publish" xml:space="preserve">
     <value>Опублікувати</value>
   </data>
+  <data name="TeachDisc.Title" xml:space="preserve">
+    <value>Що викладаю</value>
+  </data>
+  <data name="TeachDisc.Visible" xml:space="preserve">
+    <value>видно на /p і в каталозі</value>
+  </data>
+  <data name="TeachDisc.SavedAtOnce" xml:space="preserve">
+    <value>Зміни зберігаються одразу.</value>
+  </data>
   <data name="TeachDisc.Intro" xml:space="preserve">
     <value>Будь-яка практична навичка. ★ — до трьох головних. Торкніться вибраної — рік і сертифікат.</value>
   </data>
@@ -8333,5 +8381,8 @@
   </data>
   <data name="Meta.NextClass" xml:space="preserve">
     <value>Найближче заняття: {0}</value>
+  </data>
+  <data name="PractitionerPublic.InstagramConfirmed" xml:space="preserve">
+    <value>підтверджено</value>
   </data>
 </root>

@@ -66,7 +66,7 @@ internal static class MessengerPageConnectEndpoints
         // (#3710) — requested up front so a studio does not reconnect a second time once #3710 ships.
         query["scope"] = "pages_show_list,pages_messaging";
 
-        return Results.Redirect($"https://www.facebook.com/v19.0/dialog/oauth?{query}");
+        return Results.Redirect($"{options.Value.DialogBaseUrl}?{query}");
     }
 
     private static async Task<IResult> CallbackAsync(
@@ -76,6 +76,7 @@ internal static class MessengerPageConnectEndpoints
         CompleteMessengerPageConnectHandler handler,
         IOptions<MetaAppOptions> options,
         IConfiguration configuration,
+        ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
         if (!TryParseSurface(surface, out var parsedSurface))
@@ -122,8 +123,15 @@ internal static class MessengerPageConnectEndpoints
                 new CompleteMessengerPageConnectCommand(tenantId, parsedSurface, code, redirectUri),
                 cancellationToken);
         }
-        catch (InvalidOperationException)
+        catch (InvalidOperationException ex)
         {
+            // #5374 — the refusal used to leave NO trace: an exchange, a profile read or a Pages read that Meta rejected all became the
+            // same `reason=refused` redirect, so a platform admin told «Facebook відхилив підключення» had nothing to read. The KEY of the
+            // refusal (messenger.meta_oauth_exchange_rejected / meta_profile_rejected / meta_pages_rejected / no manageable page) is the
+            // domain's own code, never a token, a code or a secret, so it is safe to write.
+            loggerFactory.CreateLogger("FlowOS.Messenger.PageConnect")
+                .LogWarning("Messenger page connect refused for {Surface}: {RefusalKey}", surface, ex.Message);
+
             // Domain/adapter refusal (no manageable page, exchange rejected, …) — same honesty rule
             // #3708's callback follows: an inline error, never a half-connected artifact. Distinct reason
             // from "declined"/"session" above: this one will not clear on a retry, because it means the

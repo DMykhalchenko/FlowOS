@@ -65,6 +65,10 @@ public interface IHostingRequestClient
 
     // #8266 — what «Календар» draws for the author (board MyRequestsCalendar): her pending requests and her drafts, each with the studio's name. Only her own: the reader keys on the actor alone.
     Task<IReadOnlyList<MyRequestRow>> GetMyRequestsAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+
+    // #8518 — the author withdraws her own PENDING request (board HostingRequestAuthor, «Скасувати запит»). The acting actor is the session's, never a field: the handler refuses a request that is not hers
+    // (slot_hosting.not_the_requester) and one that is no longer pending (a domain refusal arrives as InvalidOperationException with its code).
+    Task CancelMyRequestAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken);
 }
 
 // Resolves its collaborators from a fresh DI child scope per call, so overlapping reads of a page and its children never share the circuit's DbContext (ADR-0014, #2453).
@@ -136,10 +140,17 @@ public sealed class HostingRequestClient : IHostingRequestClient
         return
         [
             .. mine.Pending.Where(r => names.ContainsKey(r.StudioTenantId))
-                .Select(r => new MyRequestRow(r.Id.Value, MyRequestKind.Pending, r.Title, names[r.StudioTenantId], r.StartUtc, r.RequestedAt)),
+                .Select(r => new MyRequestRow(r.Id.Value, MyRequestKind.Pending, r.Title, names[r.StudioTenantId], r.StartUtc, r.RequestedAt, r.StudioTenantId.Value, r.EndUtc, r.Seats, r.PriceKopecks, r.Format)),
             .. mine.DatedDrafts.Concat(mine.UndatedDrafts).Where(d => names.ContainsKey(d.StudioTenantId))
-                .Select(d => new MyRequestRow(d.Id.Value, MyRequestKind.Draft, d.Title, names[d.StudioTenantId], d.StartUtc, d.UpdatedAt)),
+                .Select(d => new MyRequestRow(d.Id.Value, MyRequestKind.Draft, d.Title, names[d.StudioTenantId], d.StartUtc, d.UpdatedAt, d.StudioTenantId.Value, d.EndUtc)),
         ];
+    }
+
+    public async Task CancelMyRequestAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<CancelSlotHostingRequestHandler>().HandleAsync(
+            new CancelSlotHostingRequestCommand(new TenantId(studioTenantId), new SlotHostingRequestId(requestId), HostingParty.Teacher, actorId), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<HostingRequestForStudio?> GetForStudioAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken)

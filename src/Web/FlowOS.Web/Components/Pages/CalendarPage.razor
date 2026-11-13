@@ -41,7 +41,6 @@
                    («Простори») and the host onboarding wizard now — see docs/ui/pages/calendar/spec.md. *@
                 <FlowCalendar TItem="IEventFeedItem"
                               Mode="CalendarMode.Month"
-                              AllowList="true"
                               Role="_menuRole"
                               CreateHref="@EventCreateRoute.Href(_tenantId is not null)"
                               CreateReturnUrl="@CreatedItem.CalendarRoute"
@@ -50,6 +49,8 @@
                               LoadItems="_loadItems!"
                               LoadFollowed="_loadFollowed"
                               LoadMyRequests="_loadMyRequests"
+                              OnOpenRequest="OpenRequest"
+                              RequestsVersion="_requestsVersion"
                               OnItemSelected="SelectSlot"
                               OnDayPanelOpened="ClearSelection"
                               ProposeStep="@(_menuRole == CalendarRole.Consumer ? ProposeStep : null)"
@@ -62,6 +63,11 @@
                 }
             </Detail>
         </FlowMasterDetail>
+        @if (_openRequest is { } request && _actorId is { } requestActor)
+        {
+            @* #8518 (board HostingRequestAuthor) — her own pending request, opened from its row. *@
+            <HostingRequestAuthorSheet Actor="requestActor" Request="request" OnClose="CloseRequest" OnCancelled="RequestCancelled" />
+        }
     }
 </div>
 
@@ -97,6 +103,20 @@
 
     // #8266 — the author's own requests and drafts (board MyRequestsCalendar). Cached like the loaders above: FlowCalendar reads it with the month.
     private Func<Task<IReadOnlyList<MyRequestRow>>>? _loadMyRequests;
+
+    // #8518 — the pending request whose sheet is open, and the version FlowCalendar reads her requests again on (a request she withdrew leaves the list).
+    private MyRequestRow? _openRequest;
+    private int _requestsVersion;
+
+    private void OpenRequest(MyRequestRow row) => _openRequest = row;
+
+    private void CloseRequest() => _openRequest = null;
+
+    private void RequestCancelled()
+    {
+        _openRequest = null;
+        _requestsVersion++;
+    }
 
     // The class selected from the calendar (a day-panel row or a week row) — its EventDetail fills the
     // detail slot. A booking change inside the detail doesn't alter the calendar's event spines (they

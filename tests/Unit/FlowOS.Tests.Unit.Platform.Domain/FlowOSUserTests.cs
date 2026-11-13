@@ -532,4 +532,189 @@ public sealed class FlowOSUserTests
 
         Assert.Equal(later, user.WhatsNewViewedAt);
     }
+
+    private static readonly DateTimeOffset Now = new(2026, 11, 12, 12, 0, 0, TimeSpan.Zero);
+
+    private static FlowOSUser AccountWithPassword(string? email = "reviewer@example.com")
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, email);
+        user.PasswordHash = "hashed-password";
+        return user;
+    }
+
+    [Fact]
+    public void MarkAsReviewAccount_RecordsTheExpiry_AndTheAccountIsAReviewAccount()
+    {
+        var user = AccountWithPassword();
+
+        user.MarkAsReviewAccount(Now, Now.AddDays(30));
+
+        Assert.True(user.IsReviewAccount);
+        Assert.Equal(Now.AddDays(30), user.ReviewAccountExpiresAt);
+    }
+
+    [Fact]
+    public void AFreshAccount_IsNotAReviewAccount_AndHoldsNoExemption()
+    {
+        var user = AccountWithPassword();
+
+        Assert.False(user.IsReviewAccount);
+        Assert.False(user.HoldsReviewExemption(Now));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void MarkAsReviewAccount_WithoutAnEmail_Throws(string? email)
+    {
+        var user = AccountWithPassword(email);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => user.MarkAsReviewAccount(Now, Now.AddDays(30)));
+
+        Assert.Equal("user.review_account_email_required", ex.Message);
+        Assert.False(user.IsReviewAccount);
+    }
+
+    [Fact]
+    public void MarkAsReviewAccount_WithoutAPassword_Throws()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "reviewer@example.com");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => user.MarkAsReviewAccount(Now, Now.AddDays(30)));
+
+        Assert.Equal("user.review_account_password_required", ex.Message);
+        Assert.False(user.IsReviewAccount);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void MarkAsReviewAccount_WithAnExpiryThatIsNotInTheFuture_Throws(int daysFromNow)
+    {
+        var user = AccountWithPassword();
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => user.MarkAsReviewAccount(Now, Now.AddDays(daysFromNow)));
+
+        Assert.Equal("user.review_account_expiry_must_be_future", ex.Message);
+        Assert.False(user.IsReviewAccount);
+    }
+
+    [Fact]
+    public void MarkAsReviewAccount_OnAnAccountThatAlreadyIsOne_Throws_AndKeepsTheFirstExpiry()
+    {
+        var user = AccountWithPassword();
+        user.MarkAsReviewAccount(Now, Now.AddDays(30));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => user.MarkAsReviewAccount(Now, Now.AddDays(90)));
+
+        Assert.Equal("user.already_review_account", ex.Message);
+        Assert.Equal(Now.AddDays(30), user.ReviewAccountExpiresAt);
+    }
+
+    [Fact]
+    public void HoldsReviewExemption_IsTrueBeforeTheExpiry_AndFalseAtAndAfterIt()
+    {
+        var user = AccountWithPassword();
+        var expiry = Now.AddDays(30);
+        user.MarkAsReviewAccount(Now, expiry);
+
+        Assert.True(user.HoldsReviewExemption(Now));
+        Assert.True(user.HoldsReviewExemption(expiry.AddTicks(-1)));
+        Assert.False(user.HoldsReviewExemption(expiry));
+        Assert.False(user.HoldsReviewExemption(expiry.AddDays(1)));
+    }
+
+    [Fact]
+    public void AnExpiredReviewAccount_StaysMarkedForTheAuditTrail_ButHoldsNoExemption()
+    {
+        var user = AccountWithPassword();
+        user.MarkAsReviewAccount(Now, Now.AddDays(30));
+        var afterExpiry = Now.AddDays(31);
+
+        Assert.True(user.IsReviewAccount);
+        Assert.False(user.HoldsReviewExemption(afterExpiry));
+    }
+
+    [Fact]
+    public void RevokeReviewAccount_ClearsTheStatus_AndTheExemptionWithIt()
+    {
+        var user = AccountWithPassword();
+        user.MarkAsReviewAccount(Now, Now.AddDays(30));
+
+        user.RevokeReviewAccount();
+
+        Assert.False(user.IsReviewAccount);
+        Assert.Null(user.ReviewAccountExpiresAt);
+        Assert.False(user.HoldsReviewExemption(Now));
+    }
+
+    [Fact]
+    public void RevokeReviewAccount_RotatesTheSecurityStampSoACookieMintedWithTheExemptionStopsValidating()
+    {
+        var user = AccountWithPassword();
+        user.MarkAsReviewAccount(Now, Now.AddDays(30));
+        user.EndAllSessions();
+        var before = user.SecurityStamp;
+
+        user.RevokeReviewAccount();
+
+        Assert.NotNull(user.SecurityStamp);
+        Assert.NotEqual(before, user.SecurityStamp);
+    }
+
+    [Fact]
+    public void RevokeReviewAccount_OnAnAccountThatIsNotOne_Throws()
+    {
+        var user = AccountWithPassword();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => user.RevokeReviewAccount());
+
+        Assert.Equal("user.not_review_account", ex.Message);
+    }
+
+    [Fact]
+    public void ARevokedReviewAccount_CanBeMarkedAgain()
+    {
+        var user = AccountWithPassword();
+        user.MarkAsReviewAccount(Now, Now.AddDays(30));
+        user.RevokeReviewAccount();
+
+        user.MarkAsReviewAccount(Now, Now.AddDays(10));
+
+        Assert.Equal(Now.AddDays(10), user.ReviewAccountExpiresAt);
+    }
+
+    [Fact]
+    public void CreateReviewAccount_IsKeyedByItsEmail_HasNoPhone_AndIsNotYetMarked()
+    {
+        var user = FlowOSUser.CreateReviewAccount("  reviewer@example.com ");
+
+        Assert.Equal("reviewer@example.com", user.Email);
+        Assert.Equal("reviewer@example.com", user.UserName);
+        Assert.Null(user.PhoneNumber);
+        Assert.False(user.PhoneNumberConfirmed);
+        Assert.False(user.IsReviewAccount);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void CreateReviewAccount_WithoutAnEmail_Throws(string email)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => FlowOSUser.CreateReviewAccount(email));
+
+        Assert.Equal("user.review_account_email_required", ex.Message);
+    }
+
+    [Fact]
+    public void ACreatedReviewAccount_CannotBeMarkedUntilItHasAPassword_SoNoPhonelessOrdinaryAccountCanExist()
+    {
+        var user = FlowOSUser.CreateReviewAccount("reviewer@example.com");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => user.MarkAsReviewAccount(Now, Now.AddDays(30)));
+
+        Assert.Equal("user.review_account_password_required", ex.Message);
+    }
 }

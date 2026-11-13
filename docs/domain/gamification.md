@@ -94,7 +94,7 @@ ADR-0019).
 
 | | Built | Not built (separate Task each) |
 |---|---|---|
-| Triggers | **a plan completed** (any plan of the owner, threshold 1) | **N attendances** and **a streak of N weeks** — defined, but creation is refused (`gamification.rule_trigger_not_available`) until the attendance consumer and the streak read model (#7335) exist, so no owner is misled by a rule that never fires |
+| Triggers | **a plan completed** (any plan of the owner, threshold 1), **N attendances** (#7398) and **a streak of N weeks** (#7335, DEC-403), both counted from the attended-visit ledger below | — |
 | Rewards | **points** (what the plan consumers already award, now rules) and a **badge** | **a free class** (a one-visit membership, Memberships) and **a discount** (a coupon, Payments): stored as rules, **fulfilled by nothing yet** — a rule of that kind gives nothing |
 | Owner | a studio: every kind; a teacher with no studio: points and badges only | a teacher's free class or discount — needs a payment subject and a membership with no tenant; one row of `RewardRule.AllowedKinds` changes then |
 
@@ -121,7 +121,30 @@ ADR-0019).
   award collide. (A position in a list — the first rule keeping the plain source — would have.)
 - **A trust signal is never a trigger** (D20-R7, RES-007). `RewardTrigger` is a closed set with no member for one, Gamification references
   no Attendance, Relationships or Trust assembly, and `GamificationNeverRewardsTrustGuardTests` fails the build if a member, a reference
-  or a consumer of a trust event appears. The attendance consumer, when it is built, counts presence and never an occurrence's issued signals.
+  or a consumer of a trust event appears. The attendance consumer counts presence and never an occurrence's issued signals: it reads
+  Attendance's `GetSealedStudentPresenceQuery`, which hands out plain identities of the present Students and nothing else.
+- **Attendance reaches Gamification through the attended-visit ledger (#7398, DEC-248 item 8).** `AttendedVisit` is one class a subject
+  attended: the owner is the **class's** (the slot's owner — a teacher's class held in a studio's hall counts for the teacher, DEC-094), the
+  subject pairs with it (a studio's CRM client — a walk-in surrogate already is one, a platform actor is mapped through
+  `Client.LinkedActorId` and skipped when the studio has no client for it; a teacher's platform actor — a surrogate is skipped), and the
+  key is `occurrence:<id>:<subject>`. The Web host reconciles a class's visits to its whole present set on `OccurrenceSealed` and on every
+  later change of presence (`ParticipantMarkedPresent`, `OccurrencePresenceCorrected`, `ParticipantRemovedAfterSeal`), so a redelivery
+  or a reordering lands on the same state; a presence corrected away **voids** the visit and a correction back reinstates it. Then, for
+  every present subject: `FirstAttendance` and `TenAttendances` (held per tenant scope and subject, counting every live visit under it),
+  and the owner's «N attendances» rules — each counting the live visits to the owner's classes held **from the rule's creation**, and
+  firing once its threshold is reached, **once per (rule, person)**: the award's source is `attendances@<ruleId>`, never the class, so
+  the N+1st visit gives nothing. **History (#10291, DEC-404):** classes sealed before #7398 are replayed into the ledger at boot by
+  `AttendedVisitsHistoryBackfill`, mapped by the live path's own `AttendedVisitsReconciler.ResolveAsync`, and **record visits only** — no
+  points, no rule badge, no achievement for a threshold the history crosses; an achievement the history already reaches unlocks at the
+  person's next live visit, and a rule created after launch counts only from its own creation. Idempotent: a class with a visit is skipped.
+- **The streak of weeks (#7335, DEC-403).** `WeeklyStreak` counts calendar weeks in a row — Monday to Sunday on the studio's clock
+  (`IStreakTimeZone`, today the one configured `StudioTime` zone) — each holding a live visit; a full week with none breaks it, there is
+  no grace week, and the running week never breaks it. An owner's «streak of N weeks» rule counts the owner's own classes from the rule's
+  creation and fires once per (rule, person) (`streak@<ruleId>`), evaluated with every reconcile of a visit. **«Навчання» reads
+  `GetAchievementsOverviewQuery`** through `PersonAchievementsOverviewReader` (Web): one personal streak over every subject that is the
+  person (their actor and each studio's client), the visits of the last 12 weeks, and the badges — earned as granted, not earned = the active
+  badge rules of their places (studios where they are a client, teachers of their plans, owners of the classes they attended). Only their
+  own rows; no ranking.
 - **A known limit — redeeming a teacher's reward (#6575).** `GrantRewardHandler` finds a reward by the subject's *tenant* (`RewardRepository.FindAsync`), so a teacher's reward (no tenant) is reachable by **any** platform actor with enough points, and a platform actor has one ledger across every teacher (DEC-154: no tenant to tell two teachers apart). It is **latent**: the only endpoint that redeems takes a studio tenant claim and a client id, so no product path hands an actor to the handler. The day one does — a student redeeming, or the free class of #7400 for a teacher — it must check that the student is that teacher's. `AnActorWithPoints_CanRedeemAnyTeachersReward_TodayNoRelationshipIsChecked` pins the behaviour and is the test to turn around.
 - **Person data.** A teacher's own rules are their data: the three rule events describe themselves in the data export, the account merge
   re-points them at the survivor (a studio's rule that shares the Guid is never moved), and the emptiness probe counts them.

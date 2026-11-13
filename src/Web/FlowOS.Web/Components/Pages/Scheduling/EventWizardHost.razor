@@ -90,6 +90,9 @@
     private const int StepCount = 5;
     private const string ScheduleHref = "/admin/schedule";
 
+    // Where «Скасувати» goes; a teacher without a studio has no /admin/schedule (#10112).
+    [Parameter] public string CancelHref { get; set; } = ScheduleHref;
+
     // The studio's halls, loaded once by the create page and threaded to step 3's «У просторі» picker.
     [Parameter] public IReadOnlyList<HallDto> Halls { get; set; } = [];
 
@@ -249,7 +252,7 @@
 
     private Task CancelAsync()
     {
-        Navigation.NavigateTo(ScheduleHref);
+        Navigation.NavigateTo(CancelHref);
         return Task.CompletedTask;
     }
 

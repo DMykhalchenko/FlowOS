@@ -64,6 +64,33 @@ public sealed class MeFeedbackPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void Default_HasTheDesktopHeadAndThePhoneHead_EachOnce_AsBoardsDeskFeedbackFormAndFeedbackFormDraw()
+    {
+        Services.AddSingleton<IStudentClient>(new FakeStudentClient("Margaret Atwood"));
+        Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient(profile: null));
+
+        var cut = RenderPage("/me/feedback");
+
+        Assert.Equal("What happened?", cut.Find("h1.mf-phone-only").TextContent.Trim());
+        Assert.Equal("Write to us", cut.Find("h1.mf-title--desk").TextContent.Trim());
+        Assert.Equal("What happened?", cut.Find("h2.mf-panel-title").TextContent.Trim());
+        Assert.Contains("We read every message", cut.Find("p.mf-intro").TextContent);
+    }
+
+    [Fact]
+    public void Done_HasTheDesktopLeftColumn_BesideThePanelTitle()
+    {
+        Services.AddSingleton<IStudentClient>(new FakeStudentClient("Margaret Atwood"));
+        Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient(profile: null));
+
+        var cut = RenderPage("/me/feedback?done=1&n=2041");
+
+        Assert.Equal("Feedback sent", cut.Find(".mf-head h1.mf-title--desk").TextContent.Trim());
+        Assert.Single(cut.FindAll("h2.mf-done-title--desk"));
+        Assert.Single(cut.FindAll("h1.mf-done-title.mf-phone-only"));
+    }
+
+    [Fact]
     public void Done_RendersConfirmation_AndHidesForm()
     {
         Services.AddSingleton<IStudentClient>(new FakeStudentClient("Margaret Atwood"));
@@ -191,6 +218,38 @@ public sealed class MeFeedbackPageTests : FlowOSTestContext
 
         var handed = RenderPage("/me/feedback?done=1&n=2041&ch=None&handed=1");
         Assert.Equal(2, handed.FindAll(".mf-fact").Count);
+    }
+
+    [Fact]
+    public void SentScreen_NamesTheSpaceInTheSubtitle_OnlyWhenItGotTheText()
+    {
+        WithAccount();
+
+        var handed = RenderPage("/me/feedback?done=1&n=7&ch=Email&handed=1&spaceName=%D0%99%D0%BE%D0%B3%D0%B0");
+        Assert.Contains("Йога", handed.Find(".mf-done-body").TextContent);
+
+        var plain = RenderPage("/me/feedback?done=1&n=7&ch=Email&spaceName=%D0%99%D0%BE%D0%B3%D0%B0");
+        Assert.DoesNotContain("Йога", plain.Find(".mf-done-body").TextContent);
+    }
+
+    [Fact]
+    public void SentScreen_HasTheLogoBesideBack_AndTheFormDoesNot()
+    {
+        WithAccount();
+
+        Assert.Single(RenderPage("/me/feedback?done=1&n=7&ch=Email").FindAll(".mf-top .mf-logo"));
+        Assert.Empty(RenderPage("/me/feedback").FindAll(".mf-logo"));
+    }
+
+    [Fact]
+    public void SentScreen_DockKeyIsTheArrow()
+    {
+        WithAccount();
+
+        RenderPage("/me/feedback?done=1&n=7&ch=Email");
+
+        var key = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!);
+        Assert.Equal("arrow-right", key.IconName);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(

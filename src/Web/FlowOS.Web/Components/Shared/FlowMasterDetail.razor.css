@@ -141,7 +141,7 @@
     }
 
     /* Nor does a detail's own body (a sheet's scroller when it stands alone): the pane's body is the ONE scroller (#9483). */
-    .fmd--foot.fmd-detail-open > .fmd-detail:has(> .fpa:not([class*="fpa--"])) > .fmd-detail-body ::deep :is(.as-body, .cs-body, .fss-body) {
+    .fmd--foot.fmd-detail-open > .fmd-detail:has(> .fpa:not([class*="fpa--"])) > .fmd-detail-body ::deep :is(.as-body, .ci-body, .cs-body, .fss-body) {
         overflow: visible;
     }
 
@@ -250,7 +250,7 @@
     }
 
     /* A detail's own body (the add-student, collaboration and find-space sheets' — a scroller when the sheet stands alone) does not scroll inside the pane: the pane's body is the ONE scroller (#9483). */
-    .fmd-detail:has(> .fpa) > .fmd-detail-body ::deep :is(.as-body, .cs-body, .fss-body) {
+    .fmd-detail:has(> .fpa) > .fmd-detail-body ::deep :is(.as-body, .ci-body, .cs-body, .fss-body) {
         overflow: visible;
     }
 }
@@ -311,6 +311,16 @@
     }
 
     .fmd-detail:has(.ev-bhead) > .fmd-detail-body {
+        padding-right: 0;
+    }
+
+    /* #10163 (board DeskDetail, owner 2026-11-11 «убрать ✕ как у записанного»): the panel of a student who is NOT booked (`.esv`) draws no ✕ either — Esc or a click outside closes it — so its content is the board's 462 wide
+       at x = 937 (EventDetail.razor.css), not the 432 the 40 px under the ✕ left. */
+    .fmd-detail:has(.esv) > .fmd-close {
+        display: none;
+    }
+
+    .fmd-detail:has(.esv) > .fmd-detail-body {
         padding-right: 0;
     }
 }

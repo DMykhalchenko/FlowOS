@@ -15,6 +15,11 @@ public interface IMessengerPageConnectionRepository
     Task<MessengerPageConnection?> FindConnectedByTenantAsync(
         TenantId tenantId, MessengerSurface surface, CancellationToken cancellationToken);
 
+    // Meta v2 L2 (#10243) — EVERY live connection of a tenant+surface: the one-live-Page rule has to retire all the others, and data from
+    // the per-surface connect can hold more than one.
+    Task<IReadOnlyList<MessengerPageConnection>> ListLiveByTenantAsync(
+        TenantId tenantId, MessengerSurface surface, CancellationToken cancellationToken);
+
     // The ONE deliberate cross-tenant lookup (#3858): the inbound webhook knows only the Meta Page/IG
     // account id from the payload, not the tenant — TenantId is what this resolves, exactly the
     // "leadgen_id → form_id → owner lookup" shape meta-social-blueprint.md's DEC-065 pattern already

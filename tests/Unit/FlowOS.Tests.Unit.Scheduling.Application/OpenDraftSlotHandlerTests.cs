@@ -126,6 +126,7 @@ public sealed class OpenDraftSlotHandlerTests
         var dto = await OpenAsync(Handler(repo, halls), slot);
 
         Assert.Equal("BookingOpen", dto.Status);
+        Assert.Equal(0, repo.HallWindowLockReleases); // a success keeps the lock for the save that follows
     }
 
     [Fact]
@@ -145,6 +146,9 @@ public sealed class OpenDraftSlotHandlerTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => OpenAsync(Handler(repo, halls), slot));
 
         Assert.Equal("schedule.instructor_unavailable", ex.Message);
+        // flowos-ops#2731 — the refusal never saves, so the transaction the hall lock opened has to be handed back by the guard.
+        Assert.Single(repo.HallWindowLocks);
+        Assert.Equal(1, repo.HallWindowLockReleases);
     }
 
     // The online quota is asked FIRST, of the studio that owns the class — before the discipline.

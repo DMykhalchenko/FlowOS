@@ -25,7 +25,7 @@ public sealed class RewardRuleHandlersTests
     private readonly InMemoryRewardGrantRepository _grants = new();
 
     private AwardForLearningPlanHandler Awards() =>
-        new(new OwnerRewardRuleSource(_rules, new DefaultRewardRuleSource()), new AwardPointsHandler(_points), new GrantRuleBadgeHandler(_grants));
+        new(new OwnerRewardRuleSource(_rules, new DefaultRewardRuleSource()), new RuleRewardGiver(new AwardPointsHandler(_points), new GrantRuleBadgeHandler(_grants)));
 
     private ReverseLearningPlanAwardsHandler Reversal() => new(_points);
 

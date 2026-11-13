@@ -1,0 +1,518 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Імпорт учнів» — a sheet on «Учні» beside «Додати учня» (boards ImportClientsPaste, ImportClients, ImportClientsGoogle, ImportClientsConsent, ImportClientsFix, ImportClientsDone and their DeskImportClients*;
+   Google v2 G1 #10255, the design chat's answers of 2026-11-12). One reader for a pasted table, a CSV file and a Google Contacts CSV (the columns are recognised, nobody maps them), one review:
+   «Перевірте» (a phone or email the space already has → «Обʼєднати» fills only the empty fields of that student, «Пропустити» skips; an unreadable row → «Виправити»), «Готово», and the main key
+   «Додати» that stays off until the explicit consent is given. A student with a name and no contact is added «без контакту». No invitations are sent here (SMS costs money and these people were never
+   written to); inviting stays per student. The keys are the sheet's FOOT like «Додати учня»: no «Назад», a sheet closes by swipe, scrim, Esc, and from 768 px by its ✕. *@
+@using System.Globalization
+@using System.Text
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.CRM.Application.Commands
+@using FlowOS.Web.CRM
+@using FlowOS.Web.Profile
+@inject ICrmAdminClient CrmClient
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ShellDockState Dock
+@inject ILogger<ClientImportSheet> Logger
+@implements IDisposable
+
+<div class="ci-shell">
+    <button type="button" class="ci-close" aria-label="@Shared["Common.Close"]" name="client-import-close" @onclick="OnClose"><FlowIcon Name="close" Size="20" Decorative="true" /></button>
+    <div class="ci-body">
+        <div class="ci-eyebrow">@Localizer["AddStudent.SpaceEyebrow"]</div>
+
+        @if (_fix is { } fix)
+        {
+            <section aria-label="@Localizer["ClientImport.FixTitle", fix.Row.Result.Row.RowNumber]">
+                <h1 class="ci-title">@Localizer["ClientImport.FixTitle", fix.Row.Result.Row.RowNumber]</h1>
+                <p class="ci-why">@WhyOf(fix.Row.Result)</p>
+                @if (!string.IsNullOrWhiteSpace(_message))
+                {
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+                }
+                <label class="ci-field">@Localizer["ClientImport.FixName"]
+                    <input name="client-import-fix-name" maxlength="200" placeholder="@Localizer["ClientImport.FixName"]" @bind="fix.Name" />
+                </label>
+                <label class="ci-field">@Localizer["ClientImport.FixPhone"]
+                    <input name="client-import-fix-phone" autocomplete="off" placeholder="+380…" @bind="fix.Phone" />
+                </label>
+                <label class="ci-field">@Localizer["ClientImport.FixEmail"]
+                    <input name="client-import-fix-email" autocomplete="off" type="text" inputmode="email" placeholder="@Localizer["ClientImport.FixEmailPlaceholder"]" @bind="fix.Email" />
+                </label>
+                <p class="ci-hint">@Localizer["ClientImport.FixHint"]</p>
+            </section>
+        }
+        else if (_step == Step.Input)
+        {
+            <section aria-label="@Localizer["ClientImport.Title"]">
+                <h1 class="ci-title">@Localizer["ClientImport.Title"]</h1>
+                @if (!string.IsNullOrWhiteSpace(_message))
+                {
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+                }
+                <p class="ci-lead">@Localizer["ClientImport.Lead"]</p>
+                <p class="ci-example">@Localizer["ClientImport.Example"]</p>
+                <a class="ci-link" href="/help/export-google-contacts" name="client-import-howto">@Localizer["ClientImport.HowTo"] ›</a>
+                <a class="ci-link" href="@ClientImportTemplate.Href()" download="@ClientImportTemplate.FileName" name="client-import-template">@Localizer["ClientImport.Template"]</a>
+
+                <div class="ci-tabs" role="tablist">
+                    <button type="button" role="tab" class="ci-tab @(_tab == Tab.Paste ? "is-on" : null)" aria-selected="@(_tab == Tab.Paste)" name="client-import-tab-paste"
+                            @onclick="() => _tab = Tab.Paste">@Localizer["ImportSchedule.TabPaste"]</button>
+                    <button type="button" role="tab" class="ci-tab @(_tab == Tab.File ? "is-on" : null)" aria-selected="@(_tab == Tab.File)" name="client-import-tab-file"
+                            @onclick="() => _tab = Tab.File">@Localizer["ImportSchedule.TabFile"]</button>
+                </div>
+
+                @if (_tab == Tab.Paste)
+                {
+                    <div class="ci-raw">
+                        <FlowTextarea Label="@Localizer["ClientImport.RawLabel"]" Name="client-import-raw" Rows="10" Value="@_raw" OnValueChange="OnRawChanged" @key="_rawRevision" />
+                    </div>
+                }
+                else
+                {
+                    <div class="ci-file">
+                        <FlowUpload Label="@Localizer["ImportSchedule.UploadCsv"]" Accept=".csv,text/csv" MaxBytes="MaxBytes" Disabled="_busy" OnUpload="OnFilePickedAsync" OnTooLarge="OnTooLarge" />
+                    </div>
+                }
+            </section>
+        }
+        else if (_step == Step.Review)
+        {
+            <section aria-label="@Localizer["ClientImport.Title"]">
+                <h1 class="ci-title">@Localizer["ClientImport.Title"]</h1>
+                @if (!string.IsNullOrWhiteSpace(_message))
+                {
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+                }
+                <div class="ci-tabs" role="tablist">
+                    <button type="button" role="tab" class="ci-tab" aria-selected="false" name="client-import-back-paste" @onclick="() => BackToInput(Tab.Paste)">@Localizer["ImportSchedule.TabPaste"]</button>
+                    <button type="button" role="tab" class="ci-tab is-on" aria-selected="true" name="client-import-back-file" @onclick="() => BackToInput(Tab.File)">@Localizer["ImportSchedule.TabFile"]</button>
+                </div>
+
+                <div class="ci-filerow">
+                    <span>@(_source == ClientImportSource.GoogleContacts ? Localizer["ClientImport.GoogleContacts"] : Localizer["ImportSchedule.PastedFrom"])</span>
+                    <b>@ProfileMetaFormatter.Plural(Localizer, "ImportSchedule.PastedRows", _rows.Count(r => !r.Result.IsSkippedHeader))</b>
+                </div>
+                @if (_source == ClientImportSource.GoogleContacts)
+                {
+                    <p class="ci-hint">@Localizer["ClientImport.GoogleNote"]</p>
+                }
+                @if (_rows.Count(r => r.Result.MergedIntoRow is not null) is var merged and > 0)
+                {
+                    <p class="ci-hint">@Localizer["ClientImport.MergedNote", merged]</p>
+                }
+
+                @if (Attention.Count > 0)
+                {
+                    <div class="ci-grp ci-grp--warn"><span>@Localizer["ClientImport.GroupCheck"]</span><span class="ci-grp-n">@Attention.Count</span></div>
+                    @foreach (var row in Attention)
+                    {
+                        <div class="ci-problem" @key="row.Result.Row.RowNumber">
+                            <span class="ci-pname">@NameOf(row.Result)</span>
+                            <span class="ci-pwhy">@WhyOf(row.Result) · @Localizer["ClientImport.RowN", row.Result.Row.RowNumber]</span>
+                            <div class="ci-pills">
+                                @if (row.Result.Draft is not null && row.Result.ExistingClientId is not null)
+                                {
+                                    <button type="button" class="ci-pill" name="@($"client-import-merge-{row.Result.Row.RowNumber}")" @onclick="() => Resolve(row, Resolution.Merge)">@Localizer["ClientImport.Merge"]</button>
+                                    <button type="button" class="ci-pill ci-pill--quiet" name="@($"client-import-skip-{row.Result.Row.RowNumber}")" @onclick="() => Resolve(row, Resolution.Skip)">@Localizer["ClientImport.Skip"]</button>
+                                }
+                                else if (row.Result.ParseError != DomainErrorCodes.Crm.ImportTooManyRows)
+                                {
+                                    <button type="button" class="ci-pill" name="@($"client-import-fix-{row.Result.Row.RowNumber}")" @onclick="() => OpenFix(row)">@Localizer["ClientImport.Fix"]</button>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+
+                <div class="ci-grp"><span>@Localizer["ClientImport.GroupReady"]</span><span class="ci-grp-n">@ReadyRows.Count</span></div>
+                @foreach (var row in (_showAll ? ReadyRows : ReadyRows.Take(ReadyShown)))
+                {
+                    <div class="ci-ready" @key="row.Result.Row.RowNumber">
+                        <span class="ci-disc" aria-hidden="true">@Initials(row.Result.Draft!)</span>
+                        <span class="ci-rname">@NameOf(row.Result)</span>
+                        <span class="ci-rcontact">@ContactOf(row)</span>
+                    </div>
+                }
+                @if (!_showAll && ReadyRows.Count > ReadyShown)
+                {
+                    <button type="button" class="ci-more" name="client-import-more" @onclick="() => _showAll = true">@Localizer["ClientImport.More", ReadyRows.Count - ReadyShown]</button>
+                }
+
+                <label class="ci-consent">
+                    <span class="ci-consent-text">@Localizer["ClientImport.Consent"]</span>
+                    <FlowSwitch Checked="_consent" name="client-import-consent" aria-label="@Localizer["ClientImport.Consent"]" OnToggle="ToggleConsent" />
+                </label>
+                <p class="ci-reason" role="status">@(!_consent ? Localizer["ClientImport.ConsentReason"].Value : ProfileMetaFormatter.Plural(Localizer, "ClientImport.WillAdd", AddCount))</p>
+            </section>
+        }
+        else
+        {
+            <section aria-label="@Localizer["ClientImport.Title"]">
+                <h1 class="ci-title">@Localizer["ClientImport.Title"]</h1>
+                <p class="ci-sub">@ProfileMetaFormatter.Plural(Localizer, "ClientImport.DoneSub", _addedCount)</p>
+                @if (NotAdded.Count > 0)
+                {
+                    <div class="ci-grp ci-grp--warn"><span>@Localizer["ClientImport.GroupNotAdded"]</span><span class="ci-grp-n">@NotAdded.Count</span></div>
+                    @foreach (var row in NotAdded)
+                    {
+                        <div class="ci-problem" @key="row.Result.Row.RowNumber">
+                            <span class="ci-pname">@NameOf(row.Result)</span>
+                            <span class="ci-pwhy">@(row.CreateError is { } e ? DomainErrorLocalizer.Localize(e) : WhyOf(row.Result))</span>
+                            <div class="ci-pills">
+                                @if (row.Result.ParseError != DomainErrorCodes.Crm.ImportTooManyRows)
+                                {
+                                    <button type="button" class="ci-pill" name="@($"client-import-fix-{row.Result.Row.RowNumber}")" @onclick="() => OpenFix(row)">@Localizer["ClientImport.Fix"]</button>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+                <div class="ci-grp"><span>@Localizer["ClientImport.GroupAdded"]</span><span class="ci-grp-n">@_addedCount</span></div>
+                @foreach (var row in _rows.Where(r => r.Resolution == Resolution.Created).Take(ReadyShown))
+                {
+                    <div class="ci-ready" @key="row.Result.Row.RowNumber">
+                        <span class="ci-disc" aria-hidden="true">@Initials(row.Result.Draft!)</span>
+                        <span class="ci-rname">@NameOf(row.Result)</span>
+                        <span class="ci-rcontact">@Localizer["ClientImport.OriginImport"]</span>
+                    </div>
+                }
+                @if (_addedCount > ReadyShown)
+                {
+                    <p class="ci-hint">@Localizer["ClientImport.More", _addedCount - ReadyShown]</p>
+                }
+                <a class="ci-link" href="/me/feed?group=clients" name="client-import-to-students">@Localizer["ClientImport.ToStudents"] ›</a>
+                <p class="ci-reason" role="status">@Localizer["ClientImport.DoneCaption", _addedCount, NotAdded.Count]</p>
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    private const long MaxBytes = 1 * 1024 * 1024;
+    private const int ReadyShown = 5;
+
+    private enum Step { Input, Review, Done }
+
+    private enum Tab { Paste, File }
+
+    private enum Resolution { None, Merge, Skip, Created, Failed }
+
+    private sealed class RowVm(ClientImportRowResult result)
+    {
+        public ClientImportRowResult Result { get; set; } = result;
+        public Resolution Resolution { get; set; }
+        public string? CreateError { get; set; }
+    }
+
+    private sealed class FixVm(RowVm row)
+    {
+        public RowVm Row { get; } = row;
+        public string? Name { get; set; }
+        public string? Phone { get; set; }
+        public string? Email { get; set; }
+    }
+
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The import finished: how many students were added (the list lights up and offers one toast).</summary>
+    [Parameter] public EventCallback<int> OnDone { get; set; }
+
+    private Step _step = Step.Input;
+    private Tab _tab = Tab.Paste;
+    private string? _raw;
+    private int _rawRevision;
+    private string? _message;
+    private bool _busy;
+    private bool _consent;
+    private bool _showAll;
+    private int _addedCount;
+    private ClientImportSource _source;
+    private FixVm? _fix;
+    private readonly List<RowVm> _rows = [];
+    private int _dockToken;
+    private (Step Step, bool Fix, bool Consent, bool Busy, int Add) _dockSignature;
+
+    private IEnumerable<RowVm> Open => _rows.Where(r => r.Resolution is Resolution.None or Resolution.Failed);
+
+    // Rows the host has to look at: a failure to fix, or a collision with a student the space has to decide about.
+    private List<RowVm> Attention => [.. Open.Where(r => !r.Result.IsSkippedHeader && r.Result.MergedIntoRow is null && (r.Result.ParseError is not null || r.Result.Problem is not null))];
+
+    private List<RowVm> ReadyRows => [.. _rows.Where(r => r.Resolution == Resolution.Merge || (r.Resolution == Resolution.None && r.Result.IsReady))];
+
+    private List<RowVm> NotAdded => [.. _rows.Where(r => r.Resolution == Resolution.Failed
+        || (r.Resolution == Resolution.None && !r.Result.IsSkippedHeader && r.Result.MergedIntoRow is null && (r.Result.ParseError is not null || r.Result.Problem is not null)))];
+
+    private int AddCount => ReadyRows.Count;
+
+    private IReadOnlyList<DockKey> Keys => _fix is not null
+        ? [new DockKey(Shared["Common.Done"].Value, "check", EventCallback.Factory.Create(this, ApplyFixAsync), DockKeyKind.Primary, Enabled: !_busy)]
+        : _step switch
+        {
+            Step.Input => [new DockKey(Localizer["ImportSchedule.Parse"].Value, "check", EventCallback.Factory.Create(this, ParseAsync), DockKeyKind.Primary, Enabled: !_busy)],
+            Step.Review => [new DockKey(Localizer["AddStudent.Add"].Value, "check", EventCallback.Factory.Create(this, AddAsync), DockKeyKind.Primary, Enabled: _consent && AddCount > 0 && !_busy)],
+            _ => [new DockKey(Shared["Common.Done"].Value, "check", EventCallback.Factory.Create(this, FinishAsync), DockKeyKind.Primary)],
+        };
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        var signature = (_step, _fix is not null, _consent, _busy, AddCount);
+        if (_dockToken != 0 && signature == _dockSignature)
+            return;
+
+        _dockSignature = signature;
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: Keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+    }
+
+    private void OnRawChanged(ChangeEventArgs e)
+    {
+        _raw = e.Value?.ToString();
+        _message = null;
+    }
+
+    private void ToggleConsent() => _consent = !_consent;
+
+    private void BackToInput(Tab tab)
+    {
+        _tab = tab;
+        _step = Step.Input;
+        _message = null;
+    }
+
+    private void OnTooLarge(long size) => _message = Localizer["ClientImport.FileTooLarge"];
+
+    // A CSV exported from Excel on a Ukrainian Windows machine is commonly Windows-1251 with no BOM, and a UTF-8 decoder turns every Cyrillic letter into a replacement character. UTF-8 is tried
+    // first, strictly; the file that is not valid UTF-8 is read as Windows-1251, and one that is neither says so in words instead of importing garbage (the design chat, 12.11).
+    private static string? Decode(byte[] bytes)
+    {
+        try
+        {
+            return new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetString(bytes).TrimStart('﻿');
+        }
+        catch (DecoderFallbackException)
+        {
+        }
+
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        var text = Encoding.GetEncoding(1251).GetString(bytes);
+
+        // Windows-1251 leaves 0x98 undefined (and a binary file fills the C0/C1 range): a control character means the guess is wrong.
+        return text.Any(c => c == '\u0098' || (char.IsControl(c) && c is not ('\r' or '\n' or '\t'))) ? null : text;
+    }
+
+    private async Task OnFilePickedAsync(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file is null) return;
+
+        try
+        {
+            await using var stream = file.OpenReadStream(MaxBytes);
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer);
+            var text = Decode(buffer.ToArray());
+            if (text is null)
+            {
+                _message = Localizer["ClientImport.FileUnreadable"];
+                return;
+            }
+
+            _raw = text;
+            _rawRevision++;
+            _message = null;
+            await ParseAsync();
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            Logger.LogWarning(ex, "Student import: could not read the picked file");
+            _message = Localizer["ClientImport.FileUnreadable"];
+        }
+    }
+
+    private async Task ParseAsync()
+    {
+        if (_busy) return;
+        if (string.IsNullOrWhiteSpace(_raw))
+        {
+            _message = Localizer["ClientImport.RawRequired"];
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = await CrmClient.ParseClientImportAsync(new TenantId(TenantId), _raw, CancellationToken.None);
+            _rows.Clear();
+            _rows.AddRange(result.Rows.Select(r => new RowVm(r)));
+            _source = result.Source;
+            _showAll = false;
+            _step = Step.Review;
+            _message = null;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Student import parse failed (tenant {TenantId})", TenantId);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void Resolve(RowVm row, Resolution resolution) => row.Resolution = resolution;
+
+    private void OpenFix(RowVm row)
+    {
+        var d = row.Result.Draft;
+        _fix = new FixVm(row) { Name = d is null ? null : $"{d.FirstName} {d.LastName}".Trim(), Phone = d?.Phone, Email = d?.Email };
+        _message = null;
+    }
+
+    // The fix is read by the very reader the file went through: the three fields become one line, so the same rules, the same phone form and the same collision check apply.
+    private async Task ApplyFixAsync()
+    {
+        if (_fix is not { } fix || _busy) return;
+        if (string.IsNullOrWhiteSpace(fix.Name))
+        {
+            _message = Localizer["ClientImport.FixNameRequired"];
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var line = string.Join('\t', Clean(fix.Name), Clean(fix.Phone), Clean(fix.Email));
+            var result = await CrmClient.ParseClientImportAsync(new TenantId(TenantId), line, CancellationToken.None);
+            var parsed = result.Rows.FirstOrDefault(r => !r.IsSkippedHeader);
+            if (parsed is null || parsed.ParseError is not null)
+            {
+                _message = parsed?.ParseError is { } error ? DomainErrorLocalizer.Localize(error) : Localizer["ClientImport.FixNameRequired"].Value;
+                return;
+            }
+
+            fix.Row.Result = parsed with { Row = fix.Row.Result.Row };
+            fix.Row.Resolution = Resolution.None;
+            fix.Row.CreateError = null;
+            _fix = null;
+            _message = null;
+            if (_step == Step.Done) _step = Step.Review;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Student import fix failed (tenant {TenantId})", TenantId);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string Clean(string? value) => (value ?? string.Empty).Replace('\t', ' ').Replace('\n', ' ').Trim();
+
+    private async Task AddAsync()
+    {
+        if (_busy || !_consent || AddCount == 0) return;
+
+        var sending = ReadyRows;
+        var rows = sending.Select(r =>
+        {
+            var d = r.Result.Draft!;
+            return new ClientImportConfirmRow(
+                r.Result.Row.RowNumber, d.FirstName, d.LastName, d.Email, d.Phone,
+                r.Resolution == Resolution.Merge ? r.Result.ExistingClientId : null);
+        }).ToList();
+
+        _busy = true;
+        try
+        {
+            var results = await CrmClient.ConfirmClientImportAsync(new TenantId(TenantId), rows, CancellationToken.None);
+            foreach (var result in results)
+            {
+                var vm = sending.First(r => r.Result.Row.RowNumber == result.RowNumber);
+                if (result.Error is null)
+                {
+                    vm.Resolution = Resolution.Created;
+                    vm.CreateError = null;
+                }
+                else
+                {
+                    vm.Resolution = Resolution.Failed;
+                    vm.CreateError = result.Error;
+                }
+            }
+
+            _addedCount = _rows.Count(r => r.Resolution == Resolution.Created);
+            _step = Step.Done;
+            _message = null;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Student import confirm failed (tenant {TenantId})", TenantId);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private Task FinishAsync() => OnDone.InvokeAsync(_addedCount);
+
+    // A row whose name was not read is named by its place in the file, as the board has it («Рядок 40»); the raw line is a wall of commas.
+    private string NameOf(ClientImportRowResult r) =>
+        r.Draft is { } d && (d.FirstName.Length > 0 || d.LastName.Length > 0) ? $"{d.FirstName} {d.LastName}".Trim() : Localizer["ClientImport.RowTitle", r.Row.RowNumber].Value;
+
+    private static string Initials(ClientImportDraft d) =>
+        string.Concat(new[] { d.FirstName, d.LastName }.Where(p => p.Length > 0).Take(2).Select(p => char.ToUpperInvariant(p[0])));
+
+    // Short, in the board's words: «цей телефон уже є», «телефон не розпізнано», «немає імені».
+    private string WhyOf(ClientImportRowResult r) => (r.ParseError ?? r.Problem) switch
+    {
+        DomainErrorCodes.Crm.ImportPhoneExists => Localizer["ClientImport.Why.PhoneExists"].Value,
+        DomainErrorCodes.Crm.ImportEmailExists => Localizer["ClientImport.Why.EmailExists"].Value,
+        DomainErrorCodes.Crm.ClientNameRequired => Localizer["ClientImport.Why.NameRequired"].Value,
+        DomainErrorCodes.Crm.ClientPhoneInvalid => Localizer["ClientImport.Why.PhoneInvalid"].Value,
+        DomainErrorCodes.Crm.ClientEmailInvalid => Localizer["ClientImport.Why.EmailInvalid"].Value,
+        DomainErrorCodes.Crm.ImportTooManyRows => Localizer["ClientImport.Why.TooMany"].Value,
+        { } other => DomainErrorLocalizer.Localize(other),
+        _ => string.Empty,
+    };
+
+    private string ContactOf(RowVm row)
+    {
+        if (row.Resolution == Resolution.Merge) return Localizer["ClientImport.Merged"].Value;
+        var d = row.Result.Draft!;
+        if (d.Phone is { } phone) return MaskPhone(phone);
+        if (d.Email is { } email) return MaskEmail(email);
+        return Localizer["ClientImport.NoContact"].Value;
+    }
+
+    // «+380671234567» → «067 •• 67»; «ira@example.com» → «ira@•••».
+    private static string MaskPhone(string phone)
+    {
+        var digits = new string([.. phone.Where(char.IsDigit)]);
+        return digits.Length >= 11 && digits.StartsWith("380", StringComparison.Ordinal) ? $"0{digits[3..5]} •• {digits[^2..]}" : $"{phone[..Math.Min(4, phone.Length)]} ••";
+    }
+
+    private static string MaskEmail(string email)
+    {
+        var at = email.IndexOf('@');
+        return at > 0 ? email[..(at + 1)] + "•••" : email;
+    }
+
+    public void Dispose()
+    {
+        if (_dockToken != 0)
+            Dock.Exit(_dockToken);
+    }
+}

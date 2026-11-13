@@ -9,6 +9,9 @@ public static class OperatorAuditActions
     public const string UsersOpen = "platform.users.open";
     public const string UsersLock = "platform.users.lock";
     public const string UsersUnlock = "platform.users.unlock";
+    // #10222 / DEC-401 — the review account, made and ended by an operator through the host command.
+    public const string UsersReviewAccountCreate = "platform.users.review_account_create";
+    public const string UsersReviewAccountRevoke = "platform.users.review_account_revoke";
     public const string UsersSessionsEnd = "platform.users.sessions_end";
     public const string UsersInternalMark = "platform.users.internal_mark";
     public const string UsersInternalClear = "platform.users.internal_clear";

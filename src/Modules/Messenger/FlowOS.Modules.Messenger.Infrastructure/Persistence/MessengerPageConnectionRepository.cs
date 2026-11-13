@@ -24,6 +24,12 @@ internal sealed class MessengerPageConnectionRepository : IMessengerPageConnecti
             .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Surface == surface
                 && c.Status != MessengerPageConnectionStatus.Disconnected, cancellationToken);
 
+    public async Task<IReadOnlyList<MessengerPageConnection>> ListLiveByTenantAsync(
+        TenantId tenantId, MessengerSurface surface, CancellationToken cancellationToken) =>
+        await _context.MessengerPageConnections
+            .Where(c => c.TenantId == tenantId && c.Surface == surface && c.Status != MessengerPageConnectionStatus.Disconnected)
+            .ToListAsync(cancellationToken);
+
     // Tenant is not yet known — see the interface's comment for why this is the one legitimate
     // cross-tenant query. A Page/IG account id is globally unique to Meta, so at most one live
     // connection can match regardless of tenant.

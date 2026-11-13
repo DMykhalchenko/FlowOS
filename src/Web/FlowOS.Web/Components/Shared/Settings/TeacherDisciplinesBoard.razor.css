@@ -6,6 +6,26 @@
     flex-direction: column;
 }
 
+@media (max-width: 767.98px) {
+    .tdb {
+        padding-inline: 4px;
+    }
+}
+
+.tdb-title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.tdb-saved {
+    margin: 14px 0 0;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
 .tdb-intro {
     margin: 0;
     font-size: 13.5px;
