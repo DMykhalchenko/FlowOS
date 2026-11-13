@@ -9148,4 +9148,46 @@
   <data name="IntegrationsSettings.GoogleBusinessNeed" xml:space="preserve">
     <value>You need the Google account that manages this profile.</value>
   </data>
+  <data name="IntegrationsSettings.GoogleBusinessTake" xml:space="preserve">
+    <value>Take from Google</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessTakeKey" xml:space="preserve">
+    <value>Take</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessTakeIntro" xml:space="preserve">
+    <value>Choose what to move to the space page. Whatever you don't choose stays as it is.</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessTakeWhat" xml:space="preserve">
+    <value>What to take</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessAddress" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessPhone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessBookingLink" xml:space="preserve">
+    <value>«Book» link</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessNoProfile" xml:space="preserve">
+    <value>This Google account has no business profile.</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessLoadFailed" xml:space="preserve">
+    <value>Couldn't read the business profile from Google. Try again later.</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessTakeFailed" xml:space="preserve">
+    <value>Couldn't update the space page. Try again.</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessTaken" xml:space="preserve">
+    <value>The space page is updated from the Google business profile.</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessConnectedNoLink" xml:space="preserve">
+    <value>Connected, but the «Book» link in the Google profile could not be changed. Try again later.</value>
+  </data>
+  <data name="StudioSettings.GoogleTakeSub" xml:space="preserve">
+    <value>from the Google business profile</value>
+  </data>
 </root>

@@ -9148,4 +9148,46 @@
   <data name="IntegrationsSettings.GoogleBusinessNeed" xml:space="preserve">
     <value>Потрібен обліковий запис Google, який керує цим профілем.</value>
   </data>
+  <data name="IntegrationsSettings.GoogleBusinessTake" xml:space="preserve">
+    <value>Взяти з Google</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessTakeKey" xml:space="preserve">
+    <value>Взяти</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessTakeIntro" xml:space="preserve">
+    <value>Оберіть, що перенести на сторінку простору. Те, що ви не оберете, залишиться як є.</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessTakeWhat" xml:space="preserve">
+    <value>Що взяти</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessName" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessAddress" xml:space="preserve">
+    <value>Адреса</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessPhone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessBookingLink" xml:space="preserve">
+    <value>Посилання «Записатися»</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessNoProfile" xml:space="preserve">
+    <value>У цьому акаунті Google немає бізнес-профілю.</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessLoadFailed" xml:space="preserve">
+    <value>Не вдалося прочитати бізнес-профіль у Google. Спробуйте пізніше.</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessTakeFailed" xml:space="preserve">
+    <value>Не вдалося оновити сторінку простору. Спробуйте ще раз.</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessTaken" xml:space="preserve">
+    <value>Сторінку простору оновлено з бізнес-профілю Google.</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessConnectedNoLink" xml:space="preserve">
+    <value>Підключено, але змінити посилання «Записатися» в профілі Google не вдалося. Спробуйте пізніше.</value>
+  </data>
+  <data name="StudioSettings.GoogleTakeSub" xml:space="preserve">
+    <value>з бізнес-профілю Google</value>
+  </data>
 </root>

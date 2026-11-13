@@ -63,7 +63,26 @@ public sealed class IntegrationsGoogleBusinessConnectEndpointTests
         var target = location.IsAbsoluteUri ? location.PathAndQuery : location.OriginalString;
         Assert.Contains("google=connected", target, StringComparison.Ordinal);
         Assert.Contains("cap=business", target, StringComparison.Ordinal);
+        Assert.Contains("booking=set", target, StringComparison.Ordinal);
         Assert.Equal(startQuery["redirect_uri"], factory.FakeGoogleOAuthClient.LastRedirectUriReceived);
+        Assert.Equal(["http://localhost/"], factory.FakeBusinessImport.BookingLinkBases);
+    }
+
+    [Fact]
+    public async Task Callback_WhenGoogleDoesNotTakeTheBookingLink_StillConnects_AndSaysTheLinkFailed()
+    {
+        using var factory = new ConfiguredGoogleOAuthWebFactory(businessProfileFlag: true);
+        factory.FakeBusinessImport.BookingLinkSucceeds = false;
+        using var client = HostClient(factory);
+
+        var start = await client.GetAsync("/connect/integrations/google-business/start");
+        var state = HttpUtility.ParseQueryString(start.Headers.Location!.Query)["state"];
+        var callback = await client.GetAsync($"/connect/integrations/google-business/callback?code=auth-code&state={state}");
+
+        var location = callback.Headers.Location!;
+        var target = location.IsAbsoluteUri ? location.PathAndQuery : location.OriginalString;
+        Assert.Contains("google=connected", target, StringComparison.Ordinal);
+        Assert.Contains("booking=failed", target, StringComparison.Ordinal);
     }
 
     private static HttpClient HostClient(WebApplicationFactory<Program> factory)

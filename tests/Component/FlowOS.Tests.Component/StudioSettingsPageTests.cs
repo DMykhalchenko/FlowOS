@@ -1104,6 +1104,29 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         });
     }
 
+    // #10258 (G4), board SpaceEditSocialGoogle: the row «Взяти з Google» sits above the phone in the contacts sheet — only with the release flag on AND a connected profile.
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void ContactsSheet_ShowsTheGoogleTakeRow_OnlyWhenTheFlagIsOnAndTheProfileConnected(bool flagOn, bool connected, bool expectedRow)
+    {
+        var import = NSubstitute.Substitute.For<IGoogleBusinessImportClient>();
+        NSubstitute.SubstituteExtensions.Returns(import.IsConnectedAsync(NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId>(), NSubstitute.Arg.Any<CancellationToken>()), connected);
+        Services.AddSingleton(import);
+        if (flagOn)
+            Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+                new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsGoogleBusinessProfile));
+
+        var cut = RenderReady();
+        OpenContacts(cut);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=telephone]")));
+        Assert.Equal(expectedRow, cut.FindAll("[name=google-business-take]").Count == 1);
+        if (expectedRow)
+            Assert.Equal("/settings?active=integrations&import=google-business", cut.Find("[name=google-business-take]").GetAttribute("href"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderReady()
     {
         var tenantId = Guid.NewGuid();

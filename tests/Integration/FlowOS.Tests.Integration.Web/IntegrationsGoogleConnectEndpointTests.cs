@@ -134,6 +134,8 @@ internal sealed class ConfiguredGoogleOAuthWebFactory : IntegrationsAdminWebFact
 
     public FakeIntegrationsGoogleOAuthClient FakeGoogleOAuthClient { get; } = new();
 
+    public FakeGoogleBusinessImportClient FakeBusinessImport { get; } = new();
+
     public ConfiguredGoogleOAuthWebFactory(string? redirectBaseUrl = null, bool businessProfileFlag = false)
     {
         _redirectBaseUrl = redirectBaseUrl;
@@ -160,6 +162,8 @@ internal sealed class ConfiguredGoogleOAuthWebFactory : IntegrationsAdminWebFact
         {
             services.RemoveAll<IGoogleOAuthClient>();
             services.AddSingleton<IGoogleOAuthClient>(FakeGoogleOAuthClient);
+            services.RemoveAll<FlowOS.Web.Admin.IGoogleBusinessImportClient>();
+            services.AddSingleton<FlowOS.Web.Admin.IGoogleBusinessImportClient>(FakeBusinessImport);
         });
     }
 }
@@ -182,4 +186,26 @@ internal sealed class FakeIntegrationsGoogleOAuthClient : IGoogleOAuthClient
 
     public Task<GoogleOAuthTokenResult> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
         => Task.FromResult(new GoogleOAuthTokenResult("fake-refreshed-access-token", null, 3600, null));
+}
+
+/// <summary>The Business Profile import client without Google: records the booking-link calls and answers as configured.</summary>
+internal sealed class FakeGoogleBusinessImportClient : FlowOS.Web.Admin.IGoogleBusinessImportClient
+{
+    public bool BookingLinkSucceeds { get; set; } = true;
+
+    public List<string> BookingLinkBases { get; } = [];
+
+    public Task<bool> IsConnectedAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.FromResult(true);
+
+    public Task<FlowOS.Web.Admin.GoogleBusinessImportPreview?> GetPreviewAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => Task.FromResult<FlowOS.Web.Admin.GoogleBusinessImportPreview?>(null);
+
+    public Task ApplyAsync(TenantId tenantId, string actor, FlowOS.Web.Admin.GoogleBusinessImportSelection selection, CancellationToken cancellationToken)
+        => Task.CompletedTask;
+
+    public Task<bool> SetBookingLinkAsync(TenantId tenantId, string requestBaseUri, CancellationToken cancellationToken)
+    {
+        BookingLinkBases.Add(requestBaseUri);
+        return Task.FromResult(BookingLinkSucceeds);
+    }
 }

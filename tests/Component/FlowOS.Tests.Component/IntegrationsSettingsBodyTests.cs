@@ -7,6 +7,7 @@ using FlowOS.Web.Localization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -207,12 +208,58 @@ public sealed class IntegrationsSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[name=google-business-row]"));
     }
 
+    // Board IntegrationsGoogleBusinessImport: «Взяти з Google» on the connected sheet reads the profile and offers its name, address and phone, each its own switch.
+    [Fact]
+    public void GoogleBusinessProfile_Connected_TakeOpensTheFieldChoiceWithTheProfileValues()
+    {
+        var import = NSubstitute.Substitute.For<FlowOS.Web.Admin.IGoogleBusinessImportClient>();
+        import.GetPreviewAsync(NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId>(), NSubstitute.Arg.Any<CancellationToken>())
+            .Returns(new FlowOS.Web.Admin.GoogleBusinessImportPreview("Простір Дихання", "вул. Петра Сагайдачного, 12", "Київ", "+380 67 123 45 67"));
+        var cut = RenderWith(new FakeIntegrationsAdminClient([GoogleBusinessProfile(connected: true)]), part: IntegrationsSettingsBody.IntegrationsPart.Others, businessProfileFlag: true, businessImport: import);
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[name=google-business-row]")));
+        cut.Find("[name=google-business-row]").Click();
+        cut.Find("[name=gbp-take]").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Простір Дихання", cut.Find("[name=gbp-take-name]").TextContent);
+            Assert.Contains("вул. Петра Сагайдачного, 12, Київ", cut.Find("[name=gbp-take-address]").TextContent);
+            Assert.Contains("+380 67 123 45 67", cut.Find("[name=gbp-take-phone]").TextContent);
+            Assert.Equal(3, cut.FindAll(".isb-sheet [role=switch][aria-checked=true]").Count);
+        });
+
+        cut.Find("[name=gbp-take-phone] [role=switch]").Click();
+
+        Assert.Equal(2, cut.FindAll(".isb-sheet [role=switch][aria-checked=true]").Count);
+    }
+
+    [Fact]
+    public void GoogleBusinessProfile_Connected_WhenGoogleRefuses_SaysSoAndOffersNoChoice()
+    {
+        var import = NSubstitute.Substitute.For<FlowOS.Web.Admin.IGoogleBusinessImportClient>();
+        import.GetPreviewAsync(NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId>(), NSubstitute.Arg.Any<CancellationToken>())
+            .Returns<FlowOS.Web.Admin.GoogleBusinessImportPreview?>(_ => throw new InvalidOperationException("integration.google_business_request_failed: 429"));
+        var cut = RenderWith(new FakeIntegrationsAdminClient([GoogleBusinessProfile(connected: true)]), part: IntegrationsSettingsBody.IntegrationsPart.Others, businessProfileFlag: true, businessImport: import);
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[name=google-business-row]")));
+        cut.Find("[name=google-business-row]").Click();
+        cut.Find("[name=gbp-take]").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Couldn't read the business profile", cut.Find(".isb-sheet .isb-meta-err").TextContent));
+        Assert.Empty(cut.FindAll("[role=switch]"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(
         FakeIntegrationsAdminClient client,
         Action<NavigationManager>? navigateBeforeRender = null,
         IntegrationsSettingsBody.IntegrationsPart part = IntegrationsSettingsBody.IntegrationsPart.Calendar,
-        bool businessProfileFlag = false)
+        bool businessProfileFlag = false,
+        FlowOS.Web.Admin.IGoogleBusinessImportClient? businessImport = null)
     {
+        if (businessImport is not null)
+            Services.AddSingleton(businessImport);
+
         if (businessProfileFlag)
             Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
                 new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsGoogleBusinessProfile));

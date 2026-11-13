@@ -76,6 +76,7 @@ internal static class IntegrationsGoogleBusinessConnectEndpoints
         IReleaseFlagGate flags,
         IGoogleOAuthClient oauth,
         ConnectExternalProviderHandler handler,
+        IGoogleBusinessImportClient import,
         TimeProvider time,
         IOptions<GoogleOAuthOptions> options,
         IConfiguration configuration,
@@ -118,7 +119,20 @@ internal static class IntegrationsGoogleBusinessConnectEndpoints
             return Results.Redirect($"{SettingsReturnPath}&google=error&reason=refused&cap=business");
         }
 
-        return Results.Redirect($"{SettingsReturnPath}&google=connected&cap=business");
+        // The intro of the connect sheet promises it: the profile's «Записатися» link leads to the space page. Best effort — the Business
+        // Profile API answers 403/429 until Google approves the access request, and a space with no profile yet has nothing to point;
+        // either way the connection stands and the settings page says the link was not changed.
+        var booking = "failed";
+        try
+        {
+            if (await import.SetBookingLinkAsync(tenantId, $"{request.Scheme}://{request.Host}/", cancellationToken).ConfigureAwait(false))
+                booking = "set";
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+        }
+
+        return Results.Redirect($"{SettingsReturnPath}&google=connected&cap=business&booking={booking}");
     }
 
     private static bool IsGoogleOAuthConfigured(IOptions<GoogleOAuthOptions> options)

@@ -20,6 +20,9 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject NavigationManager Nav
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
+@inject IGoogleBusinessImportClient BusinessImport
+@inject IStudioSettingsClient StudioSettings
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicOrigin
 @inject FlowOS.Web.Components.ShellDockState Dock
 @implements IDisposable
 
@@ -136,7 +139,41 @@ else
                 </section>
             }
 
-            @if (_sheetItem is { } open)
+            @if (_sheetItem is not null && _importPreview is { } preview)
+            {
+                @* Board IntegrationsGoogleBusinessImport: the fields to take from the profile, each its own switch; what is not chosen stays as it is. *@
+                <FlowSheet CssClass="isb-sheet" Label="@Localizer["IntegrationsSettings.GoogleBusinessTake"]" OnClose="CloseItem">
+                    <h2 class="isb-sheet-title">@Localizer["IntegrationsSettings.GoogleBusinessTake"]</h2>
+                    <p class="isb-meta">@Localizer["IntegrationsSettings.GoogleBusinessTakeIntro"]</p>
+                    @if (_importError is not null)
+                    {
+                        <p class="isb-meta isb-meta-err" role="alert">@_importError</p>
+                    }
+                    <div class="isb-eyebrow">@Localizer["IntegrationsSettings.GoogleBusinessTakeWhat"]</div>
+                    @if (!string.IsNullOrWhiteSpace(preview.Name))
+                    {
+                        <div class="isb-line" name="gbp-take-name">
+                            <span class="isb-line-body"><span class="isb-line-name">@Localizer["IntegrationsSettings.GoogleBusinessName"]</span><span class="isb-line-sub">@preview.Name</span></span>
+                            <FlowSwitch Checked="_takeName" aria-label="@Localizer["IntegrationsSettings.GoogleBusinessName"]" OnToggle="() => _takeName = !_takeName" />
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(preview.Address))
+                    {
+                        <div class="isb-line" name="gbp-take-address">
+                            <span class="isb-line-body"><span class="isb-line-name">@Localizer["IntegrationsSettings.GoogleBusinessAddress"]</span><span class="isb-line-sub">@(string.IsNullOrWhiteSpace(preview.Locality) ? preview.Address : $"{preview.Address}, {preview.Locality}")</span></span>
+                            <FlowSwitch Checked="_takeAddress" aria-label="@Localizer["IntegrationsSettings.GoogleBusinessAddress"]" OnToggle="() => _takeAddress = !_takeAddress" />
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(preview.Telephone))
+                    {
+                        <div class="isb-line" name="gbp-take-phone">
+                            <span class="isb-line-body"><span class="isb-line-name">@Localizer["IntegrationsSettings.GoogleBusinessPhone"]</span><span class="isb-line-sub">@preview.Telephone</span></span>
+                            <FlowSwitch Checked="_takePhone" aria-label="@Localizer["IntegrationsSettings.GoogleBusinessPhone"]" OnToggle="() => _takePhone = !_takePhone" />
+                        </div>
+                    }
+                </FlowSheet>
+            }
+            else if (_sheetItem is { } open)
             {
                 <FlowSheet CssClass="isb-sheet" Label="@SheetTitle(open)" OnClose="CloseItem">
                     <h2 class="isb-sheet-title">@SheetTitle(open)</h2>
@@ -161,6 +198,20 @@ else
                     else if (open.LastSyncAt is { } sync)
                     {
                         <p class="isb-meta">@Localizer["IntegrationsSettings.LastSync"]: @StudioTime.ToDisplay(sync).ToString("g")</p>
+                    }
+                    @if (IsGoogleBusiness(open) && open.CanRevoke)
+                    {
+                        @if (_bookingLink is not null)
+                        {
+                            <div class="isb-line" name="gbp-booking-link">
+                                <span class="isb-line-body"><span class="isb-line-name">@Localizer["IntegrationsSettings.GoogleBusinessBookingLink"]</span><span class="isb-line-sub">@_bookingLink</span></span>
+                            </div>
+                        }
+                        @if (_importError is not null)
+                        {
+                            <p class="isb-meta isb-meta-err" role="alert">@_importError</p>
+                        }
+                        <button type="button" class="isb-link-ok" name="gbp-take" disabled="@(_busyKey is not null)" @onclick="OpenImportAsync">@Localizer["IntegrationsSettings.GoogleBusinessTake"]</button>
                     }
                     @if (open.CanRevoke)
                     {
@@ -209,19 +260,107 @@ else
     private bool IsActionable(TenantIntegrationAdminItem item) => item.CanRevoke || (item.CanConnect && ConnectUrl(item) is not null);
 
     private TenantIntegrationAdminItem? _sheetItem;
+    private GoogleBusinessImportPreview? _importPreview;
+    private bool _takeName = true;
+    private bool _takeAddress = true;
+    private bool _takePhone = true;
+    private string? _importError;
+    private string? _bookingLink;
+
+    // The contacts sheet of the space page links here (`import=google-business`) to open the import directly.
+    [SupplyParameterFromQuery(Name = "import")]
+    public string? ImportRequest { get; set; }
+
+    private async Task OpenImportAsync()
+    {
+        if (_tenantId is not { } tenant)
+            return;
+
+        _importError = null;
+        try
+        {
+            var preview = await BusinessImport.GetPreviewAsync(tenant, CancellationToken.None);
+            if (preview is null)
+            {
+                _importError = Localizer["IntegrationsSettings.GoogleBusinessNoProfile"];
+                return;
+            }
+
+            _importPreview = preview;
+            _takeName = _takeAddress = _takePhone = true;
+            Dock.Exit(_dockToken);
+            _dockToken = Dock.EnterOver(new FlowOS.Web.Components.DockContext(
+                OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty,
+                Keys: [new FlowOS.Web.Components.DockKey(Localizer["IntegrationsSettings.GoogleBusinessTakeKey"].Value, "check", EventCallback.Factory.Create(this, ApplyImportAsync), FlowOS.Web.Components.DockKeyKind.Primary)]));
+        }
+        catch (Exception)
+        {
+            // Zero quota before Google approves the access request, a revoked token, no network: the person sees one honest line.
+            _importError = Localizer["IntegrationsSettings.GoogleBusinessLoadFailed"];
+        }
+    }
+
+    private async Task ApplyImportAsync()
+    {
+        if (_tenantId is not { } tenant)
+            return;
+
+        _importError = null;
+        try
+        {
+            var actor = (await AuthenticationStateTask!).User.Identity?.Name ?? string.Empty;
+            await BusinessImport.ApplyAsync(tenant, actor, new GoogleBusinessImportSelection(_takeName, _takeAddress, _takePhone), CancellationToken.None);
+            _message = Localizer["IntegrationsSettings.GoogleBusinessTaken"];
+            _isError = false;
+            _importPreview = null;
+            CloseItem();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _importError = ex.Message.StartsWith("integration.", StringComparison.Ordinal)
+                ? Localizer["IntegrationsSettings.GoogleBusinessLoadFailed"]
+                : Localizer["IntegrationsSettings.GoogleBusinessTakeFailed"];
+        }
+        catch (Exception)
+        {
+            _importError = Localizer["IntegrationsSettings.GoogleBusinessTakeFailed"];
+        }
+    }
+
+    private async Task LoadBookingLinkAsync()
+    {
+        _bookingLink = null;
+        if (_tenantId is not { } tenant)
+            return;
+
+        var slug = await StudioSettings.GetSlugAsync(tenant, CancellationToken.None);
+        if (!string.IsNullOrWhiteSpace(slug))
+            _bookingLink = $"{PublicOrigin.Origin(Nav.BaseUri).Replace("https://", string.Empty).Replace("http://", string.Empty)}/s/{slug}";
+    }
     private int _dockToken;
 
     private void OpenItem(TenantIntegrationAdminItem item)
     {
         _sheetItem = item;
+        _importPreview = null;
+        _importError = null;
+        if (IsGoogleBusiness(item) && item.CanRevoke)
+            _ = LoadBookingLinkThenRefreshAsync();
         _dockToken = Dock.EnterOver(new FlowOS.Web.Components.DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty,
             Keys: [new FlowOS.Web.Components.DockKey(Shared["Common.Done"].Value, "check", EventCallback.Factory.Create(this, CloseItem), FlowOS.Web.Components.DockKeyKind.Primary)]));
     }
 
+    private async Task LoadBookingLinkThenRefreshAsync()
+    {
+        await LoadBookingLinkAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
     private void CloseItem()
     {
         _sheetItem = null;
+        _importPreview = null;
         if (_dockToken != 0) Dock.Exit(_dockToken);
         _dockToken = 0;
     }
@@ -263,6 +402,9 @@ else
     [SupplyParameterFromQuery(Name = "cap")]
     public string? ConnectCapability { get; set; }
 
+    [SupplyParameterFromQuery(Name = "booking")]
+    public string? BookingLinkResult { get; set; }
+
     protected override async Task OnParametersSetAsync()
     {
         ApplyConnectResult();
@@ -270,7 +412,17 @@ else
         _forbidden = _tenantId is null;
         if (!_forbidden)
             await LoadAsync();
+
+        // The contacts sheet of the space page sends the owner here to take the profile; open the import once, for a connected profile only.
+        if (!_importAutoOpened && Part == IntegrationsPart.Others && ImportRequest == "google-business" && BusinessItem is { CanRevoke: true } connected)
+        {
+            _importAutoOpened = true;
+            OpenItem(connected);
+            await OpenImportAsync();
+        }
     }
+
+    private bool _importAutoOpened;
 
     private void ApplyConnectResult()
     {
@@ -279,6 +431,12 @@ else
             case "connected":
                 _message = Localizer["IntegrationsSettings.Connected", CapabilityLabel(ConnectCapability == "business" ? "BusinessProfile" : "CalendarSync"), "Google"];
                 _isError = false;
+                if (ConnectCapability == "business" && BookingLinkResult == "failed")
+                {
+                    // Connected, but Google did not take the booking link (zero quota until the access request is approved, or no profile yet).
+                    _message = Localizer["IntegrationsSettings.GoogleBusinessConnectedNoLink"];
+                    _isError = true;
+                }
                 break;
             case "unconfigured":
                 _message = Localizer["IntegrationsSettings.ConnectUnconfigured"];
@@ -302,11 +460,11 @@ else
     // reload, and a fresh instance re-announces success over a row that may have since been revoked.
     protected override void OnAfterRender(bool firstRender)
     {
-        if (!firstRender || string.IsNullOrEmpty(ConnectResult))
+        if (!firstRender || (string.IsNullOrEmpty(ConnectResult) && string.IsNullOrEmpty(ImportRequest)))
             return;
 
         Nav.NavigateTo(
-            Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["google"] = null, ["reason"] = null, ["cap"] = null }),
+            Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["google"] = null, ["reason"] = null, ["cap"] = null, ["booking"] = null, ["import"] = null }),
             forceLoad: false,
             replace: true);
     }
