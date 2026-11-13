@@ -81,7 +81,7 @@ else if (UseWizard && !_requiresSpaceOnboarding)
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost @key="(SlotId, CloneSourceId, ResumeDraftId)" OwnerTenant="_tenantId" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="@(_resumeModel ?? _cloneModel ?? _demandModel)" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" StudioTrial="@(_payContextLoaded && !_payContextFailed ? _trialPolicy : null)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" IsDraft="_editIsDraft" DeleteNotice="@(_isSuccess ? null : _message)" OnDeleteDraft="@(IsEdit && _editIsDraft ? DeleteDraftAsync : null)" />
+    <EventWizardHost @key="(SlotId, CloneSourceId, ResumeDraftId)" OwnerTenant="_tenantId" MinBookingsDefault="_wizardMinBookingsDefault" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="@(_resumeModel ?? _cloneModel ?? _demandModel)" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" StudioTrial="@(_payContextLoaded && !_payContextFailed ? _trialPolicy : null)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" IsDraft="_editIsDraft" DeleteNotice="@(_isSuccess ? null : _message)" OnDeleteDraft="@(IsEdit && _editIsDraft ? DeleteDraftAsync : null)" />
     @if (_addInstructorOpen && _tenantId is { } wizardAddInstructorTenant)
     {
         <QuickAddInstructorSheet TenantId="wizardAddInstructorTenant" OnCreated="OnInstructorAdded" OnClose="@(() => { _addInstructorOpen = false; })" />
@@ -1986,6 +1986,9 @@ else
     // values, so it never reads; a failed read leaves the form as it always was.
     private bool _defaultsLoaded;
 
+    // D52-B1 (#10300): the space's «cancel if too few bookings» rule, handed to the wizard for a new class.
+    private MinBookingsRule? _wizardMinBookingsDefault;
+
     private async Task LoadClassDefaultsAsync(TenantId tenantId)
     {
         _defaultsLoaded = true;
@@ -1996,6 +1999,7 @@ else
                 _formatIndex = 1;
             if (_meetingLink is null && !string.IsNullOrWhiteSpace(defaults.MeetingLink))
                 _meetingLink = defaults.MeetingLink;
+            _wizardMinBookingsDefault = defaults.MinBookings;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

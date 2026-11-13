@@ -23,3 +23,15 @@
     display: flex;
     padding: 14px 0 4px;
 }
+
+/* D52-B1 (#10300, board PoliciesMinBookings): the «Мало записів» group — a switch row, then (while on) the minimum stepper and the hours segment.
+   Every control saves itself; the note says what the numbers do. */
+.sbk-mb-head { margin: 0 0 4px; font: 600 15px var(--sans); color: var(--sumi); }
+.sbk-mb-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    min-height: 56px; border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    font-size: 15px; color: var(--sumi);
+}
+.sbk-mb-group { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; }
+.sbk-mb-label { font-size: 12px; font-weight: 400; color: var(--sumi-2); }
+.sbk-mb-note { margin: 12px 0 0; font-size: 13px; line-height: 1.4; color: var(--sumi-2); }

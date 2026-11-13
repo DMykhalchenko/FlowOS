@@ -115,6 +115,16 @@ public sealed class Tenant : IHasDomainEvents
 
     public string? DefaultMeetingLink { get; private set; }
 
+    // D52-B1 / #10300 — the «cancel if too few bookings» rule this space's create form opens with: both values or neither
+    // (null = the switch starts off). A pre-fill, never a rule: a class copies it at creation and later edits here never
+    // touch it. Platform holds no Scheduling types, so the hours list is restated here and a test pins it to
+    // Scheduling's MinBookingsRule.AllowedHours.
+    public int? DefaultMinBookings { get; private set; }
+
+    public int? DefaultMinBookingsHoursBefore { get; private set; }
+
+    public static readonly IReadOnlyList<int> MinBookingsAllowedHours = [1, 2, 3, 6, 12, 24];
+
     public const int DefaultCancellationWindowHours = 4;
 
     // DEC-229 item 1 / D16-M1, D16-M2 — what this space is and how it is used. Both have a default rather
@@ -439,6 +449,26 @@ public sealed class Tenant : IHasDomainEvents
     }
 
     public void SetDefaultClassFormat(ClassFormat? format) => DefaultClassFormat = format;
+
+    public void SetDefaultMinBookingsRule(int? minBookings, int? hoursBefore)
+    {
+        if (minBookings is null && hoursBefore is null)
+        {
+            DefaultMinBookings = null;
+            DefaultMinBookingsHoursBefore = null;
+            return;
+        }
+
+        if (minBookings is not { } count || hoursBefore is not { } hours)
+            throw new InvalidOperationException("schedule.min_bookings_invalid");
+        if (count < 1)
+            throw new InvalidOperationException("schedule.min_bookings_invalid");
+        if (!MinBookingsAllowedHours.Contains(hours))
+            throw new InvalidOperationException("schedule.min_bookings_hours_invalid");
+
+        DefaultMinBookings = count;
+        DefaultMinBookingsHoursBefore = hours;
+    }
 
     // A blank value clears the default; anything else must be a valid MeetingLink (DEC-163 item 2).
     public void SetDefaultMeetingLink(string? link) =>

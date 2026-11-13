@@ -4,6 +4,8 @@
 
 > **D21 (DEC-249, DEC-250, DEC-254, owner 2026-10-13):** the organiser is a row with the sheet «Хто організовує»; a foreign studio is a request; payment terms are «Передоплата / На місці» and «Перше заняття»; the leader row is «Веде».
 
+> **D52-B1 (#10300, boards `EventPayTermsMinBookings`, `EventReviewMinBookings`, behind `Release.Scheduling.MinBookingsCancel`):** step 4 carries «Скасувати, якщо мало записів» (switch, minimum 1…seats, hours 1·2·3·6·12·24, the sentence of what will happen) and step 5 the line «Скасується, якщо менше N записів за H год до початку». A new class opens with the space's default from «Заняття й політики» (`space-bookings`), the minimum held to the hall's seats and rising again if a larger hall arrives; a class being edited keeps its own.
+
 | field | value |
 |---|---|
 | **Route** | `/admin/schedule/new` |

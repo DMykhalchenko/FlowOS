@@ -14,10 +14,12 @@
 
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Application.Releases
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Online
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Payments.Domain.ValueObjects
+@using FlowOS.Modules.Scheduling.Domain.ValueObjects
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Errors
 @using FlowOS.Web.Payments
@@ -25,6 +27,7 @@
 @inject IStudioSettingsClient SettingsClient
 @inject IPaymentProviderConnectionsClient PaymentsClient
 @inject IClassDefaultsClient DefaultsClient
+@inject IReleaseFlagGate ReleaseGate
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 
@@ -118,6 +121,38 @@
                        Value="@_defaultLink"
                        OnValueChange="OnDefaultLinkChangedAsync" />
     </section>
+    @* D52-B1 (#10300, board PoliciesMinBookings) — the rule new classes open with. Drawn only while the sweep that applies it is on:
+       with the flag off nothing cancels a class, and a default that never fires must not be offered. Each control saves itself. *@
+    @if (ReleaseGate.IsEnabled(ReleaseFlags.SchedulingMinBookingsCancel))
+    {
+        <section class="sbk-grp sbk-mb" aria-label="@Shared["SpaceSettings.MinBookings.Heading"]">
+            <h3 class="sbk-mb-head">@Shared["SpaceSettings.MinBookings.Heading"]</h3>
+            @if (!string.IsNullOrWhiteSpace(_minBookingsMessage))
+            {
+                <p class="flow-inline-message @(_minBookingsError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_minBookingsMessage</p>
+            }
+            <div class="sbk-mb-row">
+                <span>@Shared["SpaceSettings.MinBookings.Switch"]</span>
+                <FlowSwitch Checked="_minBookingsOn" aria-label="@Shared["SpaceSettings.MinBookings.Switch"]" OnToggle="ToggleMinBookingsAsync" />
+            </div>
+            @if (_minBookingsOn)
+            {
+                <div class="sbk-mb-row" role="group" aria-label="@Shared["Wizard.Who.MinBookingsMin"]">
+                    <span>@Shared["Wizard.Who.MinBookingsMin"]</span>
+                    <FlowStepper Value="@_minBookings.ToString(CultureInfo.InvariantCulture)"
+                                 DecreaseLabel="@Shared["Common.Decrease"].Value" IncreaseLabel="@Shared["Common.Increase"].Value"
+                                 CanDecrease="@(_minBookings > 1)" CanIncrease="@(_minBookings < MaxDefaultMinBookings)"
+                                 OnDecrease="DecrementMinBookingsAsync" OnIncrease="IncrementMinBookingsAsync" />
+                </div>
+                <div class="sbk-mb-group">
+                    <div class="sbk-mb-label">@Shared["Wizard.Who.MinBookingsHours"]</div>
+                    <FlowSegmented Filled="true" Items="_minBookingsHoursLabels" AriaLabel="@Shared["Wizard.Who.MinBookingsHours"].Value"
+                                   ActiveIndex="MinBookingsHoursIndex" ActiveIndexChanged="OnMinBookingsHoursChangedAsync" />
+                </div>
+            }
+            <p class="sbk-mb-note">@Shared["SpaceSettings.MinBookings.Note"]</p>
+        </section>
+    }
 }
 
 @code {
@@ -184,6 +219,18 @@
         new(FormatOnline, Localizer["CreateSlot.FormatOnline"]),
     ];
 
+    // D52-B1 (#10300) — the studio's «cancel if too few bookings» default. Off until the owner switches it on; a new class copies it and
+    // clamps the minimum to its own seats, so the stepper here needs no capacity — only a sane ceiling.
+    private const int MaxDefaultMinBookings = 100;
+    private bool _minBookingsOn;
+    private int _minBookings = 1;
+    private int _minBookingsHours = MinBookingsRule.DefaultHoursBefore;
+    private bool _minBookingsError;
+    private string? _minBookingsMessage;
+    private string[] _minBookingsHoursLabels = [];
+
+    private int MinBookingsHoursIndex => MinBookingsRule.AllowedHours.ToList().IndexOf(_minBookingsHours);
+
     private TenantId? _loadedFor;
 
     protected override async Task OnParametersSetAsync()
@@ -214,8 +261,61 @@
         var defaults = await DefaultsClient.GetForStudioAsync(tenant, CancellationToken.None);
         _defaultFormat = defaults.Format == ClassFormat.Online ? FormatOnline : FormatInPerson;
         _defaultLink = defaults.MeetingLink ?? string.Empty;
+        _minBookingsHoursLabels = [.. MinBookingsRule.AllowedHours.Select(hours => hours.ToString(CultureInfo.InvariantCulture))];
+        if (defaults.MinBookings is { } rule)
+        {
+            _minBookingsOn = true;
+            _minBookings = rule.MinBookings;
+            _minBookingsHours = rule.HoursBefore;
+        }
 
         _loading = false;
+    }
+
+    private async Task ToggleMinBookingsAsync()
+    {
+        var was = _minBookingsOn;
+        _minBookingsOn = !was;
+        if (!await SaveMinBookingsAsync())
+            _minBookingsOn = was;
+    }
+
+    private Task DecrementMinBookingsAsync() => ChangeMinBookingsAsync(_minBookings - 1, _minBookingsHours);
+
+    private Task IncrementMinBookingsAsync() => ChangeMinBookingsAsync(_minBookings + 1, _minBookingsHours);
+
+    private Task OnMinBookingsHoursChangedAsync(int index) =>
+        index >= 0 && index < MinBookingsRule.AllowedHours.Count
+            ? ChangeMinBookingsAsync(_minBookings, MinBookingsRule.AllowedHours[index])
+            : Task.CompletedTask;
+
+    private async Task ChangeMinBookingsAsync(int count, int hours)
+    {
+        if (count < 1 || count > MaxDefaultMinBookings)
+            return;
+
+        var (wasCount, wasHours) = (_minBookings, _minBookingsHours);
+        (_minBookings, _minBookingsHours) = (count, hours);
+        if (!await SaveMinBookingsAsync())
+            (_minBookings, _minBookingsHours) = (wasCount, wasHours);
+    }
+
+    // The write sends the rule when the switch is on and clears it when off; a refusal leaves the control at what is stored.
+    private async Task<bool> SaveMinBookingsAsync()
+    {
+        if (Tenant is not { } tenant)
+            return false;
+
+        _minBookingsMessage = null;
+        MinBookingsRule? rule = _minBookingsOn ? new MinBookingsRule(_minBookings, _minBookingsHours) : null;
+        var rejection = await DomainAction.TryAsync(
+            () => DefaultsClient.SetMinBookingsForStudioAsync(tenant, rule, CancellationToken.None));
+
+        _minBookingsError = rejection is not null;
+        _minBookingsMessage = rejection is null
+            ? Localizer["StudioSettings.Saved"].Value
+            : rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value;
+        return rejection is null;
     }
 
     private async Task OnHoursChangedAsync(ChangeEventArgs e)
