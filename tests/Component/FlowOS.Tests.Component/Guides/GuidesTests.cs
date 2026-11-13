@@ -32,7 +32,7 @@ public sealed class GuidesTests : FlowOSTestContext
     private const string Header = "---\ntitle: T\ndescription: D\nupdated: 2026-11-13\nstatus: published\n---\n";
 
     [Fact]
-    public void TheOwnersFirstGuide_Parses_AsADraft_WithItsTableItsBlockAndFourQuestions()
+    public void TheOwnersFirstGuide_Parses_AsPublished_WithItsTableItsBlockAndFourQuestions()
     {
         var assembly = typeof(Guide).Assembly;
         using var stream = assembly.GetManifestResourceStream(EmbeddedGuideCatalogue.ResourcePrefix + "yoga-na-podoli.md")!;
@@ -40,7 +40,7 @@ public sealed class GuidesTests : FlowOSTestContext
 
         var guide = GuideParser.Parse("yoga-na-podoli", reader.ReadToEnd());
 
-        Assert.False(guide.Published);
+        Assert.True(guide.Published);
         Assert.Equal(4, guide.Faq.Count);
         Assert.Equal("Скільки коштує перше заняття з йоги на Подолі?", guide.Faq[0].Question);
         Assert.Single(guide.Blocks.OfType<GuideTable>());
@@ -50,13 +50,17 @@ public sealed class GuidesTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ADraft_IsNotServed_ByTheCatalogue()
+    public void ThePublishedGuide_IsServed_ByTheCatalogue()
     {
         var catalogue = new EmbeddedGuideCatalogue(typeof(Guide).Assembly);
 
-        Assert.Null(catalogue.Find("yoga-na-podoli"));
-        Assert.DoesNotContain(catalogue.All, g => g.Slug == "yoga-na-podoli");
+        Assert.NotNull(catalogue.Find("yoga-na-podoli"));
+        Assert.Contains(catalogue.All, g => g.Slug == "yoga-na-podoli");
     }
+
+    [Fact]
+    public void ADraftFile_IsParsed_ButNotPublished() =>
+        Assert.False(GuideParser.Parse("g", Header.Replace("status: published", "status: draft")).Published);
 
     [Fact]
     public void TheBody_IsASmallMarkdown_HeadingsListsBoldAndLinks_AndAFaqHeadingOpensTheQuestions()
