@@ -403,6 +403,20 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ForAnAdministrator_ThePlaceHasNoPaymentsAndNoTariffRow_AndTheTreeIsTheBoardsNine()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
+        Services.AddSingleton<FlowOS.Web.Security.ISpaceOwnerGuard>(new FakeSpaceOwnerGuard(false));
+        var cut = RenderPage(uri: "/settings?place=space");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-head")), Liveness);
+        Assert.Equal(9, cut.FindAll(".sgl-row").Count);
+        Assert.DoesNotContain(cut.FindAll(".sgl-row"), a => a.GetAttribute("href")!.EndsWith("=space-payments") || a.GetAttribute("href")!.EndsWith("=space-subscription"));
+        Assert.Contains(cut.FindAll(".sgl-row"), a => a.GetAttribute("href")!.EndsWith("=space-access"));
+    }
+
+    [Fact]
     public void APlace_WithACategoryOpen_MarksThatRow_AndStaysInThePlace()
     {
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(

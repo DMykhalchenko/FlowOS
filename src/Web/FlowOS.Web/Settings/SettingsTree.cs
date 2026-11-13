@@ -33,7 +33,10 @@ public sealed record SettingsTreeContext(
     bool IsIndependentTeacher = false,
     bool HasSpace = false,
     bool HoldsTeacher = false,
-    bool HoldsHost = false)
+    bool HoldsHost = false,
+    // DEC-257 / #9859 — an ADMINISTRATOR of the space is not its owner: «Оплата» and «Тариф і рахунки» are not shown to them (boards SettingsPlaceSpaceAdmin, DeskIntegrationsAdmin). True by default: a person with no
+    // space, and every caller that has not asked, see what they always saw.
+    bool IsSpaceOwner = true)
 {
     public bool ShowsTeacher => HoldsTeacher || ActiveFacet == AppFacet.Teacher;
 
@@ -190,7 +193,7 @@ public static class SettingsTree
             PublicFeed or TeacherPayments or TeacherSubscription => context.IsIndependentTeacher,
             _ => true,
         },
-        SettingsSection.Space => context.ShowsSpace,
+        SettingsSection.Space => context.ShowsSpace && (context.IsSpaceOwner || node.Id is not (SpacePayments or SpaceSubscription)),
         _ => false,
     };
 
