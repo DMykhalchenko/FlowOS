@@ -256,7 +256,8 @@ public sealed class BookingConfirmedNotificationHandlerTests
     {
         var tenantId = TenantId.New();
         var hall = Hall.Create(tenantId, "Зал 1", capacity: 20);
-        var slotStart = new DateTimeOffset(2026, 11, 13, 18, 0, 0, TimeSpan.Zero);
+        // #10330 — relative to now: ScheduleSlot.Create refuses a start in the past, so a fixed date fails the day it passes.
+        var slotStart = TimeProvider.System.GetUtcNow().AddDays(1);
         var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(slotStart, slotStart.AddHours(1)), capacity: 10, discipline: "yoga", hall.Id, instructorId: null);
         var tenant = Tenant.Create(tenantId, "Простір", "prostir");
         tenant.ChangeAddress("owner", "вул. Сагайдачного, 12", "Київ", "2 поверх", null, slotStart);
@@ -275,7 +276,8 @@ public sealed class BookingConfirmedNotificationHandlerTests
     {
         var tenantId = TenantId.New();
         var hall = Hall.Create(tenantId, "Зал 1", capacity: 20);
-        var slotStart = new DateTimeOffset(2026, 11, 13, 18, 0, 0, TimeSpan.Zero);
+        // #10330 — relative to now: ScheduleSlot.Create refuses a start in the past, so a fixed date fails the day it passes.
+        var slotStart = TimeProvider.System.GetUtcNow().AddDays(1);
         var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(slotStart, slotStart.AddHours(1)), capacity: 10, discipline: "yoga", hall.Id, instructorId: null);
         var tenant = Tenant.Create(tenantId, "Простір", "prostir");
         tenant.ChangeAddress("owner", "вул. Сагайдачного, 12", "Київ", null, null, slotStart);
