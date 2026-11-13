@@ -50,6 +50,7 @@ internal static class SitemapEndpoints
         ILegalDocumentRepository legalDocuments,
         FlowOS.Web.Help.IHelpCatalogue help,
         FlowOS.Web.ClassCatalogue.IClassCatalogueResolver classCatalogue,
+        IPublicClassActivity classActivity,
         IConfiguration configuration,
         CancellationToken ct)
     {
@@ -63,6 +64,12 @@ internal static class SitemapEndpoints
 
         var publicPractitioners = await practitioners.ListPublicProfilesAsync(ct);
         var practitionerSlugByActorId = publicPractitioners.ToDictionary(p => p.ActorId, p => p.Slug);
+
+        // #10314 — a /p or /s page that answers but is thin (no class in the window, or a profile with no bio) says «noindex, follow» and is not advertised. Same rule as the page's own head
+        // (PublicSurfaceExistenceMiddleware); the bios come in one read of the profiles already listed.
+        var activity = await classActivity.GetAsync(ct);
+        var bioByActorId = (await practitioners.GetByActorIdsAsync([.. publicPractitioners.Select(p => p.ActorId)], ct))
+            .ToDictionary(p => p.ActorId, p => p.Bio?.Text);
 
         var publishedTenantPages = await tenantPages.ListPublishedPagesAsync(ct);
         var publishedActorPages = await actorPages.ListPublishedPagesAsync(ct);
@@ -111,8 +118,11 @@ internal static class SitemapEndpoints
             }, null));
         }
 
-        foreach (var slug in studioSlugByTenantId.Values)
+        foreach (var (tenantId, slug) in studioSlugByTenantId)
         {
+            if (!PublicPageIndexing.IsStudioIndexable(activity.HasTenant(tenantId.Value)))
+                continue;
+
             // The storefront front door FIRST. Before #3726 the sitemap pointed search at
             // /s/{slug}/classes and never at /s/{slug} — so the address we advertised for a studio was its
             // class list, which on 15.08 opens without booking and may be empty, rather than the page that
@@ -139,7 +149,8 @@ internal static class SitemapEndpoints
         }
 
         // #6937 — a slug shaped like a phone number is never advertised, whatever the profile's status.
-        foreach (var practitioner in publicPractitioners.Where(p => !PractitionerSlug.LooksLikePhone(p.Slug)))
+        foreach (var practitioner in publicPractitioners.Where(p => !PractitionerSlug.LooksLikePhone(p.Slug)
+                     && PublicPageIndexing.IsPractitionerIndexable(bioByActorId.GetValueOrDefault(p.ActorId), activity.HasActor(p.ActorId.Value))))
             // PractitionerProfile persists CreatedAtUtc and no modification time, so there is nothing
             // honest to emit here. Giving it the creation date would say "this page has not changed since
             // it was made", which is false for every profile anyone has edited. Surfacing a real

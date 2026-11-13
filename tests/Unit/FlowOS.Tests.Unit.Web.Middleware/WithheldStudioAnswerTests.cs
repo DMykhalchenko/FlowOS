@@ -71,7 +71,7 @@ public sealed class WithheldStudioAnswerTests
             context, tenants, Substitute.For<IPractitionerProfileRepository>(), Substitute.For<IPublicContentClient>(),
             Substitute.For<IPublicPlatformContentClient>(), Substitute.For<IHelpCatalogue>(), Substitute.For<IPractitionerHiddenActors>(),
             Substitute.For<IClassCatalogueResolver>(), Substitute.For<ICityReference>(), Substitute.For<ICatalogueReader>(),
-            gate, new KeyLocalizer());
+            gate, new KeyLocalizer(), new NoClassActivity());
 
         return (context, reached);
     }
@@ -122,5 +122,11 @@ public sealed class WithheldStudioAnswerTests
 
         Assert.NotEqual(404, context.Response.StatusCode);
         Assert.True(reached);
+    }
+
+    private sealed class NoClassActivity : FlowOS.Web.SEO.IPublicClassActivity
+    {
+        public Task<FlowOS.Web.SEO.PublicClassActivity> GetAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(new FlowOS.Web.SEO.PublicClassActivity(new HashSet<Guid>(), new HashSet<Guid>()));
     }
 }

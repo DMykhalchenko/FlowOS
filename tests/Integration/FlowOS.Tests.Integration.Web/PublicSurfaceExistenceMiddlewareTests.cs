@@ -243,6 +243,32 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
         Assert.NotEmpty(await fake.Content.ReadAsStringAsync());
     }
 
+    // #10314 — the fixture has no class at all and no bio, so the real studio and the real teacher are both thin: they answer 200, and say
+    // «noindex, follow» in the header and in the rendered head. The control is a public page outside the rule, which carries neither.
+    [Theory]
+    [InlineData("/s/real-studio")]
+    [InlineData("/s/real-studio/classes")]
+    [InlineData("/p/real-practitioner")]
+    public async Task ThinStudioOrTeacherPage_Answers200_AndSaysNoindexFollow_InHeaderAndHead(string path)
+    {
+        var response = await _client.GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.TryGetValues("X-Robots-Tag", out var robots));
+        Assert.Equal(FlowOS.Web.SEO.PublicPageIndexing.ThinDirective, Assert.Single(robots));
+        Assert.Contains($"<meta name=\"robots\" content=\"{FlowOS.Web.SEO.PublicPageIndexing.ThinDirective}\"", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task APageOutsideTheThinRule_CarriesNoThinDirective()
+    {
+        var response = await _client.GetAsync("/pricing");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.False(response.Headers.Contains("X-Robots-Tag"));
+        Assert.DoesNotContain($"content=\"{FlowOS.Web.SEO.PublicPageIndexing.ThinDirective}\"", await response.Content.ReadAsStringAsync());
+    }
+
     // A suspended tenant must answer exactly like an unknown one — the one-message rule, now over HTTP
     // status too, not just the body (spec → Required states).
     [Fact]
