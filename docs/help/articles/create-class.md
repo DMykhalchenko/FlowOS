@@ -5,7 +5,7 @@ role: teaching
 section: Розклад
 route: /admin/schedule/new
 minutes: 3
-updated: 2026-11-09
+updated: 2026-11-13
 related: [create-series, invite-student, accept-payment]
 steps:
   - title: Розкажіть, що за заняття
@@ -23,7 +23,7 @@ steps:
     route: /admin/schedule/new
     do: "fill input[name='wzt-title'] = Ранкова практика ;; click .op-sheet-trigger:has-text('Оберіть дисципліну') ;; ?click .op-sheet-opt button ;; ?click .op-pop-opt ;; click .ar-key--main ;; click .ar-key--main"
   - title: Задайте місця й ціну
-    text: "Скільки місць, скільки коштує заняття і як платять: наперед чи на місці."
+    text: "Скільки місць, скільки коштує заняття і як платять: наперед чи на місці. Якщо хочете, щоб заняття скасувалося само, коли записів мало, увімкніть «Скасувати, якщо мало записів» і оберіть мінімум та за скільки годин до початку це перевіряти — записаним повернемо оплату й напишемо чому."
     selector: ".wzo"
     route: /admin/schedule/new
     do: "fill input[name='wzt-title'] = Ранкова практика ;; click .op-sheet-trigger:has-text('Оберіть дисципліну') ;; ?click .op-sheet-opt button ;; ?click .op-pop-opt ;; click .ar-key--main ;; click .ar-key--main ;; click .ar-key--main"
