@@ -386,6 +386,20 @@ reaches search through the sitemap once it qualifies. **Legal pages** (`/terms`,
 | `<h1>` | `{Group} {cityLocative}` | «Йога у Києві» |
 | Opening sentence = meta description | `{N} {занять} {classesOf} {cityLocative} на найближчі 14 днів: {T} {викладачів}, {S} {просторів}, від {min} ₴. Найближче — {day}, {time}, {space}.` | «23 заняття з йоги у Києві на найближчі 14 днів: 4 викладачі, 1 простір, від 300 ₴. Найближче — вівторок, 10:30, Синтез.» |
 
+**The space's and the teacher's own titles (#10315, owner SEO notes 13.11).** Same rule — a part with no data is dropped —
+and the product name after the em dash (page-canon §1), with ` · ` between the parts so no Ukrainian case has to be derived:
+
+| Page | `<title>`, `og:title` | Example |
+|---|---|---|
+| `/s/{slug}` | `{Name} · {up to two disciplines} · {district}, {city} — FlowOS`; with neither, the earlier `{Name} — простір[ на Подолі]` | «Синтез Йога • Поділ · Хатха-йога, Пілатес · Поділ, Київ — FlowOS» |
+| `/s/{slug}/classes` | `Розклад занять: {Name} · {district}, {city} — FlowOS` | «Розклад занять: Синтез Йога • Поділ · Поділ, Київ — FlowOS» |
+| `/p/{slug}` | `{Name} · викладач · {up to two disciplines} · {city} — FlowOS`; with neither, `{Name} — FlowOS` | «Ольга Русіна · викладач · Медитація, Йога · Київ — FlowOS» |
+
+English pages say «Class schedule» and «instructor». A space's disciplines are the ones its published classes carry, in
+slug order (`StudioBusinessFacts.Disciplines`); a teacher's are the profile's, in its own order. The catalogue title above
+stays without a price — owner, 13.11, against the notes' «ціни від» (the price is in the description, and a longer title is
+cut on a phone).
+
 A clause whose number is zero or unknown is dropped, not filled. Plural forms go through the
 existing Ukrainian pluraliser. There is no free-text introduction to write or to keep fresh.
 

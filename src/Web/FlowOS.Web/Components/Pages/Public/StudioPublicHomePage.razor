@@ -30,6 +30,7 @@
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IJSRuntime JS
 @inject TimeProvider Clock
+@inject FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader Taxonomy
 @implements IAsyncDisposable
 
 @* #3629 — the studio's public front door: the link a studio puts in its Instagram bio.
@@ -39,7 +40,7 @@
 @* #7319 3d — hosted under the booking sheet of `/s/{Slug}/book/{SlotId}`: the booking page owns the title and the head. *@
 @if (!Embedded)
 {
-<PageTitle>@(_home is not null ? PublicMetaDescriptions.StudioTitle(Localizer, _home.Name, _home.Business?.District) : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
+<PageTitle>@(_home is not null ? Title(_home) : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
     @if (_home is not null)
     {
@@ -47,7 +48,7 @@
         var description = PublicMetaDescriptions.StudioHome(
             Localizer, System.Globalization.CultureInfo.CurrentUICulture, _home.Name, _home.StreetAddress, PublicMetaDescriptions.CityWithDistrict(_home.AddressLocality, _home.Business?.District),
             weekCount, weekMinPrice, _home.Trial);
-        var title = PublicMetaDescriptions.StudioTitle(Localizer, _home.Name, _home.Business?.District);
+        var title = Title(_home);
         <meta name="description" content="@description" />
         <meta property="og:title" content="@title" />
         <meta property="og:description" content="@description" />
@@ -341,6 +342,15 @@ else
 
 
 @code {
+    // #10315 — the title names what is taught and where; the disciplines are the space's own (StudioBusinessFacts), shown by their display names.
+    private string Title(StudioPublicHome home)
+    {
+        var taxonomy = Taxonomy.GetAll();
+        return PublicMetaDescriptions.StudioTitle(
+            Localizer, home.Name, home.Business?.District, home.AddressLocality,
+            (home.Business?.Disciplines ?? []).Select(d => DisciplineDisplayName.Resolve(d, taxonomy)));
+    }
+
     private string? ConditionDetail(StudioPublicConditionItem item) =>
         FlowOS.Web.Scheduling.StudioConditionDetailText.For(item, Conditions);
 
