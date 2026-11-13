@@ -119,7 +119,12 @@ public sealed record PublicPractitionerSessionDto(
     TrialClassPolicyResult? Trial = null,
     // #5030 — null = no price row, 0 = free, >0 = kopecks, read straight off PublicSlotDto.PriceKopecks.
     // Trailing and defaulted so existing construction sites keep compiling.
-    long? PriceKopecks = null)
+    long? PriceKopecks = null,
+    // #10316 — "InPerson" | "Online" | "Hybrid", straight off PublicSlotDto.Format, so the profile's class markup says how the class is attended. Never the meeting link.
+    string Format = "InPerson",
+    // #10316 — the space's address, so the class's Place in the profile's markup has one (Google lists it for an Event). Null for a venue-less session or a space with none.
+    string? StreetAddress = null,
+    string? AddressLocality = null)
 {
     // #6676 — a studio-less session books through the slug-less door, a studio one through its storefront.
     public string BookingHref => TenantSlug is null ? $"/events/{SlotId}/book" : $"/s/{TenantSlug}/book/{SlotId}";
@@ -410,11 +415,11 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         if (mine.Count == 0) return [];
 
         var tenants = sp.GetRequiredService<ITenantRepository>();
-        var tenantInfo = new Dictionary<Guid, (string Name, string Slug)>();
+        var tenantInfo = new Dictionary<Guid, (string Name, string Slug, string? Street, string? Locality)>();
         foreach (var tenantId in mine.Where(s => s.TenantId.HasValue).Select(s => s.TenantId!.Value).Distinct())
         {
             var tenant = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
-            if (tenant is not null) tenantInfo[tenantId] = (tenant.Name, tenant.Slug);
+            if (tenant is not null) tenantInfo[tenantId] = (tenant.Name, tenant.Slug, tenant.StreetAddress, tenant.AddressLocality);
         }
 
         // #4903 — one trial-policy lookup per distinct tenant in the batch, not per session row
@@ -432,9 +437,9 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
             .Select(s =>
             {
                 if (s.TenantId is not { } tid)
-                    return new PublicPractitionerSessionDto(s.SlotId, null, null, s.Title, s.StartUtc, s.EndUtc, null, s.PriceKopecks);
-                var (name, slug) = tenantInfo[tid];
-                return new PublicPractitionerSessionDto(s.SlotId, slug, name, s.Title, s.StartUtc, s.EndUtc, trialByTenant[tid], s.PriceKopecks);
+                    return new PublicPractitionerSessionDto(s.SlotId, null, null, s.Title, s.StartUtc, s.EndUtc, null, s.PriceKopecks, s.Format);
+                var (name, slug, street, locality) = tenantInfo[tid];
+                return new PublicPractitionerSessionDto(s.SlotId, slug, name, s.Title, s.StartUtc, s.EndUtc, trialByTenant[tid], s.PriceKopecks, s.Format, street, locality);
             })
             .ToList();
     }

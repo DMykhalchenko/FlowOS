@@ -1146,6 +1146,10 @@
   <data name="PractitionerPublic.MetaDescriptionSuffix" xml:space="preserve">
     <value> — незалежний практик на FlowOS. Записуйтеся на найближчі заняття.</value>
   </data>
+  <data name="PractitionerPublic.BreadcrumbTeachers" xml:space="preserve">
+    <value>Викладачі</value>
+    <comment>#10316 — the middle step of the /p breadcrumb markup: Головна › Викладачі (/practitioners) › name.</comment>
+  </data>
   <data name="PractitionerPublic.BreadcrumbHome" xml:space="preserve">
     <value>Головна</value>
   </data>

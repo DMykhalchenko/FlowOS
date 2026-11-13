@@ -34,6 +34,7 @@
 @inject IJSRuntime JS
 @implements IAsyncDisposable
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+@inject TimeProvider Clock
 
 <PageTitle>@(Profile is not null ? Profile.DisplayName + Localizer["PractitionerPublic.PageTitleSuffix"] : Localizer["PractitionerPublic.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
@@ -79,7 +80,14 @@
             Profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, headTaxonomy)).ToList(),
             _studios.Where(s => !string.IsNullOrWhiteSpace(s.TenantSlug)).Select(s => JsonLdSchemas.BusinessId(PublicSite.Origin(Nav.BaseUri), s.TenantSlug!)).ToList(),
             ContactLinks.Select(l => l.Url).ToList())))</script>
-        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["PractitionerPublic.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)), (Profile.DisplayName, url)]))</script>
+        @* #10316 — Головна › Викладачі › {Name}: the directory is the level above a teacher (the visible page draws no breadcrumb, so only the markup says it). *@
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["PractitionerPublic.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)), (Localizer["PractitionerPublic.BreadcrumbTeachers"].Value, PublicSite.Origin(Nav.BaseUri) + "/practitioners"), (Profile.DisplayName, url)]))</script>
+        @* #10316 — the classes this page lists, as Events: the same builder as a space's own list and the catalogue, each class in the context of ITS space, the teacher named because this is their own page.
+           A class with no space (venue-less) has no business to organise it and is left out. *@
+        @if (ProfileEvents() is { } profileEvents)
+        {
+            <script type="application/ld+json">@((MarkupString)profileEvents)</script>
+        }
     }
 </HeadContent>
 
@@ -372,6 +380,12 @@ else
 }
 
 @code {
+    // #10316 — the markup of the classes this page shows; none on the owner's own preview of a profile that is not public.
+    private string? ProfileEvents() =>
+        Profile is null || _ownerStatus is not null
+            ? null
+            : JsonLdSchemas.PractitionerEventList(_sessions, Profile.DisplayName, PublicSite.Origin(Nav.BaseUri), Clock.GetUtcNow(), trial => JsonLdSchemas.FirstClassOfferFacts.Of(Localizer, trial));
+
     [Parameter] public string Slug { get; set; } = "";
 
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
