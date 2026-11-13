@@ -45,6 +45,8 @@ internal static class SitemapPolicy
             ["/classes"] =
                 "Advertised by SitemapEndpoints, but only while the class catalogue (#9976) has an Indexable page: it answers 404 while the release flag is off and "
                 + "noindex while it is Thin, so it cannot be an unconditional entry of this list.",
+            ["/guides"] =
+                "Advertised by SitemapEndpoints, but only while IGuideCatalogue holds a published guide (#10319): it answers 404 while there is none, so it cannot be an unconditional entry of this list.",
             ["/discover"] =
                 "Answers 302, not 200 — it is a redirect shim to /practitioners "
                 + "(DiscoverPage.razor). Advertising a redirect asks a crawler to index an address "

@@ -67,7 +67,7 @@ public sealed class ClassCatalogueStateAnswerTests
 
         await middleware.InvokeAsync(
             context, Substitute.For<ITenantRepository>(), Substitute.For<IPractitionerProfileRepository>(), Substitute.For<IPublicContentClient>(),
-            Substitute.For<IPublicPlatformContentClient>(), Substitute.For<IHelpCatalogue>(), Substitute.For<IPractitionerHiddenActors>(),
+            Substitute.For<IPublicPlatformContentClient>(), Substitute.For<IHelpCatalogue>(), Substitute.For<FlowOS.Web.Guides.IGuideCatalogue>(), Substitute.For<IPractitionerHiddenActors>(),
             new FixedResolver(state), Cities, Catalogue, Substitute.For<IWithheldTenants>(), localizer, new NoClassActivity());
 
         return (context, reached);

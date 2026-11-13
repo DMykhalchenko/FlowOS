@@ -42,6 +42,9 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
         // #9976 — the class catalogue is a landing page for the query «йога у Києві»: its rows go on to the space's booking page, its breadcrumbs back to the catalogue, its cards to the group pages (ClassCataloguePageTests).
         ["ClassCataloguePage.razor"] = "rows → /s/{slug}/book/{id}; breadcrumbs → /practitioners and the city page; cards and chips → /classes/{city}/{group}",
         ["PlatformContentPublicPage.razor"] = "→ /p/{slug} (back-to-author)",
+        // #10319 — a guide is a landing page for a local query («йога на Подолі»): its classes block goes on to the space's booking page and the space's classes, its crumbs to /guides, its text to the space and the catalogue (GuidesTests).
+        ["GuidePage.razor"] = "classes block → /s/{slug}/book/{id} and /s/{slug}/classes; breadcrumbs → / and /guides; the text → /s/{slug}, /classes/{city}/{group}",
+        ["GuidesPage.razor"] = "rows → /guides/{slug}; back → / (GuidesTests)",
 
         // #3794 — [Authorize] → [AllowAnonymous], so an anonymous visitor can be told WHY a slot refuses
         // before the sign-in wall instead of the wall eating every reason. Every render state (Ready,

@@ -28,6 +28,10 @@
     <EmbeddedResource Include="..\..\..\docs\help\articles\*.md">
       <LogicalName>FlowOS.Web.help.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
+    <!-- Guides (#10319) — docs/guides/*.md, one file per guide, embedded so /guides shows what shipped in the running image; a file with status: draft is read and not served. -->
+    <EmbeddedResource Include="..\..\..\docs\guides\*.md">
+      <LogicalName>FlowOS.Web.guides.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
     <!-- Demo seed images (teacher avatars + hall photos) — read at AppContext.BaseDirectory by the seed. -->
     <Content Include="Seeding\SeedAssets\**" CopyToOutputDirectory="PreserveNewest" />
     <!-- Legal copy (#3540) — seed input for v1 of the Privacy Policy / Terms; the LegalDocument

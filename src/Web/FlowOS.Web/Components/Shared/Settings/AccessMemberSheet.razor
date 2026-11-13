@@ -72,15 +72,24 @@
         ? string.Format(Admin["Settings.Access.MemberSub"].Value, joined.ToString("d MMMM", System.Globalization.CultureInfo.CurrentUICulture))
         : Admin["Settings.Access.MemberSubNoDate"].Value;
 
-    // An invited person has nothing to lose yet, so withdrawing asks nothing; taking an administrator's access away asks once.
+    // An invited person has nothing to lose yet, so withdrawing asks nothing; taking an administrator's access away asks once. ONE handler serves both presses: the frame re-hands the dock a key only
+    // when its label or enabled state changes, and «Забрати доступ» is the label of the question and of the answer, so a handler per step would leave the dock holding the first.
     private IReadOnlyList<DockKey> Keys() =>
     [
-        Person.Status == SpaceMemberStatus.Invited
-            ? new DockKey(Admin["Settings.Access.Withdraw"].Value, "close", EventCallback.Factory.Create(this, RemoveAsync), DockKeyKind.Destructive, Enabled: !_busy)
-            : _confirming
-                ? new DockKey(Admin["Settings.Access.RemoveConfirm"].Value, "check", EventCallback.Factory.Create(this, RemoveAsync), DockKeyKind.Destructive, Enabled: !_busy)
-                : new DockKey(Admin["Settings.Access.Remove"].Value, "close", EventCallback.Factory.Create(this, () => _confirming = true), DockKeyKind.Destructive),
+        new DockKey(Person.Status == SpaceMemberStatus.Invited ? Admin["Settings.Access.Withdraw"].Value : Admin["Settings.Access.Remove"].Value,
+            _confirming ? "check" : "close", EventCallback.Factory.Create(this, PressAsync), DockKeyKind.Destructive, Enabled: !_busy),
     ];
+
+    private async Task PressAsync()
+    {
+        if (Person.Status != SpaceMemberStatus.Invited && !_confirming)
+        {
+            _confirming = true;
+            return;
+        }
+
+        await RemoveAsync();
+    }
 
     private async Task RemoveAsync()
     {

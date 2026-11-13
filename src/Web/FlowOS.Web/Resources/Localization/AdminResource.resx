@@ -9100,9 +9100,6 @@
   <data name="Settings.Access.Remove" xml:space="preserve">
     <value>Remove access</value>
   </data>
-  <data name="Settings.Access.RemoveConfirm" xml:space="preserve">
-    <value>Remove access</value>
-  </data>
   <data name="Settings.Access.RemoveTitle" xml:space="preserve">
     <value>Remove access of {0}?</value>
   </data>

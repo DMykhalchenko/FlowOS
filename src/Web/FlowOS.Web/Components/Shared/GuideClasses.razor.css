@@ -1,0 +1,92 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards Guide / DeskGuide: «НАЙБЛИЖЧІ ЗАНЯТТЯ» in small caps, then rows 58 high on a day-and-time / title / price grid, then one link to all of them. The price is the .flow-price-key of the other schedule rows. */
+
+.gc {
+    margin-top: 16px;
+}
+
+.gc-h {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.gc-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gc-row {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    min-height: 58px;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.gc-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+.gc-when {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.gc-time {
+    display: block;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--sumi);
+    font-variant-numeric: tabular-nums;
+}
+
+.gc-what {
+    min-width: 0;
+}
+
+.gc-title {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.gc-sub {
+    display: block;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.gc-price {
+    justify-self: end;
+}
+
+.gc-all {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 6px;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+.gc-all:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+@media (min-width: 768px) {
+    .gc-row {
+        grid-template-columns: 88px minmax(0, 1fr) auto;
+    }
+}
