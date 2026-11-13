@@ -40,6 +40,7 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         ["booking.host_notified"] = ["Name", "ClassName"],
         ["booking.host_cancelled"] = ["Name", "ClassName"],
         ["booking.host_seat_released"] = ["Name", "ClassName"],
+        ["class.cancelled_min_bookings"] = ["ClassName", "Booked", "Min"],
         // #6126 — the roster analogue of the two booking-host keys above.
         ["attendance.host_registered_participant"] = ["Name", "ClassName"],
         ["payment.host_received"] = ["Name", "Price"],

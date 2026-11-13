@@ -223,6 +223,7 @@ public sealed class SchedulingDbContext : DbContext
             // D52-B1 / #10300 — the «Скасувати, якщо мало записів» rule: both null = off (every row before it).
             b.Property(s => s.MinBookingsCount).HasColumnName("min_bookings_count");
             b.Property(s => s.MinBookingsHoursBefore).HasColumnName("min_bookings_hours_before");
+            b.Property(s => s.MinBookingsCheckedAtUtc).HasColumnName("min_bookings_checked_at_utc");
             b.Ignore(s => s.MinBookings);
             b.Property(s => s.MeetingLink)
              .HasConversion(
