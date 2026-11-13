@@ -181,6 +181,12 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Platform.Domain.Merges.AccountMerge"] =
             "ActorId is the OPERATOR who initiated the merge, not either account merged — same reasoning as OperatorAuditEntry above; excluded on purpose, not deferred",
 
+        // DEC-257/#7435 — a person's ACCESS to a space (owner or administrator), not data about the person. An administrator's account holds the
+        // Host role and the space as its tenant, which is what StudioHostProbe already reads when the account is asked about; the row is removed
+        // with that access (RemoveSpaceAdministrator), never kept as a record of its own. Probing it would count the same fact twice.
+        ["FlowOS.Modules.Platform.Domain.Access.SpaceMember"] =
+            "a person's access to a space — the same fact the Host role and home tenant carry, read by StudioHostProbe; removed with that access, not a record of the person's own data; excluded on purpose, not deferred",
+
         // #3128/#6142 — ViewerActorId is the OPERATOR who looked at a contact (the disclosure-audit
         // control's own viewer), never the client whose contact was shown — the control's own rule #3
         // deliberately does not key on the subject's client. Same reasoning as OperatorAuditEntry above:
