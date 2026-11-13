@@ -212,6 +212,12 @@
     color: color-mix(in srgb, var(--cover-ink) 86%, transparent);
 }
 
+.pub-hero-held {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: color-mix(in srgb, var(--cover-ink) 70%, transparent);
+}
+
 /* D36-P4 — the phone head carries no numbers; DeskPublic shows the followers. */
 .pub-hero-followers {
     display: none;

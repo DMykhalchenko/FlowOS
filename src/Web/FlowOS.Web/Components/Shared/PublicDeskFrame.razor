@@ -75,6 +75,10 @@
         {
             <p class="pub-desk-sub">@Subtitle</p>
         }
+        @if (!string.IsNullOrEmpty(Held))
+        {
+            <p class="pub-desk-held">@Held</p>
+        }
 
         @if (Tabs.Count > 0)
         {
@@ -198,6 +202,9 @@
     [Parameter] public IReadOnlyList<string> Eyebrow { get; set; } = [];
 
     [Parameter] public string? Subtitle { get; set; }
+
+    /// <summary>#10318: «Проведено N занять на FlowOS», under the subtitle; null draws nothing.</summary>
+    [Parameter] public string? Held { get; set; }
 
     [Parameter] public string ShareLabel { get; set; } = "";
 

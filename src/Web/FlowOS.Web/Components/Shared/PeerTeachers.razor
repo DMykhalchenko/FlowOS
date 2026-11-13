@@ -1,0 +1,40 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #10318 (boards PublicProfileSched, DeskPublic): «Інші викладачі напряму «Йога» у Києві» under «Ще йога у Києві ›» — 3-4 teachers of the same catalogue page, each a link to their page. Drawn only when
+   there are at least two; with the catalogue off or the teacher on no page, nothing is drawn at all (the same rule as the line above it). *@
+@using FlowOS.Web.ClassCatalogue
+@inject IClassCataloguePeers Peers
+
+@if (_peers is not null)
+{
+    <section class="peers" aria-labelledby="peers-h-@_id">
+        <h2 class="peers-h" id="peers-h-@_id">@_peers.Heading</h2>
+        <ul class="peers-list">
+            @foreach (var peer in _peers.Teachers)
+            {
+                <li>
+                    <a class="peers-row" href="@($"/p/{Uri.EscapeDataString(peer.Slug)}")">
+                        <span class="peers-mark" aria-hidden="true">@NameInitials.Of(peer.Name, 1)</span>
+                        <span class="peers-what">
+                            <span class="peers-name">@peer.Name</span>
+                            @if (peer.Disciplines.Length > 0)
+                            {
+                                <span class="peers-sub">@peer.Disciplines</span>
+                            }
+                        </span>
+                        <span class="peers-chevron" aria-hidden="true">›</span>
+                    </a>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public string TeacherSlug { get; set; } = "";
+
+    private readonly string _id = Guid.NewGuid().ToString("N")[..6];
+    private ClassCataloguePeers? _peers;
+
+    protected override async Task OnParametersSetAsync() =>
+        _peers = await Peers.ForTeacherAsync(TeacherSlug, CancellationToken.None);
+}

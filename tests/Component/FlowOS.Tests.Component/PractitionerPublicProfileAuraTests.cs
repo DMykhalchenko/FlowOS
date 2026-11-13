@@ -28,6 +28,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
     private readonly FakePersonAvatarClient _avatars = new();
     private readonly FakePublicScheduleClient _schedule = new();
     private readonly RecordingFollowClient _follow = new();
+    private readonly FixedConducted _conducted = new();
 
     public PractitionerPublicProfileAuraTests()
     {
@@ -38,6 +39,47 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         Services.AddSingleton<Microsoft.Extensions.Options.IOptions<FlowOS.Modules.Telegram.Application.PlatformTelegramBotOptions>>(
             Microsoft.Extensions.Options.Options.Create(new FlowOS.Modules.Telegram.Application.PlatformTelegramBotOptions()));
         Services.AddSingleton<IPublicScheduleClient>(_schedule);
+        Services.AddSingleton<IConductedClassesClient>(_conducted);
+    }
+
+    private sealed class FixedConducted : IConductedClassesClient
+    {
+        public int Count { get; set; }
+
+        public Task<int> CountAsync(Guid actorId, CancellationToken cancellationToken) => Task.FromResult(Count);
+    }
+
+    // #10318 (boards PublicProfile, DeskPublic) — «Проведено 48 занять на FlowOS» under the fact sentence, on the phone head and the desktop head; the Ukrainian count form follows the number; nothing at all while the teacher has held none.
+    [Theory]
+    [InlineData(48, "Проведено 48 занять на FlowOS")]
+    [InlineData(1, "Проведено 1 заняття на FlowOS")]
+    [InlineData(3, "Проведено 3 заняття на FlowOS")]
+    public void TrustLine_SaysHowManyClassesWereHeld_OnThePhoneAndTheDesktop(int held, string line)
+    {
+        System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("uk");
+        _conducted.Count = held;
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(line, cut.Find(".pub-hero-held").TextContent.Trim());
+            Assert.Equal(line, cut.Find(".pub-desk-held").TextContent.Trim());
+        });
+    }
+
+    [Fact]
+    public void TrustLine_IsAbsent_WhenNoClassWasHeld()
+    {
+        _conducted.Count = 0;
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-hero-meta")));
+        Assert.Empty(cut.FindAll(".pub-hero-held"));
+        Assert.Empty(cut.FindAll(".pub-desk-held"));
     }
 
     private sealed class RecordingFollowClient : IFollowClient

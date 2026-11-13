@@ -1,0 +1,85 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The block «Інші викладачі напряму …» (boards PublicProfileSched, DeskPublic): the heading in the display face at 22, rows 56 high on a mark / name / chevron grid; from 48rem the rows sit in two columns. */
+
+.peers {
+    margin-top: 28px;
+}
+
+.peers-h {
+    margin: 0;
+    font: 600 22px/1.15 var(--display);
+}
+
+.peers-list {
+    display: grid;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.peers-row {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    column-gap: 12px;
+    align-items: center;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.peers-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+.peers-mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    box-sizing: border-box;
+    border: 1px solid var(--line-1);
+    border-radius: 50%;
+    font: 600 18px/1 var(--display);
+}
+
+.peers-what {
+    min-width: 0;
+}
+
+.peers-name {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.peers-sub {
+    display: block;
+    overflow: hidden;
+    font-size: 13px;
+    color: var(--sumi-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.peers-chevron {
+    font-size: 18px;
+    color: var(--sumi-2);
+}
+
+@media (min-width: 768px) {
+    .peers-list {
+        grid-template-columns: 1fr 1fr;
+        column-gap: 32px;
+    }
+
+    .peers-sub {
+        font-size: 12px;
+    }
+
+    .peers-chevron {
+        display: none;
+    }
+}
