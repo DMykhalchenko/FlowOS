@@ -805,6 +805,11 @@ The §8 table applies in full. Four are page-specific and must be designed, not 
   own (#3612), and the locale switcher must remain hit-testable over the page's content (#3614).
 - The page is indexable and must carry its own title/description and be reachable in the sitemap
   sweep that #3606 established for public routes.
+- **Title (#10315).** `{Name} · {up to two disciplines} · {district}, {city} — FlowOS` — the disciplines the space's
+  published classes carry; a part with no data is dropped; with neither, `{Name} — простір[ на Подолі]`. `og:title` is the
+  same string. Rule and examples: `docs/operations/visibility-baseline-2026-11.md` §4.5.
+- **Thin page (#10314).** With no public class in the 30 days either side of now the page answers 200 but says
+  `noindex, follow` and is not in the sitemap (same §4.3).
 - **`LocalBusiness` JSON-LD (D43-M1, DEC-343, #7637).** The head carries one `schema.org/LocalBusiness`
   for the space — `name`, `url` (the canonical `/s/{slug}`), `address` (street and locality, when the
   space set them), `telephone`, `hasMap` (its Google Business Profile link) — built by the same

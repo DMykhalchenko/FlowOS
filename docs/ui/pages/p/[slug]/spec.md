@@ -656,6 +656,9 @@ discoverable, and the page must not confirm it exists.
 - `prefers-reduced-motion`: no hero/card entrance animation; grain is static.
 - Public page is indexable — set page title and Open Graph tags
   (`og:title` = name + disciplines, `og:image` = avatar) for share previews.
+  **Title (#10315):** `{Name} · викладач · {up to two disciplines} · {city} — FlowOS` (EN «instructor»), `og:title` the same;
+  with neither disciplines nor a city, `{Name} — FlowOS` (baseline §4.5). A profile whose bio is shorter than 100 characters
+  or with no class in the 30 days either side of now says `noindex, follow` and is not in the sitemap (#10314).
   **`og:image` falls back to the default platform card** `/brand/og-default.png` when the
   practitioner has no avatar (#4858). The order is the point: a real person shares as
   themselves, and the platform card is what a missing photo falls back to — never what every
