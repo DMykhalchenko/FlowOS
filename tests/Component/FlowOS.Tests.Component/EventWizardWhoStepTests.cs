@@ -200,7 +200,7 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
         if (expected)
         {
             Assert.Contains("First class free", cut.Find(".wzo-fact").TextContent);
-            Assert.Empty(cut.FindAll("[role=switch]"));   // a fact, never a switch
+            Assert.Empty(cut.FindAll(".wzo-group [role=switch]"));   // a fact, never a switch (the «мало записів» switch below it is its own block, .wzo-mb)
         }
     }
 

@@ -28,6 +28,10 @@
             <span class="wzr-main">
                 <span class="wzr-lbl">@row.Label</span>
                 <span class="wzr-text">@row.Value</span>
+                @if (row.Note is not null)
+                {
+                    <span class="wzr-sub">@row.Note</span>
+                }
             </span>
             @if (!row.Locked)
             {
@@ -92,16 +96,22 @@
 
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    private IReadOnlyList<(string Label, string Value, int Step, bool Locked)> Rows() =>
+    private IReadOnlyList<(string Label, string Value, int Step, bool Locked, string? Note)> Rows() =>
     [
         // A request names its organiser first (board EventOrgReq): the studio asked, and that the class needs its confirmation.
-        .. Model.IsRequest ? [(Shared["Wizard.Review.OrganiserRequest"].Value, string.Format(Shared["Wizard.Review.RequestValue"].Value, Model.RequestedStudioName), 1, false)] : Array.Empty<(string, string, int, bool)>(),
-        (Shared["Wizard.Review.What"].Value, WhatSummary, 1, false),
-        (Shared["Wizard.Review.When"].Value, WhenSummary, 2, false),
-        (Shared["Wizard.Review.Where"].Value, WhereSummary, 3, Model.PlaceLocked),
-        (Shared["Wizard.Review.Who"].Value, WhoSummary, 4, false),
-        (Shared["Wizard.Review.SeatsPrice"].Value, SeatsPriceSummary, 4, false),
+        .. Model.IsRequest ? [(Shared["Wizard.Review.OrganiserRequest"].Value, string.Format(Shared["Wizard.Review.RequestValue"].Value, Model.RequestedStudioName), 1, false, null)] : Array.Empty<(string, string, int, bool, string?)>(),
+        (Shared["Wizard.Review.What"].Value, WhatSummary, 1, false, null),
+        (Shared["Wizard.Review.When"].Value, WhenSummary, 2, false, null),
+        (Shared["Wizard.Review.Where"].Value, WhereSummary, 3, Model.PlaceLocked, null),
+        (Shared["Wizard.Review.Who"].Value, WhoSummary, 4, false, null),
+        // D52-B1 (board EventReviewMinBookings): the second line of «Місця й ціна» names the rule when it is on.
+        (Shared["Wizard.Review.SeatsPrice"].Value, SeatsPriceSummary, 4, false, MinBookingsSummary),
     ];
+
+    private string? MinBookingsSummary =>
+        !Model.MinBookingsOn ? null
+        : Model.MinBookings == 1 ? string.Format(Shared["Wizard.Review.MinBookingsNone"].Value, Model.MinBookingsHours)
+        : string.Format(Shared["Wizard.Review.MinBookings"].Value, Model.MinBookings, Model.MinBookingsHours);
 
     private string WhatSummary
     {

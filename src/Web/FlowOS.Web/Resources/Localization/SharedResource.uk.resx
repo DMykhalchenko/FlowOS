@@ -2669,6 +2669,12 @@ Email: {Email}
   <data name="Wizard.Review.SeatsPrice" xml:space="preserve">
     <value>Місця й ціна</value>
   </data>
+  <data name="Wizard.Review.MinBookings" xml:space="preserve">
+    <value>Скасується, якщо менше {0} записів за {1} год до початку</value>
+  </data>
+  <data name="Wizard.Review.MinBookingsNone" xml:space="preserve">
+    <value>Скасується, якщо немає записів за {0} год до початку</value>
+  </data>
   <data name="Wizard.Review.Change" xml:space="preserve">
     <value>Змінити</value>
   </data>
@@ -2815,6 +2821,27 @@ Email: {Email}
   </data>
   <data name="Wizard.Who.Price" xml:space="preserve">
     <value>Ціна, ₴</value>
+  </data>
+  <data name="Wizard.Who.MinBookings" xml:space="preserve">
+    <value>Скасувати, якщо мало записів</value>
+  </data>
+  <data name="Wizard.Who.MinBookingsSub" xml:space="preserve">
+    <value>записаним повернемо оплату й напишемо чому</value>
+  </data>
+  <data name="Wizard.Who.MinBookingsMin" xml:space="preserve">
+    <value>Мінімум записів</value>
+  </data>
+  <data name="Wizard.Who.MinBookingsHours" xml:space="preserve">
+    <value>Перевіряємо за, год до початку</value>
+  </data>
+  <data name="Wizard.Who.MinBookingsNote" xml:space="preserve">
+    <value>Якщо за {0} год до початку записів буде менше {1}, заняття скасується саме.</value>
+  </data>
+  <data name="Wizard.Who.MinBookingsNoteSpace" xml:space="preserve">
+    <value>Початкові значення беремо з налаштувань простору «Заняття й політики».</value>
+  </data>
+  <data name="Wizard.Who.ErrMinBookings" xml:space="preserve">
+    <value>Мінімум — від 1 до {0}.</value>
   </data>
   <data name="Wizard.Who.ErrPrice" xml:space="preserve">
     <value>Ціна не може бути відʼємною</value>

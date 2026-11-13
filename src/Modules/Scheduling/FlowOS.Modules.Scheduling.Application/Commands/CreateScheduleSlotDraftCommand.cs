@@ -31,7 +31,9 @@ public sealed record CreateScheduleSlotDraftCommand(
     // `HostStudio` is refused (a hosting request, DEC-249 D21-K1). Null keeps the pre-#7421 behaviour.
     SlotOrganizer? Organizer = null,
     // DEC-250 (#7423) — terms are chosen at wizard step 4, so a draft may carry them; null = the default.
-    PaymentTerms? PaymentTerms = null);
+    PaymentTerms? PaymentTerms = null,
+    // D52-B1 (#10300) — «Скасувати, якщо мало записів» chosen at wizard step 4; judged when the draft is opened. Null = off. Not carried by a hosting-request draft.
+    MinBookingsRule? MinBookings = null);
 
 public sealed class CreateScheduleSlotDraftHandler
 {
@@ -96,6 +98,7 @@ public sealed class CreateScheduleSlotDraftHandler
             organisedBy: command.Organizer,
             paymentTerms: command.PaymentTerms);
         slot.SetWhatToBring(command.WhatToBring);
+        slot.SetMinBookingsRule(command.MinBookings);
 
         await _repository.AddAsync(slot, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

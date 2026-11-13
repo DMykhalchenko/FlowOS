@@ -98,6 +98,7 @@ public enum WhoError
     PriceNegative,
     TrialPercentInvalid,
     SeatsBelowBooked,
+    MinBookingsInvalid,
 }
 
 // #7317 — the state of the event wizard. It grows one step at a time: each step moves the fields it touches here from the flat form, and the rules that
@@ -227,7 +228,37 @@ public sealed class EventWizardModel
     // person/space payment blocks arrive in later slices. Seats default to the chosen hall's capacity (set by the host and
     // capped by the stepper); price is in UAH wall value — 0 is a free class, converted to kopecks at save (S5).
     public Guid? InstructorId { get; set; }
-    public int Seats { get; set; } = 1;
+    // Seats never go below the minimum of «Скасувати, якщо мало записів» (D52-B1): the minimum follows them down, on every path that sets them.
+    public int Seats
+    {
+        get => _seats;
+        set
+        {
+            _seats = value;
+            if (value >= 1 && MinBookings > value)
+                MinBookings = value;
+        }
+    }
+
+    private int _seats = 1;
+
+    // D52-B1 (#10300) — «Скасувати, якщо мало записів»: off by default; the minimum is 1…Seats, the hours one of MinBookingsRule.AllowedHours (default 3).
+    public bool MinBookingsOn { get; set; }
+
+    public int MinBookings { get; set; } = 1;
+
+    public int MinBookingsHours { get; set; } = MinBookingsRule.DefaultHoursBefore;
+
+    public MinBookingsRule? MinBookingsForSave => MinBookingsOn ? new MinBookingsRule(MinBookings, MinBookingsHours) : null;
+
+    // The switch of an existing class: its stored rule, or off.
+    private void ReadMinBookings(int? count, int? hours)
+    {
+        MinBookingsOn = count is not null && hours is not null;
+        if (count is { } stored)
+            MinBookings = Math.Clamp(stored, 1, Math.Max(1, Seats));
+        MinBookingsHours = hours is { } storedHours && MinBookingsRule.AllowedHours.Contains(storedHours) ? storedHours : MinBookingsRule.DefaultHoursBefore;
+    }
     public decimal Price { get; set; }
 
     public DateOnly Date { get; set; }
@@ -488,6 +519,7 @@ public sealed class EventWizardModel
             OriginalIncludeInPublicFeed = slot.IncludeInPublicFeed,
         };
         model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
+        model.ReadMinBookings(slot.MinBookingsCount, slot.MinBookingsHoursBefore);
         return model;
     }
 
@@ -541,6 +573,7 @@ public sealed class EventWizardModel
             IncludeInPublicFeed = slot.IncludeInPublicFeed,
         };
         model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
+        model.ReadMinBookings(slot.MinBookingsCount, slot.MinBookingsHoursBefore);
         return model;
     }
 
@@ -703,6 +736,8 @@ public sealed class EventWizardModel
             errors.Add(WhoError.SeatsInvalid);
         if (IsEditing && !IsIndividual && Seats != OriginalSeats && Seats < BookedCount)
             errors.Add(WhoError.SeatsBelowBooked);
+        if (MinBookingsOn && (MinBookings < 1 || MinBookings > Seats || !MinBookingsRule.AllowedHours.Contains(MinBookingsHours)))
+            errors.Add(WhoError.MinBookingsInvalid);
         if (Price < 0)
             errors.Add(WhoError.PriceNegative);
         if (IsPersonal && Price > 0 && Trial == EventTrial.Custom && CustomTrialPercent is not (>= 1 and <= 99))
