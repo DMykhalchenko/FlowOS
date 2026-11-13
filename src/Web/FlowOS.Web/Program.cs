@@ -918,6 +918,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.TrialClassPo
 // DEC-069 (#3415) — cancelling a paid booking now records a refund-owed obligation instead of leaving
 // the money silently kept. Second subscriber to BookingCancelled, alongside the waitlist promotion.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefundOwedOnBookingCancellationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.OneClassMembershipOnBookingCancellationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentReminderRequestedHandler>();
 // #3871 — the studio side of BookingCancelled: until this, a seat was seen to be taken and never seen to
 // come back.

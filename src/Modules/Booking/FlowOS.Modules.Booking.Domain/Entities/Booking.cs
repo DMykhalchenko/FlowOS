@@ -726,6 +726,13 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
             throw new InvalidOperationException("booking.class_cancel_outcome_after_cancellation");
         }
 
+        // A membership belongs to a CRM client; a person who booked as a platform actor has none in this place, so
+        // the only thing their payment can become is a refund.
+        if (outcome != Entities.ClassCancelOutcome.Refund && SubjectKind != BookingSubjectKind.Client)
+        {
+            throw new InvalidOperationException("booking.class_cancel_outcome_needs_client");
+        }
+
         ClassCancelOutcome = outcome;
     }
 

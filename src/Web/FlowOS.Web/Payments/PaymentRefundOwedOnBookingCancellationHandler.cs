@@ -2,7 +2,9 @@
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using Microsoft.Extensions.Logging;
 
@@ -21,13 +23,16 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
 {
     private readonly IPaymentRepository _payments;
     private readonly IOrderRepository _orders;
+    private readonly SettleRefundHandler _settleRefund;
     private readonly ILogger<PaymentRefundOwedOnBookingCancellationHandler> _logger;
 
     public PaymentRefundOwedOnBookingCancellationHandler(
-        IPaymentRepository payments, IOrderRepository orders, ILogger<PaymentRefundOwedOnBookingCancellationHandler> logger)
+        IPaymentRepository payments, IOrderRepository orders, SettleRefundHandler settleRefund,
+        ILogger<PaymentRefundOwedOnBookingCancellationHandler> logger)
     {
         _payments = payments;
         _orders = orders;
+        _settleRefund = settleRefund;
         _logger = logger;
     }
 
@@ -127,6 +132,31 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
                 _logger.LogInformation(
                     "Payment {PaymentId} was settled by another writer while marking it RefundOwed after booking {BookingId} cancelled; left as that writer settled it.",
                     payment.Id, payload.BookingId.Value);
+        }
+
+        // DEC-405 (#10302) / D50-S2 — a class the host or space cancelled returns the money by itself, through the
+        // provider, as the payee asking for it. Only then: a person's own cancellation keeps its manual refund. A
+        // refund the provider (or a cash row with no provider) cannot make stays RefundOwed — the host's
+        // «Потребує дії» item then leads to the manual action — so a failure here is logged, never thrown: the
+        // obligation is already recorded above, and a redelivery would find nothing left to mark.
+        if (payload.ReasonCode == BookingCancellationReasons.ClassCancelled)
+        {
+            foreach (var payment in owed.Where(p => p.Status is PaymentStatus.RefundOwed))
+            {
+                try
+                {
+                    await _settleRefund.HandleAsync(
+                            new SettleRefundCommand(tenantId, order.Payee, payment.Id, null, RefundOwedReason.BookingCancelled),
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogWarning(ex,
+                        "Automatic refund of payment {PaymentId} after class cancellation was not made ({Reason}); it stays RefundOwed for the host.",
+                        payment.Id, ex.Message);
+                }
+            }
         }
     }
 

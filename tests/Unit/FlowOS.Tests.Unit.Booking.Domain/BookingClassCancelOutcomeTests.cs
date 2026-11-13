@@ -69,4 +69,17 @@ public sealed class BookingClassCancelOutcomeTests
 
         Assert.Single(booking.DomainEvents.OfType<BookingCancelled>());
     }
+
+    [Fact]
+    public void ABookingOfAPlatformActor_CanOnlyBeRefunded()
+    {
+        var booking = BookingAggregate.CreateForVenuelessEvent(
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New(), SlotId.New(), bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: Now.AddHours(5), nowUtc: Now.AddDays(-2));
+
+        booking.ChooseClassCancelOutcome(ClassCancelOutcome.Refund);
+        var error = Assert.Throws<InvalidOperationException>(() => booking.ChooseClassCancelOutcome(ClassCancelOutcome.OneClassMembership));
+
+        Assert.Equal("booking.class_cancel_outcome_needs_client", error.Message);
+    }
 }

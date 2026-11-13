@@ -43,6 +43,12 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(m => m.ValidFrom).HasColumnName("valid_from");
             b.Property(m => m.ValidUntil).HasColumnName("valid_until");
             b.Property(m => m.PurchasedAt).HasColumnName("purchased_at");
+            b.Property(m => m.SourceBookingId).HasColumnName("source_booking_id");
+            // DEC-405 (#10302) — one membership per cancelled-class booking, enforced by the database.
+            b.HasIndex(nameof(Membership.TenantId), nameof(Membership.SourceBookingId))
+             .IsUnique()
+             .HasFilter("source_booking_id IS NOT NULL")
+             .HasDatabaseName("uq_memberships_tenant_source_booking");
             b.Ignore(m => m.DomainEvents);
 
             // ADR-0029 / #8798 — xmin-backed optimistic concurrency (same contract as ActOccurrence, #8652). Two consumptions of

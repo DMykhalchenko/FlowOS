@@ -37,6 +37,7 @@ public static class MembershipsInfrastructureExtensions
         // substitutes, so they were green while the container could not build the handler at all.
         services.AddScoped<IMembershipPurchaseRepository, MembershipPurchaseRepository>();
         services.AddScoped<CreateMembershipHandler>();
+        services.AddScoped<CreateOneClassMembershipForCancelledClassHandler>();
         services.AddScoped<UpdateMembershipHandler>();
         services.AddScoped<SuspendMembershipHandler>();
         services.AddScoped<ResumeMembershipHandler>();
