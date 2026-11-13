@@ -8449,6 +8449,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Guides.Fact.Many" xml:space="preserve">
     <value>FlowOS guides: where to practise, what it costs and how to start — {0} articles.</value>
+  </data>
   <data name="PractitionerPublic.Conducted.One" xml:space="preserve">
     <value>{0} class held on FlowOS</value>
   </data>
