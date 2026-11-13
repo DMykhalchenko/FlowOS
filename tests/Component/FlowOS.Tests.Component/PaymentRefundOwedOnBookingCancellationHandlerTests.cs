@@ -120,6 +120,24 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         await payments.DidNotReceive().TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
     }
 
+    // DEC-405 / #10302 — the person cancelling the class chose a one-class membership (1) or a move (2): the money
+    // is kept and becomes that, so nothing is owed back. Outcome 0 (refund) and no choice owe it, as before.
+    [Theory]
+    [InlineData(1, PaymentStatus.Completed)]
+    [InlineData(2, PaymentStatus.Completed)]
+    [InlineData(0, PaymentStatus.RefundOwed)]
+    [InlineData(null, PaymentStatus.RefundOwed)]
+    public async Task ClassCancelled_OwesTheMoneyOnlyForARefundOutcome(int? outcome, PaymentStatus expected)
+    {
+        var payment = CompletedPayment();
+        var (payments, orders) = RepositoriesReturning(payment);
+
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+            .HandleAsync(CancellationMessage(reasonCode: "class_cancelled", classCancelOutcome: outcome), CancellationToken.None);
+
+        Assert.Equal(expected, payment.Status);
+    }
+
     // No order ever existed for this booking (unpaid, or a trial) — nothing to owe back, and no save.
     [Fact]
     public async Task NoLinkedOrder_DoesNothing()
@@ -280,7 +298,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         return (payments, orders);
     }
 
-    private OutboxMessage CancellationMessage(string reasonCode = "client.cancel", bool withoutRefund = false) =>
+    private OutboxMessage CancellationMessage(string reasonCode = "client.cancel", bool withoutRefund = false, int? classCancelOutcome = null) =>
         OutboxMessage.For(
             _tenant,
             "FlowOS.Modules.Booking.Domain.Events.BookingCancelled",
@@ -293,6 +311,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
                 OccurredAtUtc = DateTimeOffset.UtcNow,
                 ReasonCode = reasonCode,
                 WithoutRefund = withoutRefund,
+                ClassCancelOutcome = classCancelOutcome,
             }),
             DateTimeOffset.UtcNow);
 
