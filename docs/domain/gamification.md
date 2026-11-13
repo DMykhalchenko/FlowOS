@@ -133,8 +133,10 @@ ADR-0019).
   every present subject: `FirstAttendance` and `TenAttendances` (held per tenant scope and subject, counting every live visit under it),
   and the owner's «N attendances» rules — each counting the live visits to the owner's classes held **from the rule's creation**, and
   firing once its threshold is reached, **once per (rule, person)**: the award's source is `attendances@<ruleId>`, never the class, so
-  the N+1st visit gives nothing. **Limit:** classes sealed before #7398 shipped have no visit; nothing replays them (no rule could
-  exist before it, so no rule is affected — `TenAttendances` counts only from then on).
+  the N+1st visit gives nothing. **History (#10291, DEC-404):** classes sealed before #7398 are replayed into the ledger at boot by
+  `AttendedVisitsHistoryBackfill`, mapped by the live path's own `AttendedVisitsReconciler.ResolveAsync`, and **record visits only** — no
+  points, no rule badge, no achievement for a threshold the history crosses; an achievement the history already reaches unlocks at the
+  person's next live visit, and a rule created after launch counts only from its own creation. Idempotent: a class with a visit is skipped.
 - **The streak of weeks (#7335, DEC-403).** `WeeklyStreak` counts calendar weeks in a row — Monday to Sunday on the studio's clock
   (`IStreakTimeZone`, today the one configured `StudioTime` zone) — each holding a live visit; a full week with none breaks it, there is
   no grace week, and the running week never breaks it. An owner's «streak of N weeks» rule counts the owner's own classes from the rule's

@@ -102,6 +102,37 @@ public sealed class ActOccurrenceStudentVisitsInTenantTests(SharedPostgresContai
         Assert.Empty(visits);
     }
 
+    // #10291 — the history replay walks the ids of sealed occurrences, every tenant and none, sealed before an instant; an open one is not
+    // in it, and an instant before the seal leaves the sealed one out too.
+    [Fact]
+    public async Task ListSealedIds_ReturnsSealedOccurrencesOfEveryScope_SealedBeforeTheInstant_AndNoOpenOne()
+    {
+        var host = TrustSubjectRef.From(PlatformActorId.New());
+        var studio = ActOccurrence.Open(TenantId.New(), SlotId.New(), host, EndOfClass, discipline: "yoga");
+        studio.RecordStudentPresent(TrustSubjectRef.From(PlatformActorId.New()), host, CommitKind.Booked);
+        studio.SealOnTimeout(new AlwaysAssembled());
+        var noStudio = ActOccurrence.Open(null, SlotId.New(), host, EndOfClass, discipline: "yoga");
+        noStudio.RecordStudentPresent(TrustSubjectRef.From(PlatformActorId.New()), host, CommitKind.Booked);
+        noStudio.SealOnTimeout(new AlwaysAssembled());
+        var open = ActOccurrence.Open(TenantId.New(), SlotId.New(), host, EndOfClass, discipline: "yoga");
+        await using (var ctx = new AttendanceDbContext(Options()))
+        {
+            ctx.ActOccurrences.AddRange(studio, noStudio, open);
+            await ctx.SaveChangesAsync();
+        }
+
+        await using var read = new AttendanceDbContext(Options());
+        var repository = new ActOccurrenceRepository(read);
+        var later = await repository.ListSealedIdsAsync(DateTimeOffset.MaxValue.AddDays(-1), CancellationToken.None);
+        var before = await repository.ListSealedIdsAsync(studio.SealedAt!.Value.AddMinutes(-1), CancellationToken.None);
+
+        Assert.Contains(studio.Id, later);
+        Assert.Contains(noStudio.Id, later);
+        Assert.DoesNotContain(open.Id, later);
+        Assert.DoesNotContain(studio.Id, before);
+        Assert.DoesNotContain(noStudio.Id, before);
+    }
+
     private static readonly DateTimeOffset EndOfClass = new(2026, 9, 16, 19, 30, 0, TimeSpan.Zero);
 
     private async Task SealAsync(TenantId tenant, SlotId slot, TrustSubjectRef host, params TrustSubjectRef[] students)

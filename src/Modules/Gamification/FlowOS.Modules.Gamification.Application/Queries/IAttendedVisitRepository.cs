@@ -23,6 +23,9 @@ public interface IAttendedVisitRepository
     // #7335 — the subject's live visits to anyone's classes: the personal streak of «Навчання» and the owners the person has attended.
     Task<IReadOnlyList<AttendedVisit>> GetLiveBySubjectAsync(GamificationSubject subject, CancellationToken cancellationToken);
 
+    // #10291 — every class that already has a visit (live or replayed, voided included): what the history replay skips.
+    Task<IReadOnlySet<Guid>> GetRecordedOccurrenceIdsAsync(CancellationToken cancellationToken);
+
     // For the account merge (DEC-137 §4): the visits the actor made, and the visits to the classes the actor owns as a teacher.
     Task<IReadOnlyList<AttendedVisit>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 
