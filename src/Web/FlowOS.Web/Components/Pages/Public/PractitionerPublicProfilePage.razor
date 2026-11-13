@@ -35,7 +35,7 @@
 @implements IAsyncDisposable
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
-<PageTitle>@(Profile is not null ? Profile.DisplayName + Localizer["PractitionerPublic.PageTitleSuffix"] : Localizer["PractitionerPublic.NotFoundPageTitle"])</PageTitle>
+<PageTitle>@(Profile is not null ? PublicMetaDescriptions.PractitionerTitle(Localizer, Profile.DisplayName, Profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, TaxonomyReader.GetAll())), Profile.City) : Localizer["PractitionerPublic.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
     @if (_ownerStatus is not null)
     {
@@ -56,7 +56,7 @@
             Profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, headTaxonomy)), Profile.City,
             NextSession is { } next ? NextWhen(next.StartUtc, relative: false) : null,
             NextSession?.StudioName, NextSession?.PriceKopecks);
-        var profileTitle = Profile.DisplayName + Localizer["PractitionerPublic.PageTitleSuffix"];
+        var profileTitle = PublicMetaDescriptions.PractitionerTitle(Localizer, Profile.DisplayName, Profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, headTaxonomy)), Profile.City);
         var url = CanonicalUrl;
         <meta name="description" content="@description" />
         <meta property="og:title" content="@profileTitle" />

@@ -128,7 +128,7 @@ public sealed class PageTitleSuffixTests
     }
 
     // The markup half above cannot see the other place a tab title is assembled: several pages build the
-    // suffix inside the RESOURCE instead (Booking.PageTitleDefault, PractitionerPublic.PageTitleSuffix,
+    // suffix inside the RESOURCE instead (Booking.PageTitleDefault,
     // StudioClasses.NotFoundPageTitle...). Guarding only the markup would leave the hyphen a legal habit
     // one indirection away — the same blind spot that let two separators coexist in the first place.
     //

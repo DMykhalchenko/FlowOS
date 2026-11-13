@@ -133,6 +133,43 @@ internal static class PublicMetaDescriptions
             ? name + l["StudioHome.PageTitleSuffix"].Value
             : name + string.Format(CultureInfo.InvariantCulture, l["StudioHome.PageTitleSuffixDistrict"].Value, district.LocativeUk);
 
+    /// <summary>The product name every title of this family ends with, after the em dash (page-canon §1).</summary>
+    private const string ProductSuffix = " — FlowOS";
+
+    private const string TitleSeparator = " · ";
+
+    /// <summary>
+    /// The title of /s/{slug} (#10315): «{Name} · {up to two disciplines} · {district}, {city} — FlowOS». A part with no data is dropped; with neither disciplines nor a
+    /// place the title is the earlier «{Name} — простір[ на Подолі]», so it is never emptier than it was.
+    /// </summary>
+    internal static string StudioTitle(IStringLocalizer<PublicResource> l, string name, District? district, string? city, IEnumerable<string> disciplines)
+    {
+        var what = TopTwo(disciplines);
+        var where = Join(district?.NameUk, city);
+        return what is null && where is null
+            ? StudioTitle(l, name, district)
+            : Titled(name, what, where);
+    }
+
+    /// <summary>The title of /s/{slug}/classes (#10315): «Розклад занять: {Name} · {district}, {city} — FlowOS»; without a place, «Розклад занять: {Name} — FlowOS».</summary>
+    internal static string StudioClassesTitle(IStringLocalizer<PublicResource> l, string name, District? district, string? city) =>
+        l["Title.Schedule"].Value + ": " + Titled(name, Join(district?.NameUk, city));
+
+    /// <summary>The title of /p/{slug} (#10315): «{Name} · викладач · {up to two disciplines} · {city} — FlowOS»; with neither disciplines nor a city, «{Name} — FlowOS».</summary>
+    internal static string PractitionerTitle(IStringLocalizer<PublicResource> l, string name, IEnumerable<string> disciplines, string? city)
+    {
+        var what = TopTwo(disciplines);
+        return what is null && string.IsNullOrWhiteSpace(city)
+            ? name + ProductSuffix
+            : Titled(name, l["Title.Teacher"].Value, what, city);
+    }
+
+    private static string Titled(params string?[] parts) =>
+        string.Join(TitleSeparator, parts.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim())) + ProductSuffix;
+
+    private static string? TopTwo(IEnumerable<string> disciplines) =>
+        Join([.. disciplines.Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.OrdinalIgnoreCase).Take(2)]);
+
     /// <summary>The page title of a content page: «{Page title} — {Space}, {city}»; a part with no data is dropped.</summary>
     internal static string ContentTitle(string pageTitle, string? space, string? city)
     {

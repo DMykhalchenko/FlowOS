@@ -120,6 +120,62 @@ public sealed class PublicMetaDescriptionsTests : FlowOSTestContext
         Assert.Equal(expected, PublicMetaDescriptions.ContentTitle(title, space, city));
 
     // D52-V1 (#10025): the visible sentence and the meta description are one builder — the description is «{Name} — » + the sentence.
+    // #10315 — the titles name what is taught and where, a part with no data is dropped, and the product name follows the em dash (page-canon §1).
+    private static readonly FlowOS.BuildingBlocks.Domain.Catalogue.District Podil = new("podil", "Поділ", "на Подолі");
+
+    private static void InEnglish(Action body)
+    {
+        var original = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo("en");
+            body();
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = original;
+        }
+    }
+
+    [Fact]
+    public void StudioTitle_NamesUpToTwoDisciplinesAndThePlace() => InUkrainian(() =>
+        Assert.Equal(
+            "Синтез · Хатха-йога, Пілатес · Поділ, Київ — FlowOS",
+            PublicMetaDescriptions.StudioTitle(L, "Синтез", Podil, "Київ", ["Хатха-йога", "Пілатес", "Стретчинг"])));
+
+    [Fact]
+    public void StudioTitle_DropsAMissingPart() => InUkrainian(() =>
+    {
+        Assert.Equal("Синтез · Київ — FlowOS", PublicMetaDescriptions.StudioTitle(L, "Синтез", null, "Київ", []));
+        Assert.Equal("Синтез · Хатха-йога — FlowOS", PublicMetaDescriptions.StudioTitle(L, "Синтез", null, null, ["Хатха-йога", "хатха-йога", " "]));
+    });
+
+    [Fact]
+    public void StudioTitle_WithNothingToName_KeepsTheEarlierTitle() => InUkrainian(() =>
+        Assert.Equal("Синтез — простір", PublicMetaDescriptions.StudioTitle(L, "Синтез", null, null, [])));
+
+    [Fact]
+    public void StudioClassesTitle_LeadsWithTheSchedule() => InUkrainian(() =>
+    {
+        Assert.Equal("Розклад занять: Синтез · Поділ, Київ — FlowOS", PublicMetaDescriptions.StudioClassesTitle(L, "Синтез", Podil, "Київ"));
+        Assert.Equal("Розклад занять: Синтез — FlowOS", PublicMetaDescriptions.StudioClassesTitle(L, "Синтез", null, null));
+    });
+
+    [Fact]
+    public void PractitionerTitle_NamesTheRoleTheDisciplinesAndTheCity() => InUkrainian(() =>
+    {
+        Assert.Equal("Ольга Русіна · викладач · Медитація, Йога · Київ — FlowOS", PublicMetaDescriptions.PractitionerTitle(L, "Ольга Русіна", ["Медитація", "Йога"], "Київ"));
+        Assert.Equal("Ольга Русіна · викладач · Київ — FlowOS", PublicMetaDescriptions.PractitionerTitle(L, "Ольга Русіна", [], "Київ"));
+        Assert.Equal("Ольга Русіна — FlowOS", PublicMetaDescriptions.PractitionerTitle(L, "Ольга Русіна", [], null));
+    });
+
+    [Fact]
+    public void Titles_AreEnglishOnAnEnglishPage() => InEnglish(() =>
+    {
+        Assert.Equal("Olha Rusina · instructor · Yoga · Kyiv — FlowOS", PublicMetaDescriptions.PractitionerTitle(L, "Olha Rusina", ["Yoga"], "Kyiv"));
+        Assert.Equal("Class schedule: Syntez · Kyiv — FlowOS", PublicMetaDescriptions.StudioClassesTitle(L, "Syntez", null, "Kyiv"));
+    });
+
     [Fact]
     public void StudioFacts_IsTheDescriptionWithoutTheName() => InUkrainian(() =>
     {

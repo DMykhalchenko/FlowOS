@@ -23,7 +23,7 @@
 @inject TimeProvider Clock
 @implements IAsyncDisposable
 
-<PageTitle>@(StudioName is not null ? StudioName + Localizer["StudioClasses.ClassesSuffix"] : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
+<PageTitle>@(StudioName is not null ? PublicMetaDescriptions.StudioClassesTitle(Localizer, StudioName, _nap?.Business?.District, _nap?.AddressLocality) : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
     @if (StudioName is not null)
     {
@@ -31,15 +31,17 @@
         var description = PublicMetaDescriptions.StudioClasses(
             Localizer, System.Globalization.CultureInfo.CurrentUICulture, StudioName, _nap?.StreetAddress, PublicMetaDescriptions.CityWithDistrict(_nap?.AddressLocality, _nap?.Business?.District),
             _upcoming.Count(s => s.StartUtc < horizon));
+        @* #10315 — the tab, og and twitter titles name the place; the breadcrumb keeps the short «{Name} — Заняття», it is a link label, not a title. *@
         var classesTitle = StudioName + Localizer["StudioClasses.ClassesSuffix"];
+        var pageTitle = PublicMetaDescriptions.StudioClassesTitle(Localizer, StudioName, _nap?.Business?.District, _nap?.AddressLocality);
         var url = PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug + "/classes";
         <meta name="description" content="@description" />
-        <meta property="og:title" content="@classesTitle" />
+        <meta property="og:title" content="@pageTitle" />
         <meta property="og:description" content="@description" />
         <meta property="og:url" content="@url" />
         <meta property="og:type" content="website" />
         <meta name="twitter:card" content="@(ImageUrl is null ? "summary" : "summary_large_image")" />
-        <meta name="twitter:title" content="@classesTitle" />
+        <meta name="twitter:title" content="@pageTitle" />
         <meta name="twitter:description" content="@description" />
         @* #3884 — the nearest upcoming class's own cover image, or its hall's photo, or nothing: this page
            lists many classes, not one, so there is no single "the" event image to promise. ImageUrl is a

@@ -1140,9 +1140,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="PractitionerPublic.NotFoundPageTitle" xml:space="preserve">
     <value>Not found — FlowOS</value>
   </data>
-  <data name="PractitionerPublic.PageTitleSuffix" xml:space="preserve">
-    <value> — FlowOS</value>
-  </data>
   <data name="PractitionerPublic.MetaDescriptionSuffix" xml:space="preserve">
     <value> — independent practitioner on FlowOS. Book classes and explore upcoming sessions.</value>
   </data>
@@ -4152,6 +4149,14 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="PublicHeader.MenuClose" xml:space="preserve">
     <value>Close menu</value>
+  </data>
+  <data name="Title.Schedule" xml:space="preserve">
+    <value>Class schedule</value>
+    <comment>#10315 — the lead of the /s/{slug}/classes title: «Class schedule: {Space} · {district}, {city} — FlowOS».</comment>
+  </data>
+  <data name="Title.Teacher" xml:space="preserve">
+    <value>instructor</value>
+    <comment>#10315 — the role in the /p/{slug} title: «{Name} · instructor · {disciplines} · {city} — FlowOS».</comment>
   </data>
   <data name="StudioHome.PageTitleSuffix" xml:space="preserve">
     <value> — studio</value>
