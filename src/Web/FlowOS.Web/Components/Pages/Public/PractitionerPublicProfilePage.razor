@@ -20,6 +20,7 @@
 @using FlowOS.Web.Profile
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @inject IPractitionerClient Practitioner
+@inject FlowOS.Web.Practitioner.IConductedClassesClient Conducted
 @inject FlowOS.Web.Messenger.IPractitionerInstagramClient InstagramClient
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader Catalogue
@@ -113,6 +114,7 @@ else
                      MarkInitials="@NameInitials.Of(Profile.DisplayName, 1)"
                      Eyebrow="HeroEyebrow"
                      Subtitle="@DeskSubtitle"
+                     Held="@HeldLine"
                      ShowShare="@(_ownerStatus is null)"
                      FootNote="@OwnerNote"
                      ShareLabel="@Localizer["PractitionerPublic.HeroShareAria"]"
@@ -231,6 +233,7 @@ else
                     Eyebrow="HeroEyebrow"
                     Meta="@(FactsSentence ?? HeroMeta)"
                     Followers="@HeroFollowers"
+                    Held="@HeldLine"
                     BookHref="@NextSession?.BookingHrefOver(Slug)"
                     BookTitle="@Localizer["PractitionerPublic.HeroBook"]"
                     BookWhen="@HeroBookWhen"
@@ -360,6 +363,7 @@ else
                     </button>
                 }
                 <CatalogueMoreLine TeacherSlug="@Slug" />
+                <PeerTeachers TeacherSlug="@Slug" />
             </section>
         }
 
@@ -585,6 +589,7 @@ else
         _sessions = sessions;
         _sessionsExpanded = false;
         _studios = studios;
+        _conducted = profile is null ? 0 : await Conducted.CountAsync(profile.ActorId, CancellationToken.None);
 
 
         await ResolveFollowStateAsync();
@@ -775,6 +780,11 @@ else
             return words;
         }
     }
+
+    // #10318 — «Проведено 48 занять на FlowOS»: the classes this teacher has held, a person's tally; nothing at all while it is zero (absent is not «0», the teacher may simply not have started).
+    private int _conducted;
+
+    private string? HeldLine => _conducted > 0 ? ProfileMetaFormatter.Plural(Localizer, "PractitionerPublic.Conducted", _conducted) : null;
 
     private string? HeroFollowers => Profile is { FollowerCount: > 0 }
         ? ProfileMetaFormatter.Plural(Localizer, "PractitionerPublic.Followers", Profile.FollowerCount)
