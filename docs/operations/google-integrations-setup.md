@@ -466,3 +466,17 @@ A space administrator connected the studio calendar on staging: the code exchang
 ### Walk of the studio calendar on staging (G3b)
 
 *To be filled in after the deploy:* space administrator account, consent screen shows only the non-sensitive permission, `POST /calendars` 200, `POST …/events` 200 on a class, `DELETE …/events/<id>` 204 on its cancel, nothing written to `primary`.
+
+### Business Profile API access request (G4, #10258)
+
+The Business Profile APIs give a new Cloud project **zero quota until Google approves an access request**, and approval takes weeks, so the request is filed before any code. The owner files it from the Cloud project (`flowos-503815`) through Google's Business Profile API access form; an agent cannot file it and does not hold the account. Draft of what it says (every line below is a fact about FlowOS or a plan the architecture file already records; nothing here is filed yet):
+
+- **Who:** FlowOS, a platform where a space (studio, a place a teacher rents or runs) and its teachers keep a public page, a schedule and bookings. A space owner connects **their own** Business Profile; FlowOS never reads or writes a profile its owner did not connect.
+- **Use:** (1) on the owner's confirmation, copy the profile's **name, address and phone** onto the space's FlowOS page; (2) set the profile's booking link to the space's FlowOS page `https://flowos.in.ua/s/{slug}`; (3) later, show the profile's reviews on that page. Scope requested: `business.manage`, only for these calls.
+- **Not done:** no posting on the owner's behalf, no bulk access to profiles the owner did not connect, no resale of the data. Imported fields stay on the space page until the owner changes or removes them, and disconnecting deletes the stored tokens.
+- **Where it is shown:** `Налаштування → Інтеграції → Бізнес-профіль Google` and the row «Взяти з Google» on the space page contacts sheet (boards `IntegrationsGoogleBusiness*`, `SpaceEditSocialGoogle`).
+
+**Reference of the filed request: _not filed — the owner records the date and the reference here._** Google's stated conditions (profile verified for 60+ days, a clear use case) are checked against the profile the owner files from, which this file does not know.
+
+**Open until measured:** whether Place Actions accepts a FlowOS link as the booking link, and whether the API terms allow keeping the copied name, address and phone on the space page (Maps/Business Profile terms on storing copied data — the import only copies after the person confirms). Record the result of both here when they are known.
+
