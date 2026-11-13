@@ -220,6 +220,10 @@ public sealed class SchedulingDbContext : DbContext
             b.Property(s => s.ResumeAtUtc).HasColumnName("resume_at_utc");
             b.Property(s => s.AlarmSinceUtc).HasColumnName("alarm_since_utc");
             b.Property(s => s.BookingOpenedAtUtc).HasColumnName("booking_opened_at_utc");
+            // D52-B1 / #10300 — the «Скасувати, якщо мало записів» rule: both null = off (every row before it).
+            b.Property(s => s.MinBookingsCount).HasColumnName("min_bookings_count");
+            b.Property(s => s.MinBookingsHoursBefore).HasColumnName("min_bookings_hours_before");
+            b.Ignore(s => s.MinBookings);
             b.Property(s => s.MeetingLink)
              .HasConversion(
                  v => v.HasValue ? v.Value.Value : null,

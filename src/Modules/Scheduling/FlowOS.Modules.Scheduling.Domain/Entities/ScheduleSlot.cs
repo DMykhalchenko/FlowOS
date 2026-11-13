@@ -53,6 +53,12 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // is always authoritative. Set freely at creation, locked after the first booking (SetPaymentTerms). Read
     // fresh by Payments/Booking off the slot (#7424), never carried in a domain event.
     public PaymentTerms PaymentTerms { get; private set; } = PaymentTerms.Default;
+    // D52-B1 / #10300 — «Скасувати, якщо мало записів»: two columns, both null (the rule is off — what every class before it behaved as) or both set. Read it
+    // through MinBookings, which is the value object; the pair is stored flat so EF binds scalars. Never travels in a domain event.
+    public int? MinBookingsCount { get; private set; }
+    public int? MinBookingsHoursBefore { get; private set; }
+    public MinBookingsRule? MinBookings =>
+        MinBookingsCount is { } count && MinBookingsHoursBefore is { } hours ? new MinBookingsRule(count, hours) : null;
     public string Title { get; private set; } = string.Empty;
     // #7306 — null only on a DRAFT that has not been given a time yet (the event wizard's «Чернетка», DEC-204): every
     // other state carries one, because OpenBooking refuses a slot without it. Read it through IsComplete / the
@@ -1106,6 +1112,10 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (hallCapacity.HasValue && capacity > hallCapacity.Value)
             throw new InvalidOperationException("schedule.slot_capacity_exceeds_hall");
 
+        // A smaller class must still be able to reach the minimum it was given: N is 1…capacity.
+        if (MinBookingsCount > capacity)
+            throw new InvalidOperationException("schedule.min_bookings_exceeds_capacity");
+
         EnsureIndividualHasOneSeat(EventType, capacity);
 
         if (priceKopecks < 0)
@@ -1456,6 +1466,21 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             throw new InvalidOperationException("schedule.payment_terms_locked");
 
         PaymentTerms = terms;
+        Touch();
+    }
+
+    // D52-B1 / #10300 — sets or clears (null) the rule. Unlike the payment terms it is NOT locked by bookings: it changes nothing the booked agreed to pay
+    // for, only when the class may be called off, and the owner can still cancel by hand at any moment. A class that has begun is past it.
+    public void SetMinBookingsRule(MinBookingsRule? rule)
+    {
+        EnsureNotCancelled();
+        rule?.EnsureValid(Capacity);
+
+        if (rule?.MinBookings == MinBookingsCount && rule?.HoursBefore == MinBookingsHoursBefore)
+            return;
+
+        MinBookingsCount = rule?.MinBookings;
+        MinBookingsHoursBefore = rule?.HoursBefore;
         Touch();
     }
 
