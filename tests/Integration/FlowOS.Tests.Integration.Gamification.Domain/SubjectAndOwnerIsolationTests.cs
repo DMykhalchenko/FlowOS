@@ -219,7 +219,9 @@ public sealed class SubjectAndOwnerIsolationTests(SharedPostgresContainer postgr
     {
         await MigrateAsync();
         var teacher = PlatformActorId.New();
-        var student = GamificationSubject.OfActor(PlatformActorId.New());
+        var studentActor = PlatformActorId.New();
+        var student = GamificationSubject.OfActor(studentActor);
+        var studentFact = new FixedStudentFact((teacher, studentActor));
         var tenant = TenantId.New();
         var someClient = GamificationSubject.OfClient(Guid.NewGuid());
         var reward = Reward.Create(RewardOwner.Practitioner(teacher), "Badge", 10);
@@ -233,7 +235,7 @@ public sealed class SubjectAndOwnerIsolationTests(SharedPostgresContainer postgr
 
         await using (var ctx = NewContext())
         {
-            await new GrantRewardHandler(new RewardRepository(ctx), new RewardGrantRepository(ctx), new PointTransactionRepository(ctx))
+            await new GrantRewardHandler(new RewardRepository(ctx), new RewardGrantRepository(ctx), new PointTransactionRepository(ctx), [studentFact])
                 .HandleAsync(new GrantRewardCommand(null, student, reward.Id, "badge:1"), CancellationToken.None);
         }
 
@@ -245,7 +247,7 @@ public sealed class SubjectAndOwnerIsolationTests(SharedPostgresContainer postgr
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
         {
             await using var ctx = NewContext();
-            await new GrantRewardHandler(new RewardRepository(ctx), new RewardGrantRepository(ctx), new PointTransactionRepository(ctx))
+            await new GrantRewardHandler(new RewardRepository(ctx), new RewardGrantRepository(ctx), new PointTransactionRepository(ctx), [studentFact])
                 .HandleAsync(new GrantRewardCommand(tenant, someClient, reward.Id, "badge:2"), CancellationToken.None);
         });
         Assert.Equal("gamification.reward_not_available", ex.Message);

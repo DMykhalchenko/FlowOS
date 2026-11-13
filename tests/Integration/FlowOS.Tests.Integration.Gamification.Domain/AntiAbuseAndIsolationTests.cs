@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Gamification.Application.Commands;
@@ -50,10 +51,11 @@ public sealed class AntiAbuseAndIsolationTests(SharedPostgresContainer postgres)
             .HandleAsync(new AwardPointsCommand(tenant, subject, points, source, "r"), CancellationToken.None);
     }
 
-    private async Task RedeemAsync(TenantId? tenant, GamificationSubject subject, RewardId reward, string source)
+    private async Task RedeemAsync(
+        TenantId? tenant, GamificationSubject subject, RewardId reward, string source, params IPractitionerStudentFact[] studentFacts)
     {
         await using var ctx = NewContext();
-        await new GrantRewardHandler(new RewardRepository(ctx), new RewardGrantRepository(ctx), new PointTransactionRepository(ctx))
+        await new GrantRewardHandler(new RewardRepository(ctx), new RewardGrantRepository(ctx), new PointTransactionRepository(ctx), studentFacts)
             .HandleAsync(new GrantRewardCommand(tenant, subject, reward, source), CancellationToken.None);
     }
 
@@ -164,22 +166,57 @@ public sealed class AntiAbuseAndIsolationTests(SharedPostgresContainer postgres)
     }
 
     [Fact]
-    public async Task AnActorWithPoints_CanRedeemAnyTeachersReward_TodayNoRelationshipIsChecked()
+    public async Task ATeachersReward_IsRefusedToAnActorWhoIsNotTheirStudent_AndNothingIsSpent()
     {
-        // A LIMIT, pinned so it is a decision to change and not a thing to rediscover. A teacher's reward is found by «no tenant»
-        // alone (RewardRepository.FindAsync reads the tenant, not the owner), and a platform actor has one ledger across every teacher
-        // (DEC-154: no tenant to tell two teachers apart). So an actor whose points came from teacher A's plan can redeem teacher B's
-        // reward. It is LATENT: the one endpoint that redeems (`POST /gamification/rewards/{id}/grant`) takes a studio tenant claim and a
-        // client id, so no product path hands an actor to this handler yet. The day one does (a student redeeming, or #7400's free
-        // class for a teacher), it must check that the student is the teacher's — and this test is the one to turn around.
+        // #10290 — turned around from the pinned limit «…TodayNoRelationshipIsChecked». A platform actor has one ledger across every
+        // teacher (DEC-154), so the tenant scope cannot tell two teachers apart: the handler asks whether the actor is the owner's
+        // student. Points earned on teacher A's plan do not buy teacher B's reward.
         var teacherA = PlatformActorId.New();
         var teacherB = PlatformActorId.New();
-        var student = GamificationSubject.OfActor(PlatformActorId.New());
+        var studentActor = PlatformActorId.New();
+        var student = GamificationSubject.OfActor(studentActor);
         var rewardOfB = Reward.Create(RewardOwner.Practitioner(teacherB), "B's badge", 10);
         await SaveAsync(rewardOfB);
         await AwardAsync(null, student, 30, $"completed:{teacherA.Value}"); // earned on teacher A's plan
 
-        await RedeemAsync(null, student, rewardOfB.Id, "r:1");
+        // «Not available», not «forbidden», for the reason another studio's reward is: it does not leak.
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => RedeemAsync(null, student, rewardOfB.Id, "r:1", new FixedStudentFact((teacherA, studentActor))));
+
+        Assert.Equal("gamification.reward_not_available", ex.Message);
+        Assert.Equal(30, await BalanceAsync(null, student));
+        await using var read = NewContext();
+        Assert.Equal(0, await read.RewardGrants.CountAsync());
+    }
+
+    [Fact]
+    public async Task ATeachersReward_IsRefused_WhenNoStudentFactIsRegistered()
+    {
+        // Fails closed: no module answering means nobody is anyone's student.
+        var teacher = PlatformActorId.New();
+        var student = GamificationSubject.OfActor(PlatformActorId.New());
+        var reward = Reward.Create(RewardOwner.Practitioner(teacher), "Badge", 0);
+        await SaveAsync(reward);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RedeemAsync(null, student, reward.Id, "r:1"));
+
+        Assert.Equal("gamification.reward_not_available", ex.Message);
+        await using var read = NewContext();
+        Assert.Equal(0, await read.RewardGrants.CountAsync());
+    }
+
+    [Fact]
+    public async Task ATeachersReward_IsGranted_WhenAnyOneFactSaysTheActorIsTheirStudent()
+    {
+        var teacher = PlatformActorId.New();
+        var studentActor = PlatformActorId.New();
+        var student = GamificationSubject.OfActor(studentActor);
+        var reward = Reward.Create(RewardOwner.Practitioner(teacher), "Badge", 10);
+        await SaveAsync(reward);
+        await AwardAsync(null, student, 30, $"completed:{teacher.Value}");
+
+        // Two facts, as in the host (an enrollment; an attended class): one saying no does not veto the other saying yes.
+        await RedeemAsync(null, student, reward.Id, "r:1", new FixedStudentFact(), new FixedStudentFact((teacher, studentActor)));
 
         await using var read = NewContext();
         Assert.Equal(1, await read.RewardGrants.CountAsync());

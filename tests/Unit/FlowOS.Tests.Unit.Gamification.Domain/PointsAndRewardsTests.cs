@@ -130,7 +130,7 @@ public sealed class PointsAndRewardsTests
         rewards.Store.Add(reward);
         await new AwardPointsHandler(points).HandleAsync(new AwardPointsCommand(Tenant, Client, 30, "a:1", "x"), default);
 
-        var handler = new GrantRewardHandler(rewards, grants, points);
+        var handler = new GrantRewardHandler(rewards, grants, points, []);
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
             () => handler.HandleAsync(new GrantRewardCommand(Tenant, Client, reward.Id, "grant:1"), default));
         Assert.Equal("gamification.insufficient_points", ex.Message);
@@ -146,7 +146,7 @@ public sealed class PointsAndRewardsTests
         rewards.Store.Add(reward);
         await new AwardPointsHandler(points).HandleAsync(new AwardPointsCommand(Tenant, Client, 150, "a:1", "x"), default);
 
-        var handler = new GrantRewardHandler(rewards, grants, points);
+        var handler = new GrantRewardHandler(rewards, grants, points, []);
         var cmd = new GrantRewardCommand(Tenant, Client, reward.Id, "grant:1");
         await handler.HandleAsync(cmd, default);
         await handler.HandleAsync(cmd, default);
@@ -165,7 +165,7 @@ public sealed class PointsAndRewardsTests
         var reward = Reward.Create(RewardOwner.Studio(Tenant), "Badge", 0);
         rewards.Store.Add(reward);
 
-        var handler = new GrantRewardHandler(rewards, grants, points);
+        var handler = new GrantRewardHandler(rewards, grants, points, []);
         var cmd = new GrantRewardCommand(Tenant, Client, reward.Id, "grant:zero");
         await handler.HandleAsync(cmd, default);
         await handler.HandleAsync(cmd, default);

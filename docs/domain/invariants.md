@@ -1510,6 +1510,13 @@ This is a source of truth for:
 - Severity: High
 - Error Code: —
 
+### INV-GAM-006
+- Context: Gamification
+- Aggregate: RewardGrant
+- Rule: A teacher's reward (owner kind `Practitioner`) is granted only to that teacher's own student — a platform actor enrolled in one of the teacher's plans, or with an attended class of theirs — because a platform actor has one ledger across every teacher (DEC-154) and the tenant scope cannot tell two teachers apart (DEC-248 D20-R4, #10290). Gamification asks through the kernel port `IPractitionerStudentFact`, which LearningPaths and Relationships each answer for their own fact; any one saying yes is enough, and none registered means no. Anyone else is refused as not available, with nothing granted or spent.
+- Severity: High
+- Error Code: `gamification.reward_not_available`
+
 ---
 
 ## Learning Paths
