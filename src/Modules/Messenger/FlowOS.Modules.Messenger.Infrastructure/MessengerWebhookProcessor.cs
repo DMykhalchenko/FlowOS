@@ -55,11 +55,15 @@ internal sealed class MessengerWebhookProcessor : IMessengerWebhookProcessor
         }
         catch (JsonException)
         {
+            _logger.LogWarning("Messenger webhook: the body is not a valid payload ({Length} chars); nothing processed.", rawJson.Length);
             return;
         }
 
         if (payload?.Entry is null)
+        {
+            _logger.LogInformation("Messenger webhook: no entries in the payload (object {Object}); nothing processed.", payload?.Object);
             return;
+        }
 
         var surface = payload.Object switch
         {
@@ -69,12 +73,20 @@ internal sealed class MessengerWebhookProcessor : IMessengerWebhookProcessor
         };
 
         if (surface is null)
+        {
+            _logger.LogInformation("Messenger webhook: object {Object} is neither a page nor an instagram account; nothing processed.", payload.Object);
             return;
+        }
+
+        _logger.LogInformation("Messenger webhook: {Surface} payload with {Entries} entr(ies).", surface, payload.Entry.Count);
 
         foreach (var entry in payload.Entry)
         {
             if (entry.Messaging is null)
+            {
+                _logger.LogInformation("Messenger webhook: entry {PageId}/{Surface} carries no messaging events; skipped.", entry.Id, surface);
                 continue;
+            }
 
             var pageId = new MetaPageId(entry.Id);
 
@@ -90,6 +102,8 @@ internal sealed class MessengerWebhookProcessor : IMessengerWebhookProcessor
                     continue;
                 }
 
+                _logger.LogInformation(
+                    "Messenger webhook: entry {PageId}/{Surface} is the platform account; {Events} event(s).", entry.Id, surface, entry.Messaging.Count);
                 await ProcessPlatformEntryAsync(entry, pageId, surface.Value, cancellationToken).ConfigureAwait(false);
                 continue;
             }
@@ -111,10 +125,16 @@ internal sealed class MessengerWebhookProcessor : IMessengerWebhookProcessor
                 continue;
             }
 
+            _logger.LogInformation(
+                "Messenger webhook: entry {PageId}/{Surface} belongs to a studio connection; {Events} event(s).", entry.Id, surface, entry.Messaging.Count);
+
             foreach (var messaging in entry.Messaging)
             {
                 if (messaging.Sender?.Id is not { Length: > 0 } pageScopedUserId)
+                {
+                    _logger.LogInformation("Messenger webhook: an event on {PageId}/{Surface} has no sender; skipped.", entry.Id, surface);
                     continue;
+                }
 
                 var refCode = messaging.Referral?.Ref ?? messaging.Postback?.Referral?.Ref;
 
@@ -142,6 +162,10 @@ internal sealed class MessengerWebhookProcessor : IMessengerWebhookProcessor
                         .ConfigureAwait(false)
                     : existing;
 
+                _logger.LogInformation(
+                    "Messenger webhook: studio event on {PageId}/{Surface}: code {HasCode}, person found {HasActor}, binding {Status}.",
+                    entry.Id, surface, refCode is { Length: > 0 }, actorId is not null, binding?.Status);
+
                 if (binding is not null && messaging.Message is not null)
                 {
                     binding.UpdateLastMessageSeen();
@@ -157,7 +181,10 @@ internal sealed class MessengerWebhookProcessor : IMessengerWebhookProcessor
         foreach (var messaging in entry.Messaging!)
         {
             if (messaging.Sender?.Id is not { Length: > 0 } pageScopedUserId)
+            {
+                _logger.LogInformation("Messenger platform webhook: an event on {Surface} has no sender; skipped.", surface);
                 continue;
+            }
 
             var command = new PlatformMessengerInboundCommand(
                 surface, pageId, pageScopedUserId,
@@ -167,6 +194,9 @@ internal sealed class MessengerWebhookProcessor : IMessengerWebhookProcessor
             try
             {
                 var result = await _platformInbound.HandleAsync(command, cancellationToken).ConfigureAwait(false);
+                _logger.LogInformation(
+                    "Messenger platform webhook: inbound on {Surface}: code {HasCode}, message {IsMessage}, result {Result}.",
+                    surface, command.RefCode is { Length: > 0 }, command.IsMessage, result);
                 if (result == PlatformMessengerInboundResult.Rejected)
                 {
                     _logger.LogWarning(

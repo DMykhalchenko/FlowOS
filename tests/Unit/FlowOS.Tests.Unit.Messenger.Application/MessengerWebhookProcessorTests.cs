@@ -142,7 +142,7 @@ public sealed class MessengerWebhookProcessorTests
         Assert.NotNull(binding!.LastMessageAtUtc);
     }
 
-    private sealed class FakePageConnectionRepository(MessengerPageConnection? connection) : IMessengerPageConnectionRepository
+    internal sealed class FakePageConnectionRepository(MessengerPageConnection? connection) : IMessengerPageConnectionRepository
     {
         public Task<MessengerPageConnection?> FindAsync(TenantId tenantId, MetaPageId pageId, MessengerSurface surface, CancellationToken ct) =>
             Task.FromResult(connection);
@@ -160,7 +160,7 @@ public sealed class MessengerWebhookProcessorTests
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }
 
-    private sealed class FakeBindingRepository : IMessengerIdentityBindingRepository
+    internal sealed class FakeBindingRepository : IMessengerIdentityBindingRepository
     {
         public List<MessengerIdentityBinding> All { get; } = [];
 
@@ -189,7 +189,7 @@ public sealed class MessengerWebhookProcessorTests
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }
 
-    private sealed class FakeLinkCodeRepository(MessengerLinkCode? seeded = null) : IMessengerLinkCodeRepository
+    internal sealed class FakeLinkCodeRepository(MessengerLinkCode? seeded = null) : IMessengerLinkCodeRepository
     {
         public Task<MessengerLinkCode?> FindByCodeAsync(TenantId tenantId, string code, CancellationToken ct) =>
             Task.FromResult(seeded is not null && seeded.TenantId == tenantId && seeded.Code == code ? seeded : null);
