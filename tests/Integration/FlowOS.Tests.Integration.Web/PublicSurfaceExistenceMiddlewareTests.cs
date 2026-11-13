@@ -14,6 +14,7 @@ using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
+using FlowOS.Modules.Attendance.Infrastructure.Persistence;
 using FlowOS.Modules.Messenger.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using FlowOS.Tests.TestKit;
@@ -102,6 +103,8 @@ public sealed class PublicSurfaceWorld : IAsyncLifetime
         await MigrateAsync(new RelationshipsDbContext(Options<RelationshipsDbContext>(connectionString)));
         // #10243 — same reason: the «Зв'язок» of /p/{slug} reads the teacher's confirmed Instagram via MessengerDbContext.
         await MigrateAsync(new MessengerDbContext(Options<MessengerDbContext>(connectionString)));
+        // #10318 — same reason: the teacher's held-class count is read through AttendanceDbContext.
+        await MigrateAsync(new AttendanceDbContext(Options<AttendanceDbContext>(connectionString)));
 
         await SeedAsync(connectionString);
 
@@ -825,6 +828,8 @@ public sealed class PublicSurfaceWebFactory : WebApplicationFactory<Program>
             Repoint<RelationshipsDbContext>(services);
             // #10243 — same reason: /p/{slug} reads the teacher's confirmed Instagram via MessengerDbContext.
             Repoint<MessengerDbContext>(services);
+            // #10318 — same reason: the profile head reads the teacher's held-class count via AttendanceDbContext (GetConductedClassCountQueryHandler).
+            Repoint<AttendanceDbContext>(services);
         });
     }
 
