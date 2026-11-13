@@ -497,6 +497,9 @@ public abstract class FlowOSTestContext : BunitContext
         Services.TryAddSingleton<TimeProvider>(TimeProvider.System);
         // #9976 4d — the links into the class catalogue: none unless a test says so, so no page draws a «Ще йога у Києві» line.
         Services.TryAddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueLinks, NullClassCatalogueLinks>();
+        // #10318 — the block «Інші викладачі напряму …» and the held-class line of /p: none unless a test says so.
+        Services.TryAddScoped<FlowOS.Web.ClassCatalogue.IClassCataloguePeers, NullClassCataloguePeers>();
+        Services.TryAddScoped<FlowOS.Web.Practitioner.IConductedClassesClient, NullConductedClassesClient>();
         // #8317 — «Із ваших занять» on the space's disciplines; no classes unless a test says so.
         Services.TryAddScoped<FlowOS.Web.Scheduling.ISpaceTaughtDisciplinesClient, NullSpaceTaughtDisciplinesClient>();
         // «Для кого» on /p (#9311) names the audiences through the catalogue; the real document, as in production.
@@ -1706,6 +1709,16 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?> ForDirectionAsync(string directionKey, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?>(null);
 
         public Task<bool> CatalogueExistsAsync(CancellationToken cancellationToken) => Task.FromResult(false);
+    }
+
+    private sealed class NullClassCataloguePeers : FlowOS.Web.ClassCatalogue.IClassCataloguePeers
+    {
+        public Task<FlowOS.Web.ClassCatalogue.ClassCataloguePeers?> ForTeacherAsync(string teacherSlug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.ClassCatalogue.ClassCataloguePeers?>(null);
+    }
+
+    private sealed class NullConductedClassesClient : FlowOS.Web.Practitioner.IConductedClassesClient
+    {
+        public Task<int> CountAsync(Guid actorId, CancellationToken cancellationToken) => Task.FromResult(0);
     }
 
     private sealed class NoInstagramClient : FlowOS.Web.Messenger.IPractitionerInstagramClient

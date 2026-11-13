@@ -95,6 +95,11 @@
         {
             <p class="pub-hero-meta">@Meta</p>
         }
+        @* #10318: «Проведено N занять на FlowOS» — the held-class count, on the phone too (board PublicProfile); absent when the teacher has held none. *@
+        @if (!string.IsNullOrEmpty(Held))
+        {
+            <p class="pub-hero-held">@Held</p>
+        }
         @* D36-P4: the phone carries no numbers in the head; the desktop head shows the count (DeskPublic). *@
         @if (!string.IsNullOrEmpty(Followers))
         {
@@ -225,6 +230,8 @@
     [Parameter] public string? Meta { get; set; }
 
     [Parameter] public string? Followers { get; set; }
+
+    [Parameter] public string? Held { get; set; }
 
     // The pill at the foot; absent when there is nothing to book.
     [Parameter] public string? BookHref { get; set; }
