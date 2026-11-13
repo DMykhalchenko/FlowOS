@@ -1530,6 +1530,33 @@
   <data name="Feed.EnrollmentsPlans" xml:space="preserve">
     <value>Плани</value>
   </data>
+  <data name="Learning.Streak" xml:space="preserve">
+    <value>Серія</value>
+  </data>
+  <data name="Learning.StreakWeeksOne" xml:space="preserve">
+    <value>тиждень поспіль</value>
+  </data>
+  <data name="Learning.StreakWeeksFew" xml:space="preserve">
+    <value>тижні поспіль</value>
+  </data>
+  <data name="Learning.StreakWeeksMany" xml:space="preserve">
+    <value>тижнів поспіль</value>
+  </data>
+  <data name="Learning.StreakBarsLabel" xml:space="preserve">
+    <value>Відвідування за 12 тижнів</value>
+  </data>
+  <data name="Learning.Badges" xml:space="preserve">
+    <value>Значки</value>
+  </data>
+  <data name="Learning.BadgesEarned" xml:space="preserve">
+    <value>Отримано {0} з {1}</value>
+  </data>
+  <data name="Learning.BadgeEarned" xml:space="preserve">
+    <value>{0} — отримано</value>
+  </data>
+  <data name="Learning.BadgeAhead" xml:space="preserve">
+    <value>{0} — ще не отримано</value>
+  </data>
   <data name="Enrollment.ProgressOf" xml:space="preserve">
     <value>{0} з {1}</value>
   </data>

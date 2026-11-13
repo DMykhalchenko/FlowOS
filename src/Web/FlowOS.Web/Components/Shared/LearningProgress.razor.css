@@ -1,0 +1,104 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board Learning (#7358): «Серія» — the section label 13/700 over a hairline of the ink at 45 %, margin 16 above; the streak row
+   padding 12/0 with a hairline of the ink at 13 % under it; the number Cormorant 40/600; «тижнів поспіль» 12 in the muted ink; twelve
+   bars in a 40 px band, 4 px apart, 3 px radius, take at full strength for the streak and 55 % before it, an empty week the ink at 20 %.
+   The row «Значки» 52 tall: the word 15, the count 13 muted, a chevron. */
+.lp-label {
+    margin: 16px 16px 0;
+    padding: 0 0 7px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    font: 700 var(--text-sm)/1.2 var(--sans);
+    color: var(--sumi);
+}
+
+.lp-streak {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    margin-inline: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.lp-streak-number {
+    font: 600 40px/1 var(--display);
+    color: var(--sumi);
+}
+
+.lp-streak-words {
+    font: 400 12px/1.3 var(--sans);
+    color: var(--sumi-2);
+    white-space: nowrap;
+}
+
+.lp-bars {
+    flex: 1 1 0;
+    height: 40px;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 4px;
+    align-items: end;
+}
+
+.lp-bar {
+    border-radius: 3px;
+    background: var(--take);
+}
+
+.lp-bar--before { opacity: .55; }
+
+.lp-bar--empty { background: color-mix(in srgb, var(--sumi) 20%, transparent); }
+
+.lp-bar--h0 { height: 6px; }
+.lp-bar--h1 { height: 14px; }
+.lp-bar--h2 { height: 20px; }
+.lp-bar--h3 { height: 28px; }
+
+.lp-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: calc(100% - 32px);
+    min-height: 52px;
+    margin-inline: 16px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-row);
+    background: transparent;
+    color: var(--sumi);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .lp-row:hover { background: var(--tint-hover); }
+}
+
+.lp-row:active { background: var(--tint-press); }
+
+.lp-row:focus-visible {
+    outline: 2px solid var(--sumi);
+    outline-offset: -2px;
+}
+
+/* DeskLearningBadges: the row whose sheet is open in the panel — DeskBooked's selected row, the ink at 7 %, 12 px corners. */
+.lp-row[aria-current="true"] {
+    width: calc(100% - 8px);
+    margin-inline: 4px;
+    padding-inline: 12px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--sumi) 7%, transparent);
+}
+
+.lp-row-title {
+    flex: 1 1 0;
+    font: 400 var(--text-md)/1.3 var(--sans);
+}
+
+.lp-row-count {
+    font: 400 var(--text-sm)/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+.lp-row ::deep svg { color: var(--sumi-2); }

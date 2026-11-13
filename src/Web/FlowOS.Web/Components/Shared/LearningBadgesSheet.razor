@@ -1,0 +1,37 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The «Значки» sheet of «Навчання» (#7358; boards LearningBadges, LearningBadgesDark, DeskLearningBadges — owner, PR #10288). A 3×N grid
+   of 64 px badges: earned — a tinted circle with a take outline; not earned — dashed, muted 45 % (DEC-217, D15-S9). Earned first, in
+   the order they were given, then the active badge rules of the person's places (DEC-403 item 4). A badge's glyph is its rule's
+   FlowIcon key (DEC-369 B); its label is the badge's name only.
+
+   No actions, so no dock row: the navigation dock stays (D52-K1). At 1440 the panel adds the eyebrow «Навчання» and a hairline under
+   the hero, as DeskBooked's panel does; the phone sheet has neither. *@
+@using FlowOS.Modules.Gamification.Application.Queries
+@using FlowOS.Web.Localization
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="lbs">
+    <header class="lbs-hero">
+        <div class="lbs-ctx">@Localizer["Feed.GroupEnrollments"]</div>
+        <h2 class="lbs-title">@Localizer["Learning.Badges"]</h2>
+        <p class="lbs-sub">@string.Format(Localizer["Learning.BadgesEarned"].Value, Earned, Overview.Badges.Count)</p>
+    </header>
+
+    <div class="lbs-grid" role="list" aria-label="@Localizer["Learning.Badges"]">
+        @foreach (var badge in Overview.Badges)
+        {
+            <div class="lbs-badge @(badge.Earned ? "lbs-badge--earned" : "lbs-badge--ahead")" role="listitem"
+                 aria-label="@string.Format(Localizer[badge.Earned ? "Learning.BadgeEarned" : "Learning.BadgeAhead"].Value, badge.Name)">
+                <span class="lbs-circle"><FlowIcon Name="@badge.IconKey" Size="28" Decorative="true" /></span>
+                <span class="lbs-name">@badge.Name</span>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public AchievementsOverviewDto Overview { get; set; } = default!;
+
+    private int Earned => Overview.Badges.Count(b => b.Earned);
+}
