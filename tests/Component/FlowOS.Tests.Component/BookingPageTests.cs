@@ -49,6 +49,8 @@ namespace FlowOS.Tests.Component;
 // order never charged.
 public sealed class BookingPageTests : FlowOSTestContext
 {
+    static BookingPageTests() => BookingPage.ResumeOrderPollInterval = TimeSpan.Zero;
+
     private static readonly Guid SlotId = Guid.NewGuid();
     private static readonly TenantId Tenant = new(Guid.NewGuid());
     private static readonly Guid ActorId = Guid.NewGuid();
@@ -1953,6 +1955,28 @@ public sealed class BookingPageTests : FlowOSTestContext
     {
         var bookingId = Guid.NewGuid();
         var eventDetail = OwnedBookingEventDetail(bookingId, owes: true);
+        eventDetail.InitiateBookingPaymentAsync(
+                SlotId, bookingId, Arg.Any<PlatformActorId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new OnlineCheckoutResult(PaymentProvider.Monobank, Guid.NewGuid(), null, null, "https://pay.example/invoice"));
+
+        var cut = RenderLandedWithBooked(bookingId, eventDetail);
+
+        cut.WaitForAssertion(() => Assert.Equal("https://pay.example/invoice", cut.Find("a.bk-confirm-btn").GetAttribute("href")));
+        Assert.Empty(cut.FindAll(".bk-pay-status"));
+    }
+
+    // #10305 — the order is written by the booking's outbox event, so a visitor can land a moment before it exists («may be owed», no debt
+    // yet). The page reads again and offers the checkout once the order is there, instead of «оплату не завершено» with no way to pay.
+    [Fact]
+    public void LandedWithBooked_BeforeTheOrderExists_WaitsForItAndOffersTheCheckout()
+    {
+        var bookingId = Guid.NewGuid();
+        var eventDetail = Substitute.For<IEventDetailClient>();
+        eventDetail.GetMyBookingIdAsync(SlotId, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns((Guid?)bookingId);
+        var noOrderYet = new BookingPaymentState(BookingPayFlow.OnlineRequired, FullPriceKopecks, CanPay: true, HasOutstandingDebt: false);
+        var owed = new BookingPaymentState(BookingPayFlow.OnlineRequired, FullPriceKopecks, CanPay: true, HasOutstandingDebt: true);
+        eventDetail.GetBookingPaymentStateAsync(SlotId, bookingId, Arg.Any<CancellationToken>())
+            .Returns(noOrderYet, noOrderYet, owed);
         eventDetail.InitiateBookingPaymentAsync(
                 SlotId, bookingId, Arg.Any<PlatformActorId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new OnlineCheckoutResult(PaymentProvider.Monobank, Guid.NewGuid(), null, null, "https://pay.example/invoice"));
