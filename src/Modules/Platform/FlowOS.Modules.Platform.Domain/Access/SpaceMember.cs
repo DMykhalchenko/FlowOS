@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Events;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Domain.Events;
 
 namespace FlowOS.Modules.Platform.Domain.Access;
 
@@ -9,8 +11,14 @@ namespace FlowOS.Modules.Platform.Domain.Access;
 //
 // The Host role (FlowOSRoles.Host) stays what it was: the claim that a person works in a studio, behind every StudioStaff gate. This row is the
 // finer fact on top of it — WHICH of the two a Host is — so the 22 existing gates keep working and only the three owner-only areas read it.
-public sealed class SpaceMember : ITenantOwned
+public sealed class SpaceMember : ITenantOwned, IHasDomainEvents
 {
+    private readonly List<object> _domainEvents = [];
+
+    public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
+
     public Guid Id { get; private set; }
 
     public TenantId TenantId { get; private set; }
@@ -46,7 +54,7 @@ public sealed class SpaceMember : ITenantOwned
         if (actor == invitedBy)
             throw new InvalidOperationException("space_member.cannot_invite_self");
 
-        return new SpaceMember
+        var member = new SpaceMember
         {
             Id = Guid.NewGuid(),
             TenantId = space,
@@ -56,6 +64,8 @@ public sealed class SpaceMember : ITenantOwned
             InvitedBy = invitedBy,
             CreatedAtUtc = now,
         };
+        member._domainEvents.Add(new SpaceAdministratorInvited(space, member.Id, actor, invitedBy, now));
+        return member;
     }
 
     // Idempotent on an already-active member: accepting twice is one acceptance.
@@ -66,6 +76,16 @@ public sealed class SpaceMember : ITenantOwned
 
         Status = SpaceMemberStatus.Active;
         JoinedAtUtc = now;
+        _domainEvents.Add(new SpaceInvitationAccepted(TenantId, Id, ActorId, now));
+    }
+
+    // The owner takes an invitation back. Only an invitation that is still waiting can be withdrawn: an accepted administrator is removed, which is not an event of the invitation.
+    public void Withdraw(DateTimeOffset now)
+    {
+        if (Status != SpaceMemberStatus.Invited)
+            return;
+
+        _domainEvents.Add(new SpaceInvitationWithdrawn(TenantId, Id, ActorId, now));
     }
 
     // The owner is not removed; handing a space to someone else is a different act (a transfer), not built.

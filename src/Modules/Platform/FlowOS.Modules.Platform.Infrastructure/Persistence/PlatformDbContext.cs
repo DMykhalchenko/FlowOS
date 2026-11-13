@@ -636,6 +636,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(m => m.CreatedAtUtc).HasColumnName("created_at_utc");
             b.Property(m => m.JoinedAtUtc).HasColumnName("joined_at_utc");
             b.Ignore(m => m.GrantsAccess);
+            b.Ignore(m => m.DomainEvents);
             // ADR-0029 — Invited → Active is a transition; two concurrent accepts or an accept racing a removal must not both win.
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
 

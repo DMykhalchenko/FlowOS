@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Platform.Application.Access;
 using FlowOS.Modules.Platform.Domain.Access;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -28,9 +29,11 @@ public sealed class SpaceAccessHandlersTests(SharedPostgresContainer postgres) :
 
     public Task DisposeAsync() => Task.CompletedTask;
 
+    // The interceptor is what writes an aggregate's events to the outbox (ADR-0015); a bare context would drop them, so the context of every test here carries it.
     private PlatformDbContext Db() => new(
         new DbContextOptionsBuilder<PlatformDbContext>()
             .UseNpgsql(_connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public"))
+            .AddInterceptors(new DomainEventOutboxInterceptor(TimeProvider.System))
             .Options);
 
     private static (InviteSpaceAdministratorHandler Invite, AcceptSpaceInvitationHandler Accept, RemoveSpaceAdministratorHandler Remove, SpaceAuthority Authority) Handlers(PlatformDbContext db)
@@ -39,7 +42,7 @@ public sealed class SpaceAccessHandlersTests(SharedPostgresContainer postgres) :
         var authority = new SpaceAuthority(db);
         return (new InviteSpaceAdministratorHandler(store, authority, TimeProvider.System),
             new AcceptSpaceInvitationHandler(store, TimeProvider.System),
-            new RemoveSpaceAdministratorHandler(store, authority),
+            new RemoveSpaceAdministratorHandler(store, authority, TimeProvider.System),
             authority);
     }
 
@@ -238,5 +241,35 @@ public sealed class SpaceAccessHandlersTests(SharedPostgresContainer postgres) :
             () => ListHandler(read).HandleAsync(new ListSpaceAccessQuery(space, stranger), default));
 
         Assert.Equal(SpaceAccessErrors.NotAMember, refused.Message);
+    }
+
+    private async Task<List<string>> OutboxTypesOfAsync(TenantId space)
+    {
+        await using var db = Db();
+        return await db.Database.SqlQuery<string>($"select event_type as \"Value\" from flowos.outbox_messages where tenant_id = {space.Value} order by sequence").ToListAsync();
+    }
+
+    [Fact]
+    public async Task TheLifeOfAnInvitation_ReachesTheOutbox_InvitedThenAccepted_AndAWithdrawnOneIsOneToo()
+    {
+        var (space, owner) = await SeedSpaceWithOwnerAsync("+380671140020");
+        var (accepted, acceptedEmail) = await SeedAsync(null, "+380671140021", FlowOSRoles.Teacher);
+        var (withdrawn, withdrawnEmail) = await SeedAsync(null, "+380671140022", FlowOSRoles.Teacher);
+
+        await using (var db = Db())
+            await Handlers(db).Invite.HandleAsync(new InviteSpaceAdministratorCommand(space, owner, acceptedEmail), default);
+        await using (var db = Db())
+            await Handlers(db).Accept.HandleAsync(new AcceptSpaceInvitationCommand(space, accepted), default);
+        await using (var db = Db())
+            await Handlers(db).Invite.HandleAsync(new InviteSpaceAdministratorCommand(space, owner, withdrawnEmail), default);
+        await using (var db = Db())
+            await Handlers(db).Remove.HandleAsync(new RemoveSpaceAdministratorCommand(space, owner, withdrawn), default);
+
+        var types = await OutboxTypesOfAsync(space);
+
+        Assert.Equal(
+            [typeof(FlowOS.Modules.Platform.Domain.Events.SpaceAdministratorInvited).FullName, typeof(FlowOS.Modules.Platform.Domain.Events.SpaceInvitationAccepted).FullName,
+             typeof(FlowOS.Modules.Platform.Domain.Events.SpaceAdministratorInvited).FullName, typeof(FlowOS.Modules.Platform.Domain.Events.SpaceInvitationWithdrawn).FullName],
+            types);
     }
 }
