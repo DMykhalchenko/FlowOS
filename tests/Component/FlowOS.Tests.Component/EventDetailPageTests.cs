@@ -6723,17 +6723,31 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         var teacher = Guid.NewGuid();
-        var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія Бондар", teacher, 12, 9, "BookingOpen", null, null,
+        var space = Guid.NewGuid();
+        var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", space, "Марія Бондар", teacher, 12, 9, "BookingOpen", null, null,
             CancellationWindow: TimeSpan.FromHours(4)));
 
         var leads = cut.Find("[data-testid='ev-booked-leads']");
         Assert.Contains("Марія Бондар", leads.TextContent);
-        Assert.Equal($"/me/messages/c/new?with={teacher}", leads.QuerySelector("a.ev-bfact-route")!.GetAttribute("href"));
+        // #10305 — written to the space: a booking opens no TeacherStudentEdge, so a link to the teacher led to «not found».
+        Assert.Equal($"/me/messages/c/new?space={space}", leads.QuerySelector("a.ev-bfact-route")!.GetAttribute("href"));
 
         var others = cut.Find("[data-testid='ev-booked-others']").TextContent;
         Assert.Contains("9 of 12 booked", others);
         Assert.Contains("3 seats left", others);
         Assert.Contains("not shown", others);
+    }
+
+    // #10305 (owner, 2026-11-13) — an event with no space has no space to write to: «Написати» goes to its organizer.
+    [Fact]
+    public void BookedClassWithNoSpace_WriteLinkLeadsToTheOrganizer()
+    {
+        var id = Guid.NewGuid();
+        var organizer = Guid.NewGuid();
+        var cut = RenderBooked(new EventDetailViewModel(id, "Гітара вдома", Upcoming, Upcoming.AddHours(1), string.Empty, null, "Олена", null, 1, 1, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(4), OwnerActorId: organizer));
+
+        Assert.Equal($"/me/messages/c/new?with={organizer}", cut.Find("[data-testid='ev-booked-leads'] a.ev-bfact-route").GetAttribute("href"));
     }
 
     // #7479 — a person who holds a booking on a class with no studio can cancel it from the sheet: the dock offers the key (it offered none, a dead end).
