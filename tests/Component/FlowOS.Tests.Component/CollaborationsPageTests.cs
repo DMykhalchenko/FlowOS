@@ -517,8 +517,14 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
     {
         public IReadOnlyList<CollaborationDto> Own { get; set; } = [];
         public Exception? AcceptThrows { get; set; }
-        public int EndCalls { get; private set; }
-        public string? LastEndReason { get; private set; }
+        // End runs on the thread pool (ShellNotices.RunCommit) while the test thread spins on EndCalls. The reason is written first and the
+        // count published after it with a full fence, so a test that sees the count also sees the reason — the other order read a null
+        // reason on CI (End_IsSentWhenTheToastEnds, 2026-11-13).
+        private int _endCalls;
+        private volatile string? _lastEndReason;
+
+        public int EndCalls => Volatile.Read(ref _endCalls);
+        public string? LastEndReason => _lastEndReason;
 
         public Task<IReadOnlyList<CollaborationDto>> GetOwnCollaborationsAsync(
             PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult(Own);
@@ -558,8 +564,8 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
 
         public Task<CollaborationDto> EndAsync(CollaborationId id, string reasonCode, FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationParty endedBy, CancellationToken cancellationToken)
         {
-            EndCalls++;
-            LastEndReason = reasonCode;
+            _lastEndReason = reasonCode;
+            Interlocked.Increment(ref _endCalls);
             return Task.FromResult(Own.First(c => c.Id == id.Value) with { Status = "Ended" });
         }
 
