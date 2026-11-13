@@ -44,7 +44,7 @@ internal sealed class ClassCatalogueLinks(
             return null;
 
         var pages = (await resolver.ResolveAllAsync(cancellationToken).ConfigureAwait(false))
-            .Where(r => r.Target.Group == groups[0].Key)
+            .Where(r => r.Target.Group == groups[0].Key && r.Target.District is null)
             .OrderByDescending(r => r.Classes)
             .ThenBy(r => r.Target.City, StringComparer.Ordinal)
             .ToList();

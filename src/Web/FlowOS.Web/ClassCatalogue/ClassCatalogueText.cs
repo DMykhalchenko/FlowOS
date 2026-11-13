@@ -23,7 +23,7 @@ internal sealed class ClassCatalogueText(IStringLocalizer<PublicResource> l, Cul
         (null, _) => l["Catalogue.H1.Root"].Value,
         (ICityReference.OnlineSlug, { } group) => string.Format(culture, l["Catalogue.H1.Online"].Value, GroupName(group).ToLower(culture)),
         ({ } city, null) => string.Format(culture, l["Catalogue.H1.City"].Value, Locative(city)),
-        ({ } city, { } group) => string.Format(culture, l["Catalogue.H1.Group"].Value, GroupName(group), Locative(city)),
+        ({ } city, { } group) => string.Format(culture, l["Catalogue.H1.Group"].Value, GroupName(group), PlaceLocative(target)),
     };
 
     /// <summary>«Йога у Києві: 23 заняття на два тижні — FlowOS».</summary>
@@ -42,8 +42,8 @@ internal sealed class ClassCatalogueText(IStringLocalizer<PublicResource> l, Cul
         var lead = new List<string> { Count(online ? "Catalogue.OnlineClasses" : "Catalogue.Classes", classes) };
         if (target.Group is { } group)
             lead.Add(ClassesOf(group));
-        if (target.City is { } city && !online)
-            lead.Add(Locative(city));
+        if (target.City is not null && !online)
+            lead.Add(PlaceLocative(target));
         lead.Add(l["Catalogue.Window"].Value);
 
         var facts = new List<string>();
@@ -80,6 +80,16 @@ internal sealed class ClassCatalogueText(IStringLocalizer<PublicResource> l, Cul
 
     public string Locative(string citySlug) =>
         cities.TryGetBySlug(citySlug, out var city) ? city.LocativeUk : citySlug;
+
+    /// <summary>Where a page is, in the locative: the district's («на Подолі», written in the city list, not derived) for a district page (#10317), else the city's.</summary>
+    public string PlaceLocative(ClassCatalogueTarget target) =>
+        target.City is { } c && District(c, target.District) is { } d ? d.LocativeUk : target.City is { } city ? Locative(city) : string.Empty;
+
+    /// <summary>The district's name as people search it («Поділ»); the slug when the city list no longer has it.</summary>
+    public string DistrictName(string citySlug, string districtSlug) => District(citySlug, districtSlug)?.NameUk ?? districtSlug;
+
+    private District? District(string citySlug, string? districtSlug) =>
+        districtSlug is not null && cities.TryGetBySlug(citySlug, out var city) && city.TryGetDistrict(districtSlug, out var district) ? district : null;
 
     private string ClassesOf(string group) =>
         ClassCatalogueGroups.All(catalogue).FirstOrDefault(g => g.Key == group)?.ClassesOfUk ?? string.Empty;

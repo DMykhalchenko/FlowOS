@@ -50,7 +50,7 @@ public sealed class ClassCatalogueResolver(
         var supply = await catalogue.GetSupplyAsync(cancellationToken).ConfigureAwait(false);
 
         var pages = supply.Pages
-            .Select(p => Resolve(new ClassCatalogueTarget(p.City, p.Group), p.Classes, p.Teachers))
+            .Select(p => Resolve(new ClassCatalogueTarget(p.City, p.Group, p.District), p.Classes, p.Teachers))
             .Where(r => r.State != ClassCataloguePageState.Absent)
             .ToList();
 

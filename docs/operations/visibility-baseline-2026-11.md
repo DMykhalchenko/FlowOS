@@ -249,7 +249,7 @@ spaces. Search Console shows the demand exists and where FlowOS stands without s
 | `/classes/{city}` | upcoming public classes in the city, grouped by discipline group |
 | `/classes/{city}/{group}` | upcoming public classes of one discipline group in the city |
 | `/classes/online/{group}` | online classes of the group (`online` is a reserved city slug) |
-| `/classes/{city}/{group}/{district}` | **reserved, not built** — there is no district in the data (§4.6) |
+| `/classes/{city}/{group}/{district}` | the classes of one group in one district — built in #10317 (boards `ClassCatalogueDistrict`, `DeskClassCatalogueDistrict`, §4.6); a district of the city's list only, never online |
 
 - **`{group}`** is the taxonomy's `family` key where the direction has families (`yoga`,
   `pilates-barre`, `dance`, `martial-arts`, `mobility-stretching`, `qigong-taichi`, `fitness`, …) and the
@@ -434,7 +434,16 @@ match.
   `SpaceEditAddress` / `SpaceEditAddressDistrict` (D52-C13). **Layer 3** reads the field: the `/s/{slug}` title
   («… — простір на Подолі»), the address line and meta description of `/s/{slug}` and `/s/{slug}/classes`, and
   `areaServed` of the `LocalBusiness`, only while the slug is on the list of the city the address names now.
-  The route `/classes/{city}/{group}/{district}` stays reserved until spaces have filled the field.
+  **District pages (#10317, boards ratified via PR #10326).** `/classes/{city}/{group}/{district}` is the group page of one
+  district: a class lands on it when its space's `AddressDistrict` is on the list of the city its address resolves to (the
+  `StudioBusinessFacts.DistrictOf` rule), and on the city's group page as before. The same resolver, thresholds and keep-line
+  decide it (Absent 404 · Thin `noindex, follow` · Indexable, in the sitemap). Its h1, title and opening take the district's
+  locative («Йога на Подолі»), the crumbs are «Каталог › Київ › Йога › Поділ» (visible and `BreadcrumbList`). The group page
+  names its district pages under the list («Йога за районами: Поділ · Оболонь», most classes first); a district page names
+  the group's city page, its sibling districts and the group's online page («Ще в каталозі: …»). Link labels are the pages' own
+  headings («Йога у Києві»), not the board's «Уся йога у Києві» — «уся / увесь» depends on the group's gender, which no
+  data carries. Whether the pages have anything to show depends on how many spaces chose a district — not measured on
+  production at build time.
 
 ### 4.7 Guard tests — entry conditions, not follow-ups
 

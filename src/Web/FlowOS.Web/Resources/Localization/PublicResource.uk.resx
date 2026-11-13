@@ -8307,6 +8307,14 @@
   <data name="Catalogue.FiltersLabel" xml:space="preserve">
     <value>Фільтри</value>
   </data>
+  <data name="Catalogue.ByDistrict" xml:space="preserve">
+    <value>{0} за районами:</value>
+    <comment>#10317 — the line under a group page's list naming its district pages (board DeskClassCatalogue): «Йога за районами: Поділ · Оболонь». {0} is the group name.</comment>
+  </data>
+  <data name="Catalogue.MoreInCatalogue" xml:space="preserve">
+    <value>Ще в каталозі:</value>
+    <comment>#10317 — the line under a district page's list (board DeskClassCatalogueDistrict): the city's page of the group, the other districts, online.</comment>
+  </data>
   <data name="Catalogue.AllDirections" xml:space="preserve">
     <value>Усі</value>
   </data>
