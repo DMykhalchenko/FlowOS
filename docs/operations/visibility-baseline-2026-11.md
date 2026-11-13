@@ -347,6 +347,22 @@ One definition, constants in one type:
   space's timetable under a city heading — acceptable as the entry page for a city query, but it is the
   thinnest state the rule allows. Re-read the constants against Search Console at 90 days.
 
+**A teacher's and a space's own pages (#10314, owner SEO notes 13.11).** `/p/{slug}` and `/s/{slug}` (with
+`/classes` and `/shop`) have no Absent state of their own — a published profile or a listable space always
+answers 200 — but they do have a Thin one, decided by `PublicPageIndexing` in one place:
+
+| Page | Indexable when | Thin answer |
+|---|---|---|
+| `/p/{slug}` | the bio has **≥ 100 characters** (trimmed) **and** the teacher has a public class (instructor or owner) in the **30 days either side of now** | 200, `noindex, follow` as `X-Robots-Tag` and in the head, not in the sitemap, not sent to IndexNow |
+| `/s/{slug}`, `/s/{slug}/classes`, `/s/{slug}/shop` | the space hosts a public class in the same window | the same |
+
+The window read is the public open-slot read over −30…+30 days (a held class stays `BookingOpen`), cached for five
+minutes. The decision is made once per request in `PublicSurfaceExistenceMiddleware`; `App.razor` writes the meta from
+the request item, so no page carries a copy of the rule. A stricter answer set earlier (a phone-shaped slug's
+`noindex, nofollow`, the owner's preview) is kept. IndexNow is not told about a thin profile when it is activated; it
+reaches search through the sitemap once it qualifies. **Legal pages** (`/terms`, `/privacy`, `/offer`, `/refund-policy`,
+`/feedback`) stay indexed — owner, 13.11, against the notes' proposal.
+
 ### 4.4 Canonical, filters, pagination, sitemap
 
 - Canonical: the page's own path, lower case, no trailing slash, no query.

@@ -3,8 +3,10 @@ using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.Events;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Web.SEO;
 using FlowOS.Web.SEO.IndexNow;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
@@ -70,6 +72,29 @@ public sealed class PractitionerProfileActivatedIndexNowHandlerTests
         Assert.Equal(["/p/olena-yoga"], announced);
     }
 
+    /// <summary>#10314 — a thin profile is not announced: the sitemap leaves it out by the same rule (a bio of 100 characters and a class in the ±30-day window).</summary>
+    [Fact]
+    public async Task Announces_nothing_when_the_bio_is_shorter_than_the_line()
+    {
+        var (handler, announced) = Build(bio: new string('а', PublicPageIndexing.MinBioLength - 1), hasClass: true, new PublicPractitionerRef(Actor, "olena-yoga"));
+
+        await handler.HandleAsync(Activated(), CancellationToken.None);
+
+        Assert.Empty(announced);
+    }
+
+    [Fact]
+    public async Task Announces_nothing_when_the_teacher_has_no_class_in_the_window()
+    {
+        var (handler, announced) = Build(bio: LongBio, hasClass: false, new PublicPractitionerRef(Actor, "olena-yoga"));
+
+        await handler.HandleAsync(Activated(), CancellationToken.None);
+
+        Assert.Empty(announced);
+    }
+
+    private static readonly string LongBio = new('а', PublicPageIndexing.MinBioLength);
+
     private static readonly DateTimeOffset OccurredAt = new(2026, 11, 6, 12, 0, 0, TimeSpan.Zero);
 
     private static OutboxMessage Activated() =>
@@ -81,21 +106,35 @@ public sealed class PractitionerProfileActivatedIndexNowHandlerTests
             OccurredAt);
 
     private static (PractitionerProfileActivatedIndexNowHandler Handler, List<string> Announced) Build(
-        params PublicPractitionerRef[] publicProfiles)
+        params PublicPractitionerRef[] publicProfiles) => Build(LongBio, hasClass: true, publicProfiles);
+
+    private static (PractitionerProfileActivatedIndexNowHandler Handler, List<string> Announced) Build(
+        string bio, bool hasClass, params PublicPractitionerRef[] publicProfiles)
     {
         var announced = new List<string>();
 
         var repository = Substitute.For<IPractitionerProfileRepository>();
         repository.ListPublicProfilesAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<PublicPractitionerRef>>(publicProfiles));
+        var profile = PractitionerProfile.Create(Actor, "Олена Йога");
+        profile.SetBio(new PractitionerBio(bio));
+        repository.GetByActorIdsAsync(Arg.Any<IReadOnlyList<PlatformActorId>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<PractitionerProfile>>([profile]));
 
+        var activity = new PublicClassActivity(hasClass ? new HashSet<Guid> { Actor.Value } : [], new HashSet<Guid>());
         var services = new ServiceCollection()
             .AddSingleton(repository)
             .AddSingleton<IIndexNowSubmitter>(new RecordingSubmitter(announced))
+            .AddSingleton<IPublicClassActivity>(new FixedActivity(activity))
             .BuildServiceProvider();
 
         return (new PractitionerProfileActivatedIndexNowHandler(
             services.GetRequiredService<IServiceScopeFactory>()), announced);
+    }
+
+    private sealed class FixedActivity(PublicClassActivity activity) : IPublicClassActivity
+    {
+        public Task<PublicClassActivity> GetAsync(CancellationToken cancellationToken) => Task.FromResult(activity);
     }
 
     // Hand-written: the submitter interface is internal, which a NSubstitute proxy cannot implement.
