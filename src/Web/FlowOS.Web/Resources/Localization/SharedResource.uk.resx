@@ -4856,4 +4856,7 @@ Email: {Email}
   <data name="Actual.Actions.SpaceAccess" xml:space="preserve">
     <value>Доступ · {0}</value>
   </data>
+  <data name="SpaceInvitation.Error.OwnSpace" xml:space="preserve">
+    <value>У вас уже є власний простір, тож бути адміністратором іншого ви не можете.</value>
+  </data>
 </root>

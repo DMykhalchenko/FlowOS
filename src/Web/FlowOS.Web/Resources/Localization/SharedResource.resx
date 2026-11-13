@@ -4883,4 +4883,7 @@ Submitted: {SubmittedAt}</value>
   <data name="Actual.Actions.SpaceAccess" xml:space="preserve">
     <value>Access · {0}</value>
   </data>
+  <data name="SpaceInvitation.Error.OwnSpace" xml:space="preserve">
+    <value>You already run a space of your own, so you cannot administer another.</value>
+  </data>
 </root>

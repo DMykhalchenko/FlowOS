@@ -37,7 +37,7 @@
             <p class="sis-note" data-testid="space-invitation-withdraw-note">@Shared["SpaceInvitation.Withdraw"]</p>
             @if (_failed)
             {
-                <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="space-invitation-error">@Shared["Common.UnexpectedError"]</p>
+                <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="space-invitation-error">@(_ownSpace ? Shared["SpaceInvitation.Error.OwnSpace"] : Shared["Common.UnexpectedError"])</p>
             }
         }
     </div>
@@ -62,6 +62,7 @@
     private bool _loading = true;
     private bool _busy;
     private bool _failed;
+    private bool _ownSpace;
     private int _dockToken;
 
     protected override async Task OnInitializedAsync()
@@ -109,6 +110,7 @@
 
         _busy = true;
         _failed = false;
+        _ownSpace = false;
         RefreshDock();
         try
         {
@@ -117,6 +119,8 @@
             {
                 Logger.LogInformation("The invitation to administer the space {Space} was not accepted: {Code}", Space, result.ErrorCode);
                 _failed = true;
+                // An account holds one home space: a person who has opened a space of their own since the invitation was sent is told why, not that something went wrong.
+                _ownSpace = result.ErrorCode == FlowOS.Modules.Platform.Application.Access.SpaceAccessErrors.PersonHasOwnSpace;
                 return;
             }
 

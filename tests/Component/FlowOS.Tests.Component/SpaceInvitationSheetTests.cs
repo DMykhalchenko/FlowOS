@@ -71,6 +71,8 @@ public sealed class SpaceInvitationSheetTests : FlowOSTestContext
         await cut.InvokeAsync(() => AcceptKey()!.OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=space-invitation-error]")));
+        Assert.DoesNotContain("UnexpectedError", cut.Find("[data-testid=space-invitation-error]").TextContent);
+        Assert.NotEqual(Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>()["Common.UnexpectedError"].Value, cut.Find("[data-testid=space-invitation-error]").TextContent.Trim());
         Assert.Equal(0, answered);
     }
 
