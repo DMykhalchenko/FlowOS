@@ -9133,4 +9133,19 @@
   <data name="Settings.Access.Withdraw" xml:space="preserve">
     <value>Скасувати запрошення</value>
   </data>
+  <data name="IntegrationsSettings.GoogleBlock" xml:space="preserve">
+    <value>Google</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusiness" xml:space="preserve">
+    <value>Бізнес-профіль Google</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessSub" xml:space="preserve">
+    <value>сторінка простору на Картах і в Пошуку</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessIntro" xml:space="preserve">
+    <value>Підключіть бізнес-профіль простору в Google, щоб узяти з нього назву, адресу й телефон. Посилання «Записатися» в профілі поведе на сторінку простору.</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessNeed" xml:space="preserve">
+    <value>Потрібен обліковий запис Google, який керує цим профілем.</value>
+  </data>
 </root>

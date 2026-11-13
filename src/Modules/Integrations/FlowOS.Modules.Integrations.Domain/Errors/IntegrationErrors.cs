@@ -29,6 +29,7 @@ public static class IntegrationErrors
             {
                 ExternalCapability.SocialLogin,
                 ExternalCapability.CalendarSync,
+                ExternalCapability.BusinessProfile,
                 ExternalCapability.Analytics,
                 ExternalCapability.WebhookEvents,
             },

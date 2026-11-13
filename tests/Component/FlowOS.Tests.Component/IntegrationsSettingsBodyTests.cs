@@ -167,11 +167,56 @@ public sealed class IntegrationsSettingsBodyTests : FlowOSTestContext
         return localizer[key];
     }
 
+    private static TenantIntegrationAdminItem GoogleBusinessProfile(bool connected = false)
+        => new("Google", "BusinessProfile", connected ? "Active" : "Inactive", null, null, true, connected, connected, !connected);
+
+    // #10258 (G4), board IntegrationsGoogleBusiness*: the Business Profile is its own group «Google» with one row, and its sheet leads to the profile connect.
+    [Fact]
+    public void GoogleBusinessProfile_FlagOn_IsItsOwnGroupWithARowAndASheetWithTheConnectLink()
+    {
+        var cut = RenderWith(new FakeIntegrationsAdminClient([GoogleBusinessProfile()]), part: IntegrationsSettingsBody.IntegrationsPart.Others, businessProfileFlag: true);
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[name=google-business-row]")));
+        Assert.Empty(cut.FindAll("[name^=other-]"));
+        Assert.Equal("Google", cut.Find(".isb-grp[aria-label=Google] .isb-eyebrow").TextContent);
+
+        cut.Find("[name=google-business-row]").Click();
+
+        Assert.Equal("/connect/integrations/google-business/start", Assert.Single(cut.FindAll(".isb-sheet a.isb-connect")).GetAttribute("href"));
+    }
+
+    [Fact]
+    public void GoogleBusinessProfile_Connected_OffersDisconnectInsteadOfConnect()
+    {
+        var cut = RenderWith(new FakeIntegrationsAdminClient([GoogleBusinessProfile(connected: true)]), part: IntegrationsSettingsBody.IntegrationsPart.Others, businessProfileFlag: true);
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[name=google-business-row]")));
+        cut.Find("[name=google-business-row]").Click();
+
+        Assert.Empty(cut.FindAll(".isb-sheet a.isb-connect"));
+        Assert.Contains(cut.FindAll(".isb-sheet button"), b => b.TextContent.Contains("Disconnect", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void GoogleBusinessProfile_FlagOff_IsNotListedAnywhere()
+    {
+        var social = new TenantIntegrationAdminItem("Google", "SocialLogin", "Active", null, null, true, true, true, false);
+        var cut = RenderWith(new FakeIntegrationsAdminClient([social, GoogleBusinessProfile()]), part: IntegrationsSettingsBody.IntegrationsPart.Others);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[name^=other-]")));
+        Assert.Empty(cut.FindAll("[name=google-business-row]"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(
         FakeIntegrationsAdminClient client,
         Action<NavigationManager>? navigateBeforeRender = null,
-        IntegrationsSettingsBody.IntegrationsPart part = IntegrationsSettingsBody.IntegrationsPart.Calendar)
+        IntegrationsSettingsBody.IntegrationsPart part = IntegrationsSettingsBody.IntegrationsPart.Calendar,
+        bool businessProfileFlag = false)
     {
+        if (businessProfileFlag)
+            Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+                new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsGoogleBusinessProfile));
+
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "Owner"),

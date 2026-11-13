@@ -27,3 +27,4 @@ Release.Practitioner.DisciplinesBoard
 Release.Landing.Directions
 Release.Classes.Catalogue
 Release.Account.ReviewAccount
+Release.Integrations.GoogleBusinessProfile
