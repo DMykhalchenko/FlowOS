@@ -123,6 +123,20 @@ public sealed class SheetCloseContractGuardTests
         Assert.Contains("auth-scrim", text, StringComparison.Ordinal);
     }
 
+    // D52-K18 (#10396): a scroll never closes a sheet. Reading only the sheet's own scrollTop closed a sheet
+    // whose body is an inner scroller (always 0 on the sheet itself) after a 60 px scroll up.
+    [Fact]
+    public void TheSwipeModule_ChecksEveryScrollerUnderTheFinger_AndIgnoresAGestureThatScrolled()
+    {
+        var text = File.ReadAllText(Path.Combine(WebRoot, "wwwroot", "js", "sheet-swipe.js"));
+
+        Assert.Contains("n.scrollTop > 0", text, StringComparison.Ordinal);
+        Assert.Contains("parentElement", text, StringComparison.Ordinal);
+        Assert.Contains("addEventListener('scroll'", text, StringComparison.Ordinal);
+        Assert.Contains("if (scrolled) return;", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("armed = el.scrollTop <= 0", text, StringComparison.Ordinal);
+    }
+
     private static string FindRepoRoot()
     {
         var current = AppContext.BaseDirectory;
