@@ -12,9 +12,9 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "meet_link_requests",
-                schema: "practitioner");
+            // IF EXISTS on purpose: the table was created by an earlier migration of the same task that was never applied on every stand
+            // (staging has no such table), and a plain DROP TABLE failed the host's start-up there in a restart loop (#10259).
+            migrationBuilder.Sql("DROP TABLE IF EXISTS practitioner.meet_link_requests;");
         }
 
         /// <inheritdoc />
