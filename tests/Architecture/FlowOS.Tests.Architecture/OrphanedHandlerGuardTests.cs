@@ -190,6 +190,7 @@ public sealed class OrphanedHandlerGuardTests
         // TRC-COLLAB-RECOMMEND-001 (#6775) — the collaboration-recommendation command layer, landed ahead of the
         // surfaces that call it. Each entry names the issue that builds its caller; remove it when that lands.
         ["CancelBookingMovedOnlineHandler"] = "#7385 — the student cancel sheet that offers «перенесено онлайн» when the window has passed is the UI follow-up (#7361/#7353); the handler is ready for it",
+        ["SetSlotMeetingLinkHandler"] = "#7980 — online-class link repair; the edit-mode control that calls it is slice 4 of DEC-163 (#6978, closed), remove this entry when #7980 lands",
 
         // #4577 shipped the teacher-facing READ/toggle surface (now PeopleSettingsBody, via
         // IPeopleClient, #6950) — GetClientRelationshipsForTeacherHandler and

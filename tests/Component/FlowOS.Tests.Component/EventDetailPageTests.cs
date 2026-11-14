@@ -819,66 +819,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
     }
 
-    // DEC-406 (#10259), boards EventOwnerMeetPending / EventOwnerMeetFailed / EventOwnerMeetOwn — a draft whose Google Meet link is being made or was not made.
-    private void UseMeetState(FlowOS.Web.Practitioner.MeetLinkState state, FlowOS.Web.Practitioner.IGoogleMeetClient? client = null)
-    {
-        var meet = client ?? NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IGoogleMeetClient>();
-        NSubstitute.SubstituteExtensions.Returns(
-            meet.GetStateAsync(NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId?>(), NSubstitute.Arg.Any<Guid>(), NSubstitute.Arg.Any<CancellationToken>()), state);
-        Services.AddSingleton(meet);
-    }
-
-    [Fact]
-    public void ADraftWhoseMeetLinkIsBeingMade_SaysSo_AndOpenBookingIsDisabled()
-    {
-        UseMeetState(FlowOS.Web.Practitioner.MeetLinkState.Pending);
-        var cut = RenderHostOfADraft(Guid.NewGuid(), Guid.NewGuid());
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[name=ev-meet-pending]")));
-        Assert.Contains("Creating Google Meet", cut.Find("[name=ev-meet-pending]").TextContent);
-        Assert.False(DockKeys.Single(k => k.Label == "Open booking").Enabled);
-    }
-
-    [Fact]
-    public void ADraftWhoseMeetLinkWasNotMade_OffersTryAgainAndPasteMyOwn_AndOpenBookingStaysDisabled()
-    {
-        UseMeetState(FlowOS.Web.Practitioner.MeetLinkState.Failed);
-        var cut = RenderHostOfADraft(Guid.NewGuid(), Guid.NewGuid());
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[name=ev-meet-failed]")));
-        Assert.Single(cut.FindAll("[name=ev-meet-retry]"));
-        Assert.Single(cut.FindAll("[name=ev-meet-own]"));
-        Assert.False(DockKeys.Single(k => k.Label == "Open booking").Enabled);
-    }
-
-    [Fact]
-    public void PasteMyOwn_ShowsTheLinkField_AndSaveGoesThroughTheClient()
-    {
-        var meet = NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IGoogleMeetClient>();
-        UseMeetState(FlowOS.Web.Practitioner.MeetLinkState.Failed, meet);
-        var cut = RenderHostOfADraft(Guid.NewGuid(), Guid.NewGuid());
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[name=ev-meet-own]")));
-
-        cut.Find("[name=ev-meet-own]").Click();
-        Assert.Empty(cut.FindAll("[name=ev-meet-own-save]:not([disabled])"));
-        cut.Find("input[name=ev-meet-link]").Input("https://meet.example.com/viniasa");
-        cut.Find("[name=ev-meet-own-save]").Click();
-
-        cut.WaitForAssertion(() => NSubstitute.SubstituteExtensions.Received(meet, 1).SetOwnLinkAsync(
-            NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId?>(), NSubstitute.Arg.Any<Guid>(), NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), "https://meet.example.com/viniasa", NSubstitute.Arg.Any<CancellationToken>()));
-    }
-
-    [Fact]
-    public void ADraftWithNoMeetWish_IsTheOrdinaryDraft()
-    {
-        var cut = RenderHostOfADraft(Guid.NewGuid(), Guid.NewGuid());
-
-        cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Label == "Open booking"));
-        Assert.Empty(cut.FindAll("[name=ev-meet-pending]"));
-        Assert.Empty(cut.FindAll("[name=ev-meet-failed]"));
-        Assert.True(DockKeys.Single(k => k.Label == "Open booking").Enabled);
-    }
-
     [Fact]
     public void HostOfADraft_SeesTheDraftEyebrowAndPlate_AndTheDockIsEditAndOpenBooking()
     {

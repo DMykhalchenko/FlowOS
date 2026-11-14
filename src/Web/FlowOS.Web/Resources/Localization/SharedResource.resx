@@ -4896,9 +4896,15 @@ Submitted: {SubmittedAt}</value>
     <value>Link address</value>
   </data>
   <data name="Wizard.Where.MeetNote" xml:space="preserve">
-    <value>We create the link in Google Calendar when you save the class. It appears on the class, and booking opens once the link is ready.</value>
+    <value>We create the link in Google Calendar when you save the class. It appears on the class.</value>
   </data>
   <data name="Wizard.Where.MeetUnavailable" xml:space="preserve">
     <value>To create Google Meet links, connect Google Calendar in settings.</value>
+  </data>
+  <data name="Wizard.Where.MeetFailed" xml:space="preserve">
+    <value>The Google Meet link could not be created. Try again or choose «My own link».</value>
+  </data>
+  <data name="Wizard.Where.MeetNoInstructor" xml:space="preserve">
+    <value>To create a Google Meet link the instructor must be linked to FlowOS. Choose «My own link».</value>
   </data>
 </root>
