@@ -5,6 +5,8 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Integrations;
+using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -35,6 +37,9 @@ public interface IGoogleMeetClient
 
     // «Вставити своє» — the wish is dropped (the person gives the link themselves); a missing wish is not an error.
     Task DropAsync(TenantId? tenantId, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
+
+    // «Зберегти» of «Вставити своє»: the person's own link goes onto the class through Scheduling's command (the domain validates it), and the wish is dropped.
+    Task SetOwnLinkAsync(TenantId? tenantId, Guid slotId, PlatformActorId actor, string link, CancellationToken cancellationToken);
 }
 
 // Each operation resolves what it needs from a fresh DI child scope (ADR-0014): the wizard, the draft and the schedule share a circuit.
@@ -100,6 +105,17 @@ public sealed class GoogleMeetClient : IGoogleMeetClient
 
         var handler = scope.ServiceProvider.GetRequiredService<RetryMeetLinkHandler>();
         await handler.HandleAsync(new RetryMeetLinkCommand(tenantId, slotId), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SetOwnLinkAsync(TenantId? tenantId, Guid slotId, PlatformActorId actor, string link, CancellationToken cancellationToken)
+    {
+        await using (var scope = _scopeFactory.CreateAsyncScope())
+        {
+            var handler = scope.ServiceProvider.GetRequiredService<SetSlotMeetingLinkHandler>();
+            await handler.HandleAsync(new SetSlotMeetingLinkCommand(tenantId, new ScheduleSlotId(slotId), link, actor), cancellationToken).ConfigureAwait(false);
+        }
+
+        await DropAsync(tenantId, slotId, actor, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task DropAsync(TenantId? tenantId, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)

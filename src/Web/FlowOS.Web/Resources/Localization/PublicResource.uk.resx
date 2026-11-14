@@ -8494,5 +8494,37 @@
   </data>
   <data name="Detail.AttendHallRow" xml:space="preserve">
     <value>У залі</value>
+  <data name="Detail.Meet.Row" xml:space="preserve">
+    <value>Посилання</value>
+  </data>
+  <data name="Detail.Meet.Pending" xml:space="preserve">
+    <value>Створюємо Google Meet…</value>
+  </data>
+  <data name="Detail.Meet.PendingNote" xml:space="preserve">
+    <value>Опублікувати можна, коли посилання буде готове. Зазвичай це кілька секунд.</value>
+  </data>
+  <data name="Detail.Meet.Failed" xml:space="preserve">
+    <value>Не створилося</value>
+  </data>
+  <data name="Detail.Meet.FailedNote" xml:space="preserve">
+    <value>Не вдалося створити посилання Google Meet. Опублікувати можна, коли посилання буде.</value>
+  </data>
+  <data name="Detail.Meet.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="Detail.Meet.Own" xml:space="preserve">
+    <value>Вставити своє</value>
+  </data>
+  <data name="Detail.Meet.OwnAria" xml:space="preserve">
+    <value>Адреса посилання</value>
+  </data>
+  <data name="Detail.Meet.OwnNote" xml:space="preserve">
+    <value>Вставте посилання на зустріч — його побачать записані учні за пів години до початку. Опублікувати можна, коли посилання є.</value>
+  </data>
+  <data name="Detail.Meet.OwnCancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Detail.Meet.OwnSave" xml:space="preserve">
+    <value>Зберегти</value>
   </data>
 </root>

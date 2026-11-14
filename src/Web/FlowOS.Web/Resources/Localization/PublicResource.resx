@@ -8491,5 +8491,37 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Detail.AttendHallRow" xml:space="preserve">
     <value>In the hall</value>
+  <data name="Detail.Meet.Row" xml:space="preserve">
+    <value>Link</value>
+  </data>
+  <data name="Detail.Meet.Pending" xml:space="preserve">
+    <value>Creating Google Meet…</value>
+  </data>
+  <data name="Detail.Meet.PendingNote" xml:space="preserve">
+    <value>You can publish once the link is ready. It usually takes a few seconds.</value>
+  </data>
+  <data name="Detail.Meet.Failed" xml:space="preserve">
+    <value>Not created</value>
+  </data>
+  <data name="Detail.Meet.FailedNote" xml:space="preserve">
+    <value>The Google Meet link could not be created. You can publish once there is a link.</value>
+  </data>
+  <data name="Detail.Meet.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Detail.Meet.Own" xml:space="preserve">
+    <value>Paste my own</value>
+  </data>
+  <data name="Detail.Meet.OwnAria" xml:space="preserve">
+    <value>Link address</value>
+  </data>
+  <data name="Detail.Meet.OwnNote" xml:space="preserve">
+    <value>Paste the meeting link — booked students see it half an hour before the start. You can publish once there is a link.</value>
+  </data>
+  <data name="Detail.Meet.OwnCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Detail.Meet.OwnSave" xml:space="preserve">
+    <value>Save</value>
   </data>
 </root>
