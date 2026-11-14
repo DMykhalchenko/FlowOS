@@ -17,6 +17,7 @@
 @inject ActiveFacetRoles FacetRoles
 @inject ICollaborationClient CollaborationClient
 @inject IStudioSettingsClient StudioSettings
+@inject FlowOS.Web.Security.ISpaceOwnerGuard SpaceOwner
 @inject IStudentClient StudentClient
 @inject IPractitionerClient PractitionerClient
 @inject ITeacherVisibilityClient TeacherVisibilityClient
@@ -432,6 +433,9 @@ else
             spaceLogoRef = spaceSettings?.LogoRef;
         }
 
+        // DEC-257 — an administrator is not the owner: the tariff and the payment providers are not in their tree. A person with no space is asked nothing.
+        var isSpaceOwner = tenantId is not { } ownedSpace || !holdsHost || await SpaceOwner.IsOwnerOfAsync(ownedSpace, CancellationToken.None);
+
         // A newer resolve (the facet resolving while this one was still awaiting) has already committed.
         if (generation != _resolveGeneration)
             return;
@@ -442,7 +446,7 @@ else
         _spaceLogoRef = spaceLogoRef;
         _galleryRefs = galleryRefs;
         _teacherVisibility = teacherVisibility;
-        _context = new SettingsTreeContext(facet, independent, HasSpace: tenantId is not null, HoldsTeacher: holdsTeacher, HoldsHost: holdsHost);
+        _context = new SettingsTreeContext(facet, independent, HasSpace: tenantId is not null, HoldsTeacher: holdsTeacher, HoldsHost: holdsHost, IsSpaceOwner: isSpaceOwner);
         (_gateKind, _gateCategory) = gate;
         RaiseShellGate();
         _initialized = true;

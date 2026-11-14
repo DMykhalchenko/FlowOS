@@ -189,6 +189,8 @@ public abstract class FlowOSTestContext : BunitContext
 
         // #7360 — «Зали» in the studio cell reads this; the default is a space with no halls, so no switch appears. A test of the halls registers its own after this.
         Services.AddSingleton<FlowOS.Web.Leasing.ISpaceHallsClient>(new FakeSpaceHallsClient());
+        // DEC-257: the settings tree asks whether the person owns the space (an administrator is not shown the tariff and the providers); by default they do, a test of the administrator replaces it.
+        Services.AddSingleton<FlowOS.Web.Security.ISpaceOwnerGuard>(new FakeSpaceOwnerGuard(true));
         Services.AddSingleton<FlowOS.Web.Leasing.IRentalTermsClient>(new PremisesWizardHostTests.FakeRentalTermsClient());
 
         // #7373 — the wizard host reads the weekly online limit and keeps what was typed across «Активувати Pro»; the default answer is a Pro owner. A test of the limit registers its own after this.
@@ -1727,5 +1729,10 @@ public abstract class FlowOSTestContext : BunitContext
             => Task.FromResult<FlowOS.Modules.Messenger.Application.Queries.PractitionerInstagramView?>(null);
 
         public Task<bool> DisconnectAsync(Guid actorId, CancellationToken cancellationToken) => Task.FromResult(false);
+    }
+
+    protected sealed class FakeSpaceOwnerGuard(bool isOwner) : FlowOS.Web.Security.ISpaceOwnerGuard
+    {
+        public Task<bool> IsOwnerOfAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId space, CancellationToken cancellationToken) => Task.FromResult(isOwner);
     }
 }

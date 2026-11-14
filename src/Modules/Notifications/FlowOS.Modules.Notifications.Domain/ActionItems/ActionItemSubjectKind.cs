@@ -13,4 +13,5 @@ public enum ActionItemSubjectKind
     HallRentalRequest,
     SlotHostingRequest,
     SubstitutionRequest,
+    SpaceMember,
 }

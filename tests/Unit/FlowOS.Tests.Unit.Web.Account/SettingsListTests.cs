@@ -169,6 +169,30 @@ public sealed class SettingsListTests
     }
 
     [Fact]
+    public void AnAdministrator_IsNotShownThePaymentsAndTheTariff_TheOwnerIs_AndEverythingElseStays()
+    {
+        var administrator = SettingsList.VisibleForPlace(SettingsPlace.Space, new SettingsTreeContext(AppFacet.Host, HasSpace: true, HoldsHost: true, IsSpaceOwner: false)).Select(r => r.Id).ToArray();
+        var owner = SettingsList.VisibleForPlace(SettingsPlace.Space, new SettingsTreeContext(AppFacet.Host, HasSpace: true, HoldsHost: true, IsSpaceOwner: true)).Select(r => r.Id).ToArray();
+
+        Assert.DoesNotContain("space-payments", administrator);
+        Assert.DoesNotContain("space-subscription", administrator);
+        Assert.Contains("space-access", administrator);
+        Assert.Equal(owner.Where(id => id is not ("space-payments" or "space-subscription")), administrator);
+        Assert.Contains("space-payments", owner);
+        Assert.Contains("space-subscription", owner);
+    }
+
+    [Fact]
+    public void ADeepLinkToTheTariffOrThePayments_IsNotAVisibleCategory_ForAnAdministrator()
+    {
+        var administrator = new SettingsTreeContext(AppFacet.Host, HasSpace: true, HoldsHost: true, IsSpaceOwner: false);
+
+        Assert.False(SettingsTree.IsVisibleRequest(SettingsTree.SpacePayments, administrator));
+        Assert.False(SettingsTree.IsVisibleRequest(SettingsTree.SpaceSubscription, administrator));
+        Assert.True(SettingsTree.IsVisibleRequest(SettingsTree.SpaceAccess, administrator));
+    }
+
+    [Fact]
     public void ThePlaceRows_OfATeacherWithNoSpace_HoldTheirIndependentCategories_AndASpaceOwnerOnlyTheSharedOnes()
     {
         var alone = SettingsList.VisibleForPlace(SettingsPlace.Teach, new SettingsTreeContext(AppFacet.Teacher, IsIndependentTeacher: true, HoldsTeacher: true)).Select(r => r.Id).ToArray();

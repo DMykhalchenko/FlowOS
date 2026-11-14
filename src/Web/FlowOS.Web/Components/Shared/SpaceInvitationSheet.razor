@@ -1,0 +1,142 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Access
+@using FlowOS.Web.Components
+@implements IDisposable
+@inject ShellDockState Dock
+@inject ISpaceAccessClient Access
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Admin
+@inject ILogger<SpaceInvitationSheet> Logger
+
+@* «Запрошення до адміністрування» (board AccessInviteReceive, DEC-257, #9859): the owner of a space invited this person to administer it. The space as an eyebrow, the title, who invites, what they
+   will be able to do («Зможете», four lines — the same as AccessSheet's «Може»), the line that only the owner has the tariff, the providers and the deletion, and the one key of the dock, «Прийняти»: the
+   domain has no «Відхилити» (SpaceMember: Accept, and the owner's withdrawal). An invitation that is no longer there (accepted, withdrawn) says so and offers nothing. *@
+<FlowSheet Label="@Shared["SpaceInvitation.Title"].Value" OnClose="CloseAsync">
+    <div class="sis">
+        @if (_loading)
+        {
+            <p class="sis-muted" role="status">@Shared["Common.Loading"]</p>
+        }
+        else if (_view is not { } view)
+        {
+            <p class="sis-muted" role="status" data-testid="space-invitation-gone">@Shared["SpaceInvitation.Gone"]</p>
+        }
+        else
+        {
+            <div class="sis-eyebrow">@view.SpaceName</div>
+            <h2 class="sis-title">@Shared["SpaceInvitation.Title"]</h2>
+            <p class="sis-who">@string.Format(Shared["SpaceInvitation.Who"].Value, view.InviterName)</p>
+            <h3 class="sis-can">@Shared["SpaceInvitation.Can"]</h3>
+            @foreach (var key in CanKeys)
+            {
+                <div class="sis-line"><span class="sis-tick" aria-hidden="true">✓</span><span>@Admin[key]</span></div>
+            }
+            <p class="sis-note">@Shared["SpaceInvitation.OwnerOnly"]</p>
+            <p class="sis-note" data-testid="space-invitation-withdraw-note">@Shared["SpaceInvitation.Withdraw"]</p>
+            @if (_failed)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="space-invitation-error">@(_ownSpace ? Shared["SpaceInvitation.Error.OwnSpace"] : Shared["Common.UnexpectedError"])</p>
+            }
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    private static readonly string[] CanKeys =
+    [
+        "Settings.Access.Can.Schedule", "Settings.Access.Can.Students", "Settings.Access.Can.Write", "Settings.Access.Can.Payments",
+    ];
+
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter, EditorRequired] public TenantId Space { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The person accepted: the page takes the row off its list and closes the sheet.</summary>
+    [Parameter] public EventCallback OnAnswered { get; set; }
+
+    private SpaceInvitationView? _view;
+    private bool _loading = true;
+    private bool _busy;
+    private bool _failed;
+    private bool _ownSpace;
+    private int _dockToken;
+
+    protected override async Task OnInitializedAsync()
+    {
+        RefreshDock();
+        try
+        {
+            _view = await Access.GetInvitationAsync(Space, Actor, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reading the invitation to administer the space {Space} failed", Space);
+            _view = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        RefreshDock();
+    }
+
+    // The board's dock is one key, «Прийняти», no «Назад» (a sheet closes by swipe, scrim, Esc or system back).
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>();
+        if (_view is not null)
+            keys.Add(new DockKey(Shared["SpaceInvitation.Accept"].Value, "check", EventCallback.Factory.Create(this, AcceptAsync), DockKeyKind.Primary, Enabled: !_busy));
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+
+        StateHasChanged();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task AcceptAsync()
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _failed = false;
+        _ownSpace = false;
+        RefreshDock();
+        try
+        {
+            var result = await Access.AcceptInvitationAsync(Space, Actor, CancellationToken.None);
+            if (!result.Success)
+            {
+                Logger.LogInformation("The invitation to administer the space {Space} was not accepted: {Code}", Space, result.ErrorCode);
+                _failed = true;
+                // An account holds one home space: a person who has opened a space of their own since the invitation was sent is told why, not that something went wrong.
+                _ownSpace = result.ErrorCode == FlowOS.Modules.Platform.Application.Access.SpaceAccessErrors.PersonHasOwnSpace;
+                return;
+            }
+
+            await OnAnswered.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Accepting the invitation to administer the space {Space} failed", Space);
+            _failed = true;
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+        }
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

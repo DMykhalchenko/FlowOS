@@ -23,6 +23,7 @@ public static class ActionItemPresentation
         ActionItemType.MovedClass => "swap",
         ActionItemType.ClassPlace => "location-pin",
         ActionItemType.ClassInvitation => "add",
+        ActionItemType.SpaceAccessInvitation => "key",
         _ => "info",
     };
 
@@ -49,7 +50,7 @@ public static class ActionItemPresentation
         ActionItemType.JoinOnline => "Actual.Actions.Verb.Join",
         ActionItemType.MovedClass => "Actual.Actions.Verb.PickTime",
         ActionItemType.ClassPlace => "Actual.Actions.Verb.AddPlace",
-        ActionItemType.ClassInvitation => "Actual.Actions.Verb.Reply",
+        ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation => "Actual.Actions.Verb.Reply",
         _ => "Actual.Actions.Verb.Open",
     };
 
@@ -60,7 +61,7 @@ public static class ActionItemPresentation
         ActionItemType.RefundOwed => "MyNotifications.Action.DoneRefund",
         ActionItemType.TakeSeat => "MyNotifications.Action.DoneTakeSeat",
         ActionItemType.HallRentalRequest or ActionItemType.SlotHostingRequest => "MyNotifications.Action.DoneConfirm",
-        ActionItemType.ClassInvitation => "MyNotifications.Action.DoneReply",
+        ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation => "MyNotifications.Action.DoneReply",
         _ => "MyNotifications.Action.DoneOther",
     };
 }

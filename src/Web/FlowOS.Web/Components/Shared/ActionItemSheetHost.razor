@@ -25,6 +25,10 @@
             @* DEC-394 — «Запрошення на заняття»: the student's answer to a teacher's invitation (board StudentInviteReceive). *@
             <ClassInvitationSheet Actor="Actor" BookingId="row.Item.SubjectId" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />
             break;
+        case ActionItemSheetKind.SpaceInvitation when Pane == ActionItemSheetPane.Sheet && row.Item.TenantId is { } invitingSpace:
+            @* DEC-257 (#9859) — «Запрошення до адміністрування»: the person's answer to the owner's invitation (board AccessInviteReceive). The space is the item's own tenant. *@
+            <SpaceInvitationSheet Actor="Actor" Space="new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(invitingSpace)" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />
+            break;
         case ActionItemSheetKind.HostingRequest when Pane == ActionItemSheetPane.Sheet && row.Item.TenantId is { } studio:
             @* #7431 S6d — «Підтвердити заняття»: the studio's answer to a teacher's request (board HostingRequest). The studio is the item's own tenant, the answer is the account's to give. *@
             <HostingRequestSheet Actor="Actor" StudioTenantId="studio" RequestId="row.RequestId!.Value" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />

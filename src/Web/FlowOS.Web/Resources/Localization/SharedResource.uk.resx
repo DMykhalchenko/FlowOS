@@ -4832,4 +4832,31 @@ Email: {Email}
   <data name="SpaceSettings.MinBookings.Note" xml:space="preserve">
     <value>Діє для нових занять. У кожному занятті ці значення можна змінити.</value>
   </data>
+  <data name="SpaceInvitation.Title" xml:space="preserve">
+    <value>Запрошення до адміністрування</value>
+  </data>
+  <data name="SpaceInvitation.Who" xml:space="preserve">
+    <value>{0} запрошує вас адміністратором простору</value>
+  </data>
+  <data name="SpaceInvitation.Can" xml:space="preserve">
+    <value>Зможете</value>
+  </data>
+  <data name="SpaceInvitation.OwnerOnly" xml:space="preserve">
+    <value>Лише власник: тариф і рахунки, провайдери оплати, видалити простір.</value>
+  </data>
+  <data name="SpaceInvitation.Withdraw" xml:space="preserve">
+    <value>Доки ви не прийняли, запрошення може відкликати власник.</value>
+  </data>
+  <data name="SpaceInvitation.Accept" xml:space="preserve">
+    <value>Прийняти</value>
+  </data>
+  <data name="SpaceInvitation.Gone" xml:space="preserve">
+    <value>Цього запрошення вже немає.</value>
+  </data>
+  <data name="Actual.Actions.SpaceAccess" xml:space="preserve">
+    <value>Доступ · {0}</value>
+  </data>
+  <data name="SpaceInvitation.Error.OwnSpace" xml:space="preserve">
+    <value>У вас уже є власний простір, тож бути адміністратором іншого ви не можете.</value>
+  </data>
 </root>

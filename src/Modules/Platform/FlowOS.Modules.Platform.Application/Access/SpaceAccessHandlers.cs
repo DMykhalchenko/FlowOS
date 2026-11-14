@@ -47,7 +47,7 @@ public sealed class AcceptSpaceInvitationHandler(ISpaceAccessStore store, TimePr
     }
 }
 
-public sealed class RemoveSpaceAdministratorHandler(ISpaceAccessStore store, ISpaceOwnership ownership)
+public sealed class RemoveSpaceAdministratorHandler(ISpaceAccessStore store, ISpaceOwnership ownership, TimeProvider clock)
 {
     public async Task HandleAsync(RemoveSpaceAdministratorCommand command, CancellationToken cancellationToken)
     {
@@ -58,6 +58,7 @@ public sealed class RemoveSpaceAdministratorHandler(ISpaceAccessStore store, ISp
             ?? throw new InvalidOperationException(SpaceAccessErrors.NotFound);
 
         member.EnsureRemovable();
+        member.Withdraw(clock.GetUtcNow());
 
         if (member.GrantsAccess)
             await store.RevokeStaffAccessAsync(command.Member, command.Space, cancellationToken).ConfigureAwait(false);

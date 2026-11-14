@@ -27,7 +27,7 @@
             @foreach (var row in Rows)
             {
                 <li>
-                    @if (row.SlotId is not null || row.RequestId is not null)
+                    @if (row.IsControl)
                     {
                         <button type="button" class="na-row" data-action-type="@row.Item.Type" @onclick="() => OnOpen.InvokeAsync(row)">
                             @Inner(row)

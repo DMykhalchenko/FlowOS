@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Access;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Access;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Profile;
@@ -26,8 +27,16 @@ public sealed record SpaceAccessResult(bool Success, string? ErrorCode)
 
 // «Доступи» of a space (DEC-257, boards Access*, DeskAccess*). The viewer is passed by the caller, as ClientNoteAccess does: a client resolves its handlers from a
 // fresh child scope per operation (ADR-0014), so it cannot read the circuit's own person.
+/// <summary>What the invited person is shown of their invitation (board AccessInviteReceive).</summary>
+public sealed record SpaceInvitationView(string SpaceName, string InviterName);
+
 public interface ISpaceAccessClient
 {
+    /// <summary>The invitation of this person to this space, or null when it is no longer waiting (accepted, withdrawn).</summary>
+    Task<SpaceInvitationView?> GetInvitationAsync(TenantId space, PlatformActorId invitee, CancellationToken cancellationToken);
+
+    Task<SpaceAccessResult> AcceptInvitationAsync(TenantId space, PlatformActorId invitee, CancellationToken cancellationToken);
+
     Task<SpaceAccessView> GetAsync(TenantId space, PlatformActorId viewer, CancellationToken cancellationToken);
 
     Task<SpaceAccessResult> InviteAsync(TenantId space, PlatformActorId viewer, string email, CancellationToken cancellationToken);
@@ -70,6 +79,24 @@ public sealed class SpaceAccessClient : ISpaceAccessClient
             .ToList();
         return new SpaceAccessView(owners, administrators, list.ViewerIsOwner);
     }
+
+    public async Task<SpaceInvitationView?> GetInvitationAsync(TenantId space, PlatformActorId invitee, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var info = await sp.GetRequiredService<GetSpaceInvitationHandler>()
+            .HandleAsync(new GetSpaceInvitationQuery(space, invitee), cancellationToken).ConfigureAwait(false);
+        if (info is null)
+            return null;
+
+        var tenant = await sp.GetRequiredService<ITenantRepository>().FindAsync(space, cancellationToken).ConfigureAwait(false);
+        var inviter = await NameOfAsync(sp, info.InvitedBy, cancellationToken).ConfigureAwait(false);
+        return new SpaceInvitationView(tenant?.Name ?? string.Empty, inviter);
+    }
+
+    public Task<SpaceAccessResult> AcceptInvitationAsync(TenantId space, PlatformActorId invitee, CancellationToken cancellationToken)
+        => RunAsync(sp => sp.GetRequiredService<AcceptSpaceInvitationHandler>()
+            .HandleAsync(new AcceptSpaceInvitationCommand(space, invitee), cancellationToken));
 
     public Task<SpaceAccessResult> InviteAsync(TenantId space, PlatformActorId viewer, string email, CancellationToken cancellationToken)
         => RunAsync(sp => sp.GetRequiredService<InviteSpaceAdministratorHandler>()
