@@ -109,9 +109,16 @@ public sealed record EventDetailViewModel(
     // #7476 / #7479 — what to bring, from the slot; null = nothing.
     string? WhatToBring = null,
     // D52-P8, #7444 — «Уточнення» of the space's address, shown after the address on EventStudent's place line; null is none.
-    string? AddressNote = null)
+    string? AddressNote = null,
+    // #7377 / DEC-233 — confirmed bookings that attend IN PERSON, for a hybrid class: the hall's seats are Capacity minus this, never minus Booked
+    // (the online part has no limit). 0 and unused for a class that is not hybrid.
+    int HallBooked = 0)
 {
     public bool IsOnline => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
+
+    public bool IsHybrid => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Hybrid);
+
+    public int HallRemaining => Math.Max(0, Capacity - HallBooked);
 
     public bool IsIndividual => EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual);
 
@@ -195,6 +202,11 @@ public interface IEventDetailClient
 {
     Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken);
     Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken cancellationToken);
+
+    // #7377 / DEC-233 — the same booking with the student's choice on a hybrid class («У залі» / «Онлайн»). Null is no choice: a hybrid class
+    // then books in the hall (AttendanceModeDefaults). A default member so a double that predates the choice keeps compiling.
+    Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, AttendanceMode? attendanceMode, CancellationToken cancellationToken)
+        => RegisterAsync(slotId, actor, email, timing, cancellationToken);
 
     // #5569 — the pay flow for a slot with no booking yet, so the booking step can offer only the timings
     // it can actually honour. The pay-timing question used to be gated on the price alone, which offered
@@ -467,7 +479,8 @@ public sealed class EventDetailClient : IEventDetailClient
                 Location: detail.Location,
                 TeacherAvatarRef: await TeacherAvatarAsync(sp, venuelessTeacherActorId, cancellationToken).ConfigureAwait(false),
                 EventType: detail.EventType,
-                WhatToBring: detail.WhatToBring);
+                WhatToBring: detail.WhatToBring,
+                HallBooked: await HallBookedAsync(sp, detail, slotId, cancellationToken).ConfigureAwait(false));
         }
 
         var tenantId = RequireTenantId(detail);
@@ -523,7 +536,8 @@ public sealed class EventDetailClient : IEventDetailClient
             AddressLocality: tenant?.AddressLocality,
             ShelterMinutes: conditions.ShelterMinutes,
             WhatToBring: detail.WhatToBring,
-            AddressNote: tenant?.AddressNote);
+            AddressNote: tenant?.AddressNote,
+            HallBooked: await HallBookedAsync(sp, detail, slotId, cancellationToken).ConfigureAwait(false));
     }
 
     // The strip is an enrichment: a place that declared nothing, or a host without the handler, is no strip —
@@ -646,8 +660,12 @@ public sealed class EventDetailClient : IEventDetailClient
             .ConfigureAwait(false);
     }
 
-    public async Task<RegisterOutcome> RegisterAsync(
+    public Task<RegisterOutcome> RegisterAsync(
         Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken cancellationToken)
+        => RegisterAsync(slotId, actor, email, timing, attendanceMode: null, cancellationToken);
+
+    public async Task<RegisterOutcome> RegisterAsync(
+        Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, AttendanceMode? attendanceMode, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -663,7 +681,7 @@ public sealed class EventDetailClient : IEventDetailClient
         // #7480 — a practitioner's class in this studio's hall is booked by the practitioner's route: no CRM client in this studio and none of
         // its gates (launch, email/phone confirmation, membership, trial, checkout), because the studio does not own the class (§9 Q3).
         if (sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId))
-            return await RegisterOnActorRouteAsync(sp, slotId, tenantId, actor, detail, cancellationToken).ConfigureAwait(false);
+            return await RegisterOnActorRouteAsync(sp, slotId, tenantId, actor, detail, attendanceMode, cancellationToken).ConfigureAwait(false);
 
         // #3745 — the launch gate. This path is reachable from /calendar, /me/event/{id}, /me/feed —
         // every one of them [Authorize] only, none scoped to the public storefront — so a signed-in
@@ -748,7 +766,12 @@ public sealed class EventDetailClient : IEventDetailClient
                     BookerPhoneNotConfirmed: phoneUnverifiedAndGated,
                     // #5317 — re-passed for the same reason as its two neighbours: the early return above
                     // is a belt, the aggregate guard is the lock.
-                    BookerHasVerifiedPhone: hasVerifiedPhone),
+                    BookerHasVerifiedPhone: hasVerifiedPhone,
+                    SlotFormat: AttendanceModeDefaults.Parse(detail.Format),
+                    // A hybrid class asks; a class that does not offer a choice takes none (the domain fixes it), and a door that sent nothing books the hall.
+                    AttendanceMode: AttendanceModeDefaults.Parse(detail.Format) == FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Hybrid
+                        ? attendanceMode ?? AttendanceMode.InPerson
+                        : null),
                 cancellationToken).ConfigureAwait(false);
 
             // The booking.confirmed notification USED to be requested here, by hand, in a try/catch
@@ -850,8 +873,19 @@ public sealed class EventDetailClient : IEventDetailClient
         }
     }
 
+    private static async Task<int> HallBookedAsync(IServiceProvider sp, EventDetailDto detail, Guid slotId, CancellationToken cancellationToken)
+    {
+        if (AttendanceModeDefaults.Parse(detail.Format) != FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Hybrid)
+            return 0;
+
+        var id = new SlotId(slotId);
+        var counts = await sp.GetRequiredService<IBookingRepository>()
+            .CountConfirmedInPersonForSlotsAsync([id], cancellationToken).ConfigureAwait(false);
+        return counts.GetValueOrDefault(id);
+    }
+
     private static async Task<RegisterOutcome> RegisterOnActorRouteAsync(
-        IServiceProvider sp, Guid slotId, TenantId tenantId, PlatformActorId actor, EventDetailDto detail, CancellationToken cancellationToken)
+        IServiceProvider sp, Guid slotId, TenantId tenantId, PlatformActorId actor, EventDetailDto detail, AttendanceMode? attendanceMode, CancellationToken cancellationToken)
     {
         var slot = await sp.GetRequiredService<IScheduleSlotRepository>()
             .FindAsync(new ScheduleSlotId(slotId), tenantId, cancellationToken).ConfigureAwait(false);
@@ -861,7 +895,7 @@ public sealed class EventDetailClient : IEventDetailClient
         try
         {
             await sp.GetRequiredService<ActorSlotBooker>()
-                .BookAsync(slot, actor, bookerIsSlotInstructor: detail.InstructorActorId == actor.Value, cancellationToken)
+                .BookAsync(slot, actor, bookerIsSlotInstructor: detail.InstructorActorId == actor.Value, attendanceMode, cancellationToken)
                 .ConfigureAwait(false);
             return RegisterOutcome.Booked;
         }

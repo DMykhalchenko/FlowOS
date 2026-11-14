@@ -40,8 +40,14 @@ public sealed class ActorSlotBooker
     public bool IsActorRouteInHall(SlotOwner owner, Guid? tenantOfPlace) =>
         owner.Kind == SlotOwnerKind.Practitioner && tenantOfPlace is not null && _flags.IsEnabled(ReleaseFlags.BookingRouteByOwner);
 
-    public async Task<VenuelessBookingDto> BookAsync(
+    // A door with no choice books a hybrid class in the hall (AttendanceModeDefaults).
+    public Task<VenuelessBookingDto> BookAsync(
         ScheduleSlot slot, PlatformActorId actorId, bool bookerIsSlotInstructor, CancellationToken cancellationToken)
+        => BookAsync(slot, actorId, bookerIsSlotInstructor, AttendanceModeDefaults.For(slot.Format), cancellationToken);
+
+    // #7377 — the student's own choice, from the booking sheet of a hybrid class.
+    public async Task<VenuelessBookingDto> BookAsync(
+        ScheduleSlot slot, PlatformActorId actorId, bool bookerIsSlotInstructor, AttendanceMode? attendanceMode, CancellationToken cancellationToken)
     {
         var slotId = new SlotId(slot.Id.Value);
         var capacity = slot.Capacity ?? 0;
@@ -51,11 +57,11 @@ public sealed class ActorSlotBooker
             return await _onTenantSlot.HandleAsync(
                 new CreateBookingForActorOnTenantSlotCommand(
                     actorId, hall, slotId, capacity, SlotOwnerIsPractitioner: true, bookerIsSlotInstructor,
-                    slot.ScheduledRange.StartUtc, isOpen),
+                    slot.ScheduledRange.StartUtc, isOpen, SlotFormat: slot.Format, AttendanceMode: attendanceMode),
                 cancellationToken).ConfigureAwait(false);
 
         return await _venueless.HandleAsync(
-            new CreateVenuelessBookingCommand(actorId, slotId, capacity, bookerIsSlotInstructor, slot.ScheduledRange.StartUtc, isOpen),
+            new CreateVenuelessBookingCommand(actorId, slotId, capacity, bookerIsSlotInstructor, slot.ScheduledRange.StartUtc, isOpen, SlotFormat: slot.Format, AttendanceMode: attendanceMode),
             cancellationToken).ConfigureAwait(false);
     }
 }

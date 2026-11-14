@@ -157,7 +157,8 @@ public sealed class BookingAdminClient : IBookingAdminClient
         return await sp.GetRequiredService<CreateBookingHandler>().HandleAsync(
             new CreateBookingCommand(tenantId, new ClientId(clientId), new SlotId(slotId), slotCapacity, TenantSuspended: false,
                 BookerIsSlotInstructor: bookerIsSlotInstructor, SlotStartUtc: slotFacts.StartUtc,
-                SlotStatusIsBookingOpen: slotFacts.IsBookingOpen, MembershipId: membershipId),
+                SlotStatusIsBookingOpen: slotFacts.IsBookingOpen, MembershipId: membershipId,
+                SlotFormat: slotFacts.Format, AttendanceMode: AttendanceModeDefaults.For(slotFacts.Format)),
             cancellationToken).ConfigureAwait(false);
     }
 

@@ -86,7 +86,9 @@ internal static class BookingEndpoints
                     BookerIsSlotInstructor: bookerIsSlotInstructor,
                     SlotStartUtc: slotFacts.Value.StartUtc,
                     SlotStatusIsBookingOpen: slotFacts.Value.IsBookingOpen,
-                    MembershipId: membershipId), ct);
+                    MembershipId: membershipId,
+                    SlotFormat: slotFacts.Value.Format,
+                    AttendanceMode: AttendanceModeDefaults.For(slotFacts.Value.Format)), ct);
 
             await gamification.OnBookingCreatedAsync(tenantId, booking.ClientId, booking.Id, ct);
             return Results.Created($"/bookings/{booking.Id}", booking);

@@ -309,7 +309,9 @@ public sealed class WidgetBookingClient : IWidgetBookingClient
                 TrialIsDiscounted: trial.IsDiscounted,
                 // The verified phone is what carries this booking past the email gate (#5317) on both branches.
                 BookerEmailNotConfirmed: true,
-                BookerHasVerifiedPhone: true), cancellationToken).ConfigureAwait(false);
+                BookerHasVerifiedPhone: true,
+                SlotFormat: FlowOS.Web.Booking.AttendanceModeDefaults.Parse(slot.Format),
+                AttendanceMode: FlowOS.Web.Booking.AttendanceModeDefaults.For(FlowOS.Web.Booking.AttendanceModeDefaults.Parse(slot.Format))), cancellationToken).ConfigureAwait(false);
 
             return membershipId is not null
                 ? new WidgetBookingResult(true, null, WidgetSettlement.Membership, null)

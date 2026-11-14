@@ -140,7 +140,8 @@ public sealed class WalkInAdmissionClient : IWalkInAdmissionClient
                         .ForClientAsync(tenant, clientId, admission.SlotId, cancellationToken).ConfigureAwait(false),
                     SlotStatusIsBookingOpen: bookingFacts.Value.IsBookingOpen,
                     MembershipId: await sp.GetRequiredService<UsableMembershipLookup>()
-                        .FindForAsync(tenant, clientId, admission.SlotId, cancellationToken).ConfigureAwait(false)),
+                        .FindForAsync(tenant, clientId, admission.SlotId, cancellationToken).ConfigureAwait(false),
+                    SlotFormat: bookingFacts.Value.Format),
                 cancellationToken).ConfigureAwait(false);
             bookingId = booking.Id;
         }

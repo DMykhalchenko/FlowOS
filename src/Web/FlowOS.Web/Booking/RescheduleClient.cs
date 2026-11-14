@@ -280,7 +280,9 @@ public sealed class RescheduleClient : IRescheduleClient
                         SlotStatusIsBookingOpen: detail.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen),
                         MembershipId: membershipId,
                         TrialRequested: movesATrial,
-                        TrialIsDiscounted: original is { IsDiscountedTrial: true }),
+                        TrialIsDiscounted: original is { IsDiscountedTrial: true },
+                        SlotFormat: FlowOS.Web.Booking.AttendanceModeDefaults.Parse(detail.Format),
+                        AttendanceMode: FlowOS.Web.Booking.AttendanceModeDefaults.For(FlowOS.Web.Booking.AttendanceModeDefaults.Parse(detail.Format))),
                     cancellationToken)
                 .ConfigureAwait(false);
         }

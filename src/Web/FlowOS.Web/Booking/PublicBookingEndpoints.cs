@@ -214,7 +214,9 @@ internal static class PublicBookingEndpoints
                         // channel the gate exists to guarantee, and since DEC-116 (ruling 3 is DEC-117's)/DEC-121 (its SMS-only ruling 2 is DEC-122's) it is the account
                         // key while the email is optional recovery. Read without the gate switch, which is
                         // why this is a second call rather than a reuse of the one above.
-                        BookerHasVerifiedPhone: await phoneConfirmation.HasVerifiedPhoneAsync(actorGuid, ct).ConfigureAwait(false)),
+                        BookerHasVerifiedPhone: await phoneConfirmation.HasVerifiedPhoneAsync(actorGuid, ct).ConfigureAwait(false),
+                        SlotFormat: slot.Format,
+                        AttendanceMode: AttendanceModeDefaults.For(slot.Format)),
                     ct).ConfigureAwait(false);
 
                 // #6336 — this door CHARGES now: the caller is handed the checkout the studio's policy routes
