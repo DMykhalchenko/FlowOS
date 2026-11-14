@@ -6,11 +6,12 @@ Related: DEC-406, DEC-163 (the meeting link), DEC-232, DEC-364, google-integrati
 
 ## 1. What the person does
 
-In the event wizard, step «Де», an online class has **two ways to give the link**: «Своє посилання» (today's field, unchanged — the default) or «Google Meet». With Google Meet chosen there is no field: the class is saved, and FlowOS asks Google for a Meet link on the class's calendar event. The class is a draft until the link exists (a class cannot be published without one — INV-SCH, unchanged); the host sees the state on the draft and publishes when it is ready.
+In the event wizard, step «Де», an online or hybrid class has **two ways to give the link**: «Своє посилання» (today's field, unchanged) or «Google Meet». **Google Meet is chosen by default when the instructor has Google connected** (owner, 2026-11-14), «Своє посилання» when not; the person can switch either way for each class. With Google Meet chosen there is no field: the class is saved, and FlowOS asks Google for a Meet link on the class's calendar event. The class is a draft until the link exists (a class cannot be published without one — INV-SCH, unchanged); the host sees the state on the draft and publishes when it is ready.
 
 | State | Board |
 |---|---|
-| Wizard, Google Meet chosen | `EventWhereOnlineMeet` |
+| Wizard, online, Google Meet chosen | `EventWhereOnlineMeet` |
+| Wizard, online + offline, Google Meet chosen | `EventWhereHybridMeet` |
 | Wizard, Google not connected — the option is disabled, the reason in words (D41) | `EventWhereOnlineMeetOff` |
 | Draft, link being created — «Опублікувати» disabled, the reason on the page | `EventOwnerMeetPending` |
 | Draft, Google refused — «Спробувати ще раз» · «Вставити своє» | `EventOwnerMeetFailed` |
@@ -38,12 +39,14 @@ The one thing no document answered: **whether `calendar.app.created` allows `con
 
 Also unverified, and recorded as such: that a later full-resource `events.update` of the class (the push does it on every change) **keeps** the conference when `conferenceDataVersion` is not sent (Google's guide warns about the opposite when it is 1). Layer 4 checks it on staging; if the conference is lost, the update restates it.
 
-## 5. Questions for the owner (decide on the boards)
+## 5. Owner's answers (2026-11-14) and the rule they set
 
-1. **Default.** The wizard defaults to «Своє посилання» and Google Meet is the second choice. Should Meet be the default when the instructor has Google connected?
-2. **Who gets in.** A Meet room made on a calendar event with no guests may make students «ask to join» and the teacher admit them, depending on the Google account's settings. FlowOS cannot change this. Is that acceptable, or should the host be told on the draft («учні можуть чекати, поки ви їх впустите»)? Not verified which default applies to a personal account.
-3. **Hybrid classes.** `Онлайн + офлайн` also carries a link. The boards draw only `Онлайн`; the same two choices would apply to hybrid. Confirm.
-4. **A class changed later.** A change to the class's time moves the Google event; the Meet link stays the same (the conference belongs to the event). A class switched to offline keeps the link in Google, and FlowOS drops its own. Confirm.
+1. **Default:** Google Meet when the instructor has Google connected — **yes**. Drawn: the choice opens on «Google Meet» for a connected instructor (`EventWhereOnlineMeet`, `EventWhereHybridMeet`) and on «Своє посилання» when not (`EventWhereOnlineMeetOff`).
+2. **Who gets in:** «yes, to be looked at». Not guessed here: the first thing layer 4 does after the scope check is to create a Meet on a staging account's event with no guests and write down what a student who is not invited meets (asks to join, or walks in). Only that observed fact decides whether the draft carries a line about it, and its text; a board for it is drawn then, before any code shows it.
+3. **Hybrid:** **yes** — the same two choices under «Онлайн + офлайн» (`EventWhereHybridMeet`).
+4. **A class changed later:** **yes** — a moved class keeps the same Meet link (the conference belongs to the event); a class switched to offline keeps it in Google and FlowOS drops its own.
+
+**The rule the owner added: put questions to the user's discretion, but keep the number of settings in balance.** So this feature adds **no setting**: no «always use Google Meet» switch, no page of Meet options. The behaviour is a per-class choice with a sensible default (item 1), the failure state offers its two ways out on the spot (`EventOwnerMeetFailed`), and anything Google decides (who may join) is said where the person is, only when it was observed to matter.
 
 ## 6. Layers (stack under #10259)
 
