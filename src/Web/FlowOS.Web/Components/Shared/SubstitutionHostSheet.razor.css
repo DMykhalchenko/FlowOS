@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #7432 — boards Subst / DeskSubst: the title, the class under it, «Це заняття / Усі в серії», the leaders in 56 px rows with their state on the right. Tokens only. */
+.shs { display: flex; flex-direction: column; gap: 6px; padding: 8px 24px 96px; }
+.shs-muted { margin: 0; color: var(--sumi-2); }
+.shs-title { margin: 0; font: 600 26px/1.1 var(--display); color: var(--sumi); }
+.shs-class { margin: 2px 0 0; font-size: 15px; color: var(--sumi-2); }
+.shs-pending { margin: 12px 0 0; font-size: 15px; color: var(--sumi); }
+.shs-scope { display: flex; margin-top: 10px; }
+.shs-scope-tab { flex: 1; height: 44px; border: 0; border-bottom: 1px solid var(--line-1); background: transparent; font: inherit; font-size: 15px; font-weight: 600; color: var(--sumi-2); }
+.shs-scope-tab[aria-checked="true"] { border-bottom: 2px solid var(--take); color: var(--take); }
+.shs-list { margin-top: 6px; }
+.shs-leader { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0; border: 0; border-bottom: 1px solid var(--line-1); background: transparent; font: inherit; color: var(--sumi); text-align: left; }
+.shs-leader[aria-disabled="true"] { color: var(--sumi-2); }
+.shs-avatar { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1.5px dashed var(--sumi-2); box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--sumi-2); }
+.shs-leader[aria-checked="true"] .shs-avatar { border: 0; background: var(--take); color: var(--sumi); }
+.shs-name { flex: 1; min-width: 0; font-size: 16px; }
+.shs-leader[aria-checked="true"] .shs-name { font-weight: 600; }
+.shs-state { font-size: 13px; color: var(--sumi-2); }
+.shs-check { width: 18px; text-align: right; font-size: 15px; font-weight: 700; color: var(--take); }
+.shs-row { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--line-1); font-size: 15px; }
+.shs-row > span:first-child { flex: 1; }
+.shs-told { font-weight: 700; }
+.shs-notice { margin: 0; font-size: 13px; color: var(--sumi-2); }

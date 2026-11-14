@@ -274,9 +274,6 @@ public sealed class OrphanedHandlerGuardTests
         ["SendSlotHostingRequestHandler"] = "#7431 — the teacher's «Надіслати студії» on the event wizard's organiser row is the first caller; the requester comes from the session, never a request field",
         // #7427 — the leader-replacement command layer, landed ahead of the surfaces that call it (DEC-255). The host's sheet «Заміна викладача» and the actions in
         // «Потребує дії» («Прийняти / Відмовитись», «Замінити») are #7432, which is blocked by this task; the student's free cancel is on #7432 too.
-        ["ReplaceLeaderHandler"] = "#7432 — the host's «Призначити» for an instructor in the sheet «Заміна викладача» is the first caller",
-        ["RequestSubstitutionHandler"] = "#7432 — the host's «Попросити» for a teacher (and the leader's «Знайти заміну») in the sheet «Заміна викладача» is the first caller; the requester comes from the session",
-        ["CancelSubstitutionHandler"] = "#7432 — the host's «Попросити іншого» on «Потрібна заміна» is the first caller; the actor comes from the session",
         ["CancelBookingLeaderReplacedHandler"] = "#7432 — the booked person's «Скасувати безкоштовно / Залишитись» (board SubstStudent) is the first caller, the second member of «заняття змінено хостом» beside CancelBookingMovedOnlineHandler",
     };
 

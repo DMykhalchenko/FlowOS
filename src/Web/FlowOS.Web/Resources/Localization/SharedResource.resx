@@ -4946,4 +4946,61 @@ Submitted: {SubmittedAt}</value>
   <data name="Substitution.Ask.Decline" xml:space="preserve">
     <value>Decline</value>
   </data>
+  <data name="Actual.Actions.LeaderCannot" xml:space="preserve">
+    <value>{0} cannot make it</value>
+  </data>
+  <data name="Actual.Actions.Verb.Replace" xml:space="preserve">
+    <value>Replace</value>
+  </data>
+  <data name="Substitution.Host.Title" xml:space="preserve">
+    <value>Replace the leader</value>
+  </data>
+  <data name="Substitution.Host.Gone" xml:space="preserve">
+    <value>This class is gone, or it is not yours.</value>
+  </data>
+  <data name="Substitution.Host.Waiting" xml:space="preserve">
+    <value>A request is still waiting for an answer. Ask someone else if you do not want to wait.</value>
+  </data>
+  <data name="Substitution.Host.ScopeAria" xml:space="preserve">
+    <value>What to replace</value>
+  </data>
+  <data name="Substitution.Host.WhoAria" xml:space="preserve">
+    <value>Who replaces</value>
+  </data>
+  <data name="Substitution.Host.NoLeaders" xml:space="preserve">
+    <value>The space has no other leader to ask.</value>
+  </data>
+  <data name="Substitution.Host.Free" xml:space="preserve">
+    <value>free</value>
+  </data>
+  <data name="Substitution.Host.Instructor" xml:space="preserve">
+    <value>instructor</value>
+  </data>
+  <data name="Substitution.Host.BusyAt" xml:space="preserve">
+    <value>busy at {0}</value>
+  </data>
+  <data name="Substitution.Host.Told" xml:space="preserve">
+    <value>The booked will be told</value>
+  </data>
+  <data name="Substitution.Host.People.One" xml:space="preserve">
+    <value>{0} person</value>
+  </data>
+  <data name="Substitution.Host.People.Few" xml:space="preserve">
+    <value>{0} people</value>
+  </data>
+  <data name="Substitution.Host.People.Many" xml:space="preserve">
+    <value>{0} people</value>
+  </data>
+  <data name="Substitution.Host.Ask" xml:space="preserve">
+    <value>Ask</value>
+  </data>
+  <data name="Substitution.Host.Assign" xml:space="preserve">
+    <value>Assign</value>
+  </data>
+  <data name="Substitution.Host.AskAnother" xml:space="preserve">
+    <value>Ask another</value>
+  </data>
+  <data name="Substitution.Scope.This" xml:space="preserve">
+    <value>This class</value>
+  </data>
 </root>

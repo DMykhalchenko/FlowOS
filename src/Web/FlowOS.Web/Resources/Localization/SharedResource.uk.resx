@@ -4919,4 +4919,61 @@ Email: {Email}
   <data name="Substitution.Ask.Decline" xml:space="preserve">
     <value>Відмовитись</value>
   </data>
+  <data name="Actual.Actions.LeaderCannot" xml:space="preserve">
+    <value>{0} не зможе</value>
+  </data>
+  <data name="Actual.Actions.Verb.Replace" xml:space="preserve">
+    <value>Замінити</value>
+  </data>
+  <data name="Substitution.Host.Title" xml:space="preserve">
+    <value>Заміна викладача</value>
+  </data>
+  <data name="Substitution.Host.Gone" xml:space="preserve">
+    <value>Цього заняття вже немає, або воно не ваше.</value>
+  </data>
+  <data name="Substitution.Host.Waiting" xml:space="preserve">
+    <value>Запит ще чекає на відповідь. Попросіть іншого, якщо не хочете чекати.</value>
+  </data>
+  <data name="Substitution.Host.ScopeAria" xml:space="preserve">
+    <value>Що замінити</value>
+  </data>
+  <data name="Substitution.Host.WhoAria" xml:space="preserve">
+    <value>Хто замінить</value>
+  </data>
+  <data name="Substitution.Host.NoLeaders" xml:space="preserve">
+    <value>У просторі немає іншого ведучого, якого можна запросити.</value>
+  </data>
+  <data name="Substitution.Host.Free" xml:space="preserve">
+    <value>вільно</value>
+  </data>
+  <data name="Substitution.Host.Instructor" xml:space="preserve">
+    <value>інструктор</value>
+  </data>
+  <data name="Substitution.Host.BusyAt" xml:space="preserve">
+    <value>зайнято о {0}</value>
+  </data>
+  <data name="Substitution.Host.Told" xml:space="preserve">
+    <value>Записані дізнаються</value>
+  </data>
+  <data name="Substitution.Host.People.One" xml:space="preserve">
+    <value>{0} людина</value>
+  </data>
+  <data name="Substitution.Host.People.Few" xml:space="preserve">
+    <value>{0} людей</value>
+  </data>
+  <data name="Substitution.Host.People.Many" xml:space="preserve">
+    <value>{0} людей</value>
+  </data>
+  <data name="Substitution.Host.Ask" xml:space="preserve">
+    <value>Запросити</value>
+  </data>
+  <data name="Substitution.Host.Assign" xml:space="preserve">
+    <value>Призначити</value>
+  </data>
+  <data name="Substitution.Host.AskAnother" xml:space="preserve">
+    <value>Попросити іншого</value>
+  </data>
+  <data name="Substitution.Scope.This" xml:space="preserve">
+    <value>Це заняття</value>
+  </data>
 </root>
