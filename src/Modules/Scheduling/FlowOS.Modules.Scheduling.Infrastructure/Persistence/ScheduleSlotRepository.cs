@@ -11,7 +11,7 @@ using Npgsql;
 
 namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 
-public sealed class ScheduleSlotRepository : IScheduleSlotRepository, IAlarmedSlotReader
+public sealed class ScheduleSlotRepository : IScheduleSlotRepository, IAlarmedSlotReader, IAlarmWindowSlotReader
 {
     private readonly SchedulingDbContext _db;
 
@@ -287,6 +287,31 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository, IAlarmedSl
                     .OrderBy(s => s.TimeRange!.Value.StartUtc)
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
+
+    // The space filter is applied after the read, like GetBookingOpenByTenantIdsAndDateRangeAsync beside it: EF cannot translate Contains of a converted nullable TenantId (measured against a
+    // real database), and the window is an hour long, so the candidates are the few classes of the whole platform that run or start within it.
+    public async Task<IReadOnlyList<ScheduleSlot>> GetHoldableInWindowAsync(
+        IReadOnlyCollection<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        if (tenantIds.Count == 0)
+            return [];
+
+        var spaces = tenantIds.ToHashSet();
+        var candidates = await _db.ScheduleSlots
+            .Where(s =>
+                s.TenantId != null &&
+                (s.Status == ScheduleSlotStatus.BookingOpen || s.Status == ScheduleSlotStatus.Paused) &&
+                s.Format != FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online &&
+                s.TimeRange!.Value.StartUtc < to &&
+                s.TimeRange!.Value.EndUtc > from)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return candidates
+            .Where(s => s.TenantId is { } tenant && spaces.Contains(tenant))
+            .OrderBy(s => s.TimeRange!.Value.StartUtc)
+            .ToList();
+    }
 
     // #3352 — classic interval overlap (existing.Start < newEnd && existing.End > newStart), scoped to the
     // same hall OR (when named) the same instructor. excludeSlotId lets an edit skip its own row.

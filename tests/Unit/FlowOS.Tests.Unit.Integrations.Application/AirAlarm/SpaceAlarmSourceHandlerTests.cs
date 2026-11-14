@@ -81,6 +81,9 @@ public sealed class SpaceAlarmSourceHandlerTests
         public Task<SpaceAlarmSource?> FindAsync(TenantId tenantId, CancellationToken cancellationToken) =>
             Task.FromResult(Saved is not null && Saved.TenantId == tenantId ? Saved : null);
 
+        public Task<IReadOnlySet<TenantId>> ListManualAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlySet<TenantId>>(Saved is { Mode: SpaceAlarmSourceMode.Manual } ? new HashSet<TenantId> { Saved.TenantId } : new HashSet<TenantId>());
+
         public Task AddAsync(SpaceAlarmSource source, CancellationToken cancellationToken)
         {
             Saved = source;

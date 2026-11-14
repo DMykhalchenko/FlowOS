@@ -35,6 +35,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ApplySubjectHidingChangedHandler>();
         // #7347 — the alarm sweep reads the classes in an alarm across tenants; the same scoped repository answers both.
         services.AddScoped<IAlarmedSlotReader>(sp => (ScheduleSlotRepository)sp.GetRequiredService<IScheduleSlotRepository>());
+        services.AddScoped<IAlarmWindowSlotReader>(sp => (ScheduleSlotRepository)sp.GetRequiredService<IScheduleSlotRepository>());
         services.AddScoped<ISlotHostingRequestRepository, SlotHostingRequestRepository>();
         services.AddScoped<ISubstitutionRequestRepository, SubstitutionRequestRepository>();
         services.AddScoped<IScheduleSlotTitleLookup, ScheduleSlotTitleLookup>();
