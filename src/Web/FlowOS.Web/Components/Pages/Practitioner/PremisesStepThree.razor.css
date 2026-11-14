@@ -141,8 +141,8 @@
 }
 
 .premises-queue-text { flex: 1; min-width: 0; }
-.premises-queue-label { display: block; font-size: 0.96875rem; }
-.premises-queue-hint { display: block; font-size: 0.78125rem; line-height: 1.4; color: var(--sumi-2); }
+.premises-queue-label { display: block; font-size: 15.5px; }
+.premises-queue-hint { display: block; font-size: 12.5px; line-height: 1.4; color: var(--sumi-2); }
 
 .premises-queue-value {
     display: inline-flex;
