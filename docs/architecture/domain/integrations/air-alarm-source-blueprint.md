@@ -1,6 +1,6 @@
 # External Air-Alarm Source Blueprint
 
-Trace IDs: D16-A2, DEC-229, D23-I3, DEC-260
+Trace IDs: D16-A2, DEC-229, D23-I3, DEC-260, DEC-409
 Issue: #7348 (parent #7286)
 Related: DEC-266, DEC-359, owner answers 2026-11-14 (provider, yellow level, power schedules), DEC-227, DEC-273, `integration-guidelines.md`, `integration-ownership-blueprint.md`
 
