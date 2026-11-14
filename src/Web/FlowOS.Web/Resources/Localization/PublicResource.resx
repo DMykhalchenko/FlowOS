@@ -8492,4 +8492,13 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.AttendHallRow" xml:space="preserve">
     <value>In the hall</value>
   </data>
+  <data name="Detail.AttendHallFull" xml:space="preserve">
+    <value>The hall has no seats left — online is still open.</value>
+  </data>
+  <data name="Detail.AttendClassStarted" xml:space="preserve">
+    <value>The class has started — the way you attend can no longer change.</value>
+  </data>
+  <data name="EventStudent.FormatHybrid" xml:space="preserve">
+    <value>hall or online</value>
+  </data>
 </root>

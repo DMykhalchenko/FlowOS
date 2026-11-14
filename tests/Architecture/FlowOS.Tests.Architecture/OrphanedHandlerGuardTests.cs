@@ -87,8 +87,6 @@ public sealed class OrphanedHandlerGuardTests
     // first reading would have thrown away an open Feature's application layer, tests and all.
     private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
     {
-        // #7370 (DEC-233 item 4): the change of how a person attends a hybrid class; its caller is the booking sheet's «У залі» / «Онлайн» segment, #7377, which this task blocks.
-        ["ChangeAttendanceModeHandler"] = "#7377",
         // #7464 (DEC-270): the demand of a space is read here; its caller is the surface #7469 («Попит», the two groups and «Створити»), which this task blocks.
         // ── #2559, the original nineteen ──────────────────────────────────────────────────────────────
         // PromoteFromWaitlistHandler came OFF this list when it was wired: BookingCancelled now says which
