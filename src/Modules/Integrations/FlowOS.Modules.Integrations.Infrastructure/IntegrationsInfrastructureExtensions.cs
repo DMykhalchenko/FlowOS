@@ -151,6 +151,10 @@ public static class IntegrationsInfrastructureExtensions
         services.AddHttpClient(AlertsInUaSource.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
         services.AddSingleton<IAlarmSignalSource, AlertsInUaSource>();
         services.AddScoped<IAlarmSignalStore, EfAlarmSignalStore>();
+        services.AddSingleton<IAlarmSourceHealth, InMemoryAlarmSourceHealth>();
+        services.AddScoped<ISpaceAlarmSourceRepository, EfSpaceAlarmSourceRepository>();
+        services.AddScoped<GetSpaceAlarmSourceHandler>();
+        services.AddScoped<SetSpaceAlarmSourceHandler>();
         services.AddScoped<AlarmSignalReconciler>();
         services.TryAddSingleton<AirAlarmPoller>();
         services.AddHeartbeatWorker<AirAlarmPollWorker>(

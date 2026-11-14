@@ -387,6 +387,31 @@ namespace FlowOS.Modules.Integrations.Infrastructure.Persistence.Migrations
                     b.ToTable("region_alarm_states", "integrations");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Integrations.Domain.Entities.SpaceAlarmSource", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("Mode")
+                        .HasColumnType("integer")
+                        .HasColumnName("mode");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId");
+
+                    b.ToTable("space_alarm_sources", "integrations");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Integrations.Domain.Entities.TenantCalendarSyncRecord", b =>
                 {
                     b.Property<Guid>("Id")
