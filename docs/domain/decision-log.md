@@ -12181,3 +12181,20 @@ broken one (#4788).
 - Not decided here: the real-token response shape (measured once the token arrives); the terms of `siren.pp.ua`; the board of «Джерело сигналу», the yellow line and the power line (drawn by the owner).
 - Impacted Docs: `docs/architecture/domain/integrations/air-alarm-source-blueprint.md`, `docs/architecture/domain/integrations/power-outage-source-blueprint.md` (provider order).
 - Next Action: layer 0 of #10378 and layer 1 of #10379.
+
+## DEC-410
+- Title: Zoom rooms for online classes — the meeting is made BEFORE the class, with no draft states; idempotency by a recorded request and the agenda token (Zoom Z1, #10373)
+- Status: **PROPOSED — follows the owner's ratified `zoom-integration.md` and the order fact of DEC-406; ratified by the owner's approving review of the PR that adds this entry.**
+- Owner: Danylo
+- Related: #10371, #10373, #10372, DEC-163, DEC-232, DEC-364, DEC-406, `docs/architecture/zoom-integration.md`, `docs/operations/zoom-integrations-setup.md` (§ *Z1 measurements*)
+- Context: `zoom-integration.md` §3 and §5 still describe a draft that waits while the room is made. The Meet staging walk (DEC-406) showed an online class cannot exist without its link even as a draft (`ck_schedule_slots_online_link`: `(format IN ('Online','Hybrid')) = (meeting_link IS NOT NULL)`), so the same order applies to Zoom.
+- Decision:
+  1. **Zoom first, the class after.** On save of an online or hybrid class with «Zoom», the Web composition root asks Zoom for a meeting in the person's account, takes `join_url`, and creates the class already carrying it through the ordinary create (`SetSlotMeetingLinkCommand`/create path). Integrations never calls Scheduling. If the class cannot be created, the meeting is deleted. A Zoom refusal creates nothing and shows one line; the teacher's own link field is still there. A series keeps the pasted link. **No draft states, no worker, no `EventOwnerMeetPending`/`EventOwnerMeetFailed` for Zoom.**
+  2. **Idempotency is a recorded request, not a Zoom feature.** `POST /users/{userId}/meetings` takes no client-chosen id and no idempotency key (measured from Zoom's own reference, 2026-11-14). The guarantee is a request row keyed `(person, PendingSlotId)` written BEFORE the call, holding the outcome once known; a retry with the same key returns the recorded `join_url` and never calls Zoom again.
+  3. **Unknown outcome** (timeout, connection drop or 5xx after the request left): the request row is marked `Unknown`; before any new creation the adapter lists the host's upcoming meetings (`GET /users/me/meetings?type=upcoming`, scope `meeting:read:list_meetings`) and looks for the agenda token below. Found → adopt it. Not found → create again. The token is the first characters of the meeting's `agenda`: `FlowOS <12 hex>` — the list truncates `agenda` to 250 characters, the create accepts 2,000, so a token at the start survives; the rest of the agenda is the class's own text. Tracking fields are NOT used: they are account-level definitions an individual host's app cannot rely on.
+  4. **The connection belongs to the person** (`IPlatformOwned`, no `TenantId`, DEC-364), as `zoom-integration.md` §3.1; a disconnect deletes the tokens.
+  5. **Flag:** `Release.Integrations.Zoom`, default off, on at staging for the walk (owner rule), off in production until the owner says so. The flowos-ops passthrough is flowos-ops#2747.
+  6. **Scope added to the Z0 list:** `meeting:read:list_meetings` (item 3). It is added to the Marketplace app before the app is created, so no re-consent is needed.
+- Not decided here: what Zoom does with a duplicate create in the same second (not measured on an account — there is no Z0 app yet); the settings row and the wizard (their boards); personal links (Z2); attendance (Z3).
+- Impacted Docs: `docs/architecture/zoom-integration.md` (§3, §4, §5 amended), `docs/operations/zoom-integrations-setup.md` (scope row, § *Z1 measurements*).
+- Next Action: layer 2 of #10373 (the connection, the adapter, the request record).

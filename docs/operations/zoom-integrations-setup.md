@@ -23,7 +23,8 @@ Granular names are the ones Zoom lists for the endpoint; take them from the Mark
 |---|---|---|---|
 | Z1 | `meeting:write:meeting` | create the meeting when the class is saved (`POST /users/{userId}/meetings`) | Zoom granular-scopes list (*Create a meeting*) |
 | Z1 | `meeting:delete:meeting` | remove the meeting when the class cannot be created, or is cancelled | Zoom granular-scopes list (*Delete a meeting*) |
-| Z1 | `user:read:user` — **confirm in the picker** | read the host's plan, **Licensed or Basic** (`GET /users/me`, `type`) | forum and third-party references only; classic fallback `user:read` (`user_info:read` works for `me` only). **Not confirmed from Zoom's own list on 2026-11-14** |
+| Z1 | `user:read:user` | read the host's plan, **Licensed or Basic** (`GET /users/me`, field `type`: 1 Basic, 2 Licensed) | Zoom's *Get a user* reference, 2026-11-14 (granular `user:read:user`, `user:read:user:admin`; classic `user:read`) |
+| Z1 | `meeting:read:list_meetings` | recover from an unknown create outcome: list the host's upcoming meetings and find the agenda token (DEC-410) | Zoom's *List meetings* reference, 2026-11-14 |
 | Z2 | `meeting:write:registrant` | add a student as a registrant on booking (Licensed hosts only) | Zoom granular-scopes list (*Add a meeting registrant*) |
 | Z2 | `meeting:delete:registrant` | remove the registrant on cancellation, so the personal link stops working | Zoom granular-scopes list (*Delete a meeting registrant*) |
 | Z3 | event subscription `meeting.participant_joined`, `meeting.participant_left` | who was in the room and for how long, on every plan | the events' own scope is **not stated on any page read on 2026-11-14** — the sibling event `meeting.participant_jbh_joined` lists `meeting:read:participant` (+ `:admin`, `:master`); expect the same family and confirm in the picker |
@@ -103,3 +104,23 @@ The **Client ID** goes to the secrets store; this file records only that it was 
 - Verify every webhook delivery's signature before reading it; reject a stale timestamp.
 - Registering a student sends their **name and e-mail to Zoom** — a consent line is shown before «Записатися» (design decision 5, Z2).
 - Beta ≠ production data policy: nothing here lifts the rules for what a Zoom account may be asked to do for a real teacher; the staging walk uses the owner's own accounts first.
+
+---
+
+## Z1 measurements (2026-11-14, #10373 layer 1)
+
+Read from Zoom's own API reference on the day (developers.zoom.us/docs/api/meetings and /users). **Documented, not yet measured on an account** — the Z0 app does not exist yet, so every row says which.
+
+| Question | Answer | Basis |
+|---|---|---|
+| Does create take a client-chosen id or idempotency key? | **No.** `POST /users/{userId}/meetings` (`me` for a user-managed app) has no such field; the response gives `id`, `uuid`, `join_url`, `start_url`. | documented |
+| Rate limit | **100 creations per day per host** (applied to the host `userId`); label LIGHT. | documented |
+| Can a meeting carry our own tag? | `agenda`, up to **2,000** characters on create. `tracking_fields` exist but are account-level field definitions — not relied on. | documented |
+| Can the host's meetings be listed? | `GET /users/me/meetings?type=upcoming` (also `scheduled`, `upcoming_meetings`, `previous_meetings`, `live`), scope `meeting:read:list_meetings`; label MEDIUM; paged (default 30). Only **scheduled** meetings, unexpired ones; `upcoming*`/`previous_meetings` cover at most 6 months. | documented |
+| Does the list return the tag? | **Yes, truncated:** the list item has `agenda`, cut to **250 characters**, plus `created_at`, `id`, `join_url`. The full agenda is from `GET /meetings/{id}`. So the token goes at the **start** of the agenda. | documented |
+| Delete | `DELETE /meetings/{meetingId}`, scope `meeting:delete:meeting`; `204`; `occurrence_id` only for a series. `meetingId` must be stored as a 64-bit integer. | documented |
+| Plan of the host | `GET /users/me` → `type`: `1` Basic, `2` Licensed, `4` unassigned, `99` none. | documented |
+| Two creates in the same second with the same agenda — one meeting or two? | **Not measured.** Expected two. | needs the Z0 app and a real account; recorded here by the staging walk (layer 4) |
+| Does a create that timed out still exist on Zoom's side? | **Not measured.** The mechanism (DEC-410 item 3) does not depend on the answer: it lists before it creates again. | needs an account |
+
+The mechanism DEC-410 picks follows from the rows: a request row keyed `(person, PendingSlotId)` written before the call; on an unknown outcome, list upcoming meetings and adopt the one whose agenda starts with `FlowOS <12 hex>`; otherwise create again.
