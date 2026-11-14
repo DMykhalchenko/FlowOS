@@ -27,7 +27,7 @@ Granular names are the ones Zoom lists for the endpoint; take them from the Mark
 | Z1 | `meeting:read:list_meetings` | recover from an unknown create outcome: list the host's upcoming meetings and find the agenda token (DEC-410) | Zoom's *List meetings* reference, 2026-11-14 |
 | Z2 | `meeting:write:registrant` | add a student as a registrant on booking (Licensed hosts only) | Zoom granular-scopes list (*Add a meeting registrant*) |
 | Z2 | `meeting:delete:registrant` | remove the registrant on cancellation, so the personal link stops working | Zoom granular-scopes list (*Delete a meeting registrant*) |
-| Z3 | event subscription `meeting.participant_joined`, `meeting.participant_left` | who was in the room and for how long, on every plan | the events' own scope is **not stated on any page read on 2026-11-14** — the sibling event `meeting.participant_jbh_joined` lists `meeting:read:participant` (+ `:admin`, `:master`); expect the same family and confirm in the picker |
+| Z3 | event subscription `meeting.participant_joined`, `meeting.participant_left`; scope `meeting:read:participant` | who was in the room and for how long, on every plan (DEC-411) | Zoom's *event reference* for both events, 2026-11-14: «Granular Scopes: `meeting:read:participant`, `…:admin`, `…:master`». The meeting's host must be a user of the account, or of an account that installed the app |
 | Z3 | `report:read:list_meeting_participants:admin` | the participant report, **only for a host on Pro or higher** | Zoom granular-scopes list (*Get meeting participant reports*) |
 
 The classic scopes (`meeting:write`, `meeting:read`, `user:read`, `report:read:admin`) are what the design document names; use the granular ones above and keep the two lists in step if Zoom ever offers only one.
@@ -51,6 +51,8 @@ Same convention as `google-integrations-setup.md`: placeholders for the stage's 
 - The callback path follows the existing person-owned connect endpoint (`/connect/practitioner-google-calendar/callback`) and the `BuildCallbackUri` shape. **These two paths are reserved by this file: Z1 and Z3 must implement exactly them, or this file changes in the same PR.** A mismatch is Zoom's `Invalid redirect URL` on Zoom's own page, with nothing in FlowOS to explain it (the `redirect_uri_mismatch` failure of #5791).
 - The webhook endpoint must answer Zoom's URL validation challenge (`endpoint.url_validation`) and every delivery must be verified against the app's **Secret Token** (`x-zm-signature` over `x-zm-request-timestamp`) before it is read. The exact header and challenge shapes are taken from Zoom's webhook reference when Z3 is built, not from this file.
 - **One Zoom app, redirect URLs and one webhook endpoint per stage** is the recommended shape (as for Google). A Zoom app has one Event Subscription URL per app, so if staging and production must both receive events, use two apps — decide this when Z3 starts, and say so here.
+
+**Z3 — the Access bypass (owner, Cloudflare).** Zoom's servers cannot pass a Cloudflare Access login, so `/webhooks/zoom` needs a **Bypass** policy on each stand that receives Zoom events, exactly as `telegram-setup.md` § *Access bypass* does for `/telegram/webhook`. The bypass only removes the Access gate: every delivery is still verified against the Secret Token before it is read (DEC-411). Without it the Event Subscription cannot be saved — Zoom validates the URL first.
 
 ---
 

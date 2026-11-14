@@ -48,6 +48,9 @@ public sealed class ZoomClientTests
         public Task<ZoomMeetingRequest?> FindAsync(PlatformActorId actorId, Guid pendingSlotId, CancellationToken cancellationToken)
             => Task.FromResult(store.Requests.FirstOrDefault(r => r.ActorId == actorId && r.PendingSlotId == pendingSlotId));
 
+        public Task<ZoomMeetingRequest?> FindByMeetingIdAsync(long meetingId, CancellationToken cancellationToken)
+            => Task.FromResult(store.Requests.FirstOrDefault(r => r.MeetingId == meetingId));
+
         public Task RemoveAllByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         {
             store.Requests.RemoveAll(r => r.ActorId == actorId);

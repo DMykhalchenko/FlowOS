@@ -23,6 +23,7 @@ public sealed class IntegrationsDbContext : DbContext
     public DbSet<OAuthStateRecord> OAuthStates => Set<OAuthStateRecord>();
     public DbSet<ZoomConnection> ZoomConnections => Set<ZoomConnection>();
     public DbSet<ZoomMeetingRequest> ZoomMeetingRequests => Set<ZoomMeetingRequest>();
+    public DbSet<ZoomParticipantEvent> ZoomParticipantEvents => Set<ZoomParticipantEvent>();
     public DbSet<RegionAlarmState> RegionAlarmStates => Set<RegionAlarmState>();
     public DbSet<AlarmSignalInboxEntry> AlarmSignalInbox => Set<AlarmSignalInboxEntry>();
     public DbSet<SpaceAlarmSource> SpaceAlarmSources => Set<SpaceAlarmSource>();
@@ -268,6 +269,29 @@ public sealed class IntegrationsDbContext : DbContext
 
             // DEC-410 item 2: the idempotency key. A second insert of one (person, PendingSlotId) fails here, before it can reach Zoom.
             b.HasIndex(e => new { e.ActorId, e.PendingSlotId }).IsUnique().HasDatabaseName("uq_zoom_meeting_requests_actor_slot");
+        });
+
+        // Z3 (#10375, DEC-411): the participant events of a host's Zoom meetings; platform-scoped, immutable, no name / e-mail / phone.
+        builder.Entity<ZoomParticipantEvent>(b =>
+        {
+            b.ToTable("zoom_participant_events", "integrations");
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).HasConversion(id => id.Value, raw => new ZoomParticipantEventId(raw)).HasColumnName("id");
+            b.Property(e => e.ActorId).HasConversion(id => id.Value, raw => new PlatformActorId(raw)).HasColumnName("actor_id");
+            b.Property(e => e.EventKey).HasColumnName("event_key").HasMaxLength(64);
+            b.Property(e => e.MeetingId).HasColumnName("meeting_id");
+            b.Property(e => e.MeetingUuid).HasColumnName("meeting_uuid").HasMaxLength(128);
+            b.Property(e => e.Kind).HasConversion<string>().HasMaxLength(16).HasColumnName("kind");
+            b.Property(e => e.ParticipantUuid).HasColumnName("participant_uuid").HasMaxLength(128);
+            b.Property(e => e.RegistrantId).HasColumnName("registrant_id").HasMaxLength(128);
+            b.Property(e => e.OccurredAt).HasColumnName("occurred_at");
+            b.Property(e => e.ReceivedAt).HasColumnName("received_at");
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+
+            // A delivery Zoom repeats is stored once: the key is the idempotency of the endpoint.
+            b.HasIndex(e => e.EventKey).IsUnique().HasDatabaseName("uq_zoom_participant_events_event_key");
+            b.HasIndex(e => e.MeetingId).HasDatabaseName("ix_zoom_participant_events_meeting_id");
+            b.HasIndex(e => e.ActorId).HasDatabaseName("ix_zoom_participant_events_actor_id");
         });
     }
 }

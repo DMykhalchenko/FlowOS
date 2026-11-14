@@ -82,12 +82,15 @@ public sealed class ZoomEmptinessProbeTests : IClassFixture<OutboxFixture>
         {
             write.ZoomConnections.AddRange(ZoomConnection.Create(gone, Now), ZoomConnection.Create(stays, Now));
             write.ZoomMeetingRequests.AddRange(ZoomMeetingRequest.Begin(gone, Guid.NewGuid(), Now), ZoomMeetingRequest.Begin(stays, Guid.NewGuid(), Now));
+            write.ZoomParticipantEvents.AddRange(
+                ZoomParticipantEvent.Record(gone, "k-gone-" + Guid.NewGuid().ToString("N"), 1, "u", ZoomParticipantEventKind.Joined, "p", null, Now, Now),
+                ZoomParticipantEvent.Record(stays, "k-stays-" + Guid.NewGuid().ToString("N"), 2, "u", ZoomParticipantEventKind.Joined, "p", null, Now, Now));
             await write.SaveChangesAsync();
         }
 
         await using (var erase = Db())
         {
-            await new FlowOS.Modules.Integrations.Application.Zoom.EraseZoomDataHandler(new ZoomConnectionRepository(erase), new ZoomMeetingRequestRepository(erase))
+            await new FlowOS.Modules.Integrations.Application.Zoom.EraseZoomDataHandler(new ZoomConnectionRepository(erase), new ZoomMeetingRequestRepository(erase), new ZoomParticipantEventRepository(erase))
                 .HandleAsync(new FlowOS.Modules.Integrations.Application.Zoom.EraseZoomDataCommand(gone), default);
         }
 
@@ -96,5 +99,35 @@ public sealed class ZoomEmptinessProbeTests : IClassFixture<OutboxFixture>
         Assert.Equal(ProbeAnswer.Zero, await new ZoomMeetingRequestEmptinessProbe(read).ProbeAsync(gone, default));
         Assert.Equal(ProbeAnswer.NonZero, await new ZoomConnectionEmptinessProbe(read).ProbeAsync(stays, default));
         Assert.Equal(ProbeAnswer.NonZero, await new ZoomMeetingRequestEmptinessProbe(read).ProbeAsync(stays, default));
+        Assert.Equal(ProbeAnswer.Zero, await new ZoomParticipantEventEmptinessProbe(read).ProbeAsync(gone, default));
+        Assert.Equal(ProbeAnswer.NonZero, await new ZoomParticipantEventEmptinessProbe(read).ProbeAsync(stays, default));
+    }
+
+    [Fact]
+    public async Task ParticipantEventProbe_ReturnsNonZeroForAHostWithEvents_AndZeroForAnother()
+    {
+        var host = PlatformActorId.New();
+        await using (var write = Db())
+        {
+            write.ZoomParticipantEvents.Add(ZoomParticipantEvent.Record(host, "k-" + Guid.NewGuid().ToString("N"), 7, "u", ZoomParticipantEventKind.Left, "p", "r", Now, Now));
+            await write.SaveChangesAsync();
+        }
+
+        await using var read = Db();
+        var probe = new ZoomParticipantEventEmptinessProbe(read);
+        Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(host, default));
+        Assert.Equal(ProbeAnswer.Zero, await probe.ProbeAsync(PlatformActorId.New(), default));
+    }
+
+    [Fact]
+    public async Task TheEventKeyIsUnique_ASecondInsertOfTheSameDeliveryIsRefusedByTheDatabaseAndReportedAsNotAdded()
+    {
+        var host = PlatformActorId.New();
+        var key = "dup-" + Guid.NewGuid().ToString("N");
+        await using (var first = Db())
+            Assert.True(await new ZoomParticipantEventRepository(first).TryAddAsync(ZoomParticipantEvent.Record(host, key, 9, "u", ZoomParticipantEventKind.Joined, "p", null, Now, Now), default));
+
+        await using var second = Db();
+        Assert.False(await new ZoomParticipantEventRepository(second).TryAddAsync(ZoomParticipantEvent.Record(host, key, 9, "u", ZoomParticipantEventKind.Joined, "p", null, Now, Now), default));
     }
 }

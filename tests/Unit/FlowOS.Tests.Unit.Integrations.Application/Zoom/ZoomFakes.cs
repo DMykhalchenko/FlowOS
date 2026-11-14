@@ -35,6 +35,9 @@ internal sealed class FakeZoomMeetingRequestRepository : IZoomMeetingRequestRepo
     public Task<ZoomMeetingRequest?> FindAsync(PlatformActorId actorId, Guid pendingSlotId, CancellationToken cancellationToken)
         => Task.FromResult(Store.FirstOrDefault(r => r.ActorId == actorId && r.PendingSlotId == pendingSlotId));
 
+    public Task<ZoomMeetingRequest?> FindByMeetingIdAsync(long meetingId, CancellationToken cancellationToken)
+        => Task.FromResult(Store.FirstOrDefault(r => r.MeetingId == meetingId));
+
     public Task RemoveAllByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
     {
         Store.RemoveAll(r => r.ActorId == actorId);
@@ -47,6 +50,28 @@ internal sealed class FakeZoomMeetingRequestRepository : IZoomMeetingRequestRepo
             throw new InvalidOperationException("duplicate key");
 
         Store.Add(request);
+        return Task.CompletedTask;
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+}
+
+internal sealed class FakeZoomParticipantEventRepository : IZoomParticipantEventRepository
+{
+    public List<ZoomParticipantEvent> Store { get; } = [];
+
+    public Task<bool> TryAddAsync(ZoomParticipantEvent participantEvent, CancellationToken cancellationToken)
+    {
+        if (Store.Any(e => e.EventKey == participantEvent.EventKey))
+            return Task.FromResult(false);
+
+        Store.Add(participantEvent);
+        return Task.FromResult(true);
+    }
+
+    public Task RemoveAllByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        Store.RemoveAll(e => e.ActorId == actorId);
         return Task.CompletedTask;
     }
 
