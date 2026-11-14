@@ -17,6 +17,8 @@ public sealed class AirAlarmPoller(
     IServiceScopeFactory scopes,
     IReleaseFlagGate flags,
     IOptions<AirAlarmOptions> options,
+    IAlarmSourceHealth health,
+    TimeProvider clock,
     ILogger<AirAlarmPoller> logger)
 {
     public async Task<int> PollAsync(CancellationToken cancellationToken)
@@ -33,6 +35,11 @@ public sealed class AirAlarmPoller(
         }
 
         var result = await source.ReadAsync(cancellationToken).ConfigureAwait(false);
+        if (result.Outcome == AlarmReadOutcome.Failed)
+            health.RecordFailure(clock.GetUtcNow());
+        else
+            health.RecordSuccess(clock.GetUtcNow());
+
         if (result.Outcome != AlarmReadOutcome.Snapshot || result.Snapshot is null)
             return 0;
 

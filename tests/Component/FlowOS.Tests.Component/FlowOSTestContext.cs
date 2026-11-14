@@ -189,6 +189,8 @@ public abstract class FlowOSTestContext : BunitContext
         // #10379 — the premises wizard reads the outage queues of the typed city's region: by default no city resolves and no schedule is held, so the row is never drawn.
         Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>(new NoCities());
         Services.AddSingleton(new FlowOS.Modules.Integrations.Application.PowerSchedule.PowerOutageWindowReader(new NoSchedules(), TimeProvider.System));
+        // #10378 — the block «Тривога» of the integrations settings: no space view by default, so the row is never drawn.
+        Services.AddSingleton<FlowOS.Web.Integrations.ISpaceAlarmSourceClient>(new FakeSpaceAlarmSourceClient());
 
         // #7360 — «Зали» in the studio cell reads this; the default is a space with no halls, so no switch appears. A test of the halls registers its own after this.
         Services.AddSingleton<FlowOS.Web.Leasing.ISpaceHallsClient>(new FakeSpaceHallsClient());
