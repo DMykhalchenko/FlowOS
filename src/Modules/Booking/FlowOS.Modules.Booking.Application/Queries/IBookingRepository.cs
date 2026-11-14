@@ -73,6 +73,11 @@ public interface IBookingRepository
     // every heterogeneous feed DTO for no isolation benefit. Slots with no confirmed booking are absent
     // from the result (the caller reads 0).
     Task<IReadOnlyDictionary<SlotId, int>> CountConfirmedForSlotsAsync(IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken);
+    // #7370 / DEC-233 item 5 — the hall's seats of a hybrid class: confirmed bookings that attend IN PERSON only. Cross-tenant by
+    // design, like CountConfirmedForSlotsAsync (a SlotId is globally unique). Default member so the many test fakes stay unchanged;
+    // only a caller that reads a hybrid class asks, and the real repository answers.
+    Task<IReadOnlyDictionary<SlotId, int>> CountConfirmedInPersonForSlotsAsync(IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken)
+        => throw new NotSupportedException("CountConfirmedInPersonForSlotsAsync must be implemented by the real repository.");
     Task<IReadOnlyList<BookingAggregate>> GetBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
 
     // #7674 — for the roster's «вперше»: the slots each of these clients holds a NON-cancelled booking on, in

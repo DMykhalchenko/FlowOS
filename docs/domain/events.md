@@ -477,6 +477,7 @@ the latter.
 - Consumer Contexts: Attendance, Notifications, Analytics
 - Required Data: TenantId, BookingId, ClientId, SlotId, CreatedAtUtc
 - Optional Data (#7328): `Source` (`SelfService` | `WalkIn`, serialised by name; absent on an older payload and read as `SelfService`). A fact the aggregate states, not a switch for one consumer: `WalkIn` means the conductor admitted a person who came without a booking, on a class that may be under way. What a listener does with it is the listener's — Notifications sends no «you are booked» for a `WalkIn` (the person is standing at the desk); the payment confirmation (D42-C2) is a different handler and still goes out.
+- Optional Data (#7370): `AttendanceMode` (`InPerson = 0` | `Online = 1`, by ordinal like the stored column; absent on an older payload and read as `InPerson`).
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by BookingId or unique booking key
 - Cross-module addressing (#3648/#3645): Booking must not reference Scheduling, so the event does not carry instructor/studio identity directly. A consumer that needs to address the studio side (`BookingHostNotifiedNotificationHandler`) resolves it at handler time by joining the event's own `SlotId` against `ScheduleSlot.InstructorId` → `StudioInstructor.LinkedActorId`, falling back to `ITenantHostResolver` (DEC-032). `SlotId` already present on `BookingCreated`/`BookingCancelled` is the only join key this pattern needs — do not extend the payload with a foreign module's identity space to solve a new addressing need; resolve it by query instead.
@@ -487,8 +488,18 @@ the latter.
 - Producer Context: Booking
 - Consumer Contexts: Notifications, Analytics
 - Required Data: TenantId, BookingId, ConfirmedAtUtc
+- Optional Data (#7370): `AttendanceMode` (by ordinal; absent on an older payload and read as `InPerson`) — how the person attends, so a consumer of a hybrid class's booking knows the hall from the room.
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: confirm transition applied once
+
+### BookingAttendanceModeChanged
+- Classification: Domain Event
+- Description: The person moved between the hall and the online room of a hybrid class before it started (#7370, DEC-233 item 4).
+- Producer Context: Booking
+- Consumer Contexts: none yet (the hall's day and the host's roster read the booking)
+- Required Data: TenantId (null for a venue-less booking), BookingId, Subject, SlotId, From, To (`AttendanceMode`, by ordinal), OccurredAtUtc
+- Tenant Requirements: TenantId as the booking's own
+- Idempotency Considerations: a change to the mode the booking already has raises nothing
 
 ### BookingCancelled
 - Classification: Domain Event

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Attribution;
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Booking.Application.Hiding;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -23,7 +24,10 @@ public sealed record CreateVenuelessBookingCommand(
     bool BookerIsSlotInstructor,
     DateTimeOffset SlotStartUtc,
     bool SlotStatusIsBookingOpen,
-    AttributionInfo? Attribution = null);
+    AttributionInfo? Attribution = null,
+    // #7370 / DEC-233 — see CreateBookingCommand.SlotFormat.
+    ClassFormat SlotFormat = ClassFormat.InPerson,
+    AttendanceMode? AttendanceMode = null);
 
 public sealed class CreateVenuelessBookingHandler
 {
@@ -51,13 +55,13 @@ public sealed class CreateVenuelessBookingHandler
                 command.ParticipantActorId, command.SlotId, ct).ConfigureAwait(false);
 
             // DEC-394 — a seat held by a teacher's open invitation is as taken as a confirmed one.
-            var confirmedCount = await InvitationSeats.HeldAsync(_repository, command.SlotId, _clock.GetUtcNow(), ct).ConfigureAwait(false);
+            var confirmedCount = await InvitationSeats.HeldAsync(_repository, command.SlotId, _clock.GetUtcNow(), ct, command.SlotFormat == ClassFormat.Hybrid).ConfigureAwait(false);
 
             var now = _clock.GetUtcNow();
             var booking = BookingAggregate.CreateForVenuelessEvent(
                 command.ParticipantActorId, command.SlotId, command.BookerIsSlotInstructor,
-                command.SlotStatusIsBookingOpen, command.SlotStartUtc, now, command.Attribution);
-            booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now);
+                command.SlotStatusIsBookingOpen, command.SlotStartUtc, now, command.Attribution, command.SlotFormat, command.AttendanceMode);
+            booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now, command.SlotFormat);
 
             await _repository.AddAsync(booking, ct).ConfigureAwait(false);
             await _repository.SaveChangesAsync(ct).ConfigureAwait(false);

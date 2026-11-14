@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -15,9 +16,12 @@ public sealed record BookingInvitationDto(Guid BookingId, Guid SlotId, DateTimeO
 // One seat of a class is taken by a confirmed booking OR held by an open invitation: capacity is counted over both, in the one place every invitation command shares.
 internal static class InvitationSeats
 {
-    internal static async Task<int> HeldAsync(IBookingRepository repository, SlotId slotId, DateTimeOffset nowUtc, CancellationToken ct)
+    // #7370 — `hallOnly` is a hybrid class: its hall seats are the in-person confirmed bookings, plus the invitations held (an invitation takes the hall).
+    internal static async Task<int> HeldAsync(IBookingRepository repository, SlotId slotId, DateTimeOffset nowUtc, CancellationToken ct, bool hallOnly = false)
     {
-        var confirmed = await repository.CountConfirmedForSlotsAsync([slotId], ct).ConfigureAwait(false);
+        var confirmed = hallOnly
+            ? await repository.CountConfirmedInPersonForSlotsAsync([slotId], ct).ConfigureAwait(false)
+            : await repository.CountConfirmedForSlotsAsync([slotId], ct).ConfigureAwait(false);
         var held = await repository.CountHeldInvitationsForSlotsAsync([slotId], nowUtc, ct).ConfigureAwait(false);
         return (confirmed.TryGetValue(slotId, out var c) ? c : 0) + (held.TryGetValue(slotId, out var h) ? h : 0);
     }
@@ -33,7 +37,9 @@ public sealed record InviteStudentToClassCommand(
     bool StudentIsSlotInstructor,
     bool SlotStatusIsBookingOpen,
     DateTimeOffset SlotStartUtc,
-    DateTimeOffset ExpiresAtUtc);
+    DateTimeOffset ExpiresAtUtc,
+    // #7370 — the class's format (Scheduling's fact, reported by the caller): an online-only class's invitation attends Online, a hybrid one's the hall.
+    ClassFormat SlotFormat = ClassFormat.InPerson);
 
 public sealed class InviteStudentToClassHandler
 {
@@ -57,14 +63,14 @@ public sealed class InviteStudentToClassHandler
             }
 
             var now = _clock.GetUtcNow();
-            if (command.SlotCapacity - await InvitationSeats.HeldAsync(_repository, command.SlotId, now, ct).ConfigureAwait(false) <= 0)
+            if (command.SlotCapacity - await InvitationSeats.HeldAsync(_repository, command.SlotId, now, ct, command.SlotFormat == ClassFormat.Hybrid).ConfigureAwait(false) <= 0)
             {
                 throw new InvalidOperationException("booking.class_is_full");
             }
 
             var invitation = BookingAggregate.InviteStudent(
                 command.TeacherActorId, command.StudentActorId, command.TenantOfPlace, command.SlotId, command.SlotOwnerIsTeacher, command.StudentIsSlotInstructor,
-                command.SlotStatusIsBookingOpen, command.SlotStartUtc, now, command.ExpiresAtUtc);
+                command.SlotStatusIsBookingOpen, command.SlotStartUtc, now, command.ExpiresAtUtc, command.SlotFormat);
 
             await _repository.AddAsync(invitation, ct).ConfigureAwait(false);
             await _repository.SaveChangesAsync(ct).ConfigureAwait(false);
@@ -75,7 +81,7 @@ public sealed class InviteStudentToClassHandler
 }
 
 // The student's «Прийняти». The invitation belongs to the person it names: anyone else's id reads as absent.
-public sealed record AcceptBookingInvitationCommand(PlatformActorId StudentActorId, BookingId BookingId, int SlotCapacity);
+public sealed record AcceptBookingInvitationCommand(PlatformActorId StudentActorId, BookingId BookingId, int SlotCapacity, ClassFormat SlotFormat = ClassFormat.InPerson);
 
 public sealed class AcceptBookingInvitationHandler
 {
@@ -100,7 +106,7 @@ public sealed class AcceptBookingInvitationHandler
         {
             var now = _clock.GetUtcNow();
             // This invitation's own hold is not counted against it: it is the seat being taken.
-            var otherHeld = await InvitationSeats.HeldAsync(_repository, invitation.SlotId, now, ct).ConfigureAwait(false) - (invitation.IsOpenInvitation && now < invitation.InviteExpiresAtUtc ? 1 : 0);
+            var otherHeld = await InvitationSeats.HeldAsync(_repository, invitation.SlotId, now, ct, command.SlotFormat == ClassFormat.Hybrid).ConfigureAwait(false) - (invitation.IsOpenInvitation && now < invitation.InviteExpiresAtUtc ? 1 : 0);
             invitation.AcceptInvitation(command.SlotCapacity - otherHeld, now);
             await _repository.SaveChangesAsync(ct).ConfigureAwait(false);
             return 0;

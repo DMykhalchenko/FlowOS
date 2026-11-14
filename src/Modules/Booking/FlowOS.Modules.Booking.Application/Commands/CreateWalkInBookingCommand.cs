@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
@@ -18,7 +19,9 @@ public sealed record CreateWalkInBookingCommand(
     bool TenantSuspended,
     bool BookerIsSlotInstructor,
     bool SlotStatusIsBookingOpen,
-    Guid? MembershipId = null);
+    Guid? MembershipId = null,
+    // #7370 — the class's format; a person admitted on the spot to a hybrid class is in the hall.
+    ClassFormat SlotFormat = ClassFormat.InPerson);
 
 public sealed class CreateWalkInBookingHandler
 {
@@ -50,14 +53,15 @@ public sealed class CreateWalkInBookingHandler
             var duplicateActive = await _repository.HasActiveBookingForSlotAsync(
                 command.TenantId, command.ClientId, command.SlotId, ct).ConfigureAwait(false);
 
-            var confirmedCount = await _repository.CountConfirmedForSlotAsync(
-                command.TenantId, command.SlotId, ct).ConfigureAwait(false);
+            var confirmedCount = command.SlotFormat == ClassFormat.Hybrid
+                ? (await _repository.CountConfirmedInPersonForSlotsAsync([command.SlotId], ct).ConfigureAwait(false)).GetValueOrDefault(command.SlotId)
+                : await _repository.CountConfirmedForSlotAsync(command.TenantId, command.SlotId, ct).ConfigureAwait(false);
 
             var now = _clock.GetUtcNow();
             var booking = BookingAggregate.CreateForWalkIn(
                 command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended,
-                command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, now, command.MembershipId);
-            booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now);
+                command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, now, command.MembershipId, command.SlotFormat);
+            booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now, command.SlotFormat);
 
             await _repository.AddAsync(booking, ct).ConfigureAwait(false);
             await _repository.SaveChangesAsync(ct).ConfigureAwait(false);

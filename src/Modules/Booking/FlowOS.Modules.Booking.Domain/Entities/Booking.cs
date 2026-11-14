@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.Json.Serialization;
 using FlowOS.BuildingBlocks.Domain.Attribution;
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Domain.Events;
@@ -81,6 +82,11 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 
     // #7328 — how the booking came to exist; SelfService (0) for every row that predates the column.
     public BookingSource Source { get; private set; }
+
+    // #7370 / DEC-233 — how the person attends: InPerson (0) for every row that predates the column. An in-person-only
+    // class fixes InPerson and an online-only class fixes Online; only a hybrid class asks. Seats of the hall are counted
+    // over InPerson bookings only (see Confirm).
+    public AttendanceMode AttendanceMode { get; private set; }
 
     // First-touch UTM/referrer attribution captured client-side on the booking visitor's first
     // landing, threaded through to the moment of conversion (docs/architecture/
@@ -194,6 +200,27 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         MembershipId = membershipId;
     }
 
+    // #7370 — what a class's format allows. An in-person-only class fixes InPerson and an online-only one fixes Online, so a
+    // request for the other mode is refused rather than quietly ignored; a hybrid class has no default for a self-service
+    // booker, who must say. `hybridFallback` is for a booking made FOR the person (a walk-in, a teacher's invitation), where
+    // the booker did not choose: it is only read for a hybrid class and is changeable later.
+    private static AttendanceMode ResolveAttendanceMode(ClassFormat slotFormat, AttendanceMode? requested, AttendanceMode? hybridFallback = null)
+    {
+        switch (slotFormat)
+        {
+            case ClassFormat.InPerson:
+                return requested is AttendanceMode.Online
+                    ? throw new InvalidOperationException("booking.attendance_mode_not_offered")
+                    : AttendanceMode.InPerson;
+            case ClassFormat.Online:
+                return requested is AttendanceMode.InPerson
+                    ? throw new InvalidOperationException("booking.attendance_mode_not_offered")
+                    : AttendanceMode.Online;
+            default:
+                return requested ?? hybridFallback ?? throw new InvalidOperationException("booking.attendance_mode_required");
+        }
+    }
+
     // #3006 — `bookerIsSlotInstructor` is REQUIRED, positionally, with no default. The teacher of a class
     // cannot also take a seat in it, and until now the rule could not even be stated here: the aggregate
     // never learns the slot's instructor, because Booking must not reference Scheduling. So the caller
@@ -248,7 +275,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // one, so a Subject built from a brand-new, still-unlinked CRM Client (#6213) is exactly as valid a
     // caller here as one built from a Client already linked to a signed-in PlatformActor. Whether the Client
     // is linked is a CRM-module fact this aggregate has no way to observe.
-    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false, bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false, bool bookerHasVerifiedPhone = false)
+    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false, bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false, bool bookerHasVerifiedPhone = false, ClassFormat slotFormat = ClassFormat.InPerson, AttendanceMode? attendanceMode = null)
     {
         if (tenantSuspended)
         {
@@ -321,9 +348,10 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
             throw new InvalidOperationException("trial.discounted_flag_without_trial");
         }
 
+        var mode = ResolveAttendanceMode(slotFormat, attendanceMode);
         var subject = BookingSubject.OfClient(clientId);
-        var booking = new Booking(BookingId.New(), tenantId, subject, slotId, nowUtc, attribution, membershipId);
-        booking.AddEvent(new BookingCreated(tenantId, booking.Id, subject, slotId, nowUtc));
+        var booking = new Booking(BookingId.New(), tenantId, subject, slotId, nowUtc, attribution, membershipId) { AttendanceMode = mode };
+        booking.AddEvent(new BookingCreated(tenantId, booking.Id, subject, slotId, nowUtc, AttendanceMode: mode));
 
         if (trialRequested)
         {
@@ -342,7 +370,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // the slot being open; capacity and duplicates are Confirm()'s. What goes is what describes a SELF-service
     // booker: the email/phone confirmation gates, the public-intake switch and the trial claim. The conductor
     // acts for a person who may have no account at all.
-    public static Booking CreateForWalkIn(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset nowUtc, Guid? membershipId = null)
+    public static Booking CreateForWalkIn(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset nowUtc, Guid? membershipId = null, ClassFormat slotFormat = ClassFormat.InPerson)
     {
         if (tenantSuspended)
         {
@@ -356,9 +384,11 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
             throw new InvalidOperationException("booking.slot_not_open_for_booking");
         }
 
+        // The conductor admits a person who is standing there: on a hybrid class that is the hall.
+        var mode = ResolveAttendanceMode(slotFormat, requested: null, hybridFallback: AttendanceMode.InPerson);
         var subject = BookingSubject.OfClient(clientId);
-        var booking = new Booking(BookingId.New(), tenantId, subject, slotId, nowUtc, attribution: null, membershipId) { Source = BookingSource.WalkIn };
-        booking.AddEvent(new BookingCreated(tenantId, booking.Id, subject, slotId, nowUtc, BookingSource.WalkIn));
+        var booking = new Booking(BookingId.New(), tenantId, subject, slotId, nowUtc, attribution: null, membershipId) { Source = BookingSource.WalkIn, AttendanceMode = mode };
+        booking.AddEvent(new BookingCreated(tenantId, booking.Id, subject, slotId, nowUtc, BookingSource.WalkIn, mode));
 
         return booking;
     }
@@ -374,11 +404,11 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // Who may call this and how the participant's own PlatformActorId is resolved is #5159's scope, not
     // this aggregate's: Booking must not reference Platform/Auth, so the caller resolves the acting
     // person's identity, exactly as Create()'s own callers resolve ClientId today.
-    public static Booking CreateForVenuelessEvent(PlatformActorId participantActorId, SlotId slotId, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null)
+    public static Booking CreateForVenuelessEvent(PlatformActorId participantActorId, SlotId slotId, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, ClassFormat slotFormat = ClassFormat.InPerson, AttendanceMode? attendanceMode = null)
     {
         SlotParticipationGuard.EnsureBookerIsNotSlotInstructor(bookerIsSlotInstructor);
 
-        return CreateActorBooking(participantActorId, tenantOfPlace: null, slotId, slotStatusIsBookingOpen, slotStartUtc, nowUtc, attribution);
+        return CreateActorBooking(participantActorId, tenantOfPlace: null, slotId, slotStatusIsBookingOpen, slotStartUtc, nowUtc, attribution, slotFormat, attendanceMode);
     }
 
     // #7480 / DEC-276 items 2–4 — a booking of a slot a PRACTITIONER owns that sits in a studio's LEASED
@@ -392,7 +422,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // own class must mint a Client through Create(), and routing its booking to an actor subject would be
     // the CRM-capture DEC-276 forbids, inverted. Booking must not reference Scheduling, so the caller
     // resolves the owner kind exactly as it resolves bookerIsSlotInstructor, and a test pins the refusal.
-    public static Booking CreateForActorOnTenantSlot(PlatformActorId participantActorId, TenantId tenantOfPlace, SlotId slotId, bool slotOwnerIsPractitioner, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null)
+    public static Booking CreateForActorOnTenantSlot(PlatformActorId participantActorId, TenantId tenantOfPlace, SlotId slotId, bool slotOwnerIsPractitioner, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, ClassFormat slotFormat = ClassFormat.InPerson, AttendanceMode? attendanceMode = null)
     {
         SlotParticipationGuard.EnsureBookerIsNotSlotInstructor(bookerIsSlotInstructor);
 
@@ -401,14 +431,14 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
             throw new InvalidOperationException("booking.actor_subject_requires_practitioner_slot");
         }
 
-        return CreateActorBooking(participantActorId, tenantOfPlace, slotId, slotStatusIsBookingOpen, slotStartUtc, nowUtc, attribution);
+        return CreateActorBooking(participantActorId, tenantOfPlace, slotId, slotStatusIsBookingOpen, slotStartUtc, nowUtc, attribution, slotFormat, attendanceMode);
     }
 
     // The shared construction of an actor-subject booking — venue-less (tenantOfPlace is null) or on a
     // practitioner's leased-hall slot (tenantOfPlace is the studio's). The universal guards are properties
     // of the SLOT, not of tenancy, so both actor factories hold them; the tenant-of-place and the
     // owner-kind are the only things that differ, and each public factory supplies or guards its own.
-    private static Booking CreateActorBooking(PlatformActorId participantActorId, TenantId? tenantOfPlace, SlotId slotId, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution)
+    private static Booking CreateActorBooking(PlatformActorId participantActorId, TenantId? tenantOfPlace, SlotId slotId, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution, ClassFormat slotFormat, AttendanceMode? attendanceMode)
     {
         if (!slotStatusIsBookingOpen)
         {
@@ -420,16 +450,17 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
             throw new InvalidOperationException("booking.class_already_started");
         }
 
+        var mode = ResolveAttendanceMode(slotFormat, attendanceMode);
         var subject = BookingSubject.OfActor(participantActorId);
-        var booking = new Booking(BookingId.New(), tenantOfPlace, subject, slotId, nowUtc, attribution, membershipId: null);
-        booking.AddEvent(new BookingCreated(tenantOfPlace, booking.Id, subject, slotId, nowUtc));
+        var booking = new Booking(BookingId.New(), tenantOfPlace, subject, slotId, nowUtc, attribution, membershipId: null) { AttendanceMode = mode };
+        booking.AddEvent(new BookingCreated(tenantOfPlace, booking.Id, subject, slotId, nowUtc, AttendanceMode: mode));
 
         return booking;
     }
 
     // DEC-394. The teacher may invite only to a class they OWN (slotOwnerIsTeacher — Booking cannot see Scheduling, the caller resolves it, like
     // slotOwnerIsPractitioner above) and never themselves. The deadline must fall before the class starts. No BookingCreated: see BookingInvited.
-    public static Booking InviteStudent(PlatformActorId teacherActorId, PlatformActorId studentActorId, TenantId? tenantOfPlace, SlotId slotId, bool slotOwnerIsTeacher, bool studentIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, DateTimeOffset expiresAtUtc)
+    public static Booking InviteStudent(PlatformActorId teacherActorId, PlatformActorId studentActorId, TenantId? tenantOfPlace, SlotId slotId, bool slotOwnerIsTeacher, bool studentIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, DateTimeOffset expiresAtUtc, ClassFormat slotFormat = ClassFormat.InPerson)
     {
         // #6379 — a class's own instructor is never handed a seat in it, the owner's invitation of a co-leader included; the caller resolves it.
         SlotParticipationGuard.EnsureBookerIsNotSlotInstructor(studentIsSlotInstructor);
@@ -463,6 +494,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         {
             InvitedByActorId = teacherActorId.Value,
             InviteExpiresAtUtc = expiresAtUtc,
+            AttendanceMode = ResolveAttendanceMode(slotFormat, requested: null, hybridFallback: AttendanceMode.InPerson),
         };
         booking.AddEvent(new BookingInvited(tenantOfPlace, booking.Id, slotId, studentActorId, teacherActorId, expiresAtUtc, nowUtc));
 
@@ -527,7 +559,11 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 
     private PlatformActorId SubjectActorId() => Subject.AsPlatformActorId();
 
-    public void Confirm(int remainingCapacity, bool duplicateActiveBooking, DateTimeOffset nowUtc)
+    // #7370 — `remainingCapacity` is the seats left in the pool THIS booking competes for: every seat for a class without a
+    // hall-and-room split, the hall's seats (confirmed InPerson bookings only) for a hybrid one. The online part of a hybrid
+    // class has no seat limit, so an Online booking on it is never refused for seats — which is why the class's format is a
+    // fact the caller reports, like `slotStartUtc` elsewhere: Booking cannot see Scheduling.
+    public void Confirm(int remainingCapacity, bool duplicateActiveBooking, DateTimeOffset nowUtc, ClassFormat slotFormat = ClassFormat.InPerson)
     {
         if (Status == BookingStatus.Cancelled)
         {
@@ -539,14 +575,50 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
             throw new InvalidOperationException("booking.duplicate_active_booking");
         }
 
-        if (remainingCapacity <= 0)
+        var seatsApply = !(slotFormat == ClassFormat.Hybrid && AttendanceMode == AttendanceMode.Online);
+        if (seatsApply && remainingCapacity <= 0)
         {
             throw new InvalidOperationException("booking.class_is_full");
         }
 
         Status = BookingStatus.Confirmed;
         ConfirmedAtUtc = nowUtc;
-        AddEvent(new BookingConfirmed(TenantIdOrNull, Id, Subject, SlotId, MembershipId, IsTrial, nowUtc, IsDiscountedTrial));
+        AddEvent(new BookingConfirmed(TenantIdOrNull, Id, Subject, SlotId, MembershipId, IsTrial, nowUtc, IsDiscountedTrial, AttendanceMode));
+    }
+
+    // #7370 / DEC-233 item 4 — the person changes how they attend a hybrid class, until it starts. Moving to the hall needs a
+    // seat of the hall (`remainingInPersonSeats` excludes this booking, which holds none while Online); moving online never
+    // needs one. A class that is not hybrid has nothing to choose, and from the start on the choice is read-only.
+    public void ChangeAttendanceMode(AttendanceMode newMode, ClassFormat slotFormat, int remainingInPersonSeats, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc)
+    {
+        if (Status != BookingStatus.Confirmed)
+        {
+            throw new InvalidOperationException("booking.invalid_transition");
+        }
+
+        if (slotFormat != ClassFormat.Hybrid)
+        {
+            throw new InvalidOperationException("booking.attendance_mode_fixed");
+        }
+
+        if (nowUtc >= slotStartUtc)
+        {
+            throw new InvalidOperationException("booking.attendance_mode_change_after_start");
+        }
+
+        if (newMode == AttendanceMode)
+        {
+            return;
+        }
+
+        if (newMode == AttendanceMode.InPerson && remainingInPersonSeats <= 0)
+        {
+            throw new InvalidOperationException("booking.class_is_full");
+        }
+
+        var previous = AttendanceMode;
+        AttendanceMode = newMode;
+        AddEvent(new BookingAttendanceModeChanged(TenantIdOrNull, Id, Subject, SlotId, previous, newMode, nowUtc));
     }
 
     // #6092, DEC-137 §4/§6 — this module's step of an operator-initiated account merge: a venue-less
