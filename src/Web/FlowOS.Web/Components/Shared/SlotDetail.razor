@@ -249,6 +249,53 @@ else
             </div>
         }
 
+
+        @* #10412 (board SlotOwnerAdd, D15-S5 as EventOwnerAdd) — the host's list of who is booked, with «+ Додати» at the end of its header. The list is read through
+           ISignUpListClient, the same gate EventDetail uses: a refused or failed read draws no section at all (an unknown is not an empty class). An individual slot has
+           its one participant in the place block above. «+ Додати» does not open a sheet of its own (family law): it hands the class over to EventDetail's add step
+           (EventDetailIntent.AddStudent), the same step EventOwnerAdd draws. D52-L0: three rows, then «Ще N записаних» — no inner scroll. *@
+        @if (SignUpsShown)
+        {
+            <section class="sld-signups" aria-labelledby="sld-signups-h">
+                <div class="sld-signups-head">
+                    <h2 class="sld-signups-heading" id="sld-signups-h">@Localizer["Slot.SignUps"]</h2>
+                    @if (CanAddParticipant)
+                    {
+                        <button type="button" class="sld-signups-add" disabled="@_busy" @onclick="AddParticipantAsync">@Localizer["Detail.AddShort"]</button>
+                    }
+                </div>
+                @if (_signUps!.SignedUp.Count == 0)
+                {
+                    <hr class="sld-signups-divider" />
+                }
+                else
+                {
+                    <ul class="sld-signups-list">
+                        @foreach (var person in _signUpsExpanded ? _signUps.SignedUp : _signUps.SignedUp.Take(SignUpsCollapsedRows))
+                        {
+                            <li class="sld-signups-row">
+                                <span class="sld-signups-av">
+                                    <FlowAvatar FirstLetter="@(NameInitials.Of(person.DisplayName))"
+                                                ImageSrc="@(person.AvatarRef is { } faceRef ? $"/media/{faceRef}" : null)" Size="36" />
+                                </span>
+                                <span class="sld-signups-body">
+                                    <span class="sld-signups-name">@(string.IsNullOrWhiteSpace(person.DisplayName) ? Localizer["Detail.UnnamedParticipant"].Value : person.DisplayName)</span>
+                                    <span class="sld-signups-sub">@Localizer["Detail.SignUpConfirmed"]@(person.HasPlatformAccount ? "" : $" · {Localizer["Detail.SignUpNoAccount"].Value}")</span>
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                    @if (!_signUpsExpanded && _signUps.SignedUp.Count > SignUpsCollapsedRows)
+                    {
+                        <button type="button" class="sld-signups-more" @onclick="() => _signUpsExpanded = true">@Localizer["Slot.SignUpsMore", _signUps.SignedUp.Count - SignUpsCollapsedRows]</button>
+                    }
+                }
+                @if (_signUps.Waitlisted.Count > 0)
+                {
+                    <p class="sld-signups-queue">@Localizer["Detail.WaitlistCount", _signUps.Waitlisted.Count]</p>
+                }
+            </section>
+        }
         @if (_notice is not null)
         {
             <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
@@ -264,6 +311,9 @@ else
 
     [Parameter] public EventCallback OnChanged { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
+
+    // #10412 — «+ Додати» in the «Записані» header: the host of the page takes the class over into EventDetail's add step. Without a handler the key is not drawn.
+    [Parameter] public EventCallback OnAddParticipant { get; set; }
 
     // #8762 (D15-W4) — the action a swipe key of «Розклад» asked for, run once after the sheet opens; the handlers hold their own state gates (a draft, a paused class).
     [Parameter] public SlotDetailIntent Intent { get; set; }
@@ -302,6 +352,14 @@ else
     private bool _participantKnown;
     private string? _participantName;
     private bool IsIndividual => Slot.EventType == nameof(ScheduleEventType.Individual);
+
+    // #10412 — who is booked on a group class. Null while loading and when the read was refused or failed: then there is no section, never an «empty» one.
+    private const int SignUpsCollapsedRows = 3;
+    private SignUpListView? _signUps;
+    private bool _signUpsExpanded;
+    private bool SignUpsShown => _signUps is not null && !IsIndividual && !IsDraft && !IsCancelled;
+    private bool CanAddParticipant => OnAddParticipant.HasDelegate && NotYetStarted;
+    private Task AddParticipantAsync() => OnAddParticipant.InvokeAsync();
     private string IndividualParticipantText => !_participantKnown
         ? "—"
         : _participantName ?? Localizer["Detail.SeatFree"].Value;
@@ -375,6 +433,8 @@ else
         _hostDetail = null;
         _participantKnown = false;
         _participantName = null;
+        _signUps = null;
+        _signUpsExpanded = false;
         _includeInPublicFeed = Slot.IncludeInPublicFeed;
         RefreshDock();
 
@@ -393,8 +453,11 @@ else
         // per-selection loads on the one SlotDetail instance FeedPage reuses across rows.
         var hostDetailTask = ScheduleClient.GetSlotHostDetailAsync(tenantId, Slot.Id, CancellationToken.None);
         var participantTask = IsIndividual ? LoadParticipantAsync() : Task.FromResult<(bool Known, string? Name)>((false, null));
-        await Task.WhenAll(unavailableTask, hostDetailTask, participantTask);
+        var signUpsTask = IsIndividual || IsDraft || IsCancelled ? Task.FromResult<SignUpListView?>(null) : LoadSignUpsAsync();
+        await Task.WhenAll(unavailableTask, hostDetailTask, participantTask, signUpsTask);
         if (gen != _gen) return;
+
+        _signUps = signUpsTask.Result;
 
         _isUnavailable = unavailableTask.Result;
         _hostDetail = hostDetailTask.Result;
@@ -409,6 +472,24 @@ else
             case SlotDetailIntent.Resume:
                 await ResumeAsync();
                 break;
+        }
+    }
+
+    // #10412 — the same read as LoadParticipantAsync, whole: null is a refusal or a failed read, and draws nothing.
+    private async Task<SignUpListView?> LoadSignUpsAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return null;
+
+        try
+        {
+            var viewer = (await AuthenticationStateTask).User;
+            return await SignUps.GetAsync(Slot.Id, viewer, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not read the sign-ups of slot {SlotId}", Slot.Id);
+            return null;
         }
     }
 

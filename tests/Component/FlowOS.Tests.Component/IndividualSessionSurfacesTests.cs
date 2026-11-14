@@ -208,7 +208,7 @@ public sealed class IndividualSessionSurfacesTests : FlowOSTestContext
     }
 
     [Fact]
-    public void SlotDetail_GroupClass_KeepsItsCapacityRow_AndNeverAsksForTheSignUps()
+    public void SlotDetail_GroupClass_KeepsItsCapacityRow_AndNoParticipantRow()
     {
         InUkrainian(() =>
         {
@@ -218,8 +218,6 @@ public sealed class IndividualSessionSurfacesTests : FlowOSTestContext
 
             cut.WaitForAssertion(() => Assert.Equal("12", FactValue(cut, "Місць")));
             Assert.DoesNotContain(cut.FindAll(".sld-where-label"), l => l.TextContent == "Учасник");
-            Services.GetRequiredService<ISignUpListClient>().DidNotReceiveWithAnyArgs()
-                .GetAsync(default, default!, default);
         });
     }
 }

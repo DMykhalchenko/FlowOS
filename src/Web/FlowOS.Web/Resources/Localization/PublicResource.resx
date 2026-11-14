@@ -8543,4 +8543,10 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventOwner.PowerOutage" xml:space="preserve">
     <value>On schedule there will be no power {0}</value>
   </data>
+  <data name="Slot.SignUps" xml:space="preserve">
+    <value>Booked</value>
+  </data>
+  <data name="Slot.SignUpsMore" xml:space="preserve">
+    <value>{0} more booked</value>
+  </data>
 </root>
