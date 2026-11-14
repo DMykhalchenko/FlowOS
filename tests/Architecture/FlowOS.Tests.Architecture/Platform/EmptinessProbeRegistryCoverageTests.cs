@@ -58,6 +58,9 @@ public sealed class EmptinessProbeRegistryCoverageTests
     private static readonly Dictionary<string, string> Covered = new(StringComparer.Ordinal)
     {
         ["FlowOS.Modules.CRM.Domain.Aggregates.Client"] = "CRM.Client",
+        // Zoom Z1 (#10373) — a person own Zoom connection and the meeting requests made in their name.
+        ["FlowOS.Modules.Integrations.Domain.Zoom.ZoomConnection"] = "Integrations.ZoomConnection",
+        ["FlowOS.Modules.Integrations.Domain.Zoom.ZoomMeetingRequest"] = "Integrations.ZoomMeetingRequest",
         ["FlowOS.Modules.Telegram.Domain.Entities.PlatformTelegramBinding"] = "Telegram.PlatformTelegramBinding",
 
         // #6064 — the CRM linked_actor_id resolution hop (ICrmLinkedClientIdsResolver) plus every
