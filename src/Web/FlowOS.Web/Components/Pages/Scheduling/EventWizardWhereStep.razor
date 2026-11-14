@@ -89,10 +89,35 @@
     @* An existing class never shows its link here: it is not read into the wizard (DEC-163) and the save leaves the current one in place. *@
     @if (Model.IsOnline && !Model.IsEditing)
     {
-        <FlowLineField Label="@Shared["Wizard.Where.MeetingLink"].Value" Name="wzd-link" Type="url" Value="@Model.MeetingLink" ValueChanged="OnLinkChanged" />
-        @if (Has(WhereError.LinkRequired))
+        @* DEC-406 (#10259), boards EventWhereOnlineMeet / EventWhereOnlineMeetOff / EventWhereHybridMeet: two ways to give the link — «Своє посилання»
+           (the field) or «Google Meet» (no field; the class is saved as a draft and FlowOS asks Google). Unavailable (no Google connection) is the
+           locked segment with its reason in words. A series and a class with the choice hidden keep the field alone. *@
+        @if (Model.GoogleMeetOffered)
         {
-            <p class="wzd-err" role="alert">@Shared["Wizard.Where.ErrMeetingLink"]</p>
+            <div class="wzd-group wzd-meet">
+                <span class="wzd-label">@Shared["Wizard.Where.MeetingLink"]</span>
+                <FlowSegmented Filled="true" Items="_meetLabels" AriaLabel="@Shared["Wizard.Where.MeetingLink"].Value"
+                               ActiveIndex="MeetIndex" ActiveIndexChanged="OnMeetChanged"
+                               LockedIndex="@(Model.GoogleMeet == GoogleMeetChoice.Unavailable ? 1 : null)"
+                               LockedHint="@(Model.GoogleMeet == GoogleMeetChoice.Unavailable ? Shared["Wizard.Where.MeetUnavailable"].Value : null)" />
+                @if (Model.GoogleMeet == GoogleMeetChoice.Unavailable)
+                {
+                    <p class="wzd-hint">@Shared["Wizard.Where.MeetUnavailable"]</p>
+                }
+                else if (Model.UsesGoogleMeet)
+                {
+                    <p class="wzd-hint" name="wzd-meet-note">@Shared["Wizard.Where.MeetNote"]</p>
+                }
+            </div>
+        }
+
+        @if (!Model.UsesGoogleMeet)
+        {
+            <FlowLineField Label="@LinkLabel" Name="wzd-link" Type="url" Value="@Model.MeetingLink" ValueChanged="OnLinkChanged" />
+            @if (Has(WhereError.LinkRequired))
+            {
+                <p class="wzd-err" role="alert">@Shared["Wizard.Where.ErrMeetingLink"]</p>
+            }
         }
     }
 
@@ -121,6 +146,7 @@
     [Parameter] public DateOnly Today { get; set; }
 
     private string[] _formatLabels = [];
+    private string[] _meetLabels = [];
     private string[] _placeLabels = [];
     private IReadOnlyList<FlowDataGridColumn<HallDto>> _hallColumns = [];
 
@@ -136,6 +162,8 @@
         // A personal series cannot sit in a rental, so it never keeps that choice.
         if (Model.IsSelf && Model.IsSeries && Model.Place == EventPlace.InStudio)
             Model.SetPlace(EventPlace.Elsewhere);
+
+        _meetLabels = [Shared["Wizard.Where.MeetOwn"].Value, Shared["Wizard.Where.MeetGoogle"].Value];
     }
 
     protected override void OnInitialized()
@@ -182,6 +210,18 @@
     private bool Has(WhereError error) => Errors.Contains(error);
 
     private async Task ChangedAsync() => await OnChanged.InvokeAsync();
+
+    // With the two-way choice above it, the field's own caption is shorter (the choice already says «Посилання на зустріч»).
+    private string LinkLabel => Model.GoogleMeetOffered ? Shared["Wizard.Where.LinkAddress"].Value : Shared["Wizard.Where.MeetingLink"].Value;
+
+    private int MeetIndex => Model.UsesGoogleMeet ? 1 : 0;
+
+    private async Task OnMeetChanged(int index)
+    {
+        // The locked segment is not selectable (FlowSegmented refuses it); 0 is «Своє посилання», 1 is «Google Meet».
+        Model.MeetPicked = index == 1;
+        await ChangedAsync();
+    }
 
     private async Task OnFormatChanged(int index)
     {

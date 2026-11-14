@@ -49,6 +49,7 @@
 @inject IStringLocalizer<PublicResource> Public
 @inject ILogger<CreateSlotPage> Logger
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
+@inject FlowOS.Web.Practitioner.IGoogleMeetClient MeetClient
 
 <PageTitle>@Localizer[IsEdit ? "EditSlot.PageTitle" : "CreateSlot.PageTitle"] — FlowOS</PageTitle>
 
@@ -81,7 +82,7 @@ else if (UseWizard && !_requiresSpaceOnboarding)
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost @key="(SlotId, CloneSourceId, ResumeDraftId)" OwnerTenant="_tenantId" MinBookingsDefault="_wizardMinBookingsDefault" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="@(_resumeModel ?? _cloneModel ?? _demandModel)" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" StudioTrial="@(_payContextLoaded && !_payContextFailed ? _trialPolicy : null)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" IsDraft="_editIsDraft" DeleteNotice="@(_isSuccess ? null : _message)" OnDeleteDraft="@(IsEdit && _editIsDraft ? DeleteDraftAsync : null)" />
+    <EventWizardHost @key="(SlotId, CloneSourceId, ResumeDraftId)" OwnerTenant="_tenantId" MinBookingsDefault="_wizardMinBookingsDefault" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="@(_resumeModel ?? _cloneModel ?? _demandModel)" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" StudioTrial="@(_payContextLoaded && !_payContextFailed ? _trialPolicy : null)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" GoogleMeet="_googleMeet" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" IsDraft="_editIsDraft" DeleteNotice="@(_isSuccess ? null : _message)" OnDeleteDraft="@(IsEdit && _editIsDraft ? DeleteDraftAsync : null)" />
     @if (_addInstructorOpen && _tenantId is { } wizardAddInstructorTenant)
     {
         <QuickAddInstructorSheet TenantId="wizardAddInstructorTenant" OnCreated="OnInstructorAdded" OnClose="@(() => { _addInstructorOpen = false; })" />
@@ -1372,6 +1373,16 @@ else
     private async Task SaveWizardPublishAsync(EventWizardModel wizard)
     {
         _afterSave = null;
+
+        // DEC-406: with «Google Meet» there is no link yet, and an online class cannot be opened without one (INV-SCH-008) — so it is saved as a draft, FlowOS makes the link, and the
+        // person publishes the draft once it is ready (boards EventOwnerMeetPending / EventOwnerMeetFailed).
+        if (wizard.UsesGoogleMeet && !wizard.IsRequest)
+        {
+            await SaveWizardDraftCoreAsync(wizard);
+            await LeaveAfterSaveAsync(wizard);
+            return;
+        }
+
         await SaveWizardPublishCoreAsync(wizard);
         await LeaveAfterSaveAsync(wizard);
     }
@@ -1482,6 +1493,7 @@ else
                 discipline: string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
                 CancellationToken.None, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave);
             await SaveDraftPlaceAsync(wizard, actor, [draftId]);
+            await RequestGoogleMeetAsync(wizard, actor, draftId);
 
             _afterSave = wizard.IsSelf ? "/calendar" : "/admin/schedule";
         }
@@ -1767,7 +1779,49 @@ else
         _payContextLoaded = true;
         await LoadPaymentContextAsync();
         await LoadRentalsAsync();
+        await LoadGoogleMeetAsync();
         StateHasChanged();
+    }
+
+    // DEC-406 (#10259) — whether «Google Meet» is offered in step «Де»: hidden with the flag off, locked with the reason when the person has no Google connection. The proxy for a studio
+    // class is the person creating it; the wish itself is made for the instructor the class is given to (RequestGoogleMeetAsync).
+    private GoogleMeetChoice _googleMeet = GoogleMeetChoice.Hidden;
+
+    private async Task LoadGoogleMeetAsync()
+    {
+        try
+        {
+            _googleMeet = await GetActorIdAsync() is { } actor ? await MeetClient.GetChoiceAsync(actor, CancellationToken.None) : GoogleMeetChoice.Hidden;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A failed read only hides the choice: the pasted link works as before.
+            Logger.LogWarning(ex, "Reading the Google Meet availability failed");
+            _googleMeet = GoogleMeetChoice.Hidden;
+        }
+    }
+
+    // After a SINGLE class is saved as a draft with «Google Meet» chosen: the wish for the link, made for the class's instructor (the person themselves for «особисто»;
+    // a studio's instructor only when linked to a platform identity). A failure here never loses the class: it is saved, and the draft says the link was not made.
+    private async Task RequestGoogleMeetAsync(EventWizardModel wizard, PlatformActorId? creator, Guid slotId)
+    {
+        if (!wizard.UsesGoogleMeet)
+            return;
+
+        var instructor = wizard.IsSelf
+            ? creator
+            : _instructors.FirstOrDefault(i => i.Id == wizard.InstructorId)?.LinkedActorId is { } linked ? new PlatformActorId(linked) : (PlatformActorId?)null;
+        if (instructor is not { } who)
+            return;
+
+        try
+        {
+            await MeetClient.RequestAsync(wizard.IsSelf ? null : _tenantId, slotId, who, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Requesting the Google Meet link for class {SlotId} failed", slotId);
+        }
     }
 
     // #7431 / D21-O4 — the halls the teacher rents from other studios (a live lease for a NAMED hall), for the wizard's «особисто» step «Де». Read after the first render and

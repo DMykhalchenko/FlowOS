@@ -39,7 +39,7 @@ public sealed class MeetLinkJobTests
         // The adapter, the Google call wrapper and the Scheduling command are only reached after a prepared request — see the class remarks.
         return new MeetLinkJob(
             gate, _requests, _prepare, new RecordMeetLinkAttemptHandler(_requests, new FixedTime(Now)),
-            adapter: null!, calls: null!, setLink: null!, new FixedTime(Now), NullLogger<MeetLinkJob>.Instance);
+            adapter: null!, calls: null!, setLink: null!, slots: null!, completeSync: null!, calendar: null!, new FixedTime(Now), NullLogger<MeetLinkJob>.Instance);
     }
 
     private MeetLinkRequest Pending()
@@ -74,17 +74,17 @@ public sealed class MeetLinkJobTests
     }
 
     [Fact]
-    public async Task AClassWhoseCalendarEventIsNotMadeYet_WaitsAndCountsTheTry()
+    public async Task ACredentialThatCannotBeUsedYet_WaitsAndCountsTheTry()
     {
         var request = Pending();
-        _prepare.HandleAsync(request, Arg.Any<CancellationToken>()).Returns(new MeetLinkPreparation(MeetLinkPreparationOutcome.NoEventYet));
+        _prepare.HandleAsync(request, Arg.Any<CancellationToken>()).Returns(new MeetLinkPreparation(MeetLinkPreparationOutcome.NoToken));
 
         var settled = await BuildJob(flagOn: true).RunAsync(CancellationToken.None);
 
         Assert.Equal(0, settled);
         Assert.Equal(MeetLinkRequestState.Pending, request.State);
         Assert.Equal(1, request.AttemptCount);
-        Assert.Equal("no_event_yet", request.LastError);
+        Assert.Equal("no_token", request.LastError);
     }
 
     [Fact]
