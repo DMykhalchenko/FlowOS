@@ -118,6 +118,7 @@ public sealed class ActionItemsClient : IActionItemsClient
         var payerOf = await ResolvePayersAsync(sp, unpaid, cancellationToken).ConfigureAwait(false);
         var inviterOf = await ResolveInvitersAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var spaceAccessOf = await ResolveSpaceInvitationTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false);
+        var leaderNeededOf = await ResolveLeaderNeededTitlesAsync(sp, items, slotOf, cancellationToken).ConfigureAwait(false);
 
         // «Марія Б.» is what the row of an invitation names (board ActualStudentInvite) — who invites, not the class (the sheet names the class).
         return [.. items.Select(item =>
@@ -125,6 +126,9 @@ public sealed class ActionItemsClient : IActionItemsClient
             var row = RowOf(item, slotOf, titles, hallNameOf, requestTitleOf, starts, payerOf);
             if (spaceAccessOf.TryGetValue(item.Id, out var spaceTitle))
                 return row with { Title = spaceTitle };
+
+            if (leaderNeededOf.TryGetValue(item.Id, out var leaderTitle))
+                return row with { Title = leaderTitle };
 
             return inviterOf.TryGetValue(item.Id, out var inviter) ? row with { Title = inviter } : row;
         })];
@@ -239,6 +243,35 @@ public sealed class ActionItemsClient : IActionItemsClient
 
         foreach (var (itemId, title) in await ResolveSubstitutionTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false))
             result[itemId] = title;
+
+        return result;
+    }
+
+    // DEC-255 D21-S1/S4 (#7432, board ActualSubst) — «Марія не зможе»: the host's row of a class that needs a replacement names the leader who is leaving it, by first name. A class
+    // whose leader cannot be read keeps the class title.
+    private static async Task<Dictionary<Guid, string>> ResolveLeaderNeededTitlesAsync(
+        IServiceProvider sp, IReadOnlyList<ActionItemDto> items, Dictionary<Guid, Guid> slotOf, CancellationToken cancellationToken)
+    {
+        var needed = items.Where(i => i is { Type: ActionItemType.LeaderNeeded, TenantId: not null } && slotOf.ContainsKey(i.Id)).ToList();
+        var result = new Dictionary<Guid, string>();
+        if (needed.Count == 0)
+            return result;
+
+        var slots = sp.GetRequiredService<IScheduleSlotRepository>();
+        var instructors = sp.GetRequiredService<IStudioInstructorRepository>();
+        var localizer = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
+        foreach (var item in needed)
+        {
+            var tenant = new TenantId(item.TenantId!.Value);
+            var slot = await slots.FindAsync(new ScheduleSlotId(slotOf[item.Id]), tenant, cancellationToken).ConfigureAwait(false);
+            if (slot?.InstructorId is not { } leaderId)
+                continue;
+
+            var leader = await instructors.FindAsync(leaderId, tenant, cancellationToken).ConfigureAwait(false);
+            var first = leader?.DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
+            if (!string.IsNullOrEmpty(first))
+                result[item.Id] = string.Format(localizer["Actual.Actions.LeaderCannot"].Value, first);
+        }
 
         return result;
     }

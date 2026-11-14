@@ -37,6 +37,10 @@
             @* DEC-255 D21-S3 (#7432, board SubstReq) — «Марія просить замінити»: the asked teacher's answer. The studio is the item's own tenant, the answer is hers to give. *@
             <SubstitutionRequestSheet Actor="Actor" StudioTenantId="askingStudio" RequestId="row.RequestId!.Value" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />
             break;
+        case ActionItemSheetKind.LeaderNeeded when Pane == ActionItemSheetPane.Sheet && row.Item.TenantId is { } hostingStudio && row.SlotId is { } leaderSlot:
+            @* DEC-255 D21-S1/S4 (#7432, boards Subst, ActualSubst) — «Марія не зможе → Замінити»: the host's sheet «Заміна викладача». The studio is the item's own tenant. *@
+            <SubstitutionHostSheet Actor="Actor" StudioTenantId="hostingStudio" SlotId="leaderSlot" OnClose="OnClose" OnResolved="@(() => OnResolved.InvokeAsync(row))" />
+            break;
     }
 }
 

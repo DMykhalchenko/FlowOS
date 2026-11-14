@@ -84,6 +84,10 @@ public sealed class RequestSubstitutionHandler
 
         await _requests.AddAsync(request, cancellationToken).ConfigureAwait(false);
         await _requests.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // The availability check above takes the hall's window lock, which opens a transaction on the shared context that only the SLOT repository's save commits. Saving the request
+        // alone leaves that transaction open, and it rolls back with the scope: the request would be written and then gone (found live on #7432, the host's «Запросити»).
+        await _slots.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return request.Id;
     }
 }

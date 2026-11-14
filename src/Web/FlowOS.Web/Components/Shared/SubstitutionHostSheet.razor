@@ -1,0 +1,229 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Modules.Scheduling.Domain.ValueObjects
+@using FlowOS.Web.Components
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@implements IDisposable
+@inject ShellDockState Dock
+@inject ISubstitutionClient Substitutions
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Public
+@inject StudioTime StudioTime
+
+@* DEC-255 D21-S1/S2 (#7432, boards Subst, DeskSubst): the host's sheet «Заміна викладача». The class in the subtitle, «Це заняття / Усі в серії» (a series only when the class has one), then the
+   leaders of the space with what each one is on the right — «вільно», «інструктор», or «зайнято о 19:00» (inactive). The leader who now leads the class is not in the list. A teacher is ASKED
+   («Запросити», she answers); an instructor without an account is ASSIGNED («Призначити», at once). While a request is still awaited the dock is «Попросити іншого»: it withdraws that
+   request and the list is offered again. «Записані дізнаються · N людей» says who is told when the leader changes. *@
+<FlowSheet OnClose="CloseAsync" Label="@Shared["Substitution.Host.Title"].Value">
+    <div class="shs">
+        @if (_loading)
+        {
+            <p class="shs-muted">@Shared["Substitution.Ask.Loading"]</p>
+        }
+        else if (_view is not { } view)
+        {
+            <p class="shs-muted" role="status">@Shared["Substitution.Host.Gone"]</p>
+        }
+        else
+        {
+            var options = view.Options;
+            <h2 class="shs-title">@Shared["Substitution.Host.Title"]</h2>
+            <p class="shs-class">@options.Title · @ClassWhen(options)</p>
+            @if (options.PendingRequestId is not null)
+            {
+                <p class="shs-pending" role="status">@Shared["Substitution.Host.Waiting"]</p>
+            }
+            else
+            {
+                @if (options.InSeries)
+                {
+                    <div class="shs-scope" role="radiogroup" aria-label="@Shared["Substitution.Host.ScopeAria"].Value">
+                        <button type="button" role="radio" aria-checked="@(_scope == SubstitutionScope.ThisClass ? "true" : "false")" class="shs-scope-tab" @onclick="() => _scope = SubstitutionScope.ThisClass">@Shared["Substitution.Scope.This"]</button>
+                        <button type="button" role="radio" aria-checked="@(_scope == SubstitutionScope.WholeSeries ? "true" : "false")" class="shs-scope-tab" @onclick="() => _scope = SubstitutionScope.WholeSeries">@Shared["Substitution.Scope.Series"]</button>
+                    </div>
+                }
+                @if (options.Candidates.Count == 0)
+                {
+                    <p class="shs-muted" role="status">@Shared["Substitution.Host.NoLeaders"]</p>
+                }
+                else
+                {
+                    <div class="shs-leaders" role="radiogroup" aria-label="@Shared["Substitution.Host.WhoAria"].Value">
+                        @foreach (var candidate in options.Candidates)
+                        {
+                            var busy = candidate.BusyFromUtc is not null;
+                            <button type="button" role="radio" class="shs-leader" aria-checked="@(_picked == candidate.Id ? "true" : "false")" aria-disabled="@(busy ? "true" : "false")"
+                                    disabled="@busy" @onclick="() => Pick(candidate)">
+                                <span class="shs-avatar" aria-hidden="true">@Initials(candidate.Name)</span>
+                                <span class="shs-name">@candidate.Name</span>
+                                <span class="shs-state">@StateText(candidate)</span>
+                                <span class="shs-check" aria-hidden="true">@(_picked == candidate.Id ? "✓" : "")</span>
+                            </button>
+                        }
+                    </div>
+                }
+            }
+            <div class="shs-row"><span>@Shared["Substitution.Host.Told"]</span><span class="shs-told">@FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Shared, "Substitution.Host.People", view.Booked)</span></div>
+            @if (_notice is not null)
+            {
+                <p class="shs-notice" role="alert">@_notice</p>
+            }
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter, EditorRequired] public Guid StudioTenantId { get; set; }
+
+    [Parameter, EditorRequired] public Guid SlotId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The leader was assigned or a teacher was asked: the page takes the row off its list and closes the sheet.</summary>
+    [Parameter] public EventCallback OnResolved { get; set; }
+
+    private SubstitutionSheetView? _view;
+    private SubstitutionScope _scope = SubstitutionScope.ThisClass;
+    private StudioInstructorId? _picked;
+    private bool _loading = true;
+    private bool _busy;
+    private string? _notice;
+    private int _dockToken;
+
+    protected override async Task OnInitializedAsync()
+    {
+        RefreshDock();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _view = await Substitutions.GetForHostAsync(Actor, StudioTenantId, SlotId, CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            _view = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        if (_picked is { } picked && _view?.Options.Candidates.All(c => c.Id != picked || c.BusyFromUtc is not null) == true)
+            _picked = null;
+
+        RefreshDock();
+    }
+
+    private void Pick(SubstitutionCandidate candidate)
+    {
+        if (candidate.BusyFromUtc is not null)
+            return;
+
+        _picked = candidate.Id;
+        _notice = null;
+        RefreshDock();
+    }
+
+    private SubstitutionCandidate? Picked => _view?.Options.Candidates.FirstOrDefault(c => c.Id == _picked);
+
+    private string ClassWhen(SubstitutionOptionsDto options)
+    {
+        var start = StudioTime.ToDisplay(options.StartUtc);
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        return $"{start.ToString("ddd, d MMM", culture)}, {start.ToString("HH:mm", culture)}";
+    }
+
+    private string StateText(SubstitutionCandidate candidate) =>
+        candidate.BusyFromUtc is { } busyFrom
+            ? string.Format(Shared["Substitution.Host.BusyAt"].Value, StudioTime.ToDisplay(busyFrom).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture))
+            : candidate.IsTeacher ? Shared["Substitution.Host.Free"].Value : Shared["Substitution.Host.Instructor"].Value;
+
+    private static string Initials(string name)
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return parts.Length == 0 ? string.Empty : string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey> { DockKey.Exit(Public, EventCallback.Factory.Create(this, CloseAsync)) };
+        if (_view is { } view)
+        {
+            if (view.Options.PendingRequestId is not null)
+                keys.Add(new DockKey(Shared["Substitution.Host.AskAnother"].Value, "swap", EventCallback.Factory.Create(this, WithdrawAsync), DockKeyKind.Primary, Enabled: !_busy));
+            else
+                keys.Add(new DockKey(Shared[Picked is { IsTeacher: false } ? "Substitution.Host.Assign" : "Substitution.Host.Ask"].Value, "check",
+                    EventCallback.Factory.Create(this, ReplaceAsync), DockKeyKind.Primary, Enabled: !_busy && Picked is not null));
+        }
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+
+        StateHasChanged();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task ReplaceAsync()
+    {
+        if (Picked is not { } picked)
+            return;
+
+        await RunAsync(async () =>
+        {
+            await Substitutions.ReplaceAsync(Actor, StudioTenantId, SlotId, picked.Id.Value, _scope, CancellationToken.None);
+            await OnResolved.InvokeAsync();
+        });
+    }
+
+    private async Task WithdrawAsync()
+    {
+        if (_view?.Options.PendingRequestId is not { } pending)
+            return;
+
+        await RunAsync(async () =>
+        {
+            await Substitutions.WithdrawAsync(Actor, StudioTenantId, pending.Value, CancellationToken.None);
+            await LoadAsync();
+        });
+    }
+
+    private async Task RunAsync(Func<Task> act)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        try
+        {
+            await act();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+        }
+    }
+
+    public void Dispose()
+    {
+        Dock.Exit(_dockToken);
+    }
+}

@@ -75,6 +75,17 @@ public sealed class ActionItemSheetHostTests : FlowOSTestContext
         Assert.Equal(ActionItemSheetKind.None, ActionItemSheets.KindOf(withoutStudio));
     }
 
+    // DEC-255 D21-S1/S4 (#7432): «Потрібна заміна» opens the host's sheet — and only for the studio's own item; without a studio it is the class, as any row with one.
+    [Fact]
+    public void ALeaderNeeded_OpensTheHostsSheet_NotTheClass()
+    {
+        var withStudio = Row(ActionItemType.LeaderNeeded, slotId: Guid.NewGuid(), tenantId: Guid.NewGuid());
+        var withoutStudio = Row(ActionItemType.LeaderNeeded, slotId: Guid.NewGuid());
+
+        Assert.Equal(ActionItemSheetKind.LeaderNeeded, ActionItemSheets.KindOf(withStudio));
+        Assert.Equal(ActionItemSheetKind.Class, ActionItemSheets.KindOf(withoutStudio));
+    }
+
     [Fact]
     public void ARowThatLeadsNowhere_OpensNothing()
     {

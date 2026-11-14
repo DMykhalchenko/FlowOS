@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Commands;
@@ -17,8 +18,27 @@ public sealed record SubstitutionRequestForAsked(
     Guid RequestId, SubstitutionStatus Status, SubstitutionScope Scope, string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Booked, int? Capacity,
     DateTimeOffset ResponseDeadlineUtc, string? RequesterName);
 
+// The host's sheet «Заміна викладача» (board Subst): what Scheduling says about the class and its candidates, with how many are booked — Booking's number, composed here.
+public sealed record SubstitutionSheetView(SubstitutionOptionsDto Options, int Booked);
+
+// What «Запросити / Призначити» did: an instructor without an account was put in at once, a teacher was asked and has until the deadline to answer.
+public enum SubstitutionOutcome
+{
+    Assigned,
+    Asked,
+}
+
 public interface ISubstitutionClient
 {
+    // The host's side (D21-S1/S2). Every call asks first whether the person owns or administers THAT studio (the account's own answer, never a claim): anyone else reads «not found».
+    Task<SubstitutionSheetView?> GetForHostAsync(PlatformActorId actorId, Guid studioTenantId, Guid slotId, CancellationToken cancellationToken);
+
+    // «Запросити» a teacher (a request, nothing changes until she accepts) or «Призначити» an instructor (the leader changes now): the roster entry decides which.
+    Task<SubstitutionOutcome> ReplaceAsync(PlatformActorId actorId, Guid studioTenantId, Guid slotId, Guid newLeaderId, SubstitutionScope scope, CancellationToken cancellationToken);
+
+    // «Попросити іншого»: the host withdraws the request still awaited so that another may be asked.
+    Task WithdrawAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken);
+
     // The asked teacher's side. Anyone but the person the request names reads «not found»: one answer for a stranger and for a request that is gone.
     Task<SubstitutionRequestForAsked?> GetForAskedAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken);
 
@@ -72,6 +92,59 @@ public sealed class SubstitutionClient : ISubstitutionClient
 
         return new SubstitutionRequestForAsked(
             request.Id.Value, request.Status, request.Scope, slot.Title, range.StartUtc, range.EndUtc, booked, slot.Capacity, request.ResponseDeadlineUtc, requesterName);
+    }
+
+    public async Task<SubstitutionSheetView?> GetForHostAsync(PlatformActorId actorId, Guid studioTenantId, Guid slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var tenant = new TenantId(studioTenantId);
+        if (!await sp.GetRequiredService<ISpaceAuthority>().IsOwnerOrAdminAsync(actorId, tenant, cancellationToken).ConfigureAwait(false))
+            return null;
+
+        var options = await sp.GetRequiredService<GetSubstitutionOptionsHandler>()
+            .HandleAsync(new GetSubstitutionOptionsQuery(tenant, new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        if (options is null)
+            return null;
+
+        var booked = await sp.GetRequiredService<ISlotBookedCountReader>().CountAsync(options.SlotId, cancellationToken).ConfigureAwait(false);
+        return new SubstitutionSheetView(options, booked);
+    }
+
+    public async Task<SubstitutionOutcome> ReplaceAsync(
+        PlatformActorId actorId, Guid studioTenantId, Guid slotId, Guid newLeaderId, SubstitutionScope scope, CancellationToken cancellationToken)
+    {
+        await using var scope2 = _scopeFactory.CreateAsyncScope();
+        var sp = scope2.ServiceProvider;
+        var tenant = new TenantId(studioTenantId);
+        if (!await sp.GetRequiredService<ISpaceAuthority>().IsOwnerOrAdminAsync(actorId, tenant, cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException("schedule.slot_not_found");
+
+        var instructor = await sp.GetRequiredService<IStudioInstructorRepository>()
+            .FindAsync(new StudioInstructorId(newLeaderId), tenant, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("scheduling.instructor_not_found");
+
+        if (instructor.LinkedActorId is null)
+        {
+            await sp.GetRequiredService<ReplaceLeaderHandler>().HandleAsync(
+                new ReplaceLeaderCommand(tenant, new ScheduleSlotId(slotId), instructor.Id, scope), cancellationToken).ConfigureAwait(false);
+            return SubstitutionOutcome.Assigned;
+        }
+
+        await sp.GetRequiredService<RequestSubstitutionHandler>().HandleAsync(
+            new RequestSubstitutionCommand(tenant, new ScheduleSlotId(slotId), instructor.Id, scope, actorId), cancellationToken).ConfigureAwait(false);
+        return SubstitutionOutcome.Asked;
+    }
+
+    public async Task WithdrawAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var tenant = new TenantId(studioTenantId);
+        if (!await scope.ServiceProvider.GetRequiredService<ISpaceAuthority>().IsOwnerOrAdminAsync(actorId, tenant, cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException("substitution.not_found");
+
+        await scope.ServiceProvider.GetRequiredService<CancelSubstitutionHandler>().HandleAsync(
+            new CancelSubstitutionCommand(tenant, new SubstitutionRequestId(requestId), actorId), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task AcceptAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken)
