@@ -42,7 +42,7 @@ Lesson carried from Meta (#5629): «built» is not «works for a real account».
 4. **The space's shared calendar is publishing, not OAuth.** The iCal feed (built) covers «show our schedule in any calendar». Pattern A's OAuth push stays unbuilt in UI (#7978 closed as superseded) unless a space asks for it.
 5. **Business Profile is the space's** (`ITenantOwned`): import the profile into the space page, set the booking link to `/s/{slug}`, later reviews into «Відгуки». Requires the access request — filed early, because approval takes weeks.
 6. **Dropped:** Gmail send (restricted scope + paid assessment; e-mail stays the platform's), Contacts API (CSV export covers it). Analytics / GTM / Search Console stay with marketing (`seo-analytics-attribution.md`).
-7. **Later, each its own decision:** Google Wallet passes for a membership or a booking; Meet links for online classes created in the person's FlowOS calendar; Reserve with Google.
+7. **Later, each its own decision (made 2026-11-14, #10259):** Meet links for online classes created in the person's FlowOS calendar — **taken**, DEC-406 (the scope is checked first); Google Wallet passes — **declined for now**, DEC-407; Reserve with Google — **declined**, DEC-408.
 
 ## 4. Pages (each needs an approved board before code)
 
