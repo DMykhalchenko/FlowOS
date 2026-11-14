@@ -12164,3 +12164,20 @@ broken one (#4788).
 - Impacted Docs: `docs/architecture/google-integration-v2.md` §3 item 7.
 - Next Action: none.
 
+
+## DEC-409
+- Title: Air-alarm sources and power-schedule information — the owner's answers of 2026-11-14 (#10378, #10379)
+- Status: **PROPOSED — the owner's answers in the escalation of 2026-11-14; ratified by the owner's approving review of the PR that adds this entry.**
+- Owner: Danylo
+- Related: #10378, #10379, #10380, DEC-229, DEC-266, DEC-359, DEC-399, `air-alarm-source-blueprint.md`, `power-outage-source-blueprint.md`
+- Context: the blueprint left the provider open; DEC-399 named a power-schedule provider (Yasno first). The owner chose real sources on 2026-11-14.
+- Decision:
+  1. **Air alarm, primary:** `alerts.in.ua`, polling only, one platform poll for all regions, within the provider's limit, with `If-Modified-Since`. The token is the owner's, requested by form; it is never put in the repo, a track, a chat or an issue.
+  2. **Air alarm, fallback:** Ukraine Alarm through `siren.pp.ua`, a second adapter behind the same `IAlarmSignalSource` port, switched on by the operator when the primary is down, after its terms of use are checked. Two sources never vote; exactly one is active.
+  3. **Yellow level** is shown as a quiet line only: no `Alarm` status and no space rule.
+  4. **No notifications** of any channel (DEC-266 stands).
+  5. **Power schedules:** `alerts.energy` is dropped (a paid subscription). The source is the open data `outage-data-ua` (GitHub, MIT, JSON per oblast) and compatible regional repositories, **superseding the provider order of DEC-399**; DEC-399's port and its «information only» register stand. Shown only as an information line («За графіком світла не буде 14:00–18:00»): no slot status, rule, notification or cancellation. The queue is set by hand in the premises settings. Stale data, or an oblast without data, shows no line, and an oblast without data is not built for. The first layer has no code: it measures coverage (Kyiv city and oblast first), `lastUpdated` freshness within 3 days, and schema stability, and records them in the blueprint.
+  6. **Flags, default off:** one for the alarm source (the working name differs between the blueprint and the task; fixed in layer 0 of #10378) and `Release.Integrations.PowerSchedule` for the power line.
+- Not decided here: the real-token response shape (measured once the token arrives); the terms of `siren.pp.ua`; the board of «Джерело сигналу», the yellow line and the power line (drawn by the owner).
+- Impacted Docs: `docs/architecture/domain/integrations/air-alarm-source-blueprint.md`, `docs/architecture/domain/integrations/power-outage-source-blueprint.md` (provider order).
+- Next Action: layer 0 of #10378 and layer 1 of #10379.
