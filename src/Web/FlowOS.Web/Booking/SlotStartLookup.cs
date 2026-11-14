@@ -12,7 +12,7 @@ namespace FlowOS.Web.Booking;
 // Status — widening it for one booking-path fact was a larger blast radius than this needs).
 // #6767 — IsIndividual rides along: the waitlist boundary refuses an individual slot, and Booking cannot ask
 // Scheduling, so the host resolves it here from the aggregate rather than trusting a request body.
-public readonly record struct SlotBookingFacts(DateTimeOffset StartUtc, bool IsBookingOpen, bool IsIndividual = false);
+public readonly record struct SlotBookingFacts(DateTimeOffset StartUtc, bool IsBookingOpen, bool IsIndividual = false, FlowOS.BuildingBlocks.Domain.Online.ClassFormat Format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson);
 
 // #3067 — resolves a slot's start instant for the booking paths that hold only a SlotId.
 //
@@ -65,6 +65,6 @@ public sealed class SlotStartLookup
         return slot is null || slot.TimeRange is null
             ? null
             : new SlotBookingFacts(slot.ScheduledRange.StartUtc, slot.Status == ScheduleSlotStatus.BookingOpen,
-                slot.EventType == ScheduleEventType.Individual);
+                slot.EventType == ScheduleEventType.Individual, slot.Format);
     }
 }

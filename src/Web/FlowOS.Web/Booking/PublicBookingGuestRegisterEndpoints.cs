@@ -300,7 +300,9 @@ public static class PublicBookingGuestRegisterEndpoints
                 // yet confirmed (no confirmation link was ever sent from this door), so the verified phone
                 // is what carries it past #4787's guard.
                 BookerEmailNotConfirmed: true,
-                BookerHasVerifiedPhone: true), cancellationToken);
+                BookerHasVerifiedPhone: true,
+                SlotFormat: AttendanceModeDefaults.Parse(slot.Format),
+                AttendanceMode: AttendanceModeDefaults.For(AttendanceModeDefaults.Parse(slot.Format))), cancellationToken);
 
             await DrainOutboxAsync(ctx.RequestServices, logger, cancellationToken);
 

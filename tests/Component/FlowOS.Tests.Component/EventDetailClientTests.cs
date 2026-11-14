@@ -2,6 +2,7 @@ using BookingBookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
 using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
@@ -89,6 +90,58 @@ public sealed class EventDetailClientTests
 
         // And nothing is sent from the Web client any more — the log is the only path.
         Assert.Empty(notifications.Added);
+    }
+
+    // #7377 / DEC-233 — the student's choice on a hybrid class reaches the booking; with none, the hall.
+    [Theory]
+    [InlineData(AttendanceMode.Online, AttendanceMode.Online)]
+    [InlineData(AttendanceMode.InPerson, AttendanceMode.InPerson)]
+    [InlineData(null, AttendanceMode.InPerson)]
+    public async Task RegisterAsync_AHybridClass_BooksTheChosenModeAndTheHallWhenNoneWasChosen(AttendanceMode? chosen, AttendanceMode expected)
+    {
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId, format: ClassFormat.Hybrid));
+        var bookings = new FakeBookingRepository();
+        var client = BuildClient(slots, new FakeClientRepository(), bookings, new FakeNotificationRepository());
+
+        var outcome = await client.RegisterAsync(slotId.Value, new PlatformActorId(Guid.NewGuid()), "student@example.com", BookingPayTiming.PayAfter, chosen, CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.Booked, outcome);
+        Assert.Equal(expected, Assert.Single(bookings.Added).AttendanceMode);
+    }
+
+    [Fact]
+    public async Task RegisterAsync_AnOnlineOnlyClass_BooksOnline_WhateverTheCallerSent()
+    {
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId, format: ClassFormat.Online));
+        var bookings = new FakeBookingRepository();
+        var client = BuildClient(slots, new FakeClientRepository(), bookings, new FakeNotificationRepository());
+
+        var outcome = await client.RegisterAsync(slotId.Value, new PlatformActorId(Guid.NewGuid()), "student@example.com", BookingPayTiming.PayAfter, AttendanceMode.InPerson, CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.Booked, outcome);
+        Assert.Equal(AttendanceMode.Online, Assert.Single(bookings.Added).AttendanceMode);
+    }
+
+    [Fact]
+    public async Task GetAsync_AHybridClass_CountsTheHallsSeatsOverInPersonBookingsOnly()
+    {
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId, capacity: 10, format: ClassFormat.Hybrid));
+        var bookings = new FakeBookingRepository { ConfirmedCountForSlot = 8, InPersonCountForSlot = 3 };
+        var client = BuildClient(slots, new FakeClientRepository(), bookings, new FakeNotificationRepository(),
+            tenantRepository: new FakeTenantRepository(Tenant.Create(tenantId, "Syntez", "syntez")));
+
+        var detail = await client.GetAsync(slotId.Value, CancellationToken.None);
+
+        Assert.NotNull(detail);
+        Assert.True(detail.IsHybrid);
+        Assert.Equal(7, detail.HallRemaining);
+        Assert.Equal(8, detail.Booked);
     }
 
     // #7480 — a practitioner's class in this studio's hall (flag on) is booked as the student's actor under the hall's tenant: no CRM client
@@ -1123,11 +1176,11 @@ public sealed class EventDetailClientTests
 
     private static ScheduleSlot SeedSlot(
         TenantId tenantId, ScheduleSlotId slotId, int capacity = 10, long? priceKopecks = null,
-        ScheduleEventType eventType = ScheduleEventType.Class)
+        ScheduleEventType eventType = ScheduleEventType.Class, ClassFormat format = ClassFormat.InPerson)
     {
         var slot = ScheduleSlot.Create(
-            tenantId, "Vinyasa Flow", new TimeRange(DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1)), capacity, "Vinyasa", HallId.New(),
-            priceKopecks: priceKopecks, eventType: eventType);
+            tenantId, "Vinyasa Flow", new TimeRange(DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1)), capacity, "Vinyasa", format == ClassFormat.Online ? null : HallId.New(),
+            priceKopecks: priceKopecks, eventType: eventType, format: format, meetingLink: format == ClassFormat.InPerson ? null : "https://zoom.us/j/123456789?room=main");
         // #4343 — ScheduleSlot.Create starts a slot at Draft; RegisterAsync now reads the real status
         // (SlotStatusIsBookingOpen), so a fixture that stays Draft is refused, correctly, by the very
         // guard this file exists to exercise. Every existing test here assumes a bookable slot.
@@ -1593,6 +1646,10 @@ public sealed class EventDetailClientTests
 
         public List<Booking> Added { get; } = [];
         public int ConfirmedCountForSlot { get; set; }
+        public int InPersonCountForSlot { get; set; }
+
+        public Task<IReadOnlyDictionary<BookingSlotId, int>> CountConfirmedInPersonForSlotsAsync(IReadOnlyCollection<BookingSlotId> slotIds, CancellationToken ct)
+            => Task.FromResult<IReadOnlyDictionary<BookingSlotId, int>>(slotIds.ToDictionary(x => x, _ => InPersonCountForSlot));
 
         public Task<Booking?> FindAsync(BookingId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
         // #5159 — the venue-less counterpart, unexercised in this suite.
