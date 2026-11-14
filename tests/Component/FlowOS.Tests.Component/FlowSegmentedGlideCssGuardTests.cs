@@ -14,8 +14,18 @@ public sealed class FlowSegmentedGlideCssGuardTests
         var css = Css();
 
         Assert.Matches(@"\.seg:not\(\.seg-filled\):not\(\.seg-tabs\)\s*\{[^}]*display:\s*inline-grid;[^}]*grid-auto-columns:\s*1fr;", css);
-        Assert.Matches(@"\.seg-item::before\s*\{[^}]*content:\s*attr\(data-text\);[^}]*grid-area:\s*1 / 1;[^}]*font-weight:\s*700;[^}]*visibility:\s*hidden;", css);
+        Assert.Matches(@"\.seg-item::before\s*\{[^}]*content:\s*attr\(data-text\) attr\(data-count\);[^}]*grid-area:\s*1 / 1;[^}]*font-weight:\s*700;[^}]*visibility:\s*hidden;", css);
         Assert.Contains("data-text=\"@Items[idx]\"", Razor());
+    }
+
+    // #10385 / D52-C13 — a phone draws no count beside a label, and the bold copy that reserves the column width drops it too, so the four-cell directory switch fits a 360 px screen.
+    [Fact]
+    public void OnAPhone_TheCountIsHidden_AndTheReservedWidthIsTheLabelAlone()
+    {
+        var phone = Regex.Match(Css(), @"@media \(max-width: 599px\)\s*\{(.*?)\n\}", RegexOptions.Singleline).Groups[1].Value;
+
+        Assert.Contains(".seg-count { display: none; }", phone);
+        Assert.Matches(@"\.seg-item::before\s*\{\s*content:\s*attr\(data-text\);\s*\}", phone);
     }
 
     [Fact]

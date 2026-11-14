@@ -148,4 +148,22 @@ public sealed class FlowSegmentedTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll(".seg.seg-tabs"));
     }
+
+    // #10385 — a count travels beside its label, not inside it: one text part with the label, the count in its own span (the CSS hides it on a phone), and the width copy carries it for a wide screen.
+    [Fact]
+    public void Counts_AreDrawnBesideTheirLabels_AsOwnSpans_AndANullOrEmptyEntryDrawsNone()
+    {
+        var cut = Render<FlowSegmented>(p => p
+            .Add(c => c.Items, ["Усі", "Викладачі", "Простори"])
+            .Add(c => c.Counts, [null, "30", ""])
+            .Add(c => c.ActiveIndex, 0));
+
+        var items = cut.FindAll(".seg-item");
+        Assert.Empty(items[0].QuerySelectorAll(".seg-count"));
+        Assert.Equal(" 30", items[1].QuerySelector(".seg-count")!.TextContent);
+        Assert.Equal(" 30", items[1].GetAttribute("data-count"));
+        Assert.Equal("Викладачі", items[1].GetAttribute("data-text"));
+        Assert.Empty(items[2].QuerySelectorAll(".seg-count"));
+        Assert.Equal("Викладачі 30", items[1].TextContent.Trim());
+    }
 }

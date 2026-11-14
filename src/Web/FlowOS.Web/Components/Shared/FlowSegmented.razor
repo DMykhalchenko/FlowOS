@@ -28,8 +28,17 @@
                 disabled="@locked"
                 title="@(Truncate ? Items[idx] : null)"
                 data-text="@Items[idx]"
+                data-count="@CountOf(idx)"
                 @onclick="() => SetActive(idx)">
-            @Items[idx]
+            @if (CountOf(idx) is { } count)
+            {
+                @* #10385 — a count beside the label is one grid item with it (the text node and a sibling span would stack in the cell), and a phone does not draw it (D52-C13): the CSS hides it there. *@
+                <span class="seg-text">@Items[idx]<span class="seg-count">@count</span></span>
+            }
+            else
+            {
+                @Items[idx]
+            }
             @if (locked && !string.IsNullOrWhiteSpace(LockedHint))
             {
                 <span class="seg-soon">@LockedHint</span>
@@ -49,6 +58,13 @@
 
 @code {
     [Parameter, EditorRequired] public string[] Items { get; set; } = [];
+
+    /// <summary>Optional count beside each item's label, by index (" 30": the leading space is added here). Drawn on a wide screen and NOT on a phone (D52-C13) — the CSS decides, so the page does not need
+    /// to know the viewport. A null or empty entry draws no count. The invisible bold copy that fixes the column width carries the count too, so a wide screen is as wide as it was.</summary>
+    [Parameter] public string?[]? Counts { get; set; }
+
+    private string? CountOf(int index) =>
+        Counts is { } counts && index < counts.Length && !string.IsNullOrEmpty(counts[index]) ? " " + counts[index] : null;
 
     /// <summary>Optional §4a field label rendered above the control (FlowSegmented has no floating label
     /// of its own the way FlowLineField does). Lets a segmented field sit in a line-field form without a

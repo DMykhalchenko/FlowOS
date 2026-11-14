@@ -441,3 +441,17 @@
 .pd-switch-wrap {
     margin: 10px 0 14px;
 }
+
+/* #10385 — on a phone the four-cell switch takes the width of its gutters and shares it equally (the pill is placed on equal slots, so unequal cells put it off the chosen cell), and the cells
+   give back their side padding: «Заняття · Усі · Викладачі · Простори» has to fit 360 px, where the gutters leave 320. */
+@media (max-width: 599px) {
+    .pd-switch-wrap ::deep .pd-switch {
+        display: grid;
+        grid-auto-columns: minmax(0, 1fr);
+        width: 100%;
+    }
+
+    .pd-switch-wrap ::deep .pd-switch .seg-item {
+        padding-inline: 4px;
+    }
+}
