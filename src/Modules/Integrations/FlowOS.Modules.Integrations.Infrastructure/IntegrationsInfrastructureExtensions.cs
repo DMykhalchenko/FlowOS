@@ -2,18 +2,21 @@
 using FlowOS.BuildingBlocks.Application.Feeds;
 using FlowOS.BuildingBlocks.Application.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Feeds;
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.BuildingBlocks.Infrastructure.Tenancy;
 using FlowOS.Modules.Integrations.Application.Commands;
 using FlowOS.Modules.Integrations.Application.Feeds;
 using FlowOS.Modules.Integrations.Application.Queries;
 using FlowOS.Modules.Integrations.Application.Registry;
 using FlowOS.Modules.Integrations.Application.GoogleCalendar;
+using FlowOS.Modules.Integrations.Application.PowerSchedule;
 using FlowOS.Modules.Integrations.Application.OAuth;
 using FlowOS.Modules.Integrations.Application.Security;
 using FlowOS.Modules.Integrations.Infrastructure.GoogleCalendar;
 using FlowOS.Modules.Integrations.Infrastructure.Logging;
 using FlowOS.Modules.Integrations.Infrastructure.OAuth;
 using FlowOS.Modules.Integrations.Infrastructure.Persistence;
+using FlowOS.Modules.Integrations.Infrastructure.PowerSchedule;
 using FlowOS.Modules.Integrations.Infrastructure.Registry;
 using FlowOS.Modules.Integrations.Infrastructure.Security;
 using Microsoft.AspNetCore.DataProtection;
@@ -111,6 +114,18 @@ public static class IntegrationsInfrastructureExtensions
         services.AddScoped<RefreshExternalTokenHandler>();
         services.AddScoped<ProbeGoogleIntegrationHealthHandler>();
         services.AddScoped<EnsureTenantFlowOsCalendarHandler>();
+
+        // #10379 / DEC-409 — the power-outage schedules: one platform poll of the open data, kept in memory, read by a rule that shows nothing
+        // when the day or the operator's stamp is not right. Behind Release.Integrations.PowerSchedule (the worker checks it every tick).
+        services.Configure<OutageDataUaOptions>(configuration.GetSection(OutageDataUaOptions.SectionName));
+        services.AddHttpClient(PowerSchedulePoller.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IPowerScheduleSnapshots, InMemoryPowerScheduleSnapshots>();
+        services.TryAddSingleton<PowerOutageWindowReader>();
+        services.TryAddSingleton<PowerSchedulePoller>();
+        services.AddHeartbeatWorker<PowerScheduleSyncWorker>(
+            "integrations-power-schedule-sync",
+            sp => sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<OutageDataUaOptions>>().Value.PollInterval);
 
         return services;
     }
