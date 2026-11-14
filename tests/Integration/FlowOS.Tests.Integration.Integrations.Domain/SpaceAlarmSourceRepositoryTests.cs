@@ -100,4 +100,63 @@ public sealed class SpaceAlarmSourceRepositoryTests(SharedPostgresContainer post
         Assert.Equal(typeof(SpaceAlarmSourceChanged).FullName, message.EventType);
         Assert.Equal(space, message.TenantId);
     }
+
+    [Fact]
+    public async Task OnlyTheSpacesOnTheHand_AreListedAsManual()
+    {
+        var onHand = TenantId.New();
+        var backOnMap = TenantId.New();
+        var onMap = TenantId.New();
+        await using (var db = Db())
+        {
+            await SetAsync(db, onHand, SpaceAlarmSourceMode.Manual);
+            await SetAsync(db, backOnMap, SpaceAlarmSourceMode.Manual);
+            await SetAsync(db, backOnMap, SpaceAlarmSourceMode.Map);
+            await SetAsync(db, onMap, SpaceAlarmSourceMode.Map);
+        }
+
+        await using var read = Db();
+        Assert.Equal([onHand], await new EfSpaceAlarmSourceRepository(read).ListManualAsync(default));
+    }
+
+    [Fact]
+    public async Task TheStateReader_SeparatesRedFromYellow_ByProvider_AndReadsTheManualAlarmsOfSpaces()
+    {
+        var spaceWithManualAlarm = TenantId.New();
+        var spaceWithClearedManual = TenantId.New();
+        await using (var db = Db())
+        {
+            var now = TimeProvider.System.GetUtcNow();
+            // red 31, yellow 14, clear 27 of the active provider; red 99 of ANOTHER provider; a manual red of one space, and a manual clear of another.
+            foreach (var (provider, region, level) in new[]
+            {
+                ("alerts.in.ua", "31", AlarmLevel.Red), ("alerts.in.ua", "14", AlarmLevel.Yellow), ("alerts.in.ua", "27", AlarmLevel.None),
+                ("siren.pp.ua", "99", AlarmLevel.Red),
+                (EfAlarmStateReader.ManualProvider, spaceWithManualAlarm.Value.ToString(), AlarmLevel.Red),
+                (EfAlarmStateReader.ManualProvider, spaceWithClearedManual.Value.ToString(), AlarmLevel.None),
+            })
+            {
+                var state = FlowOS.Modules.Integrations.Domain.Entities.RegionAlarmState.Quiet(provider, region, DateTimeOffset.MinValue);
+                state.Apply(level, $"{provider}-{region}", now, now);
+                if (level != AlarmLevel.None)
+                    db.RegionAlarmStates.Add(state);
+                else
+                {
+                    var red = FlowOS.Modules.Integrations.Domain.Entities.RegionAlarmState.Quiet(provider, region, DateTimeOffset.MinValue);
+                    red.Apply(AlarmLevel.Red, $"{provider}-{region}-red", now.AddMinutes(-5), now);
+                    red.Apply(AlarmLevel.None, $"{provider}-{region}-clear", now, now);
+                    db.RegionAlarmStates.Add(red);
+                }
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        await using var read = Db();
+        var active = await new EfAlarmStateReader(read).ReadAsync("alerts.in.ua", default);
+
+        Assert.Equal(["31"], active.RedRegions);
+        Assert.Equal(["14"], active.YellowRegions);
+        Assert.Equal([spaceWithManualAlarm.Value], active.ManualRedSpaces);
+    }
 }

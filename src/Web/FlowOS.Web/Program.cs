@@ -597,6 +597,12 @@ builder.Services.AddScoped<FlowOS.Web.Attendance.ClassLifecycleSweeper>();
 builder.Services.Configure<FlowOS.Web.Scheduling.AlarmTransferOptions>(
     builder.Configuration.GetSection(FlowOS.Web.Scheduling.AlarmTransferOptions.SectionName));
 builder.Services.AddScoped<FlowOS.Web.Scheduling.AlarmTransferSweeper>();
+// #10378 / DEC-409 — the consumer of the alarm state: once a minute, the classes of the spaces in an alarm go into it and out of it. Behind Release.Integrations.AirAlarmSource.
+builder.Services.AddScoped<FlowOS.Web.Scheduling.AlarmConsumerSweeper>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Scheduling.AlarmConsumerService>(
+    "scheduling-alarm-consumer",
+    sp => sp.GetRequiredService<IOptions<FlowOS.Modules.Integrations.Infrastructure.AirAlarm.AirAlarmOptions>>().Value.ConsumerInterval);
+
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Scheduling.AlarmTransferService>(
     "scheduling-alarm-transfer",
     sp => sp.GetRequiredService<IOptions<FlowOS.Web.Scheduling.AlarmTransferOptions>>().Value.PollInterval);
