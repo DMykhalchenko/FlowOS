@@ -225,6 +225,8 @@ Measured on 2026-11-14 ~15:00 (Kyiv) against `Baskerville42/outage-data-ua`, bra
 
 The signal is public information and carries no personal data. The provider token is a platform secret held in the platform's secret store, never in a tracked file and never per tenant. The adapter makes one provider call per poll, not per tenant, so a tenant cannot influence provider traffic.
 
+**Oblast level first (2026-11-14, on #10403).** Raions and hromadas need the provider's UID table, which is published as a Google sheet, not as an API. Until it is imported, a space resolves to its oblast (and Kyiv city, UID 31, apart from Kyiv oblast, UID 14) and reads the IoT string at that level: `A` → the space is in Alarm; `P` (part of the oblast) → the yellow quiet line, never Alarm — the space may or may not be inside the active part, and a yellow line says exactly that. Importing the table once into a checked-in data file (with a test that pins a few UIDs against the provider's page) is its own layer; the coordinates → raion/hromada lookup comes with it.
+
 ## The manual signal
 
 Owner 2026-10-28, by canon: **«Тривога» / «Відбій» by hand may be pressed by the owner of the space and by its administrators** (the people of the space with access to its settings). **The platform operator may not.** The manual signal travels the same path as any source: `Provider` = manual and the space's own region, so everything downstream treats it like any other.
