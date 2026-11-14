@@ -25,6 +25,7 @@ public sealed class IntegrationsDbContext : DbContext
     public DbSet<ZoomMeetingRequest> ZoomMeetingRequests => Set<ZoomMeetingRequest>();
     public DbSet<RegionAlarmState> RegionAlarmStates => Set<RegionAlarmState>();
     public DbSet<AlarmSignalInboxEntry> AlarmSignalInbox => Set<AlarmSignalInboxEntry>();
+    public DbSet<SpaceAlarmSource> SpaceAlarmSources => Set<SpaceAlarmSource>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -43,6 +44,20 @@ public sealed class IntegrationsDbContext : DbContext
             b.Property(e => e.ObservedAtUtc).HasColumnName("observed_at_utc");
             b.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc");
             // Two instances reading the same provider can both see «Red → None»; the second to write loses (ADR-0029) and the next poll reconciles.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.Ignore(e => e.DomainEvents);
+        });
+
+        builder.Entity<SpaceAlarmSource>(b =>
+        {
+            b.ToTable("space_alarm_sources", "integrations");
+            b.HasKey(e => e.TenantId);
+            b.Property(e => e.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            // By ordinal: SpaceAlarmSourceMode is append-only (Map = 0, Manual = 1).
+            b.Property(e => e.Mode).HasColumnName("mode");
+            b.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc");
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
             b.Ignore(e => e.DomainEvents);
         });
