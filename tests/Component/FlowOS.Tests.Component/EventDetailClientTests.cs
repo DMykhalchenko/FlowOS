@@ -824,6 +824,158 @@ public sealed class EventDetailClientTests
         Assert.Empty(detail.ConditionBadges ?? []);
     }
 
+    // ---- #10379 / DEC-409 — the planned outage of the premises' queue, as information on the class sheet --------------------------------------------------------
+
+    // The schedule and the reader's clock are both taken from the seeded slot's own start, so «today» is the class's Kyiv date and nothing here reads the wall clock.
+    private static FlowOS.Modules.Integrations.Application.PowerSchedule.PowerRegionSchedule WholeDayOutage(string region, string queue, DateTimeOffset classStart)
+    {
+        var date = FlowOS.Modules.Integrations.Application.PowerSchedule.PowerOutageWindowReader.LocalDate(classStart);
+        return new FlowOS.Modules.Integrations.Application.PowerSchedule.PowerRegionSchedule(
+            region,
+            classStart.AddHours(-1),
+            new Dictionary<DateOnly, IReadOnlyDictionary<string, IReadOnlyList<FlowOS.Modules.Integrations.Application.PowerSchedule.PowerOutageWindow>>>
+            {
+                [date] = new Dictionary<string, IReadOnlyList<FlowOS.Modules.Integrations.Application.PowerSchedule.PowerOutageWindow>>
+                {
+                    [queue] = [new FlowOS.Modules.Integrations.Application.PowerSchedule.PowerOutageWindow(0, 24 * 60)],
+                },
+            },
+            [queue]);
+    }
+
+    private sealed class ClockAt(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class SnapshotOf(FlowOS.Modules.Integrations.Application.PowerSchedule.PowerRegionSchedule? held)
+        : FlowOS.Modules.Integrations.Application.PowerSchedule.IPowerScheduleSnapshots
+    {
+        public FlowOS.Modules.Integrations.Application.PowerSchedule.PowerRegionSchedule? Get(string regionId) => held?.RegionId == regionId ? held : null;
+
+        public void Set(FlowOS.Modules.Integrations.Application.PowerSchedule.PowerRegionSchedule schedule) => throw new NotSupportedException();
+    }
+
+    private static FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference ShippedCities()
+    {
+        var dir = AppContext.BaseDirectory;
+        while (dir is not null && !File.Exists(Path.Combine(dir, "config", "catalogues", "cities.json")))
+            dir = Path.GetDirectoryName(dir);
+        return FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCityReference.FromJson(File.ReadAllText(Path.Combine(dir!, "config", "catalogues", "cities.json")));
+    }
+
+    private static Action<ServiceCollection> WithPowerOutage(
+        FlowOS.Modules.Platform.Application.Places.IPlaceCharacteristicsRepository places,
+        FlowOS.Modules.Integrations.Application.PowerSchedule.PowerRegionSchedule? schedule,
+        DateTimeOffset classStart,
+        bool flagOn = true) =>
+        services =>
+        {
+            services.AddScoped(_ => places);
+            services.AddScoped<FlowOS.Modules.Platform.Application.Places.GetPlacePowerOutageHandler>();
+            services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>(_ => ShippedCities());
+            services.AddSingleton(_ => new FlowOS.Modules.Integrations.Application.PowerSchedule.PowerOutageWindowReader(new SnapshotOf(schedule), new ClockAt(classStart)));
+            var flags = Substitute.For<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
+            flags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsPowerSchedule).Returns(flagOn);
+            services.AddSingleton(flags);
+        };
+
+    private static async Task<EventDetailViewModel?> PowerOutageDetailAsync(
+        string? locality, string? queue, bool generator, Func<DateTimeOffset, FlowOS.Modules.Integrations.Application.PowerSchedule.PowerRegionSchedule?> schedule,
+        bool flagOn = true, ClassFormat format = ClassFormat.InPerson, bool placeReadFails = false)
+    {
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var seeded = SeedSlot(tenantId, slotId, format: format);
+        var classStart = seeded.TimeRange!.Value.StartUtc;
+        var declaredAt = new DateTimeOffset(2026, 11, 14, 12, 0, 0, TimeSpan.Zero);
+        var place = FlowOS.Modules.Platform.Domain.Places.PlaceCharacteristics.Create(tenantId);
+        place.SetPowerOutageQueue(queue, "owner", declaredAt);
+        if (generator)
+            place.SetAmenities([FlowOS.Modules.Platform.Domain.Places.PlaceAmenity.Plain("power.generator")], [], "owner", declaredAt);
+        var places = Substitute.For<FlowOS.Modules.Platform.Application.Places.IPlaceCharacteristicsRepository>();
+        if (placeReadFails)
+            places.FindAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns<Task<FlowOS.Modules.Platform.Domain.Places.PlaceCharacteristics?>>(_ => throw new InvalidOperationException("the place read failed"));
+        else
+            places.FindAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult<FlowOS.Modules.Platform.Domain.Places.PlaceCharacteristics?>(place));
+
+        var tenant = Tenant.Create(tenantId, "Syntez", "syntez");
+        tenant.ChangeAddress("owner", "Сагайдачного, 12", locality, null, null, declaredAt);
+
+        var client = BuildClient(
+            new FakeScheduleSlotRepository(seeded), new FakeClientRepository(),
+            new FakeBookingRepository(), new FakeNotificationRepository(),
+            tenantRepository: new FakeTenantRepository(tenant), extraServices: WithPowerOutage(places, schedule(classStart), classStart, flagOn));
+
+        return await client.GetAsync(slotId.Value, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task GetAsync_AQueueWithAnOutageInsideTheClass_CarriesTheWindowAndTheGenerator()
+    {
+        var detail = await PowerOutageDetailAsync("Київ", "GPV3.1", generator: true, start => WholeDayOutage("kyiv", "GPV3.1", start));
+
+        Assert.NotNull(detail?.PowerOutage);
+        Assert.Equal("00:00–24:00", detail!.PowerOutage!.Windows);
+        Assert.True(detail.PowerOutage.HasGenerator);
+    }
+
+    [Fact]
+    public async Task GetAsync_WithoutAGeneratorDeclared_TheLineDoesNotSayThereIsOne()
+    {
+        var detail = await PowerOutageDetailAsync("Київ", "GPV3.1", generator: false, start => WholeDayOutage("kyiv", "GPV3.1", start));
+
+        Assert.False(detail!.PowerOutage!.HasGenerator);
+    }
+
+    [Fact]
+    public async Task GetAsync_APlaceWithNoQueue_HasNoOutageLine()
+    {
+        Assert.Null((await PowerOutageDetailAsync("Київ", null, generator: true, start => WholeDayOutage("kyiv", "GPV3.1", start)))!.PowerOutage);
+    }
+
+    [Fact]
+    public async Task GetAsync_AQueueTheScheduleDoesNotHold_HasNoOutageLine()
+    {
+        Assert.Null((await PowerOutageDetailAsync("Київ", "GPV9.9", generator: false, start => WholeDayOutage("kyiv", "GPV3.1", start)))!.PowerOutage);
+    }
+
+    [Fact]
+    public async Task GetAsync_ACityTheSourceHasNoFileFor_HasNoOutageLine()
+    {
+        Assert.Null((await PowerOutageDetailAsync("Львів", "GPV3.1", generator: false, start => WholeDayOutage("kyiv", "GPV3.1", start)))!.PowerOutage);
+        Assert.Null((await PowerOutageDetailAsync("Київська область", "GPV3.1", generator: false, start => WholeDayOutage("kyiv", "GPV3.1", start)))!.PowerOutage);
+    }
+
+    [Fact]
+    public async Task GetAsync_WithNoSnapshotOfTheRegion_HasNoOutageLine()
+    {
+        Assert.Null((await PowerOutageDetailAsync("Київ", "GPV3.1", generator: false, schedule: _ => null))!.PowerOutage);
+    }
+
+    [Fact]
+    public async Task GetAsync_WithTheFlagOff_HasNoOutageLine()
+    {
+        Assert.Null((await PowerOutageDetailAsync("Київ", "GPV3.1", generator: true, start => WholeDayOutage("kyiv", "GPV3.1", start), flagOn: false))!.PowerOutage);
+    }
+
+    [Fact]
+    public async Task GetAsync_AnOnlineClass_HasNoOutageLine_ItHasNoPremises()
+    {
+        Assert.Null((await PowerOutageDetailAsync("Київ", "GPV3.1", generator: true, start => WholeDayOutage("kyiv", "GPV3.1", start), format: ClassFormat.Online))!.PowerOutage);
+    }
+
+    [Fact]
+    public async Task GetAsync_APlaceReadThatFails_IsNoOutageLine_NotAClassSheetThatWillNotOpen()
+    {
+        var detail = await PowerOutageDetailAsync("Київ", "GPV3.1", generator: false, start => WholeDayOutage("kyiv", "GPV3.1", start), placeReadFails: true);
+
+        Assert.NotNull(detail);
+        Assert.Null(detail!.PowerOutage);
+    }
+
     [Fact]
     public async Task GetAsync_TenantBookingOpen_CarriesGateOpen()
     {

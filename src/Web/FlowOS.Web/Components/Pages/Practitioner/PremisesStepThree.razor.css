@@ -115,3 +115,45 @@
 .premises-near-label { flex: 1; min-width: 0; }
 .premises-near-value { color: var(--sumi-2); font-size: 0.875rem; }
 .premises-near-chevron { color: var(--sumi-3); font-size: 1.25rem; }
+
+/* #10379 — the row «Черга відключень»: the label and its hint on the left, the chosen queue and a chevron on the right (board AmenEditQueue). */
+.premises-queue-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    margin-top: 14px;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    color: var(--sumi);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.premises-queue-row:focus-visible {
+    outline: 2px solid var(--focus-ring, currentColor);
+    outline-offset: -2px;
+}
+
+.premises-queue-text { flex: 1; min-width: 0; }
+.premises-queue-label { display: block; font-size: 0.96875rem; }
+.premises-queue-hint { display: block; font-size: 0.78125rem; line-height: 1.4; color: var(--sumi-2); }
+
+.premises-queue-value {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 64px;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    font-size: 0.875rem;
+    color: var(--sumi);
+}

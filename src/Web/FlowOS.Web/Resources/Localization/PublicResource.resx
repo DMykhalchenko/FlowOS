@@ -8531,4 +8531,16 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.LeaderReplaced.CancelConsequences" xml:space="preserve">
     <value>Your booking will be cancelled at no cost: the leader was changed after you booked.</value>
   </data>
+  <data name="Detail.Booked.Power" xml:space="preserve">
+    <value>Power</value>
+  </data>
+  <data name="Detail.Booked.PowerWindow" xml:space="preserve">
+    <value>not on schedule {0}</value>
+  </data>
+  <data name="Detail.Booked.PowerGenerator" xml:space="preserve">
+    <value>the premises has a generator</value>
+  </data>
+  <data name="EventOwner.PowerOutage" xml:space="preserve">
+    <value>On schedule there will be no power {0}</value>
+  </data>
 </root>

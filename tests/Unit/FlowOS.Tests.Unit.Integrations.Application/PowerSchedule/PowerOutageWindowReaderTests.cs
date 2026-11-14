@@ -88,6 +88,68 @@ public sealed class PowerOutageWindowReaderTests
     }
 
     [Fact]
+    public void TheQueuesOfARegion_AreOfferedInNumericOrder_NotTextOrder()
+    {
+        var schedule = new PowerRegionSchedule("kyiv", Now, new Dictionary<DateOnly, IReadOnlyDictionary<string, IReadOnlyList<PowerOutageWindow>>>(), ["GPV10.1", "GPV2.2", "GPV2.1", "GPV1.1"]);
+
+        Assert.Equal(["GPV1.1", "GPV2.1", "GPV2.2", "GPV10.1"], Reader(schedule, Now).QueuesFor("kyiv"));
+    }
+
+    [Fact]
+    public void ARegionWithNoSnapshot_OffersNoQueues_SoThereIsNoField()
+    {
+        Assert.Empty(Reader(null, Now).QueuesFor("kyiv"));
+        Assert.Empty(Reader(Schedule(Now), Now).QueuesFor("odesa"));
+    }
+
+    [Theory]
+    [InlineData(17, 0, 18, 30, true)]    // the class runs into the window
+    [InlineData(19, 0, 20, 0, true)]     // inside it
+    [InlineData(17, 0, 18, 0, false)]    // ends exactly when the outage starts
+    [InlineData(20, 0, 21, 0, false)]    // starts exactly when it ends
+    [InlineData(10, 0, 11, 0, false)]    // another part of the day
+    [InlineData(18, 0, 20, 0, true)]     // the same span
+    public void OnlyAWindowThatOverlapsTheClass_IsTheClassesConcern(int fromHour, int fromMinute, int toHour, int toMinute, bool overlaps)
+    {
+        // Kyiv is UTC+2 on 2026-11-14.
+        var start = new DateTimeOffset(2026, 11, 14, fromHour - 2, fromMinute, 0, TimeSpan.Zero);
+        var end = new DateTimeOffset(2026, 11, 14, toHour - 2, toMinute, 0, TimeSpan.Zero);
+
+        var windows = Reader(Schedule(Now.AddHours(-1)), Now).WindowsDuring("kyiv", "GPV1.1", start, end);
+
+        Assert.Equal(overlaps ? [Evening] : [], windows);
+    }
+
+    [Fact]
+    public void AClassOnAnotherDay_HasNoWindows_EvenWhenItsTimeOverlaps()
+    {
+        var start = new DateTimeOffset(2026, 11, 15, 16, 0, 0, TimeSpan.Zero); // 18:00 Kyiv the NEXT day
+        var end = start.AddHours(2);
+
+        Assert.Empty(Reader(Schedule(Now.AddHours(-1)), Now).WindowsDuring("kyiv", "GPV1.1", start, end));
+    }
+
+    [Fact]
+    public void ARegionIsOnlyReadForACityTheSourceHasAFileFor()
+    {
+        Assert.Equal("kyiv", PowerScheduleRegions.RegionOfCity("kyiv"));
+        Assert.Equal("dnipro", PowerScheduleRegions.RegionOfCity("dnipro"));
+        Assert.Equal("odesa", PowerScheduleRegions.RegionOfCity("odesa"));
+        Assert.Null(PowerScheduleRegions.RegionOfCity("lviv"));
+        Assert.Null(PowerScheduleRegions.RegionOfCity("kyiv-region"));
+        Assert.Null(PowerScheduleRegions.RegionOfCity(null));
+    }
+
+    [Theory]
+    [InlineData("GPV3.1", "3.1")]
+    [InlineData("GPV10.2", "10.2")]
+    [InlineData("3.1", "3.1")]
+    public void AQueueIsLabelledWithoutTheSourcesPrefix(string key, string label)
+    {
+        Assert.Equal(label, PowerScheduleRegions.QueueLabel(key));
+    }
+
+    [Fact]
     public void AWindow_IsWrittenAsTimes()
     {
         Assert.Equal("18:00–20:00", Evening.ToString());

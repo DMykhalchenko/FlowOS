@@ -5036,4 +5036,16 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Where.ZoomPersonalBasicSub" xml:space="preserve">
     <value>Needs a paid Zoom. Everyone gets one shared link.</value>
   </data>
+  <data name="Wizard.Premises.PowerQueue" xml:space="preserve">
+    <value>Outage queue</value>
+  </data>
+  <data name="Wizard.Premises.PowerQueue.Hint" xml:space="preserve">
+    <value>from your grid operator&#8217;s site; without a queue we do not show the outage schedule</value>
+  </data>
+  <data name="Wizard.Premises.PowerQueue.Empty" xml:space="preserve">
+    <value>not set</value>
+  </data>
+  <data name="Wizard.Premises.PowerQueue.None" xml:space="preserve">
+    <value>Not set</value>
+  </data>
 </root>

@@ -205,6 +205,8 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<SetDisciplinesWelcomedHandler>();
         services.AddScoped<GetPlaceCharacteristicsHandler>();
         services.AddScoped<SetPlaceAmenitiesHandler>();
+        services.AddScoped<SetPlacePowerOutageQueueHandler>();
+        services.AddScoped<GetPlacePowerOutageHandler>();
         services.AddScoped<GetPlaceAmenitiesHandler>();
         services.AddScoped<SetPlaceNearbyHandler>();
         services.AddScoped<GetPlaceNearbyHandler>();

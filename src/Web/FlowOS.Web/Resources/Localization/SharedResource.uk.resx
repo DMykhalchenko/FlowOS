@@ -5009,4 +5009,16 @@ Email: {Email}
   <data name="Wizard.Where.ZoomPersonalBasicSub" xml:space="preserve">
     <value>Потрібен платний Zoom. Усі отримають одне спільне посилання.</value>
   </data>
+  <data name="Wizard.Premises.PowerQueue" xml:space="preserve">
+    <value>Черга відключень</value>
+  </data>
+  <data name="Wizard.Premises.PowerQueue.Hint" xml:space="preserve">
+    <value>з сайту вашого обленерго; без черги графік світла не показуємо</value>
+  </data>
+  <data name="Wizard.Premises.PowerQueue.Empty" xml:space="preserve">
+    <value>не вказано</value>
+  </data>
+  <data name="Wizard.Premises.PowerQueue.None" xml:space="preserve">
+    <value>Не вказувати</value>
+  </data>
 </root>

@@ -118,6 +118,7 @@
                              SpaceName="@_model.StudioName"
                              Description="@_model.Description"
                              HallName="@_model.HallName"
+                             PowerOutage="@_model.PowerOutage"
                              LeaderName="@(_what is null ? string.Empty : _who)"
                              LeaderAvatarRef="@_model.TeacherAvatarRef"
                              Roster="@_ownerRoster"
@@ -505,6 +506,20 @@
                         {
                             <a class="ev-bfact-route" href="@routeHref" target="_blank" rel="noopener noreferrer">@Localizer["Detail.Booked.Route"]</a>
                         }
+                    </div>
+                }
+                @if (_model.PowerOutage is { } powerOutage && !BookedOnline)
+                {
+                    @* #10379 (DEC-409; board BookedSheetPower) — information only: the planned outage inside this class, and the generator when the premises declared one. No status, no key. A person who attends a hybrid class ONLINE is not in the hall, so the premises' outage is none of theirs: the row follows the same «Де» (BookedOnline) as the address does. *@
+                    <div class="ev-bfact" data-testid="ev-power">
+                        <span class="ev-bfact-label">@Localizer["Detail.Booked.Power"]</span>
+                        <span class="ev-bfact-value">
+                            <span>@string.Format(Localizer["Detail.Booked.PowerWindow"].Value, powerOutage.Windows)</span>
+                            @if (powerOutage.HasGenerator)
+                            {
+                                <span class="ev-bfact-sub">@Localizer["Detail.Booked.PowerGenerator"]</span>
+                            }
+                        </span>
                     </div>
                 }
                 @if (!string.IsNullOrWhiteSpace(_model.WhatToBring))

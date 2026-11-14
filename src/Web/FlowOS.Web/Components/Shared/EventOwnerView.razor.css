@@ -241,3 +241,18 @@
 }
 
 .eov-own-cancel:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+
+/* #10379 (board SlotPower) — the quiet line of a planned outage under the time. */
+.eov-power {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0 0;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    color: var(--sumi-2);
+    font-size: 13.5px;
+}
+
+.eov-power span { flex: 1 1 0; min-width: 0; }

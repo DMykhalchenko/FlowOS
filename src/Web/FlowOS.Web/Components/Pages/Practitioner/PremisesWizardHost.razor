@@ -21,6 +21,9 @@
 @inject FlowOS.Web.Practitioner.PremisesWizardSession Session
 @inject FlowOS.Web.Practitioner.IPremisesSpaceCreator SpaceCreator
 @inject ILogger<PremisesWizardHost> Logger
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate Flags
+@inject FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference Cities
+@inject FlowOS.Modules.Integrations.Application.PowerSchedule.PowerOutageWindowReader PowerOutages
 
 @* #7359 (D16-S1…S6 = DEC-224) — the host of the five-step premises wizard «Нове приміщення», behind `Release.Spaces.PremisesWizard` (default-off;
    CreateHallPage mounts it only when the flag is on). Its mockups are the board canvases NewSpace … NewSpace5 and NewSpaceQuota (screen map W3-03…W3-03e,
@@ -102,7 +105,8 @@ else
             {
                 <PremisesStepThree Chosen="_amenities" Own="_own"
                                    OnChoose="ChooseAmenity" OnRemove="RemoveAmenity" OnAddOwn="AddOwn" OnRemoveOwn="RemoveOwn"
-                                   Nearby="_nearby" OnNearby="SetNearby" />
+                                   Nearby="_nearby" OnNearby="SetNearby"
+                                   Queues="PowerQueues" PowerQueue="@ChosenPowerQueue" OnPowerQueue="SetPowerQueue" />
             }
         }
     </FlowWizardShell>
@@ -348,6 +352,22 @@ else
 
     private void RemoveOwn(PremisesOwnCondition own) => _own.Remove(own);
 
+    private string? _powerQueue;
+
+    // #10379 (DEC-409) — the outage queues of the premises' region, or none: the flag is off, the city the host typed is not one the platform reads a schedule for, or the region has
+    // no data yet. «No data, no field» (board AmenEditQueue). The chosen queue is kept only while it is still on offer — a changed city must not leave a queue of another region behind.
+    private IReadOnlyList<string> PowerQueues =>
+        Flags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsPowerSchedule)
+        && !string.IsNullOrWhiteSpace(_city)
+        && Cities.TryResolveLocality(_city, out var city)
+        && FlowOS.Modules.Integrations.Application.PowerSchedule.PowerScheduleRegions.RegionOfCity(city.Slug) is { } region
+            ? PowerOutages.QueuesFor(region)
+            : [];
+
+    private string? ChosenPowerQueue => _powerQueue is { } queue && PowerQueues.Contains(queue) ? queue : null;
+
+    private void SetPowerQueue(string? queue) => _powerQueue = queue;
+
     private void SetNearby((PlaceNearbyKind Kind, PremisesNearbyValue? Value) choice)
     {
         if (choice.Value is { } value)
@@ -468,7 +488,8 @@ else
             SpaceAmenities(),
             [.. _own.Select(o => new OwnAmenityDto(o.Text, o.Group))],
             [.. _nearby.Select(n => new PlaceNearbyItemDto(n.Key.ToString(), n.Value.Metres, null))],
-            terms);
+            terms,
+            ChosenPowerQueue);
 
         PremisesSpaceResult result;
         try

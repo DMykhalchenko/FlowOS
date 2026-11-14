@@ -4235,6 +4235,32 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal("true", cut.FindAll("[data-testid=attendance-choice] [role=radio]")[1].GetAttribute("aria-checked")));
     }
 
+    // #10379 — a person who attends a HYBRID class online is not in the hall: the premises' planned outage is none of theirs, while a person who attends in person sees it.
+    [Fact]
+    public void HybridClass_BookedOnline_HasNoPowerRow()
+    {
+        var id = Guid.NewGuid();
+        _hybridMyMode = FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode.Online;
+        UseClient(HybridModel(id) with { PowerOutage = new EventPowerOutage("18:00–22:00", HasGenerator: false) }, myBooking: Guid.NewGuid());
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=ev-booked-facts]")));   // the positive half: the facts ARE drawn
+        Assert.Empty(cut.FindAll("[data-testid=ev-power]"));
+    }
+
+    [Fact]
+    public void HybridClass_BookedInPerson_HasThePowerRow()
+    {
+        var id = Guid.NewGuid();
+        _hybridMyMode = FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode.InPerson;
+        UseClient(HybridModel(id) with { PowerOutage = new EventPowerOutage("18:00–22:00", HasGenerator: false) }, myBooking: Guid.NewGuid());
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForAssertion(() => Assert.Contains("18:00–22:00", cut.Find("[data-testid=ev-power]").TextContent, StringComparison.Ordinal));
+    }
+
     [Fact]
     public void HybridClass_ARefusedMoveIntoAFullHall_SaysSo_AndKeepsTheMode()
     {
@@ -6931,6 +6957,40 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var href = cut.Find("a.ev-bfact-route").GetAttribute("href")!;
         Assert.Contains(Uri.EscapeDataString("Сагайдачного, 12, Київ"), href);
         Assert.DoesNotContain(Uri.EscapeDataString("2 поверх"), href);
+    }
+
+    // #10379 (board BookedSheetPower, DEC-409) — the booked class says the planned outage as information, and the generator only when the premises declared one.
+    [Fact]
+    public void BookedClass_WithAnOutage_ShowsTheWindowAndTheGenerator_AndNoKey()
+    {
+        var start = Upcoming;
+        var cut = RenderBooked(new EventDetailViewModel(Guid.NewGuid(), "Вечірня віньяса", start, start.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія", null, 8, 4, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(4), PowerOutage: new EventPowerOutage("18:00–22:00", HasGenerator: true)));
+
+        var row = cut.Find("[data-testid='ev-power']");
+        Assert.Contains("18:00–22:00", row.TextContent);
+        Assert.Contains("generator", row.TextContent, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(row.QuerySelectorAll("button, a"));
+    }
+
+    [Fact]
+    public void BookedClass_WithAnOutageAndNoGenerator_DoesNotMentionOne()
+    {
+        var start = Upcoming;
+        var cut = RenderBooked(new EventDetailViewModel(Guid.NewGuid(), "Вечірня віньяса", start, start.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія", null, 8, 4, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(4), PowerOutage: new EventPowerOutage("18:00–22:00", HasGenerator: false)));
+
+        Assert.DoesNotContain("generator", cut.Find("[data-testid='ev-power']").TextContent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void BookedClass_WithNoOutage_HasNoPowerRow()
+    {
+        var start = Upcoming;
+        var cut = RenderBooked(new EventDetailViewModel(Guid.NewGuid(), "Вечірня віньяса", start, start.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія", null, 8, 4, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(4)));
+
+        Assert.Empty(cut.FindAll("[data-testid='ev-power']"));
     }
 
     [Fact]

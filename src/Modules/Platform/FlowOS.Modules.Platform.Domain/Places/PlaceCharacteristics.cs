@@ -17,6 +17,14 @@ public sealed class PlaceCharacteristics : ITenantOwned, IHasDomainEvents
     public IReadOnlyList<PlaceAmenity> Amenities => _amenities.AsReadOnly();
     public IReadOnlyList<OwnAmenity> OwnAmenities => _ownAmenities.AsReadOnly();
     public IReadOnlyList<PlaceNearby> Nearby => _nearby.AsReadOnly();
+
+    /// <summary>
+    /// The grid operator's outage queue of these premises, as the published schedule names it (a key such as <c>GPV3.1</c>), or null when the host
+    /// has not said. A queue is what makes a schedule the premises' own: with none, no outage line is ever shown for a class here (DEC-409).
+    /// </summary>
+    public string? PowerOutageQueue { get; private set; }
+
+    public const int MaxPowerOutageQueueLength = 32;
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
     public void ClearDomainEvents() => _events.Clear();
@@ -67,5 +75,20 @@ public sealed class PlaceCharacteristics : ITenantOwned, IHasDomainEvents
         _nearby.Clear();
         _nearby.AddRange(checkedRows);
         _events.Add(new PlaceNearbyUpdated(TenantId, nearby.Select(n => n.Kind).ToList(), actor, now));
+    }
+
+    // One value, replaced whole. Empty clears it — «no queue declared», which hides the outage line, never «this premises has no outages». The key is the
+    // source's own and is not interpreted here: whether the region offers it is the surface's rule, because the list belongs to a source that changes.
+    public void SetPowerOutageQueue(string? queue, string actor, DateTimeOffset now)
+    {
+        var value = string.IsNullOrWhiteSpace(queue) ? null : queue.Trim();
+        if (value is not null && (value.Length > MaxPowerOutageQueueLength || value.Any(c => !(char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_'))))
+            throw new InvalidOperationException("place.power_outage_queue_invalid");
+
+        if (string.Equals(PowerOutageQueue, value, StringComparison.Ordinal))
+            return;
+
+        PowerOutageQueue = value;
+        _events.Add(new PowerOutageQueueUpdated(TenantId, value, actor, now));
     }
 }

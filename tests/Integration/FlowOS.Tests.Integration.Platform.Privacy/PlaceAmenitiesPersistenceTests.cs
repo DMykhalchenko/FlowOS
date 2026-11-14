@@ -64,6 +64,47 @@ public sealed class PlaceAmenitiesPersistenceTests(SharedPostgresContainer postg
         Assert.Empty((await again.PlaceCharacteristics.SingleAsync(p => p.TenantId == before)).Nearby);
     }
 
+    // #10379 / DEC-409 — the outage queue in its own column: each studio reads back ITS queue and no other, a second save replaces it, a clear is stored as null, and a row that
+    // existed before the migration reads as «not declared».
+    [Fact]
+    public async Task PowerOutageQueue_IsPerStudio_SurvivesARoundTrip_ClearsToNull_AndAnOldRowReadsNone()
+    {
+        var declaredAt = new DateTimeOffset(2026, 11, 14, 12, 0, 0, TimeSpan.Zero);
+        var studio = new TenantId(Guid.NewGuid());
+        var other = new TenantId(Guid.NewGuid());
+        var before = new TenantId(Guid.NewGuid());
+        await using (var write = Db())
+        {
+            var place = PlaceCharacteristics.Create(studio);
+            place.SetPowerOutageQueue("GPV3.1", "owner", declaredAt);
+            var otherPlace = PlaceCharacteristics.Create(other);
+            otherPlace.SetPowerOutageQueue("GPV5.2", "owner", declaredAt);
+            write.PlaceCharacteristics.AddRange(place, otherPlace, PlaceCharacteristics.Create(before));
+            await write.SaveChangesAsync();
+        }
+
+        await using (var read = Db())
+        {
+            Assert.Equal("GPV3.1", (await read.PlaceCharacteristics.SingleAsync(p => p.TenantId == studio)).PowerOutageQueue);
+            Assert.Equal("GPV5.2", (await read.PlaceCharacteristics.SingleAsync(p => p.TenantId == other)).PowerOutageQueue);
+            Assert.Null((await read.PlaceCharacteristics.SingleAsync(p => p.TenantId == before)).PowerOutageQueue);
+
+            (await read.PlaceCharacteristics.SingleAsync(p => p.TenantId == studio)).SetPowerOutageQueue("GPV4.1", "owner", declaredAt);
+            await read.SaveChangesAsync();
+        }
+
+        await using (var replaced = Db())
+        {
+            Assert.Equal("GPV4.1", (await replaced.PlaceCharacteristics.SingleAsync(p => p.TenantId == studio)).PowerOutageQueue);
+            (await replaced.PlaceCharacteristics.SingleAsync(p => p.TenantId == studio)).SetPowerOutageQueue(null, "owner", declaredAt);
+            await replaced.SaveChangesAsync();
+        }
+
+        await using var again = Db();
+        Assert.Null((await again.PlaceCharacteristics.SingleAsync(p => p.TenantId == studio)).PowerOutageQueue);
+        Assert.Equal("GPV5.2", (await again.PlaceCharacteristics.SingleAsync(p => p.TenantId == other)).PowerOutageQueue);
+    }
+
     [Fact]
     public async Task Amenities_SurviveARoundTrip_AndASecondSaveReplacesThem()
     {
