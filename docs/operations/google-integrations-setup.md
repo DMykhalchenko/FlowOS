@@ -555,3 +555,16 @@ So **the non-sensitive scope is enough** — no sensitive scope is needed for Me
 **Passes when:** steps 2–5 end with one class carrying a link, one event, still one after publishing and after two drain ticks; step 7 is written down in the room's own words; steps 9–13 behave as written; no log line carries a link. **Fails and goes back to the owner when:** Google answers 403 on the insert; the event is made twice; a class is created with no link or a link with no class; an event is left behind by a refused or failed save.
 
 **Not covered:** a teacher with no space, the cleanup of an event when a class is deleted later, a series, production (the flag is off there).
+
+**Second run — recorded 2026-11-14 (staging, build `06b28cdc6`, flag `true` in the container; host with a space, Google connected as the host's account).** Only what was seen is written here.
+
+| Step | Seen |
+|---|---|
+| 2 | A class «Оп давай давай» (online, 18 Nov 15:00) was created with «Google Meet»; the create call to Google took 0.9 s (`POST …/events?conferenceDataVersion=1` → 200). Seconds to the schedule page: not recorded. |
+| 4 | In the host's Google account the class has a **Meet event in one calendar «FlowOS»** (with «Присоединиться в Google Meet», the link not copied here) **and a second event, without Meet, in another calendar also named «FlowOS»**. The Meet event has the class's own id (`f77c6bd2…` = the class id), recorded Synced in `practitioner_calendar_sync_records` 0.1 s before the second insert. |
+| 5 | After the first minutes no further write to the Meet calendar: the Meet event is **one**, not two. |
+| log | No `meet.google` text in the container log. |
+
+**The second event is not a duplicate of the Meet event, and the owner accepted it as it is (2026-11-14).** It is made by the studio-level Google Calendar sync (`SyncSessionToCalendarCommand`, the tenant's connection), a separate feature that existed before the Meet link, into the studio's calendar; it carries no link (DEC-163). The account of this walk holds both calendars, so the person sees the class twice; that is a property of having both connections in one Google account, not of the Meet order. Two calendars with the same name «FlowOS» in one account is noted as a naming question, not a defect of this walk. The criterion «one event in the calendar «FlowOS»» is therefore read as «one Meet event, and no second event of the personal sync».
+
+**Not yet recorded (still to be walked):** steps 1 (the choice and note on screen, screenshots), 3, 6, 7 (the not-invited account — the one unmeasured fact), 8–13. The flag stays on at staging, pinned in the stand's `.env`, until they are recorded; `Closes #10259` goes on the PR that records them.
