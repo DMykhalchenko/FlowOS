@@ -41,6 +41,11 @@ public sealed class GoogleCalendarAdapter : IGoogleCalendarAdapter
         using var request = BuildRequest(
             HttpMethod.Post, accessToken, $"/calendars/{Uri.EscapeDataString(calendarId)}/events", payload, tagAsFlowOsOwned);
         var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+
+        // A client-chosen id that already exists is the same event made once before (409): the insert is idempotent under it, so the id is the answer (DEC-406, #10259).
+        if (response.StatusCode == HttpStatusCode.Conflict && payload.EventId is { } existing)
+            return existing;
+
         await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
 
         var result = await response.Content.ReadFromJsonAsync<GoogleEventResponse>(SerializerOptions, cancellationToken).ConfigureAwait(false);
@@ -303,6 +308,7 @@ public sealed class GoogleCalendarAdapter : IGoogleCalendarAdapter
     // stays null (and so omitted from the wire, per SerializerOptions) unless the caller asked to tag —
     // Pattern A call sites never do, so their request body is byte-for-byte unchanged.
     private static GoogleEventRequest ToGoogleEvent(GoogleCalendarEventPayload payload, bool tagAsFlowOsOwned) => new(
+        Id: payload.EventId,
         Summary: payload.Title,
         Location: payload.Location,
         Description: payload.PublicDescription,
@@ -322,6 +328,7 @@ public sealed class GoogleCalendarAdapter : IGoogleCalendarAdapter
     }
 
     private sealed record GoogleEventRequest(
+        [property: JsonPropertyName("id")] string? Id,
         string Summary,
         string? Location,
         string? Description,

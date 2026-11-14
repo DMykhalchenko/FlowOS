@@ -34,6 +34,7 @@ public sealed class PractitionerDbContext : DbContext
     public DbSet<PractitionerIntegration> PractitionerIntegrations => Set<PractitionerIntegration>();
     public DbSet<PractitionerFeedToken> PractitionerFeedTokens => Set<PractitionerFeedToken>();
     public DbSet<PractitionerCalendarSyncRecord> PractitionerCalendarSyncRecords => Set<PractitionerCalendarSyncRecord>();
+    public DbSet<MeetLinkRequest> MeetLinkRequests => Set<MeetLinkRequest>();
     public DbSet<PractitionerCalendarBusyBlock> PractitionerCalendarBusyBlocks => Set<PractitionerCalendarBusyBlock>();
     public DbSet<HiddenActor> HiddenActors => Set<HiddenActor>();
     public DbSet<HidingProjectionState> HidingProjectionStates => Set<HidingProjectionState>();
@@ -53,6 +54,7 @@ public sealed class PractitionerDbContext : DbContext
         builder.ApplyConfiguration(new PractitionerIntegrationConfiguration());
         builder.ApplyConfiguration(new PractitionerFeedTokenConfiguration());
         builder.ApplyConfiguration(new PractitionerCalendarSyncRecordConfiguration());
+        builder.ApplyConfiguration(new MeetLinkRequestConfiguration());
         builder.ApplyConfiguration(new PractitionerCalendarBusyBlockConfiguration());
         builder.ApplyConfiguration(new HiddenActorConfiguration());
         builder.ApplyConfiguration(new HidingProjectionStateConfiguration());

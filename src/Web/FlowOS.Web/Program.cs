@@ -1228,6 +1228,7 @@ builder.Services.AddScoped<FlowOS.Web.Integrations.CalendarSyncRetryJob>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Integrations.CalendarSyncRetryWorker>(
     "calendar-sync-retry", FlowOS.Web.Integrations.CalendarSyncRetryWorker.SweepInterval);
 builder.Services.AddScoped<FlowOS.Web.Practitioner.IGoogleMeetClient, FlowOS.Web.Practitioner.GoogleMeetClient>();
+builder.Services.AddScoped<FlowOS.Web.Scheduling.PendingSlotId>();
 // #4434 — the practitioner personal Google Calendar's push sync: creates an event on
 // SlotInstructorAssigned (once the instructor's platform identity is linked, DEC-032), removes it on
 // ClassCancelled. Both outbox event types already have a handler above (the studio shared-calendar

@@ -93,7 +93,8 @@ public sealed class SlotInstructorAssignedPractitionerCalendarSyncHandler : IOut
 
         // Anti-corruption boundary (GoogleCalendarEventPayload, #4410): only title/start/end/location ever
         // cross into the Google API call — no booking, student, or payment data has a field to travel in.
-        var eventPayload = new GoogleCalendarEventPayload(slot.Title, slot.StartUtc, slot.EndUtc, location: "Online", publicDescription: null);
+        // DEC-406 (#10259): under the class's own event id, so a Google Meet class whose event was made first is refused with a 409 (the insert returns that event) instead of getting a second one.
+        var eventPayload = new GoogleCalendarEventPayload(slot.Title, slot.StartUtc, slot.EndUtc, location: "Online", publicDescription: null, eventId: GoogleEventIds.ForSlot(slot.Id));
 
         // One outbox invocation of this handler is treated as one push-sync cycle (the event-driven push
         // path has no natural batch window the way the 15-minute pull job does — see #4436's own DoD).
@@ -206,7 +207,8 @@ public sealed class ScheduleCreatedStudioLessPractitionerCalendarSyncHandler : I
 
         var eventPayload = new GoogleCalendarEventPayload(
             payload.Title ?? string.Empty, payload.StartUtc.Value, payload.EndUtc.Value,
-            location: string.IsNullOrWhiteSpace(payload.Location) ? "Online" : payload.Location, publicDescription: null);
+            location: string.IsNullOrWhiteSpace(payload.Location) ? "Online" : payload.Location, publicDescription: null,
+            eventId: GoogleEventIds.ForSlot(payload.SlotId.Value));
 
         var now = _time.GetUtcNow();
         // G3 (#10257): a connection made with the non-sensitive scopes writes to its secondary calendar

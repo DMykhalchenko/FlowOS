@@ -136,10 +136,12 @@ public interface IScheduleAdminClient
 public sealed class ScheduleAdminClient : IScheduleAdminClient
 {
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly PendingSlotId? _pendingSlotId;
 
-    public ScheduleAdminClient(IServiceScopeFactory scopeFactory)
+    public ScheduleAdminClient(IServiceScopeFactory scopeFactory, PendingSlotId? pendingSlotId = null)
     {
         _scopeFactory = scopeFactory;
+        _pendingSlotId = pendingSlotId;
     }
 
     public async Task<PagedResult<ScheduleSlotDto>> GetSlotsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
@@ -160,7 +162,7 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<CreateScheduleSlotHandler>();
-        return await handler.HandleAsync(new CreateScheduleSlotCommand(tenantId, title, startUtc, endUtc, capacity, discipline, InstructorId: ToInstructorId(instructorId), HallId: hallId is null ? null : new HallId(hallId.Value), PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, EventType: eventType, OpenForBooking: openForBooking, CreatedByActorId: createdByActorId, ByInvitation: byInvitation, Format: format, MeetingLink: meetingLink, MinBookings: minBookings), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new CreateScheduleSlotCommand(tenantId, title, startUtc, endUtc, capacity, discipline, InstructorId: ToInstructorId(instructorId), HallId: hallId is null ? null : new HallId(hallId.Value), PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, EventType: eventType, OpenForBooking: openForBooking, CreatedByActorId: createdByActorId, ByInvitation: byInvitation, Format: format, MeetingLink: meetingLink, MinBookings: minBookings, SlotId: _pendingSlotId?.Take()), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null)
@@ -168,7 +170,7 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<CreateScheduleSlotDraftHandler>();
         var id = await handler.HandleAsync(
-            new CreateScheduleSlotDraftCommand(tenantId, title, CreatedByActorId: createdByActorId, StartUtc: startUtc, EndUtc: endUtc, Capacity: capacity, Discipline: discipline, HallId: hallId is null ? null : new HallId(hallId.Value), InstructorId: ToInstructorId(instructorId), PriceKopecks: priceKopecks, Description: description, Format: format, MeetingLink: meetingLink, PaymentTerms: paymentTerms, MinBookings: minBookings),
+            new CreateScheduleSlotDraftCommand(tenantId, title, CreatedByActorId: createdByActorId, StartUtc: startUtc, EndUtc: endUtc, Capacity: capacity, Discipline: discipline, HallId: hallId is null ? null : new HallId(hallId.Value), InstructorId: ToInstructorId(instructorId), PriceKopecks: priceKopecks, Description: description, Format: format, MeetingLink: meetingLink, PaymentTerms: paymentTerms, MinBookings: minBookings, SlotId: _pendingSlotId?.Take()),
             cancellationToken).ConfigureAwait(false);
         return id.Value;
     }
@@ -192,7 +194,7 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
                 TenantId: null, title, startUtc, endUtc, capacity, discipline,
                 PriceKopecks: priceKopecks, Description: description, CreatedByActorId: createdByActorId,
                 Location: location, GeoLocation: geoLocation, EventType: eventType, ByInvitation: byInvitation,
-                Format: format, MeetingLink: meetingLink, PaymentTerms: paymentTerms, MinBookings: minBookings),
+                Format: format, MeetingLink: meetingLink, PaymentTerms: paymentTerms, MinBookings: minBookings, SlotId: _pendingSlotId?.Take()),
             cancellationToken).ConfigureAwait(false);
     }
 

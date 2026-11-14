@@ -82,7 +82,9 @@ public sealed record CreateScheduleSlotCommand(
     // every caller). Part 0 must carry the command's own Discipline and InstructorId; the minutes must add up to the class's length.
     IReadOnlyList<SlotPartInput>? Parts = null,
     // D52-B1 (#10300) — «Скасувати, якщо мало записів». Null = the rule is off (every class before it).
-    MinBookingsRule? MinBookings = null);
+    MinBookingsRule? MinBookings = null,
+    // DEC-406 (#10259) — the id the class is born with, when its Google event was made first under the same id.
+    Guid? SlotId = null);
 
 // One part of a class as the caller states it; the place in the list is its order.
 public sealed record SlotPartInput(string Discipline, StudioInstructorId? LeaderId, int Minutes);
@@ -265,7 +267,8 @@ public sealed class CreateScheduleSlotHandler
             format: command.Format,
             meetingLink: command.MeetingLink,
             paymentTerms: command.PaymentTerms,
-            parts: parts);
+            parts: parts,
+            slotId: command.SlotId is { } named ? new ScheduleSlotId(named) : null);
 
         slot.SetWhatToBring(command.WhatToBring);
         slot.SetMinBookingsRule(command.MinBookings);

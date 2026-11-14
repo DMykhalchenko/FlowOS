@@ -16,7 +16,10 @@ public sealed record GoogleCalendarEventPayload
     public string? Location { get; }
     public string? PublicDescription { get; }
 
-    public GoogleCalendarEventPayload(string title, DateTimeOffset start, DateTimeOffset end, string? location, string? publicDescription)
+    // DEC-406 (#10259) — a client-chosen Google event id (see GoogleEventIds). Calendar refuses a second insert under the same id with 409, which is what stops a class from getting two events.
+    public string? EventId { get; }
+
+    public GoogleCalendarEventPayload(string title, DateTimeOffset start, DateTimeOffset end, string? location, string? publicDescription, string? eventId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         if (end <= start)
@@ -27,5 +30,6 @@ public sealed record GoogleCalendarEventPayload
         End = end;
         Location = location;
         PublicDescription = publicDescription;
+        EventId = eventId;
     }
 }

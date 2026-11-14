@@ -33,7 +33,9 @@ public sealed record CreateScheduleSlotDraftCommand(
     // DEC-250 (#7423) — terms are chosen at wizard step 4, so a draft may carry them; null = the default.
     PaymentTerms? PaymentTerms = null,
     // D52-B1 (#10300) — «Скасувати, якщо мало записів» chosen at wizard step 4; judged when the draft is opened. Null = off. Not carried by a hosting-request draft.
-    MinBookingsRule? MinBookings = null);
+    MinBookingsRule? MinBookings = null,
+    // DEC-406 (#10259) — the id the draft is born with, when its Google event was made first under the same id.
+    Guid? SlotId = null);
 
 public sealed class CreateScheduleSlotDraftHandler
 {
@@ -96,7 +98,8 @@ public sealed class CreateScheduleSlotDraftHandler
             command.Format,
             command.MeetingLink,
             organisedBy: command.Organizer,
-            paymentTerms: command.PaymentTerms);
+            paymentTerms: command.PaymentTerms,
+            slotId: command.SlotId is { } named ? new ScheduleSlotId(named) : null);
         slot.SetWhatToBring(command.WhatToBring);
         slot.SetMinBookingsRule(command.MinBookings);
 
