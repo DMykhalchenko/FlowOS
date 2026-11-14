@@ -12127,3 +12127,39 @@ broken one (#4788).
 - Not decided here: the outcome of a paid booking the student made with a membership (the class is returned to the membership, D50-S2); the notice text.
 - Impacted Docs: `docs/ui/redesign/decisions-D50-event-facets.md` (D50-S2 extended), `docs/ui/redesign/board-index.md`, the Booking / Payments / Memberships domain docs when built.
 - Next Action: the owner's review of the board; then the code in layers (domain outcome and handler, sheet, live check) under #10302.
+
+## DEC-406
+- Title: Google Meet links for online classes are taken — created with the class in the person's FlowOS calendar (Google v2 G5, #10259)
+- Status: **PROPOSED — the owner chose «take» in the session of 2026-11-14; ratified by the owner's approving review of the PR that adds this entry.**
+- Owner: Danylo
+- Related: #10259, #10253, DEC-364, google-integration-v2.md §3 item 7 and §5 (TRC-GOOGLE-INTEGRATIONS-002), G3 (#10257)
+- Context: an online class carries a meeting link the teacher pastes in by hand (`DefaultMeetingLink`). The personal calendar v2 (G3) already writes each class to the secondary calendar «FlowOS» of the person's Google account; Google Calendar can create a Meet link on the same event (`conferenceData.createRequest` with `conferenceSolutionKey.type = hangoutsMeet`, `conferenceDataVersion=1` in the URL, the link read back from `entryPoints`; link creation can be asynchronous).
+- Decision:
+  1. **Taken.** For an online class of a person who has connected Google, FlowOS asks Google for a Meet link on the class's calendar event and keeps it as the class's meeting link; the teacher can still paste their own, and a pasted link is never overwritten.
+  2. **Nothing is built before the scope is read.** Whether `calendar.app.created` (non-sensitive, the scope G3 uses) lets an event in the app-created calendar carry `conferenceData` is NOT verified — Google's documentation was not read for it and search results said nothing about it. The first layer checks it on a staging account. If it does not, the item goes back to the owner: a broader scope would make a sensitive scope necessary again (G3 and G3b removed `calendar.events` for that reason), so it is not added on the agent's own.
+  3. **Delivered in layers under #10259:** (a) the scope check and the Meet link on a class's event; (b) the board and the wizard row «Створити посилання Google Meet» for an online class, then the booked class showing the link; (c) the staging walk with a real account. Each UI change has its board approved first.
+- Not decided here: Meet for classes of a person with no Google connection; recording or attendance from Meet.
+- Impacted Docs: `docs/architecture/google-integration-v2.md` §3 item 7, `docs/operations/google-integrations-setup.md` (the scope result), `docs/ui/redesign/board-index.md` when the board exists.
+- Next Action: layer (a), the scope check, under #10259.
+
+## DEC-407
+- Title: Google Wallet passes are declined for now (Google v2 G5, #10259)
+- Status: **PROPOSED — the owner chose «decline for now» in the session of 2026-11-14; ratified by the owner's approving review of the PR that adds this entry.**
+- Owner: Danylo
+- Related: #10259, #10253, google-integration-v2.md §3 item 7
+- Context: a Wallet pass for a membership or a booking needs a Google Pay & Wallet issuer account, a service-account key to sign the «Add to Google Wallet» links, and publishing approval — until then passes go only to the account's admins, developers and listed test accounts (Google's Wallet developer documentation, read 2026-11-14). FlowOS has no door check-in by QR, so a pass would be a ticket nobody scans.
+- Decision: **Declined for now.** No issuer account, no key, no board. Reopened when FlowOS has a check-in scan that a pass would carry, or when an owner asks for it; it then starts as a new decision with its own boards (the Generic pass type fits a membership or a booking; the privacy variant applies if sensitive data goes on it).
+- Not decided here: which pass type, which fields.
+- Impacted Docs: `docs/architecture/google-integration-v2.md` §3 item 7.
+- Next Action: none.
+
+## DEC-408
+- Title: Reserve with Google is declined (Google v2 G5, #10259)
+- Status: **PROPOSED — the owner chose «decline» in the session of 2026-11-14; ratified by the owner's approving review of the PR that adds this entry.**
+- Owner: Danylo
+- Related: #10259, #10253, google-integration-v2.md §2 and §3 item 7
+- Context: Reserve with Google (Actions Center «Reservations») is a partner programme: a direct contract with every merchant in the partner's feed, each merchant matching its Maps location, complete inventory (at least 30 days of availability), availability answered in under a second, typically 12–16 weeks of integration (Google's Actions Center documentation, read 2026-11-14); memberships and subscriptions are not supported (google-integration-v2.md §2).
+- Decision: **Declined.** It does not fit FlowOS's phase or its memberships. Recorded as declined; reopened only as a new decision if many spaces have a Maps address and ask for it, when the form of interest to Google is the first step.
+- Impacted Docs: `docs/architecture/google-integration-v2.md` §3 item 7.
+- Next Action: none.
+
