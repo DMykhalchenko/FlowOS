@@ -670,7 +670,7 @@
 
         @* DEC-255 D21-S5 (#7432, board SubstStudent) — «Скасувати безкоштовно»: a key that cancels asks first (D52-K1), as every destructive key of the dock does; the confirmation is a step of this
            sheet, and FlowConfirmStep owns the dock («Назад» and «Скасувати безкоштовно») for as long as it is up. *@
-        @if (_step == Step.CancelFree && _model is not null)
+        @if (_step == Step.CancelFree)
         {
             <div @ref="_stepRef">
                 <FlowConfirmStep Question="@Localizer["Detail.LeaderReplaced.CancelQuestion"]"
