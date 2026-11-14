@@ -16,6 +16,9 @@ public sealed class ZoomMeetingRequestRepository : IZoomMeetingRequestRepository
     public Task<ZoomMeetingRequest?> FindAsync(PlatformActorId actorId, Guid pendingSlotId, CancellationToken cancellationToken)
         => _db.ZoomMeetingRequests.FirstOrDefaultAsync(r => r.ActorId == actorId && r.PendingSlotId == pendingSlotId, cancellationToken);
 
+    public Task<ZoomMeetingRequest?> FindByMeetingIdAsync(long meetingId, CancellationToken cancellationToken)
+        => _db.ZoomMeetingRequests.FirstOrDefaultAsync(r => r.MeetingId == meetingId, cancellationToken);
+
     public async Task RemoveAllByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
     {
         var rows = await _db.ZoomMeetingRequests.Where(r => r.ActorId == actorId).ToListAsync(cancellationToken).ConfigureAwait(false);

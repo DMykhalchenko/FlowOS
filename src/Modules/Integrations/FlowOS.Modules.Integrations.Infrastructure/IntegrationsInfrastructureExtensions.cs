@@ -107,6 +107,9 @@ public static class IntegrationsInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Integrations.Application.Zoom.GetZoomConnectionHandler>();
         services.AddScoped<FlowOS.Modules.Integrations.Application.Zoom.CreateZoomMeetingHandler>();
         services.AddScoped<FlowOS.Modules.Integrations.Application.Zoom.DeleteZoomMeetingHandler>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.Zoom.IZoomParticipantEventRepository, FlowOS.Modules.Integrations.Infrastructure.Zoom.ZoomParticipantEventRepository>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.Zoom.ReceiveZoomParticipantEventHandler>();
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IEmptinessProbe, FlowOS.Modules.Integrations.Infrastructure.Zoom.ZoomParticipantEventEmptinessProbe>();
         services.AddScoped<FlowOS.Modules.Integrations.Application.Zoom.EraseZoomDataHandler>();
         services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IEmptinessProbe, FlowOS.Modules.Integrations.Infrastructure.Zoom.ZoomConnectionEmptinessProbe>();
         services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IEmptinessProbe, FlowOS.Modules.Integrations.Infrastructure.Zoom.ZoomMeetingRequestEmptinessProbe>();

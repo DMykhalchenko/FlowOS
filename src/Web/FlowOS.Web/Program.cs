@@ -1880,7 +1880,10 @@ app.UseWhen(
             // #5375 — Meta reads the handshake's STATUS CODE. Rewriting a 403 into a 302 to an HTML
             // error page still fails the handshake, but it makes "refused" indistinguishable from
             // "the app redirected somewhere" in Meta's dashboard and in our own probes.
-            && !context.Request.Path.StartsWithSegments("/messenger/webhook"),
+            && !context.Request.Path.StartsWithSegments("/messenger/webhook")
+            // Z3 (#10375) — Zoom reads the STATUS CODE of its endpoint validation and of every delivery; a 401 (bad signature), 400 or 503 rewritten into a 302 to an HTML page would read
+            // as «the app redirected somewhere» in Zoom's dashboard, not as the refusal it is.
+            && !context.Request.Path.StartsWithSegments("/webhooks/zoom"),
     branch =>
     {
         branch.UseStatusCodePagesWithRedirects("/error/{0}");
@@ -2014,6 +2017,7 @@ app.MapCollaborationEndpoints();
 app.MapPractitionerScheduleEndpoints();
 app.MapPractitionerGoogleCalendarConnectEndpoints();
 app.MapZoomConnectEndpoints();
+app.MapZoomWebhookEndpoints();
 app.MapSitemapEndpoints();
 app.MapIcalFeedEndpoints();
 app.MapIcalSlotEndpoints();

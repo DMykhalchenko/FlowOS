@@ -192,6 +192,7 @@ public class ZoomWebFactory : WebApplicationFactory<Program>
 {
     public const string ClientId = "test-zoom-client-id";
     public const string RefusedCode = "refused-code";
+    public const string WebhookSecret = "test-zoom-webhook-secret-token";
 
     private readonly bool _flagOn;
     private readonly bool _configureZoom;
@@ -219,6 +220,7 @@ public class ZoomWebFactory : WebApplicationFactory<Program>
         {
             config["Zoom:ClientId"] = ClientId;
             config["Zoom:ClientSecret"] = "test-zoom-client-secret";
+            config["Zoom:WebhookSecretToken"] = WebhookSecret;
         }
 
         builder.ConfigureAppConfiguration(cfg => cfg.AddInMemoryCollection(config));

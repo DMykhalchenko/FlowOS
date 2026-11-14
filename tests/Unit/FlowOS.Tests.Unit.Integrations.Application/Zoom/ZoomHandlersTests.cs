@@ -429,7 +429,7 @@ public sealed class ZoomHandlersTests
         var other = PlatformActorId.New();
         _connections.Store.Add(ZoomConnection.Create(other, Now));
         _requests.Store.Add(ZoomMeetingRequest.Begin(other, Guid.NewGuid(), Now));
-        var handler = new EraseZoomDataHandler(_connections, _requests);
+        var handler = new EraseZoomDataHandler(_connections, _requests, new FakeZoomParticipantEventRepository());
 
         await handler.HandleAsync(new EraseZoomDataCommand(_actor), CancellationToken.None);
         await handler.HandleAsync(new EraseZoomDataCommand(_actor), CancellationToken.None);
