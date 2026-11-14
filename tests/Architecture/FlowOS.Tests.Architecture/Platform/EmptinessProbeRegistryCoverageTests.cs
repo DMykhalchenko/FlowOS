@@ -94,7 +94,6 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Practitioner.Domain.Collaborations.StudioCollaboration"] = "Practitioner.StudioCollaboration",
         ["FlowOS.Modules.Practitioner.Domain.Feeds.PractitionerFeedToken"] = "Practitioner.PractitionerFeedToken",
         ["FlowOS.Modules.Practitioner.Domain.HostFacet.HostFacetActivation"] = "Practitioner.HostFacetActivation",
-        ["FlowOS.Modules.Practitioner.Domain.Integrations.MeetLinkRequest"] = "Practitioner.MeetLinkRequest",
         ["FlowOS.Modules.Practitioner.Domain.Integrations.PractitionerCalendarBusyBlock"] = "Practitioner.PractitionerCalendarBusyBlock",
         ["FlowOS.Modules.Practitioner.Domain.Integrations.PractitionerIntegration"] = "Practitioner.PractitionerIntegration",
         ["FlowOS.Modules.Practitioner.Domain.Mastery.DisciplineMastery"] = "Practitioner.DisciplineMastery",

@@ -207,7 +207,6 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<IEmptinessProbe, HostFacetActivationEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PractitionerCalendarBusyBlockEmptinessProbe>();
         // The wish table of the first Meet design (#10357) stays until its own PR drops it, after the rows are counted on staging and prod (owner, 2026-11-14).
-        services.AddScoped<IEmptinessProbe, MeetLinkRequestEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PractitionerIntegrationEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, DisciplineMasteryEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, MasteryOccurrenceCreditEmptinessProbe>();
