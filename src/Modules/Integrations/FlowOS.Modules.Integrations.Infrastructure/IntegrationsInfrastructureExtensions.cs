@@ -9,6 +9,7 @@ using FlowOS.Modules.Integrations.Application.Feeds;
 using FlowOS.Modules.Integrations.Application.Queries;
 using FlowOS.Modules.Integrations.Application.Registry;
 using FlowOS.Modules.Integrations.Application.GoogleCalendar;
+using FlowOS.Modules.Integrations.Application.AirAlarm;
 using FlowOS.Modules.Integrations.Application.PowerSchedule;
 using FlowOS.Modules.Integrations.Application.OAuth;
 using FlowOS.Modules.Integrations.Application.Security;
@@ -16,6 +17,7 @@ using FlowOS.Modules.Integrations.Infrastructure.GoogleCalendar;
 using FlowOS.Modules.Integrations.Infrastructure.Logging;
 using FlowOS.Modules.Integrations.Infrastructure.OAuth;
 using FlowOS.Modules.Integrations.Infrastructure.Persistence;
+using FlowOS.Modules.Integrations.Infrastructure.AirAlarm;
 using FlowOS.Modules.Integrations.Infrastructure.PowerSchedule;
 using FlowOS.Modules.Integrations.Infrastructure.Registry;
 using FlowOS.Modules.Integrations.Infrastructure.Security;
@@ -142,6 +144,18 @@ public static class IntegrationsInfrastructureExtensions
         services.AddHeartbeatWorker<PowerScheduleSyncWorker>(
             "integrations-power-schedule-sync",
             sp => sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<OutageDataUaOptions>>().Value.PollInterval);
+
+        // #10378 / DEC-409 — the real air-alarm source: one platform poll of the ACTIVE adapter, reconciled into the held region state, which raises
+        // RegionAlarmChanged through the outbox. Behind Release.Integrations.AirAlarmSource (the poller checks it every tick).
+        services.Configure<AirAlarmOptions>(configuration.GetSection(AirAlarmOptions.SectionName));
+        services.AddHttpClient(AlertsInUaSource.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
+        services.AddSingleton<IAlarmSignalSource, AlertsInUaSource>();
+        services.AddScoped<IAlarmSignalStore, EfAlarmSignalStore>();
+        services.AddScoped<AlarmSignalReconciler>();
+        services.TryAddSingleton<AirAlarmPoller>();
+        services.AddHeartbeatWorker<AirAlarmPollWorker>(
+            "integrations-air-alarm-poll",
+            sp => sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AirAlarmOptions>>().Value.PollInterval);
 
         return services;
     }
