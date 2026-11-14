@@ -137,9 +137,9 @@ The mechanism DEC-410 picks follows from the rows: a request row keyed `(person,
 
 ---
 
-## Z1 staging walk — NOT WALKED YET (#10373)
+## Z1 staging walk — WALKED WITH A FREE ACCOUNT, THE LICENSED HALF OPEN (#10373)
 
-**Status 2026-11-14: not walked.** It needs the Zoom app of Z0 (the owner creates it, § *Owner creation checklist*), its credentials on the stand, one **licensed** and one **free (Basic)** Zoom account, and `Release__Integrations__Zoom` forwarded to the stand's web container (flowos-ops#2747). Until it is walked and recorded here, the flag stays off in production and #10373 stays open: the create-page order, the OAuth round trip against a real Zoom and the two «not measured» rows of *Z1 measurements* have no real action behind them.
+**Status 2026-11-14: walked with a free account (below); the licensed half and steps 4, 5, 7, 8 are open.** It needed the Zoom app of Z0 (the owner creates it, § *Owner creation checklist*), its credentials on the stand, one **licensed** and one **free (Basic)** Zoom account, and `Release__Integrations__Zoom` forwarded to the stand's web container (flowos-ops#2747). Until it is walked and recorded here, the flag stays off in production and #10373 stays open: the create-page order, the OAuth round trip against a real Zoom and the two «not measured» rows of *Z1 measurements* have no real action behind them.
 
 What was done instead, on the dev server with a real Postgres, flags as staging (2026-11-14): the Settings row and sheet in four states at 390 and 1440, a real «Відключити Zoom» (tokens gone from `integrations.zoom_connections`), a real «Підключити» with no Zoom app configured (one line, outcome stripped from the address), the wizard step «Де» in four states at 390 and 1440 in both themes, and a real «Створити заняття» with Zoom picked and an unreadable stored token — nothing created, no request row left, the instructor's connection `Revoked` with its tokens deleted, one line on the page. That last run found and fixed a real defect (the request row was written before the token was read and stayed «in flight»).
 
@@ -155,5 +155,22 @@ What was done instead, on the dev server with a real Postgres, flags as staging 
 | 6 | Create a class as the **free** account | works with one shared link | Zoom's own limits met on a free account (do not assume) |
 | 7 | «Відключити Zoom» | row `Disconnected`, both tokens null; the meetings already made stay in Zoom | |
 | 8 | The two «not measured» rows of *Z1 measurements* (same agenda twice in one second; a timed-out create that exists) | measured on this account | the answers, written into that table |
+
+### Walked 2026-11-14 on staging — the owner's FREE (Basic) Zoom account
+
+Done by the owner (Zoom consent, stand apply and recreate) and the agent (the clicks in the built-in browser, the reads). Staging was running build `5083869ef7f2`; the web container was recreated at 18:28:55Z with `Release__Integrations__Zoom=true` and both Zoom keys set (lengths 22 and 32, values never read).
+
+| # | Result | Record |
+|---|---|---|
+| 1 | **Done.** «Налаштування → Викладання → Zoom» → «Підключити» → Zoom's consent page → back on «Викладання» with the sheet «Підключено · безкоштовний акаунт» | The consent page named the app **«General app 233»** (Zoom's default — the app was never named; **rename it before real teachers connect**), carried a BETA badge, and listed exactly the six scopes added — the consent screen's wording: «Delete a meeting», «View a user's meetings», «Create a meeting for a user», «View a user», «Remove a meeting's registrant», «Add a registrant to a meeting». The plan mapping (`GET /users/me` → Basic) worked against a real Zoom. |
+| 2 | **Done.** Step «Де» → «Онлайн» offered «Своє посилання \| Zoom»; «Zoom» chosen showed the note and «Особисті посилання учням» **off and disabled** with «Потрібен платний Zoom. Усі отримають одне спільне посилання.» | As the board `EventWhereOnlineZoomBasic`. |
+| 3 | **Done, as a DRAFT («Чернетка»), not published** (a published test class would be public content — the owner can publish one). The class was created carrying a real join link. | One `zoom_meeting_requests` row `Created` with a meeting id and a join link on `us05web.zoom.us`, **written and completed within the same second** (18:31:25Z, so under a second to Zoom and back); the class's id equals the request's key and its link equals the meeting's link; Zoom's own «My Meetings» lists exactly **one** meeting with the class's title, 09:00–10:00 PM, with Start. Whether the link then opens a meeting for a student was not tried (that is Z2/Z3 territory and a second person). |
+| 4 | Not done (no double press). The idempotency is covered by tests and showed once here: one click, one meeting, one row. | |
+| 5 | Not done: needs «Remove app» in the Zoom account. The same path was exercised locally with an unreadable token (nothing created, connection revoked, one line). | |
+| 6 | **Found: Zoom's own limit on a free account — «meetings of up to 40 minutes each».** The test class is 60 minutes; Zoom says the Basic plan allows 40. The page shows it in Zoom's «Schedule a Meeting» banner. | A product question for the owner: what a Basic host is told in the wizard about a class longer than 40 minutes. Not decided here. |
+| 7 | Not done. | |
+| 8 | Not measured (the two rows of *Z1 measurements*). | |
+
+**Still open for the walk:** step 1–3 with a **licensed** account (personal-links switch on, the paid plan in words); steps 4, 5, 7, 8. The test draft and its Zoom meeting are on staging and in the owner's Zoom; both can be deleted.
 
 **Left for the owner:** how many of the first teachers have a licensed Zoom, the beta app's user limit (§ *What to record back*).
