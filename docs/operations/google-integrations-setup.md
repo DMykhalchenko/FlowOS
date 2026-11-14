@@ -503,3 +503,19 @@ What the code does once a profile is connected (all behind `Release.Integrations
 Layer 2 added to `IGoogleCalendarAdapter` two calls that nothing uses yet: `InsertEventWithMeetAsync` (the event is created with `conferenceData.createRequest`, type `hangoutsMeet`, `conferenceDataVersion=1` in the URL) and `GetMeetUrlAsync` (only the `conferenceData` field of the event). The link is read from the `video` entry point once the conference status is `success`; while it is `pending` the insert returns the event with no link (creation is asynchronous), and the link is read later. A refusal keeps its HTTP status (`GoogleCalendarApiException`) so a caller can fall back to a plain event. Pinned by `GoogleCalendarMeetAdapterTests` against a scripted handler.
 
 **Not verified — the point of this layer:** whether the non-sensitive scope `calendar.app.created` lets an event in the app-created calendar carry `conferenceData`. Google's scope page describes it as «make secondary calendars, and see, create, change and delete events on them» and says nothing about conferences; the create-events guide names no scope for it either (it uses `calendar`). The only answer is one real call: connect a teacher account on staging (scopes `calendar.app.created`, `calendar.freebusy`), create an online class once the wiring layer is in, and record here the status Google returns. **If it refuses (403), the item goes back to the owner** — a broader scope would be a sensitive one (DEC-406 item 2); it is not added on the agent's own.
+
+### Meet on `calendar.app.created` — measured 2026-11-14 (G5, DEC-406, #10259)
+
+The question the adapter layer left open is answered by a real call. Google OAuth Playground, scope `calendar.app.created` only (a consent screen showing just «create secondary calendars and manage events on them»), the account `flowos.admin`, Calendar API v3 called from the browser with that token:
+
+| Call | Result |
+|---|---|
+| `POST /calendars` («FlowOS Meet probe») | 200 |
+| `POST …/events?conferenceDataVersion=1` with `conferenceData.createRequest` (`hangoutsMeet`) | **200, status `success` at once**, one `video` entry point on `meet.google.com`, a `conferenceId` |
+| `GET …/events/{id}?fields=id,conferenceData` | 200, same, `success` |
+| plain event, then `PATCH …?conferenceDataVersion=1` with the Meet request | **200, `success`** — a Meet can be added to an event that already exists |
+| full-resource `PUT` of that event (no `conferenceData`, no `conferenceDataVersion` — what the class push does on every change) | 200, **the conference is kept, the same `conferenceId`** |
+| `DELETE /calendars/{id}` | 204 (the probe calendar is gone); the playground grant was revoked (200) |
+
+So **the non-sensitive scope is enough** — no sensitive scope is needed for Meet links — and the creation was synchronous here (the adapter still handles `pending`). Not measured: what a student who is not invited meets in the room (needs a second account) — the Calendar response does not carry the room's access setting. That is the second question of the owner («надо смотреть») and stays for the staging walk. One account, one day: re-read before relying on it.
+
