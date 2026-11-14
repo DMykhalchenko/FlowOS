@@ -81,6 +81,7 @@ public sealed class GetEventDetailHandler
             slot.ResumeAtUtc,
             slot.EffectiveParts.Count > 1 ? [.. slot.EffectiveParts.Select(p => p.Discipline)] : null,
             slot.AlarmSinceUtc,
-            slot.WhatToBring);
+            slot.WhatToBring,
+            slot.MeetingLink is { } room ? room.Provider.ToString() : null);
     }
 }

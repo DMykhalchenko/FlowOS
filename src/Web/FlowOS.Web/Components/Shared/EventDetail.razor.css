@@ -1021,3 +1021,15 @@ a.ev-hero-studio:focus-visible,
     .ev-shell .ev-bfact-value { font-weight: 600; }
     .ev-shell .ev-bfact-sub { font-weight: 400; }
 }
+
+/* #7377 / D17-O7 (board OnlineHyb) — the hybrid class asks how the student attends: the segment, then the row that follows the choice. */
+.ev-attend { margin-top: 4px; }
+.ev-attend-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    border-bottom: 1px solid var(--line);
+}
+.ev-attend-name { flex: 1 1 0; min-width: 0; font: 16px/1.3 var(--sans); color: var(--sumi); }
+.ev-attend-aside { font: 13px/1.3 var(--sans); color: var(--sumi-2); text-align: right; }

@@ -54,4 +54,7 @@ public sealed record EventDetailDto(
     // #7347 — when an alarm that is going on began; null otherwise. What an occurrence opened during it is held from.
     DateTimeOffset? AlarmSinceUtc = null,
     // #7476 — what to bring; null = nothing. Shown in the booked-class sheet.
-    string? WhatToBring = null);
+    string? WhatToBring = null,
+    // #7377 — the platform the class's room link is on (MeetingProvider name: Zoom, GoogleMeet, Teams, YouTube, Other), read off the link's host and null
+    // without a link. A NAME only: the link itself never leaves the guarded OnlineJoinClient (DEC-163 item 4).
+    string? MeetingProvider = null);

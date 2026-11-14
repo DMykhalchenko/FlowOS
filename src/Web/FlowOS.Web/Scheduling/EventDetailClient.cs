@@ -112,7 +112,9 @@ public sealed record EventDetailViewModel(
     string? AddressNote = null,
     // #7377 / DEC-233 — confirmed bookings that attend IN PERSON, for a hybrid class: the hall's seats are Capacity minus this, never minus Booked
     // (the online part has no limit). 0 and unused for a class that is not hybrid.
-    int HallBooked = 0)
+    int HallBooked = 0,
+    // #7377 — the platform name of the room (EventDetailDto.MeetingProvider), for the row under the hybrid segment; never the link.
+    string? MeetingProvider = null)
 {
     public bool IsOnline => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
 
@@ -480,7 +482,8 @@ public sealed class EventDetailClient : IEventDetailClient
                 TeacherAvatarRef: await TeacherAvatarAsync(sp, venuelessTeacherActorId, cancellationToken).ConfigureAwait(false),
                 EventType: detail.EventType,
                 WhatToBring: detail.WhatToBring,
-                HallBooked: await HallBookedAsync(sp, detail, slotId, cancellationToken).ConfigureAwait(false));
+                HallBooked: await HallBookedAsync(sp, detail, slotId, cancellationToken).ConfigureAwait(false),
+                MeetingProvider: detail.MeetingProvider);
         }
 
         var tenantId = RequireTenantId(detail);
@@ -537,7 +540,8 @@ public sealed class EventDetailClient : IEventDetailClient
             ShelterMinutes: conditions.ShelterMinutes,
             WhatToBring: detail.WhatToBring,
             AddressNote: tenant?.AddressNote,
-            HallBooked: await HallBookedAsync(sp, detail, slotId, cancellationToken).ConfigureAwait(false));
+            HallBooked: await HallBookedAsync(sp, detail, slotId, cancellationToken).ConfigureAwait(false),
+            MeetingProvider: detail.MeetingProvider);
     }
 
     // The strip is an enrichment: a place that declared nothing, or a host without the handler, is no strip —
