@@ -321,5 +321,14 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The power-outage information line on a class and the platform poll behind it (#10379, DEC-409). Dark until the boards of the queue field and the line are approved.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule];
+    /// <summary>The Zoom room of an online class (#10371, #10373, zoom-integration.md): a person connects their own Zoom, the wizard offers «Zoom» beside «Своє посилання» and «Google Meet», and the class is created already carrying
+    /// the Zoom join link (no draft states, DEC-410). Built in layers (the connection and adapter, the create-page order, the wizard choice), and nothing here has been walked with a real licensed and a real Basic Zoom
+    /// account. Dark until that walk is recorded. On at staging for the walk (owner rule); on in production by the owner's word.</summary>
+    public static readonly ReleaseFlag IntegrationsZoom = new(
+        name: "Release.Integrations.Zoom",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The Zoom room of an online class: the person's Zoom connection, the wizard choice, the meeting made when the class is saved (#10371, #10373, DEC-410). Dark until walked with a real licensed and a real Basic account.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom];
 }

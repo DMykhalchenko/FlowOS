@@ -1,7 +1,7 @@
 # Zoom integration — the room, personal links, attendance, recordings
 
 Trace ID: TRC-ZOOM-INTEGRATIONS-001
-Status: **PROPOSED — ratified by the owner's approving review of the PR that adds this file and its boards.**
+Status: **PROPOSED — ratified by the owner's approving review of the PR that adds this file and its boards.** Amended 2026-11-14 by DEC-410: Zoom first, the class after, no draft states.
 Related: DEC-163 (the meeting link), DEC-232 (provider derived from the link), DEC-406 and `google-meet-links.md` (the same shape for Google Meet), DEC-364 (a teacher without a studio), `meta-integration-v2.md`, `google-integration-v2.md`
 Owner decisions (2026-11-14): Zoom is built, Z1–Z3 now and Z4 as its own decision; personal links are **offered, not required**; attendance from Zoom is **confirmed by the host**; Microsoft Teams is deferred; Discord comes after Zoom.
 
@@ -43,14 +43,14 @@ Online classes already carry a pasted link (`ScheduleSlot.MeetingLink`, DEC-163)
 | «Хто прийшов» of a Zoom class, proposed from Zoom, the host confirms | `AttendZoom` |
 | Settings → «Інтеграції» of the person: «Zoom» connect / disconnect | to draw with Z1 |
 | Booking a class with personal links: the consent line | to draw with Z2 |
-| The draft while the room is being created / Zoom refused | as `EventOwnerMeetPending` / `EventOwnerMeetFailed`, Zoom wording — to draw with Z1 |
+| Zoom refused while the class is being saved | one line on the create page, own link still there — no draft state (DEC-410); wording drawn with the wizard board |
 
 ## 5. Delivery — one epic, a stack per layer
 
 | Layer | Content | Zoom scopes | Review |
 |---|---|---|---|
 | **Z0 Beta app** | A Zoom general app (user-managed OAuth), beta, the first teachers added; no FlowOS code | — | none (beta) |
-| **Z1 The room** | Person's Zoom connection; the wizard choice; meeting created on save, link set on the class; draft states | `meeting:write`, `user:read` | none in beta |
+| **Z1 The room** | Person's Zoom connection; the wizard choice; the meeting is made BEFORE the class and the class is created carrying its link (DEC-406, DEC-410) — no draft states | `meeting:write:meeting`, `meeting:delete:meeting`, `user:read:user`, `meeting:read:list_meetings` | none in beta |
 | **Z2 Personal links** | Registration on licensed hosts; register on booking, remove on cancel; consent line; measure personal `join_url` first | `meeting:write` (registrants) | none in beta |
 | **Z3 Attendance** | Participants by webhook (and the report where Pro); match by registrant; `AttendZoom` proposal; host confirms | `report:read` / webhooks | none in beta |
 | **Z4 Recordings** | owner decision first | `recording:read` | — |
