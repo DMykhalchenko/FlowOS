@@ -15,6 +15,7 @@ In the event wizard, step «Де», an online or hybrid class has **two ways to 
 | Wizard, Google not connected — the option is disabled, the reason in words (D41) | `EventWhereOnlineMeetOff` |
 | Draft, link being created — «Опублікувати» disabled, the reason on the page | `EventOwnerMeetPending` |
 | Draft, Google refused — «Спробувати ще раз» · «Вставити своє» | `EventOwnerMeetFailed` |
+| Draft, «Вставити своє» — the row «Посилання» becomes a field (an existing class never shows its link in the wizard, DEC-163, so the draft carries its own field) | `EventOwnerMeetOwn` |
 
 Phone boards only: the wizard and the draft have no separate 1440 boards for this row, and `DeskWizard` / the 1440 detail follow the same composition.
 
