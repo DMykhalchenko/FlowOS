@@ -9284,7 +9284,7 @@
     <value>не визначено</value>
   </data>
   <data name="AlarmSource.RegionUnknownHint" xml:space="preserve">
-    <value>вкажіть місто в адресі простору</value>
+    <value>за адресою не знайшли область</value>
   </data>
   <data name="AlarmSource.Map" xml:space="preserve">
     <value>Карта тривог</value>
@@ -9293,7 +9293,7 @@
     <value>Тривога й відбій для вашого регіону приходять самі</value>
   </data>
   <data name="AlarmSource.MapUnavailable" xml:space="preserve">
-    <value>Для вашого міста карти тривог ще немає</value>
+    <value>Потрібен регіон простору</value>
   </data>
   <data name="AlarmSource.Manual" xml:space="preserve">
     <value>Лише вручну</value>
@@ -9320,7 +9320,7 @@
     <value>ще не перевірено</value>
   </data>
   <data name="AlarmSource.NotCheckedSub" xml:space="preserve">
-    <value>перша перевірка після запуску</value>
+    <value>перша перевірка за хвилину</value>
   </data>
   <data name="AlarmSource.Note" xml:space="preserve">
     <value>Сповіщень немає. На занятті з’являється тиха плашка й правило вашого простору.</value>
@@ -9333,5 +9333,23 @@
   </data>
   <data name="AlarmSource.SaveFailed" xml:space="preserve">
     <value>Не вдалося зберегти вибір. Спробуйте ще раз.</value>
+  </data>
+  <data name="AlarmSource.FixAddress" xml:space="preserve">
+    <value>Уточнити адресу</value>
+  </data>
+  <data name="AlarmSource.ManualSince" xml:space="preserve">
+    <value>тривога вручну з {0}</value>
+  </data>
+  <data name="AlarmSource.ManualBy" xml:space="preserve">
+    <value>оголошено: {0}</value>
+  </data>
+  <data name="AlarmSource.KeyAnnounce" xml:space="preserve">
+    <value>Оголосити тривогу</value>
+  </data>
+  <data name="AlarmSource.KeyClear" xml:space="preserve">
+    <value>Відбій</value>
+  </data>
+  <data name="AlarmSource.NoteNoRegion" xml:space="preserve">
+    <value>Поки область не визначено, тривогу й відбій оголошуєте вручну. Сповіщень немає.</value>
   </data>
 </root>

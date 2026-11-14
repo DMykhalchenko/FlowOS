@@ -9284,7 +9284,7 @@
     <value>not known</value>
   </data>
   <data name="AlarmSource.RegionUnknownHint" xml:space="preserve">
-    <value>give the city in the space&#8217;s address</value>
+    <value>no region found for the address</value>
   </data>
   <data name="AlarmSource.Map" xml:space="preserve">
     <value>Alarm map</value>
@@ -9293,7 +9293,7 @@
     <value>The alarm and the all-clear for your region arrive on their own</value>
   </data>
   <data name="AlarmSource.MapUnavailable" xml:space="preserve">
-    <value>There is no alarm map for your city yet</value>
+    <value>The space needs a region</value>
   </data>
   <data name="AlarmSource.Manual" xml:space="preserve">
     <value>By hand only</value>
@@ -9320,7 +9320,7 @@
     <value>not checked yet</value>
   </data>
   <data name="AlarmSource.NotCheckedSub" xml:space="preserve">
-    <value>the first check comes after start-up</value>
+    <value>the first check comes in a minute</value>
   </data>
   <data name="AlarmSource.Note" xml:space="preserve">
     <value>There are no notifications. On a class a quiet plate appears, and your space&#8217;s rule.</value>
@@ -9333,5 +9333,23 @@
   </data>
   <data name="AlarmSource.SaveFailed" xml:space="preserve">
     <value>The choice could not be saved. Try again.</value>
+  </data>
+  <data name="AlarmSource.FixAddress" xml:space="preserve">
+    <value>Fix the address</value>
+  </data>
+  <data name="AlarmSource.ManualSince" xml:space="preserve">
+    <value>alarm by hand since {0}</value>
+  </data>
+  <data name="AlarmSource.ManualBy" xml:space="preserve">
+    <value>announced by {0}</value>
+  </data>
+  <data name="AlarmSource.KeyAnnounce" xml:space="preserve">
+    <value>Announce an alarm</value>
+  </data>
+  <data name="AlarmSource.KeyClear" xml:space="preserve">
+    <value>All clear</value>
+  </data>
+  <data name="AlarmSource.NoteNoRegion" xml:space="preserve">
+    <value>While the region is not known, you announce the alarm and the all-clear by hand. There are no notifications.</value>
   </data>
 </root>

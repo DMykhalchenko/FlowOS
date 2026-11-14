@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Integrations.Application.AirAlarm;
 using FlowOS.Modules.Integrations.Domain.Enums;
 using FlowOS.Web.Integrations;
 
@@ -29,6 +31,15 @@ internal sealed class FakeSpaceAlarmSourceClient : ISpaceAlarmSourceClient
 
         Chosen.Add(mode);
         View = View is null ? null : View with { Mode = mode };
+        return Task.CompletedTask;
+    }
+
+    public List<bool> Announced { get; } = [];
+
+    public Task AnnounceAsync(TenantId tenantId, bool active, PlatformActorId? actorId, CancellationToken cancellationToken)
+    {
+        Announced.Add(active);
+        View = View is null ? null : View with { Manual = active ? new ManualAlarmView(new DateTimeOffset(2026, 11, 14, 13, 50, 0, TimeSpan.Zero), "Олена Коваль") : null };
         return Task.CompletedTask;
     }
 }

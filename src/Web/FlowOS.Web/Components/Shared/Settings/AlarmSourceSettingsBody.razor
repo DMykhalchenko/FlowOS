@@ -3,6 +3,7 @@
    space chooses «Карта тривог» (the alarm and its all-clear for its region arrive from the platform's source) or «Лише вручну» (the owner or an administrator announces them). The choice takes
    effect AT ONCE, with no «Зберегти». The sheet also says the region the address reads against and whether the source answers. The platform's reserve source is never shown to a space.
    Behind Release.Integrations.AirAlarmSource. Nothing here notifies anyone (DEC-266). *@
+@using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Integrations.Application.AirAlarm
 @using FlowOS.Modules.Integrations.Domain.Enums
@@ -13,12 +14,15 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
+@inject FlowOS.Web.Components.ShellDockState Dock
+@inject FlowOS.Web.Components.ActiveFacetRoles FacetRoles
+@implements IDisposable
 
 @if (_view is { } view)
 {
     <section class="asb-grp" aria-label="@Localizer["AlarmSource.Block"]">
         <div class="asb-eyebrow">@Localizer["AlarmSource.Block"]</div>
-        <button type="button" class="asb-line" name="alarm-source-row" aria-haspopup="dialog" @onclick="() => _open = true">
+        <button type="button" class="asb-line" name="alarm-source-row" aria-haspopup="dialog" @onclick="OpenSheet">
             <span class="asb-line-name">@Localizer["AlarmSource.Row"]</span>
             <span class="asb-line-state">@RowValue(view)</span>
             <FlowIcon Name="chevron-right" Size="16" />
@@ -27,7 +31,7 @@
 
     @if (_open)
     {
-        <FlowSheet CssClass="asb-sheet" Label="@Localizer["AlarmSource.Row"]" OnClose="() => _open = false">
+        <FlowSheet CssClass="asb-sheet" Label="@Localizer["AlarmSource.Row"]" OnClose="CloseSheet">
             <div class="asb-sheet-eyebrow">@string.Format(Localizer["AlarmSource.SheetEyebrow"].Value, view.SpaceName)</div>
             <h2 class="asb-sheet-title">@Localizer["AlarmSource.Row"]</h2>
 
@@ -35,14 +39,19 @@
                 <div class="asb-row">
                     <span class="asb-row-label">@Localizer["AlarmSource.Region"]</span>
                     <span class="asb-row-body">
-                        <span class="asb-row-main">@(view.Region?.Name ?? Localizer["AlarmSource.RegionUnknown"].Value)</span>
-                        @if (view.Region is not null && view.Address is { } address)
+                        @if (view.Region is { } region)
                         {
-                            <span class="asb-row-sub">@string.Format(Localizer["AlarmSource.ByAddress"].Value, address)</span>
+                            <span class="asb-row-main">@region.Name</span>
+                            @if (view.Address is { } address)
+                            {
+                                <span class="asb-row-sub">@string.Format(Localizer["AlarmSource.ByAddress"].Value, address)</span>
+                            }
                         }
-                        else if (view.Region is null)
+                        else
                         {
-                            <span class="asb-row-sub">@Localizer["AlarmSource.RegionUnknownHint"]</span>
+                            @* Board AlarmSourceNoRegion: «не визначено» in terracotta, the way out is the address of the space. *@
+                            <span class="asb-row-main asb-bad" data-testid="alarm-source-no-region">@Localizer["AlarmSource.RegionUnknown"]</span>
+                            <span class="asb-row-sub">@Localizer["AlarmSource.RegionUnknownHint"] · <a class="asb-link" href="@AddressRoute">@Localizer["AlarmSource.FixAddress"]</a></span>
                         }
                     </span>
                 </div>
@@ -66,29 +75,46 @@
                     </button>
                 </div>
 
-                <div class="asb-row">
-                    <span class="asb-row-label">@Localizer["AlarmSource.State"]</span>
-                    <span class="asb-row-body" data-testid="alarm-source-state">
-                        @switch (view.Status.State)
-                        {
-                            case AlarmSourceState.Working:
-                                <span class="asb-row-main asb-ok">@Localizer["AlarmSource.Working"]</span>
-                                <span class="asb-row-sub">@string.Format(Localizer["AlarmSource.UpdatedAt"].Value, Time(view.Status.LastReadUtc))</span>
-                                break;
-                            case AlarmSourceState.Down:
-                                <span class="asb-row-main asb-bad">@string.Format(Localizer["AlarmSource.DownSince"].Value, Time(view.Status.FailingSinceUtc))</span>
-                                <span class="asb-row-sub">@Localizer["AlarmSource.NoSignal"]</span>
-                                break;
-                            default:
-                                <span class="asb-row-main">@Localizer["AlarmSource.NotChecked"]</span>
-                                <span class="asb-row-sub">@Localizer["AlarmSource.NotCheckedSub"]</span>
-                                break;
-                        }
-                    </span>
-                </div>
+                @if (view.Manual is { } manual)
+                {
+                    @* Board AlarmManualOn: an alarm announced by hand is in force until a manual «Відбій». *@
+                    <div class="asb-row">
+                        <span class="asb-row-label">@Localizer["AlarmSource.State"]</span>
+                        <span class="asb-row-body" data-testid="alarm-source-state">
+                            <span class="asb-row-main asb-bad">@string.Format(Localizer["AlarmSource.ManualSince"].Value, Time(manual.SinceUtc))</span>
+                            @if (!string.IsNullOrWhiteSpace(manual.ActorName))
+                            {
+                                <span class="asb-row-sub">@string.Format(Localizer["AlarmSource.ManualBy"].Value, manual.ActorName)</span>
+                            }
+                        </span>
+                    </div>
+                }
+                else if (view.MapAvailable)
+                {
+                    <div class="asb-row">
+                        <span class="asb-row-label">@Localizer["AlarmSource.State"]</span>
+                        <span class="asb-row-body" data-testid="alarm-source-state">
+                            @switch (view.Status.State)
+                            {
+                                case AlarmSourceState.Working:
+                                    <span class="asb-row-main asb-ok">@Localizer["AlarmSource.Working"]</span>
+                                    <span class="asb-row-sub">@string.Format(Localizer["AlarmSource.UpdatedAt"].Value, Time(view.Status.LastReadUtc))</span>
+                                    break;
+                                case AlarmSourceState.Down:
+                                    <span class="asb-row-main asb-bad">@string.Format(Localizer["AlarmSource.DownSince"].Value, Time(view.Status.FailingSinceUtc))</span>
+                                    <span class="asb-row-sub">@Localizer["AlarmSource.NoSignal"]</span>
+                                    break;
+                                default:
+                                    <span class="asb-row-main">@Localizer["AlarmSource.NotChecked"]</span>
+                                    <span class="asb-row-sub">@Localizer["AlarmSource.NotCheckedSub"]</span>
+                                    break;
+                            }
+                        </span>
+                    </div>
+                }
             </div>
 
-            <p class="asb-note">@(view.Status.State == AlarmSourceState.Down ? Localizer["AlarmSource.NoteDown"].Value : Localizer["AlarmSource.Note"].Value)</p>
+            <p class="asb-note">@NoteFor(view)</p>
             <p class="asb-data">@Localizer["AlarmSource.Data"]</p>
             @if (_failed)
             {
@@ -108,6 +134,11 @@
     private bool _open;
     private bool _busy;
     private bool _failed;
+    private bool _canAnnounce;
+    private PlatformActorId? _actorId;
+    private int _dockToken;
+
+    private const string AddressRoute = "/settings?active=space-profile";
 
     protected override async Task OnParametersSetAsync()
     {
@@ -120,6 +151,9 @@
 
         _tenantId = tenantId;
         _actor = state.User.FindFirst(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId)?.Value ?? "owner";
+        _actorId = Guid.TryParse(_actor, out var actorGuid) ? new PlatformActorId(actorGuid) : null;
+        // Only the owner and the administrators of the space (both hold the Host role with the space as their home; the effect reaches the space whatever facet is active, so the question is HOLDS, not ACTIVE) may announce; never a teacher, a student or the platform operator.
+        _canAnnounce = await FacetRoles.HoldsAsync(state.User, FlowOS.Web.Components.AppFacet.Host);
         await LoadAsync();
     }
 
@@ -138,6 +172,75 @@
             _view = null;
         }
     }
+
+    private void OpenSheet()
+    {
+        _open = true;
+        RefreshDock();
+    }
+
+    private void CloseSheet()
+    {
+        _open = false;
+        ExitDock();
+    }
+
+    public void Dispose() => ExitDock();
+
+    private void ExitDock()
+    {
+        if (_dockToken != 0)
+            Dock.Exit(_dockToken);
+
+        _dockToken = 0;
+    }
+
+    // Boards AlarmManual / AlarmManualOn: ONE key in the dock of the sheet — the rose «Оголосити тривогу» (in both modes), which becomes the green main «Відбій» while an alarm announced by hand is in force.
+    private void RefreshDock()
+    {
+        ExitDock();
+        if (!_open || !_canAnnounce || _view is not { } view)
+            return;
+
+        var inForce = view.Manual is not null;
+        var key = inForce
+            ? new FlowOS.Web.Components.DockKey(Localizer["AlarmSource.KeyClear"].Value, "check", EventCallback.Factory.Create(this, () => AnnounceAsync(false)), FlowOS.Web.Components.DockKeyKind.Primary, Enabled: !_busy)
+            : new FlowOS.Web.Components.DockKey(Localizer["AlarmSource.KeyAnnounce"].Value, "warning-triangle", EventCallback.Factory.Create(this, () => AnnounceAsync(true)), FlowOS.Web.Components.DockKeyKind.Destructive, Enabled: !_busy);
+        _dockToken = Dock.EnterOver(new FlowOS.Web.Components.DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: [key]));
+    }
+
+    private async Task AnnounceAsync(bool active)
+    {
+        if (_tenantId is not { } tenant || _busy || !_canAnnounce)
+            return;
+
+        _busy = true;
+        _failed = false;
+        RefreshDock();
+        try
+        {
+            var rejection = await DomainAction.TryAsync(() => AlarmSource.AnnounceAsync(tenant, active, _actorId, CancellationToken.None));
+            if (rejection is null)
+                await LoadAsync();
+            else
+                _failed = true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _failed = true;
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+        }
+    }
+
+    private string NoteFor(SpaceAlarmSourceView view) =>
+        view.Status.State == AlarmSourceState.Down && view.MapAvailable ? Localizer["AlarmSource.NoteDown"].Value
+        : !view.MapAvailable ? Localizer["AlarmSource.NoteNoRegion"].Value
+        : Localizer["AlarmSource.Note"].Value;
 
     private async Task ChooseAsync(SpaceAlarmSourceMode mode)
     {
