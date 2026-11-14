@@ -176,3 +176,15 @@ Done by the owner (Zoom consent, stand apply and recreate) and the agent (the cl
 **Still open for the walk:** step 1–3 with a **licensed** account (personal-links switch on, the paid plan in words); steps 4, 5, 7, 8. The test draft and its Zoom meeting are on staging and in the owner's Zoom; both can be deleted.
 
 **Left for the owner:** how many of the first teachers have a licensed Zoom, the beta app's user limit (§ *What to record back*).
+
+## Z3 — how the webhook Secret Token reaches staging (measured 2026-11-14, #10375)
+
+The Secret Token (Marketplace → the app → Access) is `Zoom__WebhookSecretToken`: it goes into the stand's encrypted store and is forwarded to the `web` container by the compose file (flowos-ops#2750). Until it is set the endpoint answers **503**, never open — which is also the quick check that it is not there yet.
+
+What was measured on staging, in order, because each step looks like the last one:
+
+1. The token in the store and `apply-stand-env.sh --apply` put it into the host's `.env` (a non-empty value there).
+2. The container still had it empty: the host's `compose.staging.yaml` did not yet name the key, and a recreate reads that file.
+3. A deploy run that only changes stand configuration builds and pushes the stand-config image (`stand-config-*` steps) and does **not** apply it to the stand. The compose file on the host changes with the next deploy that carries a product merge (`staging-config`), or by `flowos stand apply`.
+
+So after a config-only merge: wait for the next product deploy, then recreate `web` and `cloudflared`, then expect **401/400** (not 503) to an unsigned POST — and only then save the Event Subscription in Zoom.
