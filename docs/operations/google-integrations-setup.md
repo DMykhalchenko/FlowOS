@@ -535,7 +535,7 @@ So **the non-sensitive scope is enough** — no sensitive scope is needed for Me
 | # | Do | Expect | Record |
 |---|---|---|---|
 | 1 | Sign in as `google.review`; `/settings?place=teach` → «Google Календар»; if it shows «Підключено» with the G3 scopes, leave it | the connection exists with `calendar.app.created` + `calendar.freebusy` | the state shown |
-| 2 | `/practitioner/events/new` (or «Нове заняття» for a class with no studio), step «Де», format «Онлайн» | a two-way choice «Своє посилання \\| Google Meet», **Google Meet selected**, no link field, the note «Посилання створимо в Google Календарі…» | screenshot 390 and 1440, light and dark |
+| 2 | `/practitioner/events/new` (or «Нове заняття» for a class with no studio), step «Де», format «Онлайн» | a two-way choice «Своє посилання \| Google Meet», **Google Meet selected**, no link field, the note «Посилання створимо в Google Календарі…» | screenshot 390 and 1440, light and dark |
 | 3 | Switch to «Своє посилання» and back | the field appears and goes; with the field empty «Далі» refuses (`LinkRequired`) | what happened |
 | 4 | «Онлайн + офлайн» | the same two choices under the place | screenshot |
 | 5 | Finish the wizard with Google Meet chosen (a class tomorrow, one seat is enough) | the class is saved as a **draft** and the person lands on the schedule; **no booking is open** | the draft's id |
