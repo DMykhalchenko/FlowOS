@@ -55,7 +55,8 @@ internal sealed class SpacesFeedSource
                     collaboration.TenantName ?? string.Empty,
                     InstructorDisplayName: string.Empty,
                     CapacityTotal: s.Capacity,
-                    StudioTenantId: tenantId)));
+                    StudioTenantId: tenantId,
+                    SpaceId: tenantId.Value)));
             }
             catch (Exception ex)
             {

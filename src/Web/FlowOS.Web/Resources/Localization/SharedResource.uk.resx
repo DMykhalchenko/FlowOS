@@ -5021,4 +5021,7 @@ Email: {Email}
   <data name="Wizard.Premises.PowerQueue.None" xml:space="preserve">
     <value>Не вказувати</value>
   </data>
+  <data name="Alarm.Near.Line" xml:space="preserve">
+    <value>Тривога в частині {0} · заняття за розкладом</value>
+  </data>
 </root>

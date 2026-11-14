@@ -94,6 +94,18 @@ public sealed class AlarmSignalReconcilerTests
     }
 
     [Fact]
+    public async Task Partial_IsCarried_AsAQuietLevel_AndIsNeverAnActiveSignal()
+    {
+        var (reconciler, store) = Build();
+
+        await reconciler.ReconcileAsync(Snapshot(T0, ("14", AlarmLevel.Partial)), default);
+
+        var signal = Assert.Single(Events(store));
+        Assert.Equal((AlarmLevel.Partial, AlarmLevel.None), (signal.Level, signal.PreviousLevel));
+        Assert.False(signal.IsActive);
+    }
+
+    [Fact]
     public async Task ASignalOlderThanTheHeldOne_IsDropped()
     {
         var (reconciler, store) = Build();

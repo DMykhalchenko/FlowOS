@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The yellow quiet line of an alarm nearby (boards MainAlarmNear / ActualAlarmNear): an amber dot and one sentence between a hairline and the page. */
+.aln {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0 0;
+    padding: 8px 4px;
+    border-bottom: 1px solid var(--line);
+}
+
+.aln-dot {
+    width: 8px;
+    height: 8px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--ouchre);
+}
+
+.aln-text {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 13.5px;
+    color: var(--sumi-2);
+}

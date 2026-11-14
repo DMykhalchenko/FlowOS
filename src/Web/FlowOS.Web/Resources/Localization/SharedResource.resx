@@ -5048,4 +5048,7 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Premises.PowerQueue.None" xml:space="preserve">
     <value>Not set</value>
   </data>
+  <data name="Alarm.Near.Line" xml:space="preserve">
+    <value>Alarm in part of {0} · classes as scheduled</value>
+  </data>
 </root>

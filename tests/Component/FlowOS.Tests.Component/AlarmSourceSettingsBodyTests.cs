@@ -20,7 +20,7 @@ public sealed class AlarmSourceSettingsBodyTests : FlowOSTestContext
 {
     private static readonly DateTimeOffset Updated = new(2026, 11, 14, 13, 42, 0, TimeSpan.Zero);   // 15:42 in Kyiv
     private static readonly DateTimeOffset DownSince = new(2026, 11, 14, 13, 20, 0, TimeSpan.Zero); // 15:20 in Kyiv
-    private static readonly AlarmRegion Kyiv = new("м. Київ", "Київ", ["31"]);
+    private static readonly AlarmRegion Kyiv = new("м. Київ", "Київ", "Києва", ["31"]);
 
     private readonly FakeSpaceAlarmSourceClient _client = new();
     private readonly IReleaseFlagGate _flags = Substitute.For<IReleaseFlagGate>();
@@ -76,7 +76,7 @@ public sealed class AlarmSourceSettingsBodyTests : FlowOSTestContext
     [Fact]
     public void ARegionThatIsNotACityDropsItsPrefixOnly_AnOblastKeepsItsName()
     {
-        _client.View = View(new AlarmRegion("Львівська область", "Львівська область", ["27"]));
+        _client.View = View(new AlarmRegion("Львівська область", "Львівська область", "Львівської області", ["27"]));
 
         Assert.Contains("Львівська область · alarm map", Render().Find("[name=alarm-source-row]").TextContent);
     }

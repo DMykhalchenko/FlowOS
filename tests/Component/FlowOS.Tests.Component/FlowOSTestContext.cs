@@ -479,6 +479,11 @@ public abstract class FlowOSTestContext : BunitContext
         NSubstitute.SubstituteExtensions.Returns(spaceAlarm.GetAsync(NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId>(), NSubstitute.Arg.Any<CancellationToken>()),
             Task.FromResult(new FlowOS.Web.Scheduling.SpaceAlarmFacts(null, null, "вул. Сагайдачного, 12")));
         Services.AddSingleton(spaceAlarm);
+        // #10378 — the yellow line of an alarm nearby: no space has one by default.
+        var alarmNear = NSubstitute.Substitute.For<FlowOS.Web.Scheduling.ISpaceAlarmNearClient>();
+        NSubstitute.SubstituteExtensions.Returns(alarmNear.ReadAsync(NSubstitute.Arg.Any<IReadOnlyCollection<Guid>>(), NSubstitute.Arg.Any<CancellationToken>()),
+            Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>()));
+        Services.AddSingleton(alarmNear);
         // #4468 — PractitionerDetail's invite-time picker injects this to load the roster's unlinked
         // placeholders. Default: empty roster, matching the rest of this file's convention — a test
         // about the picker itself registers its own fake.

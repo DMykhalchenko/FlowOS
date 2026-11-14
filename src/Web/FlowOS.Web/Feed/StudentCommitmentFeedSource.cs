@@ -132,6 +132,7 @@ internal sealed class StudentCommitmentFeedSource
             Cancelled: b.SlotCancelled,
             InAlarm: b.SlotInAlarm,
             StudioAddress: b.StudioAddress,
-            LeaderReplaced: b.LeaderReplaced);
+            LeaderReplaced: b.LeaderReplaced,
+            SpaceId: b.TenantId);
     }
 }
