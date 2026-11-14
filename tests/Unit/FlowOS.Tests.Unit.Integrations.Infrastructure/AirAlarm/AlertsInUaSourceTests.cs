@@ -16,11 +16,11 @@ public sealed class AlertsInUaSourceTests
     private static readonly DateTimeOffset Now = new(2026, 11, 14, 12, 0, 0, TimeSpan.Zero);
 
     private static (AlertsInUaSource Source, StubHttpMessageHandler Http, CapturingLogger Log) Build(
-        Func<HttpRequestMessage, HttpResponseMessage> respond, string token = Token)
+        Func<HttpRequestMessage, HttpResponseMessage> respond, string? token = null)
     {
         var http = new StubHttpMessageHandler(respond);
         var log = new CapturingLogger();
-        var options = Options.Create(new AirAlarmOptions { AlertsInUa = new AlertsInUaOptions { BaseAddress = "https://alerts.example.test", Token = token } });
+        var options = Options.Create(new AirAlarmOptions { AlertsInUa = new AlertsInUaOptions { BaseAddress = "https://alerts.example.test", Token = token ?? Token } });
         return (new AlertsInUaSource(new Factory(http), options, new FixedClock(Now), log), http, log);
     }
 
