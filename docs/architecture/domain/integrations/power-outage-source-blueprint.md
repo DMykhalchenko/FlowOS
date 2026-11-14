@@ -15,6 +15,8 @@ that integration before any code: the port, the mapping of a space to its outage
 what the product shows, and the failure rules. It mirrors the air-alarm blueprint on purpose: both
 are a public, region-shaped fact many spaces share.
 
+> **Superseded in part by DEC-409 (owner 2026-11-14), pending ratification.** The first adapter is no longer Yasno: the source is the open data `outage-data-ua`, and the product shows an **information line only**: no slot status, no rule, no notification, no cancellation. Whether the host warning in «Актуальне» below survives that is **not decided** and goes to the owner. The queue is set by hand, not resolved from an address. The measurement and the per-region verdict are in `air-alarm-source-blueprint.md` → *Power schedules*. What still stands from this note: the provider-independent port and the quiet register (DEC-266).
+
 ## Owner rulings (2026-11-09, design chat)
 
 | Ruling | Text |

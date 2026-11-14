@@ -137,8 +137,41 @@ A space may see the planned outage window for its address next to the class: «�
 - **Read** by one platform poll every 10–15 minutes of the raw files; platform-global data (`IPlatformGlobal`), like the alarm state.
 - **Queue:** the space's queue is set by hand in its premises settings (the data sets publish schedules by queue, not by address). No queue — no line.
 - **Stale or missing data shows nothing.** If `lastUpdated` is older than the schedule it describes, or the region is not covered, the line is absent rather than wrong.
-- **Before any code (first slice, no code):** measure which regions are covered (Kyiv city and oblast first), how fresh `lastUpdated` stays over three days, and whether the schema changed between commits. Record it here; a region without data is not built for.
+- **Before any code (first slice, no code):** measure which regions are covered (Kyiv city and oblast first), how fresh `lastUpdated` stays over three days, and whether the schema changed between commits. Record it here; a region without data is not built for. **Measured 2026-11-14, see below.**
 - Behind its own default-off flag (working name `Release.Integrations.PowerSchedule`).
+
+### Measurement of `outage-data-ua` (#10379, layer 1 — no code)
+
+Measured on 2026-11-14 ~15:00 (Kyiv) against `Baskerville42/outage-data-ua`, branch `main`, `data/*.json`, files read at the commit of `pushed_at` 2026-11-14T13:43Z. History window: commits touching `data/kyiv.json` from 2026-11-11T15:00Z to 2026-11-14T13:43Z. One host, one afternoon, one data set — the figures are a first reading, not a promise.
+
+| Region file (`regionId`) | Affiliation | `lastUpdated` | `fact.update` (the operator's own stamp) | Queue columns |
+|---|---|---|---|---|
+| `kyiv` | м. Київ | 2026-11-14T13:36Z | 13.11.2026 21:47 | 120 (`GPV1.1`…`GPV60.2`) |
+| `kyiv-region` | Київська обл. | 2026-11-14T13:36Z | 13.11.2026 21:46 | 12 |
+| `dnipro` | Дніпро та обл. | 2026-11-14T13:36Z | 14.11.2026 15:06 | 24 |
+| `odesa` | Одеса та обл. | 2026-11-14T13:36Z | 14.11.2026 05:54 | 12 |
+
+- **Coverage: four files, not twenty-five.** The repository holds only `kyiv`, `kyiv-region`, `dnipro`, `odesa`. A region with no file has no line; it is not built for (owner 2026-11-14). The «compatible regional repositories» of the owner's answer were **not found or measured** here — until one is named and measured, coverage is these four. Kyiv city and oblast, the first-priority pair, are both covered.
+- **Licence: MIT**, `LICENSE` of the repository, «Copyright (c) 2025 Alexander Tartmin», followed by an additional disclaimer that the data is republished from public sources «as is», with no guarantee of accuracy, completeness or timeliness. GitHub's API reports the licence as `NOASSERTION` because of that appended text, so the check is the file, not the API field. The MIT notice must be kept with the data: an attribution line («дані: outage-data-ua») in the product and the notice in third-party notices — to be done in layer 2 or 3, not decided here.
+- **Poll freshness (`lastUpdated`, `lastUpdateStatus`).** 835 commits to `kyiv.json` in the 3-day window; median gap about 5 minutes; **one gap above 30 minutes** (48 min, starting 2026-11-11T20:12Z); none above two hours. All four files report `lastUpdateStatus.status = parsed`, `ok = true`, `code = 200`. So the scraper runs every ~5 minutes. A 10–15 minute platform poll is enough.
+- **`lastUpdated` is NOT the schedule's freshness.** It stamps the scraper's run, which succeeds whether or not the operator published anything new. The operator's own stamp is `fact.update`: for Kyiv it was 16 hours old at the time of the reading. **The staleness rule therefore reads `fact.today` and `fact.update`, not `lastUpdated`:** no line when `fact.today` is not today's local midnight (`fact.today = 1794607200` is 2026-11-14 00:00 Europe/Kyiv, so it is a Unix time of a local midnight), and no line when `lastUpdateStatus.ok` is false. The rule «older than the schedule it describes» in the bullet above means this.
+- **`fact.data` holds only the current day** (one key in all four files); tomorrow's schedule is not in `fact` at this reading. The week's template is under `preset.data`. What the product may say about tomorrow is therefore an open question for layer 2 (below).
+- **Schema stability.** `meta.schemaVersion = "1.0.0"`; the top-level keys (`regionId`, `lastUpdated`, `fact`, `preset`, `lastUpdateStatus`, `meta`, `regionAffiliation`), the keys of `fact` (`data`, `today`, `update`) and of `preset` (`data`, `days`, `days_mini`, `sch_names`, `time_type`, `time_zone`, `updateFact`) and the legend of cell values are **identical between the oldest commit of the window (2026-11-11) and `main`**. Three days is a short window, so this says the schema did not move in three days, not that it is stable. The cell values are `yes`, `maybe`, `no`, `first`, `second`, `mfirst`, `msecond` (hour split in halves); an unknown value must be treated as «no line», not as an outage.
+- **Queue names differ by region.** The queue key is `GPV<n>.<m>`: Kyiv city has 120 columns (`GPV1.1`…`GPV60.2`), the other three 12–24. The premises setting cannot assume the six-queue model (1.1–6.2): it offers the region's own list, read from `preset.sch_names`.
+
+**Verdict per region (layer 1):**
+
+| Region | Verdict | Condition |
+|---|---|---|
+| `kyiv` | build | `fact.today` is today and `lastUpdateStatus.ok` |
+| `kyiv-region` | build | same |
+| `dnipro` | build | same; its data publishes the oblast, the space's queue is chosen from `sch_names` |
+| `odesa` | build | same |
+| every other region | **do not build** | no file in the repository |
+
+**What this measurement did not prove:** that the data matches what the grid operator actually does (the repository says so itself); freshness on a day when the operator changes the schedule late; behaviour over a week or at a day boundary (a midnight crossing was not observed); the regional repositories named in the owner's answer.
+
+**Open questions for layer 2:** (1) is tomorrow's schedule available (`fact.data` has one day), or does the line show only today's window; (2) the repository has one maintainer and no SLA: how long without a fresh `fact.update` before the line goes away (Kyiv's `fact.update` was 16 hours old at this one reading; whether that is usual was not measured, and a short limit could hide the line for hours).
 
 ## Failure and duplicate-signal behaviour
 
