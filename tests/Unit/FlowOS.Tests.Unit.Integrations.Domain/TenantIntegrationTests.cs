@@ -190,6 +190,7 @@ public sealed class TenantIntegrationTests
     [Theory]
     [InlineData(ExternalProvider.Google, ExternalCapability.SocialLogin, true)]
     [InlineData(ExternalProvider.Google, ExternalCapability.CalendarSync, true)]
+    [InlineData(ExternalProvider.Google, ExternalCapability.BusinessProfile, true)]
     [InlineData(ExternalProvider.Google, ExternalCapability.AdsConversion, false)]
     [InlineData(ExternalProvider.Google, ExternalCapability.Messaging, false)]
     [InlineData(ExternalProvider.Meta, ExternalCapability.SocialLogin, true)]

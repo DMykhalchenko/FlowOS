@@ -294,5 +294,14 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The phone-gate exemption of a time-limited review account (#10222, DEC-401). On at staging; off in production until a review runs and the owner says so.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard, LandingDirections, ClassesCatalogue, AccountReviewAccount];
+    /// <summary>The space's Google Business Profile (#10258, google-integration-v2.md G4): connect it in «Інтеграції», then take the name, address and phone into the space page and point the
+    /// profile's booking link at the space's page. Dark because the Business Profile API has zero quota until Google approves the access request, so a connected profile cannot yet be read; and
+    /// because <c>business.manage</c> is a sensitive scope that needs the verification. On at staging for the live check; on in production by the owner's word once Google approved the request.</summary>
+    public static readonly ReleaseFlag IntegrationsGoogleBusinessProfile = new(
+        name: "Release.Integrations.GoogleBusinessProfile",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The space's Google Business Profile: connect, import into the space page, the booking link (#10258, G4). Dark until Google approves the Business Profile API access request.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile];
 }

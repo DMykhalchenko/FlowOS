@@ -1961,6 +1961,7 @@ app.MapCultureEndpoints();
 app.MapUiPreferenceEndpoints();
 app.MapTenantIntegrationAdminEndpoints();
 app.MapIntegrationsGoogleConnectEndpoints();
+app.MapIntegrationsGoogleBusinessConnectEndpoints();
 app.MapTenantAdminEndpoints();
 app.MapPlaceCharacteristicsEndpoints();
 app.MapGeoSuggestionEndpoints();

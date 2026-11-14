@@ -130,10 +130,15 @@ internal sealed class ConfiguredGoogleOAuthWebFactory : IntegrationsAdminWebFact
     public const string ClientId = "test-google-client-id";
 
     private readonly string? _redirectBaseUrl;
+    private readonly bool _businessProfileFlag;
 
     public FakeIntegrationsGoogleOAuthClient FakeGoogleOAuthClient { get; } = new();
 
-    public ConfiguredGoogleOAuthWebFactory(string? redirectBaseUrl = null) => _redirectBaseUrl = redirectBaseUrl;
+    public ConfiguredGoogleOAuthWebFactory(string? redirectBaseUrl = null, bool businessProfileFlag = false)
+    {
+        _redirectBaseUrl = redirectBaseUrl;
+        _businessProfileFlag = businessProfileFlag;
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -146,6 +151,8 @@ internal sealed class ConfiguredGoogleOAuthWebFactory : IntegrationsAdminWebFact
         };
         if (_redirectBaseUrl is not null)
             config["GoogleOAuth:RedirectBaseUrl"] = _redirectBaseUrl;
+        if (_businessProfileFlag)
+            config["Release:Integrations:GoogleBusinessProfile"] = "true";
 
         builder.ConfigureAppConfiguration(cfg => cfg.AddInMemoryCollection(config));
 

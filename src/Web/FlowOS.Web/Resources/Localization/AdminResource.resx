@@ -9133,4 +9133,19 @@
   <data name="Settings.Access.Withdraw" xml:space="preserve">
     <value>Withdraw the invitation</value>
   </data>
+  <data name="IntegrationsSettings.GoogleBlock" xml:space="preserve">
+    <value>Google</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusiness" xml:space="preserve">
+    <value>Google Business Profile</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessSub" xml:space="preserve">
+    <value>the space's page on Maps and in Search</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessIntro" xml:space="preserve">
+    <value>Connect the space's Google Business Profile to take its name, address and phone onto the space page. The «Book» link in the profile will lead to the space page.</value>
+  </data>
+  <data name="IntegrationsSettings.GoogleBusinessNeed" xml:space="preserve">
+    <value>You need the Google account that manages this profile.</value>
+  </data>
 </root>

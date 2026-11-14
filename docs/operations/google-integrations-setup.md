@@ -480,3 +480,12 @@ The Business Profile APIs give a new Cloud project **zero quota until Google app
 
 **Open until measured:** whether Place Actions accepts a FlowOS link as the booking link, and whether the API terms allow keeping the copied name, address and phone on the space page (Maps/Business Profile terms on storing copied data — the import only copies after the person confirms). Record the result of both here when they are known.
 
+
+### Connecting the space's Business Profile — what the console needs (G4 layer 2, #10258)
+
+`/connect/integrations/google-business/start` asks for `openid` and `https://www.googleapis.com/auth/business.manage`, `access_type=offline`, `prompt=consent`; the callback is `/connect/integrations/google-business/callback` and stores the tokens as `ExternalAccount` (Google / `BusinessProfile`) and activates a `TenantIntegration`, the same shape as the studio calendar. Both legs answer 404 until `Release.Integrations.GoogleBusinessProfile` is on (on at staging; off in production until Google approves the API access request). **For the console (owner), before the staging walk:**
+
+1. Add `https://<staging host>/connect/integrations/google-business/callback` (and the production one when the flag goes on) to «Authorized redirect URIs» of each OAuth client — Google answers `redirect_uri_mismatch` otherwise (the lesson of #5791).
+2. Enable the Business Profile APIs for the project and add `business.manage` to «Data access». **It is a sensitive scope**, so it joins the verification request; until it is approved a non-test user sees the unverified-app screen and the 100-user cap applies. Record here what the console shows when it is added.
+
+**Not walked:** the connect with a real Google account and a real profile (the API quota is zero until the access request is approved, so even a connected profile cannot be read yet). The endpoints are covered with a fake token exchange (`IntegrationsGoogleBusinessConnectEndpointTests`).

@@ -211,6 +211,25 @@ public sealed class ConnectExternalProviderHandlerTests
     }
 
     [Fact]
+    public async Task HandleAsync_ConnectingBusinessProfile_CreatesAndActivatesItsOwnIntegration()
+    {
+        var integrations = new StubIntegrationRepository();
+        var stateStore = new StubOAuthStateStore();
+        var handler = BuildHandler(new StubAccountRepository(), stateStore, new InMemoryIntegrationEventLogger(), integrations);
+        var state = OAuthState.Generate(TimeSpan.FromMinutes(10));
+        await stateStore.StoreAsync(state, CancellationToken.None);
+
+        await handler.HandleAsync(new ConnectExternalProviderCommand(
+            Tenant, ExternalProvider.Google, ExternalCapability.BusinessProfile,
+            state.Value, "g-1", "token", null, null, Guid.NewGuid(), Now), CancellationToken.None);
+
+        var integration = Assert.Single(integrations.Items);
+        Assert.Equal(ExternalCapability.BusinessProfile, integration.Capability);
+        Assert.True(integration.IsEnabled);
+        Assert.Equal(IntegrationStatus.Active, integration.Status);
+    }
+
+    [Fact]
     public async Task HandleAsync_ConnectingSignIn_CreatesNoTenantIntegration()
     {
         var integrations = new StubIntegrationRepository();

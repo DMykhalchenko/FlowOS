@@ -74,10 +74,10 @@ public sealed class ConnectExternalProviderHandler
         await _accounts.AddAsync(account, cancellationToken).ConfigureAwait(false);
         await _accounts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        // The studio's shared calendar: connecting is what turns the sync on (the settings row has no other switch —
+        // The studio's shared calendar (and its Business Profile, #10258): connecting is what turns the integration on (the settings row has no other switch —
         // board Integrations shows «Підключено» / «Відключити» only). Without this row every sync handler returns at
         // once and a disconnect finds nothing to disable (staging 13.11: a connected calendar that received nothing).
-        if (command.Provider == ExternalProvider.Google && command.Capability == ExternalCapability.CalendarSync)
+        if (command.Provider == ExternalProvider.Google && command.Capability is ExternalCapability.CalendarSync or ExternalCapability.BusinessProfile)
             await ActivateCalendarSyncAsync(command, cancellationToken).ConfigureAwait(false);
 
         await _eventLogger.LogAsync(

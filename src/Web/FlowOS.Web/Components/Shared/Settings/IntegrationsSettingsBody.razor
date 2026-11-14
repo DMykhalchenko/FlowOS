@@ -19,6 +19,7 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject NavigationManager Nav
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject FlowOS.Web.Components.ShellDockState Dock
 @implements IDisposable
 
@@ -84,7 +85,7 @@ else
         {
             <p class="isb-loading" aria-busy="true">@Localizer["IntegrationsSettings.Loading"]</p>
         }
-        else if (!OtherItems.Any())
+        else if (!OtherItems.Any() && BusinessItem is null)
         {
             <p class="isb-empty">@Localizer["IntegrationsSettings.Empty"]</p>
         }
@@ -119,12 +120,40 @@ else
                 }
             </section>
 
+            @* Board IntegrationsGoogleBusiness (#10258, G4): the space's Google Business Profile in its own group «Google». *@
+            @if (BusinessItem is { } business)
+            {
+                <section class="isb-grp" aria-label="@Localizer["IntegrationsSettings.GoogleBlock"]">
+                    <div class="isb-eyebrow">@Localizer["IntegrationsSettings.GoogleBlock"]</div>
+                    <button type="button" class="isb-line isb-line-open" name="google-business-row" @onclick="() => OpenItem(business)">
+                        <span class="isb-line-body">
+                            <span class="isb-line-name">@Localizer["IntegrationsSettings.GoogleBusiness"]</span>
+                            <span class="isb-line-sub">@Localizer["IntegrationsSettings.GoogleBusinessSub"]</span>
+                        </span>
+                        <span class="isb-line-state @StateClass(business)">@StateLabel(business)</span>
+                        <FlowIcon Name="chevron-right" Size="16" />
+                    </button>
+                </section>
+            }
+
             @if (_sheetItem is { } open)
             {
-                <FlowSheet CssClass="isb-sheet" Label="@CapabilityLabel(open.Capability)" OnClose="CloseItem">
-                    <h2 class="isb-sheet-title">@CapabilityLabel(open.Capability)</h2>
-                    <div class="isb-sheet-sub">@open.Provider</div>
-                    <div class="isb-sheet-state @StateClass(open)">@StateLabel(open)</div>
+                <FlowSheet CssClass="isb-sheet" Label="@SheetTitle(open)" OnClose="CloseItem">
+                    <h2 class="isb-sheet-title">@SheetTitle(open)</h2>
+                    @if (IsGoogleBusiness(open))
+                    {
+                        <div class="isb-sheet-state @StateClass(open)">@StateLabel(open)</div>
+                        @if (!open.CanRevoke)
+                        {
+                            <p class="isb-meta">@Localizer["IntegrationsSettings.GoogleBusinessIntro"]</p>
+                            <p class="isb-meta">@Localizer["IntegrationsSettings.GoogleBusinessNeed"]</p>
+                        }
+                    }
+                    else
+                    {
+                        <div class="isb-sheet-sub">@open.Provider</div>
+                        <div class="isb-sheet-state @StateClass(open)">@StateLabel(open)</div>
+                    }
                     @if (open.LastError is not null)
                     {
                         <p class="isb-meta isb-meta-err">@Localizer["IntegrationsSettings.LastError"]: @open.LastError</p>
@@ -174,10 +203,10 @@ else
     [Parameter] public IntegrationsPart Part { get; set; } = IntegrationsPart.Calendar;
 
     private IEnumerable<TenantIntegrationAdminItem> OtherItems =>
-        (_items ?? []).Where(i => !IsGoogleCalendar(i)).OrderBy(i => i.Provider, StringComparer.Ordinal).ThenBy(i => i.Capability, StringComparer.Ordinal);
+        (_items ?? []).Where(i => !IsGoogleCalendar(i) && !IsGoogleBusiness(i)).OrderBy(i => i.Provider, StringComparer.Ordinal).ThenBy(i => i.Capability, StringComparer.Ordinal);
 
     // A row opens its sheet only when the sheet has something to do (the board shows «›» on every row, but a chevron that leads to nothing is a promise the row cannot keep).
-    private static bool IsActionable(TenantIntegrationAdminItem item) => item.CanRevoke || (item.CanConnect && ConnectUrl(item) is not null);
+    private bool IsActionable(TenantIntegrationAdminItem item) => item.CanRevoke || (item.CanConnect && ConnectUrl(item) is not null);
 
     private TenantIntegrationAdminItem? _sheetItem;
     private int _dockToken;
@@ -211,6 +240,13 @@ else
 
     private static bool IsGoogleCalendar(TenantIntegrationAdminItem item) => item.Provider == "Google" && item.Capability == "CalendarSync";
 
+    // #10258 (G4): the Business Profile row leaves the generic list for its own «Google» group, but only while its release flag is on;
+    // with the flag off it stays an ordinary «недоступно» row and has no connect link.
+    private bool BusinessEnabled => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsGoogleBusinessProfile);
+    private bool IsGoogleBusiness(TenantIntegrationAdminItem item) => BusinessEnabled && item.Provider == "Google" && item.Capability == "BusinessProfile";
+    private TenantIntegrationAdminItem? BusinessItem => (_items ?? []).FirstOrDefault(IsGoogleBusiness);
+    private string SheetTitle(TenantIntegrationAdminItem item) => IsGoogleBusiness(item) ? Localizer["IntegrationsSettings.GoogleBusiness"].Value : CapabilityLabel(item.Capability);
+
     private static string Key(TenantIntegrationAdminItem item) => $"{item.Provider}:{item.Capability}";
     private bool IsBusy(TenantIntegrationAdminItem item) => _busyKey == Key(item);
 
@@ -222,6 +258,10 @@ else
 
     [SupplyParameterFromQuery(Name = "reason")]
     public string? ConnectFailureReason { get; set; }
+
+    // #10258: which capability the round trip was for — absent means the calendar, the original flow.
+    [SupplyParameterFromQuery(Name = "cap")]
+    public string? ConnectCapability { get; set; }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -237,7 +277,7 @@ else
         switch (ConnectResult)
         {
             case "connected":
-                _message = Localizer["IntegrationsSettings.Connected", CapabilityLabel("CalendarSync"), "Google"];
+                _message = Localizer["IntegrationsSettings.Connected", CapabilityLabel(ConnectCapability == "business" ? "BusinessProfile" : "CalendarSync"), "Google"];
                 _isError = false;
                 break;
             case "unconfigured":
@@ -266,7 +306,7 @@ else
             return;
 
         Nav.NavigateTo(
-            Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["google"] = null, ["reason"] = null }),
+            Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["google"] = null, ["reason"] = null, ["cap"] = null }),
             forceLoad: false,
             replace: true);
     }
@@ -303,7 +343,10 @@ else
     //
     // Meta v2 L2 (#10243, meta-integration-v2.md §3.7): every other Meta row («Конверсії реклами», «Бізнес-профіль», «Імпорт лідів») gives
     // way to the one «Facebook та Instagram» row in «Канали простору» — board Integrations / IntegrationsMore.
-    private static bool IsExcluded(TenantIntegrationAdminItem item) => item.Provider == "Meta";
+    private bool IsExcluded(TenantIntegrationAdminItem item)
+        => item.Provider == "Meta"
+        // #10258: the Business Profile row exists only while its release flag is on — with it off the page is what it was.
+        || (item.Provider == "Google" && item.Capability == "BusinessProfile" && !BusinessEnabled);
 
     private async Task RevokeAsync(TenantIntegrationAdminItem item)
     {
@@ -392,10 +435,13 @@ else
     // row — so a row FlowOS cannot yet connect from here shows its state with no action, rather than a
     // link to a route that does not exist. Meta/Messaging never reaches this method: IsExcluded filters
     // it out of _items before rendering (#5804).
-    private static string? ConnectUrl(TenantIntegrationAdminItem item)
-        => item.Provider == "Google" && item.Capability == "CalendarSync"
-            ? "/connect/integrations/google-calendar/start"
-            : null;
+    private string? ConnectUrl(TenantIntegrationAdminItem item)
+        => (item.Provider, item.Capability) switch
+        {
+            ("Google", "CalendarSync") => "/connect/integrations/google-calendar/start",
+            ("Google", "BusinessProfile") when BusinessEnabled => "/connect/integrations/google-business/start",
+            _ => null,
+        };
 
     private string CapabilityLabel(string capability) => capability switch
     {
