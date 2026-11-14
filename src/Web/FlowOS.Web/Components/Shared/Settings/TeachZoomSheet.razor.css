@@ -1,0 +1,128 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Zoom Z1 (#10373) — boards TeachZoom, TeachZoomOn, TeachZoomOnBasic, TeachZoomReconnect: the same sheet primitives as TeachInstagramSheet,
+   which copied them from the Telegram sheet. Tokens only. */
+.tzs-title {
+    margin: 0 0 6px;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 26px;
+    line-height: 1.1;
+    color: var(--sumi);
+}
+
+.tzs-loading {
+    padding: 8px 0;
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+.tzs-sub {
+    margin-top: 6px;
+    font-size: 15px;
+    color: var(--sumi-2);
+}
+
+.tzs-state {
+    margin-top: 2px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.tzs-eyebrow {
+    margin: 18px 0 2px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.tzs-text {
+    margin: 14px 0 0;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--sumi);
+}
+
+.tzs-note {
+    margin: 8px 0 0;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
+.tzs-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line);
+}
+
+.tzs-info {
+    display: flex;
+    flex: 1 1 0%;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.tzs-name {
+    font-size: 16px;
+    color: var(--sumi);
+    overflow-wrap: anywhere;
+}
+
+.tzs-small {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+/* «Підключити» / «Скопіювати»: the board's pill (34 px drawn, 44 px hit area). */
+.tzs-action {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
+    border-radius: 22px;
+    background: var(--take-lo);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+/* «Відключити Zoom»: plain destructive text, no box. */
+.tzs-danger {
+    display: flex;
+    align-items: center;
+    margin-top: 14px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--rose-ink);
+}
+
+.tzs-danger:disabled {
+    color: var(--sumi-3);
+    cursor: default;
+}
+
+.tzs-action:focus-visible,
+.tzs-danger:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+/* The «Потрібно підключити знову» state line: the board draws it in the rose ink, bold. */
+.tzs-sub-bad {
+    font-weight: 700;
+    color: var(--rose-ink);
+}

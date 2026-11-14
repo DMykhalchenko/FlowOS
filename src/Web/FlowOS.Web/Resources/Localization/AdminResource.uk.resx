@@ -9190,4 +9190,73 @@
   <data name="StudioSettings.GoogleTakeSub" xml:space="preserve">
     <value>з бізнес-профілю Google</value>
   </data>
+  <data name="TeachZoom.Title" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="TeachZoom.Intro" xml:space="preserve">
+    <value>Підключіть свій Zoom, і зустріч для онлайн-заняття створиться сама, коли ви збережете заняття.</value>
+  </data>
+  <data name="TeachZoom.IntroNote" xml:space="preserve">
+    <value>Зустрічі створюються у вашому акаунті Zoom. Відключити його можна будь-коли.</value>
+  </data>
+  <data name="TeachZoom.AccountEyebrow" xml:space="preserve">
+    <value>Акаунт</value>
+  </data>
+  <data name="TeachZoom.NotConnectedWord" xml:space="preserve">
+    <value>не підключено</value>
+  </data>
+  <data name="TeachZoom.ConnectedState" xml:space="preserve">
+    <value>Підключено</value>
+  </data>
+  <data name="TeachZoom.PlanLicensed" xml:space="preserve">
+    <value>платний акаунт</value>
+  </data>
+  <data name="TeachZoom.PlanBasic" xml:space="preserve">
+    <value>безкоштовний акаунт</value>
+  </data>
+  <data name="TeachZoom.LicensedText" xml:space="preserve">
+    <value>Для кожного заняття можна вмикати особисті посилання: кожен записаний учень отримає своє.</value>
+  </data>
+  <data name="TeachZoom.BasicText" xml:space="preserve">
+    <value>Усі учні отримають одне спільне посилання. Особисті посилання потребують платного Zoom.</value>
+  </data>
+  <data name="TeachZoom.ConnectedWord" xml:space="preserve">
+    <value>підключено</value>
+  </data>
+  <data name="TeachZoom.Disconnect" xml:space="preserve">
+    <value>Відключити Zoom</value>
+  </data>
+  <data name="TeachZoom.Disconnecting" xml:space="preserve">
+    <value>Відключаємо…</value>
+  </data>
+  <data name="TeachZoom.DisconnectNote" xml:space="preserve">
+    <value>Зустрічі, які вже створені, залишаються у вашому Zoom.</value>
+  </data>
+  <data name="TeachZoom.ReconnectState" xml:space="preserve">
+    <value>Потрібно підключити знову</value>
+  </data>
+  <data name="TeachZoom.ReconnectText" xml:space="preserve">
+    <value>Zoom більше не приймає доступ FlowOS: можливо, застосунок прибрано в налаштуваннях Zoom. Нові зустрічі не створюються, доки ви не підключите Zoom знову.</value>
+  </data>
+  <data name="TeachZoom.ReconnectWord" xml:space="preserve">
+    <value>потребує підключення</value>
+  </data>
+  <data name="TeachZoom.Reconnect" xml:space="preserve">
+    <value>Підключити знову</value>
+  </data>
+  <data name="TeachZoom.Declined" xml:space="preserve">
+    <value>Ви не дозволили доступ у Zoom, тому Zoom не підключено.</value>
+  </data>
+  <data name="TeachZoom.Refused" xml:space="preserve">
+    <value>Не вдалося підключити Zoom. Спробуйте ще раз.</value>
+  </data>
+  <data name="TeachZoom.Session" xml:space="preserve">
+    <value>Сеанс підключення закінчився. Спробуйте ще раз.</value>
+  </data>
+  <data name="TeachZoom.Unconfigured" xml:space="preserve">
+    <value>Zoom поки не можна підключити тут: у цьому розгортанні FlowOS не налаштовано застосунок Zoom.</value>
+  </data>
+  <data name="Settings.List.TeachZoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
 </root>

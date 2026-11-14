@@ -9190,4 +9190,73 @@
   <data name="StudioSettings.GoogleTakeSub" xml:space="preserve">
     <value>from the Google business profile</value>
   </data>
+  <data name="TeachZoom.Title" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="TeachZoom.Intro" xml:space="preserve">
+    <value>Connect your Zoom and the meeting for an online class is created by itself when you save the class.</value>
+  </data>
+  <data name="TeachZoom.IntroNote" xml:space="preserve">
+    <value>Meetings are created in your own Zoom account. You can disconnect it at any time.</value>
+  </data>
+  <data name="TeachZoom.AccountEyebrow" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="TeachZoom.NotConnectedWord" xml:space="preserve">
+    <value>not connected</value>
+  </data>
+  <data name="TeachZoom.ConnectedState" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="TeachZoom.PlanLicensed" xml:space="preserve">
+    <value>paid account</value>
+  </data>
+  <data name="TeachZoom.PlanBasic" xml:space="preserve">
+    <value>free account</value>
+  </data>
+  <data name="TeachZoom.LicensedText" xml:space="preserve">
+    <value>For each class you can turn on personal links: every booked student gets their own.</value>
+  </data>
+  <data name="TeachZoom.BasicText" xml:space="preserve">
+    <value>All students get one shared link. Personal links need a paid Zoom.</value>
+  </data>
+  <data name="TeachZoom.ConnectedWord" xml:space="preserve">
+    <value>connected</value>
+  </data>
+  <data name="TeachZoom.Disconnect" xml:space="preserve">
+    <value>Disconnect Zoom</value>
+  </data>
+  <data name="TeachZoom.Disconnecting" xml:space="preserve">
+    <value>Disconnecting…</value>
+  </data>
+  <data name="TeachZoom.DisconnectNote" xml:space="preserve">
+    <value>Meetings that are already created stay in your Zoom.</value>
+  </data>
+  <data name="TeachZoom.ReconnectState" xml:space="preserve">
+    <value>Connect again</value>
+  </data>
+  <data name="TeachZoom.ReconnectText" xml:space="preserve">
+    <value>Zoom no longer accepts FlowOS access: the app may have been removed in your Zoom settings. New meetings are not created until you connect Zoom again.</value>
+  </data>
+  <data name="TeachZoom.ReconnectWord" xml:space="preserve">
+    <value>needs connecting</value>
+  </data>
+  <data name="TeachZoom.Reconnect" xml:space="preserve">
+    <value>Connect again</value>
+  </data>
+  <data name="TeachZoom.Declined" xml:space="preserve">
+    <value>You did not allow access in Zoom, so Zoom is not connected.</value>
+  </data>
+  <data name="TeachZoom.Refused" xml:space="preserve">
+    <value>Zoom could not be connected. Try again.</value>
+  </data>
+  <data name="TeachZoom.Session" xml:space="preserve">
+    <value>The connection session expired. Try again.</value>
+  </data>
+  <data name="TeachZoom.Unconfigured" xml:space="preserve">
+    <value>Zoom cannot be connected here yet: this FlowOS deployment has no Zoom app configured.</value>
+  </data>
+  <data name="Settings.List.TeachZoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
 </root>

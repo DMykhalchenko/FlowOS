@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Integrations;
 
 namespace FlowOS.Web.Scheduling;
 
@@ -237,8 +238,17 @@ public sealed class EventWizardModel
     // shows its link (DEC-163).
     public bool GoogleMeetOffered => GoogleMeet != GoogleMeetChoice.Hidden && IsOnline && !IsEditing && !IsSeries;
 
-    // What the save does: ask Google for the link, instead of taking a pasted one.
-    public bool UsesGoogleMeet => GoogleMeetOffered && GoogleMeet == GoogleMeetChoice.Available && (MeetPicked ?? true);
+    // What the save does: ask Google for the link, instead of taking a pasted one. Never together with Zoom: one class, one link.
+    public bool UsesGoogleMeet => GoogleMeetOffered && GoogleMeet == GoogleMeetChoice.Available && (MeetPicked ?? true) && ZoomPicked != true;
+
+    // Zoom Z1 (#10373, DEC-410) — «Zoom» is the third way to give the link: the meeting is made in the person's own Zoom when the class is saved. Unlike Meet it is never the default
+    // (the person picks it), and a series keeps the pasted link. The page sets what is offered; the wizard step sets the pick (layer 4).
+    public ZoomChoice Zoom { get; set; } = ZoomChoice.Hidden;
+    public bool? ZoomPicked { get; set; }
+
+    public bool ZoomOffered => Zoom != ZoomChoice.Hidden && IsOnline && !IsEditing && !IsSeries;
+
+    public bool UsesZoom => ZoomOffered && Zoom is ZoomChoice.AvailableBasic or ZoomChoice.AvailableLicensed && ZoomPicked == true;
 
     public bool IsOffline => Format is EventFormat.Offline or EventFormat.Hybrid;
     public bool IsOnline => Format is EventFormat.Online or EventFormat.Hybrid;
@@ -719,6 +729,7 @@ public sealed class EventWizardModel
         {
             MeetingLink = string.Empty;
             MeetPicked = null;
+            ZoomPicked = null;
         }
     }
 
@@ -771,7 +782,7 @@ public sealed class EventWizardModel
             errors.Add(WhereError.HallRequired);
         if (IsOffline && Place == EventPlace.Elsewhere && string.IsNullOrWhiteSpace(Address))
             errors.Add(WhereError.AddressRequired);
-        if (IsOnline && !IsEditing && !UsesGoogleMeet && !IsUsableLink(MeetingLink))
+        if (IsOnline && !IsEditing && !UsesGoogleMeet && !UsesZoom && !IsUsableLink(MeetingLink))
             errors.Add(WhereError.LinkRequired);
 
         return errors;
