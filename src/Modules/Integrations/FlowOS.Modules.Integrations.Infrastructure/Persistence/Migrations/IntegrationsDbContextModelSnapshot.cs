@@ -202,6 +202,22 @@ namespace FlowOS.Modules.Integrations.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Integrations.Domain.Entities.AlarmSignalInboxEntry", b =>
+                {
+                    b.Property<string>("SourceEventId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("source_event_id");
+
+                    b.Property<DateTimeOffset>("ReceivedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at_utc");
+
+                    b.HasKey("SourceEventId");
+
+                    b.ToTable("alarm_signal_inbox", "integrations");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Integrations.Domain.Entities.ExternalAccount", b =>
                 {
                     b.Property<Guid>("Id")
@@ -334,6 +350,41 @@ namespace FlowOS.Modules.Integrations.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_integration_event_log_tenant_id");
 
                     b.ToTable("integration_event_log", "integrations");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Integrations.Domain.Entities.RegionAlarmState", b =>
+                {
+                    b.Property<string>("Provider")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("provider");
+
+                    b.Property<string>("RegionId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("region_id");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("integer")
+                        .HasColumnName("level");
+
+                    b.Property<DateTimeOffset>("ObservedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("observed_at_utc");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Provider", "RegionId");
+
+                    b.ToTable("region_alarm_states", "integrations");
                 });
 
             modelBuilder.Entity("FlowOS.Modules.Integrations.Domain.Entities.TenantCalendarSyncRecord", b =>

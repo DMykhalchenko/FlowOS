@@ -19,12 +19,37 @@ public sealed class IntegrationsDbContext : DbContext
     public DbSet<TenantFeedToken> TenantFeedTokens => Set<TenantFeedToken>();
     public DbSet<TenantCalendarSyncRecord> TenantCalendarSyncRecords => Set<TenantCalendarSyncRecord>();
     public DbSet<OAuthStateRecord> OAuthStates => Set<OAuthStateRecord>();
+    public DbSet<RegionAlarmState> RegionAlarmStates => Set<RegionAlarmState>();
+    public DbSet<AlarmSignalInboxEntry> AlarmSignalInbox => Set<AlarmSignalInboxEntry>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
 
         builder.AddOutbox(ownsMigration: false);
+
+        builder.Entity<RegionAlarmState>(b =>
+        {
+            b.ToTable("region_alarm_states", "integrations");
+            b.HasKey(e => new { e.Provider, e.RegionId });
+            b.Property(e => e.Provider).HasColumnName("provider").HasMaxLength(64);
+            b.Property(e => e.RegionId).HasColumnName("region_id").HasMaxLength(64);
+            // By ordinal: Level is append-only (None = 0, Yellow = 1, Red = 2).
+            b.Property(e => e.Level).HasColumnName("level");
+            b.Property(e => e.ObservedAtUtc).HasColumnName("observed_at_utc");
+            b.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc");
+            // Two instances reading the same provider can both see «Red → None»; the second to write loses (ADR-0029) and the next poll reconciles.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.Ignore(e => e.DomainEvents);
+        });
+
+        builder.Entity<AlarmSignalInboxEntry>(b =>
+        {
+            b.ToTable("alarm_signal_inbox", "integrations");
+            b.HasKey(e => e.SourceEventId);
+            b.Property(e => e.SourceEventId).HasColumnName("source_event_id").HasMaxLength(64);
+            b.Property(e => e.ReceivedAtUtc).HasColumnName("received_at_utc");
+        });
 
         builder.Entity<ExternalAccount>(b =>
         {
