@@ -68,3 +68,25 @@
     cursor: pointer;
 }
 
+
+/* Zoom Z1 (#10373, DEC-410) — boards EventWhereOnlineZoom / EventWhereOnlineZoomBasic: «Особисті посилання учням», a two-line row with the one switch at its end, a 1px line at 13% of the ink above and below it. */
+.wzd-personal {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    margin-top: 4px;
+    border-top: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+}
+
+.wzd-personal-text {
+    display: flex;
+    flex: 1 1 0%;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.wzd-personal-name { font-size: 16px; color: var(--sumi); }
+
+.wzd-personal-sub { font-size: 12.5px; line-height: 1.4; color: var(--sumi-2); }

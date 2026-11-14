@@ -56,10 +56,16 @@ internal sealed class FakeZoomMeetingRequestRepository : IZoomMeetingRequestRepo
 // Reversible and visibly not plaintext, so a test can tell a stored value from a raw token.
 internal sealed class FakePersonEncryption : IPersonCredentialEncryptionService
 {
+    // The key ring was replaced or lost: nothing stored can be read any more.
+    public bool Unreadable { get; set; }
+
     public string Encrypt(string plaintext, PlatformActorId actorId) => $"enc[{actorId.Value}]:{plaintext}";
 
     public string Decrypt(string ciphertext, PlatformActorId actorId)
     {
+        if (Unreadable)
+            throw new System.Security.Cryptography.CryptographicException("the payload was invalid");
+
         var prefix = $"enc[{actorId.Value}]:";
         return ciphertext.StartsWith(prefix, StringComparison.Ordinal)
             ? ciphertext[prefix.Length..]

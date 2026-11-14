@@ -124,3 +124,26 @@ Read from Zoom's own API reference on the day (developers.zoom.us/docs/api/meeti
 | Does a create that timed out still exist on Zoom's side? | **Not measured.** The mechanism (DEC-410 item 3) does not depend on the answer: it lists before it creates again. | needs an account |
 
 The mechanism DEC-410 picks follows from the rows: a request row keyed `(person, PendingSlotId)` written before the call; on an unknown outcome, list upcoming meetings and adopt the one whose agenda starts with `FlowOS <12 hex>`; otherwise create again.
+
+---
+
+## Z1 staging walk — NOT WALKED YET (#10373)
+
+**Status 2026-11-14: not walked.** It needs the Zoom app of Z0 (the owner creates it, § *Owner creation checklist*), its credentials on the stand, one **licensed** and one **free (Basic)** Zoom account, and `Release__Integrations__Zoom` forwarded to the stand's web container (flowos-ops#2747). Until it is walked and recorded here, the flag stays off in production and #10373 stays open: the create-page order, the OAuth round trip against a real Zoom and the two «not measured» rows of *Z1 measurements* have no real action behind them.
+
+What was done instead, on the dev server with a real Postgres, flags as staging (2026-11-14): the Settings row and sheet in four states at 390 and 1440, a real «Відключити Zoom» (tokens gone from `integrations.zoom_connections`), a real «Підключити» with no Zoom app configured (one line, outcome stripped from the address), the wizard step «Де» in four states at 390 and 1440 in both themes, and a real «Створити заняття» with Zoom picked and an unreadable stored token — nothing created, no request row left, the instructor's connection `Revoked` with its tokens deleted, one line on the page. That last run found and fixed a real defect (the request row was written before the token was read and stayed «in flight»).
+
+**Read before starting:** the wizard is `/admin/schedule/new` (a host with a space; `/practitioner/events/new` is the flat form and has no Zoom). The meeting is made in the Zoom of **the class's instructor**, who must be linked to a platform identity — for «особисто» that is the creator. The choice is offered from the creator's connection and the save checks the instructor's.
+
+| # | Do | Expect | Record |
+|---|---|---|---|
+| 1 | The instructor, «Налаштування → Викладання → Zoom», «Підключити» | Zoom's consent page, back on «Викладання» with the sheet: «Підключено», the plan in words (paid / free) as Zoom reports it | the plan Zoom says; the scopes the consent page listed (does it match § *Scopes*? the two names marked *confirm in the picker*) |
+| 2 | Step «Де» → «Онлайн» | «Своє посилання \| Zoom» (+ «Google Meet» when Google is connected); «Zoom» picked shows the note and, for a paid Zoom, «Особисті посилання учням» on; for a free one the switch off and disabled with the reason | screenshot 390, both accounts |
+| 3 | «Створити заняття» with Zoom | within seconds the class exists carrying a real join link; opening it as the host starts a real meeting | seconds it took; the link opens; a `zoom_meeting_requests` row `Created`, one |
+| 4 | Press «Створити заняття» twice quickly | one meeting, one request row, one class | what Zoom's meeting list shows |
+| 5 | With the connection removed on Zoom's side («Remove app» in the Zoom account), create again | «Zoom більше не приймає доступ…», nothing created; Settings shows «Потрібно підключити знову»; «Підключити знову» restores it | the log line; that no class was made |
+| 6 | Create a class as the **free** account | works with one shared link | Zoom's own limits met on a free account (do not assume) |
+| 7 | «Відключити Zoom» | row `Disconnected`, both tokens null; the meetings already made stay in Zoom | |
+| 8 | The two «not measured» rows of *Z1 measurements* (same agenda twice in one second; a timed-out create that exists) | measured on this account | the answers, written into that table |
+
+**Left for the owner:** how many of the first teachers have a licensed Zoom, the beta app's user limit (§ *What to record back*).
