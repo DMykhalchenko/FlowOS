@@ -46,5 +46,7 @@ function findScroller(el) {
 // #6655 — the pay step's dock key presses the body's own pay control (LiqPay submit button / monobank
 // link), so the checkout the dock starts is the checkout the body shows, not a second one.
 export function activate(el) {
-    if (el) el.click();
+    // #10376 — a ref that never reached the page arrives as a plain object, not an element: refusing it here
+    // leaves the caller to report «не доступно» instead of throwing inside the circuit.
+    if (el instanceof HTMLElement) el.click();
 }

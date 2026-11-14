@@ -479,10 +479,6 @@
         {
             <p class="ev-terms" role="status">@Localizer["Detail.JoinOpensAt", StudioTime.ToDisplay(_join.OpensAtUtc!.Value).ToString("HH:mm")]</p>
         }
-        @if (JoinLinkRevealed)
-        {
-            <a class="ev-join-link" href="@_join.Link!.Value.Value" target="_blank" rel="noopener noreferrer" @ref="_joinLinkRef" tabindex="-1" aria-hidden="true">@Localizer["Detail.Join"]</a>
-        }
         @if (BookedFactsShown)
         {
             @* #7479 / D26 (BookedSheet, BookedSheetLate, DeskBooked) — the booked class's facts: «Де» with «Маршрут», «Що взяти», «Скасувати» with its two states. «Зберегти як» (calendar, Wallet) is a key of the dock and opens SaveAsSheet (#9239, BookedSheetSaveAs). *@
@@ -1585,6 +1581,11 @@
             </div>
         }
     }
+    @* #10376 / DEC-163 — the hidden anchor the dock key «Приєднатись» / «Відкрити» activates. It lives OUTSIDE the view chain on purpose: the host's EventOwnerView, the follower's and the student's views replace the body, and an anchor inside the body was never drawn for them while their dock still carried the key — the key then called activate() with an empty ElementReference and killed the circuit. The link is the href only and is never printed. *@
+    @if (JoinLinkRevealed)
+    {
+        <a class="ev-join-link" href="@_join.Link!.Value.Value" target="_blank" rel="noopener noreferrer" @ref="_joinLinkRef" tabindex="-1" aria-hidden="true">@Localizer["Detail.Join"]</a>
+    }
 </div>
 
 @code {
@@ -2282,6 +2283,11 @@ else if (payOptions.Length == 1)
         catch (InvalidOperationException)
         {
             // A failed join is the one undifferentiated «не доступно», never a distinct reason (DEC-163).
+            _join = FlowOS.Web.Booking.OnlineJoinResult.NotAvailable;
+        }
+        catch (JSException)
+        {
+            // #10376 — the page could not open the room (no anchor to press): the same single answer, never a lost circuit.
             _join = FlowOS.Web.Booking.OnlineJoinResult.NotAvailable;
         }
         _busy = false;
