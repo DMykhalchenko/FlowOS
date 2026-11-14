@@ -277,8 +277,6 @@ public sealed class OrphanedHandlerGuardTests
         ["ReplaceLeaderHandler"] = "#7432 — the host's «Призначити» for an instructor in the sheet «Заміна викладача» is the first caller",
         ["RequestSubstitutionHandler"] = "#7432 — the host's «Попросити» for a teacher (and the leader's «Знайти заміну») in the sheet «Заміна викладача» is the first caller; the requester comes from the session",
         ["CancelSubstitutionHandler"] = "#7432 — the host's «Попросити іншого» on «Потрібна заміна» is the first caller; the actor comes from the session",
-        ["AcceptSubstitutionHandler"] = "#7432 — the teacher's «Прийняти» in her «Потребує дії» is the first caller; the actor comes from the session, never a request field",
-        ["DeclineSubstitutionHandler"] = "#7432 — the teacher's «Відмовитись» in her «Потребує дії» is the first caller; the actor comes from the session, never a request field",
         ["CancelBookingLeaderReplacedHandler"] = "#7432 — the booked person's «Скасувати безкоштовно / Залишитись» (board SubstStudent) is the first caller, the second member of «заняття змінено хостом» beside CancelBookingMovedOnlineHandler",
     };
 

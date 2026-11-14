@@ -1,0 +1,14 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #7432 — board SubstReq: the class, who asks, the time large, hairline rows. Tokens only. */
+.srs { display: flex; flex-direction: column; gap: 12px; padding: 8px 24px 96px; }
+.srs-muted { margin: 0; color: var(--sumi-2); }
+.srs-class { margin: 0; font: 600 26px/1.1 var(--display); color: var(--sumi); }
+.srs-who { margin: 0; font-size: 15px; color: var(--sumi-2); }
+.srs-when { display: flex; align-items: baseline; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line-1); border-bottom: 1px solid var(--line-1); }
+.srs-time { font: 600 32px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--sumi); }
+.srs-date { margin-left: auto; font-size: 15px; color: var(--sumi-2); }
+.srs-facts { margin: 0; }
+.srs-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--line-1); }
+.srs-row dt { font-size: 15px; color: var(--sumi); }
+.srs-row dd { margin: 0; text-align: right; font-size: 15px; font-weight: 700; color: var(--sumi); }
+.srs-notice { margin: 0; font-size: 13px; color: var(--sumi-2); }

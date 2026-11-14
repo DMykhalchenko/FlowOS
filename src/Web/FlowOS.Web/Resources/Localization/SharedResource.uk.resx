@@ -4880,4 +4880,43 @@ Email: {Email}
   <data name="Wizard.Where.MeetNoInstructor" xml:space="preserve">
     <value>Щоб створити посилання Google Meet, ведучий має бути підключений до FlowOS. Оберіть «Своє посилання».</value>
   </data>
+  <data name="Actual.Actions.SubstitutionAsked" xml:space="preserve">
+    <value>{0} просить замінити</value>
+  </data>
+  <data name="Substitution.Ask.Title" xml:space="preserve">
+    <value>Запит на заміну</value>
+  </data>
+  <data name="Substitution.Ask.Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="Substitution.Ask.Gone" xml:space="preserve">
+    <value>Цей запит уже не доступний: на нього відповіли, його скасували або він прострочений.</value>
+  </data>
+  <data name="Substitution.Ask.Asks" xml:space="preserve">
+    <value>{0} просить замінити</value>
+  </data>
+  <data name="Substitution.Ask.UnnamedLeader" xml:space="preserve">
+    <value>Ведучий</value>
+  </data>
+  <data name="Substitution.Ask.Booked" xml:space="preserve">
+    <value>Записано</value>
+  </data>
+  <data name="Substitution.Ask.BookedOf" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="Substitution.Ask.Scope" xml:space="preserve">
+    <value>Що замінити</value>
+  </data>
+  <data name="Substitution.Scope.Series" xml:space="preserve">
+    <value>Усі в серії</value>
+  </data>
+  <data name="Substitution.Ask.AnswerBy" xml:space="preserve">
+    <value>Відповісти до</value>
+  </data>
+  <data name="Substitution.Ask.Accept" xml:space="preserve">
+    <value>Прийняти</value>
+  </data>
+  <data name="Substitution.Ask.Decline" xml:space="preserve">
+    <value>Відмовитись</value>
+  </data>
 </root>

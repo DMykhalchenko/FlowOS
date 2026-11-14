@@ -29,6 +29,9 @@ public enum ActionItemSheetKind
 
     /// <summary>The studio's answer to a teacher's request to host a class (#7431 S6d, board HostingRequest).</summary>
     HostingRequest,
+
+    /// <summary>A host's request to take a class over (DEC-255 D21-S3, #7432, board SubstReq): «Прийняти / Відмовитись».</summary>
+    SubstitutionRequest,
 }
 
 // Which half of a page a host instance stands in: over the page, or as the detail of its master-detail.
@@ -48,6 +51,7 @@ public static class ActionItemSheets
         { SlotId: not null, Item: { Type: ActionItemType.PaymentAwaiting, TenantId: not null } } => ActionItemSheetKind.UnpaidBooking,
         { Item.Type: ActionItemType.ClassInvitation } => ActionItemSheetKind.ClassInvitation,
         { Item: { Type: ActionItemType.SpaceAccessInvitation, TenantId: not null } } => ActionItemSheetKind.SpaceInvitation,
+        { RequestId: not null, Item: { Type: ActionItemType.SubstitutionRequest, TenantId: not null } } => ActionItemSheetKind.SubstitutionRequest,
         { SlotId: not null } => ActionItemSheetKind.Class,
         { RequestId: not null, Item.TenantId: not null } => ActionItemSheetKind.HostingRequest,
         _ => ActionItemSheetKind.None,

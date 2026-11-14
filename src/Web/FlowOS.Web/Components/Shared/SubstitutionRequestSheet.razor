@@ -1,0 +1,158 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Scheduling.Domain.ValueObjects
+@using FlowOS.Web.Components
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@implements IDisposable
+@inject ShellDockState Dock
+@inject ISubstitutionClient Substitutions
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Public
+@inject StudioTime StudioTime
+
+@* DEC-255 D21-S3 (#7432, board SubstReq): the asked teacher's answer. The sheet says who asks, the class (its time and the people booked) and until when she may answer; the dock is
+   «Назад · Відмовитись · Прийняти». A request that is no longer there (answered, withdrawn, lapsed, or not hers) says so and offers only «Назад». The class changes leader on «Прийняти»
+   in the same unit of work, so the answer is final: there is no «undo» to offer. *@
+<FlowSheet OnClose="CloseAsync" Label="@Shared["Substitution.Ask.Title"].Value">
+    <div class="srs">
+        @if (_loading)
+        {
+            <p class="srs-muted">@Shared["Substitution.Ask.Loading"]</p>
+        }
+        else if (_request is not { Status: SubstitutionStatus.Pending } request)
+        {
+            <p class="srs-muted" role="status">@Shared["Substitution.Ask.Gone"]</p>
+        }
+        else
+        {
+            <h2 class="srs-class">@request.Title</h2>
+            <p class="srs-who">@string.Format(Shared["Substitution.Ask.Asks"].Value, string.IsNullOrWhiteSpace(request.RequesterName) ? Shared["Substitution.Ask.UnnamedLeader"].Value : request.RequesterName)</p>
+            <div class="srs-when">
+                <span class="srs-time">@TimeText(request)</span>
+                <span class="srs-date">@DateText(request)</span>
+            </div>
+            <dl class="srs-facts">
+                <div class="srs-row"><dt>@Shared["Substitution.Ask.Booked"]</dt><dd>@BookedText(request)</dd></div>
+                @if (request.Scope == SubstitutionScope.WholeSeries)
+                {
+                    <div class="srs-row"><dt>@Shared["Substitution.Ask.Scope"]</dt><dd>@Shared["Substitution.Scope.Series"]</dd></div>
+                }
+                <div class="srs-row"><dt>@Shared["Substitution.Ask.AnswerBy"]</dt><dd>@DeadlineText(request)</dd></div>
+            </dl>
+            @if (_notice is not null)
+            {
+                <p class="srs-notice" role="alert">@_notice</p>
+            }
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter, EditorRequired] public Guid StudioTenantId { get; set; }
+
+    [Parameter, EditorRequired] public Guid RequestId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>She answered (accepted or declined): the page takes the row off its list and closes the sheet.</summary>
+    [Parameter] public EventCallback OnAnswered { get; set; }
+
+    private SubstitutionRequestForAsked? _request;
+    private bool _loading = true;
+    private bool _busy;
+    private string? _notice;
+    private int _dockToken;
+
+    protected override async Task OnInitializedAsync()
+    {
+        RefreshDock();
+        try
+        {
+            _request = await Substitutions.GetForAskedAsync(Actor, StudioTenantId, RequestId, CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            _request = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        RefreshDock();
+    }
+
+    private string TimeText(SubstitutionRequestForAsked request)
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        return $"{StudioTime.ToDisplay(request.StartUtc).ToString("HH:mm", culture)} – {StudioTime.ToDisplay(request.EndUtc).ToString("HH:mm", culture)}";
+    }
+
+    private string DateText(SubstitutionRequestForAsked request) =>
+        StudioTime.ToDisplay(request.StartUtc).ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentCulture);
+
+    private string BookedText(SubstitutionRequestForAsked request) =>
+        request.Capacity is { } capacity
+            ? string.Format(Shared["Substitution.Ask.BookedOf"].Value, request.Booked, capacity)
+            : request.Booked.ToString(System.Globalization.CultureInfo.CurrentCulture);
+
+    private string DeadlineText(SubstitutionRequestForAsked request) =>
+        StudioTime.ToDisplay(request.ResponseDeadlineUtc).ToString("ddd, HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey> { DockKey.Exit(Public, EventCallback.Factory.Create(this, CloseAsync)) };
+        if (_request is { Status: SubstitutionStatus.Pending })
+        {
+            keys.Add(new DockKey(Shared["Substitution.Ask.Decline"].Value, "close", EventCallback.Factory.Create(this, DeclineAsync), Enabled: !_busy));
+            keys.Add(new DockKey(Shared["Substitution.Ask.Accept"].Value, "check", EventCallback.Factory.Create(this, AcceptAsync), DockKeyKind.Primary, Enabled: !_busy));
+        }
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+
+        StateHasChanged();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task AcceptAsync() => await AnswerAsync(() => Substitutions.AcceptAsync(Actor, StudioTenantId, RequestId, CancellationToken.None));
+
+    private async Task DeclineAsync() => await AnswerAsync(() => Substitutions.DeclineAsync(Actor, StudioTenantId, RequestId, CancellationToken.None));
+
+    private async Task AnswerAsync(Func<Task> answer)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        try
+        {
+            await answer();
+            await OnAnswered.InvokeAsync();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+        }
+    }
+
+    public void Dispose()
+    {
+        Dock.Exit(_dockToken);
+    }
+}

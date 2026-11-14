@@ -423,6 +423,10 @@ A tinted strip above «Потребує дії», for the person's own next book
 - **Online, before the window** (`ActualSoonOnlineWait`, D26-K2): no pill and no link, a third line «Приєднатися відкриється о HH:mm». The window is the domain's (`ScheduleSlot.MeetingLinkUnlockLead`, 30 minutes, INV-SCH-012) — the same one the class sheet reveals its link by — so the strip and the sheet cannot disagree. (The «Приєднатися» row of «Потребує дії» appears 15 minutes before the start, `JoinOnline` item `VisibleLead`; that is its own rule.)
 - **1440 px** (`DeskActualSoon`): the same strip above «Потребує дії» in the left column.
 
+## «Марія просить замінити» — the asked teacher's answer (DEC-255 D21-S3, #7432; board `SubstReq`)
+
+A host's request to take a class over is a row of the teacher's own «Потребує дії»: the time of the class and «<Ім'я П.> просить замінити», the pill «Відповісти». It opens a sheet over the page (`SubstitutionRequestSheet`): the class, who asks, the time large, «Записано N з M», «Відповісти до <день, час>»; the dock is «Назад · Відмовитись · Прийняти». «Прийняти» changes the leader at once and closes the item; «Відмовитись» leaves the class with the host. A request that is answered, withdrawn, lapsed or not hers says so and offers only «Назад». A request for the whole series adds the row «Що замінити — Усі в серії»; that state is not drawn on `SubstReq` (waiting for the owner).
+
 ## Item-open detail — master-detail / bottom-sheet (#2004, #2130)
 
 Mockup: `./item-open.mockup.html`. Canon: page-canon §2 (layout law), component-canon §6b (`FlowMasterDetail`: narrow→bottom-sheet / wide→master-detail, one component per form-factor, CSS breakpoint never `if(IsMobile)`), §6 (feed row law — the scroll-driven flat list, no 3D, #2382).

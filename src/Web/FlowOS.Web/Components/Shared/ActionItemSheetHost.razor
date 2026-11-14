@@ -33,6 +33,10 @@
             @* #7431 S6d — «Підтвердити заняття»: the studio's answer to a teacher's request (board HostingRequest). The studio is the item's own tenant, the answer is the account's to give. *@
             <HostingRequestSheet Actor="Actor" StudioTenantId="studio" RequestId="row.RequestId!.Value" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />
             break;
+        case ActionItemSheetKind.SubstitutionRequest when Pane == ActionItemSheetPane.Sheet && row.Item.TenantId is { } askingStudio:
+            @* DEC-255 D21-S3 (#7432, board SubstReq) — «Марія просить замінити»: the asked teacher's answer. The studio is the item's own tenant, the answer is hers to give. *@
+            <SubstitutionRequestSheet Actor="Actor" StudioTenantId="askingStudio" RequestId="row.RequestId!.Value" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />
+            break;
     }
 }
 
