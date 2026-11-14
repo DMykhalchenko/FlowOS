@@ -188,3 +188,17 @@ What was measured on staging, in order, because each step looks like the last on
 3. A deploy run that only changes stand configuration builds and pushes the stand-config image (`stand-config-*` steps) and does **not** apply it to the stand. The compose file on the host changes with the next deploy that carries a product merge (`staging-config`), or by `flowos stand apply`.
 
 So after a config-only merge: wait for the next product deploy, then recreate `web` and `cloudflared`, then expect **401/400** (not 503) to an unsigned POST — and only then save the Event Subscription in Zoom.
+
+## Z3 — participant events: NOT DELIVERED in the staging walk (2026-11-14, #10375)
+
+The Event Subscription was saved on the app (Development tab: webhook, events «Participant/Host joined meeting» and «Participant/Host left meeting», endpoint `/webhooks/zoom` on staging). Zoom's endpoint validation **passed** — one request, answered 200 — so the Secret Token, the route and the Cloudflare path are right. `meeting:read:participant` is in the app's scope list.
+
+Then, with a FREE Zoom account as host and a class created by FlowOS (a meeting FlowOS made, so the request row exists), these were tried, and **after each the endpoint log showed no further request to `/webhooks/zoom` and `integrations.zoom_participant_events` stayed empty**:
+
+| Try | Result |
+|---|---|
+| the host joins the meeting from the browser (Zoom web client, inside the room) | no delivery |
+| the owner disconnects and connects Zoom again in FlowOS (a fresh consent, after the scope existed), and the host joins again | no delivery |
+| a second participant joins as a guest while the host is in the room, then both leave | no delivery |
+
+What this does and does not say: the endpoint was not rejecting anything (nothing reached it, so there is no signature or status to read); it does not say Zoom never delivers participant events to this app on any plan. Open, unmeasured: whether the unpublished app (the API log lists it as a draft) is delivered events only after a step not taken here; whether a licensed host's meetings are; whether delivery is delayed beyond the ~15 minutes watched. **Which fields a free host's events carry, and whether `registrant_id` is among them, are therefore still unmeasured** — Z3 layers 2 and 3 (matching through the registrant, the pre-set «Хто прийшов») cannot be validated against a real Zoom until an event arrives.

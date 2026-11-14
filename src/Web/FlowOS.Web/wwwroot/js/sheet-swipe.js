@@ -3,8 +3,10 @@
 // module decides LOCALLY whether a gesture is a close and then calls .NET exactly once; it never
 // reports a position, so a swipe costs one circuit round-trip, the same as a tap on ✕.
 //
-// A close is a dominantly-downward drag of at least CLOSE px that STARTED while the sheet's own scroll
-// was at the top. A drag that starts mid-scroll is the sheet scrolling, not a dismissal.
+// A close is a dominantly-downward drag of at least CLOSE px (D52-K18) that either started on the grab
+// handle / head, or started on content where EVERY scroller between the finger and the sheet is at its
+// top — and during which nothing scrolled. A scroll never closes a sheet. A gesture that starts on a
+// switch, a swipe row (D15-W) or a field is never a close.
 //
 // Touch uses touch events, not pointer events: the sheet scrolls (overflow-y: auto), so a vertical
 // touch drag hands the gesture to the browser's scroller, which fires pointercancel and never
@@ -18,14 +20,34 @@ export function attach(el, dotNet) {
     if (!el || !dotNet) return;
     detach(el);
 
-    let x0 = 0, y0 = 0, armed = false;
+    let x0 = 0, y0 = 0, armed = false, scrolled = false;
 
     // A gesture that starts on a surface which owns its own drag (the crop stage pans a photo) is that
     // surface's, never a dismissal — panning the photo down must not close the editor.
-    const start = (x, y, target) => { armed = el.scrollTop <= 0 && !(target && target.closest && target.closest('[data-no-swipe]')); x0 = x; y0 = y; };
+    const OWN = '[data-no-swipe], [data-swipe-row], input, select, textarea, [role="switch"], [role="slider"]';
+    const HEAD = '.fsh-grab, .fsh-head, [data-sheet-head]';
+
+    // Every scrollable block from the touched element up to and including the sheet must stand at its top:
+    // the sheet's own scrollTop alone is always 0 on a sheet whose body is an inner scroller.
+    const atTop = target => {
+        for (let n = target instanceof Element ? target : null; n; n = n.parentElement) {
+            if (n.scrollHeight > n.clientHeight && n.scrollTop > 0) return false;
+            if (n === el) break;
+        }
+        return true;
+    };
+
+    const start = (x, y, target) => {
+        const t = target instanceof Element ? target : null;
+        scrolled = false;
+        x0 = x; y0 = y;
+        if (t && t.closest(OWN) && !t.closest(HEAD)) { armed = false; return; }
+        armed = !!(t && t.closest(HEAD)) || atTop(t);
+    };
     const end = (x, y) => {
         if (!armed) return;
         armed = false;
+        if (scrolled) return;
         const dx = x - x0, dy = y - y0;
         if (dy < CLOSE || Math.abs(dy) <= Math.abs(dx)) return;
         // The circuit can be gone mid-gesture (navigated away, browser closed) — a rejected invoke is
@@ -36,6 +58,8 @@ export function attach(el, dotNet) {
     const onTouchStart = e => { const t = e.touches[0]; if (t) start(t.clientX, t.clientY, e.target); };
     const onTouchEnd = e => { const t = e.changedTouches[0]; if (t) end(t.clientX, t.clientY); };
     const onTouchCancel = () => { armed = false; };
+    // scroll does not bubble but is capturable: any scrollTop change under the finger makes the gesture a scroll.
+    const onScroll = () => { scrolled = true; };
     // From 640px a sheet is a centred dialog with no swipe (component-canon §4d), so a mouse drag there is
     // a text selection, not a dismissal.
     const phone = () => window.matchMedia('(max-width: 599px)').matches;
@@ -45,6 +69,7 @@ export function attach(el, dotNet) {
     el.addEventListener('touchstart', onTouchStart, { passive: true });
     el.addEventListener('touchend', onTouchEnd, { passive: true });
     el.addEventListener('touchcancel', onTouchCancel, { passive: true });
+    el.addEventListener('scroll', onScroll, { passive: true, capture: true });
     el.addEventListener('pointerdown', onPointerDown);
     el.addEventListener('pointerup', onPointerUp);
 
@@ -52,6 +77,7 @@ export function attach(el, dotNet) {
         el.removeEventListener('touchstart', onTouchStart);
         el.removeEventListener('touchend', onTouchEnd);
         el.removeEventListener('touchcancel', onTouchCancel);
+        el.removeEventListener('scroll', onScroll, true);
         el.removeEventListener('pointerdown', onPointerDown);
         el.removeEventListener('pointerup', onPointerUp);
     });
