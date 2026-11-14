@@ -33,11 +33,11 @@ Phone boards only: the wizard and the draft have no separate 1440 boards for thi
 3. **The draft's row «Посилання»** reads the request's state; «Спробувати ще раз» makes a new attempt, «Вставити своє» opens the pasted-link field and closes the request.
 4. **Behind a release flag** `Release.Integrations.GoogleMeetLink`, default off, on at staging — the option is not shown with it off.
 
-## 4. What is not verified, and the rule if it fails
+## 4. What was not verified — now measured (2026-11-14)
 
-The one thing no document answered: **whether `calendar.app.created` allows `conferenceData` on an event in the app-created calendar.** Google's scope page and the create-events guide are silent (the guide's example uses the full `calendar` scope). It is answered by one real call on a connected staging account — the first thing layer 4 does, before anything else is built on it. If Google refuses, **the item returns to the owner**: the only scopes that would carry it are sensitive ones, and G3/G3b removed `calendar.events` from the registered list for exactly that reason. It is not added on the agent's own.
+The one thing no document answered — **whether `calendar.app.created` allows `conferenceData` on an event in the app-created calendar** — was answered by a real call (details in `google-integrations-setup.md`): **yes.** An insert with the Meet request, and a `PATCH` adding it to an existing event, both return 200 with status `success` and a `meet.google.com` link; the creation was synchronous. And a later full-resource `PUT` (what the class push sends on every change, with no `conferenceData` and no `conferenceDataVersion`) **keeps the conference with the same id**, so the update path needs no change. No sensitive scope is involved.
 
-Also unverified, and recorded as such: that a later full-resource `events.update` of the class (the push does it on every change) **keeps** the conference when `conferenceDataVersion` is not sent (Google's guide warns about the opposite when it is 1). Layer 4 checks it on staging; if the conference is lost, the update restates it.
+Still unmeasured: what a student who is not invited meets in the room (the Calendar response carries no access setting). It is looked at on staging with a second account (§5 item 2).
 
 ## 5. Owner's answers (2026-11-14) and the rule they set
 
