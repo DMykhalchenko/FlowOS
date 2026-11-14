@@ -92,6 +92,16 @@ Add these to this file (or to the issue the finding belongs to) once the app exi
 - whether Event Subscriptions are available to a **user-managed** app on a Basic host, and which payload fields arrive (design section 6 — decides what Z3 can promise on Basic);
 - the date these were recorded and the Marketplace screen they came from.
 
+### Recorded 2026-11-14 — the app created (#10372, by the owner, with the agent driving the Marketplace screens)
+
+Marketplace → *Build App* → **General app**, **User-managed**, in the **Development** tab (app id not recorded here; it is in the owner's Marketplace). Two agreements were accepted by the owner personally (the API License and Terms of Use; the Marketplace Terms of Use) — nothing was accepted on their behalf.
+
+- **OAuth redirect URL** (development): the staging callback, `https://staging.mykhalchenko.org/connect/practitioner-zoom/callback`. **OAuth allow list**: the staging callback and the production one, `https://flowos.in.ua/connect/practitioner-zoom/callback`. **Strict mode for redirect URLs: on**; subdomain check off. No localhost entry (add it when a local walk needs one).
+- **Scopes added — six, and the picker showed each one under exactly this name:** `meeting:write:meeting` («Create a meeting for a user»), `meeting:delete:meeting` («Delete a meeting»), `user:read:user` («View a user» — so the row marked *confirm in the picker* is **confirmed**), `meeting:read:list_meetings` («View a user's meetings»), `meeting:write:registrant` («Add a registrant to a meeting»), `meeting:delete:registrant` («Remove a meeting's registrant»). The page then read «Ready for local test».
+- **Z3, seen but not added:** a search for «participant» lists `meeting:read:participant` («View a meeting's participant») and `meeting:read:participant_feedback`, besides webinar ones; the scope the `meeting.participant_joined/left` events need is still not stated on any page — decide when Z3 starts, from the Event Subscriptions screen. No event subscription was configured (Z3).
+- **Still open:** the beta's user limit and how the first teachers are added (nothing about it on the screens walked); the app name shown on Zoom's consent page was not set; the Client ID and Client Secret are on the *Basic information* page and were **not** read into any file or chat — the owner copies them to the secrets store as `Zoom__ClientId` / `Zoom__ClientSecret`.
+- **A development app can only be authorised by users of the owner's own Zoom account** until it is shared; whether the free account of the walk can authorise it is exactly what the walk's step 1 measures.
+
 The **Client ID** goes to the secrets store; this file records only that it was done, and when.
 
 ---
