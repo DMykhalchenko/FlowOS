@@ -50,6 +50,52 @@ public sealed class GoogleCalendarAdapter : IGoogleCalendarAdapter
         return result.Id;
     }
 
+    // DEC-406 (#10259). conferenceDataVersion=1 must be in the URL: without it Google drops conferenceData and returns an event with no link and no error.
+    public async Task<GoogleCalendarInsertedEvent> InsertEventWithMeetAsync(
+        string accessToken, string calendarId, GoogleCalendarEventPayload payload, CancellationToken cancellationToken,
+        bool tagAsFlowOsOwned = false)
+    {
+        var body = ToGoogleEvent(payload, tagAsFlowOsOwned) with
+        {
+            ConferenceData = new GoogleConferenceDataRequest(new GoogleCreateConferenceRequest(
+                Guid.NewGuid().ToString("N"), new GoogleConferenceSolutionKey("hangoutsMeet"))),
+        };
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}/calendars/{Uri.EscapeDataString(calendarId)}/events?conferenceDataVersion=1")
+        {
+            Content = JsonContent.Create(body, options: SerializerOptions),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
+
+        var result = await response.Content.ReadFromJsonAsync<GoogleEventResponse>(SerializerOptions, cancellationToken).ConfigureAwait(false);
+        if (result?.Id is null)
+            throw new InvalidOperationException(DomainErrorCodes.Integration.GoogleCalendarRequestFailed);
+
+        return new GoogleCalendarInsertedEvent(result.Id, MeetUrlOf(result.ConferenceData));
+    }
+
+    public async Task<string?> GetMeetUrlAsync(string accessToken, string calendarId, string eventId, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"{BaseUrl}/calendars/{Uri.EscapeDataString(calendarId)}/events/{Uri.EscapeDataString(eventId)}?fields={Uri.EscapeDataString("id,conferenceData")}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
+
+        var result = await response.Content.ReadFromJsonAsync<GoogleEventResponse>(SerializerOptions, cancellationToken).ConfigureAwait(false);
+        return MeetUrlOf(result?.ConferenceData);
+    }
+
+    // The link exists only once the conference is `success`; a `pending` or `failure` status, or no video entry point, is no link.
+    private static string? MeetUrlOf(GoogleConferenceDataResponse? data)
+        => data?.CreateRequest?.Status?.StatusCode is null or "success"
+            ? data?.EntryPoints?.FirstOrDefault(e => e.EntryPointType == "video" && !string.IsNullOrWhiteSpace(e.Uri))?.Uri
+            : null;
+
     public async Task UpdateEventAsync(
         string accessToken, string calendarId, string eventId, GoogleCalendarEventPayload payload, CancellationToken cancellationToken,
         bool tagAsFlowOsOwned = false)
@@ -262,7 +308,27 @@ public sealed class GoogleCalendarAdapter : IGoogleCalendarAdapter
         string? Description,
         GoogleEventDateTime Start,
         GoogleEventDateTime End,
-        GoogleExtendedPropertiesPayload? ExtendedProperties = null);
+        GoogleExtendedPropertiesPayload? ExtendedProperties = null,
+        GoogleConferenceDataRequest? ConferenceData = null);
+
+    private sealed record GoogleConferenceDataRequest(GoogleCreateConferenceRequest CreateRequest);
+
+    private sealed record GoogleCreateConferenceRequest(string RequestId, GoogleConferenceSolutionKey ConferenceSolutionKey);
+
+    private sealed record GoogleConferenceSolutionKey(string Type);
+
+    private sealed record GoogleConferenceDataResponse(
+        [property: JsonPropertyName("entryPoints")] List<GoogleEntryPoint>? EntryPoints,
+        [property: JsonPropertyName("createRequest")] GoogleConferenceCreateResponse? CreateRequest);
+
+    private sealed record GoogleEntryPoint(
+        [property: JsonPropertyName("entryPointType")] string? EntryPointType,
+        [property: JsonPropertyName("uri")] string? Uri);
+
+    private sealed record GoogleConferenceCreateResponse(
+        [property: JsonPropertyName("status")] GoogleConferenceStatus? Status);
+
+    private sealed record GoogleConferenceStatus([property: JsonPropertyName("statusCode")] string? StatusCode);
 
     private sealed record GoogleEventDateTime(
         [property: JsonPropertyName("dateTime")] string? DateTime,
@@ -279,7 +345,8 @@ public sealed class GoogleCalendarAdapter : IGoogleCalendarAdapter
         [property: JsonPropertyName("end")] string? End);
 
     private sealed record GoogleEventResponse(
-        [property: JsonPropertyName("id")] string? Id);
+        [property: JsonPropertyName("id")] string? Id,
+        [property: JsonPropertyName("conferenceData")] GoogleConferenceDataResponse? ConferenceData = null);
 
     private sealed record GoogleExtendedPropertiesPayload(
         [property: JsonPropertyName("private")] Dictionary<string, string> Private);

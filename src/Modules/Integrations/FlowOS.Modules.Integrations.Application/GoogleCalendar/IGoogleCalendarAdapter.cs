@@ -6,8 +6,30 @@ namespace FlowOS.Modules.Integrations.Application.GoogleCalendar;
 // implementation in Infrastructure. The caller resolves and decrypts the ExternalAccount's access token
 // (ICredentialEncryptionService) and passes it in per call — the adapter never holds or refreshes a
 // credential itself, mirroring IMonobankApiClient's per-call token convention.
+// DEC-406 (#10259) — an event just created with a Google Meet request. `MeetUrl` is null while Google has not finished creating the
+// conference (it is asynchronous: the response says `pending`) — read it later with GetMeetUrlAsync, never wait on it here.
+public sealed record GoogleCalendarInsertedEvent(string EventId, string? MeetUrl);
+
 public interface IGoogleCalendarAdapter
 {
+    /// <summary>
+    /// DEC-406 (#10259) — creates an event AND asks Google for a Meet link on it (<c>conferenceData.createRequest</c>, hangoutsMeet).
+    /// Whether the non-sensitive scope calendar.app.created allows this is NOT verified (Google's scope page is silent); a refusal
+    /// surfaces as <see cref="GoogleCalendarApiException"/> with its status so the caller can fall back to a plain event.
+    /// The default implementation inserts a plain event and reports no link, so an adapter that cannot ask for one stays correct.
+    /// </summary>
+    async Task<GoogleCalendarInsertedEvent> InsertEventWithMeetAsync(
+        string accessToken, string calendarId, GoogleCalendarEventPayload payload, CancellationToken cancellationToken,
+        bool tagAsFlowOsOwned = false)
+        => new(await InsertEventAsync(accessToken, calendarId, payload, cancellationToken, tagAsFlowOsOwned).ConfigureAwait(false), null);
+
+    /// <summary>
+    /// DEC-406 (#10259) — the Meet link of an event, or null when the event has none or Google has not finished creating it.
+    /// Reads only the conference field, never title, attendees or location.
+    /// </summary>
+    Task<string?> GetMeetUrlAsync(string accessToken, string calendarId, string eventId, CancellationToken cancellationToken)
+        => Task.FromResult<string?>(null);
+
     /// <summary>
     /// Creates an event on the given calendar. Returns the provider-assigned event id.
     /// <paramref name="tagAsFlowOsOwned"/> stamps the event with the extendedProperties.private tag
