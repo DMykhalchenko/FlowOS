@@ -137,6 +137,9 @@ public sealed record EventDetailViewModel(
 // payment is separate (T2). FromMembership draws a visit; PayNow/PayAfter defer the money.
 public enum BookingPayTiming { FromMembership, PayNow, PayAfter }
 
+// #7377 — what became of a change of how the student attends: HallFull is the typed refusal of moving into a full hall, ClassStarted the one after the start.
+public enum AttendanceChangeOutcome { Changed, HallFull, ClassStarted, Failed }
+
 // #3812 — BookingNotOpen is distinct from Failed: RegisterAsync/JoinWaitlistAsync already asked
 // Tenant.IsBookingOpen and refused correctly, but returning the same Failed as any other error
 // collapsed a known, dated reason into the generic «Не вдалося записатися» notice.
@@ -238,6 +241,16 @@ public interface IEventDetailClient
     Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken cancellationToken);
     // The actor's active booking for this slot (read-only — does not create a CRM client), or null.
     Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
+
+    // #7377 / DEC-233 item 4 — how the viewer attends their own booking of a hybrid class, or null when they hold none. Defaults so a client that knows
+    // nothing of the choice — and every existing test double — draws no control.
+    Task<AttendanceMode?> GetMyAttendanceModeAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+        => Task.FromResult<AttendanceMode?>(null);
+
+    // The viewer moves their OWN booking between the hall and online until the class starts. The booking is found from the actor, never taken from the
+    // caller, so a booking id of someone else cannot be changed through here.
+    Task<AttendanceChangeOutcome> ChangeMyAttendanceModeAsync(Guid slotId, PlatformActorId actor, AttendanceMode mode, CancellationToken cancellationToken)
+        => Task.FromResult(AttendanceChangeOutcome.Failed);
 
     // #8762 layer 9 — the viewer's OWN place in this class's queue, or null (they do not wait for it). Defaults so a client that knows nothing of queues, and every existing test double, shows nothing.
     Task<FlowOS.Web.Booking.StudentQueuedEntryDto?> GetMyQueueEntryAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
@@ -1088,6 +1101,76 @@ public sealed class EventDetailClient : IEventDetailClient
 
         var active = bookings.FirstOrDefault(b => b.SlotId == new SlotId(slotId) && b.Status == BookingStatus.Confirmed);
         return active?.Id.Value;
+    }
+
+    public async Task<AttendanceMode?> GetMyAttendanceModeAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
+            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        if (detail is null || AttendanceModeDefaults.Parse(detail.Format) != FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Hybrid)
+            return null;
+
+        return (await FindMyBookingAsync(sp, detail, slotId, actor, cancellationToken).ConfigureAwait(false))?.AttendanceMode;
+    }
+
+    public async Task<AttendanceChangeOutcome> ChangeMyAttendanceModeAsync(Guid slotId, PlatformActorId actor, AttendanceMode mode, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
+            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        if (detail is null)
+            return AttendanceChangeOutcome.Failed;
+
+        var booking = await FindMyBookingAsync(sp, detail, slotId, actor, cancellationToken).ConfigureAwait(false);
+        if (booking is null)
+            return AttendanceChangeOutcome.Failed;
+
+        try
+        {
+            await sp.GetRequiredService<ChangeAttendanceModeHandler>().HandleAsync(
+                new ChangeAttendanceModeCommand(
+                    detail.TenantId is { } tenant ? new TenantId(tenant) : null, booking.Id, new SlotId(slotId), mode,
+                    AttendanceModeDefaults.Parse(detail.Format), detail.Capacity, detail.StartUtc),
+                cancellationToken).ConfigureAwait(false);
+            return AttendanceChangeOutcome.Changed;
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ex.Message switch
+            {
+                "booking.class_is_full" => AttendanceChangeOutcome.HallFull,
+                "booking.attendance_mode_change_after_start" => AttendanceChangeOutcome.ClassStarted,
+                _ => AttendanceChangeOutcome.Failed,
+            };
+        }
+    }
+
+    // The viewer's confirmed booking of the slot, whichever way it was made: as their own actor (a class with no studio, or a practitioner's in a hall) or as the
+    // studio's client resolved from them.
+    private static async Task<FlowOS.Modules.Booking.Domain.Entities.Booking?> FindMyBookingAsync(IServiceProvider sp, EventDetailDto detail, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        var repository = sp.GetRequiredService<IBookingRepository>();
+        var slot = new SlotId(slotId);
+
+        var own = await repository.FindByActorSubjectAsync(actor, cancellationToken).ConfigureAwait(false);
+        if (own.FirstOrDefault(b => b.SlotId == slot && b.Status == BookingStatus.Confirmed) is { } byActor)
+            return byActor;
+
+        if (detail.TenantId is not { } tenantGuid)
+            return null;
+
+        var tenantId = new TenantId(tenantGuid);
+        var client = await sp.GetRequiredService<IClientRepository>().FindByLinkedActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
+        if (client is null)
+            return null;
+
+        var bookings = await repository.GetByClientAsync(tenantId, new ClientId(client.Id.Value), 0, 200, cancellationToken).ConfigureAwait(false);
+        return bookings.FirstOrDefault(b => b.SlotId == slot && b.Status == BookingStatus.Confirmed);
     }
 
     public async Task<(bool IsTrial, bool IsDiscounted)> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken)

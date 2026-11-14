@@ -137,11 +137,11 @@
                           CoverImageUrl="@_model.HeroImageUrl"
                           HallName="@_model.HallName"
                           Description="@_model.Description"
-                          Capacity="@_model.Capacity" Booked="@_model.Booked"
+                          Capacity="@_model.Capacity" Booked="@(_model.IsHybrid ? _model.HallBooked : _model.Booked)"
                           PriceKopecks="@_model.PriceKopecks"
                           FirstFree="@(_trialEligible && !_trialIsDiscounted && _model.PriceKopecks is > 0)"
                           FirstPriceKopecks="@TrialPriceKopecks()"
-                          IsOnline="@_model.IsOnline"
+                          IsOnline="@_model.IsOnline" IsHybrid="@_model.IsHybrid"
                           TeacherName="@(_what is null ? string.Empty : _who)"
                           TeacherAvatarRef="@_model.TeacherAvatarRef"
                           TeacherProfileSlug="@_model.InstructorProfileSlug"
@@ -1632,7 +1632,44 @@
     // is the hall while it has a seat and online when it has none, so a choice is always bookable.
     private AttendanceMode? _attendanceMode;
 
+    // The mode of the viewer's OWN booking (null: none, or the class is not hybrid). Until the start it can be changed; from the start on it is only read.
+    private AttendanceMode? _myMode;
+
     private bool AttendanceChoiceShown => _model is { IsHybrid: true } hybrid && _myBookingId is null && hybrid.StartUtc > StudioTime.UtcNow;
+
+    private bool AttendanceBookedShown => _model is { IsHybrid: true } && _myBookingId is not null && _myMode is not null;
+
+    private bool AttendanceChangeable => AttendanceBookedShown && _model!.StartUtc > StudioTime.UtcNow;
+
+    private AttendanceMode ShownAttendanceMode => _myBookingId is not null ? _myMode ?? AttendanceMode.InPerson : ChosenAttendanceMode;
+
+    private Task OnAttendanceSegment(int index)
+    {
+        if (AttendanceChangeable) return ChangeAttendanceAsync(index);
+        ChooseAttendance(index);
+        return Task.CompletedTask;
+    }
+
+    private async Task ChangeAttendanceAsync(int index)
+    {
+        if (_busy || _actor is not { } actor) return;
+        var chosen = index == 0 ? AttendanceMode.InPerson : AttendanceMode.Online;
+        if (chosen == _myMode) return;
+
+        _busy = true;
+        RefreshDock(); StateHasChanged();
+        var outcome = await Client.ChangeMyAttendanceModeAsync(SlotId, actor, chosen, CancellationToken.None);
+        _busy = false;
+        _notice = outcome switch
+        {
+            AttendanceChangeOutcome.Changed => (string?)null,
+            AttendanceChangeOutcome.HallFull => Localizer["Detail.AttendHallFull"].Value,
+            AttendanceChangeOutcome.ClassStarted => Localizer["Detail.AttendClassStarted"].Value,
+            _ => Localizer["Detail.BookingFailed"].Value,
+        };
+        await LoadAsync();
+        RefreshDock();
+    }
 
     private AttendanceMode ChosenAttendanceMode => _attendanceMode ?? (_model is { HallRemaining: > 0 } ? AttendanceMode.InPerson : AttendanceMode.Online);
 
@@ -1649,7 +1686,7 @@
         _attendanceMode = chosen;
     }
 
-    private string AttendanceRowName => ChosenAttendanceMode == AttendanceMode.Online
+    private string AttendanceRowName => ShownAttendanceMode == AttendanceMode.Online
         ? _model?.MeetingProvider switch
         {
             "Zoom" => "Zoom",
@@ -1660,16 +1697,19 @@
         }
         : string.IsNullOrWhiteSpace(_model?.HallName) ? Localizer["Detail.AttendHallRow"].Value : _model!.HallName!;
 
-    private string? AttendanceRowAside => ChosenAttendanceMode == AttendanceMode.Online ? Localizer["Detail.AttendOnlineSoon"].Value : FollowerAddress;
+    private string? AttendanceRowAside => ShownAttendanceMode == AttendanceMode.Online ? Localizer["Detail.AttendOnlineSoon"].Value : FollowerAddress;
 
     private RenderFragment AttendanceChoice() => @<text>
-@if (AttendanceChoiceShown)
+@if (AttendanceChoiceShown || AttendanceBookedShown)
 {
     <div class="ev-attend" data-testid="attendance-choice">
-        <FlowSegmented Filled="true" AriaLabel="@Localizer["Detail.AttendAria"].Value"
-                       Items="@AttendanceItems"
-                       ActiveIndex="@(ChosenAttendanceMode == AttendanceMode.InPerson ? 0 : 1)"
-                       ActiveIndexChanged="@ChooseAttendance" />
+        @if (AttendanceChoiceShown || AttendanceChangeable)
+        {
+            <FlowSegmented Filled="true" AriaLabel="@Localizer["Detail.AttendAria"].Value"
+                           Items="@AttendanceItems"
+                           ActiveIndex="@(ShownAttendanceMode == AttendanceMode.InPerson ? 0 : 1)"
+                           ActiveIndexChanged="@OnAttendanceSegment" />
+        }
         <div class="ev-attend-row" data-testid="attendance-row">
             <span class="ev-attend-name">@AttendanceRowName</span>
             @if (!string.IsNullOrWhiteSpace(AttendanceRowAside))
@@ -1935,8 +1975,11 @@ else if (payOptions.Length == 1)
     }
 
     // An online class has no address to walk to: its place is the word «Онлайн», with no «Маршрут» (the join strip carries the way in).
-    private string? BookedAddress => _model is null ? null : _model.IsOnline ? Localizer["Detail.FactOnline"].Value : FollowerAddress;
-    private string? BookedRouteHref => _model is null || _model.IsOnline ? null : StudioDirections.BuildAddressUrl(FollowerRoutableAddress);
+    private string? BookedAddress => _model is null ? null : BookedOnline ? Localizer["Detail.FactOnline"].Value : FollowerAddress;
+
+    // An online-only class, or a hybrid one the student moved online (#7377): the booked «Де» then says «Онлайн» and has no route.
+    private bool BookedOnline => _model is { } m && (m.IsOnline || (m.IsHybrid && _myMode == AttendanceMode.Online));
+    private string? BookedRouteHref => _model is null || BookedOnline ? null : StudioDirections.BuildAddressUrl(FollowerRoutableAddress);
 
     // The same value that gates the key (CancellationWindow, the slot OWNER's — #7475): the line and the key cannot drift.
     private string CancelFreeUntil => FormatCancelMoment(_model!.StartUtc - _model.CancellationWindow);
@@ -2482,6 +2525,10 @@ else if (payOptions.Length == 1)
             var myBookingTrial = bookingId is { } bidForTrial && _actor is not null
                 ? await Client.IsMyBookingTrialAsync(SlotId, bidForTrial, _actor.Value, CancellationToken.None)
                 : (IsTrial: false, IsDiscounted: false);
+            // #7377 — how the viewer attends their own booking of a hybrid class; asked only when there is one.
+            var myMode = bookingId is not null && model is { IsHybrid: true } && _actor is { } modeViewer
+                ? await Client.GetMyAttendanceModeAsync(SlotId, modeViewer, CancellationToken.None)
+                : null;
             // #4471 — only the instructor teaching this class ever asks; a student or host is not "the
             // viewing practitioner" the DoD names, and must not trigger a query onto their own busy blocks.
             var calendarConflict = model is not null && model.InstructorActorId is { } teachingActor
@@ -2533,6 +2580,7 @@ else if (payOptions.Length == 1)
             _ownerRoster = null;
             _model = model;
             _myBookingId = bookingId;
+            _myMode = myMode;
             _myQueueEntry = _queueExitPending ? null : queueEntry;
             _offer = offer;
             _join = join;

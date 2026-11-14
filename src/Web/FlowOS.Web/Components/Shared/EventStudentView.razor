@@ -59,7 +59,7 @@
         }
         <div class="esv-cell">
             <svg class="esv-pin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"></path><circle cx="12" cy="10" r="2.3"></circle></svg>
-            <div class="esv-cell-main">@Localizer[IsOnline ? "EventStudent.FormatOnline" : "EventStudent.FormatHall"]</div>
+            <div class="esv-cell-main">@Localizer[IsHybrid ? "EventStudent.FormatHybrid" : IsOnline ? "EventStudent.FormatOnline" : "EventStudent.FormatHall"]</div>
         </div>
     </div>
 
@@ -158,6 +158,9 @@
     [Parameter] public bool FirstFree { get; set; }
     [Parameter] public long? FirstPriceKopecks { get; set; }
     [Parameter] public bool IsOnline { get; set; }
+
+    // #7377 — a hybrid class: the places above are the HALL's (the caller passes the in-person bookings as Booked), and the format cell says both.
+    [Parameter] public bool IsHybrid { get; set; }
     [Parameter] public string TeacherName { get; set; } = string.Empty;
     [Parameter] public string? TeacherAvatarRef { get; set; }
     [Parameter] public string? TeacherProfileSlug { get; set; }

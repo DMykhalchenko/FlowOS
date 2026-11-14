@@ -8495,4 +8495,13 @@
   <data name="Detail.AttendHallRow" xml:space="preserve">
     <value>У залі</value>
   </data>
+  <data name="Detail.AttendHallFull" xml:space="preserve">
+    <value>У залі вже немає місць — залишається онлайн.</value>
+  </data>
+  <data name="Detail.AttendClassStarted" xml:space="preserve">
+    <value>Заняття вже почалося — формат змінити не можна.</value>
+  </data>
+  <data name="EventStudent.FormatHybrid" xml:space="preserve">
+    <value>зал або онлайн</value>
+  </data>
 </root>
