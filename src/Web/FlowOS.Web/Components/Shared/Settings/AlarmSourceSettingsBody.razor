@@ -1,0 +1,179 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #10378 (DEC-409; boards AlarmSource, AlarmSourceDown) — the block «Тривога» of the category «Інтеграції»: one row «Джерело сигналу · Київ · карта тривог ›» that opens the sheet where the
+   space chooses «Карта тривог» (the alarm and its all-clear for its region arrive from the platform's source) or «Лише вручну» (the owner or an administrator announces them). The choice takes
+   effect AT ONCE, with no «Зберегти». The sheet also says the region the address reads against and whether the source answers. The platform's reserve source is never shown to a space.
+   Behind Release.Integrations.AirAlarmSource. Nothing here notifies anyone (DEC-266). *@
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Integrations.Application.AirAlarm
+@using FlowOS.Modules.Integrations.Domain.Enums
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Errors
+@using FlowOS.Web.Integrations
+@inject ISpaceAlarmSourceClient AlarmSource
+@inject IStringLocalizer<AdminResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
+
+@if (_view is { } view)
+{
+    <section class="asb-grp" aria-label="@Localizer["AlarmSource.Block"]">
+        <div class="asb-eyebrow">@Localizer["AlarmSource.Block"]</div>
+        <button type="button" class="asb-line" name="alarm-source-row" aria-haspopup="dialog" @onclick="() => _open = true">
+            <span class="asb-line-name">@Localizer["AlarmSource.Row"]</span>
+            <span class="asb-line-state">@RowValue(view)</span>
+            <FlowIcon Name="chevron-right" Size="16" />
+        </button>
+    </section>
+
+    @if (_open)
+    {
+        <FlowSheet CssClass="asb-sheet" Label="@Localizer["AlarmSource.Row"]" OnClose="() => _open = false">
+            <div class="asb-sheet-eyebrow">@string.Format(Localizer["AlarmSource.SheetEyebrow"].Value, view.SpaceName)</div>
+            <h2 class="asb-sheet-title">@Localizer["AlarmSource.Row"]</h2>
+
+            <div class="asb-rows">
+                <div class="asb-row">
+                    <span class="asb-row-label">@Localizer["AlarmSource.Region"]</span>
+                    <span class="asb-row-body">
+                        <span class="asb-row-main">@(view.Region?.Name ?? Localizer["AlarmSource.RegionUnknown"].Value)</span>
+                        @if (view.Region is not null && view.Address is { } address)
+                        {
+                            <span class="asb-row-sub">@string.Format(Localizer["AlarmSource.ByAddress"].Value, address)</span>
+                        }
+                        else if (view.Region is null)
+                        {
+                            <span class="asb-row-sub">@Localizer["AlarmSource.RegionUnknownHint"]</span>
+                        }
+                    </span>
+                </div>
+
+                <div role="radiogroup" aria-label="@Localizer["AlarmSource.Row"]">
+                    <button type="button" role="radio" name="alarm-source-map" class="asb-choice" aria-checked="@Checked(view, SpaceAlarmSourceMode.Map)"
+                            disabled="@(_busy || !view.MapAvailable)" @onclick="() => ChooseAsync(SpaceAlarmSourceMode.Map)">
+                        <span class="asb-radio" aria-hidden="true"></span>
+                        <span class="asb-row-body">
+                            <span class="asb-choice-main">@Localizer["AlarmSource.Map"]</span>
+                            <span class="asb-row-sub">@(view.MapAvailable ? Localizer["AlarmSource.MapSub"].Value : Localizer["AlarmSource.MapUnavailable"].Value)</span>
+                        </span>
+                    </button>
+                    <button type="button" role="radio" name="alarm-source-manual" class="asb-choice" aria-checked="@Checked(view, SpaceAlarmSourceMode.Manual)"
+                            disabled="@_busy" @onclick="() => ChooseAsync(SpaceAlarmSourceMode.Manual)">
+                        <span class="asb-radio" aria-hidden="true"></span>
+                        <span class="asb-row-body">
+                            <span class="asb-choice-main">@Localizer["AlarmSource.Manual"]</span>
+                            <span class="asb-row-sub">@Localizer["AlarmSource.ManualSub"]</span>
+                        </span>
+                    </button>
+                </div>
+
+                <div class="asb-row">
+                    <span class="asb-row-label">@Localizer["AlarmSource.State"]</span>
+                    <span class="asb-row-body" data-testid="alarm-source-state">
+                        @switch (view.Status.State)
+                        {
+                            case AlarmSourceState.Working:
+                                <span class="asb-row-main asb-ok">@Localizer["AlarmSource.Working"]</span>
+                                <span class="asb-row-sub">@string.Format(Localizer["AlarmSource.UpdatedAt"].Value, Time(view.Status.LastReadUtc))</span>
+                                break;
+                            case AlarmSourceState.Down:
+                                <span class="asb-row-main asb-bad">@string.Format(Localizer["AlarmSource.DownSince"].Value, Time(view.Status.FailingSinceUtc))</span>
+                                <span class="asb-row-sub">@Localizer["AlarmSource.NoSignal"]</span>
+                                break;
+                            default:
+                                <span class="asb-row-main">@Localizer["AlarmSource.NotChecked"]</span>
+                                <span class="asb-row-sub">@Localizer["AlarmSource.NotCheckedSub"]</span>
+                                break;
+                        }
+                    </span>
+                </div>
+            </div>
+
+            <p class="asb-note">@(view.Status.State == AlarmSourceState.Down ? Localizer["AlarmSource.NoteDown"].Value : Localizer["AlarmSource.Note"].Value)</p>
+            <p class="asb-data">@Localizer["AlarmSource.Data"]</p>
+            @if (_failed)
+            {
+                <p class="asb-bad" role="alert">@Localizer["AlarmSource.SaveFailed"]</p>
+            }
+        </FlowSheet>
+    }
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private SpaceAlarmSourceView? _view;
+    private TenantId? _tenantId;
+    private string _actor = "owner";
+    private bool _open;
+    private bool _busy;
+    private bool _failed;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsAirAlarmSource) || AuthenticationStateTask is null)
+            return;
+
+        var state = await AuthenticationStateTask;
+        if (!TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId))
+            return;
+
+        _tenantId = tenantId;
+        _actor = state.User.FindFirst(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId)?.Value ?? "owner";
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (_tenantId is not { } tenant)
+            return;
+
+        try
+        {
+            _view = await AlarmSource.GetAsync(tenant, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The row is an enrichment of a settings category: a failing read is no row, never a category that does not open.
+            _view = null;
+        }
+    }
+
+    private async Task ChooseAsync(SpaceAlarmSourceMode mode)
+    {
+        if (_tenantId is not { } tenant || _busy)
+            return;
+
+        _busy = true;
+        _failed = false;
+
+        // A refusal of the domain is a sentence on the sheet, never a page that is gone (DomainRejectionGuardTests); any other failure is the same sentence.
+        try
+        {
+            var rejection = await DomainAction.TryAsync(() => AlarmSource.SetModeAsync(tenant, mode, _actor, CancellationToken.None));
+            if (rejection is null)
+                await LoadAsync();
+            else
+                _failed = true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _failed = true;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string Checked(SpaceAlarmSourceView view, SpaceAlarmSourceMode mode) => view.EffectiveMode == mode ? "true" : "false";
+
+    private string Time(DateTimeOffset? utc) => utc is { } at ? StudioTime.ToDisplay(at).ToString("HH:mm") : string.Empty;
+
+    // «Київ · карта тривог» — the region's short name, then the way; «лише вручну» alone when the space has no region.
+    private string RowValue(SpaceAlarmSourceView view)
+    {
+        var way = view.EffectiveMode == SpaceAlarmSourceMode.Map ? Localizer["AlarmSource.RowMap"].Value : Localizer["AlarmSource.RowManual"].Value;
+        return view.Region is { } region ? $"{region.ShortName} · {way}" : way;
+    }
+}

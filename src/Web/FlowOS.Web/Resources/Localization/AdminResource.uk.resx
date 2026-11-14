@@ -9259,4 +9259,79 @@
   <data name="Settings.List.TeachZoom" xml:space="preserve">
     <value>Zoom</value>
   </data>
+  <data name="AlarmSource.Block" xml:space="preserve">
+    <value>Тривога</value>
+  </data>
+  <data name="AlarmSource.Row" xml:space="preserve">
+    <value>Джерело сигналу</value>
+  </data>
+  <data name="AlarmSource.RowMap" xml:space="preserve">
+    <value>карта тривог</value>
+  </data>
+  <data name="AlarmSource.RowManual" xml:space="preserve">
+    <value>лише вручну</value>
+  </data>
+  <data name="AlarmSource.SheetEyebrow" xml:space="preserve">
+    <value>{0} · тривога</value>
+  </data>
+  <data name="AlarmSource.Region" xml:space="preserve">
+    <value>Регіон</value>
+  </data>
+  <data name="AlarmSource.ByAddress" xml:space="preserve">
+    <value>за адресою: {0}</value>
+  </data>
+  <data name="AlarmSource.RegionUnknown" xml:space="preserve">
+    <value>не визначено</value>
+  </data>
+  <data name="AlarmSource.RegionUnknownHint" xml:space="preserve">
+    <value>вкажіть місто в адресі простору</value>
+  </data>
+  <data name="AlarmSource.Map" xml:space="preserve">
+    <value>Карта тривог</value>
+  </data>
+  <data name="AlarmSource.MapSub" xml:space="preserve">
+    <value>Тривога й відбій для вашого регіону приходять самі</value>
+  </data>
+  <data name="AlarmSource.MapUnavailable" xml:space="preserve">
+    <value>Для вашого міста карти тривог ще немає</value>
+  </data>
+  <data name="AlarmSource.Manual" xml:space="preserve">
+    <value>Лише вручну</value>
+  </data>
+  <data name="AlarmSource.ManualSub" xml:space="preserve">
+    <value>Тривогу й відбій оголошуєте ви або адміністратор</value>
+  </data>
+  <data name="AlarmSource.State" xml:space="preserve">
+    <value>Стан</value>
+  </data>
+  <data name="AlarmSource.Working" xml:space="preserve">
+    <value>працює</value>
+  </data>
+  <data name="AlarmSource.UpdatedAt" xml:space="preserve">
+    <value>оновлено о {0}</value>
+  </data>
+  <data name="AlarmSource.DownSince" xml:space="preserve">
+    <value>недоступне з {0}</value>
+  </data>
+  <data name="AlarmSource.NoSignal" xml:space="preserve">
+    <value>сигнал не надходить</value>
+  </data>
+  <data name="AlarmSource.NotChecked" xml:space="preserve">
+    <value>ще не перевірено</value>
+  </data>
+  <data name="AlarmSource.NotCheckedSub" xml:space="preserve">
+    <value>перша перевірка після запуску</value>
+  </data>
+  <data name="AlarmSource.Note" xml:space="preserve">
+    <value>Сповіщень немає. На занятті з’являється тиха плашка й правило вашого простору.</value>
+  </data>
+  <data name="AlarmSource.NoteDown" xml:space="preserve">
+    <value>Поки джерело недоступне, тривогу й відбій можна оголосити вручну. Сповіщень немає.</value>
+  </data>
+  <data name="AlarmSource.Data" xml:space="preserve">
+    <value>Дані: alerts.in.ua</value>
+  </data>
+  <data name="AlarmSource.SaveFailed" xml:space="preserve">
+    <value>Не вдалося зберегти вибір. Спробуйте ще раз.</value>
+  </data>
 </root>

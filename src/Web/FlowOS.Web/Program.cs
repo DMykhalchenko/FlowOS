@@ -684,6 +684,7 @@ builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.ILi
 // opened from EventDetail, which already has its own reads in flight on the circuit's DbContext.
 builder.Services.AddScoped<FlowOS.Web.Scheduling.ISignUpListClient, FlowOS.Web.Scheduling.SignUpListClient>();
 builder.Services.AddScoped<IIntegrationsAdminClient, IntegrationsAdminClient>();
+builder.Services.AddScoped<FlowOS.Web.Integrations.ISpaceAlarmSourceClient, FlowOS.Web.Integrations.SpaceAlarmSourceClient>();
 // #10258 (G4) — the space's Google Business Profile: preview, import into the space page, booking link. Scope-isolated per operation (ADR-0014).
 builder.Services.AddScoped<IGoogleBusinessImportClient, GoogleBusinessImportClient>();
 builder.Services.AddScoped<IPaymentProviderConnectionsClient, PaymentProviderConnectionsClient>();

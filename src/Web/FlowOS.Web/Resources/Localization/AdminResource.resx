@@ -9259,4 +9259,79 @@
   <data name="Settings.List.TeachZoom" xml:space="preserve">
     <value>Zoom</value>
   </data>
+  <data name="AlarmSource.Block" xml:space="preserve">
+    <value>Air alarm</value>
+  </data>
+  <data name="AlarmSource.Row" xml:space="preserve">
+    <value>Signal source</value>
+  </data>
+  <data name="AlarmSource.RowMap" xml:space="preserve">
+    <value>alarm map</value>
+  </data>
+  <data name="AlarmSource.RowManual" xml:space="preserve">
+    <value>by hand only</value>
+  </data>
+  <data name="AlarmSource.SheetEyebrow" xml:space="preserve">
+    <value>{0} · air alarm</value>
+  </data>
+  <data name="AlarmSource.Region" xml:space="preserve">
+    <value>Region</value>
+  </data>
+  <data name="AlarmSource.ByAddress" xml:space="preserve">
+    <value>by the address: {0}</value>
+  </data>
+  <data name="AlarmSource.RegionUnknown" xml:space="preserve">
+    <value>not known</value>
+  </data>
+  <data name="AlarmSource.RegionUnknownHint" xml:space="preserve">
+    <value>give the city in the space&#8217;s address</value>
+  </data>
+  <data name="AlarmSource.Map" xml:space="preserve">
+    <value>Alarm map</value>
+  </data>
+  <data name="AlarmSource.MapSub" xml:space="preserve">
+    <value>The alarm and the all-clear for your region arrive on their own</value>
+  </data>
+  <data name="AlarmSource.MapUnavailable" xml:space="preserve">
+    <value>There is no alarm map for your city yet</value>
+  </data>
+  <data name="AlarmSource.Manual" xml:space="preserve">
+    <value>By hand only</value>
+  </data>
+  <data name="AlarmSource.ManualSub" xml:space="preserve">
+    <value>You or an administrator announce the alarm and the all-clear</value>
+  </data>
+  <data name="AlarmSource.State" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="AlarmSource.Working" xml:space="preserve">
+    <value>working</value>
+  </data>
+  <data name="AlarmSource.UpdatedAt" xml:space="preserve">
+    <value>updated at {0}</value>
+  </data>
+  <data name="AlarmSource.DownSince" xml:space="preserve">
+    <value>unavailable since {0}</value>
+  </data>
+  <data name="AlarmSource.NoSignal" xml:space="preserve">
+    <value>no signal arrives</value>
+  </data>
+  <data name="AlarmSource.NotChecked" xml:space="preserve">
+    <value>not checked yet</value>
+  </data>
+  <data name="AlarmSource.NotCheckedSub" xml:space="preserve">
+    <value>the first check comes after start-up</value>
+  </data>
+  <data name="AlarmSource.Note" xml:space="preserve">
+    <value>There are no notifications. On a class a quiet plate appears, and your space&#8217;s rule.</value>
+  </data>
+  <data name="AlarmSource.NoteDown" xml:space="preserve">
+    <value>While the source is unavailable the alarm and the all-clear can be announced by hand. There are no notifications.</value>
+  </data>
+  <data name="AlarmSource.Data" xml:space="preserve">
+    <value>Data: alerts.in.ua</value>
+  </data>
+  <data name="AlarmSource.SaveFailed" xml:space="preserve">
+    <value>The choice could not be saved. Try again.</value>
+  </data>
 </root>
