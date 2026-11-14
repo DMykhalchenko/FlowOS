@@ -4,6 +4,7 @@ using Bunit;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Pages.Scheduling;
 using FlowOS.Web.Scheduling;
+using FlowOS.Web.Integrations;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -346,5 +347,160 @@ public sealed class EventWizardWhereStepTests : FlowOSTestContext
 
         Assert.Single(cut.FindAll(".seg"));                 // the format only
         Assert.Empty(cut.FindAll(".wzd-hall"));
+    }
+
+    // Zoom Z1 (#10373, DEC-410), boards EventWhereOnlineZoom / EventWhereOnlineZoomBasic / EventWhereOnlineZoomOff / EventWhereOnlineZoomRevoked: «Своє посилання | Google Meet | Zoom».
+    private string S(string key) => Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>()[key];
+
+    private static string[] SegTexts(IRenderedComponent<EventWizardWhereStep> cut, int group) => [.. SegItems(cut, group).Select(i => i.GetAttribute("data-text") ?? i.TextContent.Trim())];
+
+    [Fact]
+    public void WithZoomAvailable_TheLinkChoiceHasThreeWays_InTheOrderOfTheBoards()
+    {
+        _model.GoogleMeet = GoogleMeetChoice.Available;
+        _model.Zoom = ZoomChoice.AvailableLicensed;
+        _model.SetFormat(EventFormat.Online);
+
+        var cut = RenderStep();
+
+        Assert.Equal([S("Wizard.Where.MeetOwn"), S("Wizard.Where.MeetGoogle"), S("Wizard.Where.MeetZoom")], SegTexts(cut, 1));
+    }
+
+    [Fact]
+    public void WithGoogleHidden_ZoomIsTheSecondWay_NotAThird()
+    {
+        _model.Zoom = ZoomChoice.AvailableLicensed;
+        _model.SetFormat(EventFormat.Online);
+
+        var cut = RenderStep();
+
+        Assert.Equal([S("Wizard.Where.MeetOwn"), S("Wizard.Where.MeetZoom")], SegTexts(cut, 1));
+    }
+
+    [Fact]
+    public void PickingZoom_NeedsNoLinkField_ShowsItsNote_AndTurnsMeetOff()
+    {
+        _model.GoogleMeet = GoogleMeetChoice.Available;
+        _model.Zoom = ZoomChoice.AvailableLicensed;
+        _model.SetFormat(EventFormat.Online);
+        var cut = RenderStep();
+        Assert.True(_model.UsesGoogleMeet);
+
+        SegItems(cut, 1)[2].Click();
+
+        Assert.True(_model.UsesZoom);
+        Assert.False(_model.UsesGoogleMeet);
+        Assert.Equal("true", SegItems(cut, 1)[2].GetAttribute("aria-checked"));
+        Assert.Empty(cut.FindAll("input[name=wzd-link]"));
+        Assert.Single(cut.FindAll("[name=wzd-zoom-note]"));
+        Assert.Empty(cut.FindAll("[name=wzd-meet-note]"));
+        Assert.Empty(_model.ValidateWhere());
+    }
+
+    [Fact]
+    public void PickingOwnLinkAfterZoom_GoesBackToTheField_AndRefusesAnEmptyOne()
+    {
+        _model.Zoom = ZoomChoice.AvailableLicensed;
+        _model.ZoomPicked = true;
+        _model.SetFormat(EventFormat.Online);
+        var cut = RenderStep();
+
+        SegItems(cut, 1)[0].Click();
+
+        Assert.False(_model.UsesZoom);
+        Assert.Single(cut.FindAll("input[name=wzd-link]"));
+        Assert.Contains(WhereError.LinkRequired, _model.ValidateWhere());
+    }
+
+    [Fact]
+    public void ForAPaidZoom_PersonalLinksAreOnByDefault_AndTheSwitchIsPerClass()
+    {
+        _model.Zoom = ZoomChoice.AvailableLicensed;
+        _model.ZoomPicked = true;
+        _model.SetFormat(EventFormat.Online);
+        var cut = RenderStep();
+
+        var sw = cut.Find("[name=wzd-zoom-personal-switch]");
+        Assert.Equal("true", sw.GetAttribute("aria-checked"));
+        Assert.True(_model.UsesPersonalLinks);
+
+        sw.Click();
+
+        Assert.False(_model.ZoomPersonalLinks);
+        Assert.False(_model.UsesPersonalLinks);
+        Assert.Equal("false", cut.Find("[name=wzd-zoom-personal-switch]").GetAttribute("aria-checked"));
+        Assert.True(_changes > 0);
+    }
+
+    [Fact]
+    public void ForAFreeZoom_PersonalLinksAreOffAndDisabled_WithTheReasonInWords()
+    {
+        _model.Zoom = ZoomChoice.AvailableBasic;
+        _model.ZoomPicked = true;
+        _model.SetFormat(EventFormat.Online);
+        var cut = RenderStep();
+
+        var sw = cut.Find("[name=wzd-zoom-personal-switch]");
+        Assert.Equal("false", sw.GetAttribute("aria-checked"));
+        Assert.True(sw.HasAttribute("disabled"));
+        Assert.Contains(S("Wizard.Where.ZoomPersonalBasicSub"), cut.Find("[name=wzd-zoom-personal]").TextContent, StringComparison.Ordinal);
+        Assert.False(_model.UsesPersonalLinks);
+        Assert.True(_model.UsesZoom);
+    }
+
+    [Theory]
+    [InlineData(ZoomChoice.Unavailable, "Wizard.Where.ZoomUnavailable")]
+    [InlineData(ZoomChoice.Revoked, "Wizard.Where.ZoomRevoked")]
+    public void ALockedZoom_IsDrawnDisabled_WithItsReason_AndTheLinkFieldStays(ZoomChoice zoom, string reasonKey)
+    {
+        _model.Zoom = zoom;
+        _model.ZoomPicked = true;
+        _model.SetFormat(EventFormat.Online);
+        var cut = RenderStep();
+
+        var zoomSeg = SegItems(cut, 1)[1];
+        Assert.True(zoomSeg.HasAttribute("disabled"));
+        Assert.Contains(S(reasonKey), cut.Find("[name=wzd-zoom-locked]").TextContent, StringComparison.Ordinal);
+        Assert.False(_model.UsesZoom);
+        Assert.Single(cut.FindAll("input[name=wzd-link]"));
+        Assert.Empty(cut.FindAll("[name=wzd-zoom-personal]"));
+    }
+
+    [Fact]
+    public void WithBothGoogleAndZoomLocked_BothAreDisabled_AndOwnLinkIsTheOnlyWay()
+    {
+        _model.GoogleMeet = GoogleMeetChoice.Unavailable;
+        _model.Zoom = ZoomChoice.Unavailable;
+        _model.SetFormat(EventFormat.Online);
+        var cut = RenderStep();
+
+        var items = SegItems(cut, 1);
+        Assert.False(items[0].HasAttribute("disabled"));
+        Assert.True(items[1].HasAttribute("disabled"));
+        Assert.True(items[2].HasAttribute("disabled"));
+        Assert.Equal("true", items[0].GetAttribute("aria-checked"));
+    }
+
+    [Fact]
+    public void ARepeatingClass_NeverOffersZoom_OneClassOneMeeting()
+    {
+        _model.Zoom = ZoomChoice.AvailableLicensed;
+        _model.ZoomPicked = true;
+        _model.SetFormat(EventFormat.Online);
+        var today = DateOnly.FromDateTime(new DateTime(2026, 10, 14));
+        _model.SetPickedDays([today.AddDays(1), today.AddDays(8)], today);
+
+        Assert.False(_model.ZoomOffered);
+        Assert.False(_model.UsesZoom);
+    }
+
+    [Fact]
+    public void ZoomIsOfferedForOnlinePlusOffline_Too()
+    {
+        _model.Zoom = ZoomChoice.AvailableLicensed;
+        _model.SetFormat(EventFormat.Hybrid);
+        var cut = RenderWithHalls();
+
+        Assert.Contains(cut.FindAll(".seg"), g => g.TextContent.Contains("Zoom", StringComparison.Ordinal) && g.QuerySelectorAll(".seg-item").Length == 2);
     }
 }

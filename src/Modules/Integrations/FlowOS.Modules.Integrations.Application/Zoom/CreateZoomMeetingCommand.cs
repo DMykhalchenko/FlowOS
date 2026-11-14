@@ -48,37 +48,36 @@ public sealed class CreateZoomMeetingHandler
 
         var recover = false;
         var request = await _requests.FindAsync(command.ActorId, command.PendingSlotId, cancellationToken).ConfigureAwait(false);
+        switch (request?.Status)
+        {
+            case ZoomMeetingRequestStatus.Created:
+                return new CreateZoomMeetingResult(request.MeetingId!.Value, request.JoinUrl!);
+            case ZoomMeetingRequestStatus.Deleted:
+                throw new InvalidOperationException("zoom.request.already_resolved");
+            case ZoomMeetingRequestStatus.Requested when command.Now - request.UpdatedAt < InFlightWindow:
+                throw new InvalidOperationException(ZoomErrors.RequestInProgress);
+            case ZoomMeetingRequestStatus.Requested or ZoomMeetingRequestStatus.Unknown:
+                // Unknown, or Requested long enough ago that the process must have died around the call.
+                recover = true;
+                break;
+        }
+
+        // The token is taken BEFORE anything is written: an unreadable or revoked credential must not leave a request row behind that reads as «in flight» for two minutes.
+        var accessToken = await _tokens.GetAsync(connection, command.Now, cancellationToken).ConfigureAwait(false);
+
         if (request is null)
         {
-            // Written BEFORE the call: whatever happens next, a retry finds this row (the unique key makes a racing
-            // second insert fail here, before it can reach Zoom).
+            // Written BEFORE the call to Zoom: whatever happens next, a retry finds this row (the unique key makes a racing second insert fail here, before it can reach Zoom).
             request = ZoomMeetingRequest.Begin(command.ActorId, command.PendingSlotId, command.Now);
             await _requests.AddAsync(request, cancellationToken).ConfigureAwait(false);
             await _requests.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
-        else
+        else if (request.Status == ZoomMeetingRequestStatus.Failed)
         {
-            switch (request.Status)
-            {
-                case ZoomMeetingRequestStatus.Created:
-                    return new CreateZoomMeetingResult(request.MeetingId!.Value, request.JoinUrl!);
-                case ZoomMeetingRequestStatus.Deleted:
-                    throw new InvalidOperationException("zoom.request.already_resolved");
-                case ZoomMeetingRequestStatus.Failed:
-                    // Zoom said no: nothing exists on its side, so a new attempt needs no search.
-                    request.Retry(command.Now);
-                    await _requests.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-                    break;
-                case ZoomMeetingRequestStatus.Requested when command.Now - request.UpdatedAt < InFlightWindow:
-                    throw new InvalidOperationException(ZoomErrors.RequestInProgress);
-                default:
-                    // Unknown, or Requested long enough ago that the process must have died around the call.
-                    recover = true;
-                    break;
-            }
+            // Zoom said no: nothing exists on its side, so a new attempt needs no search.
+            request.Retry(command.Now);
+            await _requests.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
-
-        var accessToken = await _tokens.GetAsync(connection, command.Now, cancellationToken).ConfigureAwait(false);
 
         if (recover)
         {

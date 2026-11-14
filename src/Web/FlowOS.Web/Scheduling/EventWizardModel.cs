@@ -246,6 +246,14 @@ public sealed class EventWizardModel
     public ZoomChoice Zoom { get; set; } = ZoomChoice.Hidden;
     public bool? ZoomPicked { get; set; }
 
+    // «Особисті посилання учням» (board EventWhereOnlineZoom): on by default for a paid Zoom, per class, no global setting; a free Zoom cannot (EventWhereOnlineZoomBasic). The save keeps the answer
+    // for Z2 (#10374), which registers each booked student; until then it changes nothing but this row.
+    public bool ZoomPersonalLinks { get; set; } = true;
+
+    public bool ZoomCanOfferPersonalLinks => UsesZoom && Zoom == ZoomChoice.AvailableLicensed;
+
+    public bool UsesPersonalLinks => ZoomCanOfferPersonalLinks && ZoomPersonalLinks;
+
     public bool ZoomOffered => Zoom != ZoomChoice.Hidden && IsOnline && !IsEditing && !IsSeries;
 
     public bool UsesZoom => ZoomOffered && Zoom is ZoomChoice.AvailableBasic or ZoomChoice.AvailableLicensed && ZoomPicked == true;

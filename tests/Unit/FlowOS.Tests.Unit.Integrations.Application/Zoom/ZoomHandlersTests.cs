@@ -336,6 +336,33 @@ public sealed class ZoomHandlersTests
         Assert.Equal(0, _api.CreateCalls);
     }
 
+    [Fact]
+    public async Task Create_WithATokenThatCannotBeRead_IsARevocation_LeavesNoRequestBehind_AndNeverCallsZoom()
+    {
+        await ConnectAsync();
+        _encryption.Unreadable = true;
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => CreateHandler().HandleAsync(Create(Guid.NewGuid(), Now.AddMinutes(10)), CancellationToken.None));
+
+        Assert.Equal(ZoomErrors.ConnectionRevoked, ex.Message);
+        Assert.Empty(_requests.Store);
+        Assert.Equal(0, _api.CreateCalls);
+        var connection = Assert.Single(_connections.Store);
+        Assert.Equal(ZoomConnectionStatus.Revoked, connection.Status);
+        Assert.Null(connection.RefreshTokenRef);
+    }
+
+    [Fact]
+    public async Task Create_WhenTheRefreshIsRefused_LeavesNoRequestRowBehind()
+    {
+        await ConnectAsync();
+        _api.RefreshFailure = Failure(ZoomApiFailure.Unauthorized, "invalid_grant");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CreateHandler().HandleAsync(Create(Guid.NewGuid(), Now.AddHours(2)), CancellationToken.None));
+
+        Assert.Empty(_requests.Store);
+    }
+
     // — delete —
 
     [Fact]
