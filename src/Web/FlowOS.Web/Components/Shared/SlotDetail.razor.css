@@ -214,3 +214,34 @@
 .sld-pause-row-state { display: block; margin-top: 2px; font-size: 12px; color: var(--fire-ink); }
 .sld-pause-row-end { text-align: right; }
 .sld-pause-row-badge { display: block; font-size: 14px; font-weight: 700; color: var(--fire-ink); }
+
+/* #10412 (board SlotOwnerAdd) — «Записані» with «+ Додати» at the end of the header; the grammar of EventDetail's .ev-signup-*. */
+.sld-signups { display: flex; flex-direction: column; }
+.sld-signups-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.sld-signups-heading { font: 600 var(--text-sm)/1.2 var(--sans); color: var(--sumi); margin: 0; }
+.sld-signups-add {
+    min-height: 44px; padding: 0 4px; margin: -12px -4px -12px 0;
+    background: none; border: 0; cursor: pointer;
+    font: 700 var(--text-sm)/1.2 var(--sans);
+    color: var(--take-ink);
+}
+.sld-signups-add:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+.sld-signups-add:disabled { cursor: default; color: var(--sumi-3); }
+@media (hover: hover) {
+    .sld-signups-add:hover:not(:disabled) { text-decoration: underline; }
+}
+.sld-signups-divider { border: 0; border-top: 1px solid var(--line); margin: 12px 0 0; }
+.sld-signups-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.sld-signups-row { display: flex; align-items: center; gap: 12px; padding: 8px 4px; position: relative; }
+.sld-signups-row::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: 0; height: 1px; background: var(--line); }
+.sld-signups-row:last-child::after { display: none; }
+.sld-signups-av { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; display: flex; border: 1.5px solid var(--sumi-4); }
+.sld-signups-body { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.sld-signups-name { font-size: 14px; color: var(--sumi); }
+.sld-signups-sub { font-size: 12px; color: var(--sumi-3); }
+.sld-signups-more {
+    align-self: flex-start; min-height: 44px; padding: 0 4px; background: none; border: 0; cursor: pointer;
+    font: 700 var(--text-sm)/1.2 var(--sans); color: var(--take-ink);
+}
+.sld-signups-more:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+.sld-signups-queue { font: 600 var(--text-xs)/1 var(--sans); letter-spacing: .04em; color: var(--sumi-3); margin: 4px 0 0; }
