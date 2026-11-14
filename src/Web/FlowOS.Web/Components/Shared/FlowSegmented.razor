@@ -19,7 +19,7 @@
     {
         var idx = i;
         var on = ActiveIndex == idx;
-        var locked = LockedIndex == idx;
+        var locked = IsLocked(idx);
         <button type="button"
                 class="seg-item @(on ? "seg-on" : "") @(locked ? "seg-locked" : "")"
                 role="radio"
@@ -91,6 +91,9 @@
     /// option (e.g. an invite flow gated on a future feature) without letting it be chosen.</summary>
     [Parameter] public int? LockedIndex { get; set; }
 
+    /// <summary>More segments locked besides <see cref="LockedIndex"/> (the wizard locks «Google Meet» and «Zoom» independently); they carry no hint of their own — the reason is a line under the control.</summary>
+    [Parameter] public int[]? LockedIndexes { get; set; }
+
     /// <summary>Small hint badge shown on the locked option (e.g. "незабаром" / "coming soon").</summary>
     [Parameter] public string? LockedHint { get; set; }
 
@@ -110,7 +113,9 @@
     // Roving tabindex: one stop for the group — the chosen segment, or the first when none is chosen — and the arrows move inside it (D52-K10; the radiogroup pattern).
     private bool TabStop(int idx) => HasActive ? ActiveIndex == idx : idx == FirstEnabled();
 
-    private int FirstEnabled() => Enumerable.Range(0, Items.Length).FirstOrDefault(i => LockedIndex != i);
+    private int FirstEnabled() => Enumerable.Range(0, Items.Length).FirstOrDefault(i => !IsLocked(i));
+
+    private bool IsLocked(int idx) => LockedIndex == idx || LockedIndexes?.Contains(idx) == true;
 
     private async Task OnKeyDown(KeyboardEventArgs e)
     {
@@ -126,7 +131,7 @@
         for (var i = 1; i <= Items.Length; i++)
         {
             var next = (((from + step * i) % Items.Length) + Items.Length) % Items.Length;
-            if (LockedIndex == next) continue;
+            if (IsLocked(next)) continue;
             await SetActive(next);
             _focusAfterRender = next;
             return;
@@ -146,7 +151,7 @@
 
     private async Task SetActive(int idx)
     {
-        if (LockedIndex == idx) return;
+        if (IsLocked(idx)) return;
 
         ActiveIndex = idx;
         await ActiveIndexChanged.InvokeAsync(idx);

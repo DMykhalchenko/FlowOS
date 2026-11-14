@@ -5021,6 +5021,20 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Where.ZoomLimit" xml:space="preserve">
     <value>Zoom does not allow more meetings today and the class was not saved. Try tomorrow or choose «My own link».</value>
   </data>
+  <data name="Wizard.Where.MeetZoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="Wizard.Where.ZoomNote" xml:space="preserve">
+    <value>We create the meeting in your Zoom when you save the class. Booking opens once the link is ready.</value>
+  </data>
+  <data name="Wizard.Where.ZoomPersonal" xml:space="preserve">
+    <value>Personal links for students</value>
+  </data>
+  <data name="Wizard.Where.ZoomPersonalSub" xml:space="preserve">
+    <value>Each booked student gets their own link, which cannot be passed on.</value>
+  </data>
+  <data name="Wizard.Where.ZoomPersonalBasicSub" xml:space="preserve">
+    <value>Needs a paid Zoom. Everyone gets one shared link.</value>
   <data name="Wizard.Premises.PowerQueue" xml:space="preserve">
     <value>Outage queue</value>
   </data>

@@ -4994,6 +4994,20 @@ Email: {Email}
   <data name="Wizard.Where.ZoomLimit" xml:space="preserve">
     <value>Zoom не дозволяє створити більше зустрічей на сьогодні, заняття не збережено. Спробуйте завтра або виберіть «Своє посилання».</value>
   </data>
+  <data name="Wizard.Where.MeetZoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="Wizard.Where.ZoomNote" xml:space="preserve">
+    <value>Зустріч створимо у вашому Zoom, коли ви збережете заняття. Записатися можна буде після того, як посилання буде готове.</value>
+  </data>
+  <data name="Wizard.Where.ZoomPersonal" xml:space="preserve">
+    <value>Особисті посилання учням</value>
+  </data>
+  <data name="Wizard.Where.ZoomPersonalSub" xml:space="preserve">
+    <value>Кожен записаний отримає своє посилання, яке не можна переслати іншому.</value>
+  </data>
+  <data name="Wizard.Where.ZoomPersonalBasicSub" xml:space="preserve">
+    <value>Потрібен платний Zoom. Усі отримають одне спільне посилання.</value>
   <data name="Wizard.Premises.PowerQueue" xml:space="preserve">
     <value>Черга відключень</value>
   </data>
