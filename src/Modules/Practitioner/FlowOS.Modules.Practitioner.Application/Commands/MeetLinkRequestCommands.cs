@@ -63,12 +63,14 @@ public sealed class RetryMeetLinkHandler
     }
 }
 
-// What the worker needs to act on one pending wish. NotConnected cannot be cured by waiting; NoEventYet can (the class's own calendar
-// push runs from the outbox and may not have made the event yet).
+// What the worker needs to act on one pending wish. NotConnected cannot be cured by waiting. NoEvent is the usual case for a draft: the class's
+// calendar event is made by the outbox push only when the class is PUBLISHED (a draft raises no ScheduleCreated), and publishing an online class
+// needs its link (INV-SCH-008) — so the Meet cannot wait for that event; the worker makes the event itself (owner, 2026-11-14) and records it as
+// synced, which the later publish push then skips. Ready means the event already exists and only needs its Meet link.
 public enum MeetLinkPreparationOutcome
 {
     NotConnected = 0,
-    NoEventYet = 1,
+    NoEvent = 1,
     NoToken = 2,
     Ready = 3,
 }
@@ -78,7 +80,9 @@ public sealed record MeetLinkPreparation(
     PractitionerIntegrationId? IntegrationId = null,
     string? AccessToken = null,
     string? GoogleEventId = null,
-    string? GoogleCalendarId = null);
+    string? GoogleCalendarId = null,
+    bool UsesAppCalendar = false,
+    string? FlowOsCalendarId = null);
 
 // The port the Web job depends on, so the job's decisions can be tested without the token machinery behind the handler.
 public interface IMeetLinkPreparer
@@ -121,14 +125,19 @@ public sealed class PrepareMeetLinkHandler : IMeetLinkPreparer
             return new MeetLinkPreparation(MeetLinkPreparationOutcome.NotConnected);
 
         var record = await _records.FindAsync(integration.Id, request.TenantId, request.SessionId, cancellationToken).ConfigureAwait(false);
-        if (record is not { State: CalendarSyncState.Synced, GoogleEventId: { } eventId })
-            return new MeetLinkPreparation(MeetLinkPreparationOutcome.NoEventYet);
 
         var token = await _tokens.ResolveAsync(integration, _time.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         if (token.Outcome != GoogleAccessTokenOutcome.Available)
         {
             _logger.LogWarning("No usable Google access token for actor {ActorId} ({Outcome}) — the Meet link waits.", request.PractitionerActorId.Value, token.Outcome);
             return new MeetLinkPreparation(MeetLinkPreparationOutcome.NoToken);
+        }
+
+        if (record is not { State: CalendarSyncState.Synced, GoogleEventId: { } eventId })
+        {
+            return new MeetLinkPreparation(
+                MeetLinkPreparationOutcome.NoEvent, integration.Id, token.AccessToken,
+                UsesAppCalendar: integration.UsesAppCalendar, FlowOsCalendarId: integration.FlowOsCalendarId);
         }
 
         return new MeetLinkPreparation(

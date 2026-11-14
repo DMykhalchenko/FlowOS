@@ -4859,4 +4859,19 @@ Email: {Email}
   <data name="SpaceInvitation.Error.OwnSpace" xml:space="preserve">
     <value>У вас уже є власний простір, тож бути адміністратором іншого ви не можете.</value>
   </data>
+  <data name="Wizard.Where.MeetOwn" xml:space="preserve">
+    <value>Своє посилання</value>
+  </data>
+  <data name="Wizard.Where.MeetGoogle" xml:space="preserve">
+    <value>Google Meet</value>
+  </data>
+  <data name="Wizard.Where.LinkAddress" xml:space="preserve">
+    <value>Адреса посилання</value>
+  </data>
+  <data name="Wizard.Where.MeetNote" xml:space="preserve">
+    <value>Посилання створимо в Google Календарі, коли ви збережете заняття. Воно з’явиться в занятті, а записатися можна буде після того, як посилання буде готове.</value>
+  </data>
+  <data name="Wizard.Where.MeetUnavailable" xml:space="preserve">
+    <value>Щоб створювати посилання Google Meet, підключіть Google Календар у налаштуваннях.</value>
+  </data>
 </root>

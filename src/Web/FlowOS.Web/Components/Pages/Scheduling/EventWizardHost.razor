@@ -123,6 +123,9 @@
     // as OnSaveDraft does for a draft. Raised only after the final pass is clean, so the page never has to refuse the model.
     [Parameter] public EventCallback<EventWizardModel> OnPublish { get; set; }
 
+    // DEC-406 (#10259) — whether «Google Meet» is offered beside «Своє посилання» for an online class; decided by the page (flag, the person's Google connection).
+    [Parameter] public GoogleMeetChoice GoogleMeet { get; set; } = GoogleMeetChoice.Hidden;
+
     // The studio's first-class-free policy is on, read by the page from Payments. The wizard only SHOWS it (a fact line on step 4, a suffix on the review): it is a
     // studio policy, not a field of the class, so nothing here writes it.
     [Parameter] public bool StudioTrialPolicy { get; set; }
@@ -229,6 +232,8 @@
     // arrive from the create page's async load, so default when they appear — once, never over a choice already made.
     protected override void OnParametersSet()
     {
+        _model.GoogleMeet = Existing is null ? GoogleMeet : GoogleMeetChoice.Hidden;
+
         // #9410 — a NEW class starts «Перше заняття» from the studio's own policy; the policy is read after the page's first render, so it is applied when it arrives and
         // again when the price changes (WhoStep), never over a value the person picked, and never over a class that is being edited, resumed or held.
         if (Existing is null && Resume is null)

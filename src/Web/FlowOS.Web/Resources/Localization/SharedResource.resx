@@ -4886,4 +4886,19 @@ Submitted: {SubmittedAt}</value>
   <data name="SpaceInvitation.Error.OwnSpace" xml:space="preserve">
     <value>You already run a space of your own, so you cannot administer another.</value>
   </data>
+  <data name="Wizard.Where.MeetOwn" xml:space="preserve">
+    <value>My own link</value>
+  </data>
+  <data name="Wizard.Where.MeetGoogle" xml:space="preserve">
+    <value>Google Meet</value>
+  </data>
+  <data name="Wizard.Where.LinkAddress" xml:space="preserve">
+    <value>Link address</value>
+  </data>
+  <data name="Wizard.Where.MeetNote" xml:space="preserve">
+    <value>We create the link in Google Calendar when you save the class. It appears on the class, and booking opens once the link is ready.</value>
+  </data>
+  <data name="Wizard.Where.MeetUnavailable" xml:space="preserve">
+    <value>To create Google Meet links, connect Google Calendar in settings.</value>
+  </data>
 </root>

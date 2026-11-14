@@ -57,6 +57,7 @@
 @inject FlowOS.Web.Profile.IPastClassClient PastClass
 @implements IAsyncDisposable
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+@inject FlowOS.Web.Practitioner.IGoogleMeetClient MeetClient
 
 <div class="@(ShortSheetOpen ? "ev-shell ev-shell--short" : "ev-shell")">
     @if (_state == ViewState.Loading)
@@ -370,7 +371,48 @@
         @* #8251 (EventOwnerDraft) — the dashed plate: booking is closed and students do not see the class. *@
         @if (IsDraftClass && _step == Step.None)
         {
-            <p class="ev-draft-plate" role="note">@Localizer["Detail.DraftPlate"]</p>
+            @* DEC-406 (#10259), boards EventOwnerMeetPending / EventOwnerMeetFailed / EventOwnerMeetOwn: a draft whose Google Meet link is being made, was not made, or is
+               being pasted by hand. The link itself is never shown (DEC-163). *@
+            @if (_meetState == FlowOS.Web.Practitioner.MeetLinkState.Pending)
+            {
+                <div class="ev-meet" name="ev-meet-pending">
+                    <div class="ev-meet-row"><span class="ev-meet-label">@Localizer["Detail.Meet.Row"]</span><span class="ev-meet-val ev-meet-val--ok" role="status">@Localizer["Detail.Meet.Pending"]</span></div>
+                </div>
+                <p class="ev-draft-plate" role="note">@Localizer["Detail.Meet.PendingNote"]</p>
+            }
+            else if (_meetState == FlowOS.Web.Practitioner.MeetLinkState.Failed && !_meetOwnOpen)
+            {
+                <div class="ev-meet" name="ev-meet-failed">
+                    <div class="ev-meet-row"><span class="ev-meet-label">@Localizer["Detail.Meet.Row"]</span><span class="ev-meet-val ev-meet-val--bad">@Localizer["Detail.Meet.Failed"]</span></div>
+                </div>
+                <p class="ev-draft-plate" role="alert">@Localizer["Detail.Meet.FailedNote"]</p>
+                <div class="ev-meet-links">
+                    <button type="button" class="ev-meet-link" name="ev-meet-retry" disabled="@_busy" @onclick="RetryMeetAsync">@Localizer["Detail.Meet.Retry"]</button>
+                    <button type="button" class="ev-meet-link" name="ev-meet-own" disabled="@_busy" @onclick="OpenMeetOwn">@Localizer["Detail.Meet.Own"]</button>
+                </div>
+            }
+            else if (_meetState == FlowOS.Web.Practitioner.MeetLinkState.Failed)
+            {
+                <div class="ev-meet" name="ev-meet-own-row">
+                    <div class="ev-meet-row">
+                        <span class="ev-meet-label">@Localizer["Detail.Meet.Row"]</span>
+                        <input class="ev-meet-field" name="ev-meet-link" type="url" inputmode="url" aria-label="@Localizer["Detail.Meet.OwnAria"]" value="@_meetOwnLink" @oninput="e => _meetOwnLink = e.Value?.ToString() ?? string.Empty" />
+                    </div>
+                </div>
+                <p class="ev-draft-plate" role="note">@Localizer["Detail.Meet.OwnNote"]</p>
+                @if (_meetOwnError is not null)
+                {
+                    <p class="ev-meet-err" role="alert">@_meetOwnError</p>
+                }
+                <div class="ev-meet-links">
+                    <button type="button" class="ev-meet-link" name="ev-meet-own-cancel" disabled="@_busy" @onclick="CloseMeetOwn">@Localizer["Detail.Meet.OwnCancel"]</button>
+                    <button type="button" class="ev-meet-link" name="ev-meet-own-save" disabled="@(_busy || string.IsNullOrWhiteSpace(_meetOwnLink))" @onclick="SaveMeetOwnAsync">@Localizer["Detail.Meet.OwnSave"]</button>
+                </div>
+            }
+            else
+            {
+                <p class="ev-draft-plate" role="note">@Localizer["Detail.DraftPlate"]</p>
+            }
         }
 
         @* The PRICE-AND-PAYMENT group (revision 4) — everything the viewer pays or acts on, in ONE block under the
@@ -2436,6 +2478,138 @@ else if (payOptions.Length == 1)
         }
     }
 
+    // DEC-406 (#10259) — the state of the wish for a Google Meet link on this DRAFT, for its owner only. While it is pending the draft re-reads every few seconds (up to two
+    // minutes): the worker settles it, and the host is looking at «Створюємо Google Meet…». A class that is not a draft, or not this person's, has no state to show.
+    private FlowOS.Web.Practitioner.MeetLinkState _meetState = FlowOS.Web.Practitioner.MeetLinkState.None;
+    private CancellationTokenSource? _meetPollCts;
+    private bool _meetOwnOpen;
+    private string _meetOwnLink = string.Empty;
+    private string? _meetOwnError;
+
+    private bool OwnsDraftForMeet => IsDraftClass && _model is not null && (_model.TenantId is null ? _ownsVenuelessSlot : _canEdit);
+
+    private async Task RefreshMeetStateAsync()
+    {
+        if (!OwnsDraftForMeet)
+        {
+            _meetState = FlowOS.Web.Practitioner.MeetLinkState.None;
+            return;
+        }
+
+        try
+        {
+            _meetState = await MeetClient.GetStateAsync(_model!.TenantId is { } tenant ? new TenantId(tenant) : null, SlotId, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A failed read shows the plain draft: nothing is invented about the link.
+            Logger.LogWarning(ex, "Reading the Google Meet state of draft {SlotId} failed", SlotId);
+            _meetState = FlowOS.Web.Practitioner.MeetLinkState.None;
+        }
+
+        if (_meetState == FlowOS.Web.Practitioner.MeetLinkState.Pending && _meetPollCts is null)
+            _ = PollMeetAsync();
+    }
+
+    private async Task PollMeetAsync()
+    {
+        _meetPollCts = new CancellationTokenSource();
+        var token = _meetPollCts.Token;
+        try
+        {
+            for (var i = 0; i < 30 && !token.IsCancellationRequested; i++)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(4), token);
+                var before = _meetState;
+                await InvokeAsync(async () =>
+                {
+                    await RefreshMeetStateAsync();
+                    // Settled: the link is on the class (or the wish failed) — re-read so the body and the dock say so.
+                    if (_meetState != before)
+                    {
+                        await LoadAsync();
+                        RefreshDock();
+                    }
+
+                    StateHasChanged();
+                });
+
+                if (_meetState != FlowOS.Web.Practitioner.MeetLinkState.Pending)
+                    break;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            _meetPollCts?.Dispose();
+            _meetPollCts = null;
+        }
+    }
+
+    private async Task RetryMeetAsync()
+    {
+        if (_busy || !OwnsDraftForMeet || _actor is not { } actor)
+            return;
+
+        _busy = true;
+        try
+        {
+            await MeetClient.RetryAsync(_model!.TenantId is { } tenant ? new TenantId(tenant) : null, SlotId, actor, CancellationToken.None);
+            await RefreshMeetStateAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+        }
+    }
+
+    private void OpenMeetOwn()
+    {
+        _meetOwnOpen = true;
+        _meetOwnLink = string.Empty;
+        _meetOwnError = null;
+    }
+
+    private void CloseMeetOwn()
+    {
+        _meetOwnOpen = false;
+        _meetOwnError = null;
+    }
+
+    // «Зберегти» of «Вставити своє»: the link goes onto the class through Scheduling's own command and the wish is dropped. The domain says what is wrong with a link.
+    private async Task SaveMeetOwnAsync()
+    {
+        if (_busy || !OwnsDraftForMeet || _actor is not { } actor || string.IsNullOrWhiteSpace(_meetOwnLink))
+            return;
+
+        _busy = true;
+        _meetOwnError = null;
+        try
+        {
+            await MeetClient.SetOwnLinkAsync(_model!.TenantId is { } tenant ? new TenantId(tenant) : null, SlotId, actor, _meetOwnLink.Trim(), CancellationToken.None);
+            _meetOwnOpen = false;
+            _meetOwnLink = string.Empty;
+            _busy = false;
+            await LoadAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _meetOwnError = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+        }
+    }
+
     private async Task LoadAsync()
     {
         // Generation token: FeedPage reuses one EventDetail across selections, so a fast A→B switch can
@@ -2599,6 +2773,9 @@ else if (payOptions.Length == 1)
                 ? await Client.GetMyParticipantAsync(_actor.Value, CancellationToken.None)
                 : null;
             if (gen != _gen) return; // a newer load superseded this one
+
+            await RefreshMeetStateAsync();
+            if (gen != _gen) return;
 
             _state = ViewState.Loaded;
         }
@@ -2839,7 +3016,7 @@ else if (payOptions.Length == 1)
                 // #8251 (EventTeacher) — «Скасувати» is the board's third key; «Дублювати» (#6608) went inside «Змінити» (EditOverviewClone), so the dock holds Open · Змінити · Скасувати at most.
                 if (_ownsVenuelessSlot && IsDraftClass)
                 {
-                    keys.Add(new DockKey(Localizer["Detail.OpenBooking"].Value, "check", EventCallback.Factory.Create(this, OpenDraftAsync), DockKeyKind.Primary, Enabled: !_busy));
+                    keys.Add(new DockKey(Localizer["Detail.OpenBooking"].Value, "check", EventCallback.Factory.Create(this, OpenDraftAsync), DockKeyKind.Primary, Enabled: !_busy && _meetState == FlowOS.Web.Practitioner.MeetLinkState.None));
                 }
 
                 if (_ownsVenuelessSlot && CanCancelHostedClass)
@@ -2900,7 +3077,7 @@ else if (payOptions.Length == 1)
             // #8251 (EventOwnerDraft) — a draft's dock is «Змінити · Відкрити запис»: nothing else is offered on a class nobody can book.
             if (_canEdit && IsDraftClass)
             {
-                keys.Add(new DockKey(Localizer["Detail.OpenBooking"].Value, "check", EventCallback.Factory.Create(this, OpenDraftAsync), DockKeyKind.Primary, Enabled: !_busy));
+                keys.Add(new DockKey(Localizer["Detail.OpenBooking"].Value, "check", EventCallback.Factory.Create(this, OpenDraftAsync), DockKeyKind.Primary, Enabled: !_busy && _meetState == FlowOS.Web.Practitioner.MeetLinkState.None));
             }
 
             // #2278/#2488 — the host's roster. Host-only, never on a cancelled class, and NEVER BEFORE THE
@@ -5137,6 +5314,8 @@ else if (payOptions.Length == 1)
     public async ValueTask DisposeAsync()
     {
         Dock.Exit(_dockToken);
+        _meetPollCts?.Cancel();
+        _meetPollCts?.Dispose();
         _terminalPollCts?.Cancel();
         _terminalPollCts?.Dispose();
 
