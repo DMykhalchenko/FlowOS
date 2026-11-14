@@ -38,7 +38,9 @@ public sealed record BookingDto(
     // The same confinement as above applies.
     DateTimeOffset? OnlineJoinedAtUtc = null,
     // DEC-274 item 2 (#7474) — true only on the DTO a cancellation returns when it came after the window.
-    bool CancelledWithoutRefund = false)
+    bool CancelledWithoutRefund = false,
+    // #7370 / DEC-233 — how the person attends; InPerson for a booking that never chose.
+    AttendanceMode AttendanceMode = AttendanceMode.InPerson)
 {
     public BookingSubject Subject => new(SubjectKind, SubjectId);
 
@@ -76,5 +78,6 @@ public sealed record BookingDto(
         b.MembershipId,
         b.Attribution,
         b.OnlineJoinedAtUtc,
-        b.CancelledWithoutRefund);
+        b.CancelledWithoutRefund,
+        b.AttendanceMode);
 }

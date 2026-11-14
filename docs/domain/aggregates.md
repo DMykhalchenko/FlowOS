@@ -299,7 +299,8 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 ### Aggregate: Booking
 - Purpose: reservation lifecycle for class slot.
 - Invariants:
-  - class capacity cannot be exceeded at confirmation point
+  - class capacity cannot be exceeded at confirmation point; on a HYBRID class (`ClassFormat.Hybrid`) only the hall's seats are counted — confirmed `InPerson` bookings (and held invitations) — and an `Online` booking is never refused for seats (INV-BKG-017, DEC-233 item 5, #7370)
+  - a booking carries `AttendanceMode` (`InPerson = 0`, `Online = 1`, append-only, stored and serialised by ordinal): an in-person-only class fixes `InPerson`, an online-only class fixes `Online` (the other is `booking.attendance_mode_not_offered`), a hybrid class asks the person and refuses a booking that does not say (`booking.attendance_mode_required`); rows that predate it read `InPerson`
   - booking for suspended tenant is forbidden
   - cancellation rules are enforced
   - the subject and the tenant of a booking are two axes (DEC-119 as refined by DEC-276, #7480): a `Client` subject belongs to a slot the tenant owns; a `PlatformActor` subject belongs to a slot a practitioner owns, and carries the tenant of the place when the class is held in a studio's hall (none when it is venue-less). The studio gets no `Client` for the person and sees only a number
@@ -312,6 +313,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - venue-less booking: the subject is the student's `PlatformActor` and there is no tenant (`CreateForVenuelessEvent`); only the slot's owner cancels it (`CancelAsSlotOwner`, #6311)
   - class moved online: a student who booked the in-person class before the move may leave outside the window (`CancelBecauseClassMovedOnline`, DEC-236 item 5, #7385), reason `moved_online`
   - class cancelled: each booking follows the class (`CancelBecauseClassCancelled`, reason `class_cancelled`, window-free)
+  - change how the person attends (`ChangeAttendanceMode`, #7370, DEC-233 item 4): a confirmed booking of a hybrid class moves between the hall and online until the class starts — a seat of the hall is checked when moving to `InPerson` (`booking.class_is_full`), from the start on it is refused (`booking.attendance_mode_change_after_start`), a class that is not hybrid has nothing to choose (`booking.attendance_mode_fixed`) -> `BookingAttendanceModeChanged`; the command runs under the slot capacity lock like booking itself
   - online join (`MarkOnlineJoined`, #7368): a confirmed participant went in through FlowOS; only the first join raises `OnlineJoined`
   - student note (`SetStudentNote`, #7675): up to 500 characters, refused on a cancelled booking; the text stays out of the outbox -> `BookingStudentNoteSet`
   - account merge (`MoveSubjectToActor`, #6092): a `PlatformActor` subject moves onto the survivor -> `BookingSubjectReassignedOnMerge`
@@ -321,6 +323,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 - Events:
   - BookingCreated
   - BookingConfirmed
+  - BookingAttendanceModeChanged
   - BookingCancelled
   - TrialClassClaimed
   - OnlineJoined

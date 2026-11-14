@@ -77,6 +77,12 @@ internal sealed class FakeBookingRepository : IBookingRepository
                   .GroupBy(b => b.SlotId)
                   .ToDictionary(g => g.Key, g => g.Count()));
 
+    public Task<IReadOnlyDictionary<SlotId, int>> CountConfirmedInPersonForSlotsAsync(IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyDictionary<SlotId, int>>(
+            _store.Where(b => slotIds.Contains(b.SlotId) && b.Status == BookingStatus.Confirmed && b.AttendanceMode == AttendanceMode.InPerson)
+                  .GroupBy(b => b.SlotId)
+                  .ToDictionary(g => g.Key, g => g.Count()));
+
     public Task<IReadOnlyDictionary<ClientId, IReadOnlyList<SlotId>>> GetActiveSlotIdsByClientsAsync(TenantId tenantId, IReadOnlyCollection<ClientId> clientIds, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task<IReadOnlyList<BookingAggregate>> GetBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<BookingAggregate>>(

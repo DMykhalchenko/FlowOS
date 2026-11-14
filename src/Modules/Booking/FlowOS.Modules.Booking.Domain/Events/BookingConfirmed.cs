@@ -50,7 +50,9 @@ public sealed record BookingConfirmed(
     Guid? MembershipId,
     bool IsTrial,
     DateTimeOffset OccurredAtUtc,
-    bool IsDiscountedTrial = false) : ICarriesPersonalData
+    bool IsDiscountedTrial = false,
+    // #7370 — how the person attends; trailing and defaulted so a payload from before it reads back as InPerson.
+    AttendanceMode AttendanceMode = AttendanceMode.InPerson) : ICarriesPersonalData
 {
     [JsonIgnore]
     public TenantId TenantId => TenantIdOrNull

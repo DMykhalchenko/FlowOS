@@ -209,6 +209,12 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int>("AttendanceMode")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("attendance_mode");
+
                     b.Property<string>("Attribution")
                         .HasColumnType("jsonb")
                         .HasColumnName("attribution");

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
@@ -149,5 +150,25 @@ public sealed class BookingRepositoryTenantScopeTests(SharedPostgresContainer po
         Assert.Equal(0, await repository.CountConfirmedForSlotAsync(stranger, slot, CancellationToken.None));
         Assert.Empty(await repository.GetBySlotAsync(stranger, slot, CancellationToken.None));
         Assert.Empty(await repository.GetActiveSlotIdsByClientsAsync(stranger, [client], CancellationToken.None));
+    }
+    // #7370 / DEC-233 — the mode is stored by ordinal and the hall's count reads in-person bookings only, over the real column.
+    [Fact]
+    public async Task AttendanceMode_IsPersistedAndTheHallCountIgnoresOnlineBookings()
+    {
+        var tenant = TenantId.New();
+        var slot = SlotId.New();
+        var hall = BookingAggregate.Create(tenant, ClientId.New(), slot, false, false, true, ClassStart, Now, slotFormat: ClassFormat.Hybrid, attendanceMode: AttendanceMode.InPerson);
+        var online = BookingAggregate.Create(tenant, ClientId.New(), slot, false, false, true, ClassStart, Now, slotFormat: ClassFormat.Hybrid, attendanceMode: AttendanceMode.Online);
+        hall.Confirm(5, false, Now, ClassFormat.Hybrid);
+        online.Confirm(0, false, Now, ClassFormat.Hybrid);
+        await SaveAsync(hall, online);
+
+        await using var ctx = new BookingDbContext(Options());
+        var repository = new BookingRepository(ctx);
+
+        Assert.Equal(2, await repository.CountConfirmedForSlotAsync(tenant, slot, CancellationToken.None));
+        Assert.Equal(1, (await repository.CountConfirmedInPersonForSlotsAsync([slot], CancellationToken.None))[slot]);
+        Assert.Equal(AttendanceMode.Online, (await repository.FindAsync(online.Id, tenant, CancellationToken.None))!.AttendanceMode);
+        Assert.Equal(1, await ctx.Database.SqlQuery<int>($"select attendance_mode as \"Value\" from booking.bookings where id = {online.Id.Value}").SingleAsync());
     }
 }

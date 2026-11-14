@@ -736,6 +736,15 @@ This is a source of truth for:
 - Severity: Medium
 - Error Code: `booking.slot_not_at_capacity`, `booking.promotion_not_yet_expired`, `booking.promotion_expired`, `booking.waitlist_entry_not_found`, `booking.not_found`
 
+
+### INV-BKG-017
+- Context: Booking
+- Aggregate: Booking
+- Rule: #7370 / DEC-233 items 4–5 — a booking carries how the person attends, `AttendanceMode` (`InPerson = 0`, `Online = 1`, append-only, stored and serialised by ordinal). An in-person-only class fixes `InPerson` and an online-only class fixes `Online` (asking for the other is refused, not ignored); a hybrid class asks the person at booking. The hall's seats of a hybrid class are counted over confirmed `InPerson` bookings only (and held invitations): the online part has no seat limit, so an `Online` booking is never refused for seats, while an online-only class keeps its capacity. The mode can change until the class starts (`Booking.ChangeAttendanceMode`, under the slot capacity lock) — a seat of the hall is checked when moving to `InPerson` — and from the start on it is read-only. Rows that predate the column read `InPerson`.
+- Severity: High
+- Error Code: `booking.attendance_mode_required`, `booking.attendance_mode_not_offered`, `booking.attendance_mode_fixed`, `booking.attendance_mode_change_after_start`, `booking.class_is_full`
+- Related: DEC-233, DEC-196, #7308, #7377
+
 ---
 
 ## Attendance
