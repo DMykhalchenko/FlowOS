@@ -8474,4 +8474,25 @@
   <data name="Settings.Section.Access" xml:space="preserve">
     <value>Доступи</value>
   </data>
+  <data name="Detail.AttendHall.One" xml:space="preserve">
+    <value>У залі · {0} місце</value>
+  </data>
+  <data name="Detail.AttendHall.Few" xml:space="preserve">
+    <value>У залі · {0} місця</value>
+  </data>
+  <data name="Detail.AttendHall.Many" xml:space="preserve">
+    <value>У залі · {0} місць</value>
+  </data>
+  <data name="Detail.AttendOnline" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="Detail.AttendAria" xml:space="preserve">
+    <value>Як будете</value>
+  </data>
+  <data name="Detail.AttendOnlineSoon" xml:space="preserve">
+    <value>посилання за 15 хв</value>
+  </data>
+  <data name="Detail.AttendHallRow" xml:space="preserve">
+    <value>У залі</value>
+  </data>
 </root>

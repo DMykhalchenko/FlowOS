@@ -34,6 +34,9 @@
     <h2 class="esv-title" data-testid="esv-title">@Title</h2>
     <p class="esv-when" data-testid="esv-when">@WhenLine</p>
 
+    @* A hybrid class asks how the student attends (D17-O7); nothing is drawn for any other class. *@
+    @AttendanceChoice
+
     <div class="esv-strip" data-testid="esv-strip">
         <div class="esv-cell">
             <div class="esv-dots" role="img" aria-label="@string.Format(Localizer["EventStudent.SeatsAria"].Value, Booked, Capacity)">
@@ -169,6 +172,7 @@
     [Parameter] public string? CancelLine { get; set; }
     [Parameter] public string? Notice { get; set; }
     [Parameter] public RenderFragment? PayChoice { get; set; }
+    [Parameter] public RenderFragment? AttendanceChoice { get; set; }
 
     private int Free => Math.Max(0, Capacity - Booked);
 

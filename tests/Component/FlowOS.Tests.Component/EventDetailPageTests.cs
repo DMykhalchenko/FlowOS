@@ -4142,6 +4142,78 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public Task<bool> FollowsAnyoneAsync(PlatformActorId follower, CancellationToken cancellationToken) => Task.FromResult(true);
     }
 
+    // ── #7377 / D17-O7 (board OnlineHyb) — a hybrid class asks how the student attends ──
+
+    private static EventDetailViewModel HybridModel(Guid id, int hallBooked = 4, string format = "Hybrid") =>
+        new(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null,
+            Format: format, HallBooked: hallBooked, MeetingProvider: "GoogleMeet");
+
+    [Fact]
+    public void HybridClass_OffersTheSegment_ThatFollowsTheHall_AndTheRoomRow()
+    {
+        var id = Guid.NewGuid();
+        UseClient(HybridModel(id));
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=attendance-choice]")));
+        Assert.Equal(2, cut.FindAll("[data-testid=attendance-choice] [role=radio]").Count);
+        Assert.Contains("In the hall · 4 seats", cut.Markup, StringComparison.Ordinal);
+
+        cut.FindAll("[data-testid=attendance-choice] [role=radio]")[1].Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Google Meet", cut.Find("[data-testid=attendance-row]").TextContent, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task HybridClass_BooksTheChosenMode()
+    {
+        var id = Guid.NewGuid();
+        UseClient(HybridModel(id));
+        var cut = RenderAsStudent(id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        cut.FindAll("[data-testid=attendance-choice] [role=radio]")[1].Click();
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Book").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.True(_fake!.Registered));
+        Assert.Equal(FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode.Online, _fake!.RegisteredMode);
+    }
+
+    [Fact]
+    public async Task HybridClass_WithAFullHall_DefaultsToOnline_AndNeverRefusesIt()
+    {
+        var id = Guid.NewGuid();
+        UseClient(HybridModel(id, hallBooked: 8));
+        var cut = RenderAsStudent(id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        var radios = cut.FindAll("[data-testid=attendance-choice] [role=radio]");
+        Assert.Equal("false", radios[0].GetAttribute("aria-checked"));
+        Assert.Equal("true", radios[1].GetAttribute("aria-checked"));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Book").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.True(_fake!.Registered));
+        Assert.Equal(FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode.Online, _fake!.RegisteredMode);
+    }
+
+    [Theory]
+    [InlineData("InPerson")]
+    [InlineData("Online")]
+    public void AClassThatIsNotHybrid_AsksNothing(string format)
+    {
+        var id = Guid.NewGuid();
+        UseClient(HybridModel(id, format: format));
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForAssertion(() => Assert.Contains("Вечірня віньяса", cut.Markup, StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll("[data-testid=attendance-choice]"));
+    }
+
     // ── #6978 / DEC-163 — an online class: «Місце» · «Онлайн», «Приєднатись», and the line before the window ──
 
     private const string OnlineRoom = "https://zoom.us/j/123456789?room=main";
@@ -4601,6 +4673,13 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             Registered = true;
             RegisteredTiming = timing;
             return Task.FromResult(RegisterResult);
+        }
+        // #7377 — the student's choice on a hybrid class; null is none was offered.
+        public FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode? RegisteredMode { get; private set; }
+        public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode? attendanceMode, CancellationToken ct)
+        {
+            RegisteredMode = attendanceMode;
+            return RegisterAsync(slotId, actor, email, timing, ct);
         }
         public Task<BookingPayFlow> GetBookingPayFlowAsync(Guid slotId, CancellationToken ct)
             => Task.FromResult(PayFlow);
