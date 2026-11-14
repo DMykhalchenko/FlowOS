@@ -159,4 +159,81 @@ public sealed class GetHostFeedHandlerTests
 
         Assert.Empty(result);
     }
+
+    // DEC-255 D21-S1 (#7432, board ActualSubst): the host's row says «шукаємо заміну» while the newest request is awaited, or was declined and no one has been put in since; not once someone
+    // accepted, and not once the host put a leader in after the decline.
+    private async Task<(IReadOnlyList<FeedSlotDto> Rows, ScheduleSlot Slot)> FeedWithRequest(Action<ScheduleSlot, SubstitutionRequest, StudioInstructor>? afterwards, bool decline)
+    {
+        var maria = StudioInstructor.Create(Studio, "Maria");
+        var olena = StudioInstructor.Create(Studio, "Olena");
+        var slot = ScheduleSlot.CreateHistoricalFixture(Studio, "Evening", new TimeRange(Now.AddDays(3), Now.AddDays(3).AddHours(1)), 12, "Yin", Space, maria.Id);
+        slot.OpenBooking();
+        var teacher = PlatformActorId.New();
+        var request = SubstitutionRequest.Request(Studio, slot.Id, SubstitutionScope.ThisClass, null, olena.Id, teacher, PlatformActorId.New(), slot.ScheduledRange.StartUtc, null, Now);
+        if (decline)
+            request.Decline(teacher, Now.AddHours(1));
+        afterwards?.Invoke(slot, request, olena);
+
+        var slots = new FakeScheduleSlotRepository();
+        await slots.AddAsync(slot, CancellationToken.None);
+        var instructors = new FakeStudioInstructorRepository();
+        await instructors.AddAsync(maria, CancellationToken.None);
+        await instructors.AddAsync(olena, CancellationToken.None);
+        var requests = new FakeSubstitutionRequestRepository();
+        await requests.AddAsync(request, CancellationToken.None);
+
+        var rows = await new GetHostFeedHandler(slots, instructors, requests).HandleAsync(new GetHostFeedQuery(Studio, Now, WindowEnd), CancellationToken.None);
+        return (rows, slot);
+    }
+
+    [Fact]
+    public async Task GetFeed_ARequestAwaited_MarksTheClassAsSeekingAReplacement()
+    {
+        var (rows, _) = await FeedWithRequest(null, decline: false);
+
+        Assert.True(Assert.Single(rows).SeekingReplacement);
+    }
+
+    [Fact]
+    public async Task GetFeed_ADeclinedRequest_StillSeeks_UntilALeaderIsPutIn()
+    {
+        var (declined, _) = await FeedWithRequest(null, decline: true);
+        Assert.True(Assert.Single(declined).SeekingReplacement);
+
+        var (replaced, slot) = await FeedWithRequest((s, _, olena) => s.ReplaceLeader(olena.Id, Now.AddHours(2)), decline: true);
+        var row = Assert.Single(replaced);
+        Assert.False(row.SeekingReplacement);
+        Assert.True(row.LeaderReplaced);
+        Assert.True(slot.LeaderReplaced);
+    }
+
+    [Fact]
+    public async Task GetFeed_AnAcceptedRequest_DoesNotSeek()
+    {
+        var (rows, _) = await FeedWithRequest((s, r, olena) => { r.Accept(r.RequestedActorId, Now.AddHours(1)); s.ReplaceLeader(olena.Id, Now.AddHours(1)); }, decline: false);
+
+        Assert.False(Assert.Single(rows).SeekingReplacement);
+    }
+
+    // The host's «Актуальне» rows are the commitments feed, not this one: it says the same, off the same reading.
+    [Fact]
+    public async Task Commitments_ARequestAwaited_MarksTheClassAsSeekingAReplacement()
+    {
+        var maria = StudioInstructor.Create(Studio, "Maria");
+        var olena = StudioInstructor.Create(Studio, "Olena");
+        var slot = ScheduleSlot.CreateHistoricalFixture(Studio, "Evening", new TimeRange(Now.AddDays(3), Now.AddDays(3).AddHours(1)), 12, "Yin", Space, maria.Id);
+        slot.OpenBooking();
+        var teacher = PlatformActorId.New();
+        var request = SubstitutionRequest.Request(Studio, slot.Id, SubstitutionScope.ThisClass, null, olena.Id, teacher, PlatformActorId.New(), slot.ScheduledRange.StartUtc, null, Now);
+        var slots = new FakeScheduleSlotRepository();
+        await slots.AddAsync(slot, CancellationToken.None);
+        var instructors = new FakeStudioInstructorRepository();
+        await instructors.AddAsync(maria, CancellationToken.None);
+        var requests = new FakeSubstitutionRequestRepository();
+        await requests.AddAsync(request, CancellationToken.None);
+
+        var rows = await new GetHostCommitmentsHandler(slots, instructors, requests).HandleAsync(new GetHostCommitmentsQuery(Studio, Now, WindowEnd), CancellationToken.None);
+
+        Assert.True(Assert.Single(rows).SeekingReplacement);
+    }
 }

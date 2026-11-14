@@ -29,6 +29,18 @@ public sealed class SubstitutionRequestRepository : ISubstitutionRequestReposito
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<SubstitutionRequest>> GetLatestForSlotsAsync(TenantId studioTenant, IReadOnlyList<ScheduleSlotId> slotIds, CancellationToken cancellationToken)
+    {
+        if (slotIds.Count == 0)
+            return [];
+
+        var requests = await _db.SubstitutionRequests
+            .Where(r => r.TenantId == studioTenant && slotIds.Contains(r.SlotId))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return [.. requests.GroupBy(r => r.SlotId).Select(g => g.OrderByDescending(r => r.RequestedAt).First())];
+    }
+
     public async Task<IReadOnlyList<SubstitutionRequest>> GetDuePendingAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
         => await _db.SubstitutionRequests
             .Where(r => r.Status == SubstitutionStatus.Pending && r.ResponseDeadlineUtc <= now)

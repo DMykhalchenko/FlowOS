@@ -17,6 +17,9 @@ public interface ISubstitutionRequestRepository
     // The asked teacher's own list. The one read with no tenant predicate: its callers are the teacher's OWN screen only, and the actor comes from the session.
     Task<IReadOnlyList<SubstitutionRequest>> ListForAskedActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 
+    // The newest request of each of these classes (a class with none is absent) — what says a class is still looking for a replacement: the newest is awaited, or was declined or lapsed.
+    Task<IReadOnlyList<SubstitutionRequest>> GetLatestForSlotsAsync(TenantId studioTenant, IReadOnlyList<ScheduleSlotId> slotIds, CancellationToken cancellationToken);
+
     // The sweeper's batch: Pending requests past their deadline, oldest first, bounded. Cross-tenant by design.
     Task<IReadOnlyList<SubstitutionRequest>> GetDuePendingAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
 

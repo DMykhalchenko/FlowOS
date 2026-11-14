@@ -37,6 +37,27 @@ public sealed class FlowClassRowTests : FlowOSTestContext
                 p.Add(x => x.OnOpen, EventCallback.Factory.Create(this, () => { }));
         });
 
+    // DEC-255 (#7432, boards SubstStudent, ActualSubst): a class whose leader was replaced adds «· заміна» to the leader's name; one that still looks for a replacement says so where
+    // the name stood, in its own terracotta class.
+    [Fact]
+    public void AReplacedLeader_AddsReplacementToTheName()
+    {
+        var cut = Render(Item() with { LeaderReplaced = true });
+
+        Assert.Equal("Марія Б. · replacement", cut.Find(".cr-w").TextContent.Trim());
+        Assert.DoesNotContain("cr-w--seeking", cut.Find(".cr-w").ClassName);
+    }
+
+    [Fact]
+    public void AClassLookingForAReplacement_SaysSoInPlaceOfTheLeader()
+    {
+        var cut = Render(Item() with { SeekingReplacement = true });
+
+        Assert.Equal("looking for a replacement", cut.Find(".cr-w").TextContent.Trim());
+        Assert.Contains("cr-w--seeking", cut.Find(".cr-w").ClassName);
+        Assert.DoesNotContain("Марія", cut.Find(".cr").TextContent);
+    }
+
     // #8147: the person's own place in the line is the row's state — «у черзі · 2», no «+N» mark (that is the host's count) — and the row's name carries it.
     [Fact]
     public void AClassThePersonWaitsFor_SaysInQueueAndThePlace_AsItsState()

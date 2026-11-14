@@ -15,11 +15,14 @@ public sealed class GetHostCommitmentsHandler
 {
     private readonly IScheduleSlotRepository _slots;
     private readonly IStudioInstructorRepository _instructors;
+    private readonly ISubstitutionRequestRepository? _substitutions;
 
-    public GetHostCommitmentsHandler(IScheduleSlotRepository slots, IStudioInstructorRepository instructors)
+    // `substitutions` is what lets the row say «шукаємо заміну» (D21-S1); a caller with none leaves every row without it.
+    public GetHostCommitmentsHandler(IScheduleSlotRepository slots, IStudioInstructorRepository instructors, ISubstitutionRequestRepository? substitutions = null)
     {
         _slots = slots;
         _instructors = instructors;
+        _substitutions = substitutions;
     }
 
     public async Task<IReadOnlyList<FeedSlotDto>> HandleAsync(
@@ -43,6 +46,7 @@ public sealed class GetHostCommitmentsHandler
             ? await _instructors.GetByIdsAsync(instructorIds, cancellationToken).ConfigureAwait(false)
             : [];
         var instructorMap = instructors.ToDictionary(i => i.Id);
+        var seeking = await SubstitutionSeeking.SlotIdsAsync(_substitutions, query.TenantId, slots, cancellationToken).ConfigureAwait(false);
 
         return slots
             .Select(s =>
@@ -65,7 +69,9 @@ public sealed class GetHostCommitmentsHandler
                     s.Format.ToString(),
                     s.OriginalStart,
                     s.ResumeAtUtc,
-                    s.Status.ToString());
+                    s.Status.ToString(),
+                    LeaderReplaced: s.LeaderReplaced,
+                    SeekingReplacement: seeking.Contains(s.Id));
             })
             .OrderBy(s => s.StartUtc)
             .ToList();

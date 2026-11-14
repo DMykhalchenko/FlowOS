@@ -130,6 +130,10 @@ public sealed class ActionItemsClient : IActionItemsClient
             if (leaderNeededOf.TryGetValue(item.Id, out var leaderTitle))
                 return row with { Title = leaderTitle };
 
+            // DEC-255 D21-S5 (#7432, board SubstStudent) — «Вечірня віньяса · заміна»: the booked person's row names the class and says it changed leader.
+            if (item.Type == ActionItemType.LeaderChanged && row.Title is { Length: > 0 } classTitle)
+                return row with { Title = string.Format(sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>()["Actual.Actions.LeaderChanged"].Value, classTitle) };
+
             return inviterOf.TryGetValue(item.Id, out var inviter) ? row with { Title = inviter } : row;
         })];
     }

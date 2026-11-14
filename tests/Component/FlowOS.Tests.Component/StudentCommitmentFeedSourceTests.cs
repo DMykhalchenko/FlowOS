@@ -70,6 +70,20 @@ public sealed class StudentCommitmentFeedSourceTests
         Assert.True(item.IsCancelled);
     }
 
+    // DEC-255 D21-S6 (#7432, board SubstStudent): a class whose leader was replaced says so on the student's own row, and a plain one does not.
+    [Fact]
+    public async Task AReplacedLeader_ReachesTheStudentsRow_AndAPlainClassDoesNot()
+    {
+        var replaced = Booking("Replaced", Now.AddDays(1), "Confirmed") with { LeaderReplaced = true };
+        var plain = Booking("Plain", Now.AddDays(2), "Confirmed");
+        var source = new StudentCommitmentFeedSource(new FakeBookingClient { Upcoming = [replaced, plain] }, new FakeAttendanceProjectionClient(), Avatars(), PaymentMarks());
+
+        var items = await source.GetAsync(new PlatformActorId(Guid.NewGuid()), Now.AddDays(-7), Now.AddDays(7));
+
+        Assert.True(items.Single(i => i.Title == "Replaced").LeaderReplaced);
+        Assert.False(items.Single(i => i.Title == "Plain").LeaderReplaced);
+    }
+
     [Fact]
     public async Task AClassInAnAlarm_ReachesTheStudentsRow_AndAPlainOneDoesNot()
     {

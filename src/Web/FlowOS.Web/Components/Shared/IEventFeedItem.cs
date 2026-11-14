@@ -104,6 +104,14 @@ public interface IEventFeedItem : IFeedItem
     // populate it; every other projection keeps its byte-identical eyebrow.
     bool IsGuestInstructor => false;
 
+    // DEC-255 D21-S6 (#7432, boards SubstStudent, ActualSubst) — the class's leader is not the one it was made with: the row says «Олена К. · заміна». Defaults false; the class projections
+    // (FeedEventItemDto) populate it.
+    bool LeaderReplaced => false;
+
+    // DEC-255 D21-S1 (#7432, board ActualSubst) — the class still looks for a replacement for a leader who cannot come: the row says «шукаємо заміну» in terracotta where the leader's name
+    // stood. Only the host's feed populates it.
+    bool SeekingReplacement => false;
+
     // #6108 — a settled-status word rendered in the RIGHT column (`fc-status-label`, next to the time),
     // for a cell whose STATUS axis needs marking but whose eyebrow's main slot is already spoken for by
     // a genuinely varying entity name (EnrollmentFeedItem: cross-tenant, so StudioName cannot be

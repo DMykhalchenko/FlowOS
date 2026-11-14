@@ -487,6 +487,19 @@
         {
             @* #7479 / D26 (BookedSheet, BookedSheetLate, DeskBooked) — the booked class's facts: «Де» with «Маршрут», «Що взяти», «Скасувати» with its two states. «Зберегти як» (calendar, Wallet) is a key of the dock and opens SaveAsSheet (#9239, BookedSheetSaveAs). *@
             <div class="ev-booked" data-testid="ev-booked-facts">
+                @if (_leaderOffer is { } leaderOffer)
+                {
+                    @* DEC-255 D21-S5 (#7432, board SubstStudent): the leader changed after this booking was made. «Веде X · замість Y», and the booking stays unless the person leaves. *@
+                    <div class="ev-bfact" data-testid="ev-leader-replaced">
+                        <span class="ev-bfact-value">@(leaderOffer.OriginalLeaderName is { } was
+                            ? string.Format(Localizer["Detail.LeaderReplaced.LeadsInstead"].Value, leaderOffer.LeaderName, was)
+                            : string.Format(Localizer["Detail.LeaderReplaced.Leads"].Value, leaderOffer.LeaderName))</span>
+                    </div>
+                    <div class="ev-bfact">
+                        <span class="ev-bfact-label">@Localizer["Detail.LeaderReplaced.YourBooking"]</span>
+                        <span class="ev-bfact-value">@Localizer["Detail.LeaderReplaced.Stays"]</span>
+                    </div>
+                }
                 @if (BookedAddress is { } bookedAddress)
                 {
                     <div class="ev-bfact">
@@ -653,6 +666,26 @@
         @if (_step == Step.Cancel)
         {
             <div @ref="_stepRef"></div>
+        }
+
+        @* DEC-255 D21-S5 (#7432, board SubstStudent) — «Скасувати безкоштовно»: a key that cancels asks first (D52-K1), as every destructive key of the dock does; the confirmation is a step of this
+           sheet, and FlowConfirmStep owns the dock («Назад» and «Скасувати безкоштовно») for as long as it is up. *@
+        @if (_step == Step.CancelFree)
+        {
+            <div @ref="_stepRef">
+                <FlowConfirmStep Question="@Localizer["Detail.LeaderReplaced.CancelQuestion"]"
+                                 ConfirmLabel="@Localizer["Detail.LeaderReplaced.CancelFree"]"
+                                 ConfirmIcon="cancel"
+                                 DoneAnnouncement="@Localizer["Detail.Cancelled"]"
+                                 OnConfirm="CancelBecauseLeaderReplacedAsync"
+                                 OnBack="BackFromStep">
+                    <Facts>
+                        <strong>@_model.Title</strong>
+                        <div>@StudioTime.ToDisplay(_model.StartUtc).ToString("d MMM, HH:mm")</div>
+                    </Facts>
+                    <Consequences>@Localizer["Detail.LeaderReplaced.CancelConsequences"]</Consequences>
+                </FlowConfirmStep>
+            </div>
         }
 
         @* #8251 (EventOwner / EventTeacher) — the host's «Скасувати»: the confirmation is a step of this sheet (D41-F6a), the reason is its required step, and FlowConfirmStep owns the dock
@@ -2069,7 +2102,7 @@ else if (payOptions.Length == 1)
 
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
-    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked, Join, CancelClass, TakeSeat, LeaderAdd }
+    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked, Join, CancelClass, TakeSeat, LeaderAdd, CancelFree }
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
 
@@ -2183,6 +2216,9 @@ else if (payOptions.Length == 1)
     private string? _notice;
 
     private Guid? _myBookingId;
+
+    // DEC-255 D21-S5 (#7432, board SubstStudent): set when this booking was made before the class's leader was replaced — the sheet then says who leads now and offers «Скасувати безкоштовно / Залишитись».
+    private LeaderReplacedOffer? _leaderOffer;
 
     // #6978 / DEC-163 — the guarded join-link read for an online class; NotAvailable for everything else.
     private FlowOS.Web.Booking.OnlineJoinResult _join = FlowOS.Web.Booking.OnlineJoinResult.NotAvailable;
@@ -2499,6 +2535,9 @@ else if (payOptions.Length == 1)
             var bookingId = model is not null && _actor is not null
                 ? await Client.GetMyBookingIdAsync(SlotId, _actor.Value, CancellationToken.None)
                 : null;
+            var leaderOffer = model is not null && bookingId is { } offeredBooking
+                ? await Client.GetLeaderReplacedOfferAsync(SlotId, offeredBooking, CancellationToken.None)
+                : null;
             var queueEntry = model?.TenantId is not null && _actor is not null && bookingId is null
                 ? await Client.GetMyQueueEntryAsync(SlotId, _actor.Value, CancellationToken.None)
                 : null;
@@ -2580,6 +2619,7 @@ else if (payOptions.Length == 1)
             _ownerRoster = null;
             _model = model;
             _myBookingId = bookingId;
+            _leaderOffer = leaderOffer;
             _myMode = myMode;
             _myQueueEntry = _queueExitPending ? null : queueEntry;
             _offer = offer;
@@ -3085,6 +3125,15 @@ else if (payOptions.Length == 1)
 
                 if (!cancelPrecedesPay && cancelBookingKey is not null)
                     keys.Add(cancelBookingKey);
+
+                // DEC-255 D21-S5 (#7432, board SubstStudent) — the leader was replaced after this booking: the dock is the one question, «Скасувати безкоштовно · Залишитись». A booking that still owes
+                // payment keeps its dock (the payment is the action that matters) and the body line alone says what changed.
+                if (_leaderOffer is not null && BookedFactsShown && !offerPay)
+                {
+                    keys.RemoveRange(1, keys.Count - 1);   // the sheet's own «Назад» (first) is dropped for a booked sheet further down, so the two keys are what stays
+                    keys.Add(new DockKey(Localizer["Detail.LeaderReplaced.CancelFree"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelFree), DockKeyKind.Destructive, Enabled: !_busy, Role: DockRoles.ConfirmOpener));
+                    keys.Add(new DockKey(Localizer["Detail.LeaderReplaced.Stay"].Value, "check", EventCallback.Factory.Create(this, CloseAsync), DockKeyKind.Primary, Enabled: !_busy));
+                }
             }
             // #2523 — no booking key on a class the viewer RUNS. Not «Записатися» and not «Долучитись»
             // either: joining the waitlist for your own class is the same nonsense one step removed. The
@@ -3234,6 +3283,8 @@ else if (payOptions.Length == 1)
         _ when _trialEligible && !_trialIsDiscounted => Localizer["Detail.PayFactTrial"].Value,
         _ => Localizer["Detail.PayFactAtStudio"].Value,
     };
+
+    private Task OpenCancelFree() { if (_busy) return Task.CompletedTask; EnterStep(Step.CancelFree); return Task.CompletedTask; }
 
     private Task OpenCancelFromDock() { if (_busy) return Task.CompletedTask; EnterStep(Step.Cancel); return Task.CompletedTask; }
 
@@ -5118,6 +5169,29 @@ else if (payOptions.Length == 1)
         };
         await LoadAsync();
         await OnBookingChanged.InvokeAsync();
+    }
+
+    // DEC-255 D21-S5 (#7432): the confirmation of «Скасувати безкоштовно». True once the booking is cancelled (the step closes and the sheet re-reads); a refusal stays on the step, said in the notice.
+    private async Task<bool> CancelBecauseLeaderReplacedAsync()
+    {
+        if (_myBookingId is null || _busy) return false;
+        _busy = true;
+        _notice = null;
+        StateHasChanged();
+        var outcome = await Client.CancelBecauseLeaderReplacedAsync(SlotId, _myBookingId.Value, CancellationToken.None);
+        _busy = false;
+        if (outcome != CancelOutcome.Cancelled)
+        {
+            _notice = outcome == CancelOutcome.ClassStarted ? Localizer["Detail.CancelWindowClosed"].Value : Localizer["Detail.CancelFailed"].Value;
+            StateHasChanged();
+            return false;
+        }
+
+        _step = Step.None;
+        _notice = Localizer["Detail.Cancelled"].Value;
+        await LoadAsync();
+        await OnBookingChanged.InvokeAsync();
+        return true;
     }
 
     private async Task ConfirmCancel()

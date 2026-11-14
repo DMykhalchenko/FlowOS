@@ -58,10 +58,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         bool myBookingIsTrial = false, bool hasCalendarConflict = false, bool trialIsDiscounted = false,
         long? trialDiscountedPriceKopecks = null, BookingPaymentState? paymentState = null,
         bool membershipNotCovering = false, FlowOS.Web.Booking.OnlineJoinResult? onlineJoin = null,
-        FlowOS.Web.Booking.OnlineRoomView? onlineRoom = null, FlowOS.Web.Booking.StudentQueuedEntryDto? myQueueEntry = null, bool leaveQueueThrows = false, FlowOS.Web.Booking.StudentSeatOfferDto? myOffer = null)
+        FlowOS.Web.Booking.OnlineRoomView? onlineRoom = null, FlowOS.Web.Booking.StudentQueuedEntryDto? myQueueEntry = null, bool leaveQueueThrows = false, FlowOS.Web.Booking.StudentSeatOfferDto? myOffer = null, LeaderReplacedOffer? leaderOffer = null)
     {
         Services.AddScoped<IEventDetailClient>(_ => _fake = new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible, myBookingIsTrial, hasCalendarConflict, trialIsDiscounted)
         {
+            LeaderOffer = leaderOffer,
             MyQueueEntry = myQueueEntry,
             MyOffer = myOffer,
             LeaveQueueThrows = leaveQueueThrows,
@@ -4765,6 +4766,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public Task<(bool IsTrial, bool IsDiscounted)> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken ct) =>
             Task.FromResult((_myBookingIsTrial, _myBookingIsTrial && _trialIsDiscounted));
         public List<(Guid BookingId, string ReasonCode)> CancelCalls { get; } = [];
+        public LeaderReplacedOffer? LeaderOffer { get; set; }
+        public List<Guid> LeaderCancelCalls { get; } = [];
+        public Task<LeaderReplacedOffer?> GetLeaderReplacedOfferAsync(Guid slotId, Guid bookingId, CancellationToken ct) => Task.FromResult(LeaderOffer);
+        public Task<CancelOutcome> CancelBecauseLeaderReplacedAsync(Guid slotId, Guid bookingId, CancellationToken ct)
+        {
+            LeaderCancelCalls.Add(bookingId);
+            return Task.FromResult(CancelOutcome.Cancelled);
+        }
         public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken ct)
         {
             CancelCalls.Add((bookingId, reasonCode));
@@ -6800,6 +6809,71 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.SlotId, model.SlotId));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='ev-booked-facts']")));
         return cut;
+    }
+
+    private IRenderedComponent<EventDetailPage> RenderBookedWithLeaderOffer(LeaderReplacedOffer? offer)
+    {
+        var id = Guid.NewGuid();
+        var start = Upcoming;
+        var model = new EventDetailViewModel(id, "Вечірня віньяса", start, start.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Олена Коваль", null, 8, 4, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(4));
+        UseClient(model, myBooking: Guid.NewGuid(), leaderOffer: offer);
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(user)))
+            .Add(p => p.SlotId, model.SlotId));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='ev-booked-facts']")));
+        return cut;
+    }
+
+    // DEC-255 D21-S5 (#7432, board SubstStudent): a booking made before the leader was replaced is told who leads now and who was meant to, that it stays, and gets the one question
+    // «Скасувати безкоштовно · Залишитись» in place of the ordinary dock.
+    [Fact]
+    public void ABookingBeforeALeaderChange_SaysWhoLeadsInsteadOfWhom_AndOffersToStayOrLeaveFree()
+    {
+        var cut = RenderBookedWithLeaderOffer(new LeaderReplacedOffer("Олена Коваль", "Марія Бондар"));
+
+        var line = cut.Find("[data-testid='ev-leader-replaced']").TextContent;
+        Assert.Contains("Олена Коваль", line);
+        Assert.Contains("Марія Бондар", line);
+        Assert.Equal(["Cancel for free", "Stay"], DockKeys.Select(k => k.Label));
+    }
+
+    [Fact]
+    public async Task CancelForFree_AsksTheLeaderReplacedCancel_NotTheOrdinaryOne()
+    {
+        JSInterop.SetupVoid("bringIntoView", _ => true);
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        var cut = RenderBookedWithLeaderOffer(new LeaderReplacedOffer("Олена Коваль", "Марія Бондар"));
+
+        await cut.InvokeAsync(() => DockKeys.Single(k => k.Label == "Cancel for free").OnClick.InvokeAsync());
+        Assert.Empty(_fake!.LeaderCancelCalls);   // the key only asks (D52-K1); the confirmation does the cancelling
+        cut.WaitForAssertion(() => Assert.Contains("Cancel your booking for free?", cut.Markup));
+        await cut.InvokeAsync(() => DockKeys.Single(k => k.Label == "Cancel for free").OnClick.InvokeAsync());
+
+        Assert.Single(_fake!.LeaderCancelCalls);
+        Assert.Empty(_fake.CancelCalls);
+    }
+
+    [Fact]
+    public async Task Stay_LeavesTheBookingAlone()
+    {
+        var cut = RenderBookedWithLeaderOffer(new LeaderReplacedOffer("Олена Коваль", null));
+
+        await cut.InvokeAsync(() => DockKeys.Single(k => k.Label == "Stay").OnClick.InvokeAsync());
+
+        Assert.Empty(_fake!.LeaderCancelCalls);
+        Assert.Empty(_fake.CancelCalls);
+    }
+
+    [Fact]
+    public void ABookingWithNoLeaderChange_ShowsNeitherTheLineNorTheFreeCancel()
+    {
+        var cut = RenderBookedWithLeaderOffer(null);
+
+        Assert.Empty(cut.FindAll("[data-testid='ev-leader-replaced']"));
+        Assert.DoesNotContain("Cancel for free", DockKeys.Select(k => k.Label));
     }
 
     // #7479 / D26 — the facts of a booked class: «Де» with «Маршрут», «Що взяти», the window.

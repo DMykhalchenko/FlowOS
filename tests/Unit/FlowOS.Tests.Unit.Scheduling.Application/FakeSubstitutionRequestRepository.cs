@@ -22,6 +22,10 @@ internal sealed class FakeSubstitutionRequestRepository : ISubstitutionRequestRe
     public Task<IReadOnlyList<SubstitutionRequest>> ListForAskedActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<SubstitutionRequest>>([.. _store.Where(r => r.RequestedActorId == actorId).OrderByDescending(r => r.RequestedAt)]);
 
+    public Task<IReadOnlyList<SubstitutionRequest>> GetLatestForSlotsAsync(TenantId studioTenant, IReadOnlyList<ScheduleSlotId> slotIds, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<SubstitutionRequest>>(
+            [.. _store.Where(r => r.TenantId == studioTenant && slotIds.Contains(r.SlotId)).GroupBy(r => r.SlotId).Select(g => g.OrderByDescending(r => r.RequestedAt).First())]);
+
     public Task<IReadOnlyList<SubstitutionRequest>> GetDuePendingAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<SubstitutionRequest>>(
             [.. _store.Where(r => r.Status == SubstitutionStatus.Pending && r.ResponseDeadlineUtc <= now).OrderBy(r => r.ResponseDeadlineUtc).Take(batchSize)]);
