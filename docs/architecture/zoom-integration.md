@@ -41,9 +41,10 @@ Online classes already carry a pasted link (`ScheduleSlot.MeetingLink`, DEC-163)
 | Wizard «Де», online, Zoom, personal links on | `EventWhereOnlineZoom` |
 | The same, Basic Zoom: personal links off and disabled, the reason in words | `EventWhereOnlineZoomBasic` |
 | «Хто прийшов» of a Zoom class, proposed from Zoom, the host confirms | `AttendZoom` |
-| Settings → «Інтеграції» of the person: «Zoom» connect / disconnect | to draw with Z1 |
+| «Налаштування» of teaching, the row «Zoom» after «Instagram»: connect, connected (licensed / free account in words), disconnect, connect again | `TeachZoom`, `TeachZoomOn`, `TeachZoomOnBasic`, `TeachZoomReconnect` (+ `DeskTeachZoom*`) |
+| Wizard «Де», «Zoom» locked: not connected, or Zoom stopped accepting access — the reason in words | `EventWhereOnlineZoomOff`, `EventWhereOnlineZoomRevoked` |
 | Booking a class with personal links: the consent line | to draw with Z2 |
-| Zoom refused while the class is being saved | one line on the create page, own link still there — no draft state (DEC-410); wording drawn with the wizard board |
+| Zoom refused while the class is being saved, or the host's 100 meetings a day are used | one line on the create page, own link still there — no draft state (DEC-410) | `EventWhereOnlineZoomRefused`, `EventWhereOnlineZoomLimit` |
 
 ## 5. Delivery — one epic, a stack per layer
 
