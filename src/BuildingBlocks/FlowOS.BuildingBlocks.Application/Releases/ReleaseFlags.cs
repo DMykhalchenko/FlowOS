@@ -303,5 +303,14 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The space's Google Business Profile: connect, import into the space page, the booking link (#10258, G4). Dark until Google approves the Business Profile API access request.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile];
+    /// <summary>The Google Meet link of an online class (DEC-406, #10259): the wizard offers «Google Meet» beside «Своє посилання», and FlowOS asks Google for the link on the class's
+    /// calendar event and puts it on the class. Dark because it is built in layers (the worker first, then the wizard choice and the draft row), because «who may join the room» is
+    /// not yet observed on staging, and because nothing here has been walked with a real account. On at staging for the walk; on in production by the owner's word.</summary>
+    public static readonly ReleaseFlag IntegrationsGoogleMeetLink = new(
+        name: "Release.Integrations.GoogleMeetLink",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The Google Meet link of an online class: the wizard choice, the worker, the draft's state (#10259, DEC-406). Dark until walked on staging with a real account.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink];
 }

@@ -76,6 +76,25 @@ public sealed class GoogleCalendarAdapter : IGoogleCalendarAdapter
         return new GoogleCalendarInsertedEvent(result.Id, MeetUrlOf(result.ConferenceData));
     }
 
+    public async Task<string?> AddMeetToEventAsync(string accessToken, string calendarId, string eventId, CancellationToken cancellationToken)
+    {
+        var body = new GoogleEventConferencePatch(new GoogleConferenceDataRequest(new GoogleCreateConferenceRequest(
+            Guid.NewGuid().ToString("N"), new GoogleConferenceSolutionKey("hangoutsMeet"))));
+        using var request = new HttpRequestMessage(
+            HttpMethod.Patch,
+            $"{BaseUrl}/calendars/{Uri.EscapeDataString(calendarId)}/events/{Uri.EscapeDataString(eventId)}?conferenceDataVersion=1")
+        {
+            Content = JsonContent.Create(body, options: SerializerOptions),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
+
+        var result = await response.Content.ReadFromJsonAsync<GoogleEventResponse>(SerializerOptions, cancellationToken).ConfigureAwait(false);
+        return MeetUrlOf(result?.ConferenceData);
+    }
+
     public async Task<string?> GetMeetUrlAsync(string accessToken, string calendarId, string eventId, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(
@@ -310,6 +329,8 @@ public sealed class GoogleCalendarAdapter : IGoogleCalendarAdapter
         GoogleEventDateTime End,
         GoogleExtendedPropertiesPayload? ExtendedProperties = null,
         GoogleConferenceDataRequest? ConferenceData = null);
+
+    private sealed record GoogleEventConferencePatch(GoogleConferenceDataRequest ConferenceData);
 
     private sealed record GoogleConferenceDataRequest(GoogleCreateConferenceRequest CreateRequest);
 

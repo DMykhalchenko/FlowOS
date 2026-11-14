@@ -69,6 +69,8 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<IPractitionerIntegrationRepository, EfPractitionerIntegrationRepository>();
         services.AddScoped<IPractitionerCalendarBusyBlockRepository, PractitionerCalendarBusyBlockRepository>();
         services.AddScoped<IPractitionerCalendarSyncRecordRepository, PractitionerCalendarSyncRecordRepository>();
+        // DEC-406 (#10259) — the wish for a Google Meet link on a class.
+        services.AddScoped<IMeetLinkRequestRepository, MeetLinkRequestRepository>();
         services.AddScoped<IPractitionerCalendarSyncEventPublisher, OutboxPractitionerCalendarSyncEventPublisher>();
 
         // TRC-PRACTITIONER-CALENDAR-001/TRC-GOOGLE-CALENDAR-001 (#4416) — Pattern B's OAuth code->token
@@ -194,6 +196,12 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<CompletePractitionerCalendarPullSyncHandler>();
         services.AddScoped<GetPractitionerCalendarBusyBlocksHandler>();
         services.AddScoped<PreparePractitionerCalendarSyncHandler>();
+        // DEC-406 (#10259) — the wish for a Google Meet link on a class: make it, retry it, prepare and record an attempt.
+        services.AddScoped<RequestMeetLinkHandler>();
+        services.AddScoped<RetryMeetLinkHandler>();
+        services.AddScoped<PrepareMeetLinkHandler>();
+        services.AddScoped<IMeetLinkPreparer>(sp => sp.GetRequiredService<PrepareMeetLinkHandler>());
+        services.AddScoped<RecordMeetLinkAttemptHandler>();
         services.AddScoped<CompletePractitionerCalendarSyncHandler>();
         services.AddScoped<SetPractitionerFlowOsCalendarHandler>();
         services.AddScoped<PreparePractitionerCalendarDeleteHandler>();
@@ -204,6 +212,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<IEmptinessProbe, PractitionerFeedTokenEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, HostFacetActivationEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PractitionerCalendarBusyBlockEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, MeetLinkRequestEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PractitionerIntegrationEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, DisciplineMasteryEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, MasteryOccurrenceCreditEmptinessProbe>();

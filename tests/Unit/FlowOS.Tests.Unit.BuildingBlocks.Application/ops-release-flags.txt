@@ -28,3 +28,4 @@ Release.Landing.Directions
 Release.Classes.Catalogue
 Release.Account.ReviewAccount
 Release.Integrations.GoogleBusinessProfile
+Release.Integrations.GoogleMeetLink

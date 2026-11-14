@@ -97,3 +97,4 @@ ShopDbContext.Product	unclassified - no token, no mechanism named yet
 TelegramDbContext.TelegramAnnouncementChannel	unclassified - no token, no mechanism named yet
 TelegramDbContext.TelegramBotConfig	unclassified - raises no events, changes state through its own methods, no token, no mechanism named yet (#8833)
 TelegramDbContext.TelegramIdentityBinding	unclassified - no token, no mechanism named yet
+PractitionerDbContext.MeetLinkRequest	state transitions refuse the wrong state (Pending only to Ready/Failed, Failed only to Pending), one row per class by the unique (tenant, session) index, settled by one worker in one web container — a lost update is a repeated attempt (#10259)
