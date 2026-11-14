@@ -2,7 +2,7 @@
 
 Trace IDs: D16-A2, DEC-229, D23-I3, DEC-260
 Issue: #7348 (parent #7286)
-Related: DEC-266, DEC-359, DEC-227, DEC-273, `integration-guidelines.md`, `integration-ownership-blueprint.md`
+Related: DEC-266, DEC-359, owner answers 2026-11-14 (provider, yellow level, power schedules), DEC-227, DEC-273, `integration-guidelines.md`, `integration-ownership-blueprint.md`
 
 ---
 
@@ -120,6 +120,26 @@ The consumer (Task #7347, not this one) does, on `SpaceAlarmChanged { Active }`:
 
 **Notifications (owner 2026-10-28): DEC-266 stands.** An alarm is a quiet banner, never a notification. The sentences of DEC-229 item 7 and DEC-227 A2 that say the booked «get a notification with the route» are marked *Superseded by DEC-266* in the decision log. What stays is the notification of the **new time** after a move past the threshold — a different event. The route to the shelter is the banner line («укриття 3 хв»), not a message.
 
+## Sources chosen (2026-11-14)
+
+Checked against the providers' own pages on 2026-11-14; each item is still **measured on a real token before the adapter relies on it**.
+
+- **`alerts.in.ua` — primary.** Free (the project lives on donations), a token by request form, **polling only**. Limits stated by the service: 8–10 requests a minute soft, 12 hard — so **one** platform poll for all regions, never per space. `/v2/iot/active_air_raid_alerts.json` returns one string covering every region uid (per uid: active / partly / none), which fits a single reconcile read. The service says it is not meant for critical infrastructure — consistent with DEC-266: FlowOS shows a state, it does not warn people.
+- **Ukraine Alarm via `siren.pp.ua` — fallback adapter.** A public wrapper used by Home Assistant (10 s polling, no key mentioned there); kinds: air (red / yellow), artillery, chemical and others. Built as a second `IAlarmSignalSource` adapter, switched on by the operator only when the primary is down; its terms of use are confirmed first. Two adapters never vote (*Two sources disagree* above): one is active at a time.
+- **Yellow level** — shown, never acted on (answer 6).
+- **Not used:** a messenger channel parser (above); `alerts.energy` for power (paid).
+
+## Power schedules (information only)
+
+A space may see the planned outage window for its address next to the class: «За графіком світла не буде 14:00–18:00». It is **information, nothing else**: no slot status, no rule, no notification, no cancellation (the same quiet register as DEC-266).
+
+- **Source:** the open data set `outage-data-ua` (GitHub, MIT) — one JSON file per region (`regionId`, `lastUpdated`, `fact`, `preset` with hourly schedules per queue, `lastUpdateStatus`), plus regional repositories in the same format. Volunteer-run, no SLA.
+- **Read** by one platform poll every 10–15 minutes of the raw files; platform-global data (`IPlatformGlobal`), like the alarm state.
+- **Queue:** the space's queue is set by hand in its premises settings (the data sets publish schedules by queue, not by address). No queue — no line.
+- **Stale or missing data shows nothing.** If `lastUpdated` is older than the schedule it describes, or the region is not covered, the line is absent rather than wrong.
+- **Before any code (first slice, no code):** measure which regions are covered (Kyiv city and oblast first), how fresh `lastUpdated` stays over three days, and whether the schema changed between commits. Record it here; a region without data is not built for.
+- Behind its own default-off flag (working name `Release.Integrations.PowerSchedule`).
+
 ## Failure and duplicate-signal behaviour
 
 | Case | Behaviour |
@@ -148,11 +168,13 @@ When built, the feature is gated by a default-off release flag (working name `Re
 
 | # | Question | Answer (owner 2026-10-28) |
 |---|---|---|
-| 1 | Which provider, and is its licence acceptable? | Terms are requested from both services; the choice follows their reply. Until then the terms are unverified and the build is a provider-independent port plus the manual signal. **Still open until they reply.** |
+| 1 | Which provider, and is its licence acceptable? | **Owner 2026-11-14:** `alerts.in.ua` is the primary source; the token request is filed (the owner's). Ukraine Alarm through `siren.pp.ua` is kept as the **second adapter**, a fallback behind the same port — its terms are confirmed before it is switched on. See *Sources chosen (2026-11-14)*. |
 | 2 | Does an alarm in a containing oblast or raion count for a space in a hromada? | Yes: any containing unit; the narrowest never cancels a wider one. |
 | 3 | An alarm with no `Cleared`? | After 3 h an action item «відбій не надійшов · Завершити тривогу» for the host; never removed automatically. |
 | 4 | DEC-266 or the notification sentence of DEC-229 item 7? | DEC-266. The notification sentences of DEC-229 item 7 and DEC-227 A2 are marked *Superseded by DEC-266*; the notification of the new time stays. |
 | 5 | Who may press the manual signal? | The owner of the space and its administrators; not the platform operator. |
+| 6 | The yellow level (an alarm in a neighbouring region)? | **Owner 2026-11-14:** shown only — a quiet line, never `Alarm`, never the space's rule. |
+| 7 | Power-outage schedules? | **Owner 2026-11-14:** information only, from free open data (`outage-data-ua`); no paid source (`alerts.energy` needs a subscription). See *Power schedules (information only)*. |
 
 ## What this issue delivers
 
