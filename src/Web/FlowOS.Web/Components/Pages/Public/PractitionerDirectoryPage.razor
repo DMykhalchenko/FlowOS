@@ -57,7 +57,7 @@
     @* D52-K14 N4 (owner 09.11; boards NeuControls, PractitionersPhone): the switcher is the K7 view switch (FlowSegmented) — a recessed track and one raised pill that glides
        under the chosen label (K10e). The totals of the lists stay in the labels («Викладачі 171»). *@
     <div class="pd-switch-wrap">
-        <FlowSegmented Items="FeedItems" ActiveIndex="FeedIndex" ActiveIndexChanged="OnFeedIndexChanged" AriaLabel="@Localizer["Directory.Feed.AriaLabel"]" Class="pd-switch" />
+        <FlowSegmented Items="FeedItems" Counts="FeedCounts" ActiveIndex="FeedIndex" ActiveIndexChanged="OnFeedIndexChanged" AriaLabel="@Localizer["Directory.Feed.AriaLabel"]" Class="pd-switch" />
     </div>
 
     @* #5488 — location and discipline share one row from desktop up (docs/ui/pages/practitioners/spec.md
@@ -875,7 +875,10 @@
         Navigate(_disciplines, _locality, string.IsNullOrWhiteSpace(typed) ? null : typed.Trim());
     }
 
-    private string[] FeedItems => [.. _feeds.Select(f => TabCount(f.Id) is { } n ? $"{f.Label} {n.ToString(System.Globalization.CultureInfo.CurrentCulture)}" : f.Label)];
+    private string[] FeedItems => [.. _feeds.Select(f => f.Label)];
+
+    // #10385 — the counts travel beside the labels, not inside them: a phone does not draw them (D52-C13), and only the CSS knows the width.
+    private string?[] FeedCounts => [.. _feeds.Select(f => TabCount(f.Id)?.ToString(System.Globalization.CultureInfo.CurrentCulture))];
 
     private int FeedIndex
     {

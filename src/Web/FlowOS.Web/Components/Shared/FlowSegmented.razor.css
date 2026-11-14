@@ -275,7 +275,7 @@
 }
 
 .seg:not(.seg-filled):not(.seg-tabs) .seg-item::before {
-    content: attr(data-text);
+    content: attr(data-text) attr(data-count);
     grid-area: 1 / 1;
     font-weight: 700;
     visibility: hidden;
@@ -299,6 +299,13 @@
 }
 
 .seg-none .seg-pill { opacity: 0; }
+
+/* #10385 / D52-C13 — a phone does not draw the counts beside the labels («Викладачі 30» is «Викладачі»): the four cells did not fit a 360 px screen. The invisible bold copy that sets the column width drops
+   the count with it, so the columns stay as wide as the label alone. */
+@media (max-width: 599px) {
+    .seg-count { display: none; }
+    .seg:not(.seg-filled):not(.seg-tabs) .seg-item::before { content: attr(data-text); }
+}
 
 @media (prefers-reduced-motion: reduce) {
     .seg-pill { transition: none; }
