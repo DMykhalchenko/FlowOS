@@ -4392,6 +4392,31 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains(dock.AllKeys(), k => k.Label == "Join");
     }
 
+    // #10376 — a view that REPLACES the body (the follower's here; the host's EventOwnerView is the same shape) used to leave the hidden anchor undrawn while the dock still carried the join key, so pressing it
+    // called activate() with an empty ElementReference and killed the circuit. The anchor now lives outside the view chain, so it is drawn whichever view is shown, and the link is still never printed.
+    [Fact]
+    public void OnlineClass_ARevealedLink_HasItsHiddenAnchor_EvenWhenAViewReplacesTheBody()
+    {
+        var id = Guid.NewGuid();
+        // A studio-less class asks the join read for any viewer, so the view that replaces the body is the only variable.
+        UseClient(new EventDetailViewModel(
+                SlotId: id, Title: "Онлайн", StartUtc: Upcoming, EndUtc: Upcoming.AddHours(1),
+                StudioName: string.Empty, TenantId: null, InstructorDisplayName: string.Empty, InstructorActorId: null,
+                Capacity: 8, Booked: 0, Status: "BookingOpen", HallName: null, PriceKopecks: null,
+                OwnerActorId: Guid.NewGuid(), Format: "Online"),
+            onlineJoin: new FlowOS.Web.Booking.OnlineJoinResult(
+                FlowOS.Web.Booking.OnlineJoinState.Revealed, FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(OnlineRoom)));
+        UseFollowerDetail(flagOn: true, FollowsOnly);
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".efv")));
+        var link = cut.Find("a.ev-join-link");
+        Assert.Equal(OnlineRoom, link.GetAttribute("href"));
+        Assert.Equal("true", link.GetAttribute("aria-hidden"));
+        Assert.DoesNotContain(OnlineRoom, cut.Markup.Replace($"href=\"{OnlineRoom}\"", string.Empty));
+    }
+
     // The control: the class's host keeps the DIRECT key (D17-O2 — their action is «Відкрити», a later slice), so no sheet opens.
     [Fact]
     public async Task OnlineClass_TheOwningPractitionersJoinKey_DoesNotOpenTheSheet()
