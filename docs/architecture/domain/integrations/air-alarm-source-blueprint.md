@@ -127,6 +127,27 @@ Checked against the providers' own pages on 2026-11-14; each item is still **mea
 - **`alerts.in.ua` — primary.** Free (the project lives on donations), a token by request form, **polling only**. Limits stated by the service: 8–10 requests a minute soft, 12 hard — so **one** platform poll for all regions, never per space. `/v2/iot/active_air_raid_alerts.json` returns one string covering every region uid (per uid: active / partly / none), which fits a single reconcile read. The service says it is not meant for critical infrastructure — consistent with DEC-266: FlowOS shows a state, it does not warn people.
 - **Ukraine Alarm via `siren.pp.ua` — fallback adapter.** A public wrapper used by Home Assistant (10 s polling, no key mentioned there); kinds: air (red / yellow), artillery, chemical and others. Built as a second `IAlarmSignalSource` adapter, switched on by the operator only when the primary is down; its terms of use are confirmed first. Two adapters never vote (*Two sources disagree* above): one is active at a time.
 - **Yellow level** — shown, never acted on (answer 6).
+
+### What the providers' own pages say (read 2026-11-14, #10378 layer 0)
+
+Read from `devs.alerts.in.ua` and `siren.pp.ua` / its GitHub repository on 2026-11-14, by one reader, once. **Nothing below is measured on a real token or a live response** — the token has not arrived — so each item still has to be confirmed by the first recorded response before the adapter relies on it.
+
+**`alerts.in.ua`**
+
+- **Base address** `https://api.alerts.in.ua`. The token goes in `Authorization: Bearer <token>` (a `?token=` query parameter also exists and is **not used** here: a token in a URL lands in logs). `If-Modified-Since` with the previous `Last-Modified` is documented «for all APIs»; `304` means unchanged. No `ETag`.
+- **`/v2/iot/active_air_raid_alerts.json`** is one string whose character position is the region **UID, read 0-based** (the docs index the body as `body[uid]`). Characters: `N` none · `R` active, red · `Y` active, yellow («попередня загроза») · **`P` partial** (some districts or hromadas of this unit are in alarm, the unit itself is not) · a **space** where no UID is assigned. The docs call it «JSON containing a string» but their curl example shows the bare string with no quotes: **the parser accepts both and the first recorded response decides which.** The older v1 form uses `A` for any active level and loses the yellow/red distinction — not used.
+- **`P` is not an alarm for a space.** A `P` on an oblast says only that something inside it is active; the space is in alarm when `R` stands on a unit that **contains it** (hromada, raion, oblast — answer 2 above). The narrowest unit's `N` never cancels a wider unit's `R`, and a wider unit's `P` never starts an alarm for a narrower one.
+- **`/v2/iot/active_air_raid_alerts_by_oblast.json`** (27 characters) is in a **different order from the UID table** (Crimea first, Kyiv city at index 9, while the UID table lists Kyiv city as 31). It is not used; reading it by UID would put a region's state on another region.
+- **`/v1/alerts/active.json`** carries the details: `location_uid`, `location_type`, `alert_type` (`air_raid`, `artillery_shelling`, …), `alert_level` (`red` / `yellow`), `started_at`, `finished_at`, `threats`. Used only if layer 1 needs `StartedAtUtc` from the source; the single-string endpoint is the reconcile read.
+- **Limits:** 8–10 requests a minute from one IP soft, 12 hard; over it `429`, and «systematic» violation blocks the IP and the token. Errors: `401` token missing, wrong, revoked or expired; `403` IP blocked or not available in the country; `429`. One platform poll every 10–15 s is 4–6 a minute.
+- **A public service must proxy**, never hand the token to a page or an app: FlowOS polls from the server and its users never reach the provider.
+- **Terms:** use is «at your own discretion and risk», «do not use the API for critical infrastructure», updates may lag, no continuity is promised, the project is run by volunteers and funded by donations. Using the API means accepting «встановлені Правила»; **no link to them was found in the page text that was read**, so commercial use, attribution and a licence are **unknown**, not «none». The owner's request through the same form is where that gets answered; the page itself says nothing on commercial use, and FlowOS's own stance (DEC-266: a state, never a warning) matches its «not for critical infrastructure» disclaimer.
+
+**Ukraine Alarm through `siren.pp.ua` (the fallback)**
+
+- **A one-person wrapper** (the page signs «Pavlo Annekov © 2022»; repository `PaulAnnekov/uasiren`) of the upstream `api.ukrainealarm.com`. The page is a single line with **no terms, no licence, no privacy text**, and **the repository states no licence**.
+- **Endpoints seen in its client:** `https://siren.pp.ua/api/v3/` + `alerts`, `alerts/{region_id}`, `alerts/status`, `regions`; GET; no key and no token; limit stated in its README **50 requests a minute per IP**. **The response fields were not read** — the client returns parsed JSON without naming them and the upstream Swagger answered `403` — so the adapter cannot be written from this note; it needs a recorded response.
+- **Precondition to switch it on, therefore not met:** its terms of use **cannot be confirmed from its own pages because there are none**. The operator's decision to enable it needs either the author's written word (a person, an open issue on the repository) or the upstream service's terms (`api.ukrainealarm.com`, not readable here). Until then the fallback adapter may be built against recorded fixtures but stays off.
 - **Not used:** a messenger channel parser (above); `alerts.energy` for power (paid).
 
 ## Power schedules (information only)
@@ -206,7 +227,7 @@ Owner 2026-10-28, by canon: **«Тривога» / «Відбій» by hand may 
 
 ## Delivery
 
-When built, the feature is gated by a default-off release flag (working name `Release.Integrations.AirAlarmSource`), per `docs/process/feature-flags.md`: introduced default-off with the first slice, enabled by the owner, removed after. It depends on #7347 for the consumer side and on the owner's answers below for the provider and the granularity.
+When built, the feature is gated by a default-off release flag `Release.Integrations.AirAlarmSource` (the name is final: owner 2026-11-14, in one style with `Release.Integrations.PowerSchedule`; `Release.Alarm.Source` in an earlier message was a slip), per `docs/process/feature-flags.md`: introduced default-off with the first adapter slice (layer 1 of #10378), enabled by the owner, removed after. #7347, the consumer side, is closed: the `Alarm = 4` status and the space rule exist, and the consumer of `SpaceAlarmChanged` is layer 3 of #10378.
 
 ## Decided by the owner, and what is still open
 

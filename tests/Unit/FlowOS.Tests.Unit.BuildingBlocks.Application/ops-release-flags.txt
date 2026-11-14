@@ -30,4 +30,5 @@ Release.Account.ReviewAccount
 Release.Integrations.GoogleBusinessProfile
 Release.Integrations.GoogleMeetLink
 Release.Integrations.PowerSchedule
+Release.Integrations.Zoom
 Release.Integrations.AirAlarmSource

@@ -1,0 +1,126 @@
+# Zoom Integration — Beta App Setup & Credential Guide (Z0)
+
+Trace ID: TRC-ZOOM-INTEGRATIONS-001
+Related: `docs/architecture/zoom-integration.md` (the design, sections 2, 5, 6), `google-integrations-setup.md` (the shape this file follows), `deploy-env-reference.md` (canonical env var names), DEC-163, DEC-232, DEC-364, DEC-406
+Status: Actionable for the **owner**; no FlowOS code reads any of this yet — layer Z1 (#10373) is the first code that does.
+Scope list checked against Zoom's published scope documentation on **2026-11-14**. Zoom renames scopes and moves screens; verify against the live Marketplace *Scopes* picker when you create the app, and record any name that differs (see *What to record back*).
+
+---
+
+## What this is
+
+A **Zoom general app, user-managed OAuth, in beta** — created by the owner in their own Zoom account. Each teacher authorises FlowOS to act on **their own** Zoom account (the connection belongs to the person, `IPlatformOwned`, no `TenantId` — design decision 1). A beta app needs **no Zoom app review**; review belongs to the later *Publish* layer and is out of scope here. Zoom's limit on how many users may authorise a beta app is **not yet measured** — record it (design section 6).
+
+Not requested, on purpose: **recordings** (`recording:read` — Z4 is a separate owner decision) and anything admin-wide the layers below do not use. A scope not in the table is a scope not to add.
+
+---
+
+## Scopes — each with the layer that needs it
+
+Granular names are the ones Zoom lists for the endpoint; take them from the Marketplace *Scopes* picker, not from memory.
+
+| Layer | Scope (granular) | What FlowOS does with it | Source of the name |
+|---|---|---|---|
+| Z1 | `meeting:write:meeting` | create the meeting when the class is saved (`POST /users/{userId}/meetings`) | Zoom granular-scopes list (*Create a meeting*) |
+| Z1 | `meeting:delete:meeting` | remove the meeting when the class cannot be created, or is cancelled | Zoom granular-scopes list (*Delete a meeting*) |
+| Z1 | `user:read:user` | read the host's plan, **Licensed or Basic** (`GET /users/me`, field `type`: 1 Basic, 2 Licensed) | Zoom's *Get a user* reference, 2026-11-14 (granular `user:read:user`, `user:read:user:admin`; classic `user:read`) |
+| Z1 | `meeting:read:list_meetings` | recover from an unknown create outcome: list the host's upcoming meetings and find the agenda token (DEC-410) | Zoom's *List meetings* reference, 2026-11-14 |
+| Z2 | `meeting:write:registrant` | add a student as a registrant on booking (Licensed hosts only) | Zoom granular-scopes list (*Add a meeting registrant*) |
+| Z2 | `meeting:delete:registrant` | remove the registrant on cancellation, so the personal link stops working | Zoom granular-scopes list (*Delete a meeting registrant*) |
+| Z3 | event subscription `meeting.participant_joined`, `meeting.participant_left` | who was in the room and for how long, on every plan | the events' own scope is **not stated on any page read on 2026-11-14** — the sibling event `meeting.participant_jbh_joined` lists `meeting:read:participant` (+ `:admin`, `:master`); expect the same family and confirm in the picker |
+| Z3 | `report:read:list_meeting_participants:admin` | the participant report, **only for a host on Pro or higher** | Zoom granular-scopes list (*Get meeting participant reports*) |
+
+The classic scopes (`meeting:write`, `meeting:read`, `user:read`, `report:read:admin`) are what the design document names; use the granular ones above and keep the two lists in step if Zoom ever offers only one.
+
+**Not requested:** `recording:read` and every `cloud_recording:*` scope (Z4), `meeting:read:list_registrants` (nothing in Z2 lists registrants; add only if Z3 matching proves it needs to — and then record why here), any `:master` or `:admin` variant not named in the table above.
+
+> `meeting:write:meeting` has a 100-creations-per-day limit per host (design section 2). That is a Zoom limit on the teacher's account, not a FlowOS setting.
+
+---
+
+## URLs to register
+
+Same convention as `google-integrations-setup.md`: placeholders for the stage's public base, never a literal address in this file. `<domain>` is the stage's own base URL as it appears in the stage's `RedirectBaseUrl`; staging is `https://staging.<domain>`, production is `https://<domain>`. https everywhere; Zoom does not accept an `http` redirect except for `localhost` while developing.
+
+| Stage | OAuth redirect URL (add to the app's *OAuth allow list*) | Z3 webhook endpoint (Event Subscriptions) |
+|---|---|---|
+| **Local (dev)** | `http://localhost:8080/connect/practitioner-zoom/callback` | not reachable by Zoom — use a tunnel only if a Z3 walk needs it |
+| **Staging** | `https://staging.<domain>/connect/practitioner-zoom/callback` | `https://staging.<domain>/webhooks/zoom` |
+| **Production** | `https://<domain>/connect/practitioner-zoom/callback` | `https://<domain>/webhooks/zoom` |
+
+- The callback path follows the existing person-owned connect endpoint (`/connect/practitioner-google-calendar/callback`) and the `BuildCallbackUri` shape. **These two paths are reserved by this file: Z1 and Z3 must implement exactly them, or this file changes in the same PR.** A mismatch is Zoom's `Invalid redirect URL` on Zoom's own page, with nothing in FlowOS to explain it (the `redirect_uri_mismatch` failure of #5791).
+- The webhook endpoint must answer Zoom's URL validation challenge (`endpoint.url_validation`) and every delivery must be verified against the app's **Secret Token** (`x-zm-signature` over `x-zm-request-timestamp`) before it is read. The exact header and challenge shapes are taken from Zoom's webhook reference when Z3 is built, not from this file.
+- **One Zoom app, redirect URLs and one webhook endpoint per stage** is the recommended shape (as for Google). A Zoom app has one Event Subscription URL per app, so if staging and production must both receive events, use two apps — decide this when Z3 starts, and say so here.
+
+---
+
+## Configuration keys (names for the app)
+
+Names only — no values, no ids, no secrets in any tracked file. They are **reserved here and will be added to `deploy-env-reference.md` by the layer that first reads each one**, with their per-stage storage:
+
+```
+Zoom__ClientId             = <app client id>                 # stored in the secrets store, per stage
+Zoom__ClientSecret         = <app client secret>             # SECRET — server-side only
+Zoom__WebhookSecretToken   = <event subscription secret token>   # SECRET — Z3 only
+Zoom__RedirectBaseUrl      = <optional scheme+host override> # same role as GoogleOAuth__RedirectBaseUrl
+```
+
+Without `ClientId` and `ClientSecret` the connect row must say Zoom is not configured rather than send an empty `client_id` to Zoom (the behaviour of the Google connect endpoints). Access and refresh tokens are **per person, encrypted at rest, deleted on disconnect** (design decision 1; Z1 definition of done) — they are never deploy configuration.
+
+---
+
+## Owner creation checklist
+
+1. Sign in at the Zoom App Marketplace with the owner's Zoom account → **Develop → Build App**.
+2. Choose **General app**; set **user-managed** OAuth (each teacher authorises their own account), **not** account-level and not Server-to-Server.
+3. Name and short description in the product's words; company and developer contact; **no publishing**. Leave the app unpublished — a beta app is shared by the *Add app* link and needs no review.
+4. **OAuth allow list / redirect URLs**: add the staging and production callback URLs from the table above (and the localhost one for a local walk).
+5. **Scopes**: add exactly the Z1 and Z2 rows of the table; add the Z3 rows when Z3 starts. Where the table says *confirm in the picker*, write down the name the picker shows.
+6. **Event Subscriptions** (Z3, later): the webhook endpoint from the table, events `meeting.participant_joined` and `meeting.participant_left`; copy the **Secret Token**.
+7. Put the **Client ID** and **Client Secret** into the secrets store under the key names above, per stage. Never into a chat, an issue or a file in a repository.
+8. Add the first teachers to the beta (the *Add app* link or the allowed-user list — whichever the screen offers) and count how many it allows.
+
+---
+
+## What to record back
+
+Add these to this file (or to the issue the finding belongs to) once the app exists, so the next layer starts from a measurement:
+
+- the exact granular scope names the picker offered, for every row marked *confirm in the picker* — and the Z3 events' scope in particular;
+- Zoom's **limit on users of a beta app**, and what the *Add app* mechanism actually is on today's screens (design section 6);
+- how many of the first teachers have a **Licensed** Zoom (design section 6 — decides how much of Z2 they will ever see);
+- whether Event Subscriptions are available to a **user-managed** app on a Basic host, and which payload fields arrive (design section 6 — decides what Z3 can promise on Basic);
+- the date these were recorded and the Marketplace screen they came from.
+
+The **Client ID** goes to the secrets store; this file records only that it was done, and when.
+
+---
+
+## Security checklist
+
+- Client secret, Secret Token and every person's refresh token **server-side only**; never in the browser, a repository, a log or an issue. Rotate the client secret in the Marketplace if it leaks (add new, migrate, remove old).
+- Least privilege: only the table's rows. A new scope needs a row here, with the layer that needs it, in the same PR as the code that uses it.
+- Redirect URLs exact-match; validate the OAuth `state` (CSRF) as the Google connect endpoints do.
+- Verify every webhook delivery's signature before reading it; reject a stale timestamp.
+- Registering a student sends their **name and e-mail to Zoom** — a consent line is shown before «Записатися» (design decision 5, Z2).
+- Beta ≠ production data policy: nothing here lifts the rules for what a Zoom account may be asked to do for a real teacher; the staging walk uses the owner's own accounts first.
+
+---
+
+## Z1 measurements (2026-11-14, #10373 layer 1)
+
+Read from Zoom's own API reference on the day (developers.zoom.us/docs/api/meetings and /users). **Documented, not yet measured on an account** — the Z0 app does not exist yet, so every row says which.
+
+| Question | Answer | Basis |
+|---|---|---|
+| Does create take a client-chosen id or idempotency key? | **No.** `POST /users/{userId}/meetings` (`me` for a user-managed app) has no such field; the response gives `id`, `uuid`, `join_url`, `start_url`. | documented |
+| Rate limit | **100 creations per day per host** (applied to the host `userId`); label LIGHT. | documented |
+| Can a meeting carry our own tag? | `agenda`, up to **2,000** characters on create. `tracking_fields` exist but are account-level field definitions — not relied on. | documented |
+| Can the host's meetings be listed? | `GET /users/me/meetings?type=upcoming` (also `scheduled`, `upcoming_meetings`, `previous_meetings`, `live`), scope `meeting:read:list_meetings`; label MEDIUM; paged (default 30). Only **scheduled** meetings, unexpired ones; `upcoming*`/`previous_meetings` cover at most 6 months. | documented |
+| Does the list return the tag? | **Yes, truncated:** the list item has `agenda`, cut to **250 characters**, plus `created_at`, `id`, `join_url`. The full agenda is from `GET /meetings/{id}`. So the token goes at the **start** of the agenda. | documented |
+| Delete | `DELETE /meetings/{meetingId}`, scope `meeting:delete:meeting`; `204`; `occurrence_id` only for a series. `meetingId` must be stored as a 64-bit integer. | documented |
+| Plan of the host | `GET /users/me` → `type`: `1` Basic, `2` Licensed, `4` unassigned, `99` none. | documented |
+| Two creates in the same second with the same agenda — one meeting or two? | **Not measured.** Expected two. | needs the Z0 app and a real account; recorded here by the staging walk (layer 4) |
+| Does a create that timed out still exist on Zoom's side? | **Not measured.** The mechanism (DEC-410 item 3) does not depend on the answer: it lists before it creates again. | needs an account |
+
+The mechanism DEC-410 picks follows from the rows: a request row keyed `(person, PendingSlotId)` written before the call; on an unknown outcome, list upcoming meetings and adopt the one whose agenda starts with `FlowOS <12 hex>`; otherwise create again.

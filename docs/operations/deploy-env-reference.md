@@ -175,6 +175,7 @@ R2_BACKUP_BUCKET=
 - Payments: Monobank token — from the merchant cabinet.
 - Telegram: [`telegram-setup.md`](telegram-setup.md) · bot tokens are **per-studio in the DB**, not a deploy var; only `Telegram__WebhookBaseUrl` is deploy config.
 - Google sign-in: [`google-integrations-setup.md`](google-integrations-setup.md).
+- Zoom beta app (Z0): [`zoom-integrations-setup.md`](zoom-integrations-setup.md) — `Zoom__*` key names are reserved there and land in this table with the layer that first reads each one.
 - Google Calendar connect (Integrations + Practitioner): [`google-integrations-setup.md`](google-integrations-setup.md) § *Calendar Connect callback URIs* — a separate `GoogleOAuth` client from sign-in above, #5791.
 - Meta (Facebook) sign-in: [`meta-integrations-setup.md`](meta-integrations-setup.md).
 

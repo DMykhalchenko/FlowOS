@@ -94,6 +94,22 @@ public static class IntegrationsInfrastructureExtensions
             .PersistKeysToFileSystem(new DirectoryInfo(dpKeyPath))
             .SetApplicationName("FlowOS");
         services.AddScoped<ICredentialEncryptionService, DataProtectionCredentialEncryptionService>();
+        // Zoom Z1 (#10373, DEC-410): a person's own Zoom connection and the meeting made for a class. Named typed
+        // client for the same reason as the Google one above.
+        services.AddScoped<FlowOS.Modules.Integrations.Application.Security.IPersonCredentialEncryptionService, DataProtectionPersonCredentialEncryptionService>();
+        services.Configure<FlowOS.Modules.Integrations.Infrastructure.Zoom.ZoomOptions>(configuration.GetSection("Zoom"));
+        services.AddHttpClient<FlowOS.Modules.Integrations.Application.Zoom.IZoomApiClient, FlowOS.Modules.Integrations.Infrastructure.Zoom.ZoomApiClient>("Integrations.ZoomApiClient");
+        services.AddScoped<FlowOS.Modules.Integrations.Application.Zoom.IZoomConnectionRepository, FlowOS.Modules.Integrations.Infrastructure.Zoom.ZoomConnectionRepository>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.Zoom.IZoomMeetingRequestRepository, FlowOS.Modules.Integrations.Infrastructure.Zoom.ZoomMeetingRequestRepository>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.Zoom.ZoomAccessTokenProvider>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.Zoom.ConnectZoomHandler>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.Zoom.DisconnectZoomHandler>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.Zoom.GetZoomConnectionHandler>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.Zoom.CreateZoomMeetingHandler>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.Zoom.DeleteZoomMeetingHandler>();
+        services.AddScoped<FlowOS.Modules.Integrations.Application.Zoom.EraseZoomDataHandler>();
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IEmptinessProbe, FlowOS.Modules.Integrations.Infrastructure.Zoom.ZoomConnectionEmptinessProbe>();
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IEmptinessProbe, FlowOS.Modules.Integrations.Infrastructure.Zoom.ZoomMeetingRequestEmptinessProbe>();
         services.AddScoped<TenantIntegrationAdminStatusQueryHandler>();
         services.AddScoped<DisableTenantIntegrationHandler>();
         services.AddScoped<EnableTenantFeedTokenHandler>();

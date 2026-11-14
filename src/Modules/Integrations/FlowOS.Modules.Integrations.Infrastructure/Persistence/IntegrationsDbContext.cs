@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Feeds;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Domain.Entities;
 using FlowOS.Modules.Integrations.Domain.ValueObjects;
+using FlowOS.Modules.Integrations.Domain.Zoom;
 using FlowOS.Modules.Integrations.Infrastructure.OAuth;
 using Microsoft.EntityFrameworkCore;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
@@ -19,6 +21,8 @@ public sealed class IntegrationsDbContext : DbContext
     public DbSet<TenantFeedToken> TenantFeedTokens => Set<TenantFeedToken>();
     public DbSet<TenantCalendarSyncRecord> TenantCalendarSyncRecords => Set<TenantCalendarSyncRecord>();
     public DbSet<OAuthStateRecord> OAuthStates => Set<OAuthStateRecord>();
+    public DbSet<ZoomConnection> ZoomConnections => Set<ZoomConnection>();
+    public DbSet<ZoomMeetingRequest> ZoomMeetingRequests => Set<ZoomMeetingRequest>();
     public DbSet<RegionAlarmState> RegionAlarmStates => Set<RegionAlarmState>();
     public DbSet<AlarmSignalInboxEntry> AlarmSignalInbox => Set<AlarmSignalInboxEntry>();
 
@@ -205,6 +209,50 @@ public sealed class IntegrationsDbContext : DbContext
             b.HasKey(e => e.Value);
             b.Property(e => e.Value).HasColumnName("value").HasMaxLength(64);
             b.Property(e => e.ExpiresAt).HasColumnName("expires_at");
+        });
+
+        // Platform-scoped (IPlatformOwned): a person's own Zoom, no TenantId (DEC-364, DEC-410).
+        builder.Entity<ZoomConnection>(b =>
+        {
+            b.ToTable("zoom_connections", "integrations");
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).HasConversion(id => id.Value, raw => new ZoomConnectionId(raw)).HasColumnName("id");
+            b.Property(e => e.ActorId).HasConversion(id => id.Value, raw => new PlatformActorId(raw)).HasColumnName("actor_id");
+            b.Property(e => e.Status).HasConversion<string>().HasMaxLength(16).HasColumnName("status");
+            b.Property(e => e.ZoomUserId).HasColumnName("zoom_user_id").HasMaxLength(64);
+            b.Property(e => e.Plan).HasConversion<string>().HasMaxLength(16).HasColumnName("plan");
+            b.Property(e => e.AccessTokenRef).HasColumnName("access_token_ref");
+            b.Property(e => e.RefreshTokenRef).HasColumnName("refresh_token_ref");
+            b.Property(e => e.AccessTokenExpiresAt).HasColumnName("access_token_expires_at");
+            b.Property(e => e.CreatedAt).HasColumnName("created_at");
+            b.Property(e => e.UpdatedAt).HasColumnName("updated_at");
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.Ignore(e => e.DomainEvents);
+            b.Ignore(e => e.IsConnected);
+
+            // One Zoom connection per person.
+            b.HasIndex(e => e.ActorId).IsUnique().HasDatabaseName("uq_zoom_connections_actor_id");
+        });
+
+        builder.Entity<ZoomMeetingRequest>(b =>
+        {
+            b.ToTable("zoom_meeting_requests", "integrations");
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).HasConversion(id => id.Value, raw => new ZoomMeetingRequestId(raw)).HasColumnName("id");
+            b.Property(e => e.ActorId).HasConversion(id => id.Value, raw => new PlatformActorId(raw)).HasColumnName("actor_id");
+            b.Property(e => e.PendingSlotId).HasColumnName("pending_slot_id");
+            b.Property(e => e.Token).HasColumnName("token").HasMaxLength(12);
+            b.Property(e => e.Status).HasConversion<string>().HasMaxLength(16).HasColumnName("status");
+            b.Property(e => e.MeetingId).HasColumnName("meeting_id");
+            b.Property(e => e.JoinUrl).HasColumnName("join_url").HasMaxLength(1024);
+            b.Property(e => e.FailureCode).HasColumnName("failure_code").HasMaxLength(64);
+            b.Property(e => e.CreatedAt).HasColumnName("created_at");
+            b.Property(e => e.UpdatedAt).HasColumnName("updated_at");
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.Ignore(e => e.AgendaToken);
+
+            // DEC-410 item 2: the idempotency key. A second insert of one (person, PendingSlotId) fails here, before it can reach Zoom.
+            b.HasIndex(e => new { e.ActorId, e.PendingSlotId }).IsUnique().HasDatabaseName("uq_zoom_meeting_requests_actor_slot");
         });
     }
 }

@@ -168,6 +168,14 @@ public sealed class OutboxFixture : IAsyncLifetime
             await practitioner.Database.MigrateAsync();
         }
 
+        // Zoom Z1 (#10373) — the two Zoom emptiness probes read the real integrations.zoom_* tables; running the module's
+        // own migration here is also the one place a Postgres applies it before CI does the whole app.
+        await using (var integrations = new FlowOS.Modules.Integrations.Infrastructure.Persistence.IntegrationsDbContext(
+            new DbContextOptionsBuilder<FlowOS.Modules.Integrations.Infrastructure.Persistence.IntegrationsDbContext>().UseNpgsql(connectionString).Options))
+        {
+            await integrations.Database.MigrateAsync();
+        }
+
         // #6095 — the account-merge notification-preference handler tests need the real
         // notification_preferences / platform_notification_preferences / platform_quiet_hours /
         // platform_digest_preferences tables here too. Its own "notifications" schema-scoped
