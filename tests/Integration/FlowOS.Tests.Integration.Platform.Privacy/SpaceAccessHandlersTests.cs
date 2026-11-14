@@ -268,8 +268,8 @@ public sealed class SpaceAccessHandlersTests(SharedPostgresContainer postgres) :
         var types = await OutboxTypesOfAsync(space);
 
         Assert.Equal(
-            [typeof(FlowOS.Modules.Platform.Domain.Events.SpaceAdministratorInvited).FullName, typeof(FlowOS.Modules.Platform.Domain.Events.SpaceInvitationAccepted).FullName,
-             typeof(FlowOS.Modules.Platform.Domain.Events.SpaceAdministratorInvited).FullName, typeof(FlowOS.Modules.Platform.Domain.Events.SpaceInvitationWithdrawn).FullName],
+            [typeof(FlowOS.Modules.Platform.Domain.Events.SpaceAdministratorInvited).FullName!, typeof(FlowOS.Modules.Platform.Domain.Events.SpaceInvitationAccepted).FullName!,
+             typeof(FlowOS.Modules.Platform.Domain.Events.SpaceAdministratorInvited).FullName!, typeof(FlowOS.Modules.Platform.Domain.Events.SpaceInvitationWithdrawn).FullName!],
             types);
     }
 }
