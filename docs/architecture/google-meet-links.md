@@ -50,8 +50,10 @@ Still unmeasured: what a student who is not invited meets in the room (the Calen
 
 ## 6. Layers (stack under #10259)
 
-1. Decisions — PR #10350 (merged when the owner approves).
-2. The adapter calls — PR #10351.
-3. **This file and the four boards** (docs only, approved by the owner before any `src/Web` change).
-4. The wiring: the scope check on staging first, then `MeetLinkRequest`, the worker, the wizard choice, the draft row — behind the flag.
-5. The staging walk with a real account; the result is recorded in `google-integrations-setup.md`. `Closes #10259` goes here.
+1. Decisions — PR #10350 (merged).
+2. The adapter calls — PR #10351 (merged).
+3. This file and the boards — PRs #10352, #10354 (merged), the measured scope result — PR #10355 (merged).
+4. **The wiring, in two parts, both behind `Release.Integrations.GoogleMeetLink`:**
+   - **4a — the back end** (the wish `MeetLinkRequest` and its table, the worker `MeetLinkJob` that patches the class's calendar event, reads the link and puts it on the class through `SetSlotMeetingLinkCommand`, the adapter's patch call). Nothing shows it yet. Built from the design above; `AddMeetToEventAsync` is the patch.
+   - **4b — the screens** (the wizard choice under «Де» for a single online or hybrid class, the draft's rows, «Спробувати ще раз» and «Вставити своє», the default Meet for a connected instructor). A series keeps the pasted link: one class, one Meet; a recurring Meet is its own decision.
+5. The staging walk with a real account — the success path (Google and Scheduling) and what a student who is not invited meets in the room; the result is recorded in `google-integrations-setup.md`. `Closes #10259` goes here.

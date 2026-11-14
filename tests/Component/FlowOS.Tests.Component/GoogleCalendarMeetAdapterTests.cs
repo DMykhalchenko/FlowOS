@@ -57,6 +57,33 @@ public sealed class GoogleCalendarMeetAdapterTests
     }
 
     [Fact]
+    public async Task AddMeetToEvent_PatchesTheExistingEvent_WithTheMeetRequest_AndReturnsTheLink()
+    {
+        var handler = new Scripted((HttpStatusCode.OK, """{"id":"ev1","conferenceData":{"createRequest":{"status":{"statusCode":"success"}},"entryPoints":[{"entryPointType":"video","uri":"https://meet.google.com/abc-defg-hij"}]}}"""));
+        var adapter = new GoogleCalendarAdapter(new HttpClient(handler));
+
+        var url = await adapter.AddMeetToEventAsync("tok", "cal1", "ev1", CancellationToken.None);
+
+        Assert.Equal("https://meet.google.com/abc-defg-hij", url);
+        var request = Assert.Single(handler.Requests);
+        Assert.Equal("PATCH", request.Method);
+        Assert.Equal("https://www.googleapis.com/calendar/v3/calendars/cal1/events/ev1?conferenceDataVersion=1", request.Url);
+        Assert.Contains("\"conferenceSolutionKey\":{\"type\":\"hangoutsMeet\"}", request.Body, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"summary\"", request.Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AddMeetToEvent_WhileGoogleIsStillCreating_ReturnsNull_AndARefusalKeepsItsStatus()
+    {
+        var pending = new GoogleCalendarAdapter(new HttpClient(new Scripted((HttpStatusCode.OK, """{"id":"ev1","conferenceData":{"createRequest":{"status":{"statusCode":"pending"}}}}"""))));
+        Assert.Null(await pending.AddMeetToEventAsync("tok", "cal1", "ev1", CancellationToken.None));
+
+        var refused = new GoogleCalendarAdapter(new HttpClient(new Scripted((HttpStatusCode.Forbidden, "{}"))));
+        var ex = await Assert.ThrowsAsync<GoogleCalendarApiException>(() => refused.AddMeetToEventAsync("tok", "cal1", "ev1", CancellationToken.None));
+        Assert.Equal(403, ex.StatusCode);
+    }
+
+    [Fact]
     public async Task GetMeetUrl_ReadsOnlyTheConferenceField_AndReturnsTheVideoEntryPoint()
     {
         var handler = new Scripted((HttpStatusCode.OK, """{"id":"ev1","conferenceData":{"entryPoints":[{"entryPointType":"video","uri":"https://meet.google.com/abc-defg-hij"}]}}"""));

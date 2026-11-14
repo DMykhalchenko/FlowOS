@@ -464,6 +464,60 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                     b.ToTable("host_facet_activations", "practitioner");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Practitioner.Domain.Integrations.MeetLinkRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempt_count");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)")
+                        .HasColumnName("last_error");
+
+                    b.Property<Guid>("PractitionerActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("practitioner_actor_id");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<int>("State")
+                        .HasColumnType("integer")
+                        .HasColumnName("state");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("State")
+                        .HasDatabaseName("ix_meet_link_requests_state");
+
+                    b.HasIndex("TenantId", "SessionId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_meet_link_requests_tenant_session");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "SessionId"), false);
+
+                    b.ToTable("meet_link_requests", "practitioner");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Practitioner.Domain.Integrations.PractitionerCalendarBusyBlock", b =>
                 {
                     b.Property<Guid>("Id")
