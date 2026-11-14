@@ -41,7 +41,8 @@ public interface IGoogleMeetClient
     Task<GoogleMeetChoice> GetChoiceAsync(PlatformActorId actor, CancellationToken cancellationToken);
 
     // Makes the event with its Meet request in the instructor's calendar and returns the link. Nothing exists in FlowOS yet.
-    Task<GoogleMeetResult> CreateAsync(PlatformActorId instructor, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken);
+    // `slotId` is the id the class WILL be born with: the event is made under the event id derived from it (GoogleEventIds), so the class's own calendar push cannot add a second one.
+    Task<GoogleMeetResult> CreateAsync(PlatformActorId instructor, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken);
 
     // The class now exists: record its event as synced, so the push of the class to the calendar skips it (no second event).
     Task RecordAsync(TenantId? tenantId, Guid slotId, GoogleMeetCreated created, CancellationToken cancellationToken);
@@ -79,7 +80,7 @@ public sealed class GoogleMeetClient : IGoogleMeetClient
             : GoogleMeetChoice.Unavailable;
     }
 
-    public async Task<GoogleMeetResult> CreateAsync(PlatformActorId instructor, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken)
+    public async Task<GoogleMeetResult> CreateAsync(PlatformActorId instructor, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken)
     {
         if (!_flags.IsEnabled(ReleaseFlags.IntegrationsGoogleMeetLink))
             return GoogleMeetResult.Fail(GoogleMeetFailure.Unavailable);
@@ -101,7 +102,7 @@ public sealed class GoogleMeetClient : IGoogleMeetClient
             return GoogleMeetResult.Fail(GoogleMeetFailure.Unavailable);
 
         // The same anti-corruption payload the class's own push uses: title, start, end, «Online» — no booking, student or payment data.
-        var payload = new GoogleCalendarEventPayload(title, startUtc, endUtc, location: "Online", publicDescription: null);
+        var payload = new GoogleCalendarEventPayload(title, startUtc, endUtc, location: "Online", publicDescription: null, eventId: GoogleEventIds.ForSlot(slotId));
         var adapter = services.GetRequiredService<IGoogleCalendarAdapter>();
         var calls = services.GetRequiredService<PractitionerGoogleCalendarCall>();
 

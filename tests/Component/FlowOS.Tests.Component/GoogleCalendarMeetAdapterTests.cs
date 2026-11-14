@@ -83,6 +83,47 @@ public sealed class GoogleCalendarMeetAdapterTests
         Assert.Equal(403, ex.StatusCode);
     }
 
+    // DEC-406 (#10259): a client-chosen event id makes the insert idempotent — the class's own push and the Meet flow can both insert under it and only one event exists.
+    [Fact]
+    public async Task Insert_UnderAChosenEventId_SendsItAsTheEventId()
+    {
+        var handler = new Scripted((HttpStatusCode.OK, """{"id":"0123456789abcdef0123456789abcdef"}"""));
+        var adapter = new GoogleCalendarAdapter(new HttpClient(handler));
+        var payload = new GoogleCalendarEventPayload("Онлайн-йога", Start, Start.AddHours(1), null, null, eventId: GoogleEventIds.ForSlot(Guid.Parse("01234567-89ab-cdef-0123-456789abcdef")));
+
+        var id = await adapter.InsertEventAsync("tok", "cal1", payload, CancellationToken.None);
+
+        Assert.Equal("0123456789abcdef0123456789abcdef", id);
+        Assert.Contains("\"id\":\"0123456789abcdef0123456789abcdef\"", Assert.Single(handler.Requests).Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Insert_UnderAnEventIdThatAlreadyExists_409_ReturnsThatIdInsteadOfFailingOrDuplicating()
+    {
+        var adapter = new GoogleCalendarAdapter(new HttpClient(new Scripted((HttpStatusCode.Conflict, """{"error":{"code":409}}"""))));
+        var payload = new GoogleCalendarEventPayload("Онлайн-йога", Start, Start.AddHours(1), null, null, eventId: "0123456789abcdef0123456789abcdef");
+
+        Assert.Equal("0123456789abcdef0123456789abcdef", await adapter.InsertEventAsync("tok", "cal1", payload, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Insert_WithNoChosenId_409_IsStillAFailure()
+    {
+        var adapter = new GoogleCalendarAdapter(new HttpClient(new Scripted((HttpStatusCode.Conflict, "{}"))));
+
+        var ex = await Assert.ThrowsAsync<GoogleCalendarApiException>(() => adapter.InsertEventAsync("tok", "cal1", Payload, CancellationToken.None));
+        Assert.Equal(409, ex.StatusCode);
+    }
+
+    [Fact]
+    public void TheEventIdOfAClass_IsItsGuidInHex_WhichIsWithinGooglesBase32hexAlphabet()
+    {
+        var id = GoogleEventIds.ForSlot(Guid.NewGuid());
+
+        Assert.Equal(32, id.Length);
+        Assert.All(id, c => Assert.True(c is >= '0' and <= '9' or >= 'a' and <= 'v'));
+    }
+
     [Fact]
     public async Task GetMeetUrl_ReadsOnlyTheConferenceField_AndReturnsTheVideoEntryPoint()
     {

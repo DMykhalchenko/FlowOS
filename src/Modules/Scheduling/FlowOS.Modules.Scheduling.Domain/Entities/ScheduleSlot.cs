@@ -312,12 +312,14 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         PaymentTerms? paymentTerms = null,
         // DEC-229 item 3 (#7345) — the class as parts. Null = a class with no parts given (reads as one part). When given, part 0
         // must name the same discipline and leader as `discipline` / `instructorId` (the two are one fact, not two).
-        IReadOnlyList<SlotPart>? parts = null)
+        IReadOnlyList<SlotPart>? parts = null,
+        // DEC-406 (#10259) — the id the class is born with, when something outside already named it: the Google event of a Meet class is made BEFORE the class and carries this id, so a second insert under it is refused.
+        ScheduleSlotId? slotId = null)
     {
         if (timeRange.StartUtc <= DateTimeOffset.UtcNow)
             throw new InvalidOperationException("schedule.slot_start_in_past");
 
-        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, organisedBy, geoLocation, byInvitation, format, meetingLink, paymentTerms, parts: parts);
+        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, organisedBy, geoLocation, byInvitation, format, meetingLink, paymentTerms, parts: parts, slotId: slotId);
     }
 
     // #7422 / DEC-249 D21-K1 — the ONE producer of a HostStudio-organised slot. Every other mint door refuses a
@@ -422,7 +424,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         PaymentTerms? paymentTerms,
         bool allowHostStudioOrganiser = false,
         IReadOnlyList<SlotPart>? parts = null,
-        bool requirePlace = true)
+        bool requirePlace = true,
+        ScheduleSlotId? slotId = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -493,7 +496,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (requirePlace)
             EnsureInPersonHasPlace(tenantId, format, geoLocation, location);
 
-        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, resolvedOwner, resolvedOrganizer, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType, geoLocation, string.IsNullOrWhiteSpace(location) ? null : location.Trim(), byInvitation, format, link, resolvedTerms);
+        var slot = new ScheduleSlot(slotId ?? ScheduleSlotId.New(), tenantId, resolvedOwner, resolvedOrganizer, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType, geoLocation, string.IsNullOrWhiteSpace(location) ? null : location.Trim(), byInvitation, format, link, resolvedTerms);
         slot.Parts = resolvedParts;
         slot.AddDomainEvent(new ScheduleCreated(
             tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title, timeRange.StartUtc, timeRange.EndUtc, resolvedLocation, hallId?.Value, resolvedOwner, format, Parts: slot.EffectiveParts));
@@ -592,7 +595,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // PaymentTerms.Default. Both are last in the list so the positional callers of CreateDraft are unaffected.
         PaymentTerms? paymentTerms = null,
         // #8531 — an occurrence of a drafted series: the group every occurrence shares, which makes the draft a Series (the aggregate's own guard refuses either without the other).
-        Guid? recurrenceGroupId = null)
+        Guid? recurrenceGroupId = null,
+        // DEC-406 (#10259) — see Create: the id the class is born with when its Google event was made first.
+        ScheduleSlotId? slotId = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -631,7 +636,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             throw new InvalidOperationException("schedule.slot_description_too_long");
 
         var slot = new ScheduleSlot(
-            ScheduleSlotId.New(), tenantId, resolvedOwner, resolvedOrganizer, title.Trim(), timeRange, capacity, instructorId,
+            slotId ?? ScheduleSlotId.New(), tenantId, resolvedOwner, resolvedOrganizer, title.Trim(), timeRange, capacity, instructorId,
             recurrenceGroupId, hallId, string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim(),
             priceKopecks, normalizedDescription, coverImageUrl: null, recurrenceGroupId is null ? ScheduleEventType.Class : ScheduleEventType.Series, geoLocation: null,
             location: null, byInvitation: false, format,

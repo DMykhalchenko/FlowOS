@@ -532,7 +532,7 @@ So **the non-sensitive scope is enough** — no sensitive scope is needed for Me
 
 **Second run — to be filled in after the revision is deployed.** It proves what no test covers: the real insert with Meet, the class created with the link, the event recorded as synced, and the one unmeasured fact — what a student who is not invited meets in the room. Nothing below is recorded as done until it was seen.
 
-**Before it starts (read each, do not assume):** the build contains the revision (`flowos status` → «staging deploy» at or after its merge commit); `Release__Integrations__GoogleMeetLink` is `true` in the container (`ssh flowos podman exec flowos_web_1 printenv Release__Integrations__GoogleMeetLink`); a **host with a space** is signed in at staging and has Google connected (`/settings?place=teach` → «Google Календар» «Підключено»); and a second Google account that is neither the host's nor invited exists for step 7.
+**Before it starts (read each, do not assume):** the flag `Release__Integrations__GoogleMeetLink` is **off at staging by the owner's word until this walk is recorded** — it is switched on for the walk only (an environment override on the stand) and the result is written here before it is left on; the build contains the revision (`flowos status` → «staging deploy» at or after its merge commit); `Release__Integrations__GoogleMeetLink` is `true` in the container (`ssh flowos podman exec flowos_web_1 printenv Release__Integrations__GoogleMeetLink`); a **host with a space** is signed in at staging and has Google connected (`/settings?place=teach` → «Google Календар» «Підключено»); and a second Google account that is neither the host's nor invited exists for step 7.
 
 | # | Do | Expect | Record |
 |---|---|---|---|
@@ -540,7 +540,7 @@ So **the non-sensitive scope is enough** — no sensitive scope is needed for Me
 | 2 | Pick the instructor (the person who has Google connected) and finish with «Створити заняття» | within a few seconds the class is created and the person lands on the schedule; **booking is open** | seconds it took |
 | 3 | The class's page as the host | the class is online; **no link text on the page** unless the join window is open (DEC-163) | what is shown |
 | 4 | The host's Google Calendar, calendar «FlowOS» | **one** event for the class with a Google Meet link | the count of events for the class: must be 1 |
-| 5 | Wait 10–15 s (two drain ticks) and read the calendar again | still **one** event (the class's own push found the event synced and skipped) | the count again |
+| 5 | Wait 10–15 s (two drain ticks) and read the calendar again | still **one** event (the class's own push inserted under the same event id and got 409, read as «already made») | the count again — a sanity check only, the id makes a second event impossible |
 | 6 | Book the class as a student; open the booked sheet in the join window (move the class to start in 25 minutes beforehand if needed) | the join link appears and opens Google Meet | what the student sees |
 | 7 | **Open the Meet link in the second Google account (not invited, not the host)** | **the unmeasured fact:** does it ask to join (the host admits) or walk in? write the exact screen text | decides whether the wizard carries a line about it |
 | 8 | «Чернетка» instead of «Створити» with Google Meet | a **draft** is created carrying the link; one event in the calendar; publishing it later adds **no** second event | the counts |

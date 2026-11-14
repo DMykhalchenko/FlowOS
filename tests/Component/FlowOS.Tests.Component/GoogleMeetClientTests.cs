@@ -32,7 +32,7 @@ public sealed class GoogleMeetClientTests
         Assert.Equal(GoogleMeetChoice.Hidden, await client.GetChoiceAsync(Owner, CancellationToken.None));
 
         var start = new DateTimeOffset(2026, 11, 20, 18, 0, 0, TimeSpan.Zero);
-        var made = await client.CreateAsync(Owner, "Йога", start, start.AddHours(1), CancellationToken.None);
+        var made = await client.CreateAsync(Owner, Guid.NewGuid(), "Йога", start, start.AddHours(1), CancellationToken.None);
         Assert.Null(made.Created);
         Assert.Equal(GoogleMeetFailure.Unavailable, made.Failure);
     }

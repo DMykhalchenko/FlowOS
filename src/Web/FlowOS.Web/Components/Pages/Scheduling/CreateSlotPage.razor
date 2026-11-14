@@ -50,6 +50,7 @@
 @inject ILogger<CreateSlotPage> Logger
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject FlowOS.Web.Practitioner.IGoogleMeetClient MeetClient
+@inject FlowOS.Web.Scheduling.PendingSlotId PendingSlotId
 
 <PageTitle>@Localizer[IsEdit ? "EditSlot.PageTitle" : "CreateSlot.PageTitle"] — FlowOS</PageTitle>
 
@@ -1520,6 +1521,8 @@ else
         }
         finally
         {
+            // A reservation not used by a create call (the save failed or stopped first) must not leak into the next class.
+            PendingSlotId.Take();
             _isLoading = false;
         }
     }
@@ -1793,6 +1796,8 @@ else
         }
         finally
         {
+            // A reservation not used by a create call (the save failed or stopped first) must not leak into the next class.
+            PendingSlotId.Take();
             _isLoading = false;
         }
     }
@@ -1850,9 +1855,14 @@ else
             return null;
         }
 
-        var made = await MeetClient.CreateAsync(instructor, wizard.Title.Trim(), startUtc, endUtc, CancellationToken.None);
+        // The class will be born with this id: the event is made under the id derived from it, and the create call that follows takes it from the reservation.
+        var slotId = Guid.NewGuid();
+        var made = await MeetClient.CreateAsync(instructor, slotId, wizard.Title.Trim(), startUtc, endUtc, CancellationToken.None);
         if (made.Created is { } created)
+        {
+            PendingSlotId.Reserve(slotId);
             return created;
+        }
 
         _isSuccess = false;
         _message = made.Failure == GoogleMeetFailure.NotConnected ? Shared["Wizard.Where.MeetUnavailable"] : Shared["Wizard.Where.MeetFailed"];

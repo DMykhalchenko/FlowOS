@@ -25,14 +25,14 @@ An online class **cannot exist without its link — not even as a draft**: INV-S
 1. **Make the event with its Meet request** (`events.insert` with `conferenceData.createRequest`, `hangoutsMeet`, `conferenceDataVersion=1`) in the instructor's calendar «FlowOS» — the Google account is the person's (G3, DEC-364), the instructor of the class, who for a studio class must be linked to a platform identity.
 2. **Take the link** from the response (synchronous when measured; a short read follows if Google says `pending`).
 3. **Create the class carrying the link** — the ordinary create (or draft) command; Scheduling learns nothing about Google, it receives a link as it does when a teacher pastes one.
-4. **Record the event as synced** for the class (`PractitionerCalendarSyncRecord`), so the class's own push — `SlotInstructorAssigned` / `ScheduleCreated` — finds it Synced and skips: never a second event.
+4. **Record the event as synced** for the class (`PractitionerCalendarSyncRecord`), so the class's own push — `SlotInstructorAssigned` / `ScheduleCreated` — finds it Synced and skips.
 5. **On a failure after step 1** — the class could not be created — the event is removed again.
 
 - **Modules do not reference each other.** The order is composed in the Web layer (the create page + `GoogleMeetClient`), the same place the calendar push is. Practitioner supplies whose connection and token (`PrepareMeetEventHandler`); Integrations supplies the adapter; Scheduling creates the class.
 - **Events carry no link** (`SlotMeetingLinkChanged`, DEC-163): unchanged. The link goes to Scheduling and nowhere else; it is never logged.
-- **Behind** `Release.Integrations.GoogleMeetLink`, default off, on at staging.
+- **Behind** `Release.Integrations.GoogleMeetLink`, default off — **at staging too** until the walk with a real account is recorded (owner, 2026-11-14); it is switched on for the walk.
 
-**Known window (said, not hidden):** step 4 follows step 3 by milliseconds, and the outbox drain polls every five seconds, so a class created **published** can, rarely, have its own push run before the record exists and add a second event. A draft cannot (its push runs at publish). The staging walk counts events.
+**No second event, by construction (owner, 2026-11-14).** The event is made under a Google event id derived from the id the class WILL have (`GoogleEventIds.ForSlot` — the 32 hex digits of the Guid, within Calendar's base32hex alphabet): the create page reserves the class's id before step 1 (`PendingSlotId`), the create call takes it and the class is born with it (`ScheduleSlot.Create` / `CreateDraft` accept an optional id). The class's own push inserts under the same id, so a second insert is answered **409**, which the adapter reads as «already made» and returns that event — the race between the record and the outbox cannot add an event, and the record is only bookkeeping.
 
 ## 3. What was measured
 
@@ -40,7 +40,7 @@ An online class **cannot exist without its link — not even as a draft**: INV-S
 
 ## 4. What the staging walk found, and the revision it caused (2026-11-14)
 
-The first design (PRs #10357, #10360) saved the class as a draft first, then a worker made the Meet on the class's calendar event, and the draft showed «Створюємо Google Meet…» / «Не створилося» / «Вставити своє». The walk found, in order: (1) the wizard hides the choice from a teacher with no space — it saves only classes with a tenant, so a studio-less teacher never reaches it (decided separately); (2) the final pass asks for a discipline even when the class will be a draft; (3) **saving the draft with no link fails** on the database check above — the premise «a draft may be born without a link» was false; (4) and a draft has no calendar event. The owner chose «Google first, the class after». That removes the draft states, the worker, the table `practitioner.meet_link_requests` (dropped by a migration), `MeetLinkRequest` and its handlers; the boards `EventOwnerMeetPending`, `EventOwnerMeetFailed`, `EventOwnerMeetOwn` are withdrawn.
+The first design (PRs #10357, #10360) saved the class as a draft first, then a worker made the Meet on the class's calendar event, and the draft showed «Створюємо Google Meet…» / «Не створилося» / «Вставити своє». The walk found, in order: (1) the wizard hides the choice from a teacher with no space — it saves only classes with a tenant, so a studio-less teacher never reaches it (decided separately); (2) the final pass asks for a discipline even when the class will be a draft; (3) **saving the draft with no link fails** on the database check above — the premise «a draft may be born without a link» was false; (4) and a draft has no calendar event. The owner chose «Google first, the class after». That removes the draft states, the worker and the handlers of `MeetLinkRequest`; the table `practitioner.meet_link_requests` and its entity **stay until their own PR drops them, with the row counts read first** (owner, 2026-11-14: AGENTS.md → Mutation safety rules, item 4) — on staging the table does not exist (the migration of #10357 was never applied there), so there is nothing to lose; the boards `EventOwnerMeetPending`, `EventOwnerMeetFailed`, `EventOwnerMeetOwn` are withdrawn.
 
 ## 5. The owner's answers (2026-11-14) — all still hold
 

@@ -466,6 +466,7 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Admin.IStudioSettingsClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Admin.IGoogleBusinessImportClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IGoogleMeetClient>());
+        Services.AddSingleton<FlowOS.Web.Scheduling.PendingSlotId>();
         // #7362 — FeedPage reads the space's alarm rule for the host's banner; a test with no alarm never asks, one that does sets it.
         var spaceAlarm = NSubstitute.Substitute.For<FlowOS.Web.Scheduling.ISpaceAlarmClient>();
         NSubstitute.SubstituteExtensions.Returns(spaceAlarm.GetAsync(NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId>(), NSubstitute.Arg.Any<CancellationToken>()),
