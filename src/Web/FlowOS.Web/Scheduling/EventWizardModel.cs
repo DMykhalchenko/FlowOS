@@ -91,6 +91,15 @@ public enum WhereError
     LinkRequired,
 }
 
+// DEC-406 (#10259) — whether the wizard offers «Google Meet» beside «Своє посилання» for an online class, decided by the page: Hidden when the release
+// flag is off, Unavailable when the person has no Google connection (the choice is drawn disabled with the reason), Available when they do.
+public enum GoogleMeetChoice
+{
+    Hidden,
+    Unavailable,
+    Available,
+}
+
 public enum WhoError
 {
     TeacherRequired,
@@ -217,6 +226,19 @@ public sealed class EventWizardModel
     public int? HallCapacity { get; set; }
     public string Address { get; set; } = string.Empty;
     public string MeetingLink { get; set; } = string.Empty;
+
+    // DEC-406 (#10259) — the link of an online class comes from the person («Своє посилання», the field above) or from Google («Google Meet»: no field,
+    // the class is saved as a draft and FlowOS asks Google for the link). The page sets what is offered; the person's own pick is kept here, and
+    // while they have not picked, Meet is the default when it is available (owner, 2026-11-14) and the pasted link when it is not.
+    public GoogleMeetChoice GoogleMeet { get; set; } = GoogleMeetChoice.Hidden;
+    public bool? MeetPicked { get; set; }
+
+    // Offered for a single online or hybrid class being created; a series keeps the pasted link (one class, one Meet), and an existing class never
+    // shows its link (DEC-163).
+    public bool GoogleMeetOffered => GoogleMeet != GoogleMeetChoice.Hidden && IsOnline && !IsEditing && !IsSeries;
+
+    // What the save does: ask Google for the link, instead of taking a pasted one.
+    public bool UsesGoogleMeet => GoogleMeetOffered && GoogleMeet == GoogleMeetChoice.Available && (MeetPicked ?? true);
 
     public bool IsOffline => Format is EventFormat.Offline or EventFormat.Hybrid;
     public bool IsOnline => Format is EventFormat.Online or EventFormat.Hybrid;
@@ -694,7 +716,10 @@ public sealed class EventWizardModel
             ClearHall();
         }
         if (!IsOnline)
+        {
             MeetingLink = string.Empty;
+            MeetPicked = null;
+        }
     }
 
     // Each place keeps only its own venue field: «У просторі» a hall (no address), «Інше місце» an address (no hall) —
@@ -746,7 +771,7 @@ public sealed class EventWizardModel
             errors.Add(WhereError.HallRequired);
         if (IsOffline && Place == EventPlace.Elsewhere && string.IsNullOrWhiteSpace(Address))
             errors.Add(WhereError.AddressRequired);
-        if (IsOnline && !IsEditing && !IsUsableLink(MeetingLink))
+        if (IsOnline && !IsEditing && !UsesGoogleMeet && !IsUsableLink(MeetingLink))
             errors.Add(WhereError.LinkRequired);
 
         return errors;

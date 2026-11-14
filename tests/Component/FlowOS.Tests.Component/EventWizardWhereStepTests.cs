@@ -33,6 +33,98 @@ public sealed class EventWizardWhereStepTests : FlowOSTestContext
     private static IReadOnlyList<IElement> SegItems(IRenderedComponent<EventWizardWhereStep> cut, int group) =>
         [.. cut.FindAll(".seg")[group].QuerySelectorAll(".seg-item")];
 
+    // DEC-406 (#10259), boards EventWhereOnlineMeet / EventWhereOnlineMeetOff / EventWhereHybridMeet: «Своє посилання | Google Meet» under an online class.
+    [Fact]
+    public void WithGoogleMeetAvailable_AnOnlineClassOpensOnGoogleMeet_WithNoLinkField()
+    {
+        _model.GoogleMeet = GoogleMeetChoice.Available;
+        _model.SetFormat(EventFormat.Online);
+        var cut = RenderStep();
+
+        var meet = cut.FindAll(".seg")[1].QuerySelectorAll(".seg-item");
+        Assert.Equal(2, meet.Count);
+        Assert.Equal("true", meet[1].GetAttribute("aria-checked"));
+        Assert.Empty(cut.FindAll("input[name=wzd-link]"));
+        Assert.Single(cut.FindAll("[name=wzd-meet-note]"));
+        Assert.True(_model.UsesGoogleMeet);
+        Assert.Empty(_model.ValidateWhere());
+    }
+
+    [Fact]
+    public void PickingOwnLink_ShowsTheField_AndAnEmptyOneIsRefused()
+    {
+        _model.GoogleMeet = GoogleMeetChoice.Available;
+        _model.SetFormat(EventFormat.Online);
+        var cut = RenderStep();
+
+        cut.FindAll(".seg")[1].QuerySelectorAll(".seg-item")[0].Click();
+
+        Assert.False(_model.UsesGoogleMeet);
+        Assert.Single(cut.FindAll("input[name=wzd-link]"));
+        Assert.Contains(WhereError.LinkRequired, _model.ValidateWhere());
+    }
+
+    [Fact]
+    public void WithGoogleUnavailable_TheMeetChoiceIsLockedWithItsReason_AndTheLinkFieldStays()
+    {
+        _model.GoogleMeet = GoogleMeetChoice.Unavailable;
+        _model.SetFormat(EventFormat.Online);
+        var cut = RenderStep();
+
+        Assert.Single(cut.FindAll("input[name=wzd-link]"));
+        Assert.Contains("connect Google Calendar", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        Assert.False(_model.UsesGoogleMeet);
+    }
+
+    [Fact]
+    public void ASeriesOrAHiddenChoice_KeepsTheLinkFieldAlone()
+    {
+        _model.GoogleMeet = GoogleMeetChoice.Hidden;
+        _model.SetFormat(EventFormat.Online);
+        var cut = RenderStep();
+
+        Assert.Single(cut.FindAll(".seg"));
+        Assert.Single(cut.FindAll("input[name=wzd-link]"));
+    }
+
+    [Fact]
+    public void ARepeatingClass_KeepsThePastedLink_OneClassOneMeet()
+    {
+        _model.GoogleMeet = GoogleMeetChoice.Available;
+        _model.SetFormat(EventFormat.Online);
+        var today = DateOnly.FromDateTime(new DateTime(2026, 10, 14));
+        _model.SetPickedDays([today.AddDays(1), today.AddDays(8)], today);
+
+        Assert.True(_model.IsSeries);
+        Assert.False(_model.GoogleMeetOffered);
+        Assert.False(_model.UsesGoogleMeet);
+        Assert.Contains(WhereError.LinkRequired, _model.ValidateWhere());
+        Assert.Single(RenderStep().FindAll(".seg"));
+    }
+
+    [Fact]
+    public void ChoosingOnlinePlusOffline_OffersTheSameTwoChoices()
+    {
+        _model.GoogleMeet = GoogleMeetChoice.Available;
+        _model.SetFormat(EventFormat.Hybrid);
+        var cut = RenderWithHalls();
+
+        Assert.Contains(cut.FindAll(".seg"), g => g.QuerySelectorAll(".seg-item").Length == 2 && g.TextContent.Contains("Google Meet", StringComparison.Ordinal));
+        Assert.True(_model.UsesGoogleMeet);
+    }
+
+    [Fact]
+    public void ChoosingOnline_ShowsTheMeetingLink_AndAFormatWithoutOnlineForgetsThePick()
+    {
+        _model.GoogleMeet = GoogleMeetChoice.Available;
+        _model.SetFormat(EventFormat.Online);
+        _model.MeetPicked = false;
+
+        _model.SetFormat(EventFormat.Offline);
+
+        Assert.Null(_model.MeetPicked);
+    }
+
     [Fact]
     public void FormatOffersThreeChoices_OfflineFirst_WithThePlaceSegment_AndNoLink()
     {

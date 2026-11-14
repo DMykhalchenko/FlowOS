@@ -1228,6 +1228,7 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Integrations.CalendarSyncRetryWor
     "calendar-sync-retry", FlowOS.Web.Integrations.CalendarSyncRetryWorker.SweepInterval);
 // DEC-406 (#10259) — fulfils the wish for a Google Meet link on a class (patch the class's calendar event, put the link on the class).
 builder.Services.AddScoped<FlowOS.Web.Practitioner.MeetLinkJob>();
+builder.Services.AddScoped<FlowOS.Web.Practitioner.IGoogleMeetClient, FlowOS.Web.Practitioner.GoogleMeetClient>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Practitioner.MeetLinkWorker>(
     "meet-link", FlowOS.Web.Practitioner.MeetLinkWorker.SweepInterval);
 // #4434 — the practitioner personal Google Calendar's push sync: creates an event on

@@ -519,3 +519,39 @@ The question the adapter layer left open is answered by a real call. Google OAut
 
 So **the non-sensitive scope is enough** — no sensitive scope is needed for Meet links — and the creation was synchronous here (the adapter still handles `pending`). Not measured: what a student who is not invited meets in the room (needs a second account) — the Calendar response does not carry the room's access setting. That is the second question of the owner («надо смотреть») and stays for the staging walk. One account, one day: re-read before relying on it.
 
+
+### Walk of the Google Meet link on staging — the checklist (G5, DEC-406, #10259, layer 5)
+
+**To be filled in after the deploy.** It proves what no test covers: the worker's success path against real Google and a real draft, and the one thing still unmeasured — what a student who is not invited meets in the room. Nothing below is recorded as done until it was seen.
+
+**Before it starts (all must be true — read each, do not assume):**
+
+1. FlowOS PR #10360 (the screens) is merged and staging has deployed a build that contains it: `flowos status` → «staging deploy» is a commit at or after its merge commit. The back end (#10357) is already there.
+2. The flag is on at staging: `Release__Integrations__GoogleMeetLink` is `true` in the web container's environment (flowos-ops #2745, merged) — read it from the container, not from the compose file: `ssh flowos podman exec flowos_web_1 printenv Release__Integrations__GoogleMeetLink`.
+3. The redirect URI `…/connect/practitioner-google-calendar/callback` is registered on `flowos-staging` (it is: the G3 walk used it) and the review account `google.review` can sign in (a teacher with no studio, DEC-401). A **second Google account that is not the teacher's and has no relation to the project** is needed for step 7 — the person's own phone browser signed in as a personal account is enough.
+
+**Steps and what to see** (each: do, expect, record):
+
+| # | Do | Expect | Record |
+|---|---|---|---|
+| 1 | Sign in as `google.review`; `/settings?place=teach` → «Google Календар»; if it shows «Підключено» with the G3 scopes, leave it | the connection exists with `calendar.app.created` + `calendar.freebusy` | the state shown |
+| 2 | `/practitioner/events/new` (or «Нове заняття» for a class with no studio), step «Де», format «Онлайн» | a two-way choice «Своє посилання \| Google Meet», **Google Meet selected**, no link field, the note «Посилання створимо в Google Календарі…» | screenshot 390 and 1440, light and dark |
+| 3 | Switch to «Своє посилання» and back | the field appears and goes; with the field empty «Далі» refuses (`LinkRequired`) | what happened |
+| 4 | «Онлайн + офлайн» | the same two choices under the place | screenshot |
+| 5 | Finish the wizard with Google Meet chosen (a class tomorrow, one seat is enough) | the class is saved as a **draft** and the person lands on the schedule; **no booking is open** | the draft's id |
+| 6 | Open the draft | the row «Посилання»: «Створюємо Google Meet…» turning, within about 20–40 s, into a draft with a normal «Опублікувати» key enabled; **no link text is shown anywhere** (DEC-163) | seconds it took; screenshot of the pending state if caught |
+| 7 | In `google.review`'s Google Calendar: the secondary calendar «FlowOS» | one event for the class with a Google Meet link, created **before** publishing | the event, **only once** |
+| 8 | Publish the draft («Відкрити запис») | the class opens; **no second event** appears in the calendar (the push found the event synced and skipped) | the count of events for the class: must be 1 |
+| 9 | Book the class as a student account; at 30 minutes before the start (or move the class to start in 25 minutes beforehand) open the booked sheet | the join link appears and opens Google Meet | what the student sees |
+| 10 | **Open the Meet link in the second Google account (not invited, not the host)** | **the unmeasured fact:** does it ask to join (and the host admits), or does it walk in? write the exact screen text | this decides whether the draft carries a line about it — draw its board before any code shows it |
+| 11 | Disconnect Google on `google.review` (`/settings?place=teach`), start a new online class with the choice «Google Meet» | the choice is locked with «Щоб створювати посилання Google Meet, підключіть Google Календар у налаштуваннях.» and «Своє посилання» is the only way | screenshot |
+| 12 | Failure path: reconnect, create a draft with Meet, revoke the app's access at myaccount.google.com/permissions **before** the worker runs (or right after the draft is saved), open the draft | the row turns to «Не створилося» after the attempts are used up (up to 12 × 20 s ≈ 4 min), with «Спробувати ще раз» and «Вставити своє»; «Опублікувати» stays disabled | the reason in the log |
+| 13 | «Вставити своє» → paste `https://meet.example.com/x` → «Зберегти» | the row returns to an ordinary draft, «Опублікувати» enabled | the result |
+| 14 | A **series** (two or more days) online | no Google Meet choice, the link field alone | screenshot |
+| 15 | Delete the draft of step 12 or 13 | the Google event it made (if any) stays in the calendar — the known limit; remove it by hand | whether an event was left |
+
+**Read from the web container's log** (`ssh flowos podman logs --since 15m flowos_web_1`), never invent them: `MeetLink: settled N request(s)`; `POST /calendars/<id>/events?conferenceDataVersion=1` 200 for the insert (the link itself is never logged); a `403`/`400` on it for a refusal; `Meet link for session … could not be set on the class` for a Scheduling refusal. From the database (staging only): `select state, attempt_count, last_error from practitioner.meet_link_requests;` — a fulfilled wish is **deleted**, so an empty table after step 6 is the pass, and a row left `Pending` is the failure to explain.
+
+**Passes when:** steps 5–8 end with one event, one link on the class, an enabled «Опублікувати», and no second event after publishing; step 10 is written down in the room's own words; step 12 ends in the failed state with both ways out; no log line carries a link. **Fails and goes back to the owner when:** Google answers 403 on the insert (the scope) — the first run of §4 of the design note measured it fine, so it would be new; the event is created twice; the draft stays «Створюємо…» with an empty table or a `Pending` row nobody works on (the worker is not running — check the `meet-link` heartbeat).
+
+**Not covered by this walk:** a studio class (the instructor's linked identity), the cleanup of a deleted draft's event, a series, production (the flag is off there; `Release__Integrations__GoogleMeetLink` is `false` in prod and demo).
