@@ -50,6 +50,7 @@
 @inject ILogger<CreateSlotPage> Logger
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject FlowOS.Web.Practitioner.IGoogleMeetClient MeetClient
+@inject FlowOS.Web.Integrations.IZoomClient ZoomClient
 @inject FlowOS.Web.Scheduling.PendingSlotId PendingSlotId
 
 <PageTitle>@Localizer[IsEdit ? "EditSlot.PageTitle" : "CreateSlot.PageTitle"] — FlowOS</PageTitle>
@@ -83,7 +84,7 @@ else if (UseWizard && !_requiresSpaceOnboarding)
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost @key="(SlotId, CloneSourceId, ResumeDraftId)" OwnerTenant="_tenantId" MinBookingsDefault="_wizardMinBookingsDefault" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="@(_resumeModel ?? _cloneModel ?? _demandModel)" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" StudioTrial="@(_payContextLoaded && !_payContextFailed ? _trialPolicy : null)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" GoogleMeet="_googleMeet" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" IsDraft="_editIsDraft" DeleteNotice="@(_isSuccess ? null : _message)" OnDeleteDraft="@(IsEdit && _editIsDraft ? DeleteDraftAsync : null)" />
+    <EventWizardHost @key="(SlotId, CloneSourceId, ResumeDraftId)" OwnerTenant="_tenantId" MinBookingsDefault="_wizardMinBookingsDefault" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="@(_resumeModel ?? _cloneModel ?? _demandModel)" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" StudioTrial="@(_payContextLoaded && !_payContextFailed ? _trialPolicy : null)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" GoogleMeet="_googleMeet" Zoom="_zoom" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" IsDraft="_editIsDraft" DeleteNotice="@(_isSuccess ? null : _message)" OnDeleteDraft="@(IsEdit && _editIsDraft ? DeleteDraftAsync : null)" />
     @if (_addInstructorOpen && _tenantId is { } wizardAddInstructorTenant)
     {
         <QuickAddInstructorSheet TenantId="wizardAddInstructorTenant" OnCreated="OnInstructorAdded" OnClose="@(() => { _addInstructorOpen = false; })" />
@@ -1439,6 +1440,7 @@ else
         GoogleMeetCreated? meet = null;
         PlatformActorId? meetCreator = null;
         var meetKept = false;
+        Guid? zoomSlot = null;
         try
         {
             var startUtc = StudioTime.FromWallClock(wizard.StartLocal);
@@ -1460,6 +1462,16 @@ else
                     return;
 
                 meetingLink = meet.Url;
+            }
+
+            // DEC-410: «Zoom» — the meeting is made first in the instructor's own Zoom and the class is created carrying its join link; if Zoom refuses, nothing is created.
+            if (wizard.UsesZoom && !wizard.IsRequest)
+            {
+                meetingLink = await TryMakeZoomAsync(wizard, actor, startUtc, endUtc);
+                if (meetingLink is null)
+                    return;
+
+                zoomSlot = _zoomPendingSlotId;
             }
 
             // A request to a studio (#7431 S6b, D21-O3): the teacher's own draft naming the studio, seen by nobody else until «Надіслати студії».
@@ -1501,6 +1513,7 @@ else
             await SaveDraftPlaceAsync(wizard, actor, [draftId]);
             await RecordMeetAsync(wizard, meet, draftId);
             meetKept = true;
+            _zoomPendingSlotId = null;
 
             _afterSave = wizard.IsSelf ? "/calendar" : "/admin/schedule";
         }
@@ -1509,7 +1522,10 @@ else
             _isSuccess = false;
             _message = DomainErrorLocalizer.Localize(ex.Message);
             if (!meetKept)
+            {
                 await DiscardMeetAsync(wizard, meetCreator, meet);
+                await DiscardZoomAsync(wizard, meetCreator, zoomSlot);
+            }
         }
         catch (Exception ex)
         {
@@ -1517,7 +1533,10 @@ else
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
             if (!meetKept)
+            {
                 await DiscardMeetAsync(wizard, meetCreator, meet);
+                await DiscardZoomAsync(wizard, meetCreator, zoomSlot);
+            }
         }
         finally
         {
@@ -1636,6 +1655,7 @@ else
         GoogleMeetCreated? meet = null;
         PlatformActorId? meetCreator = null;
         var meetKept = false;
+        Guid? zoomSlot = null;
         try
         {
             var startUtc = StudioTime.FromWallClock(wizard.StartLocal);
@@ -1659,6 +1679,16 @@ else
                     return;
 
                 meetingLink = meet.Url;
+            }
+
+            // DEC-410: «Zoom» — the meeting is made first in the instructor's own Zoom and the class is created carrying its join link; if Zoom refuses, nothing is created.
+            if (wizard.UsesZoom && !wizard.IsRequest)
+            {
+                meetingLink = await TryMakeZoomAsync(wizard, actor, startUtc, endUtc);
+                if (meetingLink is null)
+                    return;
+
+                zoomSlot = _zoomPendingSlotId;
             }
 
             // «Надіслати студії»: the request is filed with the studio asked; the hall is its to assign when it confirms.
@@ -1776,6 +1806,7 @@ else
 
             await RecordMeetAsync(wizard, meet, createdId);
             meetKept = true;
+            _zoomPendingSlotId = null;
 
             _afterSave = AfterCreate(wizard.IsSelf ? "/calendar" : "/admin/schedule", startUtc, createdId);
         }
@@ -1784,7 +1815,10 @@ else
             _isSuccess = false;
             _message = DomainErrorLocalizer.Localize(ex.Message);
             if (!meetKept)
+            {
                 await DiscardMeetAsync(wizard, meetCreator, meet);
+                await DiscardZoomAsync(wizard, meetCreator, zoomSlot);
+            }
         }
         catch (Exception ex)
         {
@@ -1792,7 +1826,10 @@ else
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
             if (!meetKept)
+            {
                 await DiscardMeetAsync(wizard, meetCreator, meet);
+                await DiscardZoomAsync(wizard, meetCreator, zoomSlot);
+            }
         }
         finally
         {
@@ -1816,6 +1853,7 @@ else
         await LoadPaymentContextAsync();
         await LoadRentalsAsync();
         await LoadGoogleMeetAsync();
+        await LoadZoomAsync();
         StateHasChanged();
     }
 
@@ -1834,6 +1872,77 @@ else
             // A failed read only hides the choice: the pasted link works as before.
             Logger.LogWarning(ex, "Reading the Google Meet availability failed");
             _googleMeet = GoogleMeetChoice.Hidden;
+        }
+    }
+
+    // Zoom Z1 (#10373, DEC-410) — whether «Zoom» is offered in step «Де»: hidden with the flag off, locked with the reason when the person has no usable Zoom connection.
+    private FlowOS.Web.Integrations.ZoomChoice _zoom = FlowOS.Web.Integrations.ZoomChoice.Hidden;
+
+    // The idempotency key of ONE «Створити» (DEC-410): kept across the retries of a refused or unknown try, so a retry finds the meeting an earlier try made instead of making another; dropped once the
+    // class exists or the meeting was removed.
+    private Guid? _zoomPendingSlotId;
+
+    private async Task LoadZoomAsync()
+    {
+        try
+        {
+            _zoom = await GetActorIdAsync() is { } actor ? await ZoomClient.GetChoiceAsync(actor, CancellationToken.None) : FlowOS.Web.Integrations.ZoomChoice.Hidden;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A failed read only hides the choice: the pasted link works as before.
+            Logger.LogWarning(ex, "Reading the Zoom availability failed");
+            _zoom = FlowOS.Web.Integrations.ZoomChoice.Hidden;
+        }
+    }
+
+    // Returns the join link, or null with `_message` saying why — nothing exists in FlowOS yet, and «Своє посилання» still works. The class will be born with the pending slot id, so the meeting and the
+    // class share one key.
+    private async Task<string?> TryMakeZoomAsync(EventWizardModel wizard, PlatformActorId? creator, DateTimeOffset startUtc, DateTimeOffset endUtc)
+    {
+        if (MeetInstructor(wizard, creator) is not { } instructor)
+        {
+            _isSuccess = false;
+            _message = Shared["Wizard.Where.MeetNoInstructor"];
+            return null;
+        }
+
+        _zoomPendingSlotId ??= Guid.NewGuid();
+        var slotId = _zoomPendingSlotId.Value;
+        var classText = string.IsNullOrWhiteSpace(wizard.Description) ? null : wizard.Description.Trim();
+        var made = await ZoomClient.CreateAsync(instructor, slotId, wizard.Title.Trim(), startUtc, endUtc, classText, CancellationToken.None);
+        if (made.JoinUrl is { } url)
+        {
+            PendingSlotId.Reserve(slotId);
+            return url;
+        }
+
+        _isSuccess = false;
+        _message = made.Failure switch
+        {
+            FlowOS.Web.Integrations.ZoomFailure.NotConnected => Shared["Wizard.Where.ZoomUnavailable"],
+            FlowOS.Web.Integrations.ZoomFailure.Revoked => Shared["Wizard.Where.ZoomRevoked"],
+            FlowOS.Web.Integrations.ZoomFailure.LimitReached => Shared["Wizard.Where.ZoomLimit"],
+            _ => Shared["Wizard.Where.ZoomFailed"],
+        };
+        return null;
+    }
+
+    // The class could not be created after the meeting was: remove the meeting, and let the next try start with a new key.
+    private async Task DiscardZoomAsync(EventWizardModel wizard, PlatformActorId? creator, Guid? slotId)
+    {
+        if (slotId is not { } id || MeetInstructor(wizard, creator) is not { } instructor)
+            return;
+
+        try
+        {
+            await ZoomClient.DiscardAsync(instructor, id, CancellationToken.None);
+            _zoomPendingSlotId = null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The key is kept: the meeting may still exist, and the next try with it finds the recorded one instead of making a second.
+            Logger.LogWarning(ex, "Removing the Zoom meeting of a class that was not created failed");
         }
     }
 

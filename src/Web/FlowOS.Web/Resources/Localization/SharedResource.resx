@@ -5009,4 +5009,16 @@ Submitted: {SubmittedAt}</value>
   <data name="Actual.Actions.LeaderChanged" xml:space="preserve">
     <value>{0} · replacement</value>
   </data>
+  <data name="Wizard.Where.ZoomUnavailable" xml:space="preserve">
+    <value>To create Zoom meetings, connect Zoom in settings.</value>
+  </data>
+  <data name="Wizard.Where.ZoomRevoked" xml:space="preserve">
+    <value>Zoom no longer accepts access. Connect it again in settings.</value>
+  </data>
+  <data name="Wizard.Where.ZoomFailed" xml:space="preserve">
+    <value>Zoom did not create the meeting and the class was not saved. Try again or choose «My own link».</value>
+  </data>
+  <data name="Wizard.Where.ZoomLimit" xml:space="preserve">
+    <value>Zoom does not allow more meetings today and the class was not saved. Try tomorrow or choose «My own link».</value>
+  </data>
 </root>

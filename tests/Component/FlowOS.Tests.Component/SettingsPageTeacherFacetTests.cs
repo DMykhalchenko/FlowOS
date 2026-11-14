@@ -118,6 +118,36 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".sgl-row").Skip(1).SelectMany(r => r.QuerySelectorAll(".sgl-preview")));   // only the gallery row carries a preview
     }
 
+    // Zoom Z1 (#10373, boards SettingsPlaceTeach, DeskSettingsPlaceTeach): the row «Zoom» follows «Instagram» in «Викладання», and exists only with Release.Integrations.Zoom on.
+    [Fact]
+    public void TeachPlace_HasAZoomRowAfterInstagram_OnlyWithTheZoomFlagOn()
+    {
+        MenuBoardOn();
+        Services.RemoveAll<FlowOS.Web.Integrations.IZoomClient>();
+        Services.AddSingleton<FlowOS.Web.Integrations.IZoomClient>(new FakeZoomClient(enabled: true));
+
+        var cut = RenderPage(uri: "/settings?place=teach");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
+        var labels = cut.FindAll(".sgl-row").Select(r => r.TextContent.Trim()).ToList();
+        var instagram = labels.FindIndex(l => l.StartsWith("Instagram", StringComparison.Ordinal));
+        Assert.True(instagram >= 0, "the Instagram row is the positive half of this check: " + string.Join(" | ", labels));
+        Assert.StartsWith("Zoom", labels[instagram + 1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TeachPlace_HasNoZoomRow_WithTheZoomFlagOff()
+    {
+        MenuBoardOn();
+
+        var cut = RenderPage(uri: "/settings?place=teach");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
+        var labels = cut.FindAll(".sgl-row").Select(r => r.TextContent.Trim()).ToList();
+        Assert.Contains(labels, l => l.StartsWith("Instagram", StringComparison.Ordinal));
+        Assert.DoesNotContain(labels, l => l.StartsWith("Zoom", StringComparison.Ordinal));
+    }
+
     private static FlowOS.Web.SEO.TeacherVisibilityChecklist TeacherChecklist(params FlowOS.Web.SEO.VisibilityItem[] open) =>
         new([.. new[]
         {

@@ -28,6 +28,7 @@
 @inject IStringLocalizer<AdminResource> Admin
 @inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
+@inject FlowOS.Web.Integrations.IZoomClient ZoomClient
 @implements IDisposable
 
 @* The ONE settings surface (docs/ui/pages/settings/spec.md, epic #6941; #6951) — it replaced the three per-facet
@@ -100,6 +101,11 @@ else
 @if (_instagramSheetOpen && _teacherActorId is { } instagramActor)
 {
     <TeachInstagramSheet ActorId="instagramActor" Outcome="@_instagramOutcome" Reason="@_instagramReason" OnClose="CloseInstagramSheet" />
+}
+
+@if (_zoomSheetOpen && _teacherActorId is { } zoomActor)
+{
+    <TeachZoomSheet ActorId="zoomActor" Outcome="@_zoomOutcome" Reason="@_zoomReason" OnClose="CloseZoomSheet" />
 }
 
 @if (_visibilitySheetOpen && _teacherVisibility is { } openVisibility)
@@ -310,6 +316,16 @@ else
 
     [SupplyParameterFromQuery(Name = "reason")]
     public string? InstagramReason { get; set; }
+
+    // Zoom Z1 (#10373): /connect/practitioner-zoom/callback returns to «Викладання» with `zoom=` (and `reason=`, the same parameter as Instagram's); the «Zoom» sheet opens for it.
+    [SupplyParameterFromQuery(Name = "zoom")]
+    public string? ZoomResult { get; set; }
+
+    private bool _zoomSheetOpen;
+    private string? _zoomOutcome;
+    private string? _zoomReason;
+    private bool _zoomOutcomeConsumed;
+    private const string ZoomAction = "zoom";
 
     private Guid? _teacherActorId;
     private bool _instagramSheetOpen;
@@ -558,6 +574,14 @@ else
             _instagramSheetOpen = true;
         }
 
+        // The Zoom round trip came back here: its sheet opens with the outcome, once.
+        if (_place == SettingsPlace.Teach && !string.IsNullOrEmpty(ZoomResult) && _teacherActorId is not null && !_zoomOutcomeConsumed)
+        {
+            _zoomOutcome = ZoomResult;
+            _zoomReason = InstagramReason;
+            _zoomSheetOpen = true;
+        }
+
         RefreshCategories();
     }
 
@@ -629,6 +653,13 @@ else
             _instagramReason = null;
             _instagramSheetOpen = true;
         }
+
+        if (action == ZoomAction && _teacherActorId is not null)
+        {
+            _zoomOutcome = null;
+            _zoomReason = null;
+            _zoomSheetOpen = true;
+        }
     }
 
     // Meta v2 L1 (#10243, board SettingsPlaceTeach): «Instagram» follows «Google Календар» in «Викладання»; it opens its sheet (TeachInstagram*), not a category.
@@ -637,6 +668,15 @@ else
         yield return new SettingsRowView(Localizer[row.LabelKey].Value, RowHref(row), IsActive: active, IsLocked: false);
         if (_place == SettingsPlace.Teach && row.Id == "google-calendar" && _teacherActorId is not null)
             yield return new SettingsRowView(Admin["Settings.List.TeachInstagram"].Value, "#", IsActive: false, IsLocked: false, Action: InstagramAction);
+        // Zoom Z1 (#10373, boards SettingsPlaceTeach, DeskSettingsPlaceTeach): «Zoom» follows «Instagram»; it opens its sheet (TeachZoom*), and exists only with the release flag on.
+        if (_place == SettingsPlace.Teach && row.Id == "google-calendar" && _teacherActorId is not null && ZoomClient.IsEnabled)
+            yield return new SettingsRowView(Admin["Settings.List.TeachZoom"].Value, "#", IsActive: false, IsLocked: false, Action: ZoomAction);
+    }
+
+    private Task CloseZoomSheet()
+    {
+        _zoomSheetOpen = false;
+        return Task.CompletedTask;
     }
 
     private Task CloseInstagramSheet()
@@ -689,6 +729,15 @@ else
     // every re-entry. OnAfterRender does not run during prerender, so this cannot hit a redirect-throw.
     protected override void OnAfterRender(bool firstRender)
     {
+        if (_zoomOutcome is not null && !_zoomOutcomeConsumed)
+        {
+            _zoomOutcomeConsumed = true;
+            Nav.NavigateTo(
+                Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["zoom"] = null, ["reason"] = null }),
+                forceLoad: false,
+                replace: true);
+        }
+
         if (_instagramOutcome is not null && !_instagramOutcomeConsumed)
         {
             _instagramOutcomeConsumed = true;

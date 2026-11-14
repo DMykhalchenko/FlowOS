@@ -4982,4 +4982,16 @@ Email: {Email}
   <data name="Actual.Actions.LeaderChanged" xml:space="preserve">
     <value>{0} · заміна</value>
   </data>
+  <data name="Wizard.Where.ZoomUnavailable" xml:space="preserve">
+    <value>Щоб створювати зустрічі Zoom, підключіть Zoom у налаштуваннях.</value>
+  </data>
+  <data name="Wizard.Where.ZoomRevoked" xml:space="preserve">
+    <value>Zoom більше не приймає доступ. Підключіть його знову в налаштуваннях.</value>
+  </data>
+  <data name="Wizard.Where.ZoomFailed" xml:space="preserve">
+    <value>Zoom не створив зустріч, заняття не збережено. Спробуйте ще раз або виберіть «Своє посилання».</value>
+  </data>
+  <data name="Wizard.Where.ZoomLimit" xml:space="preserve">
+    <value>Zoom не дозволяє створити більше зустрічей на сьогодні, заняття не збережено. Спробуйте завтра або виберіть «Своє посилання».</value>
+  </data>
 </root>

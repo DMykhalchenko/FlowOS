@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Integrations;
 using FlowOS.Web.Scheduling;
 using Xunit;
 
@@ -1085,5 +1086,76 @@ public sealed class EventWizardModelTests
     public void FromSlot_NeverLocksThePlace()
     {
         Assert.False(EventWizardModel.FromSlot(Slot(hall: Guid.NewGuid()), new DateTime(2026, 10, 20, 12, 0, 0), hallCapacity: 20).PlaceLocked);
+    }
+
+    // Zoom Z1 (#10373, DEC-410) — «Zoom» is the third way to give the link of an online class: never the default, never for a series, never together with Meet.
+    private static EventWizardModel OnlineWith(ZoomChoice zoom, bool? zoomPicked)
+    {
+        var model = Valid();
+        model.Format = EventFormat.Online;
+        model.Zoom = zoom;
+        model.ZoomPicked = zoomPicked;
+        return model;
+    }
+
+    [Theory]
+    [InlineData(ZoomChoice.AvailableLicensed)]
+    [InlineData(ZoomChoice.AvailableBasic)]
+    public void Zoom_IsUsed_OnlyWhenThePersonPicksIt_AndItIsAvailable(ZoomChoice zoom)
+    {
+        Assert.True(OnlineWith(zoom, zoomPicked: true).UsesZoom);
+        Assert.False(OnlineWith(zoom, zoomPicked: null).UsesZoom);
+        Assert.False(OnlineWith(zoom, zoomPicked: false).UsesZoom);
+    }
+
+    [Theory]
+    [InlineData(ZoomChoice.Hidden)]
+    [InlineData(ZoomChoice.Unavailable)]
+    [InlineData(ZoomChoice.Revoked)]
+    public void Zoom_IsNeverUsed_WhenItIsHiddenOrLocked_EvenIfPicked(ZoomChoice zoom)
+    {
+        Assert.False(OnlineWith(zoom, zoomPicked: true).UsesZoom);
+    }
+
+    [Fact]
+    public void Zoom_IsNotOfferedForAnOfflineClass_ASeries_OrAnExistingClass()
+    {
+        var offline = Valid();
+        offline.Format = EventFormat.Offline;
+        offline.Zoom = ZoomChoice.AvailableLicensed;
+        Assert.False(offline.ZoomOffered);
+
+        var hybrid = OnlineWith(ZoomChoice.AvailableLicensed, true);
+        hybrid.Format = EventFormat.Hybrid;
+        Assert.True(hybrid.ZoomOffered);
+    }
+
+    [Fact]
+    public void ChoosingZoom_TurnsGoogleMeetOff_AndAZoomClassNeedsNoPastedLink()
+    {
+        var model = OnlineWith(ZoomChoice.AvailableLicensed, zoomPicked: true);
+        model.GoogleMeet = GoogleMeetChoice.Available;
+
+        Assert.False(model.UsesGoogleMeet);
+        Assert.True(model.UsesZoom);
+        Assert.DoesNotContain(WhereError.LinkRequired, model.ValidateWhere());
+    }
+
+    [Fact]
+    public void WithoutZoomOrMeet_AnOnlineClassStillNeedsItsPastedLink()
+    {
+        var model = OnlineWith(ZoomChoice.AvailableLicensed, zoomPicked: false);
+
+        Assert.Contains(WhereError.LinkRequired, model.ValidateWhere());
+    }
+
+    [Fact]
+    public void WhenTheClassStopsBeingOnline_ThePickIsForgotten()
+    {
+        var model = OnlineWith(ZoomChoice.AvailableLicensed, zoomPicked: true);
+
+        model.SetFormat(EventFormat.Offline);
+
+        Assert.Null(model.ZoomPicked);
     }
 }

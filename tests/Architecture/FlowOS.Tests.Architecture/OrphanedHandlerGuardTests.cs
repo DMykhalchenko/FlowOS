@@ -87,13 +87,6 @@ public sealed class OrphanedHandlerGuardTests
     // first reading would have thrown away an open Feature's application layer, tests and all.
     private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
     {
-        // Zoom Z1 (#10373, layer 2 of 4, epic #10371): the connection and the room are called by the Web composition root and the Settings row, which are layer 3 of the same stack.
-        // This block is removed by layer 3. (EraseZoomDataHandler is reached from the outbox, ZoomGdprErasureHandler.)
-        ["ConnectZoomHandler"] = "#10373 layer 3: the OAuth callback endpoint",
-        ["DisconnectZoomHandler"] = "#10373 layer 3: the Settings row, Disconnect",
-        ["GetZoomConnectionHandler"] = "#10373 layer 3: the Settings row and the wizard choice",
-        ["CreateZoomMeetingHandler"] = "#10373 layer 3: the create page",
-        ["DeleteZoomMeetingHandler"] = "#10373 layer 3: the create page, when the class cannot be created",
         // #7464 (DEC-270): the demand of a space is read here; its caller is the surface #7469 («Попит», the two groups and «Створити»), which this task blocks.
         // ── #2559, the original nineteen ──────────────────────────────────────────────────────────────
         // PromoteFromWaitlistHandler came OFF this list when it was wired: BookingCancelled now says which

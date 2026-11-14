@@ -1233,6 +1233,8 @@ builder.Services.AddScoped<FlowOS.Web.Integrations.CalendarSyncRetryJob>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Integrations.CalendarSyncRetryWorker>(
     "calendar-sync-retry", FlowOS.Web.Integrations.CalendarSyncRetryWorker.SweepInterval);
 builder.Services.AddScoped<FlowOS.Web.Practitioner.IGoogleMeetClient, FlowOS.Web.Practitioner.GoogleMeetClient>();
+// Zoom Z1 (#10373, DEC-410): the Zoom room of an online class and the person's Zoom connection; one operation, one child scope (ADR-0014).
+builder.Services.AddScoped<FlowOS.Web.Integrations.IZoomClient, FlowOS.Web.Integrations.ZoomClient>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.PendingSlotId>();
 // #4434 — the practitioner personal Google Calendar's push sync: creates an event on
 // SlotInstructorAssigned (once the instructor's platform identity is linked, DEC-032), removes it on
@@ -2010,6 +2012,7 @@ app.MapExportSignatureVerificationEndpoints();
 app.MapCollaborationEndpoints();
 app.MapPractitionerScheduleEndpoints();
 app.MapPractitionerGoogleCalendarConnectEndpoints();
+app.MapZoomConnectEndpoints();
 app.MapSitemapEndpoints();
 app.MapIcalFeedEndpoints();
 app.MapIcalSlotEndpoints();

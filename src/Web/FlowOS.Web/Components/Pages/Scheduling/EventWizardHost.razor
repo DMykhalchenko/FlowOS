@@ -126,6 +126,9 @@
     // DEC-406 (#10259) — whether «Google Meet» is offered beside «Своє посилання» for an online class; decided by the page (flag, the person's Google connection).
     [Parameter] public GoogleMeetChoice GoogleMeet { get; set; } = GoogleMeetChoice.Hidden;
 
+    // Zoom Z1 (#10373, DEC-410) — whether «Zoom» is offered beside «Своє посилання» and «Google Meet»; decided by the page (flag, the person's Zoom connection and plan).
+    [Parameter] public FlowOS.Web.Integrations.ZoomChoice Zoom { get; set; } = FlowOS.Web.Integrations.ZoomChoice.Hidden;
+
     // The studio's first-class-free policy is on, read by the page from Payments. The wizard only SHOWS it (a fact line on step 4, a suffix on the review): it is a
     // studio policy, not a field of the class, so nothing here writes it.
     [Parameter] public bool StudioTrialPolicy { get; set; }
@@ -233,6 +236,7 @@
     protected override void OnParametersSet()
     {
         _model.GoogleMeet = Existing is null ? GoogleMeet : GoogleMeetChoice.Hidden;
+        _model.Zoom = Existing is null ? Zoom : FlowOS.Web.Integrations.ZoomChoice.Hidden;
 
         // #9410 — a NEW class starts «Перше заняття» from the studio's own policy; the policy is read after the page's first render, so it is applied when it arrives and
         // again when the price changes (WhoStep), never over a value the person picked, and never over a class that is being edited, resumed or held.

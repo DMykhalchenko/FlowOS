@@ -1,0 +1,162 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Zoom Z1 (#10373, DEC-410): «Викладання» → «Zoom» — boards TeachZoom (not connected), TeachZoomOn (paid account), TeachZoomOnBasic (free account) and TeachZoomReconnect (Zoom no longer
+   accepts the access), with their 1440 panels DeskTeachZoom*. A teacher's OWN Zoom; the connection belongs to the person, never to a space. Connect is a plain <a> to
+   /connect/practitioner-zoom/start (a consent page needs a full-page navigation); the outcome of that round trip comes back as `zoom=` / `reason=` and is handed in by SettingsPage,
+   which opens this sheet for it. Shows the plan in words and no account name: the connection keeps only the Zoom user id and the plan. *@
+
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Integrations.Domain.Zoom
+@using FlowOS.Web.Integrations
+@inject IZoomClient Zoom
+@inject FlowOS.Web.Components.ShellDockState Dock
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@implements IDisposable
+
+<FlowSheet CssClass="tzs-sheet" Label="@Localizer["TeachZoom.Title"]" OnClose="CloseAsync">
+    <h2 class="tzs-title">@Localizer["TeachZoom.Title"]</h2>
+    @if (_loading)
+    {
+        <p class="tzs-loading" aria-busy="true">@Localizer["MessengerSettings.Loading"]</p>
+    }
+    else if (_state.Status == ZoomConnectionStatus.Connected)
+    {
+        var licensed = _state.Plan == ZoomPlan.Licensed;
+        <div class="tzs-sub">@Localizer["TeachZoom.ConnectedState"]</div>
+        <div class="tzs-state" name="zoom-plan">@Localizer[licensed ? "TeachZoom.PlanLicensed" : "TeachZoom.PlanBasic"]</div>
+        @Message()
+        <p class="tzs-text">@Localizer[licensed ? "TeachZoom.LicensedText" : "TeachZoom.BasicText"]</p>
+        <div class="tzs-eyebrow">@Localizer["TeachZoom.AccountEyebrow"]</div>
+        <div class="tzs-row">
+            <span class="tzs-info">
+                <span class="tzs-name">@Localizer["TeachZoom.Title"]</span>
+                <span class="tzs-small">@Localizer["TeachZoom.ConnectedWord"]</span>
+            </span>
+        </div>
+        <button type="button" class="tzs-danger" name="zoom-disconnect" disabled="@_busy" @onclick="DisconnectAsync">
+            @(_busy ? Localizer["TeachZoom.Disconnecting"] : Localizer["TeachZoom.Disconnect"])
+        </button>
+        <p class="tzs-note">@Localizer["TeachZoom.DisconnectNote"]</p>
+    }
+    else if (_state.Status == ZoomConnectionStatus.Revoked)
+    {
+        <div class="tzs-sub tzs-sub-bad" name="zoom-reconnect-state">@Localizer["TeachZoom.ReconnectState"]</div>
+        @Message()
+        <p class="tzs-text">@Localizer["TeachZoom.ReconnectText"]</p>
+        <div class="tzs-eyebrow">@Localizer["TeachZoom.AccountEyebrow"]</div>
+        <div class="tzs-row">
+            <span class="tzs-info">
+                <span class="tzs-name">@Localizer["TeachZoom.Title"]</span>
+                <span class="tzs-small">@Localizer["TeachZoom.ReconnectWord"]</span>
+            </span>
+            <a class="tzs-action" name="zoom-connect" href="/connect/practitioner-zoom/start">@Localizer["TeachZoom.Reconnect"]</a>
+        </div>
+    }
+    else
+    {
+        <div class="tzs-sub">@Localizer["MessengerSettings.StateNotConnected"]</div>
+        @Message()
+        <p class="tzs-text">@Localizer["TeachZoom.Intro"]</p>
+        <p class="tzs-note">@Localizer["TeachZoom.IntroNote"]</p>
+        <div class="tzs-eyebrow">@Localizer["TeachZoom.AccountEyebrow"]</div>
+        <div class="tzs-row">
+            <span class="tzs-info">
+                <span class="tzs-name">@Localizer["TeachZoom.Title"]</span>
+                <span class="tzs-small">@Localizer["TeachZoom.NotConnectedWord"]</span>
+            </span>
+            <a class="tzs-action" name="zoom-connect" href="/connect/practitioner-zoom/start">@Localizer["MetaSettings.Connect"]</a>
+        </div>
+    }
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The outcome of /connect/practitioner-zoom/callback: connected | error | unconfigured.</summary>
+    [Parameter] public string? Outcome { get; set; }
+
+    /// <summary>With `error`: declined | session | refused.</summary>
+    [Parameter] public string? Reason { get; set; }
+
+    private ZoomConnectionState _state = new(ZoomConnectionStatus.Disconnected, null);
+    private bool _loading = true;
+    private bool _busy;
+    private string? _message;
+    private int _dockToken;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _dockToken = Dock.EnterOver(new FlowOS.Web.Components.DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty,
+            Keys: [new FlowOS.Web.Components.DockKey(Shared["Common.Done"].Value, "check", EventCallback.Factory.Create(this, CloseAsync), FlowOS.Web.Components.DockKeyKind.Primary)]));
+
+        ApplyOutcome();
+        try
+        {
+            _state = await Zoom.GetConnectionAsync(new PlatformActorId(ActorId), CancellationToken.None);
+        }
+        catch
+        {
+            _message = Localizer["MessengerSettings.LoadStatusFailed"];
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // `connected` needs no line: the connected board is the answer. Everything else is one line, as on the Instagram sheet.
+    private void ApplyOutcome()
+    {
+        var key = (Outcome, Reason) switch
+        {
+            ("unconfigured", _) => "TeachZoom.Unconfigured",
+            ("error", "declined") => "TeachZoom.Declined",
+            ("error", "session") => "TeachZoom.Session",
+            ("error", _) => "TeachZoom.Refused",
+            _ => null,
+        };
+        _message = key is null ? null : Localizer[key].Value;
+    }
+
+    private RenderFragment Message() => __builder =>
+    {
+        if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="status">@_message</p>
+        }
+    };
+
+    private async Task DisconnectAsync()
+    {
+        if (_busy) return;
+        _busy = true;
+        _message = null;
+        try
+        {
+            await Zoom.DisconnectAsync(new PlatformActorId(ActorId), CancellationToken.None);
+            _state = await Zoom.GetConnectionAsync(new PlatformActorId(ActorId), CancellationToken.None);
+        }
+        catch
+        {
+            _message = Localizer["MessengerSettings.DisconnectFailed"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        if (_dockToken != 0) Dock.Exit(_dockToken);
+        _dockToken = 0;
+        await OnClose.InvokeAsync();
+    }
+
+    public void Dispose()
+    {
+        if (_dockToken != 0) Dock.Exit(_dockToken);
+    }
+}
