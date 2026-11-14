@@ -63,6 +63,18 @@ public sealed class ActionItemSheetHostTests : FlowOSTestContext
         Assert.Equal(ActionItemSheetKind.None, ActionItemSheets.KindOf(withoutStudio));
     }
 
+    // DEC-255 D21-S3 (#7432): the asked teacher's row opens the answer sheet by its request — and needs the studio the request was made in, which the item's own tenant names.
+    [Fact]
+    public void ASubstitutionRequest_NeedsItsStudio_AndIsAControl()
+    {
+        var withStudio = Row(ActionItemType.SubstitutionRequest, ActionItemSubjectKind.SubstitutionRequest, requestId: Guid.NewGuid(), tenantId: Guid.NewGuid());
+        var withoutStudio = Row(ActionItemType.SubstitutionRequest, ActionItemSubjectKind.SubstitutionRequest, requestId: Guid.NewGuid());
+
+        Assert.Equal(ActionItemSheetKind.SubstitutionRequest, ActionItemSheets.KindOf(withStudio));
+        Assert.True(withStudio.IsControl);
+        Assert.Equal(ActionItemSheetKind.None, ActionItemSheets.KindOf(withoutStudio));
+    }
+
     [Fact]
     public void ARowThatLeadsNowhere_OpensNothing()
     {

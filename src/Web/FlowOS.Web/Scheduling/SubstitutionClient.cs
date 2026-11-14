@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Practitioner;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace FlowOS.Web.Scheduling;
+
+// A request to take a class over, as the asked teacher sees it on her sheet (board SubstReq, DEC-255 D21-S3): the class, who asks, how many are booked and the time left to answer.
+// The requester is named here, composed from her profile — Scheduling holds only her actor id.
+public sealed record SubstitutionRequestForAsked(
+    Guid RequestId, SubstitutionStatus Status, SubstitutionScope Scope, string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Booked, int? Capacity,
+    DateTimeOffset ResponseDeadlineUtc, string? RequesterName);
+
+public interface ISubstitutionClient
+{
+    // The asked teacher's side. Anyone but the person the request names reads «not found»: one answer for a stranger and for a request that is gone.
+    Task<SubstitutionRequestForAsked?> GetForAskedAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken);
+
+    // «Прийняти»: the class (or the rest of its series) changes leader now. The actor is the session's, never a field; domain refusals arrive as InvalidOperationException codes.
+    Task AcceptAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken);
+
+    // «Відмовитись»: the class stays with the host in «Потребує дії».
+    Task DeclineAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken);
+}
+
+// Resolves its collaborators from a fresh DI child scope per call, so overlapping reads of a page and its children never share the circuit's DbContext (ADR-0014, #2453).
+public sealed class SubstitutionClient : ISubstitutionClient
+{
+    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ILogger<SubstitutionClient> _logger;
+
+    public SubstitutionClient(IServiceScopeFactory scopeFactory, ILogger<SubstitutionClient> logger)
+    {
+        _scopeFactory = scopeFactory;
+        _logger = logger;
+    }
+
+    public async Task<SubstitutionRequestForAsked?> GetForAskedAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var tenant = new TenantId(studioTenantId);
+
+        var request = await sp.GetRequiredService<ISubstitutionRequestRepository>()
+            .FindAsync(tenant, new SubstitutionRequestId(requestId), cancellationToken).ConfigureAwait(false);
+        if (request is null || request.RequestedActorId != actorId)
+            return null;
+
+        var slot = await sp.GetRequiredService<IScheduleSlotRepository>().FindAsync(request.SlotId, tenant, cancellationToken).ConfigureAwait(false);
+        if (slot is not { TimeRange: { } range })
+            return null;
+
+        var booked = await sp.GetRequiredService<ISlotBookedCountReader>().CountAsync(request.SlotId, cancellationToken).ConfigureAwait(false);
+
+        string? requesterName = null;
+        try
+        {
+            requesterName = (await sp.GetRequiredService<IPractitionerClient>()
+                .GetOwnProfileAsync(request.RequestedByActorId, cancellationToken).ConfigureAwait(false))?.DisplayName;
+        }
+        catch (Exception ex)
+        {
+            // The name is a courtesy; the request is answerable without it.
+            _logger.LogWarning(ex, "Reading the requester's name for substitution request {RequestId} failed", requestId);
+        }
+
+        return new SubstitutionRequestForAsked(
+            request.Id.Value, request.Status, request.Scope, slot.Title, range.StartUtc, range.EndUtc, booked, slot.Capacity, request.ResponseDeadlineUtc, requesterName);
+    }
+
+    public async Task AcceptAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<AcceptSubstitutionHandler>().HandleAsync(
+            new AcceptSubstitutionCommand(new TenantId(studioTenantId), new SubstitutionRequestId(requestId), actorId), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task DeclineAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<DeclineSubstitutionHandler>().HandleAsync(
+            new DeclineSubstitutionCommand(new TenantId(studioTenantId), new SubstitutionRequestId(requestId), actorId), cancellationToken).ConfigureAwait(false);
+    }
+}

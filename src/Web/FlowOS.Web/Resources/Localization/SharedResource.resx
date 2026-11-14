@@ -4907,4 +4907,43 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Where.MeetNoInstructor" xml:space="preserve">
     <value>To create a Google Meet link the instructor must be linked to FlowOS. Choose «My own link».</value>
   </data>
+  <data name="Actual.Actions.SubstitutionAsked" xml:space="preserve">
+    <value>{0} asks for a replacement</value>
+  </data>
+  <data name="Substitution.Ask.Title" xml:space="preserve">
+    <value>Replacement request</value>
+  </data>
+  <data name="Substitution.Ask.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Substitution.Ask.Gone" xml:space="preserve">
+    <value>This request is no longer available: it was answered, withdrawn or has lapsed.</value>
+  </data>
+  <data name="Substitution.Ask.Asks" xml:space="preserve">
+    <value>{0} asks you to take over</value>
+  </data>
+  <data name="Substitution.Ask.UnnamedLeader" xml:space="preserve">
+    <value>The leader</value>
+  </data>
+  <data name="Substitution.Ask.Booked" xml:space="preserve">
+    <value>Booked</value>
+  </data>
+  <data name="Substitution.Ask.BookedOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Substitution.Ask.Scope" xml:space="preserve">
+    <value>What to replace</value>
+  </data>
+  <data name="Substitution.Scope.Series" xml:space="preserve">
+    <value>The whole series</value>
+  </data>
+  <data name="Substitution.Ask.AnswerBy" xml:space="preserve">
+    <value>Answer by</value>
+  </data>
+  <data name="Substitution.Ask.Accept" xml:space="preserve">
+    <value>Accept</value>
+  </data>
+  <data name="Substitution.Ask.Decline" xml:space="preserve">
+    <value>Decline</value>
+  </data>
 </root>

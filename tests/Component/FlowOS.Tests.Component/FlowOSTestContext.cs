@@ -449,6 +449,7 @@ public abstract class FlowOSTestContext : BunitContext
         // #8497 — BecomeTeacherSheet's address check; a test about the sheet registers its own answers (last registration wins).
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.ITeacherActivationClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Scheduling.IHostingRequestClient>());
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Scheduling.ISubstitutionClient>());
         // The unified settings page (#6951) resolves ALL THREE facets' hard gates, so it injects all three gate
         // states and both clients. They are scoped per circuit in the app; a test that needs a specific client
         // registers its own after this and wins.

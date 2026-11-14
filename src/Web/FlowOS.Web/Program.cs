@@ -656,6 +656,7 @@ builder.Services.AddScoped<IStudioSettingsClient, StudioSettingsClient>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.ISpaceAlarmClient, FlowOS.Web.Scheduling.SpaceAlarmClient>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.ISpaceTaughtDisciplinesClient, FlowOS.Web.Scheduling.SpaceTaughtDisciplinesClient>();
 builder.Services.AddScoped<IHostingRequestClient, HostingRequestClient>();
+builder.Services.AddScoped<ISubstitutionClient, SubstitutionClient>();
 builder.Services.AddScoped<IPremisesClient, PremisesClient>();
 builder.Services.AddScoped<FlowOS.Web.Studios.HostProvisioning>();
 // #5242 — LearningPaths clients, scope-isolated (ADR-0014); their surface callers land in #4900's C3/C5/C6.

@@ -225,17 +225,54 @@ public sealed class ActionItemsClient : IActionItemsClient
         IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
     {
         var requests = items.Where(i => i.SubjectKind == ActionItemSubjectKind.SlotHostingRequest).ToList();
-        if (requests.Count == 0)
-            return [];
-
-        var titles = await sp.GetRequiredService<ISlotHostingRequestTitleLookup>()
-            .GetTitlesAsync([.. requests.Select(i => new SlotHostingRequestId(i.SubjectId)).Distinct()], cancellationToken)
-            .ConfigureAwait(false);
-
         var result = new Dictionary<Guid, string>();
-        foreach (var item in requests)
-            if (titles.TryGetValue(new SlotHostingRequestId(item.SubjectId), out var title))
-                result[item.Id] = title;
+        if (requests.Count > 0)
+        {
+            var titles = await sp.GetRequiredService<ISlotHostingRequestTitleLookup>()
+                .GetTitlesAsync([.. requests.Select(i => new SlotHostingRequestId(i.SubjectId)).Distinct()], cancellationToken)
+                .ConfigureAwait(false);
+
+            foreach (var item in requests)
+                if (titles.TryGetValue(new SlotHostingRequestId(item.SubjectId), out var title))
+                    result[item.Id] = title;
+        }
+
+        foreach (var (itemId, title) in await ResolveSubstitutionTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false))
+            result[itemId] = title;
+
+        return result;
+    }
+
+    // DEC-255 D21-S3 (#7432, board SubstReq) — «Марія просить замінити»: the row of a request to take a class over names WHO asks, in the teacher's own «Потребує дії»; the sheet names the class.
+    // A requester whose name cannot be read leaves the row with its verb alone.
+    private static async Task<Dictionary<Guid, string>> ResolveSubstitutionTitlesAsync(IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    {
+        var asked = items.Where(i => i is { Type: ActionItemType.SubstitutionRequest, SubjectKind: ActionItemSubjectKind.SubstitutionRequest, TenantId: not null }).ToList();
+        var result = new Dictionary<Guid, string>();
+        if (asked.Count == 0)
+            return result;
+
+        var requests = sp.GetRequiredService<ISubstitutionRequestRepository>();
+        var practitioners = sp.GetRequiredService<FlowOS.Web.Practitioner.IPractitionerClient>();
+        var localizer = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
+        var names = new Dictionary<Guid, string?>();
+        foreach (var item in asked)
+        {
+            var request = await requests.FindAsync(new TenantId(item.TenantId!.Value), new SubstitutionRequestId(item.SubjectId), cancellationToken).ConfigureAwait(false);
+            if (request is null)
+                continue;
+
+            var requester = request.RequestedByActorId.Value;
+            if (!names.TryGetValue(requester, out var name))
+            {
+                var profile = await practitioners.GetOwnProfileAsync(request.RequestedByActorId, cancellationToken).ConfigureAwait(false);
+                var parts = (profile?.DisplayName ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                names[requester] = name = parts.Length == 0 ? null : ShortName(parts[0], parts.Length > 1 ? parts[^1] : null);
+            }
+
+            if (name is not null)
+                result[item.Id] = string.Format(localizer["Actual.Actions.SubstitutionAsked"].Value, name);
+        }
 
         return result;
     }
@@ -349,7 +386,7 @@ public sealed class ActionItemsClient : IActionItemsClient
     private static ActionItemRow RowOf(
         ActionItemDto item, Dictionary<Guid, Guid> slotOf, IReadOnlyDictionary<ScheduleSlotId, string> titles, Dictionary<Guid, string> hallNameOf,
         Dictionary<Guid, string> requestTitleOf, IReadOnlyDictionary<ScheduleSlotId, DateTimeOffset> starts, Dictionary<Guid, Payer> payerOf) =>
-        item.SubjectKind == ActionItemSubjectKind.SlotHostingRequest
+        item.SubjectKind is ActionItemSubjectKind.SlotHostingRequest or ActionItemSubjectKind.SubstitutionRequest
             ? new ActionItemRow(item, requestTitleOf.GetValueOrDefault(item.Id), null, RequestId: item.SubjectId)
             : slotOf.TryGetValue(item.Id, out var slotId) && titles.TryGetValue(new ScheduleSlotId(slotId), out var title)
                 ? new ActionItemRow(
