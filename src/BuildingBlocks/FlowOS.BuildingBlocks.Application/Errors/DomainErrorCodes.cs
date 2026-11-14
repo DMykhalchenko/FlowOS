@@ -67,6 +67,9 @@ public static class DomainErrorCodes
         public const string NearbyDistanceAmbiguous = "place.nearby_distance_ambiguous";
         public const string NearbyMetresInvalid = "place.nearby_metres_invalid";
         public const string NearbyPlaceInvalid = "place.nearby_place_invalid";
+
+        // #10379 / DEC-409 — the outage queue of a place.
+        public const string PowerOutageQueueInvalid = "place.power_outage_queue_invalid";
     }
 
     public static class Schedule

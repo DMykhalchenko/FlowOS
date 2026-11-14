@@ -22,6 +22,7 @@ public static class DomainErrorFields
     {
         public const string Amenities = "amenities";
         public const string Nearby = "nearby";
+        public const string PowerOutageQueue = "power_outage_queue";
         public const string Amount = "amount";
         public const string Body = "body";
         public const string CancellationWindow = "cancellation_window";
@@ -115,6 +116,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Place.NearbyDistanceAmbiguous] = Names.Nearby,
         [DomainErrorCodes.Place.NearbyMetresInvalid] = Names.Nearby,
         [DomainErrorCodes.Place.NearbyPlaceInvalid] = Names.Nearby,
+        [DomainErrorCodes.Place.PowerOutageQueueInvalid] = Names.PowerOutageQueue,
         [DomainErrorCodes.Place.OwnAmenityGroupUnknown] = Names.Amenities,
 
         // Conversations

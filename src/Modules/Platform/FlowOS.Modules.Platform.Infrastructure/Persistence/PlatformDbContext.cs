@@ -322,6 +322,10 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(p => p.TenantId)
              .HasConversion(id => id.Value, raw => new TenantId(raw))
              .HasColumnName("tenant_id");
+            // #10379 / DEC-409 — the grid operator's outage queue; null = not declared (and so no outage line for a class here).
+            b.Property(p => p.PowerOutageQueue)
+             .HasColumnName("power_outage_queue")
+             .HasMaxLength(FlowOS.Modules.Platform.Domain.Places.PlaceCharacteristics.MaxPowerOutageQueueLength);
             var disciplinesWelcomedProp = b.Property(p => p.DisciplinesWelcomed)
              .HasColumnName("disciplines_welcomed")
              .HasColumnType("jsonb")

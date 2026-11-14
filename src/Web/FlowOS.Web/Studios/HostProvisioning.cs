@@ -31,7 +31,8 @@ internal sealed record HostProvisioningRequest(
     int? SpaceCapacity = null,
     IReadOnlyList<PlaceAmenityDto>? Amenities = null,
     IReadOnlyList<OwnAmenityDto>? OwnAmenities = null,
-    IReadOnlyList<PlaceNearbyItemDto>? Nearby = null);
+    IReadOnlyList<PlaceNearbyItemDto>? Nearby = null,
+    string? PowerOutageQueue = null);
 
 internal enum HostProvisioningOutcome
 {
@@ -70,6 +71,7 @@ internal sealed class HostProvisioning
     private readonly SetPremisesProfileHandler _premises;
     private readonly SetPlaceAmenitiesHandler _amenities;
     private readonly SetPlaceNearbyHandler _nearby;
+    private readonly SetPlacePowerOutageQueueHandler _powerQueue;
     private readonly PlatformDbContext _db;
 
     public HostProvisioning(
@@ -82,6 +84,7 @@ internal sealed class HostProvisioning
         SetPremisesProfileHandler premises,
         SetPlaceAmenitiesHandler amenities,
         SetPlaceNearbyHandler nearby,
+        SetPlacePowerOutageQueueHandler powerQueue,
         PlatformDbContext db)
     {
         _users = users;
@@ -93,6 +96,7 @@ internal sealed class HostProvisioning
         _premises = premises;
         _amenities = amenities;
         _nearby = nearby;
+        _powerQueue = powerQueue;
         _db = db;
     }
 
@@ -176,6 +180,9 @@ internal sealed class HostProvisioning
 
             if (request.Nearby is { Count: > 0 })
                 await _nearby.HandleAsync(new SetPlaceNearbyCommand(tenantId, request.Nearby, request.Email), cancellationToken).ConfigureAwait(false);
+
+            if (!string.IsNullOrWhiteSpace(request.PowerOutageQueue))
+                await _powerQueue.HandleAsync(new SetPlacePowerOutageQueueCommand(tenantId, request.PowerOutageQueue, request.Email), cancellationToken).ConfigureAwait(false);
 
             if (transaction is not null)
                 await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);

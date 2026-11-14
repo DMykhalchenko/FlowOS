@@ -25,9 +25,18 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     private readonly FlowOS.Web.Practitioner.IPremisesHallCreator _hallCreator = NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPremisesHallCreator>();
     private readonly FlowOS.Web.Practitioner.IPremisesSpaceCreator _spaceCreator = NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPremisesSpaceCreator>();
     private readonly TenantId _tenant = TenantId.New();
+    private readonly FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate _flags = NSubstitute.Substitute.For<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
 
     public PremisesWizardHostTests()
     {
+        // #10379 — the outage queue row: off unless a test turns the flag on; the shipped cities; a held schedule for Kyiv with two queues.
+        Services.AddSingleton(_flags);
+        Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>(
+            FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCityReference.FromJson(File.ReadAllText(RepoFile("config", "catalogues", "cities.json"))));
+        Services.AddSingleton(new FlowOS.Modules.Integrations.Application.PowerSchedule.PowerOutageWindowReader(
+            new HeldSchedule(new FlowOS.Modules.Integrations.Application.PowerSchedule.PowerRegionSchedule(
+                "kyiv", new DateTimeOffset(2026, 11, 14, 12, 0, 0, TimeSpan.Zero), new Dictionary<DateOnly, IReadOnlyDictionary<string, IReadOnlyList<FlowOS.Modules.Integrations.Application.PowerSchedule.PowerOutageWindow>>>(), ["GPV3.1", "GPV1.1"])),
+            TimeProvider.System));
         Services.AddSingleton<IPremisesClient>(_premises);
         Services.AddSingleton<FlowOS.Web.Practitioner.IPremisesHallCreator>(_hallCreator);
         Services.AddSingleton<FlowOS.Web.Practitioner.IPremisesSpaceCreator>(_spaceCreator);
@@ -460,6 +469,142 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
 
         Assert.Equal("Generator", Pills(cut)[0]);
         Assert.Empty(cut.FindAll(".phs-sheet"));
+    }
+
+    // ── #10379 (DEC-409; board AmenEditQueue): step 3 «Черга відключень» — only for a region whose schedule the platform reads ──
+
+    private sealed class HeldSchedule(FlowOS.Modules.Integrations.Application.PowerSchedule.PowerRegionSchedule held)
+        : FlowOS.Modules.Integrations.Application.PowerSchedule.IPowerScheduleSnapshots
+    {
+        public FlowOS.Modules.Integrations.Application.PowerSchedule.PowerRegionSchedule? Get(string regionId) => held.RegionId == regionId ? held : null;
+
+        public void Set(FlowOS.Modules.Integrations.Application.PowerSchedule.PowerRegionSchedule schedule) => throw new NotSupportedException();
+    }
+
+    private void PowerScheduleFlag(bool on) =>
+        _flags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsPowerSchedule).Returns(on);
+
+    private static async Task TypeCityAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string city) =>
+        await cut.InvokeAsync(() => cut.FindAll("input.lf-input")[2].Change(city));
+
+    private static string? QueueRow(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        cut.FindAll(".premises-queue-row").SingleOrDefault() is { } row
+            ? row.QuerySelector(".premises-queue-label")!.TextContent + " | " + row.QuerySelector(".premises-queue-value")!.TextContent.Replace("⌄", string.Empty).Trim()
+            : null;
+
+    private async Task<IRenderedComponent<CascadingValue<Task<AuthenticationState>>>> StepThreeOfANewSpaceInAsync(string city)
+    {
+        var cut = RenderNewSpaceHost();
+        await PressAsync(cut, 1);
+        await FillStepTwoAsync(cut);
+        await TypeCityAsync(cut, city);
+        await PressAsync(cut, 1);
+        return cut;
+    }
+
+    [Fact]
+    public async Task StepThree_PowerQueue_IsHiddenWhileTheFlagIsOff()
+    {
+        PowerScheduleFlag(false);
+        var cut = await StepThreeOfANewSpaceInAsync("Київ");
+
+        Assert.Null(QueueRow(cut));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Львів")]
+    [InlineData("Київська область")]
+    public async Task StepThree_PowerQueue_IsHiddenForACityTheSourceHasNoFileFor(string city)
+    {
+        PowerScheduleFlag(true);
+        var cut = await StepThreeOfANewSpaceInAsync(city);
+
+        Assert.Null(QueueRow(cut));
+    }
+
+    [Fact]
+    public async Task StepThree_PowerQueue_ShowsAnEmptyRow_ForKyivWhenTheScheduleIsHeld()
+    {
+        PowerScheduleFlag(true);
+        var cut = await StepThreeOfANewSpaceInAsync("Київ");
+
+        Assert.Equal("Outage queue | not set", QueueRow(cut));
+    }
+
+    [Fact]
+    public async Task StepThree_PowerQueue_TheSheetListsTheQueuesInOrder_AndOnePickFillsTheRow()
+    {
+        PowerScheduleFlag(true);
+        var cut = await StepThreeOfANewSpaceInAsync("Київ");
+
+        await cut.InvokeAsync(() => cut.Find(".premises-queue-row").Click());
+        Assert.Equal(["Not set", "1.1", "3.1"], cut.FindAll(".pqs-row").Select(r => r.TextContent.Trim()).ToArray());
+
+        await cut.InvokeAsync(() => cut.FindAll(".pqs-row")[2].Click());
+
+        Assert.Empty(cut.FindAll(".pqs-sheet"));
+        Assert.Equal("Outage queue | 3.1", QueueRow(cut));
+    }
+
+    [Fact]
+    public async Task StepThree_PowerQueue_NotSetClearsAChosenQueue()
+    {
+        PowerScheduleFlag(true);
+        var cut = await StepThreeOfANewSpaceInAsync("Київ");
+        await cut.InvokeAsync(() => cut.Find(".premises-queue-row").Click());
+        await cut.InvokeAsync(() => cut.FindAll(".pqs-row")[1].Click());
+
+        await cut.InvokeAsync(() => cut.Find(".premises-queue-row").Click());
+        await cut.InvokeAsync(() => cut.FindAll(".pqs-row")[0].Click());
+
+        Assert.Equal("Outage queue | not set", QueueRow(cut));
+    }
+
+    private async Task<FlowOS.Web.Practitioner.PremisesSpaceRequest> CreateWithQueueAsync(string cityOnCreate, bool pickQueue)
+    {
+        PowerScheduleFlag(true);
+        _spaceCreator.CreateAsync(default, default!, default).ReturnsForAnyArgs(
+            new FlowOS.Web.Practitioner.PremisesSpaceResult(FlowOS.Web.Practitioner.PremisesSpaceOutcome.Created, null, Guid.NewGuid()));
+        var cut = await StepThreeOfANewSpaceInAsync("Київ");
+        if (pickQueue)
+        {
+            await cut.InvokeAsync(() => cut.Find(".premises-queue-row").Click());
+            await cut.InvokeAsync(() => cut.FindAll(".pqs-row")[2].Click());
+        }
+
+        if (cityOnCreate != "Київ")
+        {
+            await PressAsync(cut, 0);
+            await TypeCityAsync(cut, cityOnCreate);
+            await PressAsync(cut, 1);
+        }
+
+        await PressAsync(cut, 1);
+        await PressAsync(cut, 1);
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-hour-price]").Input("300"));
+        await PressAsync(cut, 1);
+
+        var call = Assert.Single(_spaceCreator.ReceivedCalls());
+        return Assert.IsType<FlowOS.Web.Practitioner.PremisesSpaceRequest>(call.GetArguments()[1]);
+    }
+
+    [Fact]
+    public async Task NewSpace_Create_CarriesTheChosenQueueByTheKeyTheSourcePublishes()
+    {
+        Assert.Equal("GPV3.1", (await CreateWithQueueAsync("Київ", pickQueue: true)).PowerOutageQueue);
+    }
+
+    [Fact]
+    public async Task NewSpace_Create_WithNoQueueChosen_CarriesNone()
+    {
+        Assert.Null((await CreateWithQueueAsync("Київ", pickQueue: false)).PowerOutageQueue);
+    }
+
+    [Fact]
+    public async Task NewSpace_Create_DropsAQueueOfAnotherCity_WhenTheCityWasChangedAfterChoosingIt()
+    {
+        Assert.Null((await CreateWithQueueAsync("Львів", pickQueue: true)).PowerOutageQueue);
     }
 
     // ── slice 4c (#8128): step 3 «Поруч» — the metro and the shelter, each in a sheet ──

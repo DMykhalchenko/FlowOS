@@ -114,7 +114,10 @@ public sealed record EventDetailViewModel(
     // (the online part has no limit). 0 and unused for a class that is not hybrid.
     int HallBooked = 0,
     // #7377 — the platform name of the room (EventDetailDto.MeetingProvider), for the row under the hybrid segment; never the link.
-    string? MeetingProvider = null)
+    string? MeetingProvider = null,
+    // #10379 / DEC-409 — the planned outage of the premises' queue that overlaps this class, as information only («за графіком не буде 18:00–22:00»); null = nothing to say
+    // (flag off, online, no queue, no data, data older than 24 h, another day). Never a status, a rule or a notification.
+    EventPowerOutage? PowerOutage = null)
 {
     public bool IsOnline => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
 
@@ -136,6 +139,9 @@ public sealed record EventDetailViewModel(
 // How the student chose to settle (T1b). Booking is created regardless — presence constitutes the act;
 // payment is separate (T2). FromMembership draws a visit; PayNow/PayAfter defer the money.
 public enum BookingPayTiming { FromMembership, PayNow, PayAfter }
+
+/// <summary>The planned outage window(s) of a class's premises as text («18:00–22:00»), and whether the premises declared a generator.</summary>
+public sealed record EventPowerOutage(string Windows, bool HasGenerator);
 
 // #7377 — what became of a change of how the student attends: HallFull is the typed refusal of moving into a full hall, ClassStarted the one after the start.
 public enum AttendanceChangeOutcome { Changed, HallFull, ClassStarted, Failed }
@@ -567,7 +573,41 @@ public sealed class EventDetailClient : IEventDetailClient
             WhatToBring: detail.WhatToBring,
             AddressNote: tenant?.AddressNote,
             HallBooked: await HallBookedAsync(sp, detail, slotId, cancellationToken).ConfigureAwait(false),
-            MeetingProvider: detail.MeetingProvider);
+            MeetingProvider: detail.MeetingProvider,
+            PowerOutage: await PowerOutageAsync(sp, tenant, tenantId, detail, cancellationToken).ConfigureAwait(false));
+    }
+
+    // Information, never a reason the class sheet fails: any missing piece (flag, queue, region, snapshot) is no line.
+    private static async Task<EventPowerOutage?> PowerOutageAsync(
+        IServiceProvider sp, Tenant? tenant, TenantId tenantId, EventDetailDto detail, CancellationToken cancellationToken)
+    {
+        if (tenant is null
+            || detail.Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online)
+            || sp.GetService<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>() is not { } flags
+            || !flags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsPowerSchedule)
+            || sp.GetService<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>() is not { } cities
+            || !cities.TryResolveLocality(tenant.AddressLocality, out var city)
+            || FlowOS.Modules.Integrations.Application.PowerSchedule.PowerScheduleRegions.RegionOfCity(city.Slug) is not { } region
+            || sp.GetService<FlowOS.Modules.Integrations.Application.PowerSchedule.PowerOutageWindowReader>() is not { } reader
+            || sp.GetService<FlowOS.Modules.Platform.Application.Places.GetPlacePowerOutageHandler>() is not { } handler)
+        {
+            return null;
+        }
+
+        try
+        {
+            var place = await handler.HandleAsync(new FlowOS.Modules.Platform.Application.Places.GetPlacePowerOutageQuery(tenantId), cancellationToken).ConfigureAwait(false);
+            if (place.Queue is not { } queue)
+                return null;
+
+            var windows = reader.WindowsDuring(region, queue, detail.StartUtc, detail.EndUtc);
+            return windows.Count == 0 ? null : new EventPowerOutage(string.Join(", ", windows), place.HasGenerator);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            sp.GetService<ILogger<EventDetailClient>>()?.LogWarning(ex, "The outage line of slot {SlotId} could not be read; the sheet opens without it.", detail.SlotId);
+            return null;
+        }
     }
 
     // The strip is an enrichment: a place that declared nothing, or a host without the handler, is no strip —

@@ -4994,4 +4994,16 @@ Email: {Email}
   <data name="Wizard.Where.ZoomLimit" xml:space="preserve">
     <value>Zoom не дозволяє створити більше зустрічей на сьогодні, заняття не збережено. Спробуйте завтра або виберіть «Своє посилання».</value>
   </data>
+  <data name="Wizard.Premises.PowerQueue" xml:space="preserve">
+    <value>Черга відключень</value>
+  </data>
+  <data name="Wizard.Premises.PowerQueue.Hint" xml:space="preserve">
+    <value>з сайту вашого обленерго; без черги графік світла не показуємо</value>
+  </data>
+  <data name="Wizard.Premises.PowerQueue.Empty" xml:space="preserve">
+    <value>не вказано</value>
+  </data>
+  <data name="Wizard.Premises.PowerQueue.None" xml:space="preserve">
+    <value>Не вказувати</value>
+  </data>
 </root>

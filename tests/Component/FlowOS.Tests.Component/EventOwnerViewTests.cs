@@ -56,6 +56,30 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
         }
     }
 
+    // #10379 (board SlotPower, DEC-409) — one quiet line under the time: the planned outage, as information. No key, no status; absent when there is nothing to say.
+    [Fact]
+    public void TheHostsSheet_WithAnOutage_DrawsOneQuietLineUnderTheTime_InUkrainian()
+    {
+        var cut = InUk(() => Render<EventOwnerView>(p => p
+            .Add(c => c.Title, "Вечірня віньяса")
+            .Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddHours(1))
+            .Add(c => c.SpaceName, "Простір Дихання")
+            .Add(c => c.PowerOutage, new FlowOS.Web.Scheduling.EventPowerOutage("12:00–16:00", HasGenerator: true))
+            .Add(c => c.Roster, Roster([Row("Ірина", BookingPaymentMark.Paid)]))
+            .Add(c => c.OnAdd, EventCallback.Empty)));
+
+        var line = cut.Find("[data-testid='eov-power']");
+        Assert.Equal("За графіком світла не буде 12:00–16:00", line.TextContent.Trim());
+        Assert.Equal("status", line.GetAttribute("role"));
+        Assert.Empty(line.QuerySelectorAll("button, a"));
+    }
+
+    [Fact]
+    public void TheHostsSheet_WithNoOutage_DrawsNoLine()
+    {
+        Assert.Empty(Draw(Roster([Row("Ірина", BookingPaymentMark.Paid)])).FindAll("[data-testid='eov-power']"));
+    }
+
     // #9212 — boards EventOwner / EventOwnerLeads: the class description sits under the date line, and a class without one draws no paragraph.
     [Theory]
     [InlineData("Повільна практика на розтяжку й дихання.", true)]

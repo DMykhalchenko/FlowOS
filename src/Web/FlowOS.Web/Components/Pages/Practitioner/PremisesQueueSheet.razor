@@ -1,0 +1,36 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Modules.Integrations.Application.PowerSchedule
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #10379 (DEC-409; board AmenEditQueue) — the sheet of the row «Черга відключень»: the queues the region's schedule publishes, one tap to choose, «Не вказувати» to clear. The board draws
+   only the CLOSED row (a value and a chevron); this open state is not on a board yet and reuses the vocabulary of the nearby sheet — to be confirmed by the owner's board. *@
+<FlowSheet Label="@Shared["Wizard.Premises.PowerQueue"].Value" OnClose="OnClose">
+    <div class="pqs-sheet">
+        <div class="pqs-title">@Shared["Wizard.Premises.PowerQueue"].Value</div>
+        <p class="pqs-hint">@Shared["Wizard.Premises.PowerQueue.Hint"].Value</p>
+
+        <div class="pqs-list" role="radiogroup" aria-label="@Shared["Wizard.Premises.PowerQueue"].Value">
+            <button type="button" role="radio" aria-checked="@(Value is null ? "true" : "false")"
+                    class="pqs-row @(Value is null ? "pqs-row--on" : null)" @onclick="() => OnPick.InvokeAsync(null)">
+                @Shared["Wizard.Premises.PowerQueue.None"].Value
+            </button>
+            @foreach (var queue in Queues)
+            {
+                var on = string.Equals(queue, Value, StringComparison.Ordinal);
+                <button type="button" role="radio" aria-checked="@(on ? "true" : "false")"
+                        class="pqs-row @(on ? "pqs-row--on" : null)" @onclick="() => OnPick.InvokeAsync(queue)">
+                    @PowerScheduleRegions.QueueLabel(queue)
+                </button>
+            }
+        </div>
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Queues { get; set; } = [];
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> OnPick { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+}

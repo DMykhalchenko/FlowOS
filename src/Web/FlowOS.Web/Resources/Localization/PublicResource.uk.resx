@@ -8534,4 +8534,16 @@
   <data name="Detail.LeaderReplaced.CancelConsequences" xml:space="preserve">
     <value>Запис буде скасовано, і це безкоштовно: ведучого змінили вже після вашого запису.</value>
   </data>
+  <data name="Detail.Booked.Power" xml:space="preserve">
+    <value>Світло</value>
+  </data>
+  <data name="Detail.Booked.PowerWindow" xml:space="preserve">
+    <value>за графіком не буде {0}</value>
+  </data>
+  <data name="Detail.Booked.PowerGenerator" xml:space="preserve">
+    <value>у приміщенні генератор</value>
+  </data>
+  <data name="EventOwner.PowerOutage" xml:space="preserve">
+    <value>За графіком світла не буде {0}</value>
+  </data>
 </root>

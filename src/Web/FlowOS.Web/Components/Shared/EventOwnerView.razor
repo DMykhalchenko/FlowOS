@@ -14,6 +14,14 @@
     <div class="eov-eyebrow">@Eyebrow</div>
     <h2 class="eov-title"><span class="eov-dot" aria-hidden="true"></span>@Title</h2>
     <p class="eov-when">@WhenText</p>
+    @if (PowerOutage is { } power)
+    {
+        @* #10379 (DEC-409; board SlotPower) — one quiet line under the time: the planned outage inside this class, as information. No status, no rule, no key. *@
+        <div class="eov-power" role="status" data-testid="eov-power">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/><path d="M4 4l16 16"/></svg>
+            <span>@string.Format(Localizer["EventOwner.PowerOutage"].Value, power.Windows)</span>
+        </div>
+    }
     @if (!string.IsNullOrEmpty(Description))
     {
         <p class="eov-desc">@Description</p>
@@ -157,6 +165,7 @@
     [Parameter] public string? Description { get; set; }
     [Parameter] public string? LeaderAvatarRef { get; set; }
     [Parameter] public string? HallName { get; set; }
+    [Parameter] public FlowOS.Web.Scheduling.EventPowerOutage? PowerOutage { get; set; }
     // The person who leads the class: the viewer herself in EventOwnerLeads, someone else in EventOwnerBooked; blank when the class has no leader to name.
     [Parameter] public string LeaderName { get; set; } = string.Empty;
 

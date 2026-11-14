@@ -60,6 +60,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Place.NearbyDistanceAmbiguous] = "Оберіть одне: відстань або «у будівлі» чи «у дворі».",
         [DomainErrorCodes.Place.NearbyMetresInvalid] = "Відстань — від 1 до 20 000 м.",
         [DomainErrorCodes.Place.NearbyPlaceInvalid] = "Невідоме місце: «у будівлі» чи «у дворі».",
+        [DomainErrorCodes.Place.PowerOutageQueueInvalid] = "Черга відключень — літери, цифри та крапка, до 32 знаків.",
         [DomainErrorCodes.Place.OwnAmenityGroupUnknown] = "Такої групи немає.",
 
         [DomainErrorCodes.HostLease.WindowInPast] = "Оренда не може починатися в минулому чи закінчуватися в ньому.",
@@ -506,6 +507,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Place.NearbyDistanceAmbiguous] = "Choose one: a distance, or «in the building» or «in the yard».",
         [DomainErrorCodes.Place.NearbyMetresInvalid] = "The distance is from 1 to 20,000 m.",
         [DomainErrorCodes.Place.NearbyPlaceInvalid] = "Unknown place: «in the building» or «in the yard».",
+        [DomainErrorCodes.Place.PowerOutageQueueInvalid] = "The outage queue is letters, digits and a dot, up to 32 characters.",
         [DomainErrorCodes.Place.OwnAmenityGroupUnknown] = "That group does not exist.",
 
         [DomainErrorCodes.HostLease.WindowInPast] = "A lease cannot start or end in the past.",

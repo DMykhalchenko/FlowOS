@@ -888,6 +888,11 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("own_amenities");
 
+                    b.Property<string>("PowerOutageQueue")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("power_outage_queue");
+
                     b.HasKey("TenantId");
 
                     b.ToTable("place_characteristics", "platform");

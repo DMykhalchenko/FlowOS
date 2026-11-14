@@ -186,6 +186,9 @@ public abstract class FlowOSTestContext : BunitContext
 
         // #7317 — a page behind a release flag reads the gate; the default in every test is the production default: OFF. A test of the dark path registers its own after this.
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OffReleaseFlagGate());
+        // #10379 — the premises wizard reads the outage queues of the typed city's region: by default no city resolves and no schedule is held, so the row is never drawn.
+        Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>(new NoCities());
+        Services.AddSingleton(new FlowOS.Modules.Integrations.Application.PowerSchedule.PowerOutageWindowReader(new NoSchedules(), TimeProvider.System));
 
         // #7360 — «Зали» in the studio cell reads this; the default is a space with no halls, so no switch appears. A test of the halls registers its own after this.
         Services.AddSingleton<FlowOS.Web.Leasing.ISpaceHallsClient>(new FakeSpaceHallsClient());
@@ -1740,5 +1743,29 @@ public abstract class FlowOSTestContext : BunitContext
     protected sealed class FakeSpaceOwnerGuard(bool isOwner) : FlowOS.Web.Security.ISpaceOwnerGuard
     {
         public Task<bool> IsOwnerOfAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId space, CancellationToken cancellationToken) => Task.FromResult(isOwner);
+    }
+
+    private sealed class NoCities : FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference
+    {
+        public IReadOnlyList<FlowOS.BuildingBlocks.Domain.Catalogue.City> All => [];
+
+        public bool TryGetBySlug(string slug, out FlowOS.BuildingBlocks.Domain.Catalogue.City city)
+        {
+            city = default!;
+            return false;
+        }
+
+        public bool TryResolveLocality(string? locality, out FlowOS.BuildingBlocks.Domain.Catalogue.City city)
+        {
+            city = default!;
+            return false;
+        }
+    }
+
+    private sealed class NoSchedules : FlowOS.Modules.Integrations.Application.PowerSchedule.IPowerScheduleSnapshots
+    {
+        public FlowOS.Modules.Integrations.Application.PowerSchedule.PowerRegionSchedule? Get(string regionId) => null;
+
+        public void Set(FlowOS.Modules.Integrations.Application.PowerSchedule.PowerRegionSchedule schedule) => throw new NotSupportedException();
     }
 }

@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Catalogue
+@using FlowOS.Modules.Integrations.Application.PowerSchedule
 @using FlowOS.Modules.Platform.Domain.Places
 @using FlowOS.Web.Localization
 @inject ICatalogueReader Catalogue
@@ -37,6 +38,18 @@
     {
         <button type="button" class="premises-cond-add" aria-haspopup="dialog" @onclick="() => _addingOwn = true">@Shared["Wizard.Premises.AddOwn"].Value</button>
     }
+
+    @if (Queues.Count > 0)
+    {
+        @* #10379 (DEC-409; board AmenEditQueue) — the grid operator's outage queue, only for a region whose schedule the platform reads; empty by default. *@
+        <button type="button" class="premises-queue-row" aria-haspopup="dialog" @onclick="() => _queueOpen = true">
+            <span class="premises-queue-text">
+                <span class="premises-queue-label">@Shared["Wizard.Premises.PowerQueue"].Value</span>
+                <span class="premises-queue-hint">@Shared["Wizard.Premises.PowerQueue.Hint"].Value</span>
+            </span>
+            <span class="premises-queue-value">@(PowerQueue is { } q ? PowerScheduleRegions.QueueLabel(q) : Shared["Wizard.Premises.PowerQueue.Empty"].Value)<span aria-hidden="true"> ⌄</span></span>
+        </button>
+    }
 </fieldset>
 
 <fieldset class="premises-cond premises-near">
@@ -72,6 +85,11 @@
                          OnClose="() => _nearbyFor = null" />
 }
 
+@if (_queueOpen)
+{
+    <PremisesQueueSheet Queues="Queues" Value="PowerQueue" OnPick="PickQueueAsync" OnClose="() => _queueOpen = false" />
+}
+
 @if (_addingOwn)
 {
     <PremisesOwnConditionSheet Groups="_groups" Taken="Own.Select(o => o.Text).ToList()" OnAdd="AddOwnAsync" OnClose="() => _addingOwn = false" />
@@ -90,10 +108,16 @@
     [Parameter] public IReadOnlyDictionary<PlaceNearbyKind, PremisesNearbyValue> Nearby { get; set; } = new Dictionary<PlaceNearbyKind, PremisesNearbyValue>();
     [Parameter] public EventCallback<(PlaceNearbyKind Kind, PremisesNearbyValue? Value)> OnNearby { get; set; }
 
+    /// <summary>The queues the premises' region publishes; empty hides the row (no data, no field).</summary>
+    [Parameter] public IReadOnlyList<string> Queues { get; set; } = [];
+    [Parameter] public string? PowerQueue { get; set; }
+    [Parameter] public EventCallback<string?> OnPowerQueue { get; set; }
+
     private IReadOnlyList<CatalogueEntry> _entries = [];
     private IReadOnlyList<(string Key, string Name)> _groups = [];
     private CatalogueEntry? _hoursFor;
     private bool _addingOwn;
+    private bool _queueOpen;
     private PlaceNearbyKind? _nearbyFor;
     private static readonly PlaceNearbyKind[] _nearbyKinds = [PlaceNearbyKind.Metro];
 
@@ -129,6 +153,12 @@
     {
         _hoursFor = null;
         await OnRemove.InvokeAsync(key);
+    }
+
+    private async Task PickQueueAsync(string? queue)
+    {
+        _queueOpen = false;
+        await OnPowerQueue.InvokeAsync(queue);
     }
 
     private async Task SetNearbyAsync(PlaceNearbyKind kind, PremisesNearbyValue value)
