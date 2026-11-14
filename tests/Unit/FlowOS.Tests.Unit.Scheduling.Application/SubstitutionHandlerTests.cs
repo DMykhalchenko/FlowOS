@@ -90,6 +90,18 @@ public sealed class SubstitutionHandlerTests
         Assert.Null(slot.OriginalLeaderId);
     }
 
+    // Found live on #7432: the availability check takes the hall's window lock, which opens a transaction that only the SLOT repository's save commits — a request saved through its own
+    // repository alone was written and then rolled back with the scope. The slot repository must be saved too, so that the transaction ends.
+    [Fact]
+    public async Task AskingATeacher_SavesTheSlotRepository_SoTheHallLockTransactionIsCommitted()
+    {
+        var slot = OpenClass(FirstStart, Maria.Id);
+
+        await Request().HandleAsync(new RequestSubstitutionCommand(_tenant, slot.Id, Teacher.Id, SubstitutionScope.ThisClass, _host), CancellationToken.None);
+
+        Assert.True(_slots.SaveCount > 0);
+    }
+
     [Fact]
     public async Task Accepting_ChangesTheLeader_AndMarksTheRequestAccepted()
     {

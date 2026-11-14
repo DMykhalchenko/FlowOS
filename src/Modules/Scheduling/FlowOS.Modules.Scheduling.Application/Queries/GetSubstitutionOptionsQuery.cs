@@ -56,10 +56,18 @@ public sealed class GetSubstitutionOptionsHandler
         var roster = await _instructors.GetByTenantAsync(query.TenantId, cancellationToken).ConfigureAwait(false);
 
         var candidates = new List<SubstitutionCandidate>();
-        foreach (var instructor in roster.Where(i => !i.IsArchived && !i.IsAnonymised && i.Id != slot.InstructorId).OrderBy(i => i.DisplayName, StringComparer.CurrentCultureIgnoreCase))
+        try
         {
-            var busy = await IsBusyAsync(slot, instructor, range, cancellationToken).ConfigureAwait(false);
-            candidates.Add(new SubstitutionCandidate(instructor.Id, instructor.DisplayName, instructor.LinkedActorId is not null, busy ? range.StartUtc : null));
+            foreach (var instructor in roster.Where(i => !i.IsArchived && !i.IsAnonymised && i.Id != slot.InstructorId).OrderBy(i => i.DisplayName, StringComparer.CurrentCultureIgnoreCase))
+            {
+                var busy = await IsBusyAsync(slot, instructor, range, cancellationToken).ConfigureAwait(false);
+                candidates.Add(new SubstitutionCandidate(instructor.Id, instructor.DisplayName, instructor.LinkedActorId is not null, busy ? range.StartUtc : null));
+            }
+        }
+        finally
+        {
+            // This is a READ: the hall lock the availability check took is not wanted past it, and nothing here commits it.
+            await _slots.ReleaseHallWindowLockAsync(CancellationToken.None).ConfigureAwait(false);
         }
 
         return new SubstitutionOptionsDto(slot.Id, slot.Title, range.StartUtc, range.EndUtc, slot.Capacity, slot.RecurrenceGroupId is not null, slot.InstructorId, pending?.Id, candidates);
