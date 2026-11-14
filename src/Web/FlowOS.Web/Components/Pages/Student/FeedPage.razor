@@ -1595,6 +1595,7 @@
             {
                 <SlotDetail Slot="slotItem.Slot" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                             StatusLabel="@slotItem.StatusLabel" Intent="_selectedSlotIntent"
+                            OnAddParticipant="@(() => OpenClassFromDetail(slotItem.Slot.Id, EventDetailIntent.AddStudent))"
                             OnChanged="SlotChanged" OnClose="ClearSelection" />
             }
             else if (_payingExtension is { } paying)

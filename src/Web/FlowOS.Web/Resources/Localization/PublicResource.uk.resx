@@ -8546,4 +8546,10 @@
   <data name="EventOwner.PowerOutage" xml:space="preserve">
     <value>За графіком світла не буде {0}</value>
   </data>
+  <data name="Slot.SignUps" xml:space="preserve">
+    <value>Записані</value>
+  </data>
+  <data name="Slot.SignUpsMore" xml:space="preserve">
+    <value>Ще {0} записаних</value>
+  </data>
 </root>
