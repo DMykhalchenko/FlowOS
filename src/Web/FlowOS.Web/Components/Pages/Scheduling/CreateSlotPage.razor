@@ -1374,15 +1374,6 @@ else
     {
         _afterSave = null;
 
-        // DEC-406: with «Google Meet» there is no link yet, and an online class cannot be opened without one (INV-SCH-008) — so it is saved as a draft, FlowOS makes the link, and the
-        // person publishes the draft once it is ready (boards EventOwnerMeetPending / EventOwnerMeetFailed).
-        if (wizard.UsesGoogleMeet && !wizard.IsRequest)
-        {
-            await SaveWizardDraftCoreAsync(wizard);
-            await LeaveAfterSaveAsync(wizard);
-            return;
-        }
-
         await SaveWizardPublishCoreAsync(wizard);
         await LeaveAfterSaveAsync(wizard);
     }
@@ -1444,6 +1435,9 @@ else
 
         _isLoading = true;
         _message = null;
+        GoogleMeetCreated? meet = null;
+        PlatformActorId? meetCreator = null;
+        var meetKept = false;
         try
         {
             var startUtc = StudioTime.FromWallClock(wizard.StartLocal);
@@ -1455,6 +1449,17 @@ else
             long? priceKopecks = wizard.Price > 0 ? Money.FromUah(wizard.Price).Kopecks : null;
             var description = string.IsNullOrWhiteSpace(wizard.Description) ? null : wizard.Description.Trim();
             var actor = await GetActorIdAsync();
+            meetCreator = actor;
+
+            // DEC-406: «Google Meet» — the link is made first and the draft is created carrying it.
+            if (wizard.UsesGoogleMeet && !wizard.IsRequest)
+            {
+                meet = await TryMakeMeetAsync(wizard, actor, startUtc, endUtc);
+                if (meet is null)
+                    return;
+
+                meetingLink = meet.Url;
+            }
 
             // A request to a studio (#7431 S6b, D21-O3): the teacher's own draft naming the studio, seen by nobody else until «Надіслати студії».
             if (wizard.IsRequest)
@@ -1493,7 +1498,8 @@ else
                 discipline: string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
                 CancellationToken.None, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave);
             await SaveDraftPlaceAsync(wizard, actor, [draftId]);
-            await RequestGoogleMeetAsync(wizard, actor, draftId);
+            await RecordMeetAsync(wizard, meet, draftId);
+            meetKept = true;
 
             _afterSave = wizard.IsSelf ? "/calendar" : "/admin/schedule";
         }
@@ -1501,12 +1507,16 @@ else
         {
             _isSuccess = false;
             _message = DomainErrorLocalizer.Localize(ex.Message);
+            if (!meetKept)
+                await DiscardMeetAsync(wizard, meetCreator, meet);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Saving wizard draft failed for tenant {TenantId}", _tenantId);
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
+            if (!meetKept)
+                await DiscardMeetAsync(wizard, meetCreator, meet);
         }
         finally
         {
@@ -1620,6 +1630,9 @@ else
 
         _isLoading = true;
         _message = null;
+        GoogleMeetCreated? meet = null;
+        PlatformActorId? meetCreator = null;
+        var meetKept = false;
         try
         {
             var startUtc = StudioTime.FromWallClock(wizard.StartLocal);
@@ -1633,6 +1646,17 @@ else
             var description = string.IsNullOrWhiteSpace(wizard.Description) ? null : wizard.Description.Trim();
             var discipline = wizard.Discipline.Trim();
             var actor = await GetActorIdAsync();
+            meetCreator = actor;
+
+            // DEC-406: «Google Meet» — the link is made first (a few seconds) and the class is created carrying it; if Google refuses, nothing is created.
+            if (wizard.UsesGoogleMeet && !wizard.IsRequest)
+            {
+                meet = await TryMakeMeetAsync(wizard, actor, startUtc, endUtc);
+                if (meet is null)
+                    return;
+
+                meetingLink = meet.Url;
+            }
 
             // «Надіслати студії»: the request is filed with the studio asked; the hall is its to assign when it confirms.
             if (wizard.IsRequest)
@@ -1747,18 +1771,25 @@ else
                 }
             }
 
+            await RecordMeetAsync(wizard, meet, createdId);
+            meetKept = true;
+
             _afterSave = AfterCreate(wizard.IsSelf ? "/calendar" : "/admin/schedule", startUtc, createdId);
         }
         catch (InvalidOperationException ex)
         {
             _isSuccess = false;
             _message = DomainErrorLocalizer.Localize(ex.Message);
+            if (!meetKept)
+                await DiscardMeetAsync(wizard, meetCreator, meet);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Publishing wizard class failed for tenant {TenantId}", _tenantId);
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
+            if (!meetKept)
+                await DiscardMeetAsync(wizard, meetCreator, meet);
         }
         finally
         {
@@ -1801,26 +1832,61 @@ else
         }
     }
 
-    // After a SINGLE class is saved as a draft with «Google Meet» chosen: the wish for the link, made for the class's instructor (the person themselves for «особисто»;
-    // a studio's instructor only when linked to a platform identity). A failure here never loses the class: it is saved, and the draft says the link was not made.
-    private async Task RequestGoogleMeetAsync(EventWizardModel wizard, PlatformActorId? creator, Guid slotId)
-    {
-        if (!wizard.UsesGoogleMeet)
-            return;
-
-        var instructor = wizard.IsSelf
+    // DEC-406 (#10259) — «Google Meet»: the link is made BEFORE the class, because an online class cannot exist without one (INV-SCH-008 and the database check
+    // ck_schedule_slots_online_link): the event with its Meet request is made in the instructor's calendar, the class is created carrying the link, and the event is then recorded as synced so the
+    // class's own calendar push skips it. The instructor is the person themselves for «особисто» and the class's teacher otherwise, who must be linked to a platform identity.
+    private PlatformActorId? MeetInstructor(EventWizardModel wizard, PlatformActorId? creator)
+        => wizard.IsSelf
             ? creator
-            : _instructors.FirstOrDefault(i => i.Id == wizard.InstructorId)?.LinkedActorId is { } linked ? new PlatformActorId(linked) : (PlatformActorId?)null;
-        if (instructor is not { } who)
+            : _instructors.FirstOrDefault(i => i.Id == wizard.InstructorId)?.LinkedActorId is { } linked ? new PlatformActorId(linked) : null;
+
+    // Returns the made link, or null with `_message` saying why — nothing exists in FlowOS yet, nothing was changed, and «Своє посилання» still works.
+    private async Task<GoogleMeetCreated?> TryMakeMeetAsync(EventWizardModel wizard, PlatformActorId? creator, DateTimeOffset startUtc, DateTimeOffset endUtc)
+    {
+        if (MeetInstructor(wizard, creator) is not { } instructor)
+        {
+            _isSuccess = false;
+            _message = Shared["Wizard.Where.MeetNoInstructor"];
+            return null;
+        }
+
+        var made = await MeetClient.CreateAsync(instructor, wizard.Title.Trim(), startUtc, endUtc, CancellationToken.None);
+        if (made.Created is { } created)
+            return created;
+
+        _isSuccess = false;
+        _message = made.Failure == GoogleMeetFailure.NotConnected ? Shared["Wizard.Where.MeetUnavailable"] : Shared["Wizard.Where.MeetFailed"];
+        return null;
+    }
+
+    private async Task RecordMeetAsync(EventWizardModel wizard, GoogleMeetCreated? meet, Guid? slotId)
+    {
+        if (meet is null || slotId is not { } id)
             return;
 
         try
         {
-            await MeetClient.RequestAsync(wizard.IsSelf ? null : _tenantId, slotId, who, CancellationToken.None);
+            await MeetClient.RecordAsync(wizard.IsSelf ? null : _tenantId, id, meet, CancellationToken.None);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Logger.LogWarning(ex, "Requesting the Google Meet link for class {SlotId} failed", slotId);
+            // The class exists with its link; only the note that the event is already made is lost, so the class's own push may add a second event.
+            Logger.LogWarning(ex, "Recording the Google Meet event of class {SlotId} failed", id);
+        }
+    }
+
+    private async Task DiscardMeetAsync(EventWizardModel wizard, PlatformActorId? creator, GoogleMeetCreated? meet)
+    {
+        if (meet is null || MeetInstructor(wizard, creator) is not { } instructor)
+            return;
+
+        try
+        {
+            await MeetClient.DiscardAsync(instructor, meet, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Removing the Google event of a class that was not created failed");
         }
     }
 

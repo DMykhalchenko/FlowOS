@@ -2,24 +2,37 @@
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Integrations.Application.GoogleCalendar;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Integrations;
-using FlowOS.Modules.Scheduling.Application.Commands;
-using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Practitioner;
 
-// DEC-406 (#10259), boards EventWhereOnlineMeet* and EventOwnerMeet*: what the wizard and the draft need to know about the Google Meet link of a
-// class — whether to offer it, the state of the wish for it, and the two things a person may do about a failed one.
-public enum MeetLinkState
+// DEC-406 (#10259), boards EventWhereOnlineMeet*: the Google Meet link of an online class, made when the class is saved. An online class cannot exist without its link (INV-SCH-008, and the
+// database check ck_schedule_slots_online_link), so the order is: make the event with its Meet request in the instructor's calendar → take the link → create the class carrying it → record
+// the event as synced, which the class's own calendar push then finds and skips. A failure at the first step creates nothing; a failure after it removes the event again.
+public enum GoogleMeetFailure
 {
-    // No wish: a class with a link of its own, or none was asked for.
-    None,
-    Pending,
+    // The instructor has no usable Google connection.
+    NotConnected,
+    // The calendar to write to could not be made, or the token could not be used.
+    Unavailable,
+    // Google refused (the scope, the event) — a retry would be refused again.
+    Refused,
+    // Google accepted but gave no link in the time we waited, or failed for a reason that may pass.
     Failed,
+}
+
+public sealed record GoogleMeetCreated(string Url, PractitionerIntegrationId IntegrationId, string EventId, string CalendarId, bool UsesAppCalendar);
+
+public sealed record GoogleMeetResult(GoogleMeetCreated? Created, GoogleMeetFailure? Failure)
+{
+    public static GoogleMeetResult Ok(GoogleMeetCreated created) => new(created, null);
+
+    public static GoogleMeetResult Fail(GoogleMeetFailure failure) => new(null, failure);
 }
 
 public interface IGoogleMeetClient
@@ -27,24 +40,23 @@ public interface IGoogleMeetClient
     // Hidden with the release flag off; Unavailable when the person has no usable Google connection; Available otherwise. A database read, no call to Google.
     Task<GoogleMeetChoice> GetChoiceAsync(PlatformActorId actor, CancellationToken cancellationToken);
 
-    // Makes the wish for a Meet link on a class (idempotent); the worker fulfils it.
-    Task RequestAsync(TenantId? tenantId, Guid slotId, PlatformActorId instructor, CancellationToken cancellationToken);
+    // Makes the event with its Meet request in the instructor's calendar and returns the link. Nothing exists in FlowOS yet.
+    Task<GoogleMeetResult> CreateAsync(PlatformActorId instructor, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken);
 
-    Task<MeetLinkState> GetStateAsync(TenantId? tenantId, Guid slotId, CancellationToken cancellationToken);
+    // The class now exists: record its event as synced, so the push of the class to the calendar skips it (no second event).
+    Task RecordAsync(TenantId? tenantId, Guid slotId, GoogleMeetCreated created, CancellationToken cancellationToken);
 
-    // «Спробувати ще раз» — a failed wish starts again. Only the person the wish was made for may restart it.
-    Task RetryAsync(TenantId? tenantId, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
-
-    // «Вставити своє» — the wish is dropped (the person gives the link themselves); a missing wish is not an error.
-    Task DropAsync(TenantId? tenantId, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
-
-    // «Зберегти» of «Вставити своє»: the person's own link goes onto the class through Scheduling's command (the domain validates it), and the wish is dropped.
-    Task SetOwnLinkAsync(TenantId? tenantId, Guid slotId, PlatformActorId actor, string link, CancellationToken cancellationToken);
+    // The class could not be created after the event was: remove the event again. Best effort — a failure here is logged by the caller, never thrown.
+    Task DiscardAsync(PlatformActorId instructor, GoogleMeetCreated created, CancellationToken cancellationToken);
 }
 
-// Each operation resolves what it needs from a fresh DI child scope (ADR-0014): the wizard, the draft and the schedule share a circuit.
+// Each operation resolves what it needs from a fresh DI child scope (ADR-0014): the wizard and the schedule share a circuit.
 public sealed class GoogleMeetClient : IGoogleMeetClient
 {
+    // Google creates the conference synchronously when measured (2026-11-14); a short wait covers the asynchronous case without holding the person's save for long.
+    private const int LinkReadAttempts = 3;
+    private static readonly TimeSpan LinkReadGap = TimeSpan.FromSeconds(1);
+
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IReleaseFlagGate _flags;
 
@@ -67,66 +79,95 @@ public sealed class GoogleMeetClient : IGoogleMeetClient
             : GoogleMeetChoice.Unavailable;
     }
 
-    public async Task RequestAsync(TenantId? tenantId, Guid slotId, PlatformActorId instructor, CancellationToken cancellationToken)
+    public async Task<GoogleMeetResult> CreateAsync(PlatformActorId instructor, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken)
     {
         if (!_flags.IsEnabled(ReleaseFlags.IntegrationsGoogleMeetLink))
-            return;
+            return GoogleMeetResult.Fail(GoogleMeetFailure.Unavailable);
 
         await using var scope = _scopeFactory.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetRequiredService<RequestMeetLinkHandler>();
-        await handler.HandleAsync(new RequestMeetLinkCommand(tenantId, slotId, instructor), cancellationToken).ConfigureAwait(false);
-    }
+        var services = scope.ServiceProvider;
 
-    public async Task<MeetLinkState> GetStateAsync(TenantId? tenantId, Guid slotId, CancellationToken cancellationToken)
-    {
-        if (!_flags.IsEnabled(ReleaseFlags.IntegrationsGoogleMeetLink))
-            return MeetLinkState.None;
+        var prepared = await services.GetRequiredService<PrepareMeetEventHandler>().HandleAsync(instructor, cancellationToken).ConfigureAwait(false);
+        if (prepared.Outcome == MeetEventPreparationOutcome.NotConnected)
+            return GoogleMeetResult.Fail(GoogleMeetFailure.NotConnected);
+        if (prepared.Outcome != MeetEventPreparationOutcome.Ready)
+            return GoogleMeetResult.Fail(GoogleMeetFailure.Unavailable);
 
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var requests = scope.ServiceProvider.GetRequiredService<IMeetLinkRequestRepository>();
-        var request = await requests.FindBySessionAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
-        return request?.State switch
+        var integrationId = prepared.IntegrationId!.Value;
+        var time = services.GetRequiredService<TimeProvider>();
+        var target = await services.GetRequiredService<PractitionerFlowOsCalendar>()
+            .ResolveAsync(integrationId, prepared.UsesAppCalendar, prepared.FlowOsCalendarId, prepared.AccessToken!, cancellationToken).ConfigureAwait(false);
+        if (target.CalendarId is not { } calendarId)
+            return GoogleMeetResult.Fail(GoogleMeetFailure.Unavailable);
+
+        // The same anti-corruption payload the class's own push uses: title, start, end, «Online» — no booking, student or payment data.
+        var payload = new GoogleCalendarEventPayload(title, startUtc, endUtc, location: "Online", publicDescription: null);
+        var adapter = services.GetRequiredService<IGoogleCalendarAdapter>();
+        var calls = services.GetRequiredService<PractitionerGoogleCalendarCall>();
+
+        var insert = await calls
+            .ExecuteAsync(integrationId, prepared.AccessToken!, (token, ct) => adapter.InsertEventWithMeetAsync(token, calendarId, payload, ct), time.GetUtcNow(), cancellationToken)
+            .ConfigureAwait(false);
+        if (insert.Outcome is not PractitionerGoogleCallOutcome.Succeeded || insert.Value is not { } inserted)
+            return GoogleMeetResult.Fail(FailureOf(insert.Failure));
+
+        var url = inserted.MeetUrl;
+        for (var attempt = 1; url is null && attempt <= LinkReadAttempts; attempt++)
         {
-            MeetLinkRequestState.Pending => MeetLinkState.Pending,
-            MeetLinkRequestState.Failed => MeetLinkState.Failed,
-            _ => MeetLinkState.None,
-        };
-    }
-
-    public async Task RetryAsync(TenantId? tenantId, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var requests = scope.ServiceProvider.GetRequiredService<IMeetLinkRequestRepository>();
-        var request = await requests.FindBySessionAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
-
-        // The same answer for «no such wish» and «not yours».
-        if (request is null || request.PractitionerActorId != actor)
-            throw new InvalidOperationException("meet_link_request.not_found");
-
-        var handler = scope.ServiceProvider.GetRequiredService<RetryMeetLinkHandler>();
-        await handler.HandleAsync(new RetryMeetLinkCommand(tenantId, slotId), cancellationToken).ConfigureAwait(false);
-    }
-
-    public async Task SetOwnLinkAsync(TenantId? tenantId, Guid slotId, PlatformActorId actor, string link, CancellationToken cancellationToken)
-    {
-        await using (var scope = _scopeFactory.CreateAsyncScope())
-        {
-            var handler = scope.ServiceProvider.GetRequiredService<SetSlotMeetingLinkHandler>();
-            await handler.HandleAsync(new SetSlotMeetingLinkCommand(tenantId, new ScheduleSlotId(slotId), link, actor), cancellationToken).ConfigureAwait(false);
+            await Task.Delay(LinkReadGap, cancellationToken).ConfigureAwait(false);
+            var read = await calls
+                .ExecuteAsync(integrationId, prepared.AccessToken!, (token, ct) => adapter.GetMeetUrlAsync(token, calendarId, inserted.EventId, ct), time.GetUtcNow(), cancellationToken)
+                .ConfigureAwait(false);
+            url = read.Outcome is PractitionerGoogleCallOutcome.Succeeded ? read.Value : null;
         }
 
-        await DropAsync(tenantId, slotId, actor, cancellationToken).ConfigureAwait(false);
+        var created = new GoogleMeetCreated(url ?? string.Empty, integrationId, inserted.EventId, calendarId, prepared.UsesAppCalendar);
+        if (url is null)
+        {
+            // An event with no link is of no use: take it back out before the person tries again.
+            await DeleteQuietlyAsync(calls, adapter, prepared.AccessToken!, created, time, cancellationToken).ConfigureAwait(false);
+            return GoogleMeetResult.Fail(GoogleMeetFailure.Failed);
+        }
+
+        return GoogleMeetResult.Ok(created);
     }
 
-    public async Task DropAsync(TenantId? tenantId, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+    public async Task RecordAsync(TenantId? tenantId, Guid slotId, GoogleMeetCreated created, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
-        var requests = scope.ServiceProvider.GetRequiredService<IMeetLinkRequestRepository>();
-        var request = await requests.FindBySessionAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
-        if (request is null || request.PractitionerActorId != actor)
+        var complete = scope.ServiceProvider.GetRequiredService<CompletePractitionerCalendarSyncHandler>();
+        await complete
+            .HandleAsync(
+                new CompletePractitionerCalendarSyncCommand(tenantId, created.IntegrationId, slotId, created.EventId, null, created.UsesAppCalendar ? created.CalendarId : null),
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task DiscardAsync(PlatformActorId instructor, GoogleMeetCreated created, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var prepared = await services.GetRequiredService<PrepareMeetEventHandler>().HandleAsync(instructor, cancellationToken).ConfigureAwait(false);
+        if (prepared.Outcome != MeetEventPreparationOutcome.Ready)
             return;
 
-        await requests.RemoveAsync(request, cancellationToken).ConfigureAwait(false);
-        await requests.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await DeleteQuietlyAsync(
+            services.GetRequiredService<PractitionerGoogleCalendarCall>(), services.GetRequiredService<IGoogleCalendarAdapter>(), prepared.AccessToken!, created,
+            services.GetRequiredService<TimeProvider>(), cancellationToken).ConfigureAwait(false);
     }
+
+    private static Task DeleteQuietlyAsync(
+        PractitionerGoogleCalendarCall calls, IGoogleCalendarAdapter adapter, string accessToken, GoogleMeetCreated created, TimeProvider time, CancellationToken cancellationToken)
+        => calls.ExecuteAsync(
+            created.IntegrationId, accessToken,
+            async (token, ct) =>
+            {
+                await adapter.DeleteEventAsync(token, created.CalendarId, created.EventId, ct).ConfigureAwait(false);
+                return true;
+            },
+            time.GetUtcNow(), cancellationToken);
+
+    // A 400/403/404 from Google will be repeated; anything else may pass.
+    private static GoogleMeetFailure FailureOf(Exception? failure)
+        => (failure as GoogleCalendarApiException)?.StatusCode is 400 or 403 or 404 ? GoogleMeetFailure.Refused : GoogleMeetFailure.Failed;
 }
