@@ -8491,6 +8491,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Detail.AttendHallRow" xml:space="preserve">
     <value>In the hall</value>
+  </data>
   <data name="Detail.Meet.Row" xml:space="preserve">
     <value>Link</value>
   </data>

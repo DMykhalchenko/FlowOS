@@ -8494,6 +8494,7 @@
   </data>
   <data name="Detail.AttendHallRow" xml:space="preserve">
     <value>У залі</value>
+  </data>
   <data name="Detail.Meet.Row" xml:space="preserve">
     <value>Посилання</value>
   </data>
