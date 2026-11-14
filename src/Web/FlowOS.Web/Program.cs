@@ -683,6 +683,8 @@ builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.ILi
 // opened from EventDetail, which already has its own reads in flight on the circuit's DbContext.
 builder.Services.AddScoped<FlowOS.Web.Scheduling.ISignUpListClient, FlowOS.Web.Scheduling.SignUpListClient>();
 builder.Services.AddScoped<IIntegrationsAdminClient, IntegrationsAdminClient>();
+// #10258 (G4) — the space's Google Business Profile: preview, import into the space page, booking link. Scope-isolated per operation (ADR-0014).
+builder.Services.AddScoped<IGoogleBusinessImportClient, GoogleBusinessImportClient>();
 builder.Services.AddScoped<IPaymentProviderConnectionsClient, PaymentProviderConnectionsClient>();
 builder.Services.AddScoped<FlowOS.Web.Privacy.IPrivacyRequestClient, FlowOS.Web.Privacy.PrivacyRequestClient>();
 // #3860 — the PlatformAdmin operator queue; separate from the self-service client above because every

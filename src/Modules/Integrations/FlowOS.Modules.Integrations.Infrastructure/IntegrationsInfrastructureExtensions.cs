@@ -72,6 +72,9 @@ public static class IntegrationsInfrastructureExtensions
         services.Configure<GoogleOAuthOptions>(configuration.GetSection("GoogleOAuth"));
         services.AddHttpClient<IGoogleOAuthClient, GoogleOAuthClient>("Integrations.GoogleOAuthClient");
         services.AddScoped<GoogleCalendarTokenRefreshCoordinator>();
+        // #10258 (G4) — the space's Google Business Profile: the REST client and the service that reads/points it with one token refresh.
+        services.AddHttpClient<FlowOS.Modules.Integrations.Application.GoogleBusinessProfile.IGoogleBusinessProfileClient, FlowOS.Modules.Integrations.Infrastructure.GoogleBusinessProfile.GoogleBusinessProfileClient>("Integrations.GoogleBusinessProfileClient");
+        services.AddScoped<FlowOS.Modules.Integrations.Application.GoogleBusinessProfile.GoogleBusinessProfileService>();
         // #3026/#3173 — resolves the deferred durability question: EF-backed (IntegrationsDbContext),
         // scoped per-request like every other repository here. Replaces InMemoryOAuthStateStore, which
         // survived neither a restart mid-flow nor a second replica answering the callback.

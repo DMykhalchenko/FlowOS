@@ -489,3 +489,11 @@ The Business Profile APIs give a new Cloud project **zero quota until Google app
 2. Enable the Business Profile APIs for the project and add `business.manage` to «Data access». **It is a sensitive scope**, so it joins the verification request; until it is approved a non-test user sees the unverified-app screen and the 100-user cap applies. Record here what the console shows when it is added.
 
 **Not walked:** the connect with a real Google account and a real profile (the API quota is zero until the access request is approved, so even a connected profile cannot be read yet). The endpoints are covered with a fake token exchange (`IntegrationsGoogleBusinessConnectEndpointTests`).
+
+### Import and the booking link (G4 layer 3, #10258)
+
+What the code does once a profile is connected (all behind `Release.Integrations.GoogleBusinessProfile`):
+
+- **Read:** `GoogleBusinessProfileClient` calls Account Management (`accounts`), then Business Information (`{account}/locations?readMask=name,title,storefrontAddress,phoneNumbers`) for the first location; an expired token is refreshed once (`GoogleBusinessProfileService`). The sheet «Взяти з Google» offers **name, address, phone** — the space has no opening-hours or website field, so those two are not imported (owner question open since PR #10346). Each field is a switch; only the chosen ones are written, through the same commands the space settings use. Taking the address clears the old pin and the address note (a pin on a new street would be wrong).
+- **Booking link:** right after the connect callback, `POST mybusinessplaceactions.googleapis.com/v1/{location}/placeActionLinks` with `placeActionType=APPOINTMENT` and `https://<public origin>/s/{slug}`. Best effort: if Google refuses (zero quota, no profile), the connection stands and settings say the link was not changed (`booking=failed`).
+- **Result of the two open questions — NOT recorded yet.** Whether Place Actions accepts a FlowOS link as an appointment link, and whether Google's terms allow keeping the copied name/address/phone on the page, can only be answered after Google approves the API access request. The REST shapes above follow Google's reference and are pinned by `GoogleBusinessProfileClientTests` against a scripted handler, **not** against the live API. Record the outcome here after the first call with real quota.

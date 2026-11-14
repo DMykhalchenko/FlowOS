@@ -27,6 +27,8 @@
 @using Microsoft.AspNetCore.Authentication
 @using FlowOS.Web.Account
 @inject IStudioSettingsClient SettingsClient
+@inject IGoogleBusinessImportClient GoogleBusinessImport
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IAuthenticationSchemeProvider SchemeProvider
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
@@ -251,6 +253,14 @@
                 break;
             case SpaceSheet.Contacts:
                 <SpaceFieldSheet Title="@Localizer["StudioSettings.ContactsRow"].Value" OnSave="SaveContactsAsync" OnClose="CloseSheet" CanSave="@CanSaveContacts">
+                    @if (_googleProfileConnected)
+                    {
+                        @* Board SpaceEditSocialGoogle: the profile is taken on the Integrations sheet, where each field is chosen. *@
+                        <a class="ssb-google-take" name="google-business-take" href="@GoogleTakeHref">
+                            <span class="ssb-google-take-body"><span class="ssb-google-take-title">@Localizer["IntegrationsSettings.GoogleBusinessTake"]</span><span class="ssb-google-take-sub">@Localizer["StudioSettings.GoogleTakeSub"]</span></span>
+                            <span class="ssb-google-take-act">@Localizer["IntegrationsSettings.GoogleBusinessTakeKey"]</span>
+                        </a>
+                    }
                     <div class="ssb-field @(_phoneError is not null ? "ssb-field--err" : "")">
                         <FlowLineField Label="@Localizer["StudioSettings.Phone"]"
                                        Name="telephone"
@@ -485,6 +495,10 @@
 
     }
 
+    private bool _googleProfileConnected;
+
+    private const string GoogleTakeHref = "/settings?active=integrations&import=google-business";
+
     private async Task LoadAsync()
     {
         if (_tenantId is null) return;
@@ -494,6 +508,9 @@
         _settings = settingsTask.Result;
         _publicSlug = slugTask.Result;
         await LoadVisibilityAsync();
+        // #10258 (G4): the row «Взяти з Google» exists only while the release flag is on and the space has a connected profile (a database read, no call to Google).
+        _googleProfileConnected = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsGoogleBusinessProfile)
+            && await GoogleBusinessImport.IsConnectedAsync(_tenantId.Value, CancellationToken.None);
         RegisterViewAction();
         if (_settings is not null)
         {

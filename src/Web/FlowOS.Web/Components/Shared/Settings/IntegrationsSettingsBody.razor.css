@@ -165,6 +165,22 @@
     color: var(--rose-ink);
 }
 
+.isb-link-ok {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--take-ink);
+}
+
+.isb-link-ok:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
 .isb-link-bad:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
