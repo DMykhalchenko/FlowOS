@@ -219,13 +219,15 @@ Measured on 2026-11-14 ~15:00 (Kyiv) against `Baskerville42/outage-data-ua`, bra
 | Provider unreachable | The source shows «недоступне» in settings; no state is guessed. The manual signal remains. |
 | A `Cleared` is never received | **Owner 2026-10-28:** after **3 hours** the host gets an action item «Потребує дії · відбій не надійшов · Завершити тривогу». **The alarm is never removed automatically** — only the host ends it (or a real `Cleared` arrives). Until then the class stays in `Alarm`, protected from `Abandoned` (DEC-229 item 6); reconcile (above) still applies. |
 | A false or flapping signal | Not filtered by FlowOS; the rule is applied to what the source says. A short-lived `Active` that clears inside the threshold costs a pause, not a move. |
-| Two sources disagree | Out of scope while there is one provider; the manual signal does not override a provider's `Cleared` unless the owner decides it should. |
+| Two sources disagree | Out of scope while there is one provider. **A manual alarm is ended only by a manual «Відбій»** — the map's `Cleared` does not end it: the person who declared it decides (owner 2026-11-14, «ок»). |
 
 ## Security and privacy
 
 The signal is public information and carries no personal data. The provider token is a platform secret held in the platform's secret store, never in a tracked file and never per tenant. The adapter makes one provider call per poll, not per tenant, so a tenant cannot influence provider traffic.
 
 **Oblast level first (2026-11-14, on #10403).** Raions and hromadas need the provider's UID table, which is published as a Google sheet, not as an API. Until it is imported, a space resolves to its oblast (and Kyiv city, UID 31, apart from Kyiv oblast, UID 14) and reads the IoT string at that level: `A` → the space is in Alarm; `P` (part of the oblast) → the yellow quiet line, never Alarm — the space may or may not be inside the active part, and a yellow line says exactly that. Importing the table once into a checked-in data file (with a test that pins a few UIDs against the provider's page) is its own layer; the coordinates → raion/hromada lookup comes with it.
+
+**The consumer's window (proposed 2026-11-14 — ratified by the owner's approving review of this PR).** The consumer is a once-a-minute reconcile sweep (a technique choice, like `AlarmTransferSweeper`): it survives a restart and picks up a class that starts mid-alarm. A class is **in the window** when it is running now or starts within **60 minutes**; a class that enters the window while the alarm is active **is put into Alarm** then (its own `EnteredAtUtc`, DEC-273). The yellow line (`MainAlarmNear`, `ActualAlarmNear`) is shown on the same window: on a page that lists a class of the space that is running or starts within 60 minutes while the space's oblast reads `P`.
 
 ## The manual signal
 
