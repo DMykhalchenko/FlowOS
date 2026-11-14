@@ -64,7 +64,7 @@ else
                 <span class="cr-n">@Item.Title</span>
                 @if (_teacher.Length > 0)
                 {
-                    <span class="cr-w">@_teacher</span>
+                    <span class="@(Item.SeekingReplacement ? "cr-w cr-w--seeking" : "cr-w")">@_teacher</span>
                 }
                 @if (_studio is not null)
                 {
@@ -118,7 +118,12 @@ else
     {
         _facts = ClassRowPolicy.For(Item, Now ?? DateTimeOffset.UtcNow, !string.IsNullOrWhiteSpace(Alert), AlertKind);
         _time = StudioTime.ToDisplay(_facts.TimeShown).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
-        _teacher = ClassRowPolicy.TeacherShort(Item.InstructorName) + (Item.IsGuestInstructor ? $" · {Localizer["Feed.GuestInstructor"]}" : string.Empty);
+        // DEC-255 (#7432): a class that looks for a replacement says so where the leader's name stood (terracotta); one whose leader was replaced adds «· заміна» to the name.
+        _teacher = Item.SeekingReplacement
+            ? Localizer["ClassRow.SeekingReplacement"].Value
+            : ClassRowPolicy.TeacherShort(Item.InstructorName)
+                + (Item.IsGuestInstructor ? $" · {Localizer["Feed.GuestInstructor"]}" : string.Empty)
+                + (Item.LeaderReplaced ? $" · {Localizer["ClassRow.LeaderReplaced"]}" : string.Empty);
         _studio = !HideEyebrow && Item.StudioNameIsEntityName && !string.IsNullOrWhiteSpace(Item.StudioName) ? Item.StudioName : null;
         _stateText = StateText();
         _alert = AlertText();

@@ -356,11 +356,24 @@ public interface IEventDetailClient
     Task<IReadOnlyList<PaidBookingForCancel>> GetPaidBookingsForCancelAsync(TenantId? tenantId, Guid slotId, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<PaidBookingForCancel>>([]);
 
+    // DEC-255 D21-S5 (#7432) — null unless THIS booking was made before the class's leader was replaced, still stands, and the class has not begun: the same conditions
+    // Booking.CancelBecauseLeaderReplaced ends in, asked beforehand so the sheet offers only what the aggregate accepts. A default so a test double that does not care stays valid.
+    Task<LeaderReplacedOffer?> GetLeaderReplacedOfferAsync(Guid slotId, Guid bookingId, CancellationToken cancellationToken)
+        => Task.FromResult<LeaderReplacedOffer?>(null);
+
+    // «Скасувати безкоштовно» of that offer: the start and the moment the leader was replaced are read HERE from the slot, never taken from the page. The reason is `leader_replaced`.
+    Task<CancelOutcome> CancelBecauseLeaderReplacedAsync(Guid slotId, Guid bookingId, CancellationToken cancellationToken)
+        => Task.FromResult(CancelOutcome.Failed);
+
     // #8251 (EventOwnerDraft) — the host's «Відкрити запис» on a draft: the same OpenSlotForBookingCommand the schedule list's sheet sends, under the tenant for a studio draft and under the owning
     // practitioner for a venue-less one (the handler re-checks the owner). A default so a test double that does not care stays valid.
     Task OpenClassAsync(TenantId? tenantId, PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
         => throw new NotSupportedException();
 }
+
+// DEC-255 D21-S5 (#7432, board SubstStudent): a booked person's offer when the leader of a class was replaced AFTER they booked it — who leads now and who was meant to, until the class
+// starts they may stay or leave free. `OriginalLeaderName` is null when that roster entry is gone (the line then names only who leads).
+public sealed record LeaderReplacedOffer(string LeaderName, string? OriginalLeaderName);
 
 // DEC-405 (#10302) — one row of the cancel step: a live booking whose payment settled. CanKeepAsMembership is false for a booking with no CRM client in the place, which can only be refunded.
 public sealed record PaidBookingForCancel(Guid BookingId, string DisplayName, long AmountKopecks, bool CanKeepAsMembership);
@@ -1203,6 +1216,57 @@ public sealed class EventDetailClient : IEventDetailClient
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
         // A slot with no studio has no tenant: answered as "none" (every caller already treats that as nothing to read), not thrown (#7479).
         return detail?.TenantId is { } tenant ? new TenantId(tenant) : null;
+    }
+
+    public async Task<LeaderReplacedOffer?> GetLeaderReplacedOfferAsync(Guid slotId, Guid bookingId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        if (await ResolveTenantIdAsync(sp, slotId, cancellationToken).ConfigureAwait(false) is not { } tenant)
+            return null;
+
+        var slot = await sp.GetRequiredService<IScheduleSlotRepository>().FindAsync(new ScheduleSlotId(slotId), tenant, cancellationToken).ConfigureAwait(false);
+        if (slot is not { LeaderReplacedAtUtc: { } replacedAt, InstructorId: { } leaderId, TimeRange: { } range } || range.StartUtc <= sp.GetRequiredService<TimeProvider>().GetUtcNow())
+            return null;
+
+        var booking = await sp.GetRequiredService<IBookingRepository>().FindAsync(new BookingId(bookingId), tenant, cancellationToken).ConfigureAwait(false);
+        if (booking is not { Status: BookingStatus.Confirmed } || booking.RequestedAtUtc >= replacedAt)
+            return null;
+
+        var names = await sp.GetRequiredService<IStudioInstructorRepository>()
+            .GetByIdsAsync(slot.OriginalLeaderId is { } original ? [leaderId, original] : [leaderId], cancellationToken).ConfigureAwait(false);
+        var leader = names.FirstOrDefault(i => i.Id == leaderId)?.DisplayName;
+        if (string.IsNullOrWhiteSpace(leader))
+            return null;
+
+        return new LeaderReplacedOffer(leader, slot.OriginalLeaderId is { } originalId ? names.FirstOrDefault(i => i.Id == originalId)?.DisplayName : null);
+    }
+
+    public async Task<CancelOutcome> CancelBecauseLeaderReplacedAsync(Guid slotId, Guid bookingId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        if (await ResolveTenantIdAsync(sp, slotId, cancellationToken).ConfigureAwait(false) is not { } tenant)
+            return CancelOutcome.Failed;
+
+        var slot = await sp.GetRequiredService<IScheduleSlotRepository>().FindAsync(new ScheduleSlotId(slotId), tenant, cancellationToken).ConfigureAwait(false);
+        if (slot is not { TimeRange: { } range })
+            return CancelOutcome.Failed;
+
+        try
+        {
+            await sp.GetRequiredService<CancelBookingLeaderReplacedHandler>().HandleAsync(
+                new CancelBookingLeaderReplacedCommand(tenant, new BookingId(bookingId), range.StartUtc, slot.LeaderReplacedAtUtc), cancellationToken).ConfigureAwait(false);
+            return CancelOutcome.Cancelled;
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "booking.class_already_started")
+        {
+            return CancelOutcome.ClassStarted;
+        }
+        catch (InvalidOperationException)
+        {
+            return CancelOutcome.Failed;
+        }
     }
 
     public async Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)

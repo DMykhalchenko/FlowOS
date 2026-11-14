@@ -70,7 +70,8 @@ public sealed class GetTeacherCommitmentsHandler
                     s.Format.ToString(),
                     s.OriginalStart,
                     s.ResumeAtUtc,
-                    s.Status.ToString());
+                    s.Status.ToString(),
+                    LeaderReplaced: s.LeaderReplaced);
             })
             .OrderBy(s => s.StartUtc)
             .ToList();

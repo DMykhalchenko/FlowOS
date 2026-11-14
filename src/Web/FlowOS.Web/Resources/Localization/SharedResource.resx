@@ -5003,4 +5003,10 @@ Submitted: {SubmittedAt}</value>
   <data name="Substitution.Scope.This" xml:space="preserve">
     <value>This class</value>
   </data>
+  <data name="Actual.Actions.Verb.View" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="Actual.Actions.LeaderChanged" xml:space="preserve">
+    <value>{0} · replacement</value>
+  </data>
 </root>

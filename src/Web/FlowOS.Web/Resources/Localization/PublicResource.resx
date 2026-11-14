@@ -8501,4 +8501,34 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventStudent.FormatHybrid" xml:space="preserve">
     <value>hall or online</value>
   </data>
+  <data name="Detail.LeaderReplaced.LeadsInstead" xml:space="preserve">
+    <value>{0} leads · instead of {1}</value>
+  </data>
+  <data name="Detail.LeaderReplaced.Leads" xml:space="preserve">
+    <value>{0} leads</value>
+  </data>
+  <data name="Detail.LeaderReplaced.YourBooking" xml:space="preserve">
+    <value>Your booking</value>
+  </data>
+  <data name="Detail.LeaderReplaced.Stays" xml:space="preserve">
+    <value>stays</value>
+  </data>
+  <data name="Detail.LeaderReplaced.CancelFree" xml:space="preserve">
+    <value>Cancel for free</value>
+  </data>
+  <data name="Detail.LeaderReplaced.Stay" xml:space="preserve">
+    <value>Stay</value>
+  </data>
+  <data name="ClassRow.SeekingReplacement" xml:space="preserve">
+    <value>looking for a replacement</value>
+  </data>
+  <data name="ClassRow.LeaderReplaced" xml:space="preserve">
+    <value>replacement</value>
+  </data>
+  <data name="Detail.LeaderReplaced.CancelQuestion" xml:space="preserve">
+    <value>Cancel your booking for free?</value>
+  </data>
+  <data name="Detail.LeaderReplaced.CancelConsequences" xml:space="preserve">
+    <value>Your booking will be cancelled at no cost: the leader was changed after you booked.</value>
+  </data>
 </root>

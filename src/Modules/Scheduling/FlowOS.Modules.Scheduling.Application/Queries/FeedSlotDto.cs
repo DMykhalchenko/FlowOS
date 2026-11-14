@@ -42,4 +42,9 @@ public sealed record FeedSlotDto(
     // that does not say, which reads as neither cancelled nor draft — never as «booking open», a claim nobody made.
     string? Status = null,
     // #7362 (D16-A2) — when the alarm began, for a slot in Alarm; null otherwise. The space's alarm banner says «Тривога · 12:20» from it.
-    DateTimeOffset? AlarmSinceUtc = null);
+    DateTimeOffset? AlarmSinceUtc = null,
+    // DEC-255 D21-S6 (#7432) — the class's leader is not the one it was made with: the row says «Ім'я · заміна» (board SubstStudent / ActualSubst).
+    bool LeaderReplaced = false,
+    // DEC-255 D21-S1 (#7432, board ActualSubst) — the class still has no replacement for a leader who cannot come: a request is awaited, or the last one was declined or lapsed. Only the host's
+    // feed says it (the host is who is looking for one); every other producer leaves it false.
+    bool SeekingReplacement = false);

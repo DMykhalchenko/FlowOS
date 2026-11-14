@@ -61,7 +61,10 @@ public sealed record FeedEventItemDto(
     // #8762 — the studio's address as one line (the student's own booking only), the destination of the strip's and the card's «Маршрут».
     string? StudioAddress = null,
     // #7362 — when the alarm of this class began (the space's banner reads it).
-    DateTimeOffset? AlarmSince = null) : IEventFeedItem
+    DateTimeOffset? AlarmSince = null,
+    // DEC-255 (#7432) — see IEventFeedItem.LeaderReplaced / SeekingReplacement.
+    bool LeaderReplaced = false,
+    bool SeekingReplacement = false) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;

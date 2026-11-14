@@ -28,7 +28,7 @@ public sealed class GetSlotsByIdsQueryHandler
                 s.Id.Value, s.Title, s.ScheduledRange.StartUtc, s.ScheduledRange.EndUtc, s.TenantId?.Value,
                 InstructorDisplayName: string.Empty, s.Capacity ?? 0, s.HallId?.Value,
                 Discipline: s.Discipline, EventType: s.EventType.ToString(), Format: s.Format.ToString(),
-                OriginalStart: s.OriginalStart, ResumeAtUtc: s.ResumeAtUtc, Status: s.Status.ToString()))
+                OriginalStart: s.OriginalStart, ResumeAtUtc: s.ResumeAtUtc, Status: s.Status.ToString(), LeaderReplaced: s.LeaderReplaced))
             .ToList();
     }
 }

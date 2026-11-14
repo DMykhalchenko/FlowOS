@@ -42,7 +42,9 @@ public sealed record EnrichedBookingDto(
     // #8762 — the CLASS is in an alarm now; the strip of board ActualAlarm reads it.
     bool SlotInAlarm = false,
     // #8762 (answer 13) — the studio's street address and city as one line, the destination of «Маршрут»; null when the studio has not given one.
-    string? StudioAddress = null);
+    string? StudioAddress = null,
+    // DEC-255 D21-S6 (#7432) — the class's leader is not the one it was made with: the person's row says «Ім'я · заміна».
+    bool LeaderReplaced = false);
 
 public interface IStudentBookingClient
 {
@@ -204,7 +206,8 @@ public sealed class StudentBookingClient : IStudentBookingClient
                 ResumeAtUtc: slot?.ResumeAtUtc,
                 SlotCancelled: slot?.Status == ScheduleSlotStatus.Cancelled,
                 SlotInAlarm: slot?.Status == ScheduleSlotStatus.Alarm,
-                StudioAddress: tenantAddresses.GetValueOrDefault(b.TenantId)));
+                StudioAddress: tenantAddresses.GetValueOrDefault(b.TenantId),
+                LeaderReplaced: slot?.LeaderReplaced ?? false));
         }
         return result;
     }

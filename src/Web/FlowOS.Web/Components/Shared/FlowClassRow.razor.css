@@ -124,6 +124,11 @@
     color: var(--ouchre-ink);
 }
 
+/* DEC-255 (#7432, board ActualSubst) — «шукаємо заміну» stands where the leader's name stood, in the terracotta of the alarm. */
+.cr-w--seeking {
+    color: var(--key-rose);
+}
+
 /* #10143 (board ActualMovedPending): «перенесено» is terracotta like the alarm below, not the amber of a pause — the class is not paused, it waits for the host to choose a new time. */
 .cr-s--movedpending {
     color: var(--key-rose);

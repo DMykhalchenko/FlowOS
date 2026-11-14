@@ -24,7 +24,7 @@ public static class ActionItemPresentation
         ActionItemType.ClassPlace => "location-pin",
         ActionItemType.ClassInvitation => "add",
         ActionItemType.SpaceAccessInvitation => "key",
-        ActionItemType.SubstitutionRequest or ActionItemType.LeaderNeeded => "swap",
+        ActionItemType.SubstitutionRequest or ActionItemType.LeaderNeeded or ActionItemType.LeaderChanged => "swap",
         _ => "info",
     };
 
@@ -52,6 +52,7 @@ public static class ActionItemPresentation
         ActionItemType.MovedClass => "Actual.Actions.Verb.PickTime",
         ActionItemType.ClassPlace => "Actual.Actions.Verb.AddPlace",
         ActionItemType.LeaderNeeded => "Actual.Actions.Verb.Replace",
+        ActionItemType.LeaderChanged => "Actual.Actions.Verb.View",
         ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest => "Actual.Actions.Verb.Reply",
         _ => "Actual.Actions.Verb.Open",
     };

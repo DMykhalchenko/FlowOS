@@ -4976,4 +4976,10 @@ Email: {Email}
   <data name="Substitution.Scope.This" xml:space="preserve">
     <value>Це заняття</value>
   </data>
+  <data name="Actual.Actions.Verb.View" xml:space="preserve">
+    <value>Переглянути</value>
+  </data>
+  <data name="Actual.Actions.LeaderChanged" xml:space="preserve">
+    <value>{0} · заміна</value>
+  </data>
 </root>

@@ -8504,4 +8504,34 @@
   <data name="EventStudent.FormatHybrid" xml:space="preserve">
     <value>зал або онлайн</value>
   </data>
+  <data name="Detail.LeaderReplaced.LeadsInstead" xml:space="preserve">
+    <value>Веде {0} · замість {1}</value>
+  </data>
+  <data name="Detail.LeaderReplaced.Leads" xml:space="preserve">
+    <value>Веде {0}</value>
+  </data>
+  <data name="Detail.LeaderReplaced.YourBooking" xml:space="preserve">
+    <value>Ваш запис</value>
+  </data>
+  <data name="Detail.LeaderReplaced.Stays" xml:space="preserve">
+    <value>залишається</value>
+  </data>
+  <data name="Detail.LeaderReplaced.CancelFree" xml:space="preserve">
+    <value>Скасувати безкоштовно</value>
+  </data>
+  <data name="Detail.LeaderReplaced.Stay" xml:space="preserve">
+    <value>Залишитись</value>
+  </data>
+  <data name="ClassRow.SeekingReplacement" xml:space="preserve">
+    <value>шукаємо заміну</value>
+  </data>
+  <data name="ClassRow.LeaderReplaced" xml:space="preserve">
+    <value>заміна</value>
+  </data>
+  <data name="Detail.LeaderReplaced.CancelQuestion" xml:space="preserve">
+    <value>Скасувати запис безкоштовно?</value>
+  </data>
+  <data name="Detail.LeaderReplaced.CancelConsequences" xml:space="preserve">
+    <value>Запис буде скасовано, і це безкоштовно: ведучого змінили вже після вашого запису.</value>
+  </data>
 </root>

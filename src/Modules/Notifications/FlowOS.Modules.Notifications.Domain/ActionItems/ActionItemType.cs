@@ -54,4 +54,9 @@ public enum ActionItemType
     // SpaceAdministratorInvited, closed by SpaceInvitationAccepted or SpaceInvitationWithdrawn. The recipient is the person; the subject is the SpaceMember row that holds the invitation;
     // the item's tenant is the space. No deadline: an invitation does not lapse, the owner takes it back. Appended — the type is persisted.
     SpaceAccessInvitation,
+
+    // «Вечірня віньяса · заміна · Переглянути» (DEC-255 D21-S5, #7432, board SubstStudent): the leader of a class a person booked was replaced AFTER they booked it, and they may stay or leave free
+    // until it starts. Opened by SlotLeaderReplaced for each confirmed booking made before the change, closed by that booking being cancelled, the class being cancelled, or the lapse of its
+    // deadline (the class start). The recipient is the booker (a CRM client or a person); the subject is the CLASS. Appended — the type is persisted.
+    LeaderChanged,
 }
