@@ -20,7 +20,7 @@ public sealed class EfAlarmStateReader(IntegrationsDbContext db) : IAlarmStateRe
             .ConfigureAwait(false);
 
         var red = rows.Where(r => r.Provider == provider && r.Level == AlarmLevel.Red).Select(r => r.RegionId).ToHashSet(StringComparer.Ordinal);
-        var yellow = rows.Where(r => r.Provider == provider && r.Level == AlarmLevel.Yellow).Select(r => r.RegionId).ToHashSet(StringComparer.Ordinal);
+        var yellow = rows.Where(r => r.Provider == provider && r.Level is AlarmLevel.Yellow or AlarmLevel.Partial).Select(r => r.RegionId).ToHashSet(StringComparer.Ordinal);
         var manual = rows.Where(r => r.Provider == ManualProvider && r.Level == AlarmLevel.Red && Guid.TryParse(r.RegionId, out _)).Select(r => Guid.Parse(r.RegionId)).ToHashSet();
         return new ActiveAlarmState(red, yellow, manual);
     }

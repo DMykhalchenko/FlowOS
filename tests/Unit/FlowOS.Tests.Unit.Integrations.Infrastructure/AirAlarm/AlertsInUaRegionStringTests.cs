@@ -18,7 +18,7 @@ public sealed class AlertsInUaRegionStringTests
         Assert.Equal(AlarmLevel.Red, levels["1"]);
         Assert.Equal(AlarmLevel.Yellow, levels["2"]);
         Assert.Equal(AlarmLevel.None, levels["3"]);
-        Assert.Equal(AlarmLevel.None, levels["4"]); // P: something INSIDE the unit, quiet for the unit itself
+        Assert.Equal(AlarmLevel.Partial, levels["4"]); // P: something INSIDE the unit — a yellow line for it, never an alarm
         Assert.Equal(5, levels.Count);
     }
 

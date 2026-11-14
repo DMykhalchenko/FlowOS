@@ -6,7 +6,7 @@ namespace FlowOS.Modules.Integrations.Infrastructure.AirAlarm;
 
 /// <summary>
 /// Reads the body of <c>/v2/iot/active_air_raid_alerts.json</c>: ONE string whose character position (0-based) is the region UID.
-/// <c>N</c> none · <c>R</c> red · <c>Y</c> yellow · <c>P</c> partial (something INSIDE the unit, not the unit — so quiet for it) ·
+/// <c>N</c> none · <c>R</c> red · <c>Y</c> yellow · <c>P</c> partial (something INSIDE the unit, not the unit: a yellow quiet line, never an alarm) ·
 /// a space where no UID is assigned. The provider's page calls the body «JSON containing a string» while its own example is bare,
 /// so both are accepted (air-alarm-source-blueprint.md → what the providers' pages say).
 /// <para>
@@ -43,8 +43,10 @@ public static class AlertsInUaRegionString
                 case ' ':
                     continue;
                 case 'N':
-                case 'P':
                     level = AlarmLevel.None;
+                    break;
+                case 'P':
+                    level = AlarmLevel.Partial;
                     break;
                 case 'Y':
                     level = AlarmLevel.Yellow;

@@ -64,7 +64,10 @@ public sealed record FeedEventItemDto(
     DateTimeOffset? AlarmSince = null,
     // DEC-255 (#7432) — see IEventFeedItem.LeaderReplaced / SeekingReplacement.
     bool LeaderReplaced = false,
-    bool SeekingReplacement = false) : IEventFeedItem
+    bool SeekingReplacement = false,
+    // #10378 — the SPACE the class is held in, wherever the row comes from: the yellow quiet line of an alarm nearby asks the platform about the space's oblast. Distinct from
+    // StudioTenantId, which only «Простори» set and which means «which studio to claim against».
+    Guid? SpaceId = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;

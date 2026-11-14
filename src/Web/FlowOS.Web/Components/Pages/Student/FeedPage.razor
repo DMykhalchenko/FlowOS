@@ -67,6 +67,7 @@
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject TimeProvider Clock
 @inject FlowOS.Web.Scheduling.ISpaceAlarmClient SpaceAlarmFacts
+@inject FlowOS.Web.Scheduling.ISpaceAlarmNearClient AlarmNear
 @implements IAsyncDisposable
 
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
@@ -164,6 +165,12 @@
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
     @* #9462 — the head above (title, pills, tabs, the segments, the halls switch, the filter) stays where it is; the cell's body is the page's one scroller (page-canon §2). *@
+    @* #10378 (board MainAlarmNear, DEC-409, owner 2026-11-14) — the YELLOW quiet line over the space's «Розклад», OUTSIDE the scroller as the board draws it: the list centres on «now», and a line inside it would
+       be scrolled away on a phone. Something nearby is in an alarm, the classes run as scheduled. Never beside the red banner (that one stands in the list). *@
+    @if (SpaceAlarmSince is null && NearRegionOn(FeedGroupPolicy.StudioId, FeedGroupPolicy.ScheduleId) is { } mainNear)
+    {
+        <AlarmNearLine Region="@mainNear" />
+    }
     <div class="flow-list-scroll me-feed-scroll scroll-chrome-none">
     @if (HallsShown && _tenantId is { } hallsTenant)
     {
@@ -183,6 +190,7 @@
     {
         <SpaceAlarmBanner Title="@SpaceAlarmTitle(alarmSince)" Sub="@SpaceAlarmSub()" RouteUrl="@SpaceAlarmRoute()" RouteLabel="@Shared["Space.Alarm.Route"]" />
     }
+
     @* #7311 (D14-H1) — «Потребує дії · N» tops «Актуальне», above the feed of all roles; it is not a feed cell of its own. *@
     @if (_actorId is not null && _activeId == FeedGroupPolicy.ActualId)
     {
@@ -192,6 +200,11 @@
         @if (AlarmClass is { } alarmed)
         {
             <ActualAlarmBanner Line="@AlarmLine(alarmed)" RouteUrl="@AlarmRoute(alarmed)" OnHide="() => HideBannerAsync(true, alarmed.SlotId)" />
+        }
+        @* #10378 (board ActualAlarmNear) — the same yellow line under the title of «Актуальне», when no class of the person is in an alarm itself. *@
+        else if (NearRegionOn(FeedGroupPolicy.ActualId) is { } actualNear)
+        {
+            <AlarmNearLine Region="@actualNear" />
         }
         @* #8762 (board ActualSoon, DEC-273) — the strip of the next booked class, above «Потребує дії». *@
         @if (SoonClass is { } soon)
@@ -2313,6 +2326,32 @@
         && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedSoonBanner)
         ? ActualBannerPolicy.SpaceAlarm(_items, Clock.GetUtcNow())
         : null;
+    // #10378 / DEC-409 — the yellow quiet line: which spaces on this page have an oblast that reads yellow or partial. Asked once per set of spaces and per minute (the window moves with the clock),
+    // after a render that has a class in the window; a failing read is no line.
+    private IReadOnlyDictionary<Guid, string> _nearRegions = new Dictionary<Guid, string>();
+    private string? _nearKey;
+
+    private string? NearRegionOn(params string[] cells) =>
+        cells.Contains(_activeId) && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsAirAlarmSource)
+            ? AlarmNearPolicy.Region(_items, Clock.GetUtcNow(), _nearRegions)
+            : null;
+
+    private async Task LoadAlarmNearAsync()
+    {
+        if (!ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsAirAlarmSource))
+            return;
+
+        var now = Clock.GetUtcNow();
+        var spaces = AlarmNearPolicy.SpacesInWindow(_items, now);
+        var key = string.Join(',', spaces.Order()) + "@" + now.ToUnixTimeSeconds() / 60;
+        if (key == _nearKey)
+            return;
+
+        _nearKey = key;
+        _nearRegions = await AlarmNear.ReadAsync(spaces, CancellationToken.None);
+        await InvokeAsync(StateHasChanged);
+    }
+
     private FlowOS.Web.Scheduling.SpaceAlarmFacts? _spaceAlarmFacts;
     private TenantId? _spaceAlarmFactsFor;
 
@@ -3799,6 +3838,7 @@
         }
 
         await LoadSpaceAlarmFactsAsync();
+        await LoadAlarmNearAsync();
 
         if (!_centrePending || _nowItemId is null || _feedState != FeedState.Loaded)
             return;

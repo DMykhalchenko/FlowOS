@@ -127,10 +127,10 @@ public sealed class SpaceAlarmSourceRepositoryTests(SharedPostgresContainer post
         await using (var db = Db())
         {
             var now = TimeProvider.System.GetUtcNow();
-            // red 31, yellow 14, clear 27 of the active provider; red 99 of ANOTHER provider; a manual red of one space, and a manual clear of another.
+            // red 31, yellow 14, partial 22, clear 27 of the active provider; red 99 of ANOTHER provider; a manual red of one space, and a manual clear of another.
             foreach (var (provider, region, level) in new[]
             {
-                ("alerts.in.ua", "31", AlarmLevel.Red), ("alerts.in.ua", "14", AlarmLevel.Yellow), ("alerts.in.ua", "27", AlarmLevel.None),
+                ("alerts.in.ua", "31", AlarmLevel.Red), ("alerts.in.ua", "14", AlarmLevel.Yellow), ("alerts.in.ua", "27", AlarmLevel.None), ("alerts.in.ua", "22", AlarmLevel.Partial),
                 ("siren.pp.ua", "99", AlarmLevel.Red),
                 (EfAlarmStateReader.ManualProvider, spaceWithManualAlarm.Value.ToString(), AlarmLevel.Red),
                 (EfAlarmStateReader.ManualProvider, spaceWithClearedManual.Value.ToString(), AlarmLevel.None),
@@ -156,7 +156,7 @@ public sealed class SpaceAlarmSourceRepositoryTests(SharedPostgresContainer post
         var active = await new EfAlarmStateReader(read).ReadAsync("alerts.in.ua", default);
 
         Assert.Equal(["31"], active.RedRegions);
-        Assert.Equal(["14"], active.YellowRegions);
+        Assert.Equal(["14", "22"], active.YellowRegions.Order());
         Assert.Equal([spaceWithManualAlarm.Value], active.ManualRedSpaces);
     }
 }
