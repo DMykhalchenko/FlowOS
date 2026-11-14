@@ -24,6 +24,15 @@ public interface IGoogleCalendarAdapter
         => new(await InsertEventAsync(accessToken, calendarId, payload, cancellationToken, tagAsFlowOsOwned).ConfigureAwait(false), null);
 
     /// <summary>
+    /// DEC-406 (#10259) — asks Google for a Meet link on an event that ALREADY exists (<c>events.patch</c> with
+    /// <c>conferenceData.createRequest</c>, <c>conferenceDataVersion=1</c> in the URL) and returns the link, or null while Google is still
+    /// creating it. Measured 2026-11-14 on <c>calendar.app.created</c>: 200, status <c>success</c> at once. A refusal surfaces as
+    /// <see cref="GoogleCalendarApiException"/>. The default implementation asks for nothing and reports no link.
+    /// </summary>
+    Task<string?> AddMeetToEventAsync(string accessToken, string calendarId, string eventId, CancellationToken cancellationToken)
+        => Task.FromResult<string?>(null);
+
+    /// <summary>
     /// DEC-406 (#10259) — the Meet link of an event, or null when the event has none or Google has not finished creating it.
     /// Reads only the conference field, never title, attendees or location.
     /// </summary>
