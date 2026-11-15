@@ -86,6 +86,21 @@ public sealed class LearningPath : INullableTenantOwned, IHasDomainEvents
         return step;
     }
 
+    /// <summary>D20-L3 (#7392): names — or clears, with null — the discipline whose attended class closes this step. Steps a student has already
+    /// completed stay completed: a progress row records that the step was done, not the rule that closed it.</summary>
+    public void SetStepDiscipline(StepId stepId, string? disciplineKey, DateTimeOffset now)
+    {
+        var step = _steps.FirstOrDefault(s => s.Id == stepId)
+            ?? throw new InvalidOperationException("learning_path.invalid_status_transition");
+
+        var discipline = string.IsNullOrWhiteSpace(disciplineKey) ? null : disciplineKey.Trim();
+        if (discipline is { Length: > PathStep.MaxDisciplineKeyLength })
+            throw new InvalidOperationException("learning_path.step_discipline_too_long");
+
+        step.SetDiscipline(discipline);
+        UpdatedAt = now;
+    }
+
     public void ReorderSteps(IReadOnlyList<Guid> orderedStepIds, DateTimeOffset now)
     {
         if (orderedStepIds.Count != _steps.Count)

@@ -24,6 +24,7 @@
 
 .lpe-step {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     padding: 9px 0;
@@ -36,7 +37,7 @@
 }
 
 .lpe-step-title {
-    flex: 1;
+    flex: 1 1 260px;
     min-width: 0;
 }
 

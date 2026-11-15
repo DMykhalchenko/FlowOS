@@ -237,6 +237,37 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         Assert.DoesNotContain(keptStep.Id, _learningPathClient.RemovedStepIds);
     }
 
+    // #7392 — a step that already exists changes only its discipline: named, cleared, and left alone when nothing changed.
+    [Fact]
+    public void Changing_The_Discipline_Of_An_Existing_Step_Is_Saved_And_An_Untouched_One_Is_Not()
+    {
+        var pathId = Guid.NewGuid();
+        var first = new PathStepDto(Guid.NewGuid(), 1, "First", null, null, false, "Vinyasa");
+        var second = new PathStepDto(Guid.NewGuid(), 2, "Second", null, null, false);
+        _learningPathClient.SeedForEdit(pathId, [first, second]);
+
+        var cut = RenderEditPage(pathId);
+        cut.FindAll(".lpe-step-discipline")[1].QuerySelector("button:contains('Hatha')")!.Click();
+        cut.Find("form").Submit();
+
+        var change = Assert.Single(_learningPathClient.DisciplineChanges);
+        Assert.Equal((second.Id, "Hatha"), change);
+    }
+
+    [Fact]
+    public void Choosing_By_Hand_Clears_The_Discipline_Of_An_Existing_Step()
+    {
+        var pathId = Guid.NewGuid();
+        var step = new PathStepDto(Guid.NewGuid(), 1, "First", null, null, false, "Vinyasa");
+        _learningPathClient.SeedForEdit(pathId, [step]);
+
+        var cut = RenderEditPage(pathId);
+        cut.Find(".lpe-step-discipline button:contains('By hand')").Click();
+        cut.Find("form").Submit();
+
+        Assert.Equal((step.Id, (string?)null), Assert.Single(_learningPathClient.DisciplineChanges));
+    }
+
     // #6305, DEC-146 (item 5 is DEC-154's) — the teacher route authors a plan owned by the signed-in actor, with no studio at all.
     [Fact]
     public void TeacherRoute_Creates_A_Plan_Owned_By_The_Signed_In_Actor_And_Stays_On_Its_Own_Route()
@@ -394,6 +425,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         public string? LastCreatedSlug { get; private set; }
         public List<(string Title, Guid? ContentPageId, Guid? ClassTypeId, bool IsRequired)> AddedSteps { get; } = [];
         public List<string?> AddedDisciplines { get; } = [];
+        public List<(Guid StepId, string? Discipline)> DisciplineChanges { get; } = [];
         public List<Guid> RemovedStepIds { get; } = [];
         public List<IReadOnlyList<Guid>> ReorderCalls { get; } = [];
 
@@ -460,6 +492,16 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
             return Task.FromResult(new LearningPathDetailDto(
                 pathId, "yoga-for-beginners", "Yoga for beginners", "Draft",
                 DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, _steps));
+        }
+
+        public Task<LearningPathDetailDto> SetStepDisciplineAsync(
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, Guid stepId, string? disciplineKey, CancellationToken cancellationToken)
+        {
+            DisciplineChanges.Add((stepId, disciplineKey));
+            _steps = [.. _steps.Select(s => s.Id == stepId ? s with { DisciplineKey = disciplineKey } : s)];
+            return Task.FromResult(new LearningPathDetailDto(
+                pathId, "yoga-for-beginners", "Yoga for beginners", "Draft",
+                DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, null, _steps));
         }
 
         public Task<LearningPathDetailDto> RemoveStepAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, Guid stepId, CancellationToken cancellationToken)

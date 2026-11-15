@@ -108,6 +108,33 @@ public class AttendanceStepCompletionTests
         Assert.Empty(await query.HandleAsync(new GetClassStepCreditQuery(Me, [EnrollmentSubject.OfClient(Client)], Guid.NewGuid()), CancellationToken.None));
     }
 
+    [Fact]
+    public async Task ADisciplineCanBeNamedAndCleared_OnAStepThatExists_AndTheAttendanceFollowsIt()
+    {
+        var (path, enrollment) = Enrolled(null, null);
+        var set = new SetStepDisciplineHandler(_paths, new FixedClock(Now));
+
+        var step = path.Steps[0].Id;
+        var named = await set.HandleAsync(new SetStepDisciplineCommand(PlanOwner.Studio(Tenant), path.Id, step, " vinyasa "), CancellationToken.None);
+        Assert.Equal("vinyasa", named.Steps[0].DisciplineKey);
+        Assert.Equal(1, await Handler().HandleAsync(Attended("vinyasa", Guid.NewGuid()), CancellationToken.None));
+        Assert.True(enrollment.Progress[0].IsComplete);
+
+        var cleared = await set.HandleAsync(new SetStepDisciplineCommand(PlanOwner.Studio(Tenant), path.Id, step, "  "), CancellationToken.None);
+        Assert.Null(cleared.Steps[0].DisciplineKey);
+        Assert.Equal(0, await Handler().HandleAsync(Attended("vinyasa", Guid.NewGuid()), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ADisciplineOnAStepThatIsNotInThePlan_IsRefused()
+    {
+        var (path, _) = Enrolled((string?)null);
+        var set = new SetStepDisciplineHandler(_paths, new FixedClock(Now));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            set.HandleAsync(new SetStepDisciplineCommand(PlanOwner.Studio(Tenant), path.Id, StepId.New(), "vinyasa"), CancellationToken.None));
+    }
+
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;

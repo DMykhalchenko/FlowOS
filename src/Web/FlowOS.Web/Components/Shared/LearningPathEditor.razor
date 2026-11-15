@@ -504,6 +504,14 @@
             knownIds.Add(newStep.Id);
         }
 
+        // D20-L3 (#7392): a step that already exists keeps its place and changes only what closes it — a discipline named or cleared.
+        foreach (var local in desired.Where(l => l.Id is not null))
+        {
+            var current = (latest?.Steps ?? _serverSteps).FirstOrDefault(s => s.Id == local.Id);
+            if (current is not null && !string.Equals(current.DisciplineKey ?? string.Empty, local.DisciplineKey ?? string.Empty, StringComparison.Ordinal))
+                latest = await LearningPaths.SetStepDisciplineAsync(_owner!.Value, _pathId!.Value, local.Id!.Value, local.DisciplineKey, CancellationToken.None);
+        }
+
         var desiredOrder = desired.Select(l => l.Id!.Value).ToList();
         var currentOrder = (latest?.Steps ?? _serverSteps).OrderBy(s => s.Order).Select(s => s.Id).ToList();
         if (!desiredOrder.SequenceEqual(currentOrder))
