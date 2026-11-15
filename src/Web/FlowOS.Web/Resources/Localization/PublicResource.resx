@@ -7377,6 +7377,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.WhoCame.SwitchAria" xml:space="preserve">
     <value>{0}: present</value>
   </data>
+  <data name="Detail.WhoCame.HostSelf" xml:space="preserve">
+    <value>You</value>
+  </data>
+  <data name="Detail.WhoCame.HostRole" xml:space="preserve">
+    <value>organizer</value>
+  </data>
   <data name="Detail.WhoCame.Unpaid" xml:space="preserve">
     <value>{0} unpaid</value>
   </data>

@@ -6598,6 +6598,91 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal(["Back", "Everyone came", "Done"], dock.AllKeys().Select(k => k.Label).ToArray());
     }
 
+    // D52-E12 — the organizer is the first row of «Хто прийшов», its switch ON when the step opens; the counter counts the students only.
+    private (Guid Id, Guid Tenant, Guid Host) WhoCameWithHost()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var host = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host, host, "Олена", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending),
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Марта Дорошенко", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending, PartId: Guid.NewGuid()),
+        ], []);
+        return (id, tenantId, host);
+    }
+
+    [Fact]
+    public void WhoCame_FlagOn_TheOrganizerIsTheFirstRow_SwitchOn_NoButtons_AndTheCounterCountsStudentsOnly()
+    {
+        WhoCameFlag(true);
+        var (id, tenantId, host) = WhoCameWithHost();
+
+        var cut = OpenConductSheet(id, tenantId, host);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".flow-switch").Count));
+        var first = cut.FindAll(".wcl-row")[0];
+        Assert.Equal("host", first.GetAttribute("data-part"));
+        Assert.Contains("You", first.TextContent);
+        Assert.Contains("organizer", first.TextContent);
+        Assert.Equal("true", first.QuerySelector(".flow-switch")!.GetAttribute("aria-checked"));
+        Assert.Equal("0 of 1", cut.Find(".wcl-count").TextContent.Trim());
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Contains("Present") || b.TextContent.Contains("No-show"));
+    }
+
+    [Fact]
+    public async Task WhoCame_FlagOn_Done_WritesTheOrganizersSwitch_AndEveryoneCameLeavesItAlone()
+    {
+        WhoCameFlag(true);
+        var (id, tenantId, host) = WhoCameWithHost();
+
+        var cut = OpenConductSheet(id, tenantId, host);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Everyone came"));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Everyone came").OnClick.InvokeAsync());
+        Assert.Equal(0, _attendanceClient.ConfirmOwnPresenceCalls);
+        Assert.Equal(0, _attendanceClient.DeclineOwnPresenceCalls);
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Done").OnClick.InvokeAsync());
+        Assert.Equal(1, _attendanceClient.ConfirmOwnPresenceCalls);
+        Assert.Equal(0, _attendanceClient.DeclineOwnPresenceCalls);
+    }
+
+    [Fact]
+    public async Task WhoCame_FlagOn_TheOrganizerSwitchedOff_IsWrittenAsTheirOwnDecline()
+    {
+        WhoCameFlag(true);
+        var (id, tenantId, host) = WhoCameWithHost();
+
+        var cut = OpenConductSheet(id, tenantId, host);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".flow-switch").Count));
+
+        await cut.InvokeAsync(() => cut.FindAll(".wcl-row")[0].QuerySelector(".flow-switch")!.Click());
+        cut.WaitForAssertion(() => Assert.Equal("false", cut.FindAll(".wcl-row")[0].QuerySelector(".flow-switch")!.GetAttribute("aria-checked")));
+        Assert.Equal(0, _attendanceClient.DeclineOwnPresenceCalls);
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Done").OnClick.InvokeAsync());
+        Assert.Equal(1, _attendanceClient.DeclineOwnPresenceCalls);
+        Assert.Equal(0, _attendanceClient.ConfirmOwnPresenceCalls);
+    }
+
+    [Fact]
+    public void WhoCame_FlagOn_ATeacherHoldingAnotherPersonsClass_SeesTheOrganizerByNameWithoutASwitch()
+    {
+        WhoCameFlag(true);
+        var (id, tenantId, _) = WhoCameWithHost();
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Contains("Олена", cut.Find(".wcl-row--host").TextContent));
+        Assert.Contains("organizer", cut.Find(".wcl-row--host").TextContent);
+        Assert.Empty(cut.FindAll(".wcl-row--host .flow-switch"));
+        Assert.Single(cut.FindAll(".flow-switch"));
+    }
+
     [Fact]
     public async Task ConductSheet_MarkAbsent_CallsRecordPartNotFulfilled()
     {

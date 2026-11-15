@@ -12,6 +12,23 @@
         <span class="wcl-count" role="status"><b>@PresentCount</b> @Localizer["Detail.WhoCame.Of"] @Rows.Count</span>
     </header>
     <ul class="wcl-list">
+        @if (Host is not null)
+        {
+            @* D52-E12 (boards Attend*): the organizer is the FIRST row, «Ви» / their name with «організатор» under it. The switch is the host's own word about their part —
+               ON when the step opens, written with «Готово»; a viewer who is not that host sees the name and no switch (DEC-147 item 5). The counter counts students only. *@
+            <li class="wcl-row wcl-row--host" data-part="host">
+                <div class="wcl-line">
+                    <span class="wcl-avatar" aria-hidden="true">@Initial(HostName)</span>
+                    <span class="wcl-name wcl-name--host"><span>@HostName</span><span class="wcl-role">@Localizer["Detail.WhoCame.HostRole"]</span></span>
+                    @if (HostSwitchable)
+                    {
+                        <FlowSwitch Checked="HostPresent" Disabled="@Busy"
+                                    aria-label="@string.Format(Localizer["Detail.WhoCame.SwitchAria"].Value, HostName)"
+                                    OnToggle="@(() => OnHostToggle.InvokeAsync())" />
+                    }
+                </div>
+            </li>
+        }
         @foreach (var row in Rows)
         {
             var present = row.Fulfilment == PartFulfilment.Present;
@@ -89,6 +106,19 @@
     [Parameter] public EventCallback<RosterRowDto> OnToggle { get; set; }
 
     [Parameter] public EventCallback<RosterRowDto> OnAccept { get; set; }
+
+    /// <summary>D52-E12 — the organizer's part, drawn as the first row; null when the roster has none.</summary>
+    [Parameter] public RosterRowDto? Host { get; set; }
+
+    [Parameter] public string HostName { get; set; } = string.Empty;
+
+    /// <summary>The host's own word, kept in the sheet until «Готово».</summary>
+    [Parameter] public bool HostPresent { get; set; } = true;
+
+    /// <summary>Only the host themselves, while the class is open and their part waits for an answer, holds the switch.</summary>
+    [Parameter] public bool HostSwitchable { get; set; }
+
+    [Parameter] public EventCallback OnHostToggle { get; set; }
 
     private int PresentCount => Rows.Count(r => r.Fulfilment == PartFulfilment.Present);
 
