@@ -29,7 +29,7 @@ namespace FlowOS.Web.Student;
 
 // One edge the student may still appraise on a finished act, already named for display. Subject is the
 // opaque PlatformActorId of the teacher/host; Sentiment is chosen on the page (null = no signal).
-public sealed record ReflectionEdgeView(Guid Subject, ActRole EdgeKind, string DisplayName, string About);
+public sealed record ReflectionEdgeView(Guid Subject, ActRole EdgeKind, string DisplayName, string About, string? MediaRef = null);
 
 // The participant's presence state on a sealed act, which decides whether the closing form shows the
 // presence gate first and, if so, which post-seal path «Так» takes (#3144/#3155).
@@ -225,7 +225,7 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
                     e.Subject.Opaque, e.EdgeKind,
                     await StudentNameAsync(scope.ServiceProvider, e.Subject.Opaque, cancellationToken).ConfigureAwait(false),
                     AdminText.Get("TrustReflection.EdgeStudent")),
-                _ => new ReflectionEdgeView(e.Subject.Opaque, e.EdgeKind, studioName, AdminText.Get("TrustReflection.EdgeHost")),
+                _ => new ReflectionEdgeView(e.Subject.Opaque, e.EdgeKind, studioName, AdminText.Get("TrustReflection.EdgeHost"), recap?.StudioLogoRef),
             });
 
         // Present co-participants exist but this person has no edge to give — a student beside only other

@@ -106,7 +106,7 @@
                     @foreach (var choice in _choices)
                     {
                         <div class="trs-row" role="radiogroup" aria-label="@choice.Edge.DisplayName" data-testid="trust-reflection-edge">
-                            <span class="trs-avatar @(choice.Edge.EdgeKind == ActRole.Host ? "trs-avatar--space" : "")" aria-hidden="true">@Initials(choice.Edge)</span>
+                            <span class="trs-avatar @(choice.Edge.EdgeKind == ActRole.Host ? "trs-avatar--space" : "")" aria-hidden="true">@if (!string.IsNullOrEmpty(choice.Edge.MediaRef)) {<img class="trs-photo" src="@($"/media/{choice.Edge.MediaRef}")" alt="" loading="lazy" decoding="async" />} else {@Initials(choice.Edge)}</span>
                             <span class="trs-name">@choice.Edge.DisplayName</span>
                             <span class="trs-cell">
                                 <button type="button" role="radio" aria-checked="@Checked(choice.Choice == TrustSentiment.Strengthened)" aria-label="@Localizer["TrustReflection.SheetStrengthened"]"
