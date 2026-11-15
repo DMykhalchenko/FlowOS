@@ -22,6 +22,7 @@
 @using System.ComponentModel.DataAnnotations
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Modules.LearningPaths.Application.Queries
 @using FlowOS.Modules.LearningPaths.Domain.ValueObjects
 @using FlowOS.Web.Admin
@@ -31,6 +32,7 @@
 @using FlowOS.Web.Localization
 @inject ILearningPathClient LearningPaths
 @inject ILearningPathStepContent StepContent
+@inject IDisciplineTaxonomyReader DisciplineTaxonomy
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
@@ -152,6 +154,16 @@
                                                   Clearable="true"
                                                   Disabled="@_isMutating"
                                                   @bind-Value="captured.ContentPageId" />
+                                </div>
+                                <div class="lpe-step-discipline">
+                                    <OptionPicker TValue="string"
+                                                  Name="@($"lpe-step-discipline-{idx}")"
+                                                  Label="@Localizer["LearningPathEditor.StepDiscipline"]"
+                                                  Placeholder="@Localizer["LearningPathEditor.StepByHand"]"
+                                                  Options="_disciplineOptions"
+                                                  Clearable="true"
+                                                  Disabled="@_isMutating"
+                                                  @bind-Value="captured.DisciplineKey" />
                                 </div>
                                 <FlowCheckbox Value="@captured.IsRequired"
                                               ValueChanged="@(v => captured.IsRequired = v)"
@@ -289,12 +301,15 @@
         _serverSteps = dto.Steps;
         _steps = [.. dto.Steps.Select(s => new StepEditorItem
         {
-            Id = s.Id, Title = s.Title, ContentPageId = s.ContentPageId, IsRequired = s.IsRequired,
+            Id = s.Id, Title = s.Title, ContentPageId = s.ContentPageId, IsRequired = s.IsRequired, DisciplineKey = s.DisciplineKey,
         })];
     }
 
+    private IReadOnlyList<PickerOption<string>> _disciplineOptions = [];
+
     private async Task LoadContentPagesAsync()
     {
+        _disciplineOptions = [.. DisciplineTaxonomy.GetAll().Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d)))];
         // Owner-scoped (DEC-146 rule 3): the studio's pages for a studio plan, the teacher's own for theirs.
         var pages = await StepContent.GetPublishedAsync(_owner!.Value, CancellationToken.None);
         _contentPageOptions = [.. pages.Select(p => new PickerOption<Guid?>(p.Id, p.Title))];
@@ -428,7 +443,7 @@
                 {
                     var known = _serverSteps.Select(s => s.Id).ToHashSet();
                     var updated = await LearningPaths.AddStepAsync(
-                        _owner.Value, created.Id, local.Title, local.ContentPageId, null, local.IsRequired,
+                        _owner.Value, created.Id, local.Title, local.ContentPageId, null, local.IsRequired, local.DisciplineKey,
                         CancellationToken.None);
                     local.Id = updated.Steps.First(s => !known.Contains(s.Id)).Id;
                     _serverSteps = updated.Steps;
@@ -482,11 +497,19 @@
         foreach (var local in desired.Where(l => l.Id is null))
         {
             latest = await LearningPaths.AddStepAsync(
-                _owner!.Value, _pathId!.Value, local.Title, local.ContentPageId, null, local.IsRequired,
+                _owner!.Value, _pathId!.Value, local.Title, local.ContentPageId, null, local.IsRequired, local.DisciplineKey,
                 CancellationToken.None);
             var newStep = latest.Steps.First(s => !knownIds.Contains(s.Id));
             local.Id = newStep.Id;
             knownIds.Add(newStep.Id);
+        }
+
+        // D20-L3 (#7392): a step that already exists keeps its place and changes only what closes it — a discipline named or cleared.
+        foreach (var local in desired.Where(l => l.Id is not null))
+        {
+            var current = (latest?.Steps ?? _serverSteps).FirstOrDefault(s => s.Id == local.Id);
+            if (current is not null && !string.Equals(current.DisciplineKey ?? string.Empty, local.DisciplineKey ?? string.Empty, StringComparison.Ordinal))
+                latest = await LearningPaths.SetStepDisciplineAsync(_owner!.Value, _pathId!.Value, local.Id!.Value, local.DisciplineKey, CancellationToken.None);
         }
 
         var desiredOrder = desired.Select(l => l.Id!.Value).ToList();
@@ -639,5 +662,6 @@
         public string Title { get; set; } = string.Empty;
         public Guid? ContentPageId { get; set; }
         public bool IsRequired { get; set; }
+        public string? DisciplineKey { get; set; }
     }
 }

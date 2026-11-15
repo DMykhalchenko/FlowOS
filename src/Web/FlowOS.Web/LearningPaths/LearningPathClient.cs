@@ -58,6 +58,20 @@ public interface ILearningPathClient
     Task<LearningPathDetailDto> AddStepAsync(
         PlanOwner owner, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,
         CancellationToken cancellationToken);
+
+    // D20-L3 (#7392, boards LearningPlanEdit / LearningPlanStep): a step that closes by an attended class names its discipline. A default
+    // implementation keeps every other implementer working: without a discipline it is the plain AddStepAsync above.
+    Task<LearningPathDetailDto> AddStepAsync(
+        PlanOwner owner, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired, string? disciplineKey,
+        CancellationToken cancellationToken)
+        => disciplineKey is null
+            ? AddStepAsync(owner, pathId, title, contentPageId, classTypeId, isRequired, cancellationToken)
+            : throw new NotSupportedException("learning_path.step_discipline_unsupported");
+
+    // D20-L3 (#7392): change the discipline of a step that already exists (null — closed by hand). Only the editor's save of a changed step reaches it.
+    Task<LearningPathDetailDto> SetStepDisciplineAsync(PlanOwner owner, Guid pathId, Guid stepId, string? disciplineKey, CancellationToken cancellationToken)
+        => throw new NotSupportedException("learning_path.step_discipline_unsupported");
+
     Task<LearningPathDetailDto> RemoveStepAsync(PlanOwner owner, Guid pathId, Guid stepId, CancellationToken cancellationToken);
     Task<LearningPathDetailDto> ReorderStepsAsync(
         PlanOwner owner, Guid pathId, IReadOnlyList<Guid> orderedStepIds, CancellationToken cancellationToken);
@@ -153,8 +167,13 @@ public sealed class LearningPathClient : ILearningPathClient
             .ConfigureAwait(false);
     }
 
-    public async Task<LearningPathDetailDto> AddStepAsync(
+    public Task<LearningPathDetailDto> AddStepAsync(
         PlanOwner owner, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,
+        CancellationToken cancellationToken)
+        => AddStepAsync(owner, pathId, title, contentPageId, classTypeId, isRequired, disciplineKey: null, cancellationToken);
+
+    public async Task<LearningPathDetailDto> AddStepAsync(
+        PlanOwner owner, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired, string? disciplineKey,
         CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -167,8 +186,17 @@ public sealed class LearningPathClient : ILearningPathClient
 
         return await scope.ServiceProvider.GetRequiredService<AddStepHandler>()
             .HandleAsync(
-                new AddStepCommand(owner, new LearningPathId(pathId), title, contentPageId, classTypeId, isRequired),
+                new AddStepCommand(owner, new LearningPathId(pathId), title, contentPageId, classTypeId, isRequired, disciplineKey),
                 cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<LearningPathDetailDto> SetStepDisciplineAsync(
+        PlanOwner owner, Guid pathId, Guid stepId, string? disciplineKey, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<SetStepDisciplineHandler>()
+            .HandleAsync(new SetStepDisciplineCommand(owner, new LearningPathId(pathId), new StepId(stepId), disciplineKey), cancellationToken)
             .ConfigureAwait(false);
     }
 

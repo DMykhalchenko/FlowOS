@@ -37,4 +37,6 @@ public sealed class PathStep
     }
 
     internal void SetOrder(int order) => Order = order;
+
+    internal void SetDiscipline(string? disciplineKey) => DisciplineKey = disciplineKey;
 }
