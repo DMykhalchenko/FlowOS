@@ -56,6 +56,7 @@ public sealed class SearchPractitionersHandler
 
         // #5806 — this is the /practitioners directory row, an anonymous-visitor read: a row written
         // before #5737's write-side guard existed still needs sanitizing at this boundary.
+        // D49-D3 — the teacher's ★ (up to three) come first on the card, as on /p; OrderBy is stable, so the rest keep their order.
         return profiles
             .Select(p => new PractitionerSearchResultReadModel(
                 p.Id.Value,
@@ -63,6 +64,7 @@ public sealed class SearchPractitionersHandler
                 p.Slug.Value,
                 p.Disciplines
                     .Where(d => !d.IsOwn)
+                    .OrderByDescending(d => d.IsMain)
                     .Select(d => new DisciplineSearchItemDto(d.Name, d.Element.ToString()))
                     .ToList(),
                 p.ActorId.Value,

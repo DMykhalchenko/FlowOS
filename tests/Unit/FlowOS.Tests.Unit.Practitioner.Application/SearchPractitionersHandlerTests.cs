@@ -68,6 +68,25 @@ public sealed class SearchPractitionersHandlerTests
         Assert.Equal(["Hatha Yoga"], results.Single().Disciplines.Select(d => d.Name));
     }
 
+    // D49-D3 (#7668) — the ★ disciplines come first on the directory card, the rest keep their order.
+    [Fact]
+    public async Task TheDirectoryRow_ListsTheStarredDisciplinesFirst()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        var id = await CreateActiveProfileAsync(repo, "Olena");
+        var profile = (await repo.FindAsync(id, CancellationToken.None))!;
+        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
+            .HandleAsync(new AddDisciplineCommand(id, "Pilates", "Pilates"), CancellationToken.None);
+        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
+            .HandleAsync(new AddDisciplineCommand(id, "Mobility", "Mobility"), CancellationToken.None);
+        profile.SetDisciplineDetail("Mobility", isMain: true, sinceYear: null, credential: null, DateTimeOffset.UnixEpoch);
+
+        var results = await new SearchPractitionersHandler(repo)
+            .HandleAsync(new SearchPractitionersQuery(null, null), CancellationToken.None);
+
+        Assert.Equal(["Mobility", "Hatha Yoga", "Pilates"], results.Single().Disciplines.Select(d => d.Name));
+    }
+
     // #6675 — the directory's name search: a case-insensitive substring of the display name, trimmed.
     [Theory]
     [InlineData("olena")]
