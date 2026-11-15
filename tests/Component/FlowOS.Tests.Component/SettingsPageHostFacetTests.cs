@@ -397,13 +397,13 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-head")), Liveness);
         Assert.Equal("/me/feed?menu=1", cut.Find(".sgl-back").GetAttribute("href"));
-        Assert.Equal(11, cut.FindAll(".sgl-row").Count);
+        Assert.Equal(12, cut.FindAll(".sgl-row").Count);
         Assert.All(cut.FindAll(".sgl-row").Select(a => a.GetAttribute("href")!), href => Assert.StartsWith("/settings?place=space&active=", href));
         Assert.Empty(cut.FindAll(".sgl-heading"));                                       // the mark and the name above the list are its heading — no «Акаунт» group
     }
 
     [Fact]
-    public void ForAnAdministrator_ThePlaceHasNoPaymentsAndNoTariffRow_AndTheTreeIsTheBoardsNine()
+    public void ForAnAdministrator_ThePlaceHasNoPaymentsAndNoTariffRow_AndTheTreeIsTheBoardsTen()
     {
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
             new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
@@ -411,9 +411,27 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         var cut = RenderPage(uri: "/settings?place=space");
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-head")), Liveness);
-        Assert.Equal(9, cut.FindAll(".sgl-row").Count);
+        Assert.Equal(10, cut.FindAll(".sgl-row").Count);
         Assert.DoesNotContain(cut.FindAll(".sgl-row"), a => a.GetAttribute("href")!.EndsWith("=space-payments") || a.GetAttribute("href")!.EndsWith("=space-subscription"));
         Assert.Contains(cut.FindAll(".sgl-row"), a => a.GetAttribute("href")!.EndsWith("=space-access"));
+    }
+
+    [Fact]
+    public void ThePlace_ShowsTheStateOnTheRight_AndOnlyWhereTheFactWasRead()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
+        var facts = NSubstitute.Substitute.For<FlowOS.Web.Settings.ISpaceSettingsFactsClient>();
+        facts.GetAsync(default, default, default, default).ReturnsForAnyArgs(new FlowOS.Web.Settings.SpaceSettingsFacts(Slug: "dykhannia", Disciplines: 4, PaymentsConnected: false));
+        Services.AddSingleton(facts);
+        var cut = RenderPage(uri: "/settings?place=space");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-head")), Liveness);
+        var states = cut.FindAll(".sgl-state");
+        Assert.Contains(states, s => s.TextContent == "/s/dykhannia");
+        Assert.Contains(states, s => s.TextContent == "4");
+        Assert.Single(cut.FindAll(".sgl-state--open"));
+        Assert.Equal(4, states.Count);   // slug, disciplines, «не підключено», and the constant «типові» of the notifications row
     }
 
     [Fact]
@@ -460,6 +478,7 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim("tenant_id", _tenantId.Value.ToString()),
+            new Claim("platform_actor_id", Guid.NewGuid().ToString()),
         ], "test"));
         return Task.FromResult(new AuthenticationState(user));
     }

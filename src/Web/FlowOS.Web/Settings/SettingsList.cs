@@ -18,6 +18,7 @@ public static class SettingsList
 {
     public const string WhatsNew = "whats-new";
     public const string Feedback = "feedback";
+    public const string Favourites = "favourites";
 
     private static readonly SettingsListRow[] AccountRows =
     [
@@ -64,7 +65,7 @@ public static class SettingsList
     // in place of the account's. Rows of the role list are reused; the few categories the role list never gave a row get one here, labelled by the tree's own key.
     private static readonly SettingsListRow[] SpacePlaceRows =
     [
-        Role("space-profile"), Role("space-disciplines"), Role("space-bookings"), Role("rooms"), Role("facilitators"),
+        Role("space-profile"), Role("space-disciplines"), Role("space-bookings"), Role("membership-plans"), Role("rooms"), Role("facilitators"),
         Role("shop"), Role("space-payments"), Role("space-integrations"), Role("space-notification-defaults"), Role("space-access"), Role("space-subscription"),
     ];
 
@@ -83,6 +84,8 @@ public static class SettingsList
     private static readonly SettingsListRow[] LearnPlaceRows =
     [
         new("disciplines", SettingsSection.Student, "Disciplines.SectionDisciplines", [SettingsTree.Disciplines]),
+        // «Обране» (D23-T4, DEC-256, boards SettingsPlaceLearn / DeskSettingsPlaceLearn, #7442): it replaces «Підписки»; it has no body of its own and opens the «Обране» cell of the feed.
+        new(Favourites, SettingsSection.Student, "Feed.GroupFavorites", [], Route: "/me/feed?group=favorites"),
     ];
 
     public static IReadOnlyList<SettingsListRow> PlaceRows(SettingsPlace place) => place switch
@@ -94,7 +97,7 @@ public static class SettingsList
 
     // The rows of a place this person may open, in order: a category the tree hides from them (a teacher's payouts and public feed are an independent teacher's) gives no row.
     public static IReadOnlyList<SettingsListRow> VisibleForPlace(SettingsPlace place, SettingsTreeContext context) =>
-        [.. PlaceRows(place).Where(row => VisibleCategories(row, context).Count > 0)];
+        [.. PlaceRows(place).Where(row => row.Route is not null || VisibleCategories(row, context).Count > 0)];
 
     private static readonly SettingsListRow[] All = [.. AccountRows, .. RoleRows];
 

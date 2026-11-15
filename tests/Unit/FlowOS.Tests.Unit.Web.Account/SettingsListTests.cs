@@ -160,11 +160,11 @@ public sealed class SettingsListTests
     }
 
     [Fact]
-    public void ThePlaceRows_OfASpace_AreItsElevenCategories_InTheCoverageOrder()
+    public void ThePlaceRows_OfASpace_AreItsTwelveCategories_InTheCoverageOrder()
     {
         var rows = SettingsList.VisibleForPlace(SettingsPlace.Space, Context(AppFacet.Host, hasSpace: true));
 
-        Assert.Equal(["space-profile", "space-disciplines", "space-bookings", "rooms", "facilitators", "shop", "space-payments", "space-integrations", "space-notification-defaults", "space-access", "space-subscription"],
+        Assert.Equal(["space-profile", "space-disciplines", "space-bookings", "membership-plans", "rooms", "facilitators", "shop", "space-payments", "space-integrations", "space-notification-defaults", "space-access", "space-subscription"],
             rows.Select(r => r.Id).ToArray());
     }
 
@@ -203,9 +203,10 @@ public sealed class SettingsListTests
     }
 
     [Fact]
-    public void ThePlaceRows_OfLearning_AreDisciplinesOnly()
+    public void ThePlaceRows_OfLearning_AreDisciplinesAndTheFavourites_TheLatterAnOpenRouteToTheFeedCell()
     {
-        Assert.Equal(["disciplines"], SettingsList.VisibleForPlace(SettingsPlace.Learn, Context(AppFacet.Student)).Select(r => r.Id).ToArray());
+        Assert.Equal(["disciplines", "favourites"], SettingsList.VisibleForPlace(SettingsPlace.Learn, Context(AppFacet.Student)).Select(r => r.Id).ToArray());
+        Assert.Equal("/me/feed?group=favorites", SettingsList.PlaceRows(SettingsPlace.Learn).Single(r => r.Id == "favourites").Route);
     }
 
     [Fact]

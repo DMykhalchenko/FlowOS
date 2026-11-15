@@ -17,6 +17,7 @@
 @inject ActiveFacetRoles FacetRoles
 @inject ICollaborationClient CollaborationClient
 @inject IStudioSettingsClient StudioSettings
+@inject FlowOS.Web.Settings.ISpaceSettingsFactsClient SpaceFactsClient
 @inject FlowOS.Web.Security.ISpaceOwnerGuard SpaceOwner
 @inject IStudentClient StudentClient
 @inject IPractitionerClient PractitionerClient
@@ -330,6 +331,7 @@ else
     private const string ZoomAction = "zoom";
 
     private Guid? _teacherActorId;
+    private SpaceSettingsFacts? _spaceFacts;
     private bool _instagramSheetOpen;
     private string? _instagramOutcome;
     private string? _instagramReason;
@@ -454,9 +456,16 @@ else
         // DEC-257 — an administrator is not the owner: the tariff and the payment providers are not in their tree. A person with no space is asked nothing.
         var isSpaceOwner = tenantId is not { } ownedSpace || !holdsHost || await SpaceOwner.IsOwnerOfAsync(ownedSpace, CancellationToken.None);
 
+        // D23-T2 (boards SettingsPlaceSpace): the short state on the right of each «Простір» row. Read after the gate and the heading, serialized with them, and only for the list of a space.
+        SpaceSettingsFacts? spaceFacts = null;
+        if ((holdsHost || facet == AppFacet.Host) && tenantId is { } factsTenant && ResolveActorId(user) is { } factsViewer)
+            spaceFacts = await SpaceFactsClient.GetAsync(factsTenant, factsViewer, isSpaceOwner, CancellationToken.None);
+
         // A newer resolve (the facet resolving while this one was still awaiting) has already committed.
         if (generation != _resolveGeneration)
             return;
+
+        _spaceFacts = spaceFacts;
 
         _facet = facet;
         _tenantId = tenantId;
@@ -667,13 +676,52 @@ else
     // Meta v2 L1 (#10243, board SettingsPlaceTeach): «Instagram» follows «Google Календар» in «Викладання»; it opens its sheet (TeachInstagram*), not a category.
     private IEnumerable<SettingsRowView> PlaceRowViews(SettingsListRow row, bool active)
     {
-        yield return new SettingsRowView(Localizer[row.LabelKey].Value, RowHref(row), IsActive: active, IsLocked: false);
+        var (state, open) = _place == SettingsPlace.Space ? SpaceRowState(row.Id) : (null, false);
+        yield return new SettingsRowView(Localizer[row.LabelKey].Value, RowHref(row), IsActive: active, IsLocked: false, Value: state, ValueIsOpen: open);
         if (_place == SettingsPlace.Teach && row.Id == "google-calendar" && _teacherActorId is not null)
             yield return new SettingsRowView(Admin["Settings.List.TeachInstagram"].Value, "#", IsActive: false, IsLocked: false, Action: InstagramAction);
         // Zoom Z1 (#10373, boards SettingsPlaceTeach, DeskSettingsPlaceTeach): «Zoom» follows «Instagram»; it opens its sheet (TeachZoom*), and exists only with the release flag on.
         if (_place == SettingsPlace.Teach && row.Id == "google-calendar" && _teacherActorId is not null && ZoomClient.IsEnabled)
             yield return new SettingsRowView(Admin["Settings.List.TeachZoom"].Value, "#", IsActive: false, IsLocked: false, Action: ZoomAction);
     }
+
+    // The state on the right of a «Простір» row (D23-T2, boards SettingsPlaceSpace): a fact the system measured, or nothing. «Оплата · не підключено» is the one that asks for action, so it is drawn terracotta.
+    private (string? Text, bool Open) SpaceRowState(string rowId)
+    {
+        if (_spaceFacts is not { } facts)
+            return (null, false);
+
+        string? Format(string prefix, int? n) => n is { } count ? FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Admin, prefix, count) : null;
+        return rowId switch
+        {
+            "space-profile" => (facts.Slug is { Length: > 0 } slug ? "/s/" + slug : null, false),
+            "space-disciplines" => (facts.Disciplines?.ToString(System.Globalization.CultureInfo.CurrentCulture), false),
+            "space-bookings" => (facts.CancellationHours is { } hours ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Admin["Settings.State.Cancellation"].Value, hours) : null, false),
+            "membership-plans" => (Format("Settings.State.Plans", facts.MembershipPlans), false),
+            "rooms" => (Format("Settings.State.Halls", facts.Halls), false),
+            "facilitators" => (facts.Leaders?.ToString(System.Globalization.CultureInfo.CurrentCulture), false),
+            "shop" => (facts.ShopIsPro == false ? Admin["Settings.State.ShopPro"].Value : null, false),
+            "space-payments" => facts.PaymentsConnected switch
+            {
+                true => (Admin["Settings.State.PaymentsOn"].Value, false),
+                false => (Admin["Settings.State.PaymentsOff"].Value, true),
+                _ => (null, false),
+            },
+            "space-integrations" => (facts.TelegramConnected == true ? Admin["Settings.State.Telegram"].Value : null, false),
+            "space-notification-defaults" => (Admin["Settings.State.NotificationDefaults"].Value, false),
+            "space-access" => (Format("Settings.State.Admins", facts.Administrators), false),
+            "space-subscription" => (SpaceTariffState(facts.Tariff), false),
+            _ => (null, false),
+        };
+    }
+
+    private string? SpaceTariffState(SpaceTariffFact? tariff) => tariff switch
+    {
+        { Kind: SpaceTariffKind.Free } => Admin["Settings.State.TariffFree"].Value,
+        { Kind: SpaceTariffKind.Trial, Until: { } until } => string.Format(System.Globalization.CultureInfo.CurrentCulture, Admin["Settings.State.TariffTrial"].Value, until.ToString("dd.MM", System.Globalization.CultureInfo.CurrentCulture)),
+        { Kind: SpaceTariffKind.Pro, Until: { } until } => string.Format(System.Globalization.CultureInfo.CurrentCulture, Admin["Settings.State.TariffPro"].Value, until.ToString("dd.MM", System.Globalization.CultureInfo.CurrentCulture)),
+        _ => null,
+    };
 
     private Task CloseZoomSheet()
     {
