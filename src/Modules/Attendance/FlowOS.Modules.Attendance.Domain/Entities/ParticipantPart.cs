@@ -161,6 +161,19 @@ public sealed class ParticipantPart
         NonFulfilmentSource = null;
     }
 
+    // DEC-255 D21-K9 (#7428) — the part passes to the person who actually leads. The previous holder's own word about themselves
+    // (self-attestation, a reason for not being there) does not travel with it. A Present part stays Present on the host's word; any
+    // other state is the new leader's to resolve.
+    internal void MoveTo(TrustSubjectRef newSubject, TrustSubjectRef movedBy)
+    {
+        var wasPresent = Fulfilment == PartFulfilment.Present;
+        Subject = newSubject;
+        SelfAttestedAt = null;
+        NonFulfilmentSource = null;
+        Fulfilment = wasPresent ? PartFulfilment.Present : PartFulfilment.Pending;
+        RecordedBy = wasPresent ? movedBy : default;
+    }
+
     // #3088 — the participant's own word about their own body.
     //
     // `RecordedBy` is NOT touched. It names who laid the part, and overwriting it with the subject would
