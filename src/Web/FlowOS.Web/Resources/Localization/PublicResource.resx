@@ -6291,6 +6291,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventOwner.Received" xml:space="preserve">
     <value>received</value>
   </data>
+  <data name="EventOwner.ReplaceLeader" xml:space="preserve">
+    <value>Replace</value>
+  </data>
   <data name="EventOwner.Leader" xml:space="preserve">
     <value>leader</value>
   </data>

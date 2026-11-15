@@ -8173,6 +8173,65 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
     }
 
+    // ── DEC-255 D21-S1 (#7432, #10377, board EventOwner) — the host's «Замінити» in the leader row, only where ScheduleSlot.ReplaceLeader would accept it ──────────
+
+    [Fact]
+    public void TheHostsReplaceEntry_OpensTheSheetOfTheReplacement()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+
+        var cut = RenderAsHost(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-replace")));
+        Assert.Empty(cut.FindAll(".shs"));
+        Assert.Empty(cut.FindAll(".ev-person-replace"));   // one entry, not two: the old body is not drawn under the owner view
+
+        cut.Find(".eov-replace").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shs")));
+    }
+
+    [Fact]
+    public void AHostWhoNeitherLeadsNorIsBooked_HasTheReplaceEntryOnTheTeachersRow_AndItOpensTheSheet()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        var ownsSpaceAlone = AccessFor(PersonOccurrenceRoles.OwnSpace, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.None, inOwnSpace: true);
+        UseOwnerLeadsDetail(flagOn: true, ownsSpaceAlone, null);
+
+        var cut = RenderAsHost(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-person-replace")));
+        Assert.Empty(cut.FindAll(".eov"));   // the old body, which has no «Веде» row of the owner view
+        cut.Find(".ev-person-replace").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shs")));
+    }
+
+    [Theory]
+    [InlineData("Draft", false)]
+    [InlineData("Cancelled", false)]
+    [InlineData("BookingOpen", true)]
+    [InlineData("Paused", false)]
+    [InlineData("Alarm", false)]
+    public void TheReplaceEntry_FollowsTheStatusAndTheStartOfTheClass(string status, bool started)
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var start = started ? Upcoming.AddDays(-30) : Upcoming;
+        UseClient(OwnerLeadsModel(id, tenantId) with { Status = status, StartUtc = start, EndUtc = start.AddHours(1) });
+        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+
+        var cut = RenderAsHost(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        var drawn = cut.FindAll(".eov-replace").Count;
+        var expected = !started && status is "BookingOpen" or "Paused" or "Alarm" ? 1 : 0;
+        Assert.Equal(expected, drawn);
+    }
+
     // ── Board EventOwnerBooked: the host owns the space and is BOOKED on a class someone else leads (filter «Усі») ───────────────────────
 
     private static readonly EventAccessResult OwnsSpaceAndBooked = AccessFor(

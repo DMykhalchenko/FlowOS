@@ -210,6 +210,18 @@
 
 .eov-add:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 
+.eov-replace {
+    min-height: 44px;
+    padding: 0 4px;
+    background: none;
+    border: none;
+    font: 700 13px/1.3 var(--sans);
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.eov-replace:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+
 .eov-strip--three {
     grid-template-columns: repeat(3, 1fr);
 }

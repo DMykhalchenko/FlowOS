@@ -121,6 +121,19 @@
     gap: var(--space-3);
 }
 
+.ev-person-replace {
+    margin-left: auto;
+    min-height: 44px;
+    padding: 0 4px;
+    background: none;
+    border: none;
+    font: 700 13px/1.3 var(--sans);
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.ev-person-replace:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+
 .ev-face-slot {
     width: 44px;
     flex: none;

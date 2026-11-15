@@ -6294,6 +6294,9 @@
   <data name="EventOwner.Received" xml:space="preserve">
     <value>оплачено</value>
   </data>
+  <data name="EventOwner.ReplaceLeader" xml:space="preserve">
+    <value>Замінити</value>
+  </data>
   <data name="EventOwner.Leader" xml:space="preserve">
     <value>ведучий</value>
   </data>

@@ -64,6 +64,11 @@
                 <span class="eov-name">@LeaderName</span>
                 <span class="eov-sub">@Localizer[YouLead ? "EventOwner.YouOwner" : "EventOwner.Leader"]</span>
             </span>
+            @* DEC-255 D21-S1 (#7432, board EventOwner, #10377): «Замінити» opens the sheet «Заміна викладача»; drawn only where ScheduleSlot.ReplaceLeader would accept it. *@
+            @if (CanReplaceLeader)
+            {
+                <button type="button" class="eov-replace" disabled="@Busy" @onclick="OnReplaceLeader">@Localizer["EventOwner.ReplaceLeader"]</button>
+            }
         </div>
     }
 
@@ -168,6 +173,8 @@
     [Parameter] public FlowOS.Web.Scheduling.EventPowerOutage? PowerOutage { get; set; }
     // The person who leads the class: the viewer herself in EventOwnerLeads, someone else in EventOwnerBooked; blank when the class has no leader to name.
     [Parameter] public string LeaderName { get; set; } = string.Empty;
+    [Parameter] public bool CanReplaceLeader { get; set; }
+    [Parameter] public EventCallback OnReplaceLeader { get; set; }
 
     // True for EventOwnerLeads (the viewer leads and owns the space), false for EventOwnerBooked (she owns the space and is booked on a class someone else leads).
     [Parameter] public bool YouLead { get; set; } = true;
