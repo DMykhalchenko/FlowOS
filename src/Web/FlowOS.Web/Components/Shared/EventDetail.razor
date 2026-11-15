@@ -759,17 +759,6 @@
             </div>
         }
 
-        @* #7376 (D17-O3) — «Приєднатися»: the short-sheet body as a step. The dock carries «Назад · Приєднатись»; the key runs the join command
-           first and only then opens the room (ActivateJoinLinkAsync). The link is never drawn — only the platform's name. *@
-        @if (_step == Step.Join)
-        {
-            <div class="ev-short" @ref="_stepRef">
-                <EventJoinStep Title="@_model.Title" Who="@(string.IsNullOrWhiteSpace(_model.InstructorDisplayName) ? _model.StudioName : _model.InstructorDisplayName)"
-                               Start="@_model.StartUtc" End="@_model.EndUtc" Now="@DateTimeOffset.UtcNow" Provider="@_join.Provider"
-                               PaymentLabel="@JoinPaymentLabel" PaymentModifier="@JoinPaymentModifier" />
-            </div>
-        }
-
         @* #7353 layer 2 (board TakeSeat) — «Взяти місце»: the seat held for the person, as a short sheet on ShortSheet (#7374). Title, who, the time, ONE fact row — how long the seat is held,
            green (D17-K3) — and the «Оплата» choice row, which opens the list of ways (the payment sheet's own PayWaySheet). The dock is «Назад · Відмовитись · Взяти місце»;
            the offer is not repeated in a caption (D17-K4). *@
@@ -2118,7 +2107,7 @@ else if (payOptions.Length == 1)
 
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
-    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked, Join, CancelClass, TakeSeat, LeaderAdd, CancelFree }
+    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked, CancelClass, TakeSeat, LeaderAdd, CancelFree }
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
 
@@ -2242,31 +2231,10 @@ else if (payOptions.Length == 1)
     private bool JoinOpensLineShown => _join is { State: FlowOS.Web.Booking.OnlineJoinState.NotYetOpen, OpensAtUtc: not null };
     private bool JoinLinkRevealed => _join is { State: FlowOS.Web.Booking.OnlineJoinState.Revealed, Link: not null };
 
-    // #7376 (D17-O2) — a PARTICIPANT's «Приєднатись» opens the short sheet first; the class's host and instructor keep the direct key,
-    // labelled «Відкрити» (D17-O2), since the sheet is the participant's last look before going in.
-
-    private DockKey JoinEntryKey(bool isHostStaff) => isHostStaff
-        ? new DockKey(Localizer["Detail.Open"].Value, "open_in_new", EventCallback.Factory.Create(this, ActivateJoinLinkAsync), DockKeyKind.Primary, Enabled: !_busy)
-        : new DockKey(Localizer["Detail.Join"].Value, "open_in_new", EventCallback.Factory.Create(this, OpenJoinStep), DockKeyKind.Primary, Enabled: !_busy);
-
-    private void OpenJoinStep()
-    {
-        _step = Step.Join;
-        RefreshDock();
-        StateHasChanged();
-    }
-
-    // D17-L1 — the sheet states a payment only when it is a fact worth stating: paid (green), owed (terracotta), by membership. Nothing otherwise.
-    private string? JoinPaymentLabel => _paymentState?.Mark is BookingPaymentMark.Paid or BookingPaymentMark.AwaitingPayment or BookingPaymentMark.Membership
-        ? PaymentMarkLabel(_paymentState.Mark)
-        : null;
-
-    private string JoinPaymentModifier => _paymentState?.Mark switch
-    {
-        BookingPaymentMark.Paid => "paid",
-        BookingPaymentMark.AwaitingPayment => "awaiting",
-        _ => "neutral",
-    };
+    // D17-O2 (D17-O3 cancelled by the owner 15.11, #10414) — «Приєднатись» joins in ONE tap for everyone: it records the join and opens the room. The class's host and instructor see the same key
+    // labelled «Відкрити» (D17-O2).
+    private DockKey JoinEntryKey(bool isHostStaff) =>
+        new(Localizer[isHostStaff ? "Detail.Open" : "Detail.Join"].Value, "open_in_new", EventCallback.Factory.Create(this, ActivateJoinLinkAsync), DockKeyKind.Primary, Enabled: !_busy);
 
     private async Task ActivateJoinLinkAsync()
     {
@@ -2727,11 +2695,6 @@ else if (payOptions.Length == 1)
     {
         // «Назад» is present in EVERY event-dock state — including loading/error/not-found and the
         // booked state — so the morphed dock (which replaces Feed·Calendar·Profile) is never a dead end.
-        // #7376 — the window closed or the booking was lost while the «Приєднатися» sheet was open (the answer is no longer Revealed, however it was
-        // re-read): the sheet closes with its key, leaving the one «не доступно» answer rather than a step with nothing to confirm.
-        if (_step == Step.Join && !JoinLinkRevealed)
-            _step = Step.None;
-
         // #8251 — the host's «Скасувати» step is a FlowConfirmStep, which owns the dock («Назад» and the destructive key) for as long as it lives; entering ours would take it away.
         if (_step == Step.CancelClass)
             return;
@@ -2805,12 +2768,6 @@ else if (payOptions.Length == 1)
                     keys.Add(new DockKey(Localizer["Detail.TakeSeat.Decline"].Value, "close", EventCallback.Factory.Create(this, DeclineOfferAsync), Enabled: !_busy));
                     keys.Add(new DockKey(Localizer["Detail.TakeSeat.Take"].Value, "check", EventCallback.Factory.Create(this, TakeSeatAsync), DockKeyKind.Primary, Enabled: !_busy));
                 }
-            }
-            else if (_step == Step.Join)
-            {
-                // #7376 — the confirm of the short sheet; the key only exists while the guarded read still says Revealed.
-                if (JoinLinkRevealed)
-                    keys.Add(new DockKey(Localizer["Detail.Join"].Value, "open_in_new", EventCallback.Factory.Create(this, ActivateJoinLinkAsync), DockKeyKind.Primary, Enabled: !_busy));
             }
             else if (_step == Step.Pay && _payChoosing)
             {
@@ -4347,7 +4304,7 @@ else if (payOptions.Length == 1)
 
     // A short sheet (§4e) carries the title, who and when itself, so while one is the open step the class body above it is not drawn — a fact the
     // sheet states is never written twice (D17-K4).
-    private bool ShortSheetOpen => _step == Step.Join || _step == Step.TakeSeat || (_step == Step.Pay && _payChoosing);
+    private bool ShortSheetOpen => _step == Step.TakeSeat || (_step == Step.Pay && _payChoosing);
     private PayWaySheet.PayWayKey _payWay = PayWaySheet.PayWayKey.Card;
 
     private long PayDueKopecks => _paymentState?.OrderAmountDueKopecks ?? _paymentState?.PriceKopecks ?? _model?.PriceKopecks ?? 0;

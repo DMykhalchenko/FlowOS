@@ -4372,52 +4372,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("Online", cut.Find("[data-testid='ev-booked-facts']").TextContent);   // #8301 — «Де · Онлайн» on the booked sheet
     }
 
-    // #7376 (D17-O3) — a participant's «Приєднатись» opens the short sheet FIRST; the link is neither drawn nor sent by it.
-    [Fact]
-    public async Task OnlineClass_ParticipantsJoinKey_OpensTheShortSheet_WithTheTitlePlatformAndNoLinkText()
-    {
-        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
-        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
-        var id = Guid.NewGuid();
-        UseClient(OnlineModel(id), myBooking: Guid.NewGuid(),
-            onlineJoin: new FlowOS.Web.Booking.OnlineJoinResult(
-                FlowOS.Web.Booking.OnlineJoinState.Revealed, FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(OnlineRoom)));
-        var cut = RenderAsStudent(id);
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Join"));
-        Assert.Empty(cut.FindAll(".shs"));
-
-        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Join").OnClick.InvokeAsync());
-
-        var sheet = cut.Find(".shs");
-        Assert.Equal("Ранкова Hatha", sheet.QuerySelector(".shs-title")!.TextContent);
-        Assert.Equal("Олена", sheet.QuerySelector(".shs-who")!.TextContent);
-        Assert.Equal("Zoom", sheet.QuerySelector(".shs-label")!.TextContent);
-        Assert.DoesNotContain(OnlineRoom, sheet.InnerHtml);
-        Assert.Equal(["Back", "Join"], dock.AllKeys().Select(k => k.Label).ToArray());
-    }
-
-    [Fact]
-    public async Task OnlineClass_TheSheetsBackKey_ClosesItWithoutJoining()
-    {
-        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
-        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
-        var id = Guid.NewGuid();
-        UseClient(OnlineModel(id), myBooking: Guid.NewGuid(),
-            onlineJoin: new FlowOS.Web.Booking.OnlineJoinResult(
-                FlowOS.Web.Booking.OnlineJoinState.Revealed, FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(OnlineRoom)));
-        var cut = RenderAsStudent(id);
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Join"));
-        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Join").OnClick.InvokeAsync());
-        Assert.NotEmpty(cut.FindAll(".shs"));
-
-        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Back").OnClick.InvokeAsync());
-
-        Assert.Empty(cut.FindAll(".shs"));
-        Assert.Contains(dock.AllKeys(), k => k.Label == "Join");
-    }
-
     // #10376 — a view that REPLACES the body (the follower's here; the host's EventOwnerView is the same shape) used to leave the hidden anchor undrawn while the dock still carried the join key, so pressing it
     // called activate() with an empty ElementReference and killed the circuit. The anchor now lives outside the view chain, so it is drawn whichever view is shown, and the link is still never printed.
     [Fact]
@@ -4441,6 +4395,52 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal(OnlineRoom, link.GetAttribute("href"));
         Assert.Equal("true", link.GetAttribute("aria-hidden"));
         Assert.DoesNotContain(OnlineRoom, cut.Markup.Replace($"href=\"{OnlineRoom}\"", string.Empty));
+    }
+
+    // #10414 (D17-O3 cancelled) — a participant's «Приєднатись» joins in ONE tap: the join command runs once, the room opens once, and no sheet comes first.
+    [Fact]
+    public async Task OnlineClass_ParticipantsJoinKey_RunsTheJoinCommandAndOpensTheRoom_InOneTap()
+    {
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        var activated = stepScroll.SetupVoid("activate", _ => true);
+        activated.SetVoidResult();
+        var id = Guid.NewGuid();
+        UseClient(OnlineModel(id), myBooking: Guid.NewGuid(),
+            onlineJoin: new FlowOS.Web.Booking.OnlineJoinResult(
+                FlowOS.Web.Booking.OnlineJoinState.Revealed, FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(OnlineRoom)));
+        var cut = RenderAsStudent(id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Join"));
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Join").OnClick.InvokeAsync());
+
+        Assert.Equal(1, _fake!.JoinCommandCalls);
+        Assert.Single(activated.Invocations);
+        Assert.Empty(cut.FindAll(".shs"));
+    }
+
+    // A window that closed since the key was drawn: the answer is not-Revealed, the key goes and nothing is opened.
+    [Fact]
+    public async Task OnlineClass_IfTheWindowClosedSinceTheKeyWasDrawn_TheTapOpensNothing_AndTheKeyGoes()
+    {
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        var activated = stepScroll.SetupVoid("activate", _ => true);
+        activated.SetVoidResult();
+        var id = Guid.NewGuid();
+        UseClient(OnlineModel(id), myBooking: Guid.NewGuid(),
+            onlineJoin: new FlowOS.Web.Booking.OnlineJoinResult(
+                FlowOS.Web.Booking.OnlineJoinState.Revealed, FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(OnlineRoom)));
+        var cut = RenderAsStudent(id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Join"));
+        _fake!.OnlineJoin = FlowOS.Web.Booking.OnlineJoinResult.NotAvailable;
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Join").OnClick.InvokeAsync());
+
+        Assert.Empty(activated.Invocations);
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Join");
     }
 
     // The control: the class's host keeps the DIRECT key (D17-O2 — their action is «Відкрити», a later slice), so no sheet opens.
@@ -4471,55 +4471,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal(1, _fake!.JoinCommandCalls);
         Assert.Single(activated.Invocations);
         Assert.Empty(cut.FindAll(".shs"));
-    }
-
-    // The sheet's own «Приєднатись» runs the join command (record first, then open) — exactly once.
-    [Fact]
-    public async Task OnlineClass_TheSheetsJoinKey_RunsTheJoinCommand_AndOpensTheRoom()
-    {
-        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
-        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
-        var activated = stepScroll.SetupVoid("activate", _ => true);
-        activated.SetVoidResult();
-        var id = Guid.NewGuid();
-        UseClient(OnlineModel(id), myBooking: Guid.NewGuid(),
-            onlineJoin: new FlowOS.Web.Booking.OnlineJoinResult(
-                FlowOS.Web.Booking.OnlineJoinState.Revealed, FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(OnlineRoom)));
-        var cut = RenderAsStudent(id);
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Join"));
-        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Join").OnClick.InvokeAsync());
-        Assert.Equal(0, _fake!.JoinCommandCalls);
-
-        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Join").OnClick.InvokeAsync());
-
-        Assert.Equal(1, _fake.JoinCommandCalls);
-        Assert.Single(activated.Invocations);
-    }
-
-    // A window that closed while the sheet was open: the answer is not-Revealed, the sheet closes and nothing is opened.
-    [Fact]
-    public async Task OnlineClass_IfTheWindowClosedWhileTheSheetWasOpen_TheSheetClosesAndOpensNothing()
-    {
-        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
-        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
-        var activated = stepScroll.SetupVoid("activate", _ => true);
-        activated.SetVoidResult();
-        var id = Guid.NewGuid();
-        UseClient(OnlineModel(id), myBooking: Guid.NewGuid(),
-            onlineJoin: new FlowOS.Web.Booking.OnlineJoinResult(
-                FlowOS.Web.Booking.OnlineJoinState.Revealed, FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(OnlineRoom)));
-        var cut = RenderAsStudent(id);
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Join"));
-        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Join").OnClick.InvokeAsync());
-        _fake!.OnlineJoin = FlowOS.Web.Booking.OnlineJoinResult.NotAvailable;
-
-        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Join").OnClick.InvokeAsync());
-
-        Assert.Empty(cut.FindAll(".shs"));
-        Assert.Empty(activated.Invocations);
-        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Join");
     }
 
     [Fact]
