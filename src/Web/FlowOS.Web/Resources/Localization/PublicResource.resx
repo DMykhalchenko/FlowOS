@@ -5751,12 +5751,6 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Booking.Guest.ClaimSent" xml:space="preserve">
     <value>We sent a letter to {0}. Confirm there that this is your number, then come back here to book.</value>
   </data>
-  <data name="Detail.JoinStepAria" xml:space="preserve">
-    <value>Join the online class</value>
-  </data>
-  <data name="Detail.JoinIn" xml:space="preserve">
-    <value>in {0} min</value>
-  </data>
   <data name="Detail.JoinToday" xml:space="preserve">
     <value>today</value>
   </data>
