@@ -117,6 +117,26 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
     }
 
     [Fact]
+    public void The_Space_Row_Draws_The_Spaces_Logo_And_A_Teacher_Row_Keeps_Initials()
+    {
+        var occurrenceId = Guid.NewGuid();
+        _client.Model = SettledWithTwoEdges(occurrenceId) with
+        {
+            Edges =
+            [
+                new ReflectionEdgeView(TeacherSubject, ActRole.Teacher, "Олена Кравець", "знання й практика"),
+                new ReflectionEdgeView(HostSubject, ActRole.Host, "My Studio", "умови й безпека", "logo-ref-1"),
+            ],
+        };
+        var cut = RenderSheet(occurrenceId);
+        cut.WaitForElement("[data-testid=trust-reflection-yes]").Click();
+
+        var rows = cut.FindAll("[data-testid=trust-reflection-edge]");
+        Assert.Equal("/media/logo-ref-1", rows[1].QuerySelector(".trs-photo")!.GetAttribute("src"));
+        Assert.Null(rows[0].QuerySelector(".trs-photo"));
+    }
+
+    [Fact]
     public async Task Done_Shows_Credited_When_The_Class_Changed_Something_And_Its_Done_Key_Closes_The_Sheet()
     {
         var occurrenceId = Guid.NewGuid();
