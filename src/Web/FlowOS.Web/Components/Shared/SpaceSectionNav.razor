@@ -1,0 +1,71 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Feed
+@inject IActiveFeedStore FeedStore
+@inject IStringLocalizer<PublicResource> Public
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<SpaceSectionNav> Logger
+
+@* Board DeskOverview (D25-O1, #7468): the sections of a space as one row on a desktop — Огляд · Оплати · Розклад · Абонементи · Учні · Магазин — the current one drawn large, the others as links. A section the person does not
+   hold is not drawn (no dead door), «Оплати» carries the number waiting. The phone has no such row (boards Overview, Demand): it is hidden under 768 px and the page's own heading stands. *@
+<nav class="ssn" aria-label="@Shared["Nav.SpaceSections"]" data-testid="space-sections">
+    @foreach (var item in _items)
+    {
+        var current = item.Id == Current;
+        <a class="@(current ? "ssn-link ssn-link--current" : "ssn-link")" href="@item.Href" aria-current="@(current ? "page" : null)">@item.Label@if (item.Count is > 0)
+        {<span class="ssn-count" aria-label="@item.Count">@item.Count</span>}</a>
+    }
+</nav>
+
+@code {
+    private sealed record Item(string Id, string Label, string Href, int? Count);
+
+    public const string OverviewId = "overview";
+
+    [Parameter, EditorRequired] public string Current { get; set; } = OverviewId;
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private IReadOnlyList<Item> _items = [new(OverviewId, string.Empty, "/admin/analytics", null)];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var overview = new Item(OverviewId, Shared["Rail.Overview"].Value, "/admin/analytics", null);
+        _items = [overview];
+
+        var user = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User;
+        var actor = user is not null && Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actorGuid) ? new PlatformActorId(actorGuid) : (PlatformActorId?)null;
+        var tenant = user?.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value ?? user?.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        if (actor is null || !Guid.TryParse(tenant, out var space))
+            return;
+
+        // A courtesy row: a space whose cells cannot be read still shows its overview, with the one link it has.
+        try
+        {
+            var roles = new[] { FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Student, FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host };
+            var groups = await FeedStore.GetGroupsAsync(actor.Value, new TenantId(space), roles);
+            var ids = new[] { FeedGroupPolicy.PaymentsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.ClientsId };
+            var counts = await FeedStore.GetRingCountsAsync(actor.Value, new TenantId(space), ids);
+
+            Item? Held(string id, string? label = null) =>
+                groups.FirstOrDefault(g => g.Id == id) is { } g
+                    ? new Item(id, label ?? Public[g.LabelKey].Value, $"/me/feed?group={id}", id == FeedGroupPolicy.PaymentsId ? counts.GetValueOrDefault(id) : null)
+                    : null;
+
+            _items = [.. new[]
+            {
+                overview,
+                Held(FeedGroupPolicy.PaymentsId),
+                Held(FeedGroupPolicy.StudioId),
+                Held(FeedGroupPolicy.MembershipsId),
+                Held(FeedGroupPolicy.ClientsId, Shared["Rail.Students"].Value),
+                new Item("shop", Shared["Rail.Shop"].Value, $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.Shop}", null),
+            }.OfType<Item>()];
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The sections of the space could not be read; the overview shows its own link only");
+        }
+    }
+}

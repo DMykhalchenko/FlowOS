@@ -864,7 +864,7 @@ else
             var spaceAll = new MenuAll(
                 [
                     new(Shared["Menu.D.GroupSchedule"].Value, Of(
-                        studioHeld ? new(Shared["Rail.Overview"].Value, Group(FeedGroupPolicy.StudioId)) : null,
+                        studioHeld ? new(Shared["Rail.Overview"].Value, "/admin/analytics") : null,   // the page of the boards Overview*, not the schedule cell (#7468)
                         studioHeld ? new(Shared["Menu.Schedule"].Value, $"{Group(FeedGroupPolicy.StudioId)}&view={FeedGroupPolicy.ViewAll}") : null,
                         Held(host, hostCounts, FeedGroupPolicy.WaitlistId),
                         Held(host, hostCounts, FeedGroupPolicy.HostLeasesId) is { } leases ? leases with { Label = Shared["Menu.D.RentRequests"].Value, Count = rentalRequests } : null,

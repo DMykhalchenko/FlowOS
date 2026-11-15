@@ -5057,4 +5057,7 @@ Submitted: {SubmittedAt}</value>
   <data name="Actual.Actions.AlarmUnended" xml:space="preserve">
     <value>No all-clear received</value>
   </data>
+  <data name="Nav.SpaceSections" xml:space="preserve">
+    <value>Space sections</value>
+  </data>
 </root>

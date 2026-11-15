@@ -1,0 +1,381 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The overview of a space (boards Overview, OverviewEmpty, DeskOverview; D25, #7468): flat rows and hairlines, a bar of one colour, no card on a phone. From 768 px the four numbers stand as cards and the weeks and the classes side by side. */
+.ov-page {
+    --ov-gutter: var(--space-4);
+}
+
+@media (min-width: 768px) {
+    .ov-page { --ov-gutter: var(--space-6); }
+}
+
+.ov-shell {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    box-sizing: border-box;
+    height: 100%;
+    width: min(1200px, calc(100% - 2 * var(--ov-gutter)));
+    margin: 0 auto;
+    padding: calc(var(--ov-gutter) + var(--space-4) - 12px) var(--space-4) 0;
+}
+
+/* A phone: the column already stands at the gutter, nothing above the title (D52-K6). */
+@media (max-width: 767px) {
+    .ov-shell { padding: 0; }
+}
+
+.ov-head { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-2); }
+
+@media (min-width: 768px) {
+    .ov-head { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: var(--space-4); }
+}
+
+.ov-id { min-width: 0; }
+
+.ov-space {
+    display: block;
+    margin: 0 0 4px;
+    font: 700 11px/1.2 var(--sans);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+    text-decoration: none;
+}
+
+.ov-title { margin: 4px 0 0; font: 600 24px/1.1 var(--display); color: var(--sumi); }
+
+/* A desktop names the page in the sections row (the large «Огляд»); the heading stays for a reader of the page. */
+@media (min-width: 768px) {
+    .ov-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+.ov-ph-only { display: revert; }
+.ov-dk-only { display: none; }
+
+@media (min-width: 768px) {
+    .ov-ph-only { display: none; }
+    .ov-dk-only { display: revert; }
+}
+
+/* The period: a phone is three underlined cells across; a desktop is a pill of three. */
+.ov-periods { display: flex; margin-top: var(--space-2); }
+
+.ov-period {
+    flex: 1 1 0;
+    min-height: 44px;
+    border: 0;
+    border-bottom: 1px solid var(--line-row);
+    background: transparent;
+    font: 600 14px/1 var(--sans);
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+.ov-period--on { border-bottom: 2px solid var(--cta-fill); color: var(--take-ink); }
+
+.ov-period:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+
+@media (min-width: 768px) {
+    .ov-periods { gap: 4px; padding: 4px; margin: 0; border: 1px solid var(--line-row); border-radius: 22px; }
+    .ov-period { flex: 0 0 auto; min-height: 36px; padding: 0 16px; border: 0; border-radius: 18px; }
+    .ov-period--on { border: 0; background: var(--state-hover); color: var(--sumi); }
+}
+
+
+.ov-error { margin: var(--space-4) 0; font: 400 15px/1.4 var(--sans); color: var(--rose-ink); }
+
+/* The four numbers: two across on a phone, four cards on a desktop. */
+.ov-kpis {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-4);
+    border-bottom: 1px solid var(--line-row);
+}
+
+.ov-kpi { padding: 10px 0; min-width: 0; }
+
+.ov-num {
+    font: 600 30px/1 var(--display);
+    font-variant-numeric: tabular-nums;
+    color: var(--sumi);
+}
+
+.ov-label { margin-top: 4px; font: 400 13px/1.3 var(--sans); color: var(--sumi-2); }
+
+.ov-trend { font: 700 12px/1.4 var(--sans); color: var(--sumi-3); }
+.ov-trend--up { color: var(--take-ink); }
+.ov-trend--down { color: var(--rose-ink); }
+.ov-trend--plain { color: var(--sumi-3); }
+
+.ov-note,
+.ov-split { font: 400 12px/1.4 var(--sans); color: var(--sumi-3); }
+
+/* A phone does not carry the explanatory notes: its fourth line is the split or the returned. */
+@media (max-width: 767px) {
+    .ov-note { display: none; }
+}
+
+@media (min-width: 768px) {
+    .ov-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: var(--space-6); border-bottom: 0; }
+    .ov-kpi { padding: 18px 20px; border: 1px solid var(--line-row); border-radius: 20px; background: color-mix(in srgb, var(--paper-2) 60%, transparent); }
+    .ov-num { font: 600 40px/1 var(--sans); }
+    .ov-label { margin-top: 8px; font: 600 14px/1.3 var(--sans); color: var(--sumi); }
+    .ov-trend { font: 400 13px/1.4 var(--sans); margin-top: 2px; }
+    .ov-note { margin-top: 2px; }
+}
+
+.ov-section { display: flex; flex-direction: column; min-width: 0; }
+
+.ov-eyebrow {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 18px 0 2px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    font: 700 13px/1.2 var(--sans);
+    color: var(--sumi);
+}
+
+.ov-eyebrow-aside { font: 400 12px/1.2 var(--sans); color: var(--sumi-3); }
+
+/* The key to the table: seen from 768 px; on a phone it is read by a screen reader and reached by Tab (it shows while focused), the tap on the chart being the touch way in. */
+.ov-eyebrow-key {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    border: 0;
+    background: transparent;
+    font: 600 12px/1 var(--sans);
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.ov-eyebrow-key:focus-visible { position: static; width: auto; height: 44px; margin: -12px 0; overflow: visible; clip-path: none; }
+
+@media (min-width: 768px) {
+    .ov-eyebrow-key { position: static; width: auto; height: 44px; margin: -12px 0; padding: 0 4px; overflow: visible; clip-path: none; }
+}
+
+.ov-eyebrow-key:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+
+/* The weeks: one row of bars of one colour with the value above each; the unfinished week is lighter. A tap on the chart opens the table (D25-O5). */
+.ov-bars-key { cursor: pointer; }
+
+.ov-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 112px;
+    padding-top: 6px;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.ov-bar-col {
+    flex: 1 1 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+.ov-bar-val { font: 600 11px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--sumi-2); }
+
+.ov-bar {
+    width: 60%;
+    min-height: 2px;
+    border-radius: 4px 4px 0 0;
+    background: var(--cta-fill);
+}
+
+/* The height of a bar is a class, not a style attribute (CSP style-src self strips the attribute): one step per whole percent of the tallest week. */
+.ov-h-0 { height: calc((100% - 22px) * 0 / 100); }
+.ov-h-1 { height: calc((100% - 22px) * 1 / 100); }
+.ov-h-2 { height: calc((100% - 22px) * 2 / 100); }
+.ov-h-3 { height: calc((100% - 22px) * 3 / 100); }
+.ov-h-4 { height: calc((100% - 22px) * 4 / 100); }
+.ov-h-5 { height: calc((100% - 22px) * 5 / 100); }
+.ov-h-6 { height: calc((100% - 22px) * 6 / 100); }
+.ov-h-7 { height: calc((100% - 22px) * 7 / 100); }
+.ov-h-8 { height: calc((100% - 22px) * 8 / 100); }
+.ov-h-9 { height: calc((100% - 22px) * 9 / 100); }
+.ov-h-10 { height: calc((100% - 22px) * 10 / 100); }
+.ov-h-11 { height: calc((100% - 22px) * 11 / 100); }
+.ov-h-12 { height: calc((100% - 22px) * 12 / 100); }
+.ov-h-13 { height: calc((100% - 22px) * 13 / 100); }
+.ov-h-14 { height: calc((100% - 22px) * 14 / 100); }
+.ov-h-15 { height: calc((100% - 22px) * 15 / 100); }
+.ov-h-16 { height: calc((100% - 22px) * 16 / 100); }
+.ov-h-17 { height: calc((100% - 22px) * 17 / 100); }
+.ov-h-18 { height: calc((100% - 22px) * 18 / 100); }
+.ov-h-19 { height: calc((100% - 22px) * 19 / 100); }
+.ov-h-20 { height: calc((100% - 22px) * 20 / 100); }
+.ov-h-21 { height: calc((100% - 22px) * 21 / 100); }
+.ov-h-22 { height: calc((100% - 22px) * 22 / 100); }
+.ov-h-23 { height: calc((100% - 22px) * 23 / 100); }
+.ov-h-24 { height: calc((100% - 22px) * 24 / 100); }
+.ov-h-25 { height: calc((100% - 22px) * 25 / 100); }
+.ov-h-26 { height: calc((100% - 22px) * 26 / 100); }
+.ov-h-27 { height: calc((100% - 22px) * 27 / 100); }
+.ov-h-28 { height: calc((100% - 22px) * 28 / 100); }
+.ov-h-29 { height: calc((100% - 22px) * 29 / 100); }
+.ov-h-30 { height: calc((100% - 22px) * 30 / 100); }
+.ov-h-31 { height: calc((100% - 22px) * 31 / 100); }
+.ov-h-32 { height: calc((100% - 22px) * 32 / 100); }
+.ov-h-33 { height: calc((100% - 22px) * 33 / 100); }
+.ov-h-34 { height: calc((100% - 22px) * 34 / 100); }
+.ov-h-35 { height: calc((100% - 22px) * 35 / 100); }
+.ov-h-36 { height: calc((100% - 22px) * 36 / 100); }
+.ov-h-37 { height: calc((100% - 22px) * 37 / 100); }
+.ov-h-38 { height: calc((100% - 22px) * 38 / 100); }
+.ov-h-39 { height: calc((100% - 22px) * 39 / 100); }
+.ov-h-40 { height: calc((100% - 22px) * 40 / 100); }
+.ov-h-41 { height: calc((100% - 22px) * 41 / 100); }
+.ov-h-42 { height: calc((100% - 22px) * 42 / 100); }
+.ov-h-43 { height: calc((100% - 22px) * 43 / 100); }
+.ov-h-44 { height: calc((100% - 22px) * 44 / 100); }
+.ov-h-45 { height: calc((100% - 22px) * 45 / 100); }
+.ov-h-46 { height: calc((100% - 22px) * 46 / 100); }
+.ov-h-47 { height: calc((100% - 22px) * 47 / 100); }
+.ov-h-48 { height: calc((100% - 22px) * 48 / 100); }
+.ov-h-49 { height: calc((100% - 22px) * 49 / 100); }
+.ov-h-50 { height: calc((100% - 22px) * 50 / 100); }
+.ov-h-51 { height: calc((100% - 22px) * 51 / 100); }
+.ov-h-52 { height: calc((100% - 22px) * 52 / 100); }
+.ov-h-53 { height: calc((100% - 22px) * 53 / 100); }
+.ov-h-54 { height: calc((100% - 22px) * 54 / 100); }
+.ov-h-55 { height: calc((100% - 22px) * 55 / 100); }
+.ov-h-56 { height: calc((100% - 22px) * 56 / 100); }
+.ov-h-57 { height: calc((100% - 22px) * 57 / 100); }
+.ov-h-58 { height: calc((100% - 22px) * 58 / 100); }
+.ov-h-59 { height: calc((100% - 22px) * 59 / 100); }
+.ov-h-60 { height: calc((100% - 22px) * 60 / 100); }
+.ov-h-61 { height: calc((100% - 22px) * 61 / 100); }
+.ov-h-62 { height: calc((100% - 22px) * 62 / 100); }
+.ov-h-63 { height: calc((100% - 22px) * 63 / 100); }
+.ov-h-64 { height: calc((100% - 22px) * 64 / 100); }
+.ov-h-65 { height: calc((100% - 22px) * 65 / 100); }
+.ov-h-66 { height: calc((100% - 22px) * 66 / 100); }
+.ov-h-67 { height: calc((100% - 22px) * 67 / 100); }
+.ov-h-68 { height: calc((100% - 22px) * 68 / 100); }
+.ov-h-69 { height: calc((100% - 22px) * 69 / 100); }
+.ov-h-70 { height: calc((100% - 22px) * 70 / 100); }
+.ov-h-71 { height: calc((100% - 22px) * 71 / 100); }
+.ov-h-72 { height: calc((100% - 22px) * 72 / 100); }
+.ov-h-73 { height: calc((100% - 22px) * 73 / 100); }
+.ov-h-74 { height: calc((100% - 22px) * 74 / 100); }
+.ov-h-75 { height: calc((100% - 22px) * 75 / 100); }
+.ov-h-76 { height: calc((100% - 22px) * 76 / 100); }
+.ov-h-77 { height: calc((100% - 22px) * 77 / 100); }
+.ov-h-78 { height: calc((100% - 22px) * 78 / 100); }
+.ov-h-79 { height: calc((100% - 22px) * 79 / 100); }
+.ov-h-80 { height: calc((100% - 22px) * 80 / 100); }
+.ov-h-81 { height: calc((100% - 22px) * 81 / 100); }
+.ov-h-82 { height: calc((100% - 22px) * 82 / 100); }
+.ov-h-83 { height: calc((100% - 22px) * 83 / 100); }
+.ov-h-84 { height: calc((100% - 22px) * 84 / 100); }
+.ov-h-85 { height: calc((100% - 22px) * 85 / 100); }
+.ov-h-86 { height: calc((100% - 22px) * 86 / 100); }
+.ov-h-87 { height: calc((100% - 22px) * 87 / 100); }
+.ov-h-88 { height: calc((100% - 22px) * 88 / 100); }
+.ov-h-89 { height: calc((100% - 22px) * 89 / 100); }
+.ov-h-90 { height: calc((100% - 22px) * 90 / 100); }
+.ov-h-91 { height: calc((100% - 22px) * 91 / 100); }
+.ov-h-92 { height: calc((100% - 22px) * 92 / 100); }
+.ov-h-93 { height: calc((100% - 22px) * 93 / 100); }
+.ov-h-94 { height: calc((100% - 22px) * 94 / 100); }
+.ov-h-95 { height: calc((100% - 22px) * 95 / 100); }
+.ov-h-96 { height: calc((100% - 22px) * 96 / 100); }
+.ov-h-97 { height: calc((100% - 22px) * 97 / 100); }
+.ov-h-98 { height: calc((100% - 22px) * 98 / 100); }
+.ov-h-99 { height: calc((100% - 22px) * 99 / 100); }
+.ov-h-100 { height: calc((100% - 22px) * 100 / 100); }
+
+.ov-bar--unfinished { opacity: 0.6; }
+
+.ov-bar-labels { display: flex; gap: 2px; margin-top: 4px; }
+.ov-bar-labels > span { flex: 1 1 0; text-align: center; font: 400 11px/1.2 var(--sans); color: var(--sumi-3); }
+
+@media (min-width: 768px) {
+    .ov-bars { gap: 18px; height: 300px; padding: 16px 8px 0; border-bottom-color: color-mix(in srgb, var(--sumi) 45%, transparent); }
+    .ov-bar { width: 100%; max-width: 72px; border-radius: 8px 8px 0 0; }
+    .ov-bar-val { font-size: 14px; margin-bottom: 2px; }
+    .ov-bar-labels { gap: 18px; padding: 0 8px; }
+    .ov-bar-labels > span { font-size: 12px; }
+}
+
+.ov-table { width: 100%; border-collapse: collapse; font: 400 15px/1.3 var(--sans); }
+.ov-table th, .ov-table td { padding: 10px 0; border-bottom: 1px solid var(--line-row); text-align: left; font-weight: 400; }
+.ov-table thead th { font: 700 12px/1.2 var(--sans); color: var(--sumi-3); }
+.ov-table-n { text-align: right !important; font-variant-numeric: tabular-nums; }
+
+/* The fill of classes: a row, a hairline, a bar of 4 (6 on a desktop). */
+.ov-rows { margin: 0; padding: 0; list-style: none; }
+.ov-row { padding: 9px 0; border-bottom: 1px solid var(--line-row); }
+.ov-row-line { display: flex; align-items: baseline; gap: 8px; }
+.ov-row-title { font: 400 15px/1.25 var(--sans); color: var(--sumi); }
+.ov-row-when { flex: 1 1 0; min-width: 0; font: 400 12px/1.2 var(--sans); color: var(--sumi-3); }
+.ov-row-pct { font: 700 14px/1 var(--sans); font-variant-numeric: tabular-nums; }
+
+/* The fill of a class: a <progress> of 4 px (6 on a desktop), as the plan rows draw theirs. */
+.ov-meter {
+    display: block;
+    width: 100%;
+    height: 4px;
+    margin-top: 6px;
+    border: 0;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--sumi) 20%, transparent);
+    overflow: hidden;
+    appearance: none;
+}
+
+.ov-meter::-webkit-progress-bar { background: color-mix(in srgb, var(--sumi) 20%, transparent); }
+.ov-meter::-webkit-progress-value { background: var(--cta-fill); border-radius: 2px; }
+.ov-meter::-moz-progress-bar { background: var(--cta-fill); border-radius: 2px; }
+
+@media (min-width: 768px) {
+    .ov-row { padding: 12px 0; }
+    .ov-row-title { font-weight: 600; }
+    .ov-row-pct { font-size: 15px; font-weight: 600; }
+    .ov-meter { height: 6px; margin-top: 7px; border-radius: 3px; background: var(--state-hover); }
+    }
+
+/* The weeks and the classes side by side on a desktop. */
+@media (min-width: 768px) {
+    .ov-scroll { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; align-content: start; }
+    .ov-kpis, .ov-demand, .ov-empty { grid-column: 1 / -1; }
+}
+
+.ov-demand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    margin-top: 4px;
+    border-bottom: 1px solid var(--line-row);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.ov-demand:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.ov-demand-name { flex: 1 1 0; font: 400 15px/1.25 var(--sans); }
+.ov-demand-count { font: 700 13px/1.2 var(--sans); color: var(--take-ink); }
+
+@media (min-width: 768px) {
+    .ov-demand { margin-top: var(--space-6); }
+}
+
+/* OverviewEmpty. */
+.ov-empty { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-6) 0; max-width: 560px; }
+.ov-empty-title { margin: 0; font: 600 22px/1.2 var(--display); color: var(--sumi); }
+.ov-empty-body { margin: 0; font: 400 15px/1.45 var(--sans); color: var(--sumi-2); }
+.ov-empty-steps { margin: var(--space-2) 0; padding-left: 20px; font: 400 15px/1.5 var(--sans); color: var(--sumi); }
+.ov-empty-action { align-self: flex-start; display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border-radius: 24px; background: var(--cta-fill); color: var(--cta-ink); font: 600 15px/1 var(--sans); text-decoration: none; }
+.ov-empty-action:focus-visible { outline: var(--focus-ring); outline-offset: 3px; }

@@ -1,12 +1,310 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/admin/analytics"
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Feed
-@inject NavigationManager Nav
+@using FlowOS.Web.Overview
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Relationships
+@inject ISpaceOverviewClient OverviewClient
+@inject ISpaceDemandClient DemandClient
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
+@inject ShellSpaceNameState SpaceName
+@inject ILogger<AnalyticsPage> Logger
 
-@* /admin/analytics is no longer a screen: its cell was removed on purpose (#8329), and an old link in a bookmark or an e-mail
-   must not answer 404 (#9575, found by the #9390 walk). It redirects to the nearest live place. *@
+<PageTitle>@Localizer["Overview.PageTitle"] — FlowOS</PageTitle>
+
+@* Boards Overview, OverviewEmpty, DeskOverview (D25-O1…O7, DEC-268, #7468): the overview of a space — a period, four numbers with a comparison, the attendance by weeks, the fill of classes, a row «Попит». A page of numbers, not a feed
+   (spec: page-canon §6 exception). Every number is read on its own; one that could not be read is a dash, never a zero. From 768 px the sections of the space stand as one row above (SpaceSectionNav), «Огляд» current. *@
+<div class="ov-page flow-list-page">
+    <div class="ov-shell">
+        <div class="ov-head flow-list-head">
+            <div class="ov-id">
+                @if (_spaceName is not null)
+                {
+                    <a class="ov-space" href="@(FacetRoutes.Feed)?menu=1">@_spaceName</a>
+                }
+                <SpaceSectionNav Current="@SpaceSectionNav.OverviewId" />
+                <h1 class="ov-title">@Localizer["Overview.Title"]</h1>
+            </div>
+            <div class="ov-periods" role="radiogroup" aria-label="@Localizer["Overview.Period"]">
+                @foreach (var option in Periods)
+                {
+                    var selected = option == _period;
+                    <button type="button" class="@(selected ? "ov-period ov-period--on" : "ov-period")" role="radio" aria-checked="@(selected ? "true" : "false")" @onclick="() => ChooseAsync(option)">@Localizer[$"Overview.Period.{option}"]</button>
+                }
+            </div>
+        </div>
+
+        <div class="ov-scroll flow-list-scroll" aria-busy="@(_loading ? "true" : "false")">
+        @if (_loading && _overview is null)
+        {
+            <FlowSkeleton Lines="4" />
+        }
+        else if (_error is not null)
+        {
+            <p class="ov-error" role="alert">@_error</p>
+        }
+        else if (_overview is { } overview && IsEmpty(overview))
+        {
+            <div class="ov-empty" data-testid="overview-empty">
+                <p class="ov-empty-title">@Localizer["Overview.EmptyTitle"]</p>
+                <p class="ov-empty-body">@Localizer["Overview.EmptyBody"]</p>
+                <ol class="ov-empty-steps">
+                    <li>@Localizer["Overview.EmptyStep1"]</li>
+                    <li>@Localizer["Overview.EmptyStep2"]</li>
+                    <li>@Localizer["Overview.EmptyStep3"]</li>
+                </ol>
+                <a class="ov-empty-action" href="/me/feed?group=@FeedGroupPolicy.StudioId&view=@FeedGroupPolicy.ViewAll">@Localizer["Overview.EmptyAction"]</a>
+            </div>
+        }
+        else if (_overview is { } shown)
+        {
+            @Numbers(shown)
+            @Weeks(shown)
+            @Classes(shown)
+            <a class="ov-demand" href="/admin/demand" data-testid="overview-demand">
+                <span class="ov-demand-name">@Localizer["Overview.Demand"]</span>
+                @if (_demandGroups is > 0)
+                {
+                    <span class="ov-demand-count">@DemandText(_demandGroups.Value)</span>
+                }
+                <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+            </a>
+        }
+        </div>
+    </div>
+</div>
 
 @code {
-    protected override void OnInitialized() =>
-        Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.StudioId}", replace: true);
+    private static readonly OverviewPeriod[] Periods = [OverviewPeriod.Week, OverviewPeriod.Month, OverviewPeriod.Quarter];
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private SpaceOverview? _overview;
+    private OverviewPeriod _period = OverviewPeriod.Month;
+    private bool _loading = true;
+    private bool _showTable;
+    private string? _error;
+    private string? _spaceName;
+    private int? _demandGroups;
+    private TenantId? _space;
+    private PlatformActorId? _actor;
+
+    private static CultureInfo Culture => CultureInfo.CurrentUICulture;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User;
+        _actor = user is not null && Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actorGuid) ? new PlatformActorId(actorGuid) : null;
+        var tenant = user?.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value ?? user?.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        if (_actor is null || !Guid.TryParse(tenant, out var space))
+        {
+            _error = Localizer["Overview.Forbidden"];
+            _loading = false;
+            return;
+        }
+
+        _space = new TenantId(space);
+
+        // The plate above the title and the demand row are courtesies: a space whose name or demand cannot be read still shows its numbers.
+        try
+        {
+            _spaceName = (await SpaceName.GetAsync(_space.Value, async id => (await StudioSettings.GetAsync(id, CancellationToken.None)) is { } settings ? new SpaceMark(settings.Name, settings.LogoRef) : null))?.Name;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The name of the space could not be read for its overview");
+        }
+
+        try
+        {
+            _demandGroups = DemandGroup.From(await DemandClient.GetAsync(_actor.Value, _space.Value, StudioTime.Id, CancellationToken.None)).Count;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The demand of the space could not be read for its overview");
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task ChooseAsync(OverviewPeriod period)
+    {
+        if (period == _period)
+            return;
+
+        _period = period;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            _overview = await OverviewClient.GetAsync(_space!.Value, _period, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The overview of a space could not be loaded");
+            _error = Localizer["Overview.LoadFailed"];
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // OverviewEmpty: no closed class yet and no money in either half — «Поки замало даних». A space with money but no closed class still shows its numbers, with dashes where there is nothing to say.
+    private static bool IsEmpty(SpaceOverview overview) =>
+        overview.HasClosedClass == false && (overview.Income?.TotalKopecks ?? 0) == 0 && overview.NewStudents is not { New: > 0 };
+
+    private string Dash => Localizer["Overview.Unknown"];
+
+    private string Money(long kopecks) => AdminMoneyDisplay.FormatCompact(kopecks);
+
+    private string Since(SpaceOverview overview) => overview.Period switch
+    {
+        OverviewPeriod.Week => Localizer["Overview.Since.Week"],
+        OverviewPeriod.Quarter => Localizer["Overview.Since.Quarter"],
+        _ => string.Format(Localizer["Overview.Since.Month"].Value, OverviewFormatter.MonthGenitive(overview.Previous.FirstDay, Culture)),
+    };
+
+    private string DemandText(int count)
+    {
+        var key = count % 10 == 1 && count % 100 != 11 ? "Overview.DemandCount.One" : DemandFormatter.UsesFewForm(count) ? "Overview.DemandCount.Few" : "Overview.DemandCount.Many";
+        return string.Format(Localizer[key].Value, count);
+    }
+
+    private string TrendClass(OverviewFormatter.Trend trend) => trend switch
+    {
+        OverviewFormatter.Trend.Up => "ov-trend ov-trend--up",
+        OverviewFormatter.Trend.Down => "ov-trend ov-trend--down",
+        _ => "ov-trend",
+    };
+
+    // «↑ 12% до вересня»; nothing when there is nothing to compare with.
+    private RenderFragment Change((OverviewFormatter.Trend Trend, int Amount)? change, string unit, string? since) => __builder =>
+    {
+        if (change is not { } c) return;
+        <div class="@TrendClass(c.Trend)">@(c.Trend == OverviewFormatter.Trend.Same ? Localizer["Overview.Same"].Value : $"{OverviewFormatter.Arrow(c.Trend)} {c.Amount}{unit}")@(since is null ? string.Empty : " " + since)</div>
+    };
+
+    private RenderFragment Numbers(SpaceOverview o) => __builder =>
+    {
+        var attendance = o.Attendance;
+        var fill = o.Fill;
+        var income = o.Income;
+        var students = o.NewStudents;
+        <div class="ov-kpis" data-testid="overview-numbers">
+            <div class="ov-kpi" data-testid="overview-attendance">
+                <div class="ov-num">@(attendance is null ? Dash : attendance.Value.ToString("N0", Culture))</div>
+                <div class="ov-label">@Localizer["Overview.Attendance"]</div>
+                @if (attendance is not null) { @Change(OverviewFormatter.Change(attendance.Value, attendance.Previous), "%", Since(o)) }
+                <div class="ov-note">@Localizer["Overview.AttendanceNote"]</div>
+            </div>
+            <div class="ov-kpi" data-testid="overview-fill">
+                <div class="ov-num">@(fill is null ? Dash : OverviewFormatter.Percent(fill.Value) + "%")</div>
+                <div class="ov-label">@Localizer["Overview.Fill"]</div>
+                @if (fill is not null) { @Change(OverviewFormatter.ChangeInPoints(fill.Value, fill.Previous), " " + Localizer["Overview.PointsShort"].Value, null) }
+                <div class="ov-note">@Localizer["Overview.FillNote"]</div>
+            </div>
+            <div class="ov-kpi" data-testid="overview-income">
+                <div class="ov-num">@(income?.TotalKopecks is { } total ? Money(total) : Dash)</div>
+                <div class="ov-label">@Localizer["Overview.Income"]</div>
+                @if (income?.TotalKopecks is { } sum) { @Change(OverviewFormatter.Change(sum, income.PreviousTotalKopecks), "%", null) }
+                @if (income is { StudentsKopecks: { } s, RentKopecks: { } r })
+                {
+                    <div class="ov-split">@string.Format(Localizer["Overview.IncomeSplit"].Value, Money(s), Money(r))</div>
+                }
+            </div>
+            <div class="ov-kpi" data-testid="overview-students">
+                <div class="ov-num">@(students is null ? Dash : students.New.ToString("N0", Culture))</div>
+                <div class="ov-label">@Localizer["Overview.NewStudents"]</div>
+                @if (students is not null)
+                {
+                    <div class="ov-trend ov-trend--plain ov-ph-only">@string.Format(Localizer["Overview.Returned"].Value, students.Returned)</div>
+                    @if (students.PreviousNew is { } before && students.New != before)
+                    {
+                        <div class="@(TrendClass(students.New > before ? OverviewFormatter.Trend.Up : OverviewFormatter.Trend.Down) + " ov-dk-only")">@(students.New > before ? "↑" : "↓") @Math.Abs(students.New - before)</div>
+                    }
+                    
+                    <div class="ov-note ov-dk-only">@string.Format(Localizer["Overview.ReturnedDesk"].Value, students.Returned)</div>
+                }
+            </div>
+        </div>
+    };
+
+    private RenderFragment Weeks(SpaceOverview o) => __builder =>
+    {
+        if (o.Weeks is not { Count: > 0 } weeks) return;
+        var max = Math.Max(1, weeks.Max(w => w.Attendance));
+        <section class="ov-section" aria-label="@Localizer["Overview.Weeks"]" data-testid="overview-weeks">
+            <h2 class="ov-eyebrow">
+                <span>@Localizer["Overview.Weeks"]</span>
+                <span class="ov-eyebrow-aside ov-ph-only">@OverviewFormatter.MonthName(o.Current.FirstDay, Culture)</span>
+                <button type="button" class="ov-eyebrow-key" aria-pressed="@(_showTable ? "true" : "false")" @onclick="() => _showTable = !_showTable">@Localizer[_showTable ? "Overview.Chart" : "Overview.Table"]</button>
+            </h2>
+            @if (_showTable)
+            {
+                <table class="ov-table">
+                    <thead><tr><th scope="col">@Localizer["Overview.TableWeek"]</th><th scope="col" class="ov-table-n">@Localizer["Overview.Attendance"]</th></tr></thead>
+                    <tbody>
+                        @foreach (var week in weeks)
+                        {
+                            <tr><th scope="row">@OverviewFormatter.WeekLong(week, Culture)</th><td class="ov-table-n">@week.Attendance</td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                @* A tap on the chart opens the table (D25-O5); the same key is in the section's head for a keyboard and a screen reader, whose bars keep their own labels. *@
+                <div class="ov-bars-key" @onclick="() => _showTable = true">
+                    <span class="ov-bars">
+                        @foreach (var week in weeks)
+                        {
+                            var aria = string.Format(Localizer["Overview.WeekAria"].Value, OverviewFormatter.WeekLong(week, Culture), week.Attendance) + (week.IsUnfinished ? ", " + Localizer["Overview.WeekUnfinished"].Value : string.Empty);
+                            <span class="ov-bar-col" role="img" aria-label="@aria">
+                                <span class="ov-bar-val">@week.Attendance</span>
+                                <span class="@("ov-bar ov-h-" + (week.Attendance * 100 / max) + (week.IsUnfinished ? " ov-bar--unfinished" : string.Empty))"></span>
+                            </span>
+                        }
+                    </span>
+                    <span class="ov-bar-labels" aria-hidden="true">
+                        @foreach (var week in weeks)
+                        {
+                            <span>@OverviewFormatter.WeekShort(week)</span>
+                        }
+                    </span>
+                </div>
+            }
+        </section>
+    };
+
+    private RenderFragment Classes(SpaceOverview o) => __builder =>
+    {
+        if (o.Classes is not { Count: > 0 } rows) return;
+        <section class="ov-section" aria-label="@Localizer["Overview.Classes"]" data-testid="overview-classes">
+            <h2 class="ov-eyebrow"><span>@Localizer["Overview.Classes"]</span><span class="ov-eyebrow-aside">@Localizer["Overview.ClassesNote"]</span></h2>
+            <ul class="ov-rows">
+                @foreach (var row in rows)
+                {
+                    var percent = OverviewFormatter.Percent(row.Fill);
+                    <li class="ov-row">
+                        <div class="ov-row-line"><span class="ov-row-title">@row.Title</span><span class="ov-row-when">@OverviewFormatter.ClassWhen(row, Culture)</span><span class="ov-row-pct">@percent%</span></div>
+                        <progress class="ov-meter" max="100" value="@percent" aria-hidden="true"></progress>
+                    </li>
+                }
+            </ul>
+        </section>
+    };
 }

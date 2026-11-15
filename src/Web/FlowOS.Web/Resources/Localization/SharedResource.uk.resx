@@ -5030,4 +5030,7 @@ Email: {Email}
   <data name="Actual.Actions.AlarmUnended" xml:space="preserve">
     <value>Відбій не надійшов</value>
   </data>
+  <data name="Nav.SpaceSections" xml:space="preserve">
+    <value>Розділи простору</value>
+  </data>
 </root>

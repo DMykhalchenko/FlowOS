@@ -1,0 +1,38 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board DeskOverview: the sections of a space as one row, the current one large (serif 30), the rest 15/600 in sumi-3, «Оплати» with the number in rose. Desktop only: the phone boards have no such row. */
+.ssn { display: none; }
+
+@media (min-width: 768px) {
+    .ssn {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 6px 26px;
+        margin-top: 10px;
+        white-space: nowrap;
+    }
+}
+
+.ssn-link {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    min-height: 44px;
+    align-items: center;
+    font: 600 15px/1 var(--sans);
+    color: var(--sumi-3);
+    text-decoration: none;
+}
+
+@media (hover: hover) {
+    .ssn-link:hover { color: var(--sumi); }
+}
+
+.ssn-link:focus-visible { outline: var(--focus-ring); outline-offset: 3px; border-radius: 4px; }
+
+.ssn-link--current {
+    font: 600 30px/1 var(--display);
+    color: var(--sumi);
+}
+
+.ssn-count { color: var(--key-rose); font: 600 15px/1 var(--sans); }
