@@ -41,6 +41,13 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // ORGANISER names the studio that will be asked. It is the one slot whose organiser and owner disagree, and that disagreement is what marks it: it can
     // never be opened for booking (a class in a foreign studio exists only once the studio confirms), and sending it files a SlotHostingRequest and consumes it.
     public bool IsHostingRequestDraft => Organizer.Kind == SlotOrganizerKind.HostStudio && Owner.Kind == SlotOwnerKind.Practitioner;
+
+    // DEC-236 item 4 / DEC-238 item 8 (#7407) — «не в залі»: a renter's class (owned by a practitioner inside the landlord's tenant) that was moved online. It is a fact derived
+    // from owner, format and the move, never a stored flag. The host's «Розклад» keeps the slot with the mark; the hall is free again and no public reader offers it.
+    public bool IsNotInHall => Owner.Kind == SlotOwnerKind.Practitioner && Format == ClassFormat.Online && MovedOnlineAtUtc is not null;
+
+    // What an anonymous schedule may list: not a by-invitation session (#6765), not one the host kept out of the public feed, and not a renter's class that left the hall.
+    public bool IsListedPublicly => !ByInvitation && IncludeInPublicFeed && !IsNotInHall;
     // #7422 / DEC-249 D21-K1 — set only by CreateHostedClass: the visiting teacher who organised this class
     // in a FOREIGN studio (a hosting request they sent, the studio confirmed). Trust and "who leads" point at
     // the teacher, while Owner and Organizer (HostStudio) point at the studio that takes the payment (owner

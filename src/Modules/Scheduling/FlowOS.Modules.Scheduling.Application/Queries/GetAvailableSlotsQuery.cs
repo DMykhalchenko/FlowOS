@@ -31,7 +31,7 @@ public sealed class GetAvailableSlotsHandler
         // #6765 — a by-invitation session is offered to nobody but the person it was created for.
         var slots = (await _repository
             .GetBookingOpenByDateRangeAsync(query.TenantId, query.From, query.To, cancellationToken)
-            .ConfigureAwait(false)).Where(s => !s.ByInvitation).ToList();
+            .ConfigureAwait(false)).Where(s => s.IsListedPublicly).ToList();
 
         // #9975, DEC-139 — a class of someone hidden everywhere is not offered.
         slots = [.. await HiddenSlotFilter.WithoutHiddenAsync(slots, _hiddenActors, _instructors, cancellationToken).ConfigureAwait(false)];

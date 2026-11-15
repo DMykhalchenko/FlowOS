@@ -49,7 +49,9 @@ public sealed record ScheduleSlotDto(
     DateTimeOffset? AlarmSinceUtc = null,
     // D52-B1 (#10300) — «Скасувати, якщо мало записів»: null = the rule is off.
     int? MinBookingsCount = null,
-    int? MinBookingsHoursBefore = null)
+    int? MinBookingsHoursBefore = null,
+    // DEC-236 item 4 / #7407 — «онлайн · не в залі»: a renter's class moved online, derived from the slot (ScheduleSlot.IsNotInHall), never stored.
+    bool NotInHall = false)
 {
     public static ScheduleSlotDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -74,7 +76,8 @@ public sealed record ScheduleSlotDto(
         Parts: [.. slot.EffectiveParts.Select(p => new SlotPartDto(p.Order, p.Discipline, p.LeaderId?.Value, p.Minutes))],
         AlarmSinceUtc: slot.AlarmSinceUtc,
         MinBookingsCount: slot.MinBookingsCount,
-        MinBookingsHoursBefore: slot.MinBookingsHoursBefore);
+        MinBookingsHoursBefore: slot.MinBookingsHoursBefore,
+        NotInHall: slot.IsNotInHall);
 }
 
 // One part of a class as the readers see it; the leader is the roster entry's id.

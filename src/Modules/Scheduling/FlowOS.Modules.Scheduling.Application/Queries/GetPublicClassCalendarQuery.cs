@@ -62,8 +62,8 @@ public sealed class GetPublicClassCalendarHandler
             if (slot.Status is ScheduleSlotStatus.Draft or ScheduleSlotStatus.Cancelled)
                 continue;
 
-            // #6765 — nor is a by-invitation session, whatever its status.
-            if (slot.ByInvitation)
+            // #6765 — nor is a by-invitation session, whatever its status; #7407 — nor a class kept out of the public feed, nor a renter's class moved online (DEC-236 item 4).
+            if (!slot.IsListedPublicly)
                 continue;
 
             var booked = await getConfirmedCount(slot.Id.Value).ConfigureAwait(false);
