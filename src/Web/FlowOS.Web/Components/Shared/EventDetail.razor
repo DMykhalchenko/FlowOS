@@ -121,11 +121,18 @@
                              PowerOutage="@_model.PowerOutage"
                              LeaderName="@(_what is null ? string.Empty : _who)"
                              LeaderAvatarRef="@_model.TeacherAvatarRef"
+                             CanReplaceLeader="@_canReplaceLeader"
+                             OnReplaceLeader="@OpenSubstitution"
                              Roster="@_ownerRoster"
                              CanAdd="@CanAddParticipant"
                              Busy="@_busy"
                              Notice="@_notice"
                              OnAdd="@OpenAddParticipantFromDock" />
+        @if (_substitutionOpen && _canReplaceLeader && _actor is { } substitutionActor)
+        {
+            @* DEC-255 D21-S1/S2 (#7432, boards EventOwner, Subst, DeskSubst) — the host's «Замінити» in the leader row opens the same sheet «Заміна викладача» the action «Марія не зможе → Замінити» opens. *@
+            <SubstitutionHostSheet Actor="substitutionActor" StudioTenantId="_model!.TenantId!.Value" SlotId="SlotId" OnClose="CloseSubstitution" OnResolved="OnSubstitutionResolved" />
+        }
     }
     else if (StudentViewShown)
     {
@@ -228,6 +235,11 @@
                         }
                         <span class="ev-person-cap">@Localizer["Detail.RoleTeacher"]</span>
                     </div>
+                    @* DEC-255 D21-S1 (#7432, #10377, board EventOwner «Веде» row) — the host who neither leads this class nor holds a booking on it has no EventOwnerView, so the same «Замінити» stands at the end of the teacher's row here. *@
+                    @if (_canReplaceLeader)
+                    {
+                        <button type="button" class="ev-person-replace" disabled="@_busy" @onclick="OpenSubstitution">@Localizer["EventOwner.ReplaceLeader"]</button>
+                    }
                 </div>
             }
             @if (_model.TenantId is not null)
@@ -282,6 +294,10 @@
                 </div>
             }
         </header>
+        @if (_substitutionOpen && _canReplaceLeader && _actor is { } heroSubstitutionActor)
+        {
+            <SubstitutionHostSheet Actor="heroSubstitutionActor" StudioTenantId="_model!.TenantId!.Value" SlotId="SlotId" OnClose="CloseSubstitution" OnResolved="OnSubstitutionResolved" />
+        }
 
         @* #6611 — the image belongs to «title + place»: a fixed 88px thumbnail beside the class title, not a
            band above everything (owner ruling 2026-09-29). Omitted when there is no image at all — this
@@ -2038,6 +2054,22 @@ else if (payOptions.Length == 1)
         _walletRefused = false;
         _saveAs = SaveAsView.Options;
     }
+    // DEC-255 D21-S1 (#7432, board EventOwner) — the host's way into «Заміна викладача». Offered only where ScheduleSlot.ReplaceLeader would accept it: EventAccess gave the viewer the action
+    // (the host of the space), the class is in a status it can change leader in (BookingOpen, Paused, Alarm), has not begun, and has a leader to replace.
+    private bool _canReplaceLeader;
+    private bool _substitutionOpen;
+    private static bool LeaderReplaceable(FlowOS.Web.Scheduling.EventAccessResult? access, EventDetailViewModel? model, DateTimeOffset nowUtc) =>
+        access is not null && access.View.Allows(FlowOS.Web.Scheduling.EventAction.ReplaceLeader)
+        && model is { TenantId: not null } m && !string.IsNullOrEmpty(m.InstructorDisplayName) && m.StartUtc > nowUtc
+        && m.Status is nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen) or nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Paused)
+            or nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Alarm);
+    private void OpenSubstitution() => _substitutionOpen = true;
+    private void CloseSubstitution() => _substitutionOpen = false;
+    private async Task OnSubstitutionResolved()
+    {
+        _substitutionOpen = false;
+        await LoadAsync();
+    }
     private void CloseSaveAs()
     {
         _saveAs = SaveAsView.Closed;
@@ -2609,9 +2641,11 @@ else if (payOptions.Length == 1)
             var followedIsTeacher = false;
             var leadsOwnClass = false;
             var ownsSpaceNotLeading = false;
+            FlowOS.Web.Scheduling.EventAccessResult? accessResult = null;
             if (model is not null && _actor is { } viewerForAccess && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarFollowerDetail))
             {
                 var access = await EventAccessClient.GetAsync(viewerForAccess, SlotId, CancellationToken.None);
+                accessResult = access;
                 followerView = access.FollowsOnly;
                 leadsOwnClass = access.LeadsOwnClass;
                 ownsSpaceNotLeading = access.OwnsSpaceNotLeading;
@@ -2622,6 +2656,7 @@ else if (payOptions.Length == 1)
             if (gen != _gen) return; // a newer load superseded this one
 
             _followerView = followerView;
+            _canReplaceLeader = LeaderReplaceable(accessResult, model, CancelClockUtc);
             _studentView = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarStudentDetail);
             _followedIsTeacher = followedIsTeacher;
             _ownerRoster = null;

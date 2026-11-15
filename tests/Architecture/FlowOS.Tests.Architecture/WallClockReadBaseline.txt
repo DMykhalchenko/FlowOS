@@ -208,7 +208,7 @@ src/Web/FlowOS.Web/Components/Pages/Scheduling/CreateSlotPage.razor	4
 src/Web/FlowOS.Web/Components/Pages/Scheduling/EventWizardHost.razor	1
 src/Web/FlowOS.Web/Components/Pages/Student/FeedPage.razor	9
 src/Web/FlowOS.Web/Components/Shared/BookingDetail.razor	3
-src/Web/FlowOS.Web/Components/Shared/EventDetail.razor	26
+src/Web/FlowOS.Web/Components/Shared/EventDetail.razor	25
 src/Web/FlowOS.Web/Components/Shared/FlowCalendar.razor	6
 src/Web/FlowOS.Web/Components/Shared/FlowCard.razor	1
 src/Web/FlowOS.Web/Components/Shared/FlowClassRow.razor	1

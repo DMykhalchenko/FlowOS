@@ -288,6 +288,27 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".eov-own-cancel"));
     }
 
+    // DEC-255 D21-S1 (#7432, #10377, board EventOwner): «Замінити» stands at the end of the leader row, and only when the detail says the leader may be replaced.
+    [Fact]
+    public void TheLeaderRow_DrawsTheReplaceEntryOnlyWhenOffered_AndPressingItRaisesTheCallback()
+    {
+        var pressed = 0;
+        var roster = Roster([Row("Ірина", BookingPaymentMark.Paid)]);
+        var without = Render<EventOwnerView>(p => p.Add(c => c.Title, "Вечірня віньяса").Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddHours(1))
+            .Add(c => c.LeaderName, "Марія Бондар").Add(c => c.Roster, roster).Add(c => c.OnAdd, EventCallback.Empty));
+        Assert.Empty(without.FindAll(".eov-replace"));
+        Assert.NotEmpty(without.FindAll(".eov-row-tx"));   // the leader row IS there: the entry is withheld, not the row
+
+        var offered = InUk(() => Render<EventOwnerView>(p => p.Add(c => c.Title, "Вечірня віньяса").Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddHours(1))
+            .Add(c => c.LeaderName, "Марія Бондар").Add(c => c.Roster, roster).Add(c => c.OnAdd, EventCallback.Empty)
+            .Add(c => c.CanReplaceLeader, true).Add(c => c.OnReplaceLeader, EventCallback.Factory.Create(this, () => pressed++))));
+
+        var link = offered.Find(".eov-replace");
+        Assert.Equal("Замінити", link.TextContent.Trim());
+        link.Click();
+        Assert.Equal(1, pressed);
+    }
+
     [Fact]
     public void Booked_EveryVisibleLabelIsUkrainian_WithNoLatinWord()
     {
