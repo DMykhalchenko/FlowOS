@@ -130,3 +130,34 @@
         display: none;
     }
 }
+
+/* #7415 (board DeskSpacePropose): from 48rem a `Centered` sheet is a 480px card in the middle of the viewport — the board's own size, the
+   same gradient and radius — and fades in rather than sliding from the bottom edge. */
+@media (min-width: 48rem) {
+    .shs-layer:has(.shs--center) .shs-scrim {
+        display: block;
+    }
+
+    .shs.shs--center {
+        display: block;
+        inset: 50% auto auto 50%;
+        width: 480px;
+        max-width: calc(100vw - 32px);
+        max-height: calc(100vh - 48px);
+        padding: 18px 28px 28px;
+        border-radius: 28px;
+        border: 1px solid var(--line);
+        transform: translate(-50%, -50%) scale(0.98);
+        opacity: 0;
+        transition: transform var(--dur-sheet) var(--ease-out), opacity var(--dur-sheet) var(--ease-out);
+    }
+
+    .shs-layer[data-open="true"] .shs.shs--center {
+        transform: translate(-50%, -50%);
+        opacity: 1;
+    }
+
+    .shs--center .shs-handle {
+        display: none;
+    }
+}

@@ -8597,4 +8597,40 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventTeacher.FindNote" xml:space="preserve">
     <value>Booked people will be told when a replacement is found. If nobody agrees, {0} will decide what to do with the class.</value>
   </data>
+  <data name="SessionRequest.Entry" xml:space="preserve">
+    <value>Propose a class</value>
+  </data>
+  <data name="SessionRequest.Title" xml:space="preserve">
+    <value>Class request</value>
+  </data>
+  <data name="SessionRequest.Whom" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="SessionRequest.What" xml:space="preserve">
+    <value>What</value>
+  </data>
+  <data name="SessionRequest.When" xml:space="preserve">
+    <value>When suits you</value>
+  </data>
+  <data name="SessionRequest.Format" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="SessionRequest.Format.Hall" xml:space="preserve">
+    <value>In the hall</value>
+  </data>
+  <data name="SessionRequest.Format.Online" xml:space="preserve">
+    <value>Online</value>
+  </data>
+  <data name="SessionRequest.Format.Any" xml:space="preserve">
+    <value>Either</value>
+  </data>
+  <data name="SessionRequest.Send" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="SessionRequest.Sent" xml:space="preserve">
+    <value>Request sent. Only {0} sees it.</value>
+  </data>
+  <data name="SessionRequest.NoTeachers" xml:space="preserve">
+    <value>This space has no teachers you can write to yet.</value>
+  </data>
 </root>

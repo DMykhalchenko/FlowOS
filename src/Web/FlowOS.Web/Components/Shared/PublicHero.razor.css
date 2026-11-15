@@ -413,3 +413,21 @@
 .pub-hero-screen--note {
     --hero-foot-extra: 52px;
 }
+
+/* #7415 (board SpaceFollow): «Запропонувати заняття ›» under the facts — 14/700 underlined, a 44px target. */
+.pub-hero-propose {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--cover-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.pub-hero-propose:focus-visible {
+    outline: 2px solid var(--cover-ink);
+    outline-offset: 2px;
+}
