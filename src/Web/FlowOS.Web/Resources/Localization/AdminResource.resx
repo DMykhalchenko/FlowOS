@@ -9538,4 +9538,40 @@
   <data name="Overview.Forbidden" xml:space="preserve">
     <value>The overview is for the owner and administrators of the space.</value>
   </data>
+  <data name="Overview.Teaching" xml:space="preserve">
+    <value>Teaching · {0}</value>
+  </data>
+  <data name="Overview.Personal" xml:space="preserve">
+    <value>Personally</value>
+  </data>
+  <data name="Overview.PaidTo.Leader" xml:space="preserve">
+    <value>paid to you</value>
+  </data>
+  <data name="Overview.PaidTo.OwnSpace" xml:space="preserve">
+    <value>paid to the space</value>
+  </data>
+  <data name="Overview.PaidTo.Studio" xml:space="preserve">
+    <value>paid to the studio</value>
+  </data>
+  <data name="Overview.Places" xml:space="preserve">
+    <value>Where you lead</value>
+  </data>
+  <data name="Overview.PlacesNote" xml:space="preserve">
+    <value>visits</value>
+  </data>
+  <data name="Overview.IncomeNoteTeacher" xml:space="preserve">
+    <value>only payments to you</value>
+  </data>
+  <data name="Overview.Requests" xml:space="preserve">
+    <value>Class requests</value>
+  </data>
+  <data name="Overview.RequestsNew" xml:space="preserve">
+    <value>{0} new</value>
+  </data>
+  <data name="Overview.TeacherForbidden" xml:space="preserve">
+    <value>The teaching overview is for a teacher.</value>
+  </data>
+  <data name="Overview.EmptyActionTeacher" xml:space="preserve">
+    <value>Open the schedule</value>
+  </data>
 </root>

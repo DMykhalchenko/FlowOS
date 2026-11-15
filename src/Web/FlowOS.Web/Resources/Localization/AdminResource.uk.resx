@@ -9538,4 +9538,40 @@
   <data name="Overview.Forbidden" xml:space="preserve">
     <value>Огляд доступний власнику й адміністраторам простору.</value>
   </data>
+  <data name="Overview.Teaching" xml:space="preserve">
+    <value>Викладання · {0}</value>
+  </data>
+  <data name="Overview.Personal" xml:space="preserve">
+    <value>Особисто</value>
+  </data>
+  <data name="Overview.PaidTo.Leader" xml:space="preserve">
+    <value>оплата вам</value>
+  </data>
+  <data name="Overview.PaidTo.OwnSpace" xml:space="preserve">
+    <value>оплата простору</value>
+  </data>
+  <data name="Overview.PaidTo.Studio" xml:space="preserve">
+    <value>оплата студії</value>
+  </data>
+  <data name="Overview.Places" xml:space="preserve">
+    <value>Де ви ведете</value>
+  </data>
+  <data name="Overview.PlacesNote" xml:space="preserve">
+    <value>відвідування</value>
+  </data>
+  <data name="Overview.IncomeNoteTeacher" xml:space="preserve">
+    <value>лише оплати вам</value>
+  </data>
+  <data name="Overview.Requests" xml:space="preserve">
+    <value>Запити на заняття</value>
+  </data>
+  <data name="Overview.RequestsNew" xml:space="preserve">
+    <value>{0} нових</value>
+  </data>
+  <data name="Overview.TeacherForbidden" xml:space="preserve">
+    <value>Огляд викладання доступний викладачу.</value>
+  </data>
+  <data name="Overview.EmptyActionTeacher" xml:space="preserve">
+    <value>Відкрити розклад</value>
+  </data>
 </root>
