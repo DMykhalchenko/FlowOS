@@ -189,6 +189,7 @@ public sealed class StudioPublicHomeClientTests
         var actor = new PlatformActorId(Guid.NewGuid());
         linked.LinkActor(actor);
         var unlinked = StudioInstructor.Create(tenant.Id, "Олена");
+        unlinked.SetShowOnPublicPage(true, new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
 
         using var harness = Build(tenant, roster: [linked, unlinked]);
 
@@ -207,6 +208,43 @@ public sealed class StudioPublicHomeClientTests
         Assert.Equal("Олена", second.DisplayName);
         Assert.Null(second.LinkedActorId);
         Assert.Null(second.AvatarUrl);
+    }
+
+    [Fact]
+    public async Task Teachers_ListAnUnlinkedInstructorOnlyWhenTheHostSwitchedHerOn()
+    {
+        var tenant = ActiveTenant();
+        var shown = StudioInstructor.Create(tenant.Id, "Олена");
+        shown.SetShowOnPublicPage(true, new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
+        var hidden = StudioInstructor.Create(tenant.Id, "Ганна");
+        var linked = StudioInstructor.Create(tenant.Id, "Маргарита");
+        linked.LinkActor(new PlatformActorId(Guid.NewGuid()));
+
+        using var harness = Build(tenant, roster: [shown, hidden, linked]);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        Assert.Equal(["Олена", "Маргарита"], page.Teachers.Select(t => t.DisplayName).Order(StringComparer.Ordinal).Reverse());
+        Assert.Null(page.Teachers.Single(t => t.DisplayName == "Олена").LinkedActorId);
+        Assert.Null(page.Teachers.Single(t => t.DisplayName == "Олена").ProfileSlug);
+        Assert.Equal(2, page.TeacherCount);
+    }
+
+    [Fact]
+    public async Task TheCounters_AreZeroSafe_WhenTheSpaceHasNoPlansNoHallsNoTeachers()
+    {
+        var tenant = ActiveTenant();
+
+        using var harness = Build(tenant);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        Assert.Equal(0, page.PlanCount);
+        Assert.Equal(0, page.HallCount);
+        Assert.Equal(0, page.TeacherCount);
+        Assert.Equal(tenant.OperatingMode, page.OperatingMode);
     }
 
     // #5537 — a LINKED teacher's face is the PERSON'S (#2681 «одне обличчя»), and this client had no
@@ -231,7 +269,9 @@ public sealed class StudioPublicHomeClientTests
         linkedWithoutFace.LinkActor(new PlatformActorId(Guid.NewGuid()));
 
         var placeholderWithPhoto = StudioInstructor.Create(tenant.Id, "Олена", "/media/olena.jpg");
+        placeholderWithPhoto.SetShowOnPublicPage(true, new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
         var placeholderWithout = StudioInstructor.Create(tenant.Id, "Ганна");
+        placeholderWithout.SetShowOnPublicPage(true, new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
 
         using var harness = Build(
             tenant,
@@ -284,6 +324,7 @@ public sealed class StudioPublicHomeClientTests
     {
         var tenant = ActiveTenant();
         var placeholder = StudioInstructor.Create(tenant.Id, "Олена", "/media/olena.jpg");
+        placeholder.SetShowOnPublicPage(true, new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
 
         using var harness = Build(tenant, roster: [placeholder]);
 
@@ -317,6 +358,7 @@ public sealed class StudioPublicHomeClientTests
         var draftProfile = PractitionerProfile.Create(draftActor, "Ірина Коваль");
 
         var unlinkedInstructor = StudioInstructor.Create(tenant.Id, "Олена");
+        unlinkedInstructor.SetShowOnPublicPage(true, new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
 
         using var harness = Build(
             tenant,

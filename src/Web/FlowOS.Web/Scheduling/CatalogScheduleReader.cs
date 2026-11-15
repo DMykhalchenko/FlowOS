@@ -88,7 +88,7 @@ internal sealed class CatalogScheduleReader
         var tenantResult = new Dictionary<Guid, CatalogSubjectSchedule>();
         foreach (var (tenantId, slots) in byTenant)
         {
-            var rental = known.TryGetValue(tenantId, out var space) ? await RentalOfAsync(space, now, cancellationToken).ConfigureAwait(false) : null;
+            var rental = known.TryGetValue(tenantId, out var space) ? await RentalOfAsync(_sp, space, now, cancellationToken).ConfigureAwait(false) : null;
             tenantResult[tenantId] = CatalogScheduleComposer.ForSubject(slots.Where(Resolves).Select(ToClass), rental);
         }
 
@@ -97,21 +97,21 @@ internal sealed class CatalogScheduleReader
 
     // The accent of a space let by the hour (D19-S7): only «Оренда» and «Обидва» offer hours, and only halls the studio publishes for rent.
     // No searcher is asked about, so «free for you by agreement» is never read on an anonymous page.
-    private async Task<CatalogRental?> RentalOfAsync(Tenant space, DateTimeOffset now, CancellationToken cancellationToken)
+    internal static async Task<CatalogRental?> RentalOfAsync(IServiceProvider sp, Tenant space, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (space.OperatingMode == OperatingMode.OwnSchedule)
             return null;
 
-        var offered = await _sp.GetRequiredService<ListOfferedHallsHandler>()
+        var offered = await sp.GetRequiredService<ListOfferedHallsHandler>()
             .HandleAsync(new ListOfferedHallsQuery(space.Id, new PlatformActorId(Guid.Empty)), cancellationToken).ConfigureAwait(false);
         if (offered.Count == 0)
             return null;
 
-        var halls = (await _sp.GetRequiredService<IHallRepository>().GetByTenantAsync(space.Id, cancellationToken).ConfigureAwait(false))
+        var halls = (await sp.GetRequiredService<IHallRepository>().GetByTenantAsync(space.Id, cancellationToken).ConfigureAwait(false))
             .ToDictionary(h => h.Id.Value);
         var zone = ZoneOf(space);
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
-        var occupancy = _sp.GetRequiredService<GetHallOccupancyHandler>();
+        var occupancy = sp.GetRequiredService<GetHallOccupancyHandler>();
 
         var windows = new List<CatalogFreeWindow>();
         var freeHours = new HashSet<DateTimeOffset>();
