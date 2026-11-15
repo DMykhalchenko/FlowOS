@@ -84,6 +84,11 @@ public interface IActOccurrenceRepository
     // CountConductedBySubjectsAsync), so the caller filters the rows against its own clients instead.
     Task<IReadOnlyList<StudentVisitRef>> ListStudentVisitsInTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
 
+    // #7462 (DEC-268, D25-O3/O5/O6) — for each of these slots of THIS tenant that has a SEALED occurrence, how many Students were Present. A slot never opened or not yet sealed is ABSENT from the result:
+    // it has no closed class to count, and the overview says nothing for it rather than a zero. Counts only — no subject leaves Attendance. A default member, so the test doubles of this interface need no change.
+    Task<IReadOnlyDictionary<Guid, int>> CountPresentStudentsBySlotsAsync(TenantId tenantId, IReadOnlyCollection<Guid> slotIds, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
+
     // #9277 — the slots of THIS tenant's sealed occurrences where this one subject was Present as a Student. One
     // subject per call (an equality on Parts.Subject translates; an IN list does not — see above), so a caller that
     // knows a person under two subjects asks twice and merges by slot.

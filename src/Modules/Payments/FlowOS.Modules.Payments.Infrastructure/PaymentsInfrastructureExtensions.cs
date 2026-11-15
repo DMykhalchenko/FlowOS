@@ -61,6 +61,7 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<ProcessLiqPayCallbackHandler>();
         services.AddScoped<GetTenantPaymentsQueryHandler>();
         services.AddScoped<GetTenantPaymentsInWindowQueryHandler>();
+        services.AddScoped<GetTenantReceivedInWindowQueryHandler>();
         // #3478 — what the studio is OWED in the same window, derived from each order's settlements.
         services.AddScoped<GetOutstandingOrdersInWindowQueryHandler>();
         services.AddScoped<GetOverSettledOrdersQueryHandler>();

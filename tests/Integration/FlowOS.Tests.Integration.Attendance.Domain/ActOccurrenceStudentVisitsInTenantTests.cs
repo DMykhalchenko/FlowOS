@@ -133,6 +133,65 @@ public sealed class ActOccurrenceStudentVisitsInTenantTests(SharedPostgresContai
         Assert.DoesNotContain(noStudio.Id, before);
     }
 
+    // #7462 (DEC-268) — the overview of a space counts, per slot, the Students Present at a SEALED occurrence of this tenant. A slot with no sealed occurrence has no entry (no closed class is not a zero),
+    // and a closed class nobody came to has a zero; the teacher, a part not fulfilled, and another tenant's class are not in the count.
+    [Fact]
+    public async Task CountPresentStudentsBySlots_CountsOnlyPresentStudentsOfSealedOccurrencesOfThisTenant()
+    {
+        var tenant = TenantId.New();
+        var host = TrustSubjectRef.From(PlatformActorId.New());
+        var teacher = TrustSubjectRef.From(PlatformActorId.New());
+        var first = TrustSubjectRef.From(PlatformActorId.New());
+        var second = TrustSubjectRef.From(PlatformActorId.New());
+        var missed = TrustSubjectRef.From(PlatformActorId.New());
+        var twoCame = SlotId.New();
+        var nobodyCame = SlotId.New();
+        var stillOpen = SlotId.New();
+        var neverOpened = SlotId.New();
+        var anotherTenants = SlotId.New();
+
+        await using (var ctx = new AttendanceDbContext(Options()))
+        {
+            var closed = ActOccurrence.Open(tenant, twoCame, host, EndOfClass, discipline: "yoga");
+            closed.RecordTeacherPresent(teacher, host);
+            closed.RecordStudentPresent(first, host, CommitKind.Booked);
+            closed.RecordStudentPresent(second, host, CommitKind.Booked);
+            closed.ExpectPart(ActRole.Student, missed);
+            closed.RecordPartNotFulfilled(host, ActRole.Student, missed);
+            closed.SealOnTimeout(new AlwaysAssembled());
+
+            var empty = ActOccurrence.Open(tenant, nobodyCame, host, EndOfClass, discipline: "yoga");
+            empty.RecordTeacherPresent(teacher, host);
+            empty.SealOnTimeout(new AlwaysAssembled());
+
+            var open = ActOccurrence.Open(tenant, stillOpen, host, EndOfClass, discipline: "yoga");
+            open.RecordStudentPresent(first, host, CommitKind.Booked);
+
+            var foreign = ActOccurrence.Open(TenantId.New(), anotherTenants, host, EndOfClass, discipline: "yoga");
+            foreign.RecordStudentPresent(first, host, CommitKind.Booked);
+            foreign.SealOnTimeout(new AlwaysAssembled());
+
+            ctx.ActOccurrences.AddRange(closed, empty, open, foreign);
+            await ctx.SaveChangesAsync();
+        }
+
+        await using var read = new AttendanceDbContext(Options());
+        var counts = await new ActOccurrenceRepository(read).CountPresentStudentsBySlotsAsync(
+            tenant, [twoCame.Value, nobodyCame.Value, stillOpen.Value, neverOpened.Value, anotherTenants.Value], CancellationToken.None);
+
+        Assert.Equal(2, counts.Count);
+        Assert.Equal(2, counts[twoCame.Value]);
+        Assert.Equal(0, counts[nobodyCame.Value]);
+    }
+
+    [Fact]
+    public async Task CountPresentStudentsBySlots_ForNoSlots_IsEmpty()
+    {
+        await using var read = new AttendanceDbContext(Options());
+
+        Assert.Empty(await new ActOccurrenceRepository(read).CountPresentStudentsBySlotsAsync(TenantId.New(), [], CancellationToken.None));
+    }
+
     private static readonly DateTimeOffset EndOfClass = new(2026, 9, 16, 19, 30, 0, TimeSpan.Zero);
 
     private async Task SealAsync(TenantId tenant, SlotId slot, TrustSubjectRef host, params TrustSubjectRef[] students)
