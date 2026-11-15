@@ -86,7 +86,12 @@ public interface IActOccurrenceRepository
 
     // #7462 (DEC-268, D25-O3/O5/O6) — for each of these slots of THIS tenant that has a SEALED occurrence, how many Students were Present. A slot never opened or not yet sealed is ABSENT from the result:
     // it has no closed class to count, and the overview says nothing for it rather than a zero. Counts only — no subject leaves Attendance. A default member, so the test doubles of this interface need no change.
-    Task<IReadOnlyDictionary<Guid, int>> CountPresentStudentsBySlotsAsync(TenantId tenantId, IReadOnlyCollection<Guid> slotIds, CancellationToken cancellationToken)
+    Task<IReadOnlyDictionary<Guid, int>> CountPresentStudentsBySlotsAsync(TenantId? tenantId, IReadOnlyCollection<Guid> slotIds, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
+
+    // #7463 (DEC-269) — who was Present, one ref per student per slot, at the SEALED occurrences of these slots of this tenant (null = the classes with no studio, DEC-364). The leader's overview reads it for the classes that are
+    // their own, to tell a student's first visit from a later one. A default member, so the test doubles of this interface need no change.
+    Task<IReadOnlyList<StudentVisitRef>> ListPresentStudentsBySlotsAsync(TenantId? tenantId, IReadOnlyCollection<Guid> slotIds, CancellationToken cancellationToken)
         => throw new NotSupportedException();
 
     // #9277 — the slots of THIS tenant's sealed occurrences where this one subject was Present as a Student. One

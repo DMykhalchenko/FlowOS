@@ -67,6 +67,18 @@ read. No new counting mechanism — see the metrics table below for the exact `E
 
 The period (Week / Month / Quarter) is drawn in the owner's zone (`StudioTime`); the comparison is with the **previous full period**, and there is none when that period is empty or unknown (`PercentChange` → null; the fill compares in points). The numbers exist after the first closed class (`HasClosedClass`, DEC-286).
 
+### The overview of a teacher (#7463, DEC-269)
+
+`ITeacherOverviewClient.GetAsync(teacher, ownSpaces, period)` — the same period, windows and comparison over **all the classes the teacher leads or owns**, whoever organises them (`GetLeaderClassesQuery`). The caller passes the spaces the person hosts; only a person with an account has an actor id, so an instructor can never be asked (DEC-254).
+
+| Number | Rule |
+|---|---|
+| Відвідування, по тижнях | Students Present at the teacher's closed classes in every place, a foreign studio's included — its contribution is the fact «я там вів» (date, class, attendance). |
+| Заповненість | only the classes whose places are the teacher's to read (their own, and those in a space they host); a foreign studio's capacity is its data and is not read (D25-K2). |
+| Надійшло (D25-T3) | only the payments that come to the teacher (`GetPayeeReceivedInWindowQuery`); a studio's income is not shown. |
+| Нові учні | people whose first visit to a class of the teacher's **own** fell in the period (`Returned`: two visits or more); a foreign studio's roster is not read. History is read once, whole. |
+| Де ви ведете (D25-T2) | attendance per place (a space, «особисто», a studio) with whom the class pays (`SlotOwner`: «оплата вам / простору / студії»). |
+
 ## Metrics (source-of-truth mapping — no invented counting)
 
 Every displayed number is a straight tenant-scoped sum over an existing rollup row for the selected

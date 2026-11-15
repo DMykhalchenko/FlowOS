@@ -80,4 +80,39 @@ public sealed class TenantReceivedInWindowTests(SharedPostgresContainer postgres
         Assert.Equal(99_000, await handler.HandleAsync(new GetTenantReceivedInWindowQuery(tenant, From.AddMonths(-1), From), CancellationToken.None));
         Assert.Equal(0, await handler.HandleAsync(new GetTenantReceivedInWindowQuery(TenantId.New(), From, To), CancellationToken.None));
     }
+
+    // #7463 (DEC-269, D25-T3) — a teacher's «надійшло» is what comes to THEM: orders whose payee is the person, in any studio's books, and never a studio's own income.
+    [Fact]
+    public async Task TheReceivedSumOfAPayee_IsWhatWasPaidToThemInTheWindow_InAnyStudio_AndNeverAStudiosIncome()
+    {
+        var teacher = PlatformActorId.New();
+        var someoneElse = PlatformActorId.New();
+        var hostel = TenantId.New();
+        var another = TenantId.New();
+
+        var inOneStudio = Row(hostel, ConnectionOwner.Practitioner(teacher), 30_000); inOneStudio.Payment.MarkCompleted("{}", At(10, 5));
+        var inAnother = Row(another, ConnectionOwner.Practitioner(teacher), 12_000, SettlementKind.Cash); inAnother.Payment.Accept("cash", At(10, 20));
+        var outside = Row(hostel, ConnectionOwner.Practitioner(teacher), 99_000); outside.Payment.MarkCompleted("{}", At(9, 5));
+        var pending = Row(hostel, ConnectionOwner.Practitioner(teacher), 7_000);
+        var studios = Row(hostel, ConnectionOwner.Studio(hostel), 55_000); studios.Payment.MarkCompleted("{}", At(10, 6));
+        var theirs = Row(hostel, ConnectionOwner.Practitioner(someoneElse), 8_000); theirs.Payment.MarkCompleted("{}", At(10, 6));
+
+        await using (var ctx = new PaymentsDbContext(Options()))
+        {
+            foreach (var (order, payment) in new[] { inOneStudio, inAnother, outside, pending, studios, theirs })
+            {
+                ctx.Orders.Add(order);
+                ctx.Payments.Add(payment);
+            }
+
+            await ctx.SaveChangesAsync();
+        }
+
+        await using var read = new PaymentsDbContext(Options());
+        var handler = new GetPayeeReceivedInWindowQueryHandler(new PaymentRepository(read));
+
+        Assert.Equal(42_000, await handler.HandleAsync(new GetPayeeReceivedInWindowQuery(ConnectionOwner.Practitioner(teacher), From, To), CancellationToken.None));
+        Assert.Equal(8_000, await handler.HandleAsync(new GetPayeeReceivedInWindowQuery(ConnectionOwner.Practitioner(someoneElse), From, To), CancellationToken.None));
+        Assert.Equal(0, await handler.HandleAsync(new GetPayeeReceivedInWindowQuery(ConnectionOwner.Practitioner(PlatformActorId.New()), From, To), CancellationToken.None));
+    }
 }

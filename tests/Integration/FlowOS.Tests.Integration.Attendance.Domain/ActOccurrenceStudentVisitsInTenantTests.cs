@@ -184,6 +184,51 @@ public sealed class ActOccurrenceStudentVisitsInTenantTests(SharedPostgresContai
         Assert.Equal(0, counts[nobodyCame.Value]);
     }
 
+    // #7463 (DEC-269) — a leader's own class with no studio (DEC-364) has the null tenant; asked with null it is found, asked with a tenant it is not, and a tenant's class is not found by null.
+    // The students are listed only for the slots and the tenant asked about — a studio's roster never leaks through another tenant's slot ids.
+    [Fact]
+    public async Task PresentStudentsBySlots_AreReadPerTenant_AndTheNullTenantIsTheClassesWithNoStudio()
+    {
+        var tenant = TenantId.New();
+        var host = TrustSubjectRef.From(PlatformActorId.New());
+        var first = TrustSubjectRef.From(PlatformActorId.New());
+        var second = TrustSubjectRef.From(PlatformActorId.New());
+        var studioSlot = SlotId.New();
+        var noStudioSlot = SlotId.New();
+
+        await using (var ctx = new AttendanceDbContext(Options()))
+        {
+            var inStudio = ActOccurrence.Open(tenant, studioSlot, host, EndOfClass, discipline: "yoga");
+            inStudio.RecordStudentPresent(first, host, CommitKind.Booked);
+            inStudio.SealOnTimeout(new AlwaysAssembled());
+            var noStudio = ActOccurrence.Open(null, noStudioSlot, host, EndOfClass, discipline: "yoga");
+            noStudio.RecordStudentPresent(first, host, CommitKind.Booked);
+            noStudio.RecordStudentPresent(second, host, CommitKind.Booked);
+            noStudio.SealOnTimeout(new AlwaysAssembled());
+            ctx.ActOccurrences.AddRange(inStudio, noStudio);
+            await ctx.SaveChangesAsync();
+        }
+
+        await using var read = new AttendanceDbContext(Options());
+        var repository = new ActOccurrenceRepository(read);
+        var ids = new[] { studioSlot.Value, noStudioSlot.Value };
+
+        var counts = await repository.CountPresentStudentsBySlotsAsync(null, ids, CancellationToken.None);
+        var tenantCounts = await repository.CountPresentStudentsBySlotsAsync(tenant, ids, CancellationToken.None);
+        var visits = await repository.ListPresentStudentsBySlotsAsync(null, ids, CancellationToken.None);
+        var tenantVisits = await repository.ListPresentStudentsBySlotsAsync(tenant, ids, CancellationToken.None);
+
+        Assert.Equal(2, Assert.Single(counts).Value);
+        Assert.Equal(noStudioSlot.Value, Assert.Single(counts).Key);
+        Assert.Equal(1, Assert.Single(tenantCounts).Value);
+        Assert.Equal(2, visits.Count);
+        Assert.All(visits, v => Assert.Equal(noStudioSlot.Value, v.SlotId));
+        var only = Assert.Single(tenantVisits);
+        Assert.Equal((first, studioSlot.Value), (only.Subject, only.SlotId));
+        Assert.Empty(await repository.ListPresentStudentsBySlotsAsync(TenantId.New(), ids, CancellationToken.None));
+        Assert.Empty(await repository.ListPresentStudentsBySlotsAsync(tenant, [], CancellationToken.None));
+    }
+
     [Fact]
     public async Task CountPresentStudentsBySlots_ForNoSlots_IsEmpty()
     {

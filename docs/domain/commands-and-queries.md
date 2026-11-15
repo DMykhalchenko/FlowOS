@@ -118,6 +118,9 @@ Use this template when defining or refining any query:
 
 ## Leasing
 
+### SumRentSettledForLandlord
+- Owning Context: Leasing (#7462, DEC-268 D25-O4) — the rent half of a space's «надійшло»: kopecks of `Settled` charges in `[From, To)`, by `SettledAt`, counted once. Due, Waived and Cancelled are no money. Web adds it to Payments' half; the two modules never meet.
+
 ### ListRentChargesForLandlord
 - Owning Context: Leasing (#7388, DEC-235 item 7, D18-H4..H6) — «Оплати → Оренда»
 - Purpose: the landlord's rent charges with the two figures the screen leads with: **«Чекає»** — the sum of EVERY Due charge, whenever it arose — and **«отримано за місяць»** — the sum of charges Settled inside the month asked, by `SettledAt`. Rows are filtered by status and by month, newest first, paged (default 50, at most 100).
@@ -136,6 +139,11 @@ Use this template when defining or refining any query:
 - Not here: telling the booked that the class moved online (a follow-up task — nothing consumes `ScheduleUpdated` for people today), and the host's `ActionItem` for a rental request (no handler creates one yet, so there is none to close).
 
 ## Scheduling
+
+### GetLeaderClasses
+- Owning Context: Scheduling (#7463, DEC-269, D25-K2) — the classes a person leads or owns across EVERY organiser in `[From, To)`: «особисто», in the spaces they host (`OwnSpaceIds`, passed by the caller) and in foreign studios. The platform twin of the tenant read `GetInWindow`, keyed by the leader's `ActorId`.
+- Only the leader's own: a class is theirs when its `SlotOwner` is them or one of their linked roster entries leads it. A leader with no account (an instructor) has no `ActorId` and is never reached: an instructor has no overview (DEC-254). Drafts, cancelled classes and classes waiting for a new time are left out; a class owned AND led is one.
+- Cut to what the leader may read: `LeaderClassDto` carries the date, the title, where (`Personal` / `OwnSpace` / `Studio`) and whom the class pays (`SlotOwner`: `Leader` / `OwnSpace` / `Studio`). `Capacity` is set only for the leader's own class or one in a space they host; a foreign studio contributes the fact «я там вів» and nothing else — no places, price, hall, description or roster.
 
 ### GetHallOccupancy
 - Owning Context: Scheduling (#7339, DEC-228 item 3, D18-H3) — a hall for 1–14 local days, hour by hour: `Free` / `OwnSchedule` / `Rented` / `NotOffered`, and the free hours of each day.
@@ -218,6 +226,9 @@ Use this template when defining or refining any query:
 
 ## Attendance
 
+### CountPresentStudentsBySlots / ListPresentStudentsBySlots
+- Owning Context: Attendance (#7462 DEC-268, #7463 DEC-269) — for these slots of ONE tenant (`null`: the classes with no studio, DEC-364), the Students marked Present at a SEALED occurrence: counts per slot, or one `StudentVisitRef` per student per slot. A slot with no sealed occurrence is absent from the counts — «замало даних» is told from «нікого не було» (a zero). The overview of a space reads the counts; the overview of a teacher reads the students only for the classes that are the teacher's own.
+
 ### Commands
 - SealActOccurrence
 - RecordNoShow
@@ -260,6 +271,10 @@ Use this template when defining or refining any query:
 ---
 
 ## Payments
+
+### GetTenantReceivedInWindow / GetPayeeReceivedInWindow
+- Owning Context: Payments (#7462 DEC-268 D25-O4, #7463 DEC-269 D25-T3) — «надійшло» in `[From, To)`, summed in SQL: `Charge` or `Cash` rows `Completed` / `Accepted`, counted at the moment they settled (`CompletedAt` / `AcceptedAt`). A comp, write-off, credit and refund row moves no money; a payment refunded later is no longer in these statuses and leaves the period it was received in.
+- By tenant: orders whose payee is the studio itself (a teacher's own order in that studio's books is not the studio's income). By payee: orders whose payee is the person, in any studio's books — a teacher's overview never shows a studio's income.
 
 ### Commands
 - CreatePayment

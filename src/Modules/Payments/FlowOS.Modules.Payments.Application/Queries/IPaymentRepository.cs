@@ -157,8 +157,12 @@ public interface IPaymentRepository
     // question of a table that only carries a tenant.
     Task<IReadOnlyList<Payment>> GetByPayeeInWindowAsync(ConnectionOwner payee, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
+    // #7463 (DEC-269, D25-T3) — the same sum for a PAYEE: only what comes to that person, whatever studio took it. Default member, like the tenant one below.
     // #7462 (DEC-268, D25-O3) — «надійшло» of a space: the money that reached this studio in [from, to), summed in the database. A default member, so the many test doubles of
     // this interface need no change; PaymentRepository overrides it with the real sum.
+    Task<long> SumReceivedByPayeeInWindowAsync(ConnectionOwner payee, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
+
     Task<long> SumReceivedByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         => throw new NotSupportedException();
 

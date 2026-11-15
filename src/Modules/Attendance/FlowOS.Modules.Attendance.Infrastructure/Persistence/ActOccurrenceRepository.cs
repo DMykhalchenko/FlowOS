@@ -248,8 +248,30 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
             .ToList();
     }
 
+    public async Task<IReadOnlyList<StudentVisitRef>> ListPresentStudentsBySlotsAsync(
+        TenantId? tenantId, IReadOnlyCollection<Guid> slotIds, CancellationToken cancellationToken)
+    {
+        if (slotIds.Count == 0)
+            return [];
+
+        var wanted = slotIds.Select(id => new SlotId(id)).ToList();
+        var rows = await _db.ActOccurrences
+            .AsNoTracking()
+            .Where(o => o.TenantIdOrNull == tenantId && o.Status == OccurrenceStatus.Sealed && wanted.Contains(o.SlotId))
+            .SelectMany(
+                o => o.Parts.Where(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present),
+                (o, p) => new { o.SlotId, p.Subject })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows
+            .Where(r => r.Subject.HasValue)
+            .Select(r => new StudentVisitRef(r.Subject!.Value, r.SlotId.Value))
+            .ToList();
+    }
+
     public async Task<IReadOnlyDictionary<Guid, int>> CountPresentStudentsBySlotsAsync(
-        TenantId tenantId, IReadOnlyCollection<Guid> slotIds, CancellationToken cancellationToken)
+        TenantId? tenantId, IReadOnlyCollection<Guid> slotIds, CancellationToken cancellationToken)
     {
         if (slotIds.Count == 0)
             return new Dictionary<Guid, int>();
