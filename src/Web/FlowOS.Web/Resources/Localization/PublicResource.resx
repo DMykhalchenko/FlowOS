@@ -7197,6 +7197,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Conversion.Req.DoneBack" xml:space="preserve">
     <value>Back to home</value>
   </data>
+  <data name="StudioHome.RentalFromPrice" xml:space="preserve">
+    <value>from {0}</value>
+  </data>
   <data name="StudioHome.HallsHeading" xml:space="preserve">
     <value>Halls</value>
   </data>
