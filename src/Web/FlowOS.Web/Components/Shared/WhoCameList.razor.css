@@ -17,6 +17,8 @@
 
 .wcl-avatar { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--line-1); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--sumi); }
 .wcl-name { flex: 1 1 0; min-width: 0; font-size: 16px; color: var(--sumi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wcl-name--host { display: flex; flex-direction: column; justify-content: center; white-space: normal; }
+.wcl-role { font-size: 12.5px; line-height: 1.2; color: var(--sumi-2); }
 .wcl-paid { flex: none; font-size: 14px; font-weight: 700; color: var(--take-ink); }
 .wcl-accept:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .wcl-owed { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 10px 46px; }

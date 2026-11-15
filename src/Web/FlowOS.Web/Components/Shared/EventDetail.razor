@@ -1412,12 +1412,13 @@
                         }
                         <WhoCameList Rows="@WhoCameRows" Payments="@_rosterPayments" NameOf="RosterRowName" Busy="@_conductBusy"
                                      Locked="@(_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)" Correcting="@CorrectionEditing"
-                                     OnToggle="ToggleWhoCameAsync" OnAccept="AcceptWhoCameAsync" OnRemove="RemoveWalkInAfterSealAsync" />
+                                     OnToggle="ToggleWhoCameAsync" OnAccept="AcceptWhoCameAsync" OnRemove="RemoveWalkInAfterSealAsync"
+                                     Host="@HostRow" HostName="@HostRowName" HostPresent="@HostPresentNow" HostSwitchable="@HostSwitchable" OnHostToggle="ToggleHostWord" />
                     }
                     <ul class="ev-roster">
                         @foreach (var row in _roster.Rows)
                         {
-                            if (WhoCameSheet && IsWhoCameRow(row))
+                            if (WhoCameSheet && (IsWhoCameRow(row) || row.Role == FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host))
                             {
                                 continue;
                             }
@@ -3729,6 +3730,7 @@ else if (payOptions.Length == 1)
     private void EnterStep(Step step)
     {
         _whoCameOpenPresent = null;
+        _hostWord = null;
         _notice = null;
         _payTiming = null;
         _step = step;
@@ -4721,6 +4723,38 @@ else if (payOptions.Length == 1)
 
     private IReadOnlyList<FlowOS.Web.Attendance.RosterRowDto> WhoCameRows => _roster?.Rows.Where(IsWhoCameRow).ToList() ?? [];
 
+    // D52-E12 — the organizer's row of «Хто прийшов». Their switch is ON when the step opens and is only the host's own word until «Готово» (or the seal) writes it.
+    private bool? _hostWord;
+
+    private FlowOS.Web.Attendance.RosterRowDto? HostRow
+        => _roster?.Rows.FirstOrDefault(r => r.Role == FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host);
+
+    private string HostRowName => HostRow is { } host && IsOwnRow(host) ? Localizer["Detail.WhoCame.HostSelf"].Value : Named(HostRow?.DisplayName);
+
+    private bool HostSwitchable
+        => HostRow is { } host && IsOwnRow(host) && _roster?.State == FlowOS.Web.Attendance.RosterStateKind.Open
+           && host.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending;
+
+    private bool HostPresentNow
+        => HostSwitchable ? _hostWord ?? true : HostRow?.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present;
+
+    private void ToggleHostWord() => _hostWord = !(_hostWord ?? true);
+
+    // «Готово» and the seal write the host's own part with the students; «Усі прийшли» never does. Only a Pending own part is written.
+    private async Task<bool> WriteHostWordAsync()
+    {
+        if (!WhoCameSheet || !HostSwitchable || _model is null || _roster?.OccurrenceId is not { } occurrenceId || HostRow?.ActorId is not { } hostActor)
+            return true;
+        var result = HostPresentNow
+            ? await AttendanceClient.ConfirmOwnPresenceAsync(_model.TenantId!.Value, occurrenceId, hostActor, CancellationToken.None)
+            : await AttendanceClient.DeclineOwnPresenceAsync(_model.TenantId!.Value, occurrenceId, hostActor, CancellationToken.None);
+        if (result.IsSuccess)
+            return true;
+        _notice = Localizer["Detail.MarkPresentFailed"];
+        await LoadRosterAsync();
+        return false;
+    }
+
     private bool AnyStudentPending => WhoCameRows.Any(r => r.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending);
 
     private bool _correctionEditing;
@@ -4848,6 +4882,9 @@ else if (payOptions.Length == 1)
             return;
         }
 
+        if (!await WriteHostWordAsync())
+            return;
+
         var marked = PresentStudentIds();
         marked.ExceptWith(_whoCameOpenPresent ?? []);
         var tenant = _model.TenantId!.Value;
@@ -4910,6 +4947,11 @@ else if (payOptions.Length == 1)
         if (_model is null || _actor is null || _conductBusy) return;
         _conductBusy = true;
         StateHasChanged();
+        if (!await WriteHostWordAsync())
+        {
+            _conductBusy = false;
+            return;
+        }
         var result = await AttendanceClient.SealOccurrenceForSlotAsync(_model.TenantId!.Value, SlotId, _actor.Value.Value, CancellationToken.None);
         _conductBusy = false;
         if (result.Kind == FlowOS.Web.Attendance.SealOccurrenceResultKind.HasPendingParts)
