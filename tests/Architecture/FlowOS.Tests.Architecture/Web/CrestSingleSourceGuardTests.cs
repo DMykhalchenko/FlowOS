@@ -14,11 +14,18 @@ public sealed class CrestSingleSourceGuardTests
     private static readonly Regex CrestRule =
         new(@"\.s-crest\b[^{}]*\{", RegexOptions.Compiled);
 
+    private static readonly Regex CssComment =
+        new(@"/\*.*?\*/", RegexOptions.Compiled | RegexOptions.Singleline);
+
+    // A comment that names `.s-crest` is prose, not a selector — and without this the rule's `[^{}]*` runs
+    // straight through the comment into the next real rule's brace (flowos-ops#2073).
+    private static int CrestRuleCount(string css) => CrestRule.Matches(CssComment.Replace(css, " ")).Count;
+
     [Fact]
     public void SCrest_IsDeclaredExactlyOnce_InAppCss()
     {
         var appCss = Path.Combine(WebRoot, "wwwroot", "css", "app.css");
-        var count = CrestRule.Matches(File.ReadAllText(appCss)).Count;
+        var count = CrestRuleCount(File.ReadAllText(appCss));
 
         Assert.True(
             count == 1,
@@ -33,7 +40,7 @@ public sealed class CrestSingleSourceGuardTests
             .EnumerateFiles(WebRoot, "*.razor.css", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                      && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
-            .Where(f => CrestRule.IsMatch(File.ReadAllText(f)))
+            .Where(f => CrestRuleCount(File.ReadAllText(f)) > 0)
             .Select(Path.GetFileName)
             .ToList();
 
@@ -41,6 +48,22 @@ public sealed class CrestSingleSourceGuardTests
             offenders.Count == 0,
             ".s-crest must not be re-declared in a scoped .razor.css (single source is app.css). "
             + $"Offenders: {string.Join(", ", offenders)}");
+    }
+
+    [Fact]
+    public void ACommentThatNamesSCrest_IsNotARedeclaration()
+    {
+        const string css = "/* icon centred via `.s-crest`, `wwwroot/css/app.css` */\n.flow-hact { color: red; }";
+
+        Assert.Equal(0, CrestRuleCount(css));
+    }
+
+    [Fact]
+    public void ARealSCrestRule_IsStillFound_EvenNextToAComment()
+    {
+        const string css = "/* the ring */\n.s-crest { width: 2rem; }";
+
+        Assert.Equal(1, CrestRuleCount(css));
     }
 
     private static string FindRepoRoot()
