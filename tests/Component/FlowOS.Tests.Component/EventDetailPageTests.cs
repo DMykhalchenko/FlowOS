@@ -4420,6 +4420,64 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".shs"));
     }
 
+    // #10414 — «Приєднатися» of the feed opens the sheet INTO the join: the command runs once and the room opens once, with no second tap and no sheet.
+    [Fact]
+    public async Task OnlineClass_TheFeedsJoinIntent_JoinsAtOnce_WithoutASecondTap()
+    {
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        var activated = stepScroll.SetupVoid("activate", _ => true);
+        activated.SetVoidResult();
+        var id = Guid.NewGuid();
+        UseClient(OnlineModel(id), myBooking: Guid.NewGuid(),
+            onlineJoin: new FlowOS.Web.Booking.OnlineJoinResult(
+                FlowOS.Web.Booking.OnlineJoinState.Revealed, FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(OnlineRoom)));
+
+        var cut = RenderAsStudentWithIntent(id, EventDetailIntent.Join);
+
+        cut.WaitForAssertion(() => Assert.Equal(1, _fake!.JoinCommandCalls));
+        Assert.Single(activated.Invocations);
+        Assert.Empty(cut.FindAll(".shs"));
+    }
+
+    // The control: the same class opened plainly joins nothing — the intent is what asks for it.
+    [Fact]
+    public void OnlineClass_OpenedPlainly_JoinsNothing()
+    {
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        var activated = stepScroll.SetupVoid("activate", _ => true);
+        activated.SetVoidResult();
+        var id = Guid.NewGuid();
+        UseClient(OnlineModel(id), myBooking: Guid.NewGuid(),
+            onlineJoin: new FlowOS.Web.Booking.OnlineJoinResult(
+                FlowOS.Web.Booking.OnlineJoinState.Revealed, FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(OnlineRoom)));
+
+        var cut = RenderAsStudentWithIntent(id, EventDetailIntent.None);
+
+        cut.WaitForAssertion(() => Assert.Contains(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label == "Join"));
+        Assert.Equal(0, _fake!.JoinCommandCalls);
+        Assert.Empty(activated.Invocations);
+    }
+
+    // The window closed before the sheet loaded: the intent finds nothing Revealed, opens nothing and the sheet stays plain.
+    [Fact]
+    public void OnlineClass_TheFeedsJoinIntent_OpensNothing_WhenTheWindowIsNotOpen()
+    {
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        var activated = stepScroll.SetupVoid("activate", _ => true);
+        activated.SetVoidResult();
+        var id = Guid.NewGuid();
+        UseClient(OnlineModel(id), myBooking: Guid.NewGuid(), onlineJoin: FlowOS.Web.Booking.OnlineJoinResult.NotAvailable);
+
+        var cut = RenderAsStudentWithIntent(id, EventDetailIntent.Join);
+
+        cut.WaitForAssertion(() => Assert.Contains("Ранкова Hatha", cut.Markup));
+        Assert.Equal(0, _fake!.JoinCommandCalls);
+        Assert.Empty(activated.Invocations);
+    }
+
     // A window that closed since the key was drawn: the answer is not-Revealed, the key goes and nothing is opened.
     [Fact]
     public async Task OnlineClass_IfTheWindowClosedSinceTheKeyWasDrawn_TheTapOpensNothing_AndTheKeyGoes()
