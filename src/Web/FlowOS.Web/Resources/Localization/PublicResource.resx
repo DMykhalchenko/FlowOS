@@ -8648,4 +8648,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="TrustReflection.CreditedWeeksMany" xml:space="preserve">
     <value>weeks in a row</value>
   </data>
+  <data name="TrustReflection.CreditedStep" xml:space="preserve">
+    <value>step {0} of {1}</value>
+  </data>
 </root>

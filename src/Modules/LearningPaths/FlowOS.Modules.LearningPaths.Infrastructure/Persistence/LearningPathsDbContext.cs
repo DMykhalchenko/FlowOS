@@ -60,6 +60,7 @@ public sealed class LearningPathsDbContext : DbContext
                 s.Property(x => x.ContentPageId).HasColumnName("content_page_id");
                 s.Property(x => x.ClassTypeId).HasColumnName("class_type_id");
                 s.Property(x => x.IsRequired).HasColumnName("is_required");
+                s.Property(x => x.DisciplineKey).HasColumnName("discipline_key").HasMaxLength(PathStep.MaxDisciplineKeyLength);
                 s.HasIndex("learning_path_id", nameof(PathStep.Order))
                  .HasDatabaseName("ix_learning_path_steps_path_order");
             });
@@ -119,6 +120,7 @@ public sealed class LearningPathsDbContext : DbContext
                 p.Property(x => x.IsRequired).HasColumnName("is_required");
                 p.Property(x => x.IsComplete).HasColumnName("is_complete");
                 p.Property(x => x.CompletedAt).HasColumnName("completed_at");
+                p.Property(x => x.CompletedByOccurrenceId).HasColumnName("completed_by_occurrence_id");
             });
 
             b.Navigation(e => e.Progress).UsePropertyAccessMode(PropertyAccessMode.Field).HasField("_progress");

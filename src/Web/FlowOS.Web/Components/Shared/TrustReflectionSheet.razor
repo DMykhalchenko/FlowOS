@@ -35,6 +35,24 @@
                 <h2 class="trs-title" data-testid="trust-reflection-credited">@Localizer["TrustReflection.CreditedTitle"]</h2>
                 <p class="trs-when">@CreditedWhenText(model)</p>
                 <div class="trs-credit">
+                    @foreach (var step in credit.StepList)
+                    {
+                        <div class="trs-credit-step" data-testid="trust-reflection-credit-step">
+                            <div class="trs-credit-stephead">
+                                <span class="trs-credit-name">@step.PlanTitle</span>
+                                <span class="trs-credit-stepof">@string.Format(Localizer["TrustReflection.CreditedStep"].Value, step.Done, step.Total)</span>
+                            </div>
+                            @if (step.Total is > 0 and <= 12)
+                            {
+                                <div class="trs-credit-segs" role="img" aria-label="@string.Format(Localizer["TrustReflection.CreditedStep"].Value, step.Done, step.Total)">
+                                    @for (var i = 0; i < step.Total; i++)
+                                    {
+                                        <span class="trs-credit-seg @(i < step.Done ? "trs-credit-seg--done" : "")"></span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
                     @if (credit.StreakWeeks is { } weeks)
                     {
                         <div class="trs-credit-row trs-credit-row--streak" data-testid="trust-reflection-credit-streak">

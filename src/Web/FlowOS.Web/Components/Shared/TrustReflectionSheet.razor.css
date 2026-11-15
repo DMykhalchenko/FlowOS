@@ -35,3 +35,10 @@
 .trs-credit-sub { display: block; font-size: 13px; color: var(--sumi-2); }
 .trs-credit-num { font: 600 26px/1 var(--display); color: var(--sumi); }
 .trs-credit-unit { font-size: 13px; color: var(--sumi-2); }
+
+.trs-credit-step { padding: 12px 0; border-bottom: 1px solid var(--line-row); }
+.trs-credit-stephead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.trs-credit-stepof { font-size: 13px; font-weight: 700; color: var(--take-ink); white-space: nowrap; }
+.trs-credit-segs { display: flex; gap: 3px; margin-top: 8px; }
+.trs-credit-seg { flex: 1 1 0; height: 6px; border-radius: 3px; background: var(--line-row); }
+.trs-credit-seg--done { background: var(--take); }
