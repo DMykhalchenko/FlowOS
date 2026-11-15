@@ -28,7 +28,7 @@ public sealed class AlarmSignalReconciler(IAlarmSignalStore store, TimeProvider 
                 : RegionAlarmState.Quiet(snapshot.Provider, regionId, DateTimeOffset.MinValue);
 
             var sourceEventId = SourceEventId(snapshot.Provider, regionId, level, snapshot.ObservedAtUtc);
-            if (!state.Apply(level, sourceEventId, snapshot.ObservedAtUtc, received))
+            if (!state.Apply(level, sourceEventId, snapshot.ObservedAtUtc, received, snapshot.ActorName))
                 continue;
 
             changed.Add(state);

@@ -44,6 +44,7 @@ public sealed class IntegrationsDbContext : DbContext
             b.Property(e => e.Level).HasColumnName("level");
             b.Property(e => e.ObservedAtUtc).HasColumnName("observed_at_utc");
             b.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc");
+            b.Property(e => e.ActorName).HasColumnName("actor_name").HasMaxLength(RegionAlarmState.MaxActorNameLength);
             // Two instances reading the same provider can both see «Red → None»; the second to write loses (ADR-0029) and the next poll reconciles.
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
             b.Ignore(e => e.DomainEvents);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Catalogue;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Application.AirAlarm;
 using FlowOS.Modules.Integrations.Domain.Enums;
@@ -13,7 +14,8 @@ namespace FlowOS.Web.Integrations;
 /// <param name="Address">The address as the person wrote it, shown under the region.</param>
 /// <param name="Mode">The space's choice; a space that never chose is on the map.</param>
 /// <param name="Status">Whether the platform's source answers.</param>
-public sealed record SpaceAlarmSourceView(string SpaceName, AlarmRegion? Region, string? Address, SpaceAlarmSourceMode Mode, AlarmSourceStatus Status)
+/// <param name="Manual">The alarm the owner or an administrator announced by hand and has not ended, or null.</param>
+public sealed record SpaceAlarmSourceView(string SpaceName, AlarmRegion? Region, string? Address, SpaceAlarmSourceMode Mode, AlarmSourceStatus Status, ManualAlarmView? Manual = null)
 {
     /// <summary>Whether the map can serve this space at all: only a space whose city has a region on the provider's map.</summary>
     public bool MapAvailable => Region is not null;
@@ -27,6 +29,9 @@ public interface ISpaceAlarmSourceClient
     Task<SpaceAlarmSourceView?> GetAsync(TenantId tenantId, CancellationToken cancellationToken);
 
     Task SetModeAsync(TenantId tenantId, SpaceAlarmSourceMode mode, string actor, CancellationToken cancellationToken);
+
+    /// <summary>«Оголосити тривогу» (<paramref name="active"/>) / «Відбій» by hand. The caller has checked that the person is the owner or an administrator of the space; the name shown on the sheet is the person's own profile name.</summary>
+    Task AnnounceAsync(TenantId tenantId, bool active, PlatformActorId? actorId, CancellationToken cancellationToken);
 }
 
 // Each operation resolves what it needs from a fresh child scope: the settings body shares its circuit with its siblings, and one circuit-scoped DbContext raced on is the #2453 hazard (ADR-0014).
@@ -47,7 +52,9 @@ public sealed class SpaceAlarmSourceClient(IServiceScopeFactory scopeFactory) : 
         var address = string.Join(", ", new[] { tenant.StreetAddress, tenant.AddressLocality }.Where(p => !string.IsNullOrWhiteSpace(p)));
         var mode = await services.GetRequiredService<GetSpaceAlarmSourceHandler>().HandleAsync(new GetSpaceAlarmSourceQuery(tenantId), cancellationToken).ConfigureAwait(false);
 
-        return new SpaceAlarmSourceView(tenant.Name, region, address.Length == 0 ? null : address, mode, services.GetRequiredService<IAlarmSourceHealth>().Current);
+        var manual = await services.GetRequiredService<IAlarmStateReader>().ReadManualAsync(tenantId, cancellationToken).ConfigureAwait(false);
+
+        return new SpaceAlarmSourceView(tenant.Name, region, address.Length == 0 ? null : address, mode, services.GetRequiredService<IAlarmSourceHealth>().Current, manual);
     }
 
     public async Task SetModeAsync(TenantId tenantId, SpaceAlarmSourceMode mode, string actor, CancellationToken cancellationToken)
@@ -55,5 +62,26 @@ public sealed class SpaceAlarmSourceClient(IServiceScopeFactory scopeFactory) : 
         await using var scope = scopeFactory.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<SetSpaceAlarmSourceHandler>()
             .HandleAsync(new SetSpaceAlarmSourceCommand(tenantId, mode, actor), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task AnnounceAsync(TenantId tenantId, bool active, PlatformActorId? actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var name = actorId is { } actor ? await NameOfAsync(services, actor, cancellationToken).ConfigureAwait(false) : string.Empty;
+
+        await services.GetRequiredService<AnnounceSpaceAlarmHandler>()
+            .HandleAsync(new AnnounceSpaceAlarmCommand(tenantId, active, name), cancellationToken).ConfigureAwait(false);
+    }
+
+    // A person's name is whichever profile they hold: the student's, then the teacher's (as the access list does).
+    private static async Task<string> NameOfAsync(IServiceProvider services, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        var student = (await services.GetRequiredService<FlowOS.Web.Student.IStudentClient>().GetOwnProfileAsync(actor, cancellationToken).ConfigureAwait(false))?.DisplayName;
+        if (!string.IsNullOrWhiteSpace(student))
+            return student;
+
+        var teacher = (await services.GetRequiredService<FlowOS.Web.Practitioner.IPractitionerClient>().GetOwnProfileAsync(actor, cancellationToken).ConfigureAwait(false))?.DisplayName;
+        return string.IsNullOrWhiteSpace(teacher) ? string.Empty : teacher;
     }
 }

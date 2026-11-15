@@ -34,10 +34,11 @@ public sealed class AlarmSourceSettingsBodyTests : FlowOSTestContext
     private static SpaceAlarmSourceView View(AlarmRegion? region = null, SpaceAlarmSourceMode mode = SpaceAlarmSourceMode.Map, AlarmSourceStatus? status = null) =>
         new("Простір Дихання", region ?? Kyiv, region is null ? "вул. Сагайдачного, 12, Київ" : "вул. Сагайдачного, 12", mode, status ?? new AlarmSourceStatus(Updated, null));
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Render(bool flagOn = true, bool withTenant = true)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Render(bool flagOn = true, bool withTenant = true, bool host = true)
     {
         _flags.IsEnabled(ReleaseFlags.IntegrationsAirAlarmSource).Returns(flagOn);
         var claims = new List<Claim> { new(ClaimTypes.Name, "Owner") };
+        Services.AddScoped<FlowOS.Web.Security.IClientPermissionCheck>(_ => new StaffOnly(host));
         if (withTenant)
             claims.Add(new Claim("tenant_id", TenantId.New().Value.ToString()));
 
@@ -180,7 +181,7 @@ public sealed class AlarmSourceSettingsBodyTests : FlowOSTestContext
         cut.Find("[name=alarm-source-row]").Click();
 
         Assert.True(cut.Find("[name=alarm-source-map]").HasAttribute("disabled"));
-        Assert.Contains("no alarm map for your city yet", cut.Find("[name=alarm-source-map]").TextContent);
+        Assert.Contains("The space needs a region", cut.Find("[name=alarm-source-map]").TextContent);
         Assert.Equal("true", cut.Find("[name=alarm-source-manual]").GetAttribute("aria-checked"));
         Assert.Empty(_client.Chosen);
     }
@@ -222,5 +223,81 @@ public sealed class AlarmSourceSettingsBodyTests : FlowOSTestContext
 
         Assert.DoesNotContain("siren", cut.Markup, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("ukraine alarm", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private FlowOS.Web.Components.ShellDockState Dock => Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
+
+    [Fact]
+    public void TheHost_GetsOneRoseKey_AnnounceAnAlarm_OnTheSheet()
+    {
+        _client.View = View();
+        var cut = Render();
+        cut.Find("[name=alarm-source-row]").Click();
+
+        var key = Assert.Single(Dock.Current!.Keys!);
+        Assert.Equal("Announce an alarm", key.Label);
+        Assert.Equal(FlowOS.Web.Components.DockKeyKind.Destructive, key.Kind);
+    }
+
+    [Fact]
+    public void ANonHost_GetsNoKey()
+    {
+        _client.View = View();
+        var cut = Render(host: false);
+        cut.Find("[name=alarm-source-row]").Click();
+
+        Assert.Null(Dock.Current);
+    }
+
+    [Fact]
+    public void TheKey_AnnouncesAtOnce_AndTurnsIntoTheGreenAllClear_WithTheStateRow()
+    {
+        _client.View = View();
+        var cut = Render();
+        cut.Find("[name=alarm-source-row]").Click();
+
+        cut.InvokeAsync(() => Dock.Current!.Keys![0].OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal([true], _client.Announced);
+            var key = Assert.Single(Dock.Current!.Keys!);
+            Assert.Equal("All clear", key.Label);
+            Assert.Equal(FlowOS.Web.Components.DockKeyKind.Primary, key.Kind);
+            Assert.Contains("alarm by hand since", cut.Find("[data-testid=alarm-source-state]").TextContent);
+            Assert.Contains("announced by", cut.Find("[data-testid=alarm-source-state]").TextContent);
+        });
+    }
+
+    [Fact]
+    public void TheAllClear_EndsTheManualAlarm()
+    {
+        _client.View = View() with { Manual = new ManualAlarmView(Updated, "Олена Коваль") };
+        var cut = Render();
+        cut.Find("[name=alarm-source-row]").Click();
+
+        cut.InvokeAsync(() => Dock.Current!.Keys![0].OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal([false], _client.Announced);
+            Assert.Equal("Announce an alarm", Dock.Current!.Keys![0].Label);
+        });
+    }
+
+    [Fact]
+    public void ASpaceWithNoRegion_ShowsTheTerracottaRegion_AndTheWayToTheAddress()
+    {
+        _client.View = new SpaceAlarmSourceView("Простір", null, null, SpaceAlarmSourceMode.Map, new AlarmSourceStatus(null, null));
+        var cut = Render();
+        cut.Find("[name=alarm-source-row]").Click();
+
+        Assert.Contains("asb-bad", cut.Find("[data-testid=alarm-source-no-region]").ClassName);
+        Assert.Equal("/settings?active=space-profile", cut.Find("a.asb-link").GetAttribute("href"));
+    }
+
+    private sealed class StaffOnly(bool allowed) : FlowOS.Web.Security.IClientPermissionCheck
+    {
+        public Task<bool> IsAuthorizedAsync(ClaimsPrincipal user, string policyName) => Task.FromResult(allowed);
     }
 }

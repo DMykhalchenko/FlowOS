@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+
 namespace FlowOS.Modules.Integrations.Application.AirAlarm;
 
 /// <summary>
@@ -18,4 +20,7 @@ public sealed record ActiveAlarmState(
 public interface IAlarmStateReader
 {
     Task<ActiveAlarmState> ReadAsync(string provider, CancellationToken cancellationToken);
+
+    /// <summary>The alarm announced by hand for this space, or null when none is in force.</summary>
+    Task<ManualAlarmView?> ReadManualAsync(TenantId tenantId, CancellationToken cancellationToken);
 }

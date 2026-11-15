@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Integrations.Application.AirAlarm;
 using FlowOS.Modules.Integrations.Domain.Entities;
@@ -149,5 +150,45 @@ public sealed class AlarmSignalStoreTests(SharedPostgresContainer postgres) : IA
         await using var read = Db();
         var state = await read.RegionAlarmStates.SingleAsync();
         Assert.Equal(("alerts.in.ua", AlarmLevel.Red), (state.Provider, state.Level));
+    }
+
+    [Fact]
+    public async Task AManualAlarm_IsStoredWithTheNameOfWhoAnnouncedIt_AndReadBackForThatSpaceOnly()
+    {
+        var space = TenantId.New();
+        var other = TenantId.New();
+        await using (var db = Db())
+            await new AnnounceSpaceAlarmHandler(new AlarmSignalReconciler(new EfAlarmSignalStore(db), TimeProvider.System), TimeProvider.System)
+                .HandleAsync(new AnnounceSpaceAlarmCommand(space, true, "Олена Коваль"), default);
+
+        await using var read = Db();
+        var reader = new EfAlarmStateReader(read);
+        var manual = await reader.ReadManualAsync(space, default);
+        Assert.Equal("Олена Коваль", manual?.ActorName);
+        Assert.Null(await reader.ReadManualAsync(other, default));
+        Assert.Equal([space.Value], (await reader.ReadAsync("alerts.in.ua", default)).ManualRedSpaces);
+    }
+
+    [Fact]
+    public async Task TheAllClear_EndsTheManualAlarm_AndTheMapsClearDoesNot()
+    {
+        var space = TenantId.New();
+        await using (var db = Db())
+            await new AnnounceSpaceAlarmHandler(new AlarmSignalReconciler(new EfAlarmSignalStore(db), TimeProvider.System), TimeProvider.System)
+                .HandleAsync(new AnnounceSpaceAlarmCommand(space, true, "Олена Коваль"), default);
+        await using (var db = Db())
+            await ReconcileAsync(db, Snapshot(T0, ("22", AlarmLevel.Red)));
+        await using (var db = Db())
+            await ReconcileAsync(db, Snapshot(T0.AddMinutes(25), ("22", AlarmLevel.None)));
+
+        await using (var read = Db())
+            Assert.NotNull(await new EfAlarmStateReader(read).ReadManualAsync(space, default));
+
+        await using (var db = Db())
+            await new AnnounceSpaceAlarmHandler(new AlarmSignalReconciler(new EfAlarmSignalStore(db), TimeProvider.System), TimeProvider.System)
+                .HandleAsync(new AnnounceSpaceAlarmCommand(space, false, "Олена Коваль"), default);
+
+        await using var after = Db();
+        Assert.Null(await new EfAlarmStateReader(after).ReadManualAsync(space, default));
     }
 }

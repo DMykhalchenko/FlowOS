@@ -155,6 +155,7 @@ public static class IntegrationsInfrastructureExtensions
         services.AddSingleton<IAlarmSignalSource, AlertsInUaSource>();
         services.AddScoped<IAlarmSignalStore, EfAlarmSignalStore>();
         services.AddScoped<IAlarmStateReader, EfAlarmStateReader>();
+        services.AddScoped<AnnounceSpaceAlarmHandler>();
         services.AddSingleton<IAlarmSourceHealth, InMemoryAlarmSourceHealth>();
         services.AddScoped<ISpaceAlarmSourceRepository, EfSpaceAlarmSourceRepository>();
         services.AddScoped<GetSpaceAlarmSourceHandler>();

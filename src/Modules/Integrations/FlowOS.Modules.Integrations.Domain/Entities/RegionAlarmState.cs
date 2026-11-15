@@ -25,6 +25,11 @@ public sealed class RegionAlarmState : IHasDomainEvents, IPlatformGlobal
 
     public DateTimeOffset UpdatedAtUtc { get; private set; }
 
+    /// <summary>Who announced the CURRENT level, as the name they bore then — set only for an alarm announced by hand (provider «manual»), where the sheet says «оголосила …»; null for a source and after a clear.</summary>
+    public string? ActorName { get; private set; }
+
+    public const int MaxActorNameLength = 128;
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
     public void ClearDomainEvents() => _events.Clear();
@@ -45,7 +50,7 @@ public sealed class RegionAlarmState : IHasDomainEvents, IPlatformGlobal
     /// Applies what the provider says now. Returns false — and changes nothing — when the level is the one held, or when the signal is
     /// older than what is held (apply by the observed time, never by arrival order).
     /// </summary>
-    public bool Apply(AlarmLevel level, string sourceEventId, DateTimeOffset observedAtUtc, DateTimeOffset receivedAtUtc)
+    public bool Apply(AlarmLevel level, string sourceEventId, DateTimeOffset observedAtUtc, DateTimeOffset receivedAtUtc, string? actorName = null)
     {
         if (observedAtUtc < ObservedAtUtc || level == Level)
             return false;
@@ -54,6 +59,9 @@ public sealed class RegionAlarmState : IHasDomainEvents, IPlatformGlobal
         Level = level;
         ObservedAtUtc = observedAtUtc;
         UpdatedAtUtc = receivedAtUtc;
+        ActorName = level == AlarmLevel.None || string.IsNullOrWhiteSpace(actorName)
+            ? null
+            : actorName.Trim() is { Length: > MaxActorNameLength } long_ ? long_[..MaxActorNameLength] : actorName.Trim();
         _events.Add(new RegionAlarmChanged(sourceEventId, Provider, RegionId, level, previous, observedAtUtc, receivedAtUtc));
         return true;
     }

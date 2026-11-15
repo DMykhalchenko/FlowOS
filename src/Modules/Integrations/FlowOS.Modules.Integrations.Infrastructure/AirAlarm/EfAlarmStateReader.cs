@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Application.AirAlarm;
 using FlowOS.Modules.Integrations.Domain.Enums;
 using FlowOS.Modules.Integrations.Infrastructure.Persistence;
@@ -8,8 +9,7 @@ namespace FlowOS.Modules.Integrations.Infrastructure.AirAlarm;
 
 public sealed class EfAlarmStateReader(IntegrationsDbContext db) : IAlarmStateReader
 {
-    /// <summary>The provider name a hand-announced alarm travels under: «Provider = manual and the space's own region» (blueprint, the manual signal), the region id being the space's tenant id.</summary>
-    public const string ManualProvider = "manual";
+    public const string ManualProvider = ManualAlarm.Provider;
 
     public async Task<ActiveAlarmState> ReadAsync(string provider, CancellationToken cancellationToken)
     {
@@ -23,5 +23,16 @@ public sealed class EfAlarmStateReader(IntegrationsDbContext db) : IAlarmStateRe
         var yellow = rows.Where(r => r.Provider == provider && r.Level is AlarmLevel.Yellow or AlarmLevel.Partial).Select(r => r.RegionId).ToHashSet(StringComparer.Ordinal);
         var manual = rows.Where(r => r.Provider == ManualProvider && r.Level == AlarmLevel.Red && Guid.TryParse(r.RegionId, out _)).Select(r => Guid.Parse(r.RegionId)).ToHashSet();
         return new ActiveAlarmState(red, yellow, manual);
+    }
+
+    public async Task<ManualAlarmView?> ReadManualAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var key = tenantId.Value.ToString();
+        var row = await db.RegionAlarmStates
+            .Where(s => s.Provider == ManualProvider && s.RegionId == key && s.Level == AlarmLevel.Red)
+            .Select(s => new { s.ObservedAtUtc, s.ActorName })
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return row is null ? null : new ManualAlarmView(row.ObservedAtUtc, row.ActorName);
     }
 }
