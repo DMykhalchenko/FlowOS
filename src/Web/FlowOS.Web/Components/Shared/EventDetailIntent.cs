@@ -17,4 +17,6 @@ public enum EventDetailIntent
     // «Записати учня» opens the add-participant step of the dock's «Додати запис»; «Черга» brings the sheet's «У черзі» list into view (D15-W4, #8762 layer 10).
     AddStudent,
     Queue,
+    // «Приєднатися» of «Потребує дії» (D17-O2, #10414): the sheet opens and joins the meeting at once — the join command, then the room — under the same guard as its dock key (the guarded read says Revealed).
+    Join,
 }

@@ -6,7 +6,7 @@ namespace FlowOS.Tests.Component;
 public sealed class ActualSoonBannerTests : FlowOSTestContext
 {
     private IRenderedComponent<ActualSoonBanner> RenderBanner(
-        string? routeUrl = "https://maps.example/route", EventCallback? onOpen = null, EventCallback? onHide = null, bool joinOpen = false, string? joinOpensLine = null) =>
+        string? routeUrl = "https://maps.example/route", EventCallback? onOpen = null, EventCallback? onHide = null, bool joinOpen = false, string? joinOpensLine = null, EventCallback? onJoin = null) =>
         Render<ActualSoonBanner>(p =>
         {
             p.Add(x => x.Minutes, 45);
@@ -19,6 +19,8 @@ public sealed class ActualSoonBannerTests : FlowOSTestContext
                 p.Add(x => x.OnOpen, open);
             if (onHide is { } hide)
                 p.Add(x => x.OnHide, hide);
+            if (onJoin is { } join)
+                p.Add(x => x.OnJoin, join);
         });
 
     [Fact]
@@ -48,6 +50,25 @@ public sealed class ActualSoonBannerTests : FlowOSTestContext
         cut.Find("button.soon-join").Click();
 
         Assert.Equal("Join", cut.Find("button.soon-join").TextContent);
+        Assert.Equal(1, opened);
+    }
+
+    // #10414 — with a join handler the pill joins at once and does not merely open the sheet; the strip itself still opens it.
+    [Fact]
+    public void TheJoinPill_RaisesOnJoin_NotOnOpen_AndTheStripStillOpens()
+    {
+        var opened = 0;
+        var joined = 0;
+        var cut = RenderBanner(routeUrl: null, joinOpen: true,
+            onOpen: EventCallback.Factory.Create(this, () => opened++), onJoin: EventCallback.Factory.Create(this, () => joined++));
+
+        cut.Find("button.soon-join").Click();
+
+        Assert.Equal(1, joined);
+        Assert.Equal(0, opened);
+
+        cut.Find("button.soon-main").Click();
+
         Assert.Equal(1, opened);
     }
 

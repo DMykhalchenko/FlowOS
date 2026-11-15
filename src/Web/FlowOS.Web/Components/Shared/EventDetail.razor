@@ -2120,6 +2120,7 @@ else if (payOptions.Length == 1)
     // The «Черга» swipe key (#8762 layer 10): the sheet scrolls to its «У черзі» list once that list is drawn.
     private ElementReference _queueRef;
     private bool _scrollToQueue;
+    private bool _joinOnRender;
     private ElementReference _payControlRef;
     private Step _lastScrolledStep = Step.None;
     private IJSObjectReference? _stepScrollModule;
@@ -2361,6 +2362,7 @@ else if (payOptions.Length == 1)
         {
             _loadedSlot = SlotId;
             _joinedQueue = false;
+            _joinOnRender = false;
             _notice = null;
             _step = Step.None;
             _payTiming = null;
@@ -2396,6 +2398,10 @@ else if (payOptions.Length == 1)
             case EventDetailIntent.Queue:
                 _scrollToQueue = true;
                 return;
+            case EventDetailIntent.Join:
+                // The hidden anchor the room opens through is drawn by the render that follows; OnAfterRenderAsync joins once it exists.
+                _joinOnRender = true;
+                return;
             case EventDetailIntent.AcceptPayment:
                 if (_canEdit && IntentBookingId is { } bookingId)
                     await OpenBookingPaymentAsync(bookingId);
@@ -2417,6 +2423,18 @@ else if (payOptions.Length == 1)
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // #10414 — «Приєднатися» of the feed joins at once: the same key as the dock's, pressed for the person. When the guarded read no longer says Revealed there is nothing to open: the sheet stays plain.
+        if (_joinOnRender && _model is not null)
+        {
+            if (!JoinLinkRevealed)
+                _joinOnRender = false;
+            else if (_joinLinkRef.Id is not null)
+            {
+                _joinOnRender = false;
+                await ActivateJoinLinkAsync();
+            }
+        }
+
         if (_scrollToQueue && _queueRef.Id is not null)
         {
             _scrollToQueue = false;

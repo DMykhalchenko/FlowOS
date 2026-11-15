@@ -211,7 +211,7 @@
         {
             <ActualSoonBanner Minutes="SoonMinutes(soon)" Title="@soon.Title" Sub="@SoonSub(soon)" RouteUrl="@SoonRoute(soon)"
                               JoinOpen="ActualBannerPolicy.JoinIsOpen(soon, Clock.GetUtcNow())" JoinOpensLine="@SoonJoinOpensLine(soon)"
-                              OnOpen="() => OpenClassFromDetail(soon.SlotId)" OnHide="() => HideBannerAsync(false, soon.SlotId)" />
+                              OnOpen="() => OpenClassFromDetail(soon.SlotId)" OnJoin="() => OpenClassFromDetail(soon.SlotId, EventDetailIntent.Join)" OnHide="() => HideBannerAsync(false, soon.SlotId)" />
         }
         @if (_actionsLoaded)
         {
@@ -3271,7 +3271,8 @@
                 _openAction = row;
                 break;
             case FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.Class when row.SlotId is { } slotId:
-                OpenClassFromDetail(slotId);
+                // #10414 — «Приєднатися» does what it says: the sheet opens and joins the meeting at once, not a sheet with the same key to press again.
+                OpenClassFromDetail(slotId, row.Item.Type == FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.JoinOnline ? EventDetailIntent.Join : EventDetailIntent.None);
                 break;
         }
 

@@ -20,7 +20,7 @@
     </button>
     @if (JoinOpen)
     {
-        <button type="button" class="soon-route soon-join" @onclick="OnOpen">@Shared["Actual.Soon.Join"]</button>
+        <button type="button" class="soon-route soon-join" @onclick="JoinAsync">@Shared["Actual.Soon.Join"]</button>
     }
     else if (RouteUrl is not null)
     {
@@ -40,13 +40,18 @@
     /// A directions link, or null when the class has no address to route to (the pill is then not drawn).
     [Parameter] public string? RouteUrl { get; set; }
 
-    /// An online class inside its join window (board ActualSoonOnline, #7478): «Приєднатися» takes the place of «Маршрут» and opens the class sheet, where the link is revealed.
+    /// An online class inside its join window (board ActualSoonOnline, #7478): «Приєднатися» takes the place of «Маршрут» and joins at once (#10414: the class sheet opens into the join, the link is revealed there and the room opens).
     [Parameter] public bool JoinOpen { get; set; }
 
     /// An online class before its join window (board ActualSoonOnlineWait, D26-K2): «Приєднатися відкриється о HH:mm», a line and not a link; there is no pill.
     [Parameter] public string? JoinOpensLine { get; set; }
 
     [Parameter] public EventCallback OnOpen { get; set; }
+
+    /// <summary>#10414 — the «Приєднатися» pill joins at once (the sheet opens into the join). Without a handler it opens the sheet, as before.</summary>
+    [Parameter] public EventCallback OnJoin { get; set; }
+
+    private Task JoinAsync() => OnJoin.HasDelegate ? OnJoin.InvokeAsync() : OnOpen.InvokeAsync();
 
     [Parameter] public EventCallback OnHide { get; set; }
 }
