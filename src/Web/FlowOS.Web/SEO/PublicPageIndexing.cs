@@ -30,8 +30,14 @@ public static class PublicPageIndexing
 }
 
 /// <summary>Who has a public class in the <see cref="PublicPageIndexing.WindowDays"/> window either side of now: the teachers (instructor or owner of the class) and the spaces that host one.</summary>
-public sealed record PublicClassActivity(IReadOnlySet<Guid> Actors, IReadOnlySet<Guid> Tenants)
+public sealed record PublicClassActivity(
+    IReadOnlySet<Guid> Actors,
+    IReadOnlySet<Guid> Tenants,
+    IReadOnlyDictionary<Guid, DateTimeOffset>? TenantLastOpened = null)
 {
+    /// <summary>When a space last opened a class for booking — a stored fact, so a schedule page's <c>lastmod</c> never says more than is known. Null when no class in the window carries the fact.</summary>
+    public DateTimeOffset? LastOpened(Guid tenantId) => TenantLastOpened is not null && TenantLastOpened.TryGetValue(tenantId, out var at) ? at : null;
+
     public bool HasActor(Guid actorId) => Actors.Contains(actorId);
 
     public bool HasTenant(Guid tenantId) => Tenants.Contains(tenantId);
@@ -72,13 +78,19 @@ internal sealed class PublicClassActivityReader(IServiceScopeFactory scopeFactor
     {
         var actors = new HashSet<Guid>();
         var tenants = new HashSet<Guid>();
+        var lastOpened = new Dictionary<Guid, DateTimeOffset>();
         foreach (var slot in slots)
         {
             if (slot.InstructorActorId is { } instructor) actors.Add(instructor);
             if (slot.OwnerActorId is { } owner) actors.Add(owner);
-            if (slot.TenantId is { } tenant) tenants.Add(tenant);
+            if (slot.TenantId is { } tenant)
+            {
+                tenants.Add(tenant);
+                if (slot.BookingOpenedAtUtc is { } opened && (!lastOpened.TryGetValue(tenant, out var known) || opened > known))
+                    lastOpened[tenant] = opened;
+            }
         }
 
-        return new PublicClassActivity(actors, tenants);
+        return new PublicClassActivity(actors, tenants, lastOpened);
     }
 }

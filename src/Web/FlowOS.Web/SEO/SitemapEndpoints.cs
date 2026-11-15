@@ -143,8 +143,11 @@ internal static class SitemapEndpoints
             // No lastmod for the three storefront URLs: a tenant carries no surfaced content-modification
             // time, and the pages are composed from a schedule and a catalogue that move independently of
             // each other. Inventing one from the newest of them would be a guess wearing a timestamp.
+            // #10395 follow-up — the schedule page's lastmod is the newest BookingOpenedAtUtc among the space's public classes: a stored fact («the schedule last gained a class»), not a generated stamp. A cancel
+            // or an edit does not move it, so it can lag but never claims a change that did not happen; no class carries the fact → no element.
+            var scheduleLastModified = activity.LastOpened(tenantId.Value);
             entries.Add(new($"/s/{slug}", null));
-            entries.Add(new($"/s/{slug}/classes", null));
+            entries.Add(new($"/s/{slug}/classes", scheduleLastModified));
             // #4765 — the public storefront: same listable-studio predicate as classes.
             entries.Add(new($"/s/{slug}/shop", null));
         }
