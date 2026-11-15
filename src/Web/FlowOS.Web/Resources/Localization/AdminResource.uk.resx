@@ -9412,4 +9412,130 @@
   <data name="Settings.State.TariffPro" xml:space="preserve">
     <value>Pro · до {0}</value>
   </data>
+  <data name="Overview.PageTitle" xml:space="preserve">
+    <value>Огляд</value>
+  </data>
+  <data name="Overview.Title" xml:space="preserve">
+    <value>Огляд</value>
+  </data>
+  <data name="Overview.Period" xml:space="preserve">
+    <value>Період</value>
+  </data>
+  <data name="Overview.Period.Week" xml:space="preserve">
+    <value>Тиждень</value>
+  </data>
+  <data name="Overview.Period.Month" xml:space="preserve">
+    <value>Місяць</value>
+  </data>
+  <data name="Overview.Period.Quarter" xml:space="preserve">
+    <value>Квартал</value>
+  </data>
+  <data name="Overview.Attendance" xml:space="preserve">
+    <value>відвідувань</value>
+  </data>
+  <data name="Overview.AttendanceNote" xml:space="preserve">
+    <value>присутні, без скасованих</value>
+  </data>
+  <data name="Overview.Fill" xml:space="preserve">
+    <value>заповненість</value>
+  </data>
+  <data name="Overview.FillNote" xml:space="preserve">
+    <value>місця, зайняті на заняттях</value>
+  </data>
+  <data name="Overview.Income" xml:space="preserve">
+    <value>надійшло</value>
+  </data>
+  <data name="Overview.IncomeSplit" xml:space="preserve">
+    <value>учні {0} · оренда {1}</value>
+  </data>
+  <data name="Overview.NewStudents" xml:space="preserve">
+    <value>нових учнів</value>
+  </data>
+  <data name="Overview.Returned" xml:space="preserve">
+    <value>{0} повернулися</value>
+  </data>
+  <data name="Overview.ReturnedDesk" xml:space="preserve">
+    <value>з них повернулись {0}</value>
+  </data>
+  <data name="Overview.Same" xml:space="preserve">
+    <value>без змін</value>
+  </data>
+  <data name="Overview.PointsShort" xml:space="preserve">
+    <value>п.</value>
+  </data>
+  <data name="Overview.Since.Week" xml:space="preserve">
+    <value>до минулого тижня</value>
+  </data>
+  <data name="Overview.Since.Quarter" xml:space="preserve">
+    <value>до минулого кварталу</value>
+  </data>
+  <data name="Overview.Since.Month" xml:space="preserve">
+    <value>до {0}</value>
+  </data>
+  <data name="Overview.Weeks" xml:space="preserve">
+    <value>Відвідування по тижнях</value>
+  </data>
+  <data name="Overview.WeekAria" xml:space="preserve">
+    <value>{0}: {1} відвідувань</value>
+  </data>
+  <data name="Overview.WeekUnfinished" xml:space="preserve">
+    <value>тиждень ще триває</value>
+  </data>
+  <data name="Overview.Table" xml:space="preserve">
+    <value>Таблиця</value>
+  </data>
+  <data name="Overview.Chart" xml:space="preserve">
+    <value>Графік</value>
+  </data>
+  <data name="Overview.TableWeek" xml:space="preserve">
+    <value>Тиждень</value>
+  </data>
+  <data name="Overview.Classes" xml:space="preserve">
+    <value>Заповненість занять</value>
+  </data>
+  <data name="Overview.ClassesNote" xml:space="preserve">
+    <value>найвища зверху</value>
+  </data>
+  <data name="Overview.Demand" xml:space="preserve">
+    <value>Попит</value>
+  </data>
+  <data name="Overview.DemandCount.One" xml:space="preserve">
+    <value>{0} запит від 3+ людей</value>
+  </data>
+  <data name="Overview.DemandCount.Few" xml:space="preserve">
+    <value>{0} запити від 3+ людей</value>
+  </data>
+  <data name="Overview.DemandCount.Many" xml:space="preserve">
+    <value>{0} запитів від 3+ людей</value>
+  </data>
+  <data name="Overview.Unknown" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="Overview.UnknownAria" xml:space="preserve">
+    <value>невідомо</value>
+  </data>
+  <data name="Overview.EmptyTitle" xml:space="preserve">
+    <value>Поки замало даних</value>
+  </data>
+  <data name="Overview.EmptyBody" xml:space="preserve">
+    <value>Числа зʼявляться після першого закритого заняття, порівняння — коли мине повний період.</value>
+  </data>
+  <data name="Overview.EmptyStep1" xml:space="preserve">
+    <value>Відвідування й заповненість — після відмітки «Хто прийшов»</value>
+  </data>
+  <data name="Overview.EmptyStep2" xml:space="preserve">
+    <value>Надійшло — після першої оплати або оренди</value>
+  </data>
+  <data name="Overview.EmptyStep3" xml:space="preserve">
+    <value>Попит — коли запитів буде від 3 людей</value>
+  </data>
+  <data name="Overview.EmptyAction" xml:space="preserve">
+    <value>Відкрити розклад</value>
+  </data>
+  <data name="Overview.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити огляд. Спробуйте ще раз.</value>
+  </data>
+  <data name="Overview.Forbidden" xml:space="preserve">
+    <value>Огляд доступний власнику й адміністраторам простору.</value>
+  </data>
 </root>

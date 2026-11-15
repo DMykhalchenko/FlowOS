@@ -4,14 +4,22 @@
 
 | field | value |
 |---|---|
-| **Route** | `/admin/analytics` — a redirect to «Огляд» (`/me/feed?group=studio`), #9575; the overview itself is the studio cell, not a separate page |
-| **Page file** | `Admin/Analytics/AnalyticsPage.razor` (redirect-only shell, #9575) |
+| **Route** | `/admin/analytics` — the overview of a space (#7468, DEC-268); entered from «Меню → Усе про простір → Розклад → Огляд» and, on a desktop, from the sections row of the space. The older redirect to the schedule cell (#9575) is gone: «Огляд» and «Розклад» are two places |
+| **Page file** | `Admin/Analytics/AnalyticsPage.razor` (+ `.razor.css`); the sections row is `Shared/SpaceSectionNav.razor`; the read model is `ISpaceOverviewClient` (#7462) |
 | **Layout** | `MainLayout` (studio-admin area — same shell as every other `/admin/*` surface: top-bar + floating nav-dock, no admin-specific chrome) |
 | **Auth** | staff (`StudioStaff` policy, matching every other `/admin/*` route) |
 | **Archetype** | **Dashboard — page-canon §6 exception, reason stated below** |
 | **Board** | `canvas/Overview.html`, `canvas/OverviewEmpty.html`, `canvas/OverviewTeacher.html`, `canvas/DeskOverview.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Trace ID** | `TRC-UI-TENANT-ANALYTICS-001` (new — declared here) |
-| **Status** | proposed — Task #4688 (this task) authors the spec/mockup/decision; code is Task #4690 |
+| **Status** | built — layer 1 of #7468 (the space's page: phone, desktop, empty); the teacher's page (`OverviewTeacher`) is layer 2 |
+
+## The page (#7468)
+
+Boards `Overview` / `OverviewEmpty` (phone) and `DeskOverview` (1440). A space-name plate and the heading «Огляд»; the period as three underlined cells (a pill of three from 768 px); four numbers in two columns (four cards from 768 px) — **відвідувань**, **заповненість**, **надійшло** with «учні N · оренда N», **нових учнів** with «N повернулися»; **Відвідування по тижнях** as one row of bars of one colour with the value over each (the week holding today lighter), a tap on the chart — or «Таблиця» on a desktop — opens the same weeks as a table; **Заповненість занять** as rows with a bar, fullest first; the row **Попит** (the number of groups of 3+ people, none shown when there is none) leads to `/admin/demand`. From 768 px the sections of the space stand as one row above (`SpaceSectionNav`: Огляд · Оплати · Розклад · Абонементи · Учні · Магазин, a section only when the person holds it), «Огляд» current; the weeks and the classes stand side by side.
+
+- A number that could not be read is a dash, never a zero; a comparison is not drawn when the previous period is empty or unknown.
+- `OverviewEmpty` (DEC-286): no closed class yet and no money and no new student — «Поки замало даних» with the three steps and «Відкрити розклад». A space with money but no closed class shows its numbers.
+- Not built here, no board: the teacher's entry in «Меню → Викладання» (the boards MenuPlacesTeach* carry no «Огляд» row).
 
 ## Why this is not a feed cell (page-canon §6 exception)
 

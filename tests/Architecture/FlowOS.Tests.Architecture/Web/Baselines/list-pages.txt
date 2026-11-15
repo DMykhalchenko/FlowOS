@@ -37,3 +37,4 @@ Platform/Studios/StudioDetailPage.razor	exempt	measured layer 7: one studio: a c
 Platform/Metrics/MetricsPage.razor	exempt	measured layer 7: a dashboard of metric sections, not a list of rows
 Platform/Home/PlatformHomePage.razor	exempt	measured layer 7: the operator hub: a short menu of links, not a list that grows
 Admin/Demand/DemandPage.razor	migrated	«Попит» (#7469): the title and the line under it stay, the two groups are the scroller; the list is the master of a panel from 768 px
+Admin/Analytics/AnalyticsPage.razor	migrated	«Огляд» простору (#7468): the heading, the period and the sections row stay, the numbers, the weeks and the classes are the scroller
