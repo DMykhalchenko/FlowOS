@@ -69,6 +69,18 @@ public sealed class PaymentRepository : IPaymentRepository
                   select (long?)payment.AmountKopecks)
             .SumAsync(cancellationToken) ?? 0;
 
+    // The payee's twin of the sum above (#7463): the order names who the money is for, so a teacher's income is the orders paid TO them, in any studio's books, and never a studio's own.
+    public async Task<long> SumReceivedByPayeeInWindowAsync(
+        ConnectionOwner payee, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => await (from payment in _db.Payments
+                  join order in _db.Orders on payment.OrderId equals order.Id
+                  where order.Payee.Kind == payee.Kind && order.Payee.Id == payee.Id
+                     && (payment.Kind == SettlementKind.Charge || payment.Kind == SettlementKind.Cash)
+                     && ((payment.Status == PaymentStatus.Completed && payment.CompletedAt >= @from && payment.CompletedAt < to)
+                      || (payment.Status == PaymentStatus.Accepted && payment.AcceptedAt >= @from && payment.AcceptedAt < to))
+                  select (long?)payment.AmountKopecks)
+            .SumAsync(cancellationToken) ?? 0;
+
     public Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken cancellationToken)
     {
         var query = _db.Payments.Where(p => p.TenantId == tenantId);

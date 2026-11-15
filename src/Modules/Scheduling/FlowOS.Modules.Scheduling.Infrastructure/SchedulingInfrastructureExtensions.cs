@@ -110,6 +110,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<GetSlotsByIdsQueryHandler>();
         services.AddScoped<GetTenantSlotsInWindowQueryHandler>();
         services.AddScoped<GetTeacherSlotsInWindowQueryHandler>();
+        services.AddScoped<GetLeaderClassesQueryHandler>();
         services.AddScoped<GetLeasedSlotsInWindowQueryHandler>();
         services.AddScoped<GetAvailableSlotsHandler>();
         services.AddScoped<GetPublicClassCalendarHandler>();
