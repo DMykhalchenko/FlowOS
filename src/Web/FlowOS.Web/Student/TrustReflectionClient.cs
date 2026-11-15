@@ -11,6 +11,7 @@ using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Gamification.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Web.Localization;
@@ -86,6 +87,18 @@ public interface ITrustReflectionClient
     Task<ConfirmPresenceOutcome> ConfirmPresenceAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken);
 
     Task IssueAsync(Guid occurrenceId, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken);
+
+    // «Зараховано» (D20-T9): what this class gave the person — only what changed; empty means the sheet just closes.
+    Task<ClassCreditView> GetCreditAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken);
+}
+
+public sealed record CreditedBadgeView(string Name, string? Description);
+
+public sealed record ClassCreditView(int? StreakWeeks, IReadOnlyList<CreditedBadgeView> Badges)
+{
+    public static ClassCreditView None { get; } = new(null, []);
+
+    public bool IsEmpty => StreakWeeks is null && Badges.Count == 0;
 }
 
 public sealed class TrustReflectionClient : ITrustReflectionClient
@@ -237,6 +250,22 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
         var profile = await sp.GetRequiredService<IStudentClient>()
             .GetOwnProfileAsync(new PlatformActorId(subject), cancellationToken).ConfigureAwait(false);
         return profile?.DisplayName ?? string.Empty;
+    }
+
+    public async Task<ClassCreditView> GetCreditAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var self = new PlatformActorId(selfActor);
+
+        var clients = await sp.GetRequiredService<IClientRepository>()
+            .GetByLinkedActorAcrossTenantsAsync(self, cancellationToken).ConfigureAwait(false);
+        var credit = await sp.GetRequiredService<GetClassCreditQueryHandler>()
+            .HandleAsync(new GetClassCreditQuery(self, [.. clients.Select(c => c.Id.Value)], occurrenceId), cancellationToken).ConfigureAwait(false);
+
+        return credit.IsEmpty
+            ? ClassCreditView.None
+            : new ClassCreditView(credit.StreakWeeks, [.. credit.Badges.Select(b => new CreditedBadgeView(b.Name, b.Description))]);
     }
 
     public async Task<ConfirmPresenceOutcome> ConfirmPresenceAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken)

@@ -27,3 +27,11 @@
     .trs { padding-bottom: 0; }
     .trs-foot { display: block; margin: 24px -20px 0; }
 }
+
+.trs-credit { margin-top: 12px; border-top: 1px solid var(--line-row); }
+.trs-credit-row { display: flex; align-items: baseline; gap: 10px; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--line-row); }
+.trs-credit-text { flex: 1 1 0; min-width: 0; }
+.trs-credit-name { flex: 1 1 0; font-size: 15px; font-weight: 600; color: var(--sumi); }
+.trs-credit-sub { display: block; font-size: 13px; color: var(--sumi-2); }
+.trs-credit-num { font: 600 26px/1 var(--display); color: var(--sumi); }
+.trs-credit-unit { font-size: 13px; color: var(--sumi-2); }

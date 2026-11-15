@@ -8633,4 +8633,19 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="SessionRequest.NoTeachers" xml:space="preserve">
     <value>This space has no teachers you can write to yet.</value>
   </data>
+  <data name="TrustReflection.CreditedTitle" xml:space="preserve">
+    <value>Credited</value>
+  </data>
+  <data name="TrustReflection.CreditedStreak" xml:space="preserve">
+    <value>Streak</value>
+  </data>
+  <data name="TrustReflection.CreditedWeeksOne" xml:space="preserve">
+    <value>week in a row</value>
+  </data>
+  <data name="TrustReflection.CreditedWeeksFew" xml:space="preserve">
+    <value>weeks in a row</value>
+  </data>
+  <data name="TrustReflection.CreditedWeeksMany" xml:space="preserve">
+    <value>weeks in a row</value>
+  </data>
 </root>

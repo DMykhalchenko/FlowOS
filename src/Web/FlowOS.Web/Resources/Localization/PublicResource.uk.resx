@@ -8636,4 +8636,19 @@
   <data name="SessionRequest.NoTeachers" xml:space="preserve">
     <value>У цьому просторі поки немає викладачів, яким можна написати.</value>
   </data>
+  <data name="TrustReflection.CreditedTitle" xml:space="preserve">
+    <value>Зараховано</value>
+  </data>
+  <data name="TrustReflection.CreditedStreak" xml:space="preserve">
+    <value>Серія</value>
+  </data>
+  <data name="TrustReflection.CreditedWeeksOne" xml:space="preserve">
+    <value>тиждень поспіль</value>
+  </data>
+  <data name="TrustReflection.CreditedWeeksFew" xml:space="preserve">
+    <value>тижні поспіль</value>
+  </data>
+  <data name="TrustReflection.CreditedWeeksMany" xml:space="preserve">
+    <value>тижнів поспіль</value>
+  </data>
 </root>

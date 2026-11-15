@@ -30,6 +30,35 @@
         }
         else
         {
+            @if (_step == Step.Credited && _credit is { } credit)
+            {
+                <h2 class="trs-title" data-testid="trust-reflection-credited">@Localizer["TrustReflection.CreditedTitle"]</h2>
+                <p class="trs-when">@CreditedWhenText(model)</p>
+                <div class="trs-credit">
+                    @if (credit.StreakWeeks is { } weeks)
+                    {
+                        <div class="trs-credit-row trs-credit-row--streak" data-testid="trust-reflection-credit-streak">
+                            <span class="trs-credit-name">@Localizer["TrustReflection.CreditedStreak"]</span>
+                            <span class="trs-credit-num">@weeks</span>
+                            <span class="trs-credit-unit">@WeeksInARow(weeks)</span>
+                        </div>
+                    }
+                    @foreach (var badge in credit.Badges)
+                    {
+                        <div class="trs-credit-row" data-testid="trust-reflection-credit-badge">
+                            <span class="trs-credit-text">
+                                <span class="trs-credit-name">@badge.Name</span>
+                                @if (!string.IsNullOrWhiteSpace(badge.Description))
+                                {
+                                    <span class="trs-credit-sub">@badge.Description</span>
+                                }
+                            </span>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
             <h2 class="trs-title">@model.Discipline</h2>
             <p class="trs-when" data-testid="trust-reflection-when">@WhenText(model)</p>
 
@@ -77,6 +106,7 @@
 
                 <p class="trs-hint">@Localizer["TrustReflection.SheetHint"]</p>
             }
+            }
 
             @if (_notice is not null)
             {
@@ -99,11 +129,12 @@
     /// <summary>The reflection was answered (a signal stored, or «Ні» chosen): the page takes its «Потребує дії» row off and closes the sheet.</summary>
     [Parameter] public EventCallback OnDone { get; set; }
 
-    private enum Step { Presence, Trust }
+    private enum Step { Presence, Trust, Credited }
 
     private TrustReflectionViewModel? _model;
     private readonly List<EdgeChoice> _choices = [];
     private Step _step = Step.Trust;
+    private ClassCreditView? _credit;
     private bool _loading = true;
     private bool _failed;
     private bool _busy;
@@ -210,7 +241,7 @@
         var chosen = _changed ? _choices.Where(c => c.Choice is not null).ToList() : [];
         if (chosen.Count == 0)
         {
-            await OnDone.InvokeAsync();
+            await FinishAsync();
             return;
         }
 
@@ -222,7 +253,7 @@
             foreach (var choice in chosen)
                 await Client.IssueAsync(_model.OccurrenceId, Actor, choice.Edge.Subject, choice.Edge.EdgeKind, choice.Choice!.Value, CancellationToken.None);
 
-            await OnDone.InvokeAsync();
+            await FinishAsync();
         }
         catch (Exception ex)
         {
@@ -236,12 +267,40 @@
         }
     }
 
+    // After «Готово» (D20-T9): «Зараховано» shows what this class gave — only what changed; a class that changed nothing just closes the sheet.
+    private async Task FinishAsync()
+    {
+        ClassCreditView credit;
+        try
+        {
+            credit = await Client.GetCreditAsync(OccurrenceId, Actor, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reading what the class credited failed for occurrence {OccurrenceId}", OccurrenceId);
+            credit = ClassCreditView.None;
+        }
+
+        if (credit.IsEmpty)
+        {
+            await OnDone.InvokeAsync();
+            return;
+        }
+
+        _credit = credit;
+        _step = Step.Credited;
+        _busy = false;
+        RefreshDock();
+    }
+
     // The board's mobile dock is one key, «Готово» (D20-T9); «Пізніше» is the sheet closing by swipe, scrim, Esc or system back.
     private void RefreshDock()
     {
         var keys = new List<DockKey>();
         if (_model is not null && _step == Step.Trust)
             keys.Add(new DockKey(Localizer["TrustReflection.SheetDone"].Value, "check", EventCallback.Factory.Create(this, SaveAsync), DockKeyKind.Primary, Enabled: !_busy));
+        else if (_step == Step.Credited)
+            keys.Add(new DockKey(Localizer["TrustReflection.SheetDone"].Value, "check", EventCallback.Factory.Create(this, () => OnDone.InvokeAsync()), DockKeyKind.Primary));
 
         var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
         if (_dockToken != 0)
@@ -270,6 +329,34 @@
         };
         var until = StudioTime.ToDisplay(model.EndUtc + FlowOS.Modules.Attendance.Domain.Entities.ActOccurrence.ReflectionWindow);
         return string.Format(Localizer["TrustReflection.SheetWhen"].Value, $"{day}, {start.ToString("HH:mm", culture)}", until.ToString("ddd, HH:mm", culture));
+    }
+
+    // «Вечірня віньяса · вчора» — the class and its day, with no window: the window ended with the answer.
+    private string CreditedWhenText(TrustReflectionViewModel model)
+    {
+        var start = StudioTime.ToDisplay(model.StartUtc);
+        var day = (StudioTime.Today - start.Date).Days switch
+        {
+            0 => Localizer["TrustReflection.DayToday"].Value,
+            1 => Localizer["TrustReflection.DayYesterday"].Value,
+            _ => start.ToString("ddd, d MMMM", System.Globalization.CultureInfo.CurrentCulture),
+        };
+        return $"{model.Discipline} · {day}";
+    }
+
+    // «1 тиждень · 2 тижні · 5 тижнів поспіль»: the Ukrainian forms by the usual rule, one/other elsewhere.
+    private string WeeksInARow(int weeks)
+    {
+        var uk = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk";
+        var form = uk
+            ? (weeks % 10, weeks % 100) switch
+            {
+                (1, not 11) => "One",
+                (>= 2 and <= 4, not (>= 12 and <= 14)) => "Few",
+                _ => "Many",
+            }
+            : weeks == 1 ? "One" : "Many";
+        return Localizer[$"TrustReflection.CreditedWeeks{form}"].Value;
     }
 
     // A person is the first letter of the name; a space is the first letters of its words (the board's «ПД» for «Простір Дихання»).

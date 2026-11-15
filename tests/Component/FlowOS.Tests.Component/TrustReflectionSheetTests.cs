@@ -117,6 +117,45 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task Done_Shows_Credited_When_The_Class_Changed_Something_And_Its_Done_Key_Closes_The_Sheet()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        _client.Credit = new ClassCreditView(6, [new CreditedBadgeView("П'ять візитів", "П'ять занять")]);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var cut = RenderSheet(occurrenceId);
+        cut.WaitForElement("[data-testid=trust-reflection-no]");
+
+        await cut.InvokeAsync(() => DoneKey(dock).OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(0, _done);
+            Assert.Equal("Credited", cut.Find("[data-testid=trust-reflection-credited]").TextContent);
+            Assert.Contains("6", cut.Find("[data-testid=trust-reflection-credit-streak]").TextContent);
+            Assert.Contains("П'ять візитів", cut.Find("[data-testid=trust-reflection-credit-badge]").TextContent);
+        });
+        await cut.InvokeAsync(() => DoneKey(dock).OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.Equal(1, _done));
+    }
+
+    [Fact]
+    public async Task Done_Shows_Only_What_Changed_The_Streak_Row_Is_Absent_Without_A_Streak()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        _client.Credit = new ClassCreditView(null, [new CreditedBadgeView("П'ять візитів", null)]);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var cut = RenderSheet(occurrenceId);
+        cut.WaitForElement("[data-testid=trust-reflection-no]");
+
+        await cut.InvokeAsync(() => DoneKey(dock).OnClick.InvokeAsync());
+
+        cut.WaitForElement("[data-testid=trust-reflection-credit-badge]");
+        Assert.Empty(cut.FindAll("[data-testid=trust-reflection-credit-streak]"));
+    }
+
+    [Fact]
     public async Task A_Second_Tap_On_The_Chosen_Circle_Clears_It_And_Nothing_Is_Written()
     {
         var occurrenceId = Guid.NewGuid();
@@ -311,6 +350,10 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
                 _confirmed = true;
             return Task.FromResult(PresenceOutcome);
         }
+
+        public ClassCreditView Credit { get; set; } = ClassCreditView.None;
+
+        public Task<ClassCreditView> GetCreditAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken) => Task.FromResult(Credit);
 
         public Task IssueAsync(Guid occurrenceId, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken)
         {

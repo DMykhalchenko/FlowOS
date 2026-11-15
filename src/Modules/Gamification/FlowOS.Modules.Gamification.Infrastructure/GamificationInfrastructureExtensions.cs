@@ -64,6 +64,7 @@ public static class GamificationInfrastructureExtensions
         services.AddScoped<RecordAttendedVisitHistoryHandler>();
         // #7335 — one person's «Навчання» read: the streak of weeks and the badges earned and not earned.
         services.AddScoped<GetAchievementsOverviewQueryHandler>();
+        services.AddScoped<GetClassCreditQueryHandler>();
         services.TryAddSingleton(TimeProvider.System);
 
         // DEC-137 §4 — the account merge's step and the emptiness probe for the person references this module holds.
