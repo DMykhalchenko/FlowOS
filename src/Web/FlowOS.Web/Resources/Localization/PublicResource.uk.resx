@@ -7200,6 +7200,9 @@
   <data name="Conversion.Req.DoneBack" xml:space="preserve">
     <value>На головну</value>
   </data>
+  <data name="StudioHome.RentalFromPrice" xml:space="preserve">
+    <value>від {0}</value>
+  </data>
   <data name="StudioHome.HallsHeading" xml:space="preserve">
     <value>Зали</value>
   </data>

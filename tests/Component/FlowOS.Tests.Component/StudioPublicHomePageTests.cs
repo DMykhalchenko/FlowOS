@@ -5,10 +5,12 @@ using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.ContentHub;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Payments;
 using FlowOS.Web.Presentation;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
@@ -34,10 +36,10 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
         StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
         StudioPublicConditions? conditions = null, string? navigateTo = null, StudioPublicHall[]? halls = null,
-        StudioPublicSocialLink[]? socials = null, string? addressNote = null, params AvailableSlotDto[] slots)
+        StudioPublicSocialLink[]? socials = null, string? addressNote = null, OperatingMode mode = OperatingMode.Rental, CatalogRental? rental = null, params AvailableSlotDto[] slots)
     {
         Services.AddSingleton<IStudioPublicHomeClient>(
-            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl, conditions, halls, socials, addressNote));
+            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl, conditions, halls, socials, addressNote, mode: mode, rental: rental));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
         if (navigateTo is not null)
             Services.GetRequiredService<NavigationManager>().NavigateTo(navigateTo);
@@ -1251,18 +1253,72 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".shs-layer[data-sheet='cond']"));
     }
 
+
+    // #7413, D19-S7 — the accent follows the operating mode. Every case carries its counterpart on the same page: the rental key and tiles
+    // are not there for a space that runs its own schedule, and «Зали» is not there for it either although it has a hall.
+    private static CatalogRental RentalOf(int freeHours = 6, long fromKopecks = 25_000) => new(2, 14, fromKopecks, freeHours, []);
+
+    private static string[] TileLabels(IRenderedComponent<StudioPublicHomePage> cut) =>
+        [.. cut.FindAll(".pub-hero-tile .pub-hero-tile-label").Select(l => l.TextContent.Trim())];
+
+    [Fact]
+    public void RentalMode_OpensOnFindFreeTime_WithWhatIsFreeTodayAndTheLowestHourPrice_AndLeadsToTheHalls()
+    {
+        var cut = RenderPage(mode: OperatingMode.Rental, rental: RentalOf(), halls: [Hall("Світлий зал")], plans: [Plan(Guid.NewGuid())], slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sh-phone .pub-hero-book")));
+        var key = cut.Find(".sh-phone .pub-hero-book");
+        Assert.Equal("Find free time", key.QuerySelector(".pub-hero-book-title")!.TextContent.Trim());
+        Assert.Equal($"6 h free today · from {PublicPriceDisplay.Format(25_000)}", key.QuerySelector(".pub-hero-book-when")!.TextContent.Trim());
+        Assert.Equal($"/s/{Slug}?sheet=halls", key.GetAttribute("href"));
+        Assert.DoesNotContain("Memberships", TileLabels(cut));
+        Assert.Equal("Halls", TileLabels(cut)[0]);
+    }
+
+    [Fact]
+    public void RentalMode_WithNothingFreeToday_SaysOnlyTheLowestHourPrice()
+    {
+        var cut = RenderPage(mode: OperatingMode.Rental, rental: RentalOf(freeHours: 0), halls: [Hall("Світлий зал")], slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sh-phone .pub-hero-book")));
+        Assert.Equal($"from {PublicPriceDisplay.Format(25_000)}", cut.Find(".sh-phone .pub-hero-book .pub-hero-book-when").TextContent.Trim());
+    }
+
+    [Fact]
+    public void OwnScheduleMode_KeepsBook_AndDrawsNoHallsTile_EvenWithAHall()
+    {
+        var cut = RenderPage(mode: OperatingMode.OwnSchedule, halls: [Hall("Світлий зал")], plans: [Plan(Guid.NewGuid())], slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sh-phone .pub-hero-book")));
+        Assert.DoesNotContain("Find free time", cut.Find(".sh-phone .pub-hero-book").TextContent);
+        Assert.Contains("Memberships", TileLabels(cut));
+        Assert.DoesNotContain(cut.FindAll(".pub-hero-tile"), t => t.GetAttribute("href")!.EndsWith("sheet=halls", StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll(".shs-layer[data-sheet='halls']"));
+    }
+
+    [Fact]
+    public void BothMode_KeepsBook_AndAddsTheHallsTile()
+    {
+        var cut = RenderPage(mode: OperatingMode.Both, halls: [Hall("Світлий зал")], plans: [Plan(Guid.NewGuid())], slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sh-phone .pub-hero-book")));
+        Assert.DoesNotContain("Find free time", cut.Find(".sh-phone .pub-hero-book").TextContent);
+        Assert.Contains(cut.FindAll(".pub-hero-tile"), t => t.GetAttribute("href") == $"/s/{Slug}?sheet=halls");
+        Assert.Contains("Memberships", TileLabels(cut));
+    }
+
     private sealed class FakeStudioPublicHomeClient(
         AvailableSlotDto[] slots, StudioPublicTeacher[] teachers, MembershipPlanDto[] plans, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc,
         string? logoRef = null, TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
         StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
         StudioPublicConditions? conditions = null, StudioPublicHall[]? halls = null, StudioPublicSocialLink[]? socials = null, string? addressNote = null,
-        FlowOS.Web.SEO.StudioBusinessFacts? business = null) : IStudioPublicHomeClient
+        FlowOS.Web.SEO.StudioBusinessFacts? business = null, OperatingMode mode = OperatingMode.Rental, CatalogRental? rental = null) : IStudioPublicHomeClient
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
                 "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", telephone, mapUrl,
                 slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages,
-                RentingTeachers: rentingTeachers, Conditions: conditions, Halls: halls, SocialLinks: socials, AddressNote: addressNote, Business: business));
+                RentingTeachers: rentingTeachers, Conditions: conditions, Halls: halls, SocialLinks: socials, AddressNote: addressNote, Business: business, OperatingMode: mode, Rental: rental));
     }
 
     private sealed class FakePublicContentClient : IPublicContentClient

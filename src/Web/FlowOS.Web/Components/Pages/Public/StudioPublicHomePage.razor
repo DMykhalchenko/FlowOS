@@ -16,6 +16,7 @@
 @using FlowOS.Web.Admin
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Platform.Domain.Tenants
 @using Microsoft.AspNetCore.Components.Authorization
 @using FlowOS.Web.SEO
 @using FlowOS.Web.Components.Shared
@@ -114,8 +115,8 @@ else
                     Sections="HeroSections"
                     Eyebrow="HeroEyebrow"
                     Meta="@FactsSentence"
-                    BookHref="@SchedSheetHref"
-                    BookTitle="@(_home.IsBookingOpen ? Localizer["PractitionerPublic.HeroBook"] : Localizer["StudioHome.PrimaryCtaPreview"])"
+                    BookHref="@(RentalAccent ? HallsSheetHref : SchedSheetHref)"
+                    BookTitle="@HeroBookTitle"
                     BookWhen="@HeroBookWhen"
                     AccentHex="@_home.AccentHex" AccentInkHex="@_home.AccentInkHex"
                     ShowFavorite="_canFollow"
@@ -143,7 +144,7 @@ else
                      OnShare="ShareAsync"
                      TabsLabel="@Localizer["StudioHome.HeroSectionsAria"]"
                      Tabs="DeskTabs"
-                     BookTitle="@(_home.IsBookingOpen ? Localizer["PractitionerPublic.HeroBook"] : Localizer["StudioHome.PrimaryCtaPreview"])"
+                     BookTitle="@HeroBookTitle"
                      BookHref="@DeskBookHref"
                      BookWhen="@HeroBookWhen"
                      AccentHex="@_home.AccentHex" AccentInkHex="@_home.AccentInkHex"
@@ -331,7 +332,7 @@ else
         {
             <StudioConditionsSheet Home="_home" Slug="@Slug" Open="@(Sheet == CondSheet)" />
         }
-        @if (_home.HasHallsSheet)
+        @if (ShowsHalls)
         {
             <StudioHallsSheet Home="_home" Slug="@Slug" Open="@(Sheet == HallsSheet)" />
         }
@@ -444,11 +445,38 @@ else
     {
         get
         {
+            if (RentalAccent) return RentalWhen;
             if (_home is not { IsBookingOpen: true, UpcomingSlots: [var next, ..] }) return "";
 
             var culture = CultureInfo.CurrentCulture;
             var start = StudioTime.ToDisplay(next.StartUtc);
             return Localizer["PractitionerPublic.HeroBookNearest", $"{WhenLabel(next.StartUtc).ToLower(culture)}, {start.ToString("HH:mm", culture)}"];
+        }
+    }
+
+    // D19-S7 — the accent follows the operating mode. A space that lets halls by the hour (`Rental` is read only then) opens on «Знайти вільний час» and
+    // draws Зали · Умови · Розклад · Викладачі, no «Абонементи»; an own-schedule space draws no «Зали»; «Обидва» keeps «Записатися» and adds «Зали».
+    private bool RentalAccent => _home is { OperatingMode: OperatingMode.Rental, Rental: not null };
+
+    private bool ShowsHalls => _home is { HasHallsSheet: true } && _home.OperatingMode != OperatingMode.OwnSchedule;
+
+    private string HallsSheetHref => $"/s/{Slug}?sheet={HallsSheet}";
+
+    private string HeroBookTitle => RentalAccent
+        ? Localizer["Directory.Card.FindTime"].Value
+        : _home!.IsBookingOpen ? Localizer["PractitionerPublic.HeroBook"] : Localizer["StudioHome.PrimaryCtaPreview"];
+
+    // «сьогодні вільно 6 год · від 250 ₴» — what is free today (left out when nothing is) and the lowest hour price.
+    private string RentalWhen
+    {
+        get
+        {
+            var rental = _home!.Rental!;
+            var parts = new List<string>(2);
+            if (rental.FreeHoursToday > 0)
+                parts.Add(Localizer["Directory.Card.FreeToday", rental.FreeHoursToday].Value);
+            parts.Add(Localizer["StudioHome.RentalFromPrice", PublicPriceDisplay.Format(rental.FromHourPriceKopecks)].Value);
+            return string.Join(" · ", parts);
         }
     }
 
@@ -461,22 +489,25 @@ else
 
             var weekEnd = StudioTime.Today.AddDays(7);
             var thisWeek = _home.UpcomingSlots.Count(slot => StudioTime.ToDisplay(slot.StartUtc).Date < weekEnd);
-            var sections = new List<PublicHeroSection>(4)
-            {
-                new(SchedSheetHref, Localizer["StudioHome.ScheduleHeading"], "calendar", thisWeek),
-            };
-            if (_home.Plans.Count > 0)
-                sections.Add(new($"/s/{Slug}?sheet={PlansSheet}", Localizer["StudioHome.PlansHeading"], "calendar", _home.Plans.Count));
-            if (_home.HasConditionsSheet)
-                sections.Add(new($"/s/{Slug}?sheet={CondSheet}", Conditions["Conditions.Heading"], "calendar", Glyph: "i"));
-            if (_home.HasHallsSheet)
-                sections.Add(new($"/s/{Slug}?sheet={HallsSheet}", Localizer["StudioHome.HallsHeading"], "calendar", _home.HallsOrEmpty.Count));
+            var schedule = new PublicHeroSection(SchedSheetHref, Localizer["StudioHome.ScheduleHeading"], "calendar", thisWeek);
+            var plans = _home.Plans.Count > 0 && !RentalAccent
+                ? new PublicHeroSection($"/s/{Slug}?sheet={PlansSheet}", Localizer["StudioHome.PlansHeading"], "calendar", _home.Plans.Count)
+                : null;
+            var conditions = _home.HasConditionsSheet
+                ? new PublicHeroSection($"/s/{Slug}?sheet={CondSheet}", Conditions["Conditions.Heading"], "calendar", Glyph: "i")
+                : null;
+            var halls = ShowsHalls
+                ? new PublicHeroSection(HallsSheetHref, Localizer["StudioHome.HallsHeading"], "calendar", _home.HallsOrEmpty.Count)
+                : null;
             var teachers = _home.Teachers.Count + _home.RentingTeachersOrEmpty.Count;
-            if (HasTeachersSheet)
-                sections.Add(new($"/s/{Slug}?sheet={TeachersSheet}", Localizer["StudioHome.TeachersHeading"], "calendar", ListedTeachers));
-            else if (teachers > 0)
-                sections.Add(new(SectionHref("sh-teachers"), Localizer["StudioHome.TeachersHeading"], "calendar", teachers));
-            return sections;
+            PublicHeroSection? teachersTile = HasTeachersSheet
+                ? new($"/s/{Slug}?sheet={TeachersSheet}", Localizer["StudioHome.TeachersHeading"], "calendar", ListedTeachers)
+                : teachers > 0 ? new(SectionHref("sh-teachers"), Localizer["StudioHome.TeachersHeading"], "calendar", teachers) : null;
+
+            PublicHeroSection?[] ordered = RentalAccent
+                ? [halls, conditions, schedule, teachersTile]
+                : [schedule, plans, conditions, halls, teachersTile];
+            return [.. ordered.OfType<PublicHeroSection>()];
         }
     }
 
@@ -741,7 +772,9 @@ else
     private PublicDeskTab DeskTab(string id, string label, int? count) => new($"/s/{Slug}?tab={id}", label, count, id == SelectedTab);
 
     // The pill books the nearest class; with booking not yet open it is a look, with nothing coming up it leads to the whole list.
-    private string? DeskBookHref => _home is { IsBookingOpen: true, UpcomingSlots: [var next, ..] } ? $"/s/{Slug}/book/{next.Id}" : null;
+    // A space that lets halls by the hour has no class to book that way: its key goes to the hall search (sign-in first, like the halls sheet's rows).
+    private string? DeskBookHref => RentalAccent ? "/practitioner/find-hall"
+        : _home is { IsBookingOpen: true, UpcomingSlots: [var next, ..] } ? $"/s/{Slug}/book/{next.Id}" : null;
 
 
     private RenderFragment PlansList =>
