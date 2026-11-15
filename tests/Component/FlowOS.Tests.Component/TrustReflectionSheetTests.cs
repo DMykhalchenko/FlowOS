@@ -140,6 +140,25 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task Credited_Names_The_Plan_Step_And_Draws_One_Segment_Per_Step()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        _client.Credit = new ClassCreditView(null, [], [new CreditedStepView("Основи віньяси", 4, 8)]);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var cut = RenderSheet(occurrenceId);
+        cut.WaitForElement("[data-testid=trust-reflection-no]");
+
+        await cut.InvokeAsync(() => DoneKey(dock).OnClick.InvokeAsync());
+
+        var step = cut.WaitForElement("[data-testid=trust-reflection-credit-step]");
+        Assert.Contains("Основи віньяси", step.TextContent);
+        Assert.Contains("step 4 of 8", step.TextContent);
+        Assert.Equal(8, step.QuerySelectorAll(".trs-credit-seg").Length);
+        Assert.Equal(4, step.QuerySelectorAll(".trs-credit-seg--done").Length);
+    }
+
+    [Fact]
     public async Task Done_Shows_Only_What_Changed_The_Streak_Row_Is_Absent_Without_A_Streak()
     {
         var occurrenceId = Guid.NewGuid();

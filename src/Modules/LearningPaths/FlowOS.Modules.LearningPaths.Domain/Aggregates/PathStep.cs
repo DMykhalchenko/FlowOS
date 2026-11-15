@@ -9,6 +9,8 @@ namespace FlowOS.Modules.LearningPaths.Domain.Aggregates;
 /// </summary>
 public sealed class PathStep
 {
+    public const int MaxDisciplineKeyLength = 100;
+
     public StepId Id { get; private set; }
     public int Order { get; private set; }
     public string Title { get; private set; } = string.Empty;
@@ -16,10 +18,14 @@ public sealed class PathStep
     public Guid? ClassTypeId { get; private set; }
     public bool IsRequired { get; private set; }
 
+    /// <summary>D20-L3 (#7392): the discipline a class must be of to close this step on its own — «any class of vinyasa». Null: the step
+    /// is closed by hand (content, practice). A key as <c>ActOccurrence.Discipline</c> carries it, never a catalogue id.</summary>
+    public string? DisciplineKey { get; private set; }
+
     // Required by EF Core.
     private PathStep() { }
 
-    internal PathStep(StepId id, int order, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired)
+    internal PathStep(StepId id, int order, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired, string? disciplineKey)
     {
         Id = id;
         Order = order;
@@ -27,6 +33,7 @@ public sealed class PathStep
         ContentPageId = contentPageId;
         ClassTypeId = classTypeId;
         IsRequired = isRequired;
+        DisciplineKey = disciplineKey;
     }
 
     internal void SetOrder(int order) => Order = order;

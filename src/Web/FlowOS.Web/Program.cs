@@ -1114,6 +1114,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackCapt
 // Attendance event to have any subscriber at all; every occurrence event before this was drained and
 // marked handled-with-no-subscriber.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.OccurrenceSealedMasteryHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LearningPaths.OccurrenceSealedPlanStepHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.DisciplineAddedMasteryHandler>();
 // DEC-097 — a second, independent subscriber on OccurrenceSealed: appends the append-only
 // TeacherClientAct chain a teacher's portable client relationships are derived from (#4546).

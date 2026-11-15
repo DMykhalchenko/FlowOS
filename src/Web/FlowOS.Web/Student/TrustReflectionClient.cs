@@ -12,6 +12,8 @@ using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Gamification.Application.Queries;
+using FlowOS.Modules.LearningPaths.Application.Queries;
+using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Web.Localization;
@@ -94,11 +96,15 @@ public interface ITrustReflectionClient
 
 public sealed record CreditedBadgeView(string Name, string? Description);
 
-public sealed record ClassCreditView(int? StreakWeeks, IReadOnlyList<CreditedBadgeView> Badges)
+public sealed record CreditedStepView(string PlanTitle, int Done, int Total);
+
+public sealed record ClassCreditView(int? StreakWeeks, IReadOnlyList<CreditedBadgeView> Badges, IReadOnlyList<CreditedStepView>? Steps = null)
 {
     public static ClassCreditView None { get; } = new(null, []);
 
-    public bool IsEmpty => StreakWeeks is null && Badges.Count == 0;
+    public IReadOnlyList<CreditedStepView> StepList => Steps ?? [];
+
+    public bool IsEmpty => StreakWeeks is null && Badges.Count == 0 && StepList.Count == 0;
 }
 
 public sealed class TrustReflectionClient : ITrustReflectionClient
@@ -263,9 +269,16 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
         var credit = await sp.GetRequiredService<GetClassCreditQueryHandler>()
             .HandleAsync(new GetClassCreditQuery(self, [.. clients.Select(c => c.Id.Value)], occurrenceId), cancellationToken).ConfigureAwait(false);
 
-        return credit.IsEmpty
-            ? ClassCreditView.None
-            : new ClassCreditView(credit.StreakWeeks, [.. credit.Badges.Select(b => new CreditedBadgeView(b.Name, b.Description))]);
+        var subjects = new List<EnrollmentSubject> { EnrollmentSubject.OfActor(self) };
+        subjects.AddRange(clients.Select(c => EnrollmentSubject.OfClient(c.Id.Value)));
+        var steps = await sp.GetRequiredService<GetClassStepCreditQueryHandler>()
+            .HandleAsync(new GetClassStepCreditQuery(self, subjects, occurrenceId), cancellationToken).ConfigureAwait(false);
+
+        var view = new ClassCreditView(
+            credit.StreakWeeks,
+            [.. credit.Badges.Select(b => new CreditedBadgeView(b.Name, b.Description))],
+            [.. steps.Select(s => new CreditedStepView(s.PlanTitle, s.Done, s.Total))]);
+        return view.IsEmpty ? ClassCreditView.None : view;
     }
 
     public async Task<ConfirmPresenceOutcome> ConfirmPresenceAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken)

@@ -8651,4 +8651,7 @@
   <data name="TrustReflection.CreditedWeeksMany" xml:space="preserve">
     <value>тижнів поспіль</value>
   </data>
+  <data name="TrustReflection.CreditedStep" xml:space="preserve">
+    <value>крок {0} з {1}</value>
+  </data>
 </root>

@@ -76,7 +76,26 @@ public sealed class Enrollment : INullableTenantOwned, IHasDomainEvents
         return enrollment;
     }
 
-    public void MarkStepComplete(StepId stepId, DateTimeOffset now)
+    /// <summary>D20-L3 (#7392): an attended class closes the first step of this plan that is waiting for its discipline. Idempotent per class: a
+    /// class that already closed a step here closes nothing more, so an outbox redelivery never walks the plan one step further. Returns the
+    /// step closed, or null when this class changed nothing.</summary>
+    public StepId? CompleteStepForAttendance(IReadOnlyList<PathStep> steps, string discipline, Guid occurrenceId, DateTimeOffset now)
+    {
+        if (Status != EnrollmentStatus.Active || _progress.Any(p => p.CompletedByOccurrenceId == occurrenceId))
+            return null;
+
+        var step = steps
+            .OrderBy(s => s.Order)
+            .FirstOrDefault(s => string.Equals(s.DisciplineKey, discipline, StringComparison.OrdinalIgnoreCase)
+                                 && _progress.Any(p => p.StepId == s.Id && !p.IsComplete));
+        if (step is null)
+            return null;
+
+        MarkStepComplete(step.Id, now, occurrenceId);
+        return step.Id;
+    }
+
+    public void MarkStepComplete(StepId stepId, DateTimeOffset now, Guid? occurrenceId = null)
     {
         if (Status != EnrollmentStatus.Active)
             throw new InvalidOperationException("enrollment.not_active");
@@ -86,7 +105,7 @@ public sealed class Enrollment : INullableTenantOwned, IHasDomainEvents
 
         if (!entry.IsComplete)
         {
-            entry.Complete(now);
+            entry.Complete(now, occurrenceId);
             _events.Add(new StepCompleted(TenantId, PlanOwner, Id, LearningPathId, Subject, stepId, now));
         }
 

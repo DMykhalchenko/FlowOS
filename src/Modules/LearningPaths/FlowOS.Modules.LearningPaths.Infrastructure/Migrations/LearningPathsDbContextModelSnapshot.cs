@@ -347,6 +347,10 @@ namespace FlowOS.Modules.LearningPaths.Infrastructure.Migrations
                                 .HasColumnType("timestamp with time zone")
                                 .HasColumnName("completed_at");
 
+                            b1.Property<Guid?>("CompletedByOccurrenceId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("completed_by_occurrence_id");
+
                             b1.Property<bool>("IsComplete")
                                 .HasColumnType("boolean")
                                 .HasColumnName("is_complete");
@@ -381,6 +385,11 @@ namespace FlowOS.Modules.LearningPaths.Infrastructure.Migrations
                             b1.Property<Guid?>("ContentPageId")
                                 .HasColumnType("uuid")
                                 .HasColumnName("content_page_id");
+
+                            b1.Property<string>("DisciplineKey")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("discipline_key");
 
                             b1.Property<bool>("IsRequired")
                                 .HasColumnType("boolean")
