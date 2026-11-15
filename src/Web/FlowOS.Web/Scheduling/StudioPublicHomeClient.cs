@@ -107,8 +107,16 @@ public sealed record StudioPublicHome(
     // D52-P8, #7444 — «Уточнення» of the address (floor, yard, entrance), shown after the address on the space's public lines; null is none.
     string? AddressNote = null,
     // #9977 — what the business markup adds to name, address and phone; the same value /s/{slug}/classes carries, so one business is one entity on both pages.
-    FlowOS.Web.SEO.StudioBusinessFacts? Business = null)
+    FlowOS.Web.SEO.StudioBusinessFacts? Business = null,
+    // #7406, DEC-238 item 11 — how the space works (D19-S1) and, for a space that lets hours, what is free today and from what price (D19-S7). Null `Rental` is «no halls to let», or an own-schedule space.
+    OperatingMode OperatingMode = OperatingMode.Rental,
+    CatalogRental? Rental = null)
 {
+    // The counters of the tiles. Each is zero-safe, and a tile is drawn only when its section has something (D19-S2).
+    public int PlanCount => Plans.Count;
+    public int HallCount => HallsOrEmpty.Count;
+    public int TeacherCount => Teachers.Count + RentingTeachersOrEmpty.Count;
+
     public IReadOnlyList<StudioPublicHall> HallsOrEmpty => Halls ?? [];
 
     // The «Зали в оренду» sheet and its tile exist when at least one hall is offered for rent.
@@ -239,6 +247,9 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
         var hiddenEverywhere = await sp.GetRequiredService<ISchedulingHiddenActors>()
             .GetAsync(HidingLevels.Everywhere, cancellationToken).ConfigureAwait(false);
         teachers = [.. teachers.Where(t => t.LinkedActorId is not { } linked || !hiddenEverywhere.Hides(new PlatformActorId(linked)))];
+
+        // #7406, DEC-238 item 9 / DEC-258 — «Викладачі» names a person with an account, and a roster person without one only when the host switched «Показувати на сторінці» on; an instructor is a name, never a link.
+        teachers = [.. teachers.Where(t => t.LinkedActorId is not null || t.ShowOnPublicPage)];
 
         var practitioners = sp.GetRequiredService<IPractitionerProfileRepository>();
 
@@ -392,7 +403,9 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             tenant.Accent?.Hex,
             tenant.Accent?.InkHex,
             tenant.AddressNote,
-            await FlowOS.Web.SEO.StudioBusinessFacts.ReadAsync(sp, tenant, cancellationToken).ConfigureAwait(false));
+            await FlowOS.Web.SEO.StudioBusinessFacts.ReadAsync(sp, tenant, cancellationToken).ConfigureAwait(false),
+            tenant.OperatingMode,
+            await CatalogScheduleReader.RentalOfAsync(sp, tenant, now, cancellationToken).ConfigureAwait(false));
     }
 
     // #8485 — the halls for rent. The searcher is nobody (an anonymous visitor): «безкоштовно для мене» is not drawn on the public page.

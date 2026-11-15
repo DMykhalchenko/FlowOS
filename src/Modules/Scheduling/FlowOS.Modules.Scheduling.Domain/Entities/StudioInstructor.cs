@@ -23,7 +23,7 @@ public sealed class StudioInstructor : ITenantOwned, IHasDomainEvents
     // DEC-258 D23-K3 — an archived instructor leaves the lists and the choice of a leader; past classes keep the name.
     public bool IsArchived { get; private set; }
     public bool IsAnonymised { get; private set; }
-    // DEC-254 D21-N3 / DEC-258 D23-L2 — the host turns an instructor on for «Викладачі» of the public page; off by default (DEC-238 item 9). Reading it is #7406.
+    // DEC-254 D21-N3 / DEC-258 D23-L2 — the host turns an instructor on for «Викладачі» of the public page; off by default (DEC-238 item 9). The public read of «Викладачі» lists an unlinked instructor only when it is on (#7406).
     public bool ShowOnPublicPage { get; private set; }
 
     public const string AnonymisedDisplayName = "—";
