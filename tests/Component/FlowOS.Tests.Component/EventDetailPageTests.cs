@@ -3948,7 +3948,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             Assert.Contains("7 people", cut.Find(".ev-find-facts").TextContent);
             Assert.Empty(cut.FindAll("[data-testid=leader-cannot-come]"));
         });
-        api.DidNotReceiveWithAnyArgs().ReportLeaderCannotComeAsync(default, default, default, default);
+        _ = api.DidNotReceiveWithAnyArgs().ReportLeaderCannotComeAsync(default, default, default, default);
     }
 
     [Fact]
@@ -3968,7 +3968,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             Assert.Contains("You told the space you can't come", cut.Find("[data-testid=leader-cannot-come]").TextContent);
             Assert.Empty(cut.FindAll("button.ev-cannot-come-link"));
         });
-        api.Received(1).ReportLeaderCannotComeAsync(new PlatformActorId(leader), tenant, id, Arg.Any<CancellationToken>());
+        _ = api.Received(1).ReportLeaderCannotComeAsync(new PlatformActorId(leader), tenant, id, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -3986,7 +3986,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             Assert.Empty(cut.FindAll(".ev-find"));
             Assert.NotEmpty(cut.FindAll("button.ev-cannot-come-link"));
         });
-        api.DidNotReceiveWithAnyArgs().ReportLeaderCannotComeAsync(default, default, default, default);
+        _ = api.DidNotReceiveWithAnyArgs().ReportLeaderCannotComeAsync(default, default, default, default);
     }
 
     [Theory]
