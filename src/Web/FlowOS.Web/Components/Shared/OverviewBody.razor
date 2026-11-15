@@ -1,0 +1,176 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Web.Overview
+@using FlowOS.Web.Payments
+@inject IStringLocalizer<AdminResource> Localizer
+
+@* The body of an overview (boards Overview, DeskOverview, OverviewTeacher; D25, #7468): four numbers with their comparison, the attendance by weeks (bars of one colour, the current week lighter, a table behind a tap), a list of rows
+   with a bar, and one row that leads on. A space and a teacher fill it with their own numbers; a number that could not be read is a dash, never a zero. *@
+<div class="ov-kpis" data-testid="overview-numbers">
+    <div class="ov-kpi" data-testid="overview-attendance">
+        <div class="ov-num">@(Attendance is null ? Dash : Attendance.Value.ToString("N0", Culture))</div>
+        <div class="ov-label">@Localizer["Overview.Attendance"]</div>
+        @if (Attendance is not null) { @Change(OverviewFormatter.Change(Attendance.Value, Attendance.Previous), "%", Since) }
+        <div class="ov-note">@Localizer["Overview.AttendanceNote"]</div>
+    </div>
+    <div class="ov-kpi" data-testid="overview-fill">
+        <div class="ov-num">@(Fill is null ? Dash : OverviewFormatter.Percent(Fill.Value) + "%")</div>
+        <div class="ov-label">@Localizer["Overview.Fill"]</div>
+        @if (Fill is not null) { @Change(OverviewFormatter.ChangeInPoints(Fill.Value, Fill.Previous), " " + Localizer["Overview.PointsShort"].Value, null) }
+        <div class="ov-note">@Localizer["Overview.FillNote"]</div>
+    </div>
+    <div class="ov-kpi" data-testid="overview-income">
+        <div class="ov-num">@(Income is { } total ? Money(total) : Dash)</div>
+        <div class="ov-label">@Localizer["Overview.Income"]</div>
+        @if (Income is { } sum) { @Change(OverviewFormatter.Change(sum, PreviousIncome), "%", null) }
+        @if (IncomeNote is not null)
+        {
+            <div class="ov-split">@IncomeNote</div>
+        }
+    </div>
+    <div class="ov-kpi" data-testid="overview-students">
+        <div class="ov-num">@(Students is null ? Dash : Students.New.ToString("N0", Culture))</div>
+        <div class="ov-label">@Localizer["Overview.NewStudents"]</div>
+        @if (Students is not null)
+        {
+            <div class="ov-trend ov-trend--plain ov-ph-only">@string.Format(Localizer["Overview.Returned"].Value, Students.Returned)</div>
+            @if (Students.PreviousNew is { } before && Students.New != before)
+            {
+                <div class="@(TrendClass(Students.New > before ? OverviewFormatter.Trend.Up : OverviewFormatter.Trend.Down) + " ov-dk-only")">@(Students.New > before ? "↑" : "↓") @Math.Abs(Students.New - before)</div>
+            }
+            <div class="ov-note ov-dk-only">@string.Format(Localizer["Overview.ReturnedDesk"].Value, Students.Returned)</div>
+        }
+    </div>
+</div>
+
+@if (Weeks is { Count: > 0 })
+{
+    var max = Math.Max(1, Weeks.Max(w => w.Attendance));
+    <section class="ov-section" aria-label="@Localizer["Overview.Weeks"]" data-testid="overview-weeks">
+        <h2 class="ov-eyebrow">
+            <span>@Localizer["Overview.Weeks"]</span>
+            <span class="ov-eyebrow-aside ov-ph-only">@WeeksMonth</span>
+            <button type="button" class="ov-eyebrow-key" aria-pressed="@(_showTable ? "true" : "false")" @onclick="() => _showTable = !_showTable">@Localizer[_showTable ? "Overview.Chart" : "Overview.Table"]</button>
+        </h2>
+        @if (_showTable)
+        {
+            <table class="ov-table">
+                <thead><tr><th scope="col">@Localizer["Overview.TableWeek"]</th><th scope="col" class="ov-table-n">@Localizer["Overview.Attendance"]</th></tr></thead>
+                <tbody>
+                    @foreach (var week in Weeks)
+                    {
+                        <tr><th scope="row">@OverviewFormatter.WeekLong(week, Culture)</th><td class="ov-table-n">@week.Attendance</td></tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            @* A tap on the chart opens the table (D25-O5); the same key is in the section's head for a keyboard and a screen reader, whose bars keep their own labels. *@
+            <div class="ov-bars-key" @onclick="() => _showTable = true">
+                <span class="ov-bars">
+                    @foreach (var week in Weeks)
+                    {
+                        var aria = string.Format(Localizer["Overview.WeekAria"].Value, OverviewFormatter.WeekLong(week, Culture), week.Attendance) + (week.IsUnfinished ? ", " + Localizer["Overview.WeekUnfinished"].Value : string.Empty);
+                        <span class="ov-bar-col" role="img" aria-label="@aria">
+                            <span class="ov-bar-val">@week.Attendance</span>
+                            <span class="@("ov-bar ov-h-" + (week.Attendance * 100 / max) + (week.IsUnfinished ? " ov-bar--unfinished" : string.Empty))"></span>
+                        </span>
+                    }
+                </span>
+                <span class="ov-bar-labels" aria-hidden="true">
+                    @foreach (var week in Weeks)
+                    {
+                        <span>@OverviewFormatter.WeekShort(week)</span>
+                    }
+                </span>
+            </div>
+        }
+    </section>
+}
+
+@if (Rows is { Count: > 0 })
+{
+    <section class="ov-section" aria-label="@RowsTitle" data-testid="overview-classes">
+        <h2 class="ov-eyebrow"><span>@RowsTitle</span><span class="ov-eyebrow-aside">@RowsAside</span></h2>
+        <ul class="ov-rows">
+            @foreach (var row in Rows)
+            {
+                <li class="ov-row">
+                    <div class="ov-row-line"><span class="@(row.NameGrows ? "ov-row-title ov-row-title--grows" : "ov-row-title")">@row.Name</span><span class="@(row.NameGrows ? "ov-row-when" : "ov-row-when ov-row-when--grows")">@row.Note</span><span class="@(row.NameGrows ? "ov-row-pct ov-row-pct--count" : "ov-row-pct")">@row.Value</span></div>
+                    <progress class="ov-meter" max="100" value="@row.Percent" aria-hidden="true"></progress>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@if (LeadHref is not null)
+{
+    <a class="ov-demand" href="@LeadHref" data-testid="overview-demand">
+        <span class="ov-demand-name">@LeadName</span>
+        @if (LeadText is not null)
+        {
+            <span class="ov-demand-count">@LeadText</span>
+        }
+        <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+    </a>
+}
+
+@code {
+    // A row of the list: its name, a small note, the value at the right and the share the bar fills (0..100). The name takes the free width in a teacher's «Де ви ведете» (the note then sits by the value); a space's
+    // classes let the note take it (the days and the time follow the title).
+    public sealed record Row(string Name, string Note, string Value, int Percent, bool NameGrows = false);
+
+    private bool _showTable;
+
+    [Parameter] public OverviewCount? Attendance { get; set; }
+
+    [Parameter] public OverviewRatio? Fill { get; set; }
+
+    [Parameter] public long? Income { get; set; }
+
+    [Parameter] public long? PreviousIncome { get; set; }
+
+    [Parameter] public string? IncomeNote { get; set; }
+
+    [Parameter] public OverviewNewStudents? Students { get; set; }
+
+    [Parameter] public IReadOnlyList<OverviewWeek>? Weeks { get; set; }
+
+    [Parameter] public string WeeksMonth { get; set; } = string.Empty;
+
+    [Parameter] public string Since { get; set; } = string.Empty;
+
+    [Parameter] public string RowsTitle { get; set; } = string.Empty;
+
+    [Parameter] public string RowsAside { get; set; } = string.Empty;
+
+    [Parameter] public IReadOnlyList<Row>? Rows { get; set; }
+
+    [Parameter] public string? LeadHref { get; set; }
+
+    [Parameter] public string LeadName { get; set; } = string.Empty;
+
+    [Parameter] public string? LeadText { get; set; }
+
+    private static CultureInfo Culture => CultureInfo.CurrentUICulture;
+
+    private string Dash => Localizer["Overview.Unknown"];
+
+    private static string Money(long kopecks) => AdminMoneyDisplay.FormatCompact(kopecks);
+
+    private static string TrendClass(OverviewFormatter.Trend trend) => trend switch
+    {
+        OverviewFormatter.Trend.Up => "ov-trend ov-trend--up",
+        OverviewFormatter.Trend.Down => "ov-trend ov-trend--down",
+        _ => "ov-trend",
+    };
+
+    // «↑ 12% до вересня»; nothing when there is nothing to compare with.
+    private RenderFragment Change((OverviewFormatter.Trend Trend, int Amount)? change, string unit, string? since) => __builder =>
+    {
+        if (change is not { } c) return;
+        <div class="@TrendClass(c.Trend)">@(c.Trend == OverviewFormatter.Trend.Same ? Localizer["Overview.Same"].Value : $"{OverviewFormatter.Arrow(c.Trend)} {c.Amount}{unit}")@(since is null ? string.Empty : " " + since)</div>
+    };
+}

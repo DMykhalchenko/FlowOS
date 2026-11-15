@@ -1,55 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* The overview of a space (boards Overview, OverviewEmpty, DeskOverview; D25, #7468): flat rows and hairlines, a bar of one colour, no card on a phone. From 768 px the four numbers stand as cards and the weeks and the classes side by side. */
-.ov-page {
-    --ov-gutter: var(--space-4);
-}
-
-@media (min-width: 768px) {
-    .ov-page { --ov-gutter: var(--space-6); }
-}
-
-.ov-shell {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 0;
-    box-sizing: border-box;
-    height: 100%;
-    width: min(1200px, calc(100% - 2 * var(--ov-gutter)));
-    margin: 0 auto;
-    padding: calc(var(--ov-gutter) + var(--space-4) - 12px) var(--space-4) 0;
-}
-
-/* A phone: the column already stands at the gutter, nothing above the title (D52-K6). */
-@media (max-width: 767px) {
-    .ov-shell { padding: 0; }
-}
-
-.ov-head { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-2); }
-
-@media (min-width: 768px) {
-    .ov-head { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: var(--space-4); }
-}
-
-.ov-id { min-width: 0; }
-
-.ov-space {
-    display: block;
-    margin: 0 0 4px;
-    font: 700 11px/1.2 var(--sans);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--sumi-3);
-    text-decoration: none;
-}
-
-.ov-title { margin: 4px 0 0; font: 600 24px/1.1 var(--display); color: var(--sumi); }
-
-/* A desktop names the page in the sections row (the large «Огляд»); the heading stays for a reader of the page. */
-@media (min-width: 768px) {
-    .ov-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
-
+/* The body of an overview (boards Overview, DeskOverview, OverviewTeacher; D25, #7468): flat rows and hairlines, a bar of one colour, no card on a phone; from 768 px the four numbers stand as cards. */
 .ov-ph-only { display: revert; }
 .ov-dk-only { display: none; }
 
@@ -57,33 +7,6 @@
     .ov-ph-only { display: none; }
     .ov-dk-only { display: revert; }
 }
-
-/* The period: a phone is three underlined cells across; a desktop is a pill of three. */
-.ov-periods { display: flex; margin-top: var(--space-2); }
-
-.ov-period {
-    flex: 1 1 0;
-    min-height: 44px;
-    border: 0;
-    border-bottom: 1px solid var(--line-row);
-    background: transparent;
-    font: 600 14px/1 var(--sans);
-    color: var(--sumi-2);
-    cursor: pointer;
-}
-
-.ov-period--on { border-bottom: 2px solid var(--cta-fill); color: var(--take-ink); }
-
-.ov-period:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
-
-@media (min-width: 768px) {
-    .ov-periods { gap: 4px; padding: 4px; margin: 0; border: 1px solid var(--line-row); border-radius: 22px; }
-    .ov-period { flex: 0 0 auto; min-height: 36px; padding: 0 16px; border: 0; border-radius: 18px; }
-    .ov-period--on { border: 0; background: var(--state-hover); color: var(--sumi); }
-}
-
-
-.ov-error { margin: var(--space-4) 0; font: 400 15px/1.4 var(--sans); color: var(--rose-ink); }
 
 /* The four numbers: two across on a phone, four cards on a desktop. */
 .ov-kpis {
@@ -320,7 +243,10 @@
 .ov-row { padding: 9px 0; border-bottom: 1px solid var(--line-row); }
 .ov-row-line { display: flex; align-items: baseline; gap: 8px; }
 .ov-row-title { font: 400 15px/1.25 var(--sans); color: var(--sumi); }
-.ov-row-when { flex: 1 1 0; min-width: 0; font: 400 12px/1.2 var(--sans); color: var(--sumi-3); }
+.ov-row-when { min-width: 0; font: 400 12px/1.2 var(--sans); color: var(--sumi-3); }
+.ov-row-when--grows,
+.ov-row-title--grows { flex: 1 1 0; }
+.ov-row-pct--count { min-width: 32px; text-align: right; }
 .ov-row-pct { font: 700 14px/1 var(--sans); font-variant-numeric: tabular-nums; }
 
 /* The fill of a class: a <progress> of 4 px (6 on a desktop), as the plan rows draw theirs. */
@@ -347,12 +273,6 @@
     .ov-meter { height: 6px; margin-top: 7px; border-radius: 3px; background: var(--state-hover); }
     }
 
-/* The weeks and the classes side by side on a desktop. */
-@media (min-width: 768px) {
-    .ov-scroll { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; align-content: start; }
-    .ov-kpis, .ov-demand, .ov-empty { grid-column: 1 / -1; }
-}
-
 .ov-demand {
     display: flex;
     align-items: center;
@@ -372,10 +292,3 @@
     .ov-demand { margin-top: var(--space-6); }
 }
 
-/* OverviewEmpty. */
-.ov-empty { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-6) 0; max-width: 560px; }
-.ov-empty-title { margin: 0; font: 600 22px/1.2 var(--display); color: var(--sumi); }
-.ov-empty-body { margin: 0; font: 400 15px/1.45 var(--sans); color: var(--sumi-2); }
-.ov-empty-steps { margin: var(--space-2) 0; padding-left: 20px; font: 400 15px/1.5 var(--sans); color: var(--sumi); }
-.ov-empty-action { align-self: flex-start; display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border-radius: 24px; background: var(--cta-fill); color: var(--cta-ink); font: 600 15px/1 var(--sans); text-decoration: none; }
-.ov-empty-action:focus-visible { outline: var(--focus-ring); outline-offset: 3px; }

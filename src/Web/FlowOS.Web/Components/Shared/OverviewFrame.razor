@@ -1,0 +1,49 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Overview
+@inject IStringLocalizer<AdminResource> Localizer
+
+@* The frame of an overview page (boards Overview, DeskOverview, OverviewTeacher; D25, #7468): the plate above the title, the sections row a desktop has, the heading, the period, and the ONE scroller beneath. A space's
+   page and a teacher's page differ in what they show, not in how they stand. *@
+<div class="ov-page flow-list-page">
+    <div class="ov-shell">
+        <div class="ov-head flow-list-head">
+            <div class="ov-id">
+                @if (Eyebrow is not null)
+                {
+                    <a class="ov-space" href="@EyebrowHref">@Eyebrow</a>
+                }
+                @Nav
+                <h1 class="@(Nav is null ? "ov-title ov-title--solo" : "ov-title")">@Localizer["Overview.Title"]</h1>
+            </div>
+            <div class="ov-periods" role="radiogroup" aria-label="@Localizer["Overview.Period"]">
+                @foreach (var option in Periods)
+                {
+                    var selected = option == Period;
+                    <button type="button" class="@(selected ? "ov-period ov-period--on" : "ov-period")" role="radio" aria-checked="@(selected ? "true" : "false")" @onclick="() => OnPeriod.InvokeAsync(option)">@Localizer[$"Overview.Period.{option}"]</button>
+                }
+            </div>
+        </div>
+
+        <div class="ov-scroll flow-list-scroll" aria-busy="@(Loading ? "true" : "false")">
+            @ChildContent
+        </div>
+    </div>
+</div>
+
+@code {
+    private static readonly OverviewPeriod[] Periods = [OverviewPeriod.Week, OverviewPeriod.Month, OverviewPeriod.Quarter];
+
+    [Parameter] public string? Eyebrow { get; set; }
+
+    [Parameter] public string? EyebrowHref { get; set; }
+
+    [Parameter] public RenderFragment? Nav { get; set; }
+
+    [Parameter] public OverviewPeriod Period { get; set; }
+
+    [Parameter] public EventCallback<OverviewPeriod> OnPeriod { get; set; }
+
+    [Parameter] public bool Loading { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}
