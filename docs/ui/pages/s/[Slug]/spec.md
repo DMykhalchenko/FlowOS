@@ -834,6 +834,17 @@ it would filter nothing while appearing to filter something. The listing signal 
 **intentional** act of publication: a Content Hub page, or booking-open classes. This page
 merely renders whatever those acts already made public.
 
+## «Запропонувати заняття» — the request sheet (#7415, D19-F3, DEC-242/243)
+
+Boards: `SpaceFollow` (390, the entry), `SpacePropose` (390, the sheet), `DeskSpaceFollow` and `DeskSpacePropose` (1440), ratified in #10433.
+
+- **Entry.** The link «Запропонувати заняття ›» sits under the facts on the phone (`PublicHero`) and under the schedule panel at 1440 (`PublicDeskFrame`). It is drawn only when the viewer has the space «В обраному ✓» and the space has a teacher with an account — there is nobody to address otherwise. It opens `?sheet=propose`, a place in the URL like every sheet here.
+- **Sheet.** «Кому» (the space's teachers with an account; one teacher is a plain row) · «Що» · «Коли зручно» · «Формат» (У залі / Онлайн / Байдуже) → «Надіслати». At 1440 the same sheet is a 480px card centred over the scrim (`StudioSheetFrame` `Centered`).
+- **What is sent.** `RequestSessionInterestCommand` to the chosen TEACHER (`PractitionerId`), the space as `StudioHintId`. The aggregate has no «Що» / «Коли зручно» / venue format, so they travel in the note («Що · Коли зручно · Формат»); the window is the next day at 09:00 in the studio's clock (stable inside a day, so a repeat is the typed duplicate, INV-REL-008); `SessionFormat` is `Individual`. A refusal (INV-REL-008 duplicate, INV-REL-010 cap of three open) is shown in the sheet, which stays open.
+- **Privacy.** Nobody but the addressee reads the request; the student sees no other student's request and no counter (D19-F3, D19-F6).
+- **Deviation from the board, on purpose.** The key reads «Надіслати», not «Надіслати Марії»: a name is never declined (D52-E5) and «Кому» already names the teacher.
+- **Not here.** `/p/{slug}` carries no entry (the boards for it do not show one); the feed's «Запросити на заняття» on PractitionerDetail is unchanged.
+
 ## Discrepancies / backlog
 
 - #3730 — this pass: the Абонементи region, the `/s/{Slug}/buy/{PlanId}` route it leads to

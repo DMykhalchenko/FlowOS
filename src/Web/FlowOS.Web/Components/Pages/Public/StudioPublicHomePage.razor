@@ -124,6 +124,7 @@ else
                     FavoriteBusy="_followBusy"
                     OnFavorite="ToggleFollowAsync"
                     Notice="@_followError"
+                    ProposeHref="@ProposeHref" ProposeLabel="@Localizer["SessionRequest.Entry"]"
                     BrandPrefix="@Localizer["PractitionerPublic.OnFlowOS"]" />
     </div>
 
@@ -151,7 +152,8 @@ else
                      Favorited="_isFollowing"
                      FavoriteBusy="_followBusy"
                      OnFavorite="ToggleFollowAsync"
-                     Notice="@_followError">
+                     Notice="@_followError"
+                     ProposeHref="@ProposeHref" ProposeLabel="@Localizer["SessionRequest.Entry"]">
         @switch (SelectedTab)
         {
             case AboutTab:
@@ -338,6 +340,13 @@ else
             <StudioTeachersSheet Home="_home" Slug="@Slug" Open="@(Sheet == TeachersSheet)" All="@(All == "1")" />
         }
     </div>
+
+    @* #7415 — outside `.sh-shell` on purpose: the phone shell is hidden from 48rem, and the request sheet is also the desktop's centred card
+       (board DeskSpacePropose), so it must stay in the page at every width. *@
+    @if (ShowsProposeSheet)
+    {
+        <StudioRequestSheet Home="_home" Slug="@Slug" Open="@(Sheet == ProposeSheet)" ViewerId="_viewerId" />
+    }
 }
 
 
@@ -368,6 +377,7 @@ else
     private const string PlansSheet = "plans";
     private const string CondSheet = "cond";
     private const string HallsSheet = "halls";
+    private const string ProposeSheet = "propose";
     private const string TeachersSheet = "teachers";
     [SupplyParameterFromQuery(Name = "sheet")] public string? Sheet { get; set; }
     [SupplyParameterFromQuery(Name = "day")] public string? Day { get; set; }
@@ -387,6 +397,11 @@ else
     private PlatformActorId? _viewerId;
     private bool _canFollow;
     private bool _isFollowing;
+
+    // #7415 — «Запропонувати заняття» is offered from «В обраному» only (D19-F3), and only where there is a teacher to address.
+    private bool ShowsProposeSheet => _canFollow && _isFollowing && _home is not null && SessionRequestComposer.Recipients(_home).Count > 0;
+
+    private string? ProposeHref => ShowsProposeSheet ? $"/s/{Slug}?sheet={ProposeSheet}" : null;
     private bool _followBusy;
     private string? _followError;
 

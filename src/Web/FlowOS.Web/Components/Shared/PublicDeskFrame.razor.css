@@ -378,3 +378,20 @@
     margin-bottom: 24px;
     padding-top: 12px;
 }
+
+/* #7415 (board DeskSpaceFollow): «Запропонувати заняття ›» under the panel — 14/700 in the take ink, underlined, a 44px target. */
+.pub-desk-propose {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--take-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.pub-desk-propose:focus-visible {
+    outline: 2px solid var(--sumi);
+    outline-offset: 2px;
+}

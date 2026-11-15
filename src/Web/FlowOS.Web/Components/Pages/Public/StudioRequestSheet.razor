@@ -1,0 +1,119 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Presentation
+@using FlowOS.Web.Relationships
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ISessionInterestClient SessionInterest
+@inject StudioTime StudioTime
+
+@* #7415 (boards SpacePropose / DeskSpacePropose, D19-F3, ratified in #10433) — «Запит на заняття» over the space's front
+   door, opened from «Запропонувати заняття ›» (`?sheet=propose`), which is drawn only when the viewer already has the space
+   «В обраному». The request goes to the TEACHER chosen in «Кому» (PractitionerId); the space is only the hint (StudioHintId).
+   Nobody but the addressee ever reads it (D19-F3). «Що» and «Коли зручно» are not fields of the aggregate: they travel in
+   its note, the window is the next day's morning, the format is SessionFormat.Individual — no domain change (owner, #7415).
+   The button reads «Надіслати», not «Надіслати Марії»: a name is never declined (D52-E5) and «Кому» names the teacher. *@
+
+<StudioSheetFrame Id="propose" Open="Open" Home="Home" Slug="@Slug" Title="@Localizer["SessionRequest.Title"]" Short="true" Centered="true">
+    @if (_sent)
+    {
+        <p class="srs-done flow-inline-message flow-inline-message-success" role="status">@Localizer["SessionRequest.Sent", WhomName]</p>
+        <a class="srs-close" href="/s/@Slug">@Localizer["StudioSheet.Close"]</a>
+    }
+    else if (Recipients.Count == 0)
+    {
+        <p class="srs-none">@Localizer["SessionRequest.NoTeachers"]</p>
+    }
+    else
+    {
+        @if (Recipients.Count == 1)
+        {
+            <div class="srs-row">
+                <span class="srs-row-label">@Localizer["SessionRequest.Whom"]</span>
+                <span class="srs-row-value">@Recipients[0].Name</span>
+            </div>
+        }
+        else
+        {
+            <OptionPicker TValue="Guid" Name="request-whom" Label="@Localizer["SessionRequest.Whom"]"
+                          Options="_whomOptions" Clearable="false" @bind-Value="_whom" />
+        }
+        <FlowLineField Name="request-what" Label="@Localizer["SessionRequest.What"]" MaxLength="80" @bind-Value="_what" />
+        <FlowLineField Name="request-when" Label="@Localizer["SessionRequest.When"]" MaxLength="120" @bind-Value="_when" />
+
+        <div class="srs-format-label" id="srs-format-label">@Localizer["SessionRequest.Format"]</div>
+        <div class="srs-format" role="radiogroup" aria-labelledby="srs-format-label">
+            @foreach (var option in Formats)
+            {
+                <button type="button" role="radio" class="srs-format-opt" aria-checked="@(_format == option ? "true" : "false")"
+                        @onclick="() => _format = option">@Localizer[$"SessionRequest.Format.{option}"]</button>
+            }
+        </div>
+
+        @if (_error is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+        }
+        <button type="button" class="srs-send" disabled="@(_busy || !CanSend)" @onclick="SendAsync">@Localizer["SessionRequest.Send"]</button>
+    }
+</StudioSheetFrame>
+
+@code {
+    [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
+    [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public PlatformActorId? ViewerId { get; set; }
+
+    private static readonly SessionRequestFormat[] Formats = [SessionRequestFormat.Hall, SessionRequestFormat.Online, SessionRequestFormat.Any];
+
+    private IReadOnlyList<PickerOption<Guid>> _whomOptions = [];
+    private Guid _whom;
+    private string? _what;
+    private string? _when;
+    private SessionRequestFormat _format = SessionRequestFormat.Hall;
+    private bool _busy;
+    private bool _sent;
+    private string? _error;
+
+    private IReadOnlyList<SessionRequestRecipient> Recipients => SessionRequestComposer.Recipients(Home);
+
+    private string WhomName => Recipients.FirstOrDefault(r => r.ActorId == _whom)?.Name ?? string.Empty;
+
+    private bool CanSend => ViewerId is not null && Recipients.Any(r => r.ActorId == _whom) && !string.IsNullOrWhiteSpace(_what);
+
+    protected override void OnParametersSet()
+    {
+        var recipients = Recipients;
+        _whomOptions = [.. recipients.Select(r => new PickerOption<Guid>(r.ActorId, r.Name))];
+        if (_whom == Guid.Empty || recipients.All(r => r.ActorId != _whom))
+            _whom = recipients.Count > 0 ? recipients[0].ActorId : Guid.Empty;
+    }
+
+    private async Task SendAsync()
+    {
+        if (_busy || !CanSend || ViewerId is not { } viewer) return;
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            var window = SessionRequestComposer.Window(StudioTime);
+            var note = SessionRequestComposer.Note(_what, _when, Localizer[$"SessionRequest.Format.{_format}"].Value);
+            TenantId? hint = Home.TenantId is { } tenant ? new TenantId(tenant) : null;
+            await SessionInterest.RequestAsync(viewer, new PlatformActorId(_whom), window, SessionFormat.Individual, note, hint, CancellationToken.None);
+            _sent = true;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

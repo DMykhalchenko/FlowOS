@@ -97,6 +97,12 @@
 
         <div class="pub-desk-panel">@ChildContent</div>
 
+        @* #7415 (board DeskSpaceFollow): the entry to «Запит на заняття» under the panel, for a viewer who has the space «В обраному». *@
+        @if (!string.IsNullOrEmpty(ProposeHref))
+        {
+            <a class="pub-desk-propose" href="@ProposeHref">@ProposeLabel</a>
+        }
+
         @if (!string.IsNullOrEmpty(Notice))
         {
             <p class="pub-desk-notice flow-inline-message flow-inline-message-error" role="alert">@Notice</p>
@@ -246,6 +252,10 @@
 
     // An inline message above the actions (a refused follow).
     [Parameter] public string? Notice { get; set; }
+
+    [Parameter] public string? ProposeHref { get; set; }
+
+    [Parameter] public string ProposeLabel { get; set; } = "";
 
     // The wordmark on the photo leads to the catalog, as the phone hero's «на FlowOS» does (D19-S5, D36-K7).
     [Parameter] public string BrandHref { get; set; } = "/practitioners";

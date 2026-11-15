@@ -1,0 +1,87 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #7415 — boards SpacePropose / DeskSpacePropose: rows 56px (label 12, value 16), the format as a radiogroup of three underlined
+   cells 46px, the send key 56px with a 28px radius in the take colour. The frame is StudioSheetFrame's. */
+
+.srs-row {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.srs-row-label,
+.srs-format-label {
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.srs-row-value {
+    margin-top: 2px;
+    font-size: 16px;
+    color: var(--sumi);
+}
+
+.srs-format-label {
+    margin-top: 14px;
+}
+
+.srs-format {
+    display: flex;
+}
+
+.srs-format-opt {
+    flex: 1 1 0;
+    height: 46px;
+    border: 0;
+    border-bottom: 1px solid var(--line-soft);
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.srs-format-opt[aria-checked="true"] {
+    border-bottom: 2px solid var(--take-ink);
+    color: var(--take-ink);
+}
+
+.srs-format-opt:focus-visible,
+.srs-send:focus-visible,
+.srs-close:focus-visible {
+    outline: 2px solid var(--sumi);
+    outline-offset: 2px;
+}
+
+.srs-send {
+    width: 100%;
+    margin-top: 24px;
+    height: 56px;
+    border: 0;
+    border-radius: 28px;
+    background: var(--cta-fill);
+    color: var(--cta-ink);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.srs-send:disabled {
+    background: transparent;
+    border: 1px dashed var(--line-1);
+    color: var(--sumi-3);
+}
+
+.srs-close {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--take-ink);
+    font-weight: 700;
+}
+
+.srs-none {
+    margin: 12px 0 0;
+    color: var(--sumi-2);
+}

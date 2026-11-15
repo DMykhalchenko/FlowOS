@@ -95,6 +95,11 @@
         {
             <p class="pub-hero-meta">@Meta</p>
         }
+        @* #7415 (board SpaceFollow): the entry to «Запит на заняття», drawn only for a viewer who already has the space «В обраному». *@
+        @if (!string.IsNullOrEmpty(ProposeHref))
+        {
+            <a class="pub-hero-propose" href="@ProposeHref">@ProposeLabel</a>
+        }
         @* #10318: «Проведено N занять на FlowOS» — the held-class count, on the phone too (board PublicProfile); absent when the teacher has held none. *@
         @if (!string.IsNullOrEmpty(Held))
         {
@@ -261,6 +266,10 @@
 
     // An inline message that must sit over the photo (a refused follow).
     [Parameter] public string? Notice { get; set; }
+
+    [Parameter] public string? ProposeHref { get; set; }
+
+    [Parameter] public string ProposeLabel { get; set; } = "";
 
     // «на FlowOS» — the attribution line under the actions. D19-S5: it leads to the catalog (the way back for a
     // visitor who arrived by a link and has no list to return to); the route is still the owner's call (D36-K7).

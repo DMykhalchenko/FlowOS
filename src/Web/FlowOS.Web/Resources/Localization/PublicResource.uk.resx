@@ -8600,4 +8600,40 @@
   <data name="EventTeacher.FindNote" xml:space="preserve">
     <value>Записані дізнаються, коли заміна буде. Якщо ніхто не погодиться, {0} вирішить, що робити із заняттям.</value>
   </data>
+  <data name="SessionRequest.Entry" xml:space="preserve">
+    <value>Запропонувати заняття</value>
+  </data>
+  <data name="SessionRequest.Title" xml:space="preserve">
+    <value>Запит на заняття</value>
+  </data>
+  <data name="SessionRequest.Whom" xml:space="preserve">
+    <value>Кому</value>
+  </data>
+  <data name="SessionRequest.What" xml:space="preserve">
+    <value>Що</value>
+  </data>
+  <data name="SessionRequest.When" xml:space="preserve">
+    <value>Коли зручно</value>
+  </data>
+  <data name="SessionRequest.Format" xml:space="preserve">
+    <value>Формат</value>
+  </data>
+  <data name="SessionRequest.Format.Hall" xml:space="preserve">
+    <value>У залі</value>
+  </data>
+  <data name="SessionRequest.Format.Online" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="SessionRequest.Format.Any" xml:space="preserve">
+    <value>Байдуже</value>
+  </data>
+  <data name="SessionRequest.Send" xml:space="preserve">
+    <value>Надіслати</value>
+  </data>
+  <data name="SessionRequest.Sent" xml:space="preserve">
+    <value>Запит надіслано. Його бачить лише {0}.</value>
+  </data>
+  <data name="SessionRequest.NoTeachers" xml:space="preserve">
+    <value>У цьому просторі поки немає викладачів, яким можна написати.</value>
+  </data>
 </root>
