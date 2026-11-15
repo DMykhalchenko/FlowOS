@@ -8,7 +8,7 @@
 @inject IJSRuntime JS
 @implements IAsyncDisposable
 
-<div class="ar ar--@Variant @(Keys.Count(Shown) == 1 ? "ar--one" : null)" role="toolbar" aria-label="@Label" @ref="_root">
+<div class="ar ar--@Variant @RowClass" role="toolbar" aria-label="@Label" @ref="_root">
     @foreach (var key in Keys.Where(Shown))
     {
         var k = key;
@@ -50,6 +50,16 @@
 
     // A page's own back key (DockRoles.PageBack) is never drawn in the row; the drill-in exit only in the phone's dock.
     private bool Shown(DockKey key) => key.Role != DockRoles.PageBack && (Variant != "foot" || key.Role != DockRoles.Exit);
+
+    // D52-K19 (board DockKeyGrid, #10413): the keys stand on a grid of three cells. Three keys fill them; two stand in cells 1 and 3; a lone «Назад» stands in cell 1 and any other lone key in cell 3.
+    // So a key keeps its place from one state of a sheet to the next (the destructive key of a confirmation step stands under the key that opened it).
+    private string? RowClass => Keys.Where(Shown).ToList() switch
+    {
+        [var only] when only.Role is DockRoles.Back or DockRoles.Exit => "ar--one ar--back",
+        [_] => "ar--one",
+        [_, _] => "ar--two",
+        _ => null
+    };
 
     private string? _openLabel;
     private ElementReference _menu;

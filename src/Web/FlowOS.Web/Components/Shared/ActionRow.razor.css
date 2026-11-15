@@ -6,12 +6,37 @@
     width: 100%;
 }
 
+/* D52-K19 (board DockKeyGrid, #10413): the keys stand on a grid of three cells, each a third of the row. Three keys fill them (equal cells below); two stand in cells 1 and 3, the middle empty; a lone key stands in cell 3,
+   and a lone «Назад» in cell 1 — so the destructive key of a confirmation step stands under the key that opened it, and no state of a sheet moves a key sideways. */
 .ar--one {
     justify-content: flex-end;
 }
 
-/* A lone key keeps its own cell width and sits at the end; with two or more, every key gets an EQUAL cell, so the circle centres stand on even steps whatever the labels say. */
+.ar--one.ar--back {
+    justify-content: flex-start;
+}
+
 .ar--one .ar-key {
+    flex: 0 0 calc(100% / 3);
+    min-width: 76px;
+}
+
+.ar--two .ar-key {
+    flex: 0 0 calc(100% / 3);
+}
+
+.ar--two .ar-key + .ar-key {
+    margin-left: auto;
+}
+
+/* The middle cell of two keys is empty, so a label longer than its third («Скасувати заняття» at 360 px) spills into it instead of being cut with an ellipsis. */
+.ar--two .ar-label,
+.ar--one .ar-label {
+    max-width: none;
+    overflow: visible;
+}
+
+.ar-key {
     flex: 0 0 auto;
     min-width: 76px;
 }
@@ -134,6 +159,10 @@
 
     .ar--dock .ar-label {
         overflow: visible;
+    }
+
+    .ar--dock .ar-key + .ar-key {
+        margin-left: 0;
     }
 }
 
