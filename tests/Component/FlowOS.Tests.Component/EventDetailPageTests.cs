@@ -8210,6 +8210,22 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shs")));
     }
 
+    [Fact]
+    public void ALeaderWhoIsNotTheSpace_IsNotOfferedTheReplaceEntry_ThoughTheOldBodyIsDrawn()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        var teachesOnly = AccessFor(PersonOccurrenceRoles.Teaching, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.Leads, inOwnSpace: false);
+        UseOwnerLeadsDetail(flagOn: true, teachesOnly, null);
+
+        var cut = RenderAsHost(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));   // the positive half: the body IS drawn, with the teacher's row
+        Assert.NotEmpty(cut.FindAll(".ev-person"));
+        Assert.Empty(cut.FindAll(".ev-person-replace, .eov-replace"));
+    }
+
     [Theory]
     [InlineData("Draft", false)]
     [InlineData("Cancelled", false)]
