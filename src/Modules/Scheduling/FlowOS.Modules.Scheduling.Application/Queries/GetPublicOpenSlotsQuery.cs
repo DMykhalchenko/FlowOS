@@ -45,7 +45,7 @@ public sealed class GetPublicOpenSlotsHandler
         // handler also backs: following a teacher does not make their private sessions yours to see.
         var slots = (await _slots
             .GetAllBookingOpenByDateRangeAsync(query.From, query.To, cancellationToken)
-            .ConfigureAwait(false)).Where(s => !s.ByInvitation).ToList();
+            .ConfigureAwait(false)).Where(s => s.IsListedPublicly).ToList();
 
         // #9975, DEC-139 — a class of someone hidden everywhere is not a public offer.
         slots = [.. await HiddenSlotFilter.WithoutHiddenAsync(slots, _hiddenActors, _instructors, query.HideLevel, cancellationToken).ConfigureAwait(false)];
