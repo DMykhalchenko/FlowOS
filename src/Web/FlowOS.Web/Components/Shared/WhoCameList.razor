@@ -18,7 +18,7 @@
                ON when the step opens, written with «Готово»; a viewer who is not that host sees the name and no switch (DEC-147 item 5). The counter counts students only. *@
             <li class="wcl-row wcl-row--host" data-part="host">
                 <div class="wcl-line">
-                    <span class="wcl-avatar" aria-hidden="true">@Initial(HostName)</span>
+                    <span class="wcl-avatar" aria-hidden="true">@Initial(string.IsNullOrWhiteSpace(Host.DisplayName) ? HostName : Host.DisplayName)</span>
                     <span class="wcl-name wcl-name--host"><span>@HostName</span><span class="wcl-role">@Localizer["Detail.WhoCame.HostRole"]</span></span>
                     @if (HostSwitchable)
                     {
