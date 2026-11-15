@@ -77,6 +77,28 @@ public sealed class RentChargeLandlordListTests(SharedPostgresContainer postgres
         Assert.Equal(40_000, page.SettledInMonthKopecks);
     }
 
+    // #7462 (DEC-268, D25-O4) — the rent in «надійшло» is the Settled charges alone, counted once, by when they were settled, in the window [from, to): a Due, Waived or Cancelled
+    // charge is no money, the window's end is exclusive, and another landlord's charge is not this one's.
+    [Fact]
+    public async Task TheRentOfAWindow_IsTheSettledChargesOfThisLandlordSettledInIt_AndNothingElse()
+    {
+        var inside = Charge(40_000, At(10, 1)); inside.Settle(At(10, 12));
+        var alsoInside = Charge(5_000, At(10, 2)); alsoInside.Settle(At(10, 31, 23, 59));
+        var onTheEnd = Charge(1_000, At(10, 2)); onTheEnd.Settle(At(11, 1, 0, 0));
+        var before = Charge(99_000, At(9, 1)); before.Settle(At(9, 30));
+        var due = Charge(25_000, At(10, 7));
+        var waived = Charge(7_000, At(10, 2)); waived.Waive("goodwill", At(10, 3));
+        var cancelled = Charge(3_000, At(10, 2)); cancelled.Cancel("hall-cancelled", At(10, 4));
+        var another = Charge(88_000, At(10, 1), TenantId.New()); another.Settle(At(10, 12));
+        await SaveAsync(inside, alsoInside, onTheEnd, before, due, waived, cancelled, another);
+
+        await using var ctx = new LeasingDbContext(Options());
+        var handler = new SumRentSettledForLandlordHandler(new RentChargeRepository(ctx));
+
+        Assert.Equal(45_000, await handler.HandleAsync(new SumRentSettledForLandlordQuery(Landlord, At(10, 1, 0), At(11, 1, 0)), CancellationToken.None));
+        Assert.Equal(0, await handler.HandleAsync(new SumRentSettledForLandlordQuery(Landlord, At(12, 1, 0), At(12, 31, 0)), CancellationToken.None));
+    }
+
     // The month is the STUDIO's. In Kyiv (UTC+2 after the clocks went back) 21:30Z on the 31st is 23:30 on the 31st — October; 22:30Z is
     // 00:30 on the 1st — November. Read in UTC both would be October.
     [Fact]

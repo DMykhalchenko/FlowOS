@@ -54,6 +54,21 @@ public sealed class PaymentRepository : IPaymentRepository
                   select payment)
             .ToListAsync(cancellationToken);
 
+    // Money that moved and stayed: a Charge or Cash row that is Completed (online, POS) or Accepted (recorded by the host), counted at the moment it settled — not when the
+    // checkout was opened. A Comp, WriteOff or CreditOwed row moves none, a Refund row is the money going back, and a payment later refunded is no longer in these two statuses.
+    public async Task<long> SumReceivedByTenantInWindowAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => await (from payment in _db.Payments
+                  join order in _db.Orders on payment.OrderId equals order.Id
+                  where payment.TenantId == tenantId
+                     && order.Payee.Kind == ConnectionOwnerKind.Studio
+                     && order.Payee.Id == tenantId.Value
+                     && (payment.Kind == SettlementKind.Charge || payment.Kind == SettlementKind.Cash)
+                     && ((payment.Status == PaymentStatus.Completed && payment.CompletedAt >= @from && payment.CompletedAt < to)
+                      || (payment.Status == PaymentStatus.Accepted && payment.AcceptedAt >= @from && payment.AcceptedAt < to))
+                  select (long?)payment.AmountKopecks)
+            .SumAsync(cancellationToken) ?? 0;
+
     public Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken cancellationToken)
     {
         var query = _db.Payments.Where(p => p.TenantId == tenantId);

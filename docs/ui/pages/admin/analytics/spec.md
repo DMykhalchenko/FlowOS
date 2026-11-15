@@ -52,6 +52,21 @@ for a window the studio picks, read from the same tables the ops-facing Grafana 
 read. No new counting mechanism — see the metrics table below for the exact `EventRollup`/
 `PaymentFunnelRollup` values each row composes over.
 
+## The read model of the overview (#7462, DEC-268)
+
+`ISpaceOverviewClient.GetAsync(tenant, period)` (`src/Web/FlowOS.Web/Overview/`) is what the overview page reads. It is a composition in Web over the module that owns each number; Payments and Leasing are read there and never reference each other (D25-K1, D18-H5). Every section is read on its own, and one that fails is **null — unknown, never a zero nobody measured**; the page still answers with the rest.
+
+| Number | Source | Rule |
+|---|---|---|
+| Відвідування (D25-O3) | Scheduling (the class, its start and places) + Attendance (`CountPresentStudentsBySlotsQuery`) | Students marked Present at a class of the period that was **sealed**; a cancelled class and a class not yet closed are not counted. Not the event counters of `EventRollup`: a counter only goes up (a mark taken back, a correction after the seal) and counts the teacher beside the students. |
+| Заповненість (D25-O3) | the same closed classes | places taken ÷ places of the closed classes, a class capped at its capacity (a walk-in over it counts as full), a class with no capacity left out. No class with places → no number («замало даних»), never 0%. |
+| Надійшло (D25-O4, K1) | Payments `GetTenantReceivedInWindowQuery` + Leasing `SumRentSettledForLandlordQuery` | students: `Charge`/`Cash` rows `Completed`/`Accepted`, **by when they settled**, paid to the studio itself; rent: `RentCharge` **Settled** only, by `SettledAt`, counted once. The two are shown apart («учні N · оренда N») and added once; a half that could not be read makes the total unknown. A payment refunded later leaves the period it was received in. |
+| Нові учні (D25-O3) | CRM `GetJoinedInWindowAsync` + `IClientVisitsClient` | clients who joined in the period; «повернулись» — of them, those with a second visit. |
+| Відвідування по тижнях (D25-O5) | the closed classes | Monday–Sunday weeks in the owner's zone, a week by the day the class started; the week holding today is flagged `IsUnfinished`. A week shows the five ending with it; a month and a quarter show their own weeks. |
+| Заповненість занять (D25-O6) | the closed classes | classes of one title at one time of day, with the days they run on, fullest first. |
+
+The period (Week / Month / Quarter) is drawn in the owner's zone (`StudioTime`); the comparison is with the **previous full period**, and there is none when that period is empty or unknown (`PercentChange` → null; the fill compares in points). The numbers exist after the first closed class (`HasClosedClass`, DEC-286).
+
 ## Metrics (source-of-truth mapping — no invented counting)
 
 Every displayed number is a straight tenant-scoped sum over an existing rollup row for the selected

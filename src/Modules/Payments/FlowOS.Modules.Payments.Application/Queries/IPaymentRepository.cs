@@ -157,6 +157,11 @@ public interface IPaymentRepository
     // question of a table that only carries a tenant.
     Task<IReadOnlyList<Payment>> GetByPayeeInWindowAsync(ConnectionOwner payee, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
+    // #7462 (DEC-268, D25-O3) — «надійшло» of a space: the money that reached this studio in [from, to), summed in the database. A default member, so the many test doubles of
+    // this interface need no change; PaymentRepository overrides it with the real sum.
+    Task<long> SumReceivedByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
+
     Task AddAsync(Payment payment, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 

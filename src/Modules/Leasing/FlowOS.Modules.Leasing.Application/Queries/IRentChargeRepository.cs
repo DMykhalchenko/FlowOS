@@ -27,6 +27,11 @@ public interface IRentChargeRepository
         int take,
         CancellationToken cancellationToken);
 
+    // #7462 (DEC-268, D25-O4) — what the landlord was paid in rent in [fromUtc, toUtc): Settled charges only, by the moment they were settled. A Due, Waived or Cancelled charge is no money received.
+    // A default member, so the test doubles of this interface need no change; RentChargeRepository overrides it with the real sum.
+    Task<long> SumSettledForLandlordInWindowAsync(TenantId landlordTenantId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
+
     // #6315 — every charge raised under ONE lease, for the lease sheet's «use» block. Scoped by the
     // landlord's tenant as well as the lease id: a lease id alone is a Guid a caller supplies, and the
     // tenant is what keeps one studio from reading another's receivables by guessing one.

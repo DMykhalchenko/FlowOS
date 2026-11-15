@@ -27,6 +27,12 @@ public sealed class RentChargeRepository : IRentChargeRepository
             .OrderByDescending(c => c.RecordedAt)
             .ToListAsync(cancellationToken);
 
+    public async Task<long> SumSettledForLandlordInWindowAsync(
+        TenantId landlordTenantId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
+        => await _db.RentCharges.AsNoTracking()
+            .Where(c => c.TenantId == landlordTenantId && c.Status == RentChargeStatus.Settled && c.SettledAt >= fromUtc && c.SettledAt < toUtc)
+            .SumAsync(c => (long?)c.AmountKopecks, cancellationToken).ConfigureAwait(false) ?? 0;
+
     public async Task<RentChargeListPage> QueryForLandlordAsync(
         TenantId landlordTenantId,
         RentChargeStatus? status,

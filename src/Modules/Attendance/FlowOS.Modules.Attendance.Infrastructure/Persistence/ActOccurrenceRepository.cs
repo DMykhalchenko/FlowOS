@@ -248,6 +248,27 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
             .ToList();
     }
 
+    public async Task<IReadOnlyDictionary<Guid, int>> CountPresentStudentsBySlotsAsync(
+        TenantId tenantId, IReadOnlyCollection<Guid> slotIds, CancellationToken cancellationToken)
+    {
+        if (slotIds.Count == 0)
+            return new Dictionary<Guid, int>();
+
+        var wanted = slotIds.Select(id => new SlotId(id)).ToList();
+        var rows = await _db.ActOccurrences
+            .AsNoTracking()
+            .Where(o => o.TenantIdOrNull == tenantId && o.Status == OccurrenceStatus.Sealed && wanted.Contains(o.SlotId))
+            .Select(o => new
+            {
+                o.SlotId,
+                Present = o.Parts.Count(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present),
+            })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows.ToDictionary(r => r.SlotId.Value, r => r.Present);
+    }
+
     public async Task<IReadOnlyList<Guid>> ListAttendedSlotIdsBySubjectInTenantAsync(TenantId tenantId, TrustSubjectRef subject, CancellationToken cancellationToken)
     {
         var rows = await _db.ActOccurrences
