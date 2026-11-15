@@ -96,7 +96,8 @@ public sealed class GetPublicOpenSlotsHandler
                     s.PriceKopecks,
                     s.Owner.Kind == Domain.ValueObjects.SlotOwnerKind.Practitioner ? s.Owner.Id : null,
                     s.EventType.ToString(),
-                    s.Format.ToString());
+                    s.Format.ToString(),
+                    s.BookingOpenedAtUtc);
             })
             .ToList();
     }
@@ -126,4 +127,6 @@ public sealed record PublicSlotDto(
     // for one seat. Trailing and defaulted: every existing construction site keeps compiling.
     string EventType = "Class",
     // #6978 — ClassFormat name, so a feed row never advertises the studio's city for an online class.
-    string Format = "InPerson");
+    string Format = "InPerson",
+    // The moment the class was first opened for booking (ScheduleSlot.BookingOpenedAtUtc) — a stored fact, null for a class opened before the field existed. The sitemap's lastmod for a schedule page.
+    DateTimeOffset? BookingOpenedAtUtc = null);
