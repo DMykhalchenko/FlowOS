@@ -15,10 +15,9 @@
 
 .ssn-link {
     display: inline-flex;
-    align-items: baseline;
+    align-items: center;
     gap: 5px;
     min-height: 44px;
-    align-items: center;
     font: 600 15px/1 var(--sans);
     color: var(--sumi-3);
     text-decoration: none;
