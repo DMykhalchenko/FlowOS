@@ -8555,4 +8555,49 @@
   <data name="Slot.SignUpsMore" xml:space="preserve">
     <value>Ще {0} записаних</value>
   </data>
+  <data name="EventTeacher.CannotCome" xml:space="preserve">
+    <value>Не зможете прийти?</value>
+  </data>
+  <data name="EventTeacher.CannotComeSub" xml:space="preserve">
+    <value>{0} підбере заміну.</value>
+  </data>
+  <data name="EventTeacher.CannotComeTold" xml:space="preserve">
+    <value>Ви повідомили, що не зможете прийти</value>
+  </data>
+  <data name="EventTeacher.CannotComeToldSub" xml:space="preserve">
+    <value>{0} підбирає заміну. Ви лишаєтесь ведучою, доки заміну не призначено.</value>
+  </data>
+  <data name="EventTeacher.FindReplacement" xml:space="preserve">
+    <value>Знайти заміну</value>
+  </data>
+  <data name="EventTeacher.NotNow" xml:space="preserve">
+    <value>Не зараз</value>
+  </data>
+  <data name="EventTeacher.FindAria" xml:space="preserve">
+    <value>Знайти заміну</value>
+  </data>
+  <data name="EventTeacher.FindQuestion" xml:space="preserve">
+    <value>Знайти заміну?</value>
+  </data>
+  <data name="EventTeacher.FindLead" xml:space="preserve">
+    <value>{0} дізнається, що ви не зможете прийти, і підбере заміну. Ви лишаєтесь ведучою, доки заміну не призначено.</value>
+  </data>
+  <data name="EventTeacher.FindWho" xml:space="preserve">
+    <value>Заміну підбирає</value>
+  </data>
+  <data name="EventTeacher.FindBooked" xml:space="preserve">
+    <value>Записані дізнаються</value>
+  </data>
+  <data name="EventTeacher.FindPeople.One" xml:space="preserve">
+    <value>{0} людина</value>
+  </data>
+  <data name="EventTeacher.FindPeople.Few" xml:space="preserve">
+    <value>{0} людини</value>
+  </data>
+  <data name="EventTeacher.FindPeople.Many" xml:space="preserve">
+    <value>{0} людей</value>
+  </data>
+  <data name="EventTeacher.FindNote" xml:space="preserve">
+    <value>Записані дізнаються, коли заміна буде. Якщо ніхто не погодиться, {0} вирішить, що робити із заняттям.</value>
+  </data>
 </root>

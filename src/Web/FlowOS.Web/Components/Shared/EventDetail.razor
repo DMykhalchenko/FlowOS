@@ -52,6 +52,7 @@
 @inject FlowOS.Web.Student.IFollowClient Follows
 @inject FlowOS.Web.Booking.IClassRosterClient RosterClient
 @inject FlowOS.Web.Booking.ILeaderAddClient LeaderAdd
+@inject FlowOS.Web.Scheduling.ISubstitutionClient SubstitutionApi
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject FlowOS.Web.Scheduling.ISignUpListClient SignUps
 @inject FlowOS.Web.Profile.IPastClassClient PastClass
@@ -1072,6 +1073,36 @@
            part — PastClassClient.CanSeeNames decides, server-side; everyone else gets Attendees == null and
            sees only the count above). After the class the question is who came, not who booked, so this
            replaces «Хто записався». Names only: the contact reach stays with the bookings list (#3128). *@
+        @* DEC-255 D21-S1 (#10431, boards EventTeacher / DeskEventTeacher) — the leader of a class in a space she does not host: «Не зможете прийти?» under the numbers, and the link opens the step.
+           Once she has told the space the row says so and offers nothing: she stays the leader until the host puts someone else in. *@
+        @if (LeaderCannotComeRowShown)
+        {
+            <div class="ev-cannot-come" data-testid="leader-cannot-come">
+                <span class="ev-cannot-come-text">
+                    <span class="ev-cannot-come-title">@(_cannotComeAt is null ? Localizer["EventTeacher.CannotCome"] : Localizer["EventTeacher.CannotComeTold"])</span>
+                    <span class="ev-cannot-come-sub">@(_cannotComeAt is null ? string.Format(Localizer["EventTeacher.CannotComeSub"].Value, _model!.StudioName) : string.Format(Localizer["EventTeacher.CannotComeToldSub"].Value, _model!.StudioName))</span>
+                </span>
+                @if (_cannotComeAt is null)
+                {
+                    <button type="button" class="ev-cannot-come-link" disabled="@_busy" @onclick="OpenFindReplacement">@Localizer["EventTeacher.FindReplacement"]</button>
+                }
+            </div>
+        }
+
+        @* D21-S1 (#10431, boards EventTeacherFind / DeskEventTeacherFind) — the step after «Знайти заміну»: what happens, who learns, and the two keys of the dock («Не зараз» · «Знайти заміну»). *@
+        @if (_step == Step.FindReplacement && _model is not null)
+        {
+            <div class="ev-step ev-find" role="group" aria-label="@Localizer["EventTeacher.FindAria"]" @ref="_stepRef">
+                <h2 class="ev-find-question">@Localizer["EventTeacher.FindQuestion"]</h2>
+                <p class="ev-find-lead">@string.Format(Localizer["EventTeacher.FindLead"].Value, _model.StudioName)</p>
+                <div class="ev-find-facts">
+                    <div class="ev-find-fact"><span>@Localizer["EventTeacher.FindWho"]</span><strong>@_model.StudioName</strong></div>
+                    <div class="ev-find-fact"><span>@Localizer["EventTeacher.FindBooked"]</span><strong>@FindBookedPeople</strong></div>
+                </div>
+                <p class="ev-find-note">@string.Format(Localizer["EventTeacher.FindNote"].Value, _model.StudioName)</p>
+            </div>
+        }
+
         @if (_past?.Attendees is { } attendees && _step == Step.None)
         {
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.PresentAria"]">
@@ -2140,7 +2171,7 @@ else if (payOptions.Length == 1)
 
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
-    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked, CancelClass, TakeSeat, LeaderAdd, CancelFree }
+    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked, CancelClass, TakeSeat, LeaderAdd, CancelFree, FindReplacement }
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
 
@@ -2689,6 +2720,13 @@ else if (payOptions.Length == 1)
             _leaderAddRefusal = _leaderAddEligible ? await LeaderAdd.GetRefusalAsync(SlotId, _actor!.Value, CancellationToken.None) : null;
             if (gen != _gen) return; // a newer load superseded this one
 
+            // D21-S1 (#10431) — the leader who does not host the class may tell the space she cannot come; whether she already did is read from the class.
+            _canReportCannotCome = _actor is { } reporter && model?.InstructorActorId == reporter.Value && CannotComeReportable(accessResult, model, _canEdit, CancelClockUtc);
+            _cannotComeAt = _canReportCannotCome && model!.TenantId is { } reportTenant
+                ? await SubstitutionApi.GetLeaderReportAsync(_actor!.Value, reportTenant, SlotId, CancellationToken.None)
+                : null;
+            if (gen != _gen) return; // a newer load superseded this one
+
             // EventOwnerLeads / EventOwnerBooked: asked only of a host whose Host facet is ACTIVE (the same gate the roster of the old body keeps, #3111) who either leads this class or owns the
             // space it is held in and holds a booking on it. The roster client answers LeaderAndSpace / Space for exactly that viewer and null for anyone else, so a refusal leaves the old body.
             var ownerBooked = ownsSpaceNotLeading && bookingId is not null;
@@ -2813,6 +2851,12 @@ else if (payOptions.Length == 1)
                 // A move, not a destructive act — Primary, and enabled only once a new slot is picked.
                 keys.Add(new DockKey(Localizer["Detail.RescheduleHere"].Value, "schedule", EventCallback.Factory.Create(this, ConfirmReschedule), DockKeyKind.Primary,
                     Enabled: _selectedNewSlotId is not null && !_busy));
+            }
+            else if (_step == Step.FindReplacement)
+            {
+                // D21-S1 (#10431, boards EventTeacherFind / DeskEventTeacherFind): «Не зараз · Знайти заміну» — the neutral key leaves the step, the main one tells the space.
+                keys.Add(new DockKey(Localizer["EventTeacher.NotNow"].Value, "close", EventCallback.Factory.Create(this, BackFromStep), Enabled: !_busy));
+                keys.Add(new DockKey(Localizer["EventTeacher.FindReplacement"].Value, "check", EventCallback.Factory.Create(this, ReportCannotComeAsync), DockKeyKind.Primary, Enabled: !_busy));
             }
             else if (_step == Step.TakeSeat)
             {
@@ -3508,6 +3552,57 @@ else if (payOptions.Length == 1)
     private bool _leaderAddEligible;
 
     private bool LeaderAddShown => _leaderAddEligible && _step == Step.None && !IsDraftClass;
+
+    // DEC-255 D21-S1 (#10431, boards EventTeacher / EventTeacherFind) — the leader who is NOT the host tells the space she cannot come. Offered only where ScheduleSlot.ReportLeaderCannotCome
+    // would accept it: EventAccess gave her the action, the class is in a status it can change leader in (BookingOpen, Paused, Alarm), has not begun and is not a draft. `_cannotComeAt` is when she
+    // told the space (null: she has not) — read, not guessed, so a reload keeps the row honest.
+    private bool _canReportCannotCome;
+    private DateTimeOffset? _cannotComeAt;
+
+    private static bool CannotComeReportable(FlowOS.Web.Scheduling.EventAccessResult? access, EventDetailViewModel? model, bool isHost, DateTimeOffset nowUtc) =>
+        !isHost && access is not null && access.View.Allows(FlowOS.Web.Scheduling.EventAction.ReportLeaderCannotCome)
+        && model is { TenantId: not null, OwnerActorId: null } m && m.StartUtc > nowUtc
+        && m.Status is nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen) or nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Paused)
+            or nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Alarm);
+
+    private bool LeaderCannotComeRowShown => _canReportCannotCome && _step == Step.None && !IsDraftClass;
+
+    private string FindBookedPeople => FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "EventTeacher.FindPeople", _model?.Booked ?? 0);
+
+    private Task OpenFindReplacement()
+    {
+        if (_busy || _model is null || !_canReportCannotCome || _cannotComeAt is not null)
+            return Task.CompletedTask;
+        EnterStep(Step.FindReplacement);
+        return Task.CompletedTask;
+    }
+
+    private async Task ReportCannotComeAsync()
+    {
+        if (_busy || _model?.TenantId is not { } tenantId || _actor is not { } actor || !_canReportCannotCome || _cannotComeAt is not null)
+            return;
+
+        _busy = true;
+        _notice = null;
+        StateHasChanged();
+        try
+        {
+            await SubstitutionApi.ReportLeaderCannotComeAsync(actor, tenantId, SlotId, CancellationToken.None);
+            _busy = false;
+            _step = Step.None;
+            await LoadAsync();
+            await OnBookingChanged.InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
 
     private Task OpenLeaderAdd()
     {

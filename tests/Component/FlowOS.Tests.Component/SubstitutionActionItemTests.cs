@@ -193,6 +193,38 @@ public sealed class SubstitutionActionItemTests : IDisposable
     }
 
     [Fact]
+    public async Task TheLeaderSayingSheCannotCome_LeavesTheClassWithTheHost_AndTheNewLeaderClosesIt()
+    {
+        _slot.ReportLeaderCannotCome(_slot.InstructorId!.Value, Now);
+        var reported = _slot.DomainEvents.OfType<SlotLeaderCannotCome>().Single();
+
+        await SendAsync(new SlotLeaderCannotComeActionItemHandler(Create(), _slots, _time), reported);
+        await SendAsync(new SlotLeaderCannotComeActionItemHandler(Create(), _slots, _time), reported);
+
+        var needed = (await OfTypeAsync(ActionItemType.LeaderNeeded))!;
+        Assert.Equal(ActionItemRecipient.ForSpace(Studio).ToString(), needed.RecipientRef);
+        Assert.Equal(_slot.Id.Value, needed.SubjectId);
+        Assert.Equal(Start, needed.DeadlineUtc);
+        Assert.Equal(ActionItemStatus.Open, needed.Status);
+
+        _slot.ReplaceLeader(StudioInstructorId.New(), Now.AddHours(1));
+        await SendAsync(new SlotLeaderReplacedActionItemHandler(Resolve(), _time), _slot.DomainEvents.OfType<SlotLeaderReplaced>().Single());
+
+        Assert.NotEqual(ActionItemStatus.Open, (await OfTypeAsync(ActionItemType.LeaderNeeded))!.Status);
+    }
+
+    [Fact]
+    public async Task ALeaderReportOfAClassThatHasBegun_GetsNoItemForTheHost()
+    {
+        _slot.ReportLeaderCannotCome(_slot.InstructorId!.Value, Now);
+        var late = new FixedTime(Start.AddMinutes(5));
+
+        await SendAsync(new SlotLeaderCannotComeActionItemHandler(Create(), _slots, late), _slot.DomainEvents.OfType<SlotLeaderCannotCome>().Single());
+
+        Assert.Null(await OfTypeAsync(ActionItemType.LeaderNeeded));
+    }
+
+    [Fact]
     public async Task AClassThatHasBegun_GetsNoItemForTheHost()
     {
         var request = NewRequest();

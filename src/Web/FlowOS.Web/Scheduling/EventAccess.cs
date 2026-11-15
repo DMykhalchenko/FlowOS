@@ -21,7 +21,7 @@ public static class EventAccess
     private static EventView LeaderView => new(true,
         Public | EventField.BookedCount | EventField.Names | EventField.FirstTimers | EventField.PaymentOfEach | EventField.StudentNote
         | EventField.PhoneIfConsented | EventField.Queue,
-        EventAction.MessageAll | EventAction.Edit | EventAction.CancelClass);
+        EventAction.MessageAll | EventAction.Edit | EventAction.CancelClass | EventAction.ReportLeaderCannotCome);
 
     private static EventView SpaceView => new(true,
         Public | EventField.BookedCount | EventField.Names | EventField.FirstTimers | EventField.PaymentOfEach | EventField.PaymentSum

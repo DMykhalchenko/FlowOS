@@ -444,6 +444,10 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("instructor_id");
 
+                    b.Property<DateTimeOffset?>("LeaderCannotComeAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("leader_cannot_come_at_utc");
+
                     b.Property<DateTimeOffset?>("LeaderReplacedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("leader_replaced_at_utc");

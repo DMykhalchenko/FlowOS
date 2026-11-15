@@ -12,12 +12,18 @@ internal static class SubstitutionSeeking
     public static async Task<HashSet<ScheduleSlotId>> SlotIdsAsync(
         ISubstitutionRequestRepository? requests, TenantId tenant, IReadOnlyList<ScheduleSlot> slots, CancellationToken cancellationToken)
     {
-        if (requests is null || slots.Count == 0)
+        if (slots.Count == 0)
             return [];
+
+        // The leader said she cannot come (#10431): the class looks for a replacement until the host puts someone in, which clears the mark.
+        HashSet<ScheduleSlotId> seeking = [.. slots.Where(s => s.LeaderCannotComeAtUtc.HasValue).Select(s => s.Id)];
+        if (requests is null)
+            return seeking;
 
         var latest = await requests.GetLatestForSlotsAsync(tenant, [.. slots.Select(s => s.Id)], cancellationToken).ConfigureAwait(false);
         var byId = slots.ToDictionary(s => s.Id);
-        return [.. latest.Where(r => IsSeeking(r, byId[r.SlotId])).Select(r => r.SlotId)];
+        seeking.UnionWith(latest.Where(r => IsSeeking(r, byId[r.SlotId])).Select(r => r.SlotId));
+        return seeking;
     }
 
     private static bool IsSeeking(SubstitutionRequest request, ScheduleSlot slot) => request.Status switch
