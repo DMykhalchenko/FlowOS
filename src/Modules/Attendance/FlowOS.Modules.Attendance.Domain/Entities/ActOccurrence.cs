@@ -96,6 +96,10 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // before this existed: then no single person is named and the host conducts — see EnsureConductor.
     public TrustSubjectRef? Conductor { get; private set; }
 
+    // DEC-255 D21-K9 (#7428) — who led before the host moved the Teacher part, kept for the record. Set once, by the first move:
+    // a second move keeps the person the class was first given to, not the previous substitute. Null while the part never moved.
+    public TrustSubjectRef? OriginalLeader { get; private set; }
+
     public IReadOnlyList<ParticipantPart> Parts => _parts.AsReadOnly();
     public IReadOnlyList<IssuedTrustSignal> IssuedSignals => _issuedSignals.AsReadOnly();
     public IReadOnlyList<ComposedTrustLedgerEdge> ComposedLedgerEdges => _composedLedgerEdges.AsReadOnly();
@@ -327,6 +331,38 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         }
 
         _domainEvents.Add(new ParticipantMarkedPresent(Id, ActRole.Teacher, teacher, CommitKind.Booked, DateTimeOffset.UtcNow));
+    }
+
+    // DEC-255 D21-K9 (#7428) — the conductor is fixed at the start (DEC-147), so Scheduling's AssignInstructor does not move the
+    // Teacher part of an occurrence already open. The host does, with this: the part, the conduct, and so presence, the trust signal
+    // (DEC-245) and mastery (OccurrenceSealedMasteryHandler credits every Present part) go to the person who actually leads, and
+    // the person the class was given to is not credited for a class they did not lead. Only the host; `actingAsHost` is the composing
+    // layer's answer about Identity roles this aggregate cannot see (a studio may have several hosts), the same split as
+    // `actingAsStudioOwner`. A sealed record refuses it. A leader already marked Present stays Present under the host's word for the
+    // new one; a part not yet resolved stays Pending for the new leader to confirm.
+    public void MoveTeacherPart(TrustSubjectRef newLeader, TrustSubjectRef movedBy, bool actingAsHost, DateTimeOffset now)
+    {
+        EnsureOpen();
+        if (!actingAsHost && HostPart?.Subject != movedBy)
+            throw new InvalidOperationException("act.not_host");
+
+        EnsureSubjectNotInDifferentRole(newLeader, ActRole.Teacher);
+
+        var part = _parts.FirstOrDefault(p => p.Role == ActRole.Teacher);
+        var previous = part?.Subject ?? Conductor;
+        if (previous == newLeader && Conductor == newLeader)
+            return;
+
+        if (part is null)
+            LayPart(ParticipantPart.CreatePending(ParticipantPartId.New(), ActRole.Teacher, newLeader));
+        else
+            part.MoveTo(newLeader, movedBy);
+
+        if (previous is { } was && was != newLeader)
+            OriginalLeader ??= was;
+
+        Conductor = newLeader;
+        _domainEvents.Add(new TeacherPartMoved(Id, SlotId, TenantIdOrNull, previous, newLeader, movedBy, now));
     }
 
     // N students per group class; CommitKind = Booked or WalkIn. Idempotent per subject. A Pending

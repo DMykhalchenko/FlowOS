@@ -272,6 +272,7 @@ public sealed class OrphanedHandlerGuardTests
         // written. ConfirmSlotHostingRequestHandler is not here — ScheduleSlot.CreateHostedClass names it as its one
         // producer, which the guard counts as a caller. The expiry sweeper calls ExpireDueSlotHostingRequestsHandler.
         ["SendSlotHostingRequestHandler"] = "#7431 — the teacher's «Надіслати студії» on the event wizard's organiser row is the first caller; the requester comes from the session, never a request field",
+        ["MoveTeacherPartHandler"] = "#7432 — the host's sheet «Заміна викладача» on an open class is the first caller (#7428 built the command)",
         // #7427 — the leader-replacement command layer, landed ahead of the surfaces that call it (DEC-255). The host's sheet «Заміна викладача» and the actions in
         // «Потребує дії» («Прийняти / Відмовитись», «Замінити») are #7432, which is blocked by this task; the student's free cancel is on #7432 too.
     };

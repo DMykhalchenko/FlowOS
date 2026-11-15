@@ -96,6 +96,13 @@ public sealed class AttendanceDbContext : DbContext
                  raw => raw == null ? (TrustSubjectRef?)null : ParseSubject(raw))
              .HasColumnName("conductor")
              .HasMaxLength(64);
+            // DEC-255 D21-K9 (#7428) — who led before the host moved the Teacher part; null while it never moved.
+            b.Property(o => o.OriginalLeader)
+             .HasConversion(
+                 sub => sub.HasValue ? FormatSubject(sub.Value) : null,
+                 raw => raw == null ? (TrustSubjectRef?)null : ParseSubject(raw))
+             .HasColumnName("original_leader")
+             .HasMaxLength(64);
             b.Ignore(o => o.DomainEvents);
 
             // #8652 — xmin-backed optimistic concurrency (same contract as SessionInterestRequest, #6234). Two writers

@@ -44,6 +44,7 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<OpenActOccurrenceHandler>();
         services.AddScoped<OpenOccurrenceOnScheduleHandler>();
         services.AddScoped<RecordTeacherPresentHandler>();
+        services.AddScoped<MoveTeacherPartHandler>();
         services.AddScoped<RecordStudentPresentHandler>();
         services.AddScoped<MarkAllPresentHandler>();
         services.AddScoped<AttachConfirmedWalkInHandler>();

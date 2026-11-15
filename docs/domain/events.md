@@ -620,6 +620,16 @@ the latter.
 - Tenant Requirements: TenantId required for a studio class; null for a studio-less one
 - Idempotency Considerations: setting the state a part already has raises nothing
 
+
+### TeacherPartMoved
+- Classification: Domain Event
+- Description: The host moved the Teacher part of an open class to the person who actually leads it (DEC-255 D21-K9, #7428). The conductor moves with it; presence, the trust signal and `DisciplineMastery` go to the new leader, and the first leader is kept as `ActOccurrence.OriginalLeader`.
+- Producer Context: Attendance (`ActOccurrence.MoveTeacherPart`)
+- Consumer Contexts: none yet — the sheet «Заміна викладача» on an open class (#7432) is the first caller of the command
+- Required Data: OccurrenceId, SlotId, TenantId (nullable), From (null when the class had no teacher part), To, MovedBy, OccurredAtUtc
+- Tenant Requirements: TenantId required for a studio class; null for a studio-less one
+- Idempotency Considerations: moving to the person who already leads raises nothing; a sealed class refuses the command
+
 ### Attendance events that were designed and do not exist
 `AttendanceRemoved`, `NoShowRecorded` and `AttendanceCorrected` were drafted for a live, correctable `AttendanceRecord`. `AttendanceRecord` is a frozen read-only archive (DEC-145) and no code defines or raises any of the three: a no-show is an `AttendanceMarked` whose status is `NoShow`, and nothing removes or corrects a record. The live participation events are those of `ActOccurrence` (`ActOccurrenceOpened`, `ParticipantMarkedPresent`, `PartNotFulfilled`, `OccurrenceSealed`).
 

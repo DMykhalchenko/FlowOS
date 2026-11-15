@@ -9783,6 +9783,7 @@ broken one (#4788).
 - Title: Leader replacement — the request to a teacher, the assignment of an instructor, the original leader, the free cancel (D21 S1–S6, K9–K11)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D21-wizard-plus.md` D21-S1…S6 and §9 (K9, K10, K11).
 - Supplemented: **Supplemented by DEC-275 (D26-W3, K10):** `SlotLeaderReplaced` updates the Wallet pass.
+- Supplemented: **Built in #7428 (2026-11-15):** `ActOccurrence.MoveTeacherPart(newLeader, movedBy, actingAsHost, now)` — host only (`act.not_host`), refused for a sealed class; the Teacher part and the conductor move, the first leader stays in `OriginalLeader`, a Present part stays Present on the host's word and any other state is Pending for the new leader; event `TeacherPartMoved`. No surface yet — #7432.
 - Supplemented: **Built in #7427 (2026-11-01, confirmed by the owner):** `SubstitutionRequest` also has `Cancelled` (the host withdraws a Pending request to ask another teacher, D21-S4 — two live requests for one class would be a wrong state); the host's item after `Declined`/`Expired` is the `ActionItemType.LeaderNeeded` (subject: the class), beside `SubstitutionRequest` (the asked teacher). Both enums are persisted as strings. The student's free cancel (`leader_replaced`) is surfaced by #7432 (board `SubstStudent`); the Wallet pass update by #7232; moving the Teacher part after the open (D21-K9) is #7428.
 - Owner: Danylo
 - Related: #7286, #7402, #7416, #7385, #7349, #7345, DEC-031, DEC-057, DEC-147, DEC-201, DEC-209, DEC-236, DEC-237, DEC-254

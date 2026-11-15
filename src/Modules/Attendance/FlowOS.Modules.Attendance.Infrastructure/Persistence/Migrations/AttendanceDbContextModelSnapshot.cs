@@ -240,6 +240,11 @@ namespace FlowOS.Modules.Attendance.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("opened_at");
 
+                    b.Property<string>("OriginalLeader")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("original_leader");
+
                     b.Property<string>("PracticedDisciplines")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
