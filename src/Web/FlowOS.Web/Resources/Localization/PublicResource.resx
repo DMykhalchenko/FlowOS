@@ -8552,4 +8552,49 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Slot.SignUpsMore" xml:space="preserve">
     <value>{0} more booked</value>
   </data>
+  <data name="EventTeacher.CannotCome" xml:space="preserve">
+    <value>Can't make it?</value>
+  </data>
+  <data name="EventTeacher.CannotComeSub" xml:space="preserve">
+    <value>{0} will find a replacement.</value>
+  </data>
+  <data name="EventTeacher.CannotComeTold" xml:space="preserve">
+    <value>You told the space you can't come</value>
+  </data>
+  <data name="EventTeacher.CannotComeToldSub" xml:space="preserve">
+    <value>{0} is finding a replacement. You stay the leader until one is assigned.</value>
+  </data>
+  <data name="EventTeacher.FindReplacement" xml:space="preserve">
+    <value>Find a replacement</value>
+  </data>
+  <data name="EventTeacher.NotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="EventTeacher.FindAria" xml:space="preserve">
+    <value>Find a replacement</value>
+  </data>
+  <data name="EventTeacher.FindQuestion" xml:space="preserve">
+    <value>Find a replacement?</value>
+  </data>
+  <data name="EventTeacher.FindLead" xml:space="preserve">
+    <value>{0} will learn you can't come and will find a replacement. You stay the leader until one is assigned.</value>
+  </data>
+  <data name="EventTeacher.FindWho" xml:space="preserve">
+    <value>Replacement found by</value>
+  </data>
+  <data name="EventTeacher.FindBooked" xml:space="preserve">
+    <value>Booked people will learn</value>
+  </data>
+  <data name="EventTeacher.FindPeople.One" xml:space="preserve">
+    <value>{0} person</value>
+  </data>
+  <data name="EventTeacher.FindPeople.Few" xml:space="preserve">
+    <value>{0} people</value>
+  </data>
+  <data name="EventTeacher.FindPeople.Many" xml:space="preserve">
+    <value>{0} people</value>
+  </data>
+  <data name="EventTeacher.FindNote" xml:space="preserve">
+    <value>Booked people will be told when a replacement is found. If nobody agrees, {0} will decide what to do with the class.</value>
+  </data>
 </root>

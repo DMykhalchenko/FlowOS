@@ -161,6 +161,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // DEC-255 D21-S5/K10 (#7427) — when the leader was LAST replaced; null on a class whose leader never was. A booking made BEFORE this instant was made for another leader and may be
     // cancelled free (the family «заняття змінено хостом», like MovedOnlineAtUtc). Booking cannot see this module, so the caller reads it here and hands it over.
     public DateTimeOffset? LeaderReplacedAtUtc { get; private set; }
+    // DEC-255 D21-S1 (#10431) — when the leader said she cannot come, until the host puts someone else in (ReplaceLeader clears it) or the class is cancelled. The leader reads it back
+    // («you told the space»), the host's «Марія не зможе → Замінити» item is opened from the event it raised. Null while nobody reported.
+    public DateTimeOffset? LeaderCannotComeAtUtc { get; private set; }
     // The feed's «заміна» mark: the class is led by someone other than who was first assigned.
     public bool LeaderReplaced => OriginalLeaderId is { } original && InstructorId != original;
     // #7307 (DEC-201 D13-R5) — the start the attendees were FIRST told, kept when a BookingOpen slot's time first changes
@@ -922,10 +925,37 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
 
         OriginalLeaderId ??= previous;
         LeaderReplacedAtUtc = nowUtc;
+        LeaderCannotComeAtUtc = null;
 
         Touch();
         AddDomainEvent(new SlotLeaderReplaced(TenantId, Id, OriginalLeaderId.Value, previous, newLeader, nowUtc));
         AddDomainEvent(new SlotInstructorAssigned(TenantId, Id, newLeader, nowUtc));
+    }
+
+    // DEC-255 D21-S1 (#10431) — the leader of a class that has not begun says she cannot come. She stays the leader until the host replaces her (EventTeacherFind: «Ви лишаєтесь
+    // ведучою, доки заміну не призначено»); this only tells the space. The same window ReplaceLeader accepts, so the entry is offered exactly where the host can act on it. A second
+    // report while one stands changes nothing and raises nothing. A class with parts counts every part's leader as «a leader of the class».
+    public void ReportLeaderCannotCome(StudioInstructorId reporter, DateTimeOffset nowUtc)
+    {
+        EnsureNotCancelled();
+
+        if (Status is not (ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused or ScheduleSlotStatus.Alarm))
+            throw new InvalidOperationException("schedule.slot_not_replaceable");
+
+        if (TimeRange is not { } range || range.StartUtc <= nowUtc)
+            throw new InvalidOperationException("schedule.class_already_started");
+
+        var leads = InstructorId == reporter || Parts.Any(p => p.LeaderId == reporter);
+        if (!leads)
+            throw new InvalidOperationException("schedule.not_the_leader");
+
+        if (LeaderCannotComeAtUtc.HasValue)
+            return;
+
+        LeaderCannotComeAtUtc = nowUtc;
+
+        Touch();
+        AddDomainEvent(new SlotLeaderCannotCome(TenantId, Id, reporter, nowUtc));
     }
 
     // #2805 — a slot is bookable only while it is open AND has not yet begun. ScheduleSlotStatus has no

@@ -47,6 +47,12 @@ public interface ISubstitutionClient
 
     // «Відмовитись»: the class stays with the host in «Потребує дії».
     Task DeclineAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken);
+
+    // The leader's own side (D21-S1, #10431, boards EventTeacher / EventTeacherFind). «Знайти заміну»: she tells the space she cannot come; she stays the leader until the host replaces her.
+    Task ReportLeaderCannotComeAsync(PlatformActorId actorId, Guid studioTenantId, Guid slotId, CancellationToken cancellationToken);
+
+    // When she told the space, or null: nobody has told it, or the person does not lead the class (one answer for both — a stranger learns nothing).
+    Task<DateTimeOffset?> GetLeaderReportAsync(PlatformActorId actorId, Guid studioTenantId, Guid slotId, CancellationToken cancellationToken);
 }
 
 // Resolves its collaborators from a fresh DI child scope per call, so overlapping reads of a page and its children never share the circuit's DbContext (ADR-0014, #2453).
@@ -134,6 +140,28 @@ public sealed class SubstitutionClient : ISubstitutionClient
         await sp.GetRequiredService<RequestSubstitutionHandler>().HandleAsync(
             new RequestSubstitutionCommand(tenant, new ScheduleSlotId(slotId), instructor.Id, scope, actorId), cancellationToken).ConfigureAwait(false);
         return SubstitutionOutcome.Asked;
+    }
+
+    public async Task ReportLeaderCannotComeAsync(PlatformActorId actorId, Guid studioTenantId, Guid slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ReportLeaderCannotComeHandler>().HandleAsync(
+            new ReportLeaderCannotComeCommand(new TenantId(studioTenantId), new ScheduleSlotId(slotId), actorId), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<DateTimeOffset?> GetLeaderReportAsync(PlatformActorId actorId, Guid studioTenantId, Guid slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var tenant = new TenantId(studioTenantId);
+
+        var slot = await sp.GetRequiredService<IScheduleSlotRepository>().FindAsync(new ScheduleSlotId(slotId), tenant, cancellationToken).ConfigureAwait(false);
+        if (slot?.LeaderCannotComeAtUtc is not { } reportedAt)
+            return null;
+
+        var mine = await sp.GetRequiredService<IStudioInstructorRepository>().GetByLinkedActorIdsAsync([actorId], cancellationToken).ConfigureAwait(false);
+        var me = mine.FirstOrDefault(i => i.TenantId == tenant);
+        return me is not null && (slot.InstructorId == me.Id || slot.Parts.Any(p => p.LeaderId == me.Id)) ? reportedAt : null;
     }
 
     public async Task WithdrawAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken)

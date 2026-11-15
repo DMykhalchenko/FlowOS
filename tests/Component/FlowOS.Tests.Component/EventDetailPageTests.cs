@@ -13,6 +13,7 @@ using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -3899,6 +3900,122 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             Assert.NotEmpty(cut.FindAll(".ev-where"));
             Assert.Empty(cut.FindAll(".ev-conds"));
         });
+    }
+
+    // ── DEC-255 D21-S1 (#10431, boards EventTeacher / EventTeacherFind) — the leader of a class in a space she does not host tells the space she cannot come.
+
+    private static readonly EventAccessResult LeaderAccess = new(
+        PersonOccurrenceRoles.Teaching, EventAccess.For(new PersonOccurrence(Guid.NewGuid(), Upcoming, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.Leads, false, false), new EventFacts(), PersonOccurrenceRoles.Teaching));
+
+    private (Guid SlotId, Guid Leader, Guid Tenant, ISubstitutionClient Api, IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut) RenderCannotCome(
+        string status = "BookingOpen", DateTimeOffset? reportedAt = null, bool asHostOfTheSpace = false, EventAccessResult? access = null)
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var leader = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", tenantId, "Олена", leader, 10, 7, status, null, null));
+        UseSignUps(Person("Анна Мороз"));
+        Services.AddScoped<FlowOS.Web.Booking.ILeaderAddClient>(_ => new FakeLeaderAddClient());
+        var api = Substitute.For<ISubstitutionClient>();
+        api.GetLeaderReportAsync(Arg.Any<PlatformActorId>(), tenantId, id, Arg.Any<CancellationToken>()).Returns(reportedAt);
+        Services.AddSingleton(api);
+        UseFollowerDetail(flagOn: true, access ?? LeaderAccess);
+        JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("bringIntoView", _ => true).SetVoidResult();
+
+        if (asHostOfTheSpace)
+            ActivateHostFacet();
+        var user = asHostOfTheSpace
+            ? HostUser(leader, tenantId)
+            : new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowClaimTypes.PlatformActorId, leader.ToString())], "test"));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+        return (id, leader, tenantId, api, cut);
+    }
+
+    [Fact]
+    public void TheLeaderOfAnotherSpacesClass_SeesTheRow_AndItsLinkOpensTheStep()
+    {
+        var (_, _, _, api, cut) = RenderCannotCome();
+
+        cut.WaitForAssertion(() => Assert.Contains("Can't make it?", cut.Find("[data-testid=leader-cannot-come]").TextContent));
+        cut.Find("button.ev-cannot-come-link").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Find a replacement?", cut.Find(".ev-find").TextContent);
+            Assert.Contains("Простір Дихання", cut.Find(".ev-find-facts").TextContent);
+            Assert.Contains("7 people", cut.Find(".ev-find-facts").TextContent);
+            Assert.Empty(cut.FindAll("[data-testid=leader-cannot-come]"));
+        });
+        api.DidNotReceiveWithAnyArgs().ReportLeaderCannotComeAsync(default, default, default, default);
+    }
+
+    [Fact]
+    public async Task TheMainKeyOfTheStep_TellsTheSpace_AndTheRowThenSaysSo()
+    {
+        var (id, leader, tenant, api, cut) = RenderCannotCome();
+        cut.WaitForAssertion(() => cut.Find("button.ev-cannot-come-link").Click());
+        api.GetLeaderReportAsync(Arg.Any<PlatformActorId>(), tenant, id, Arg.Any<CancellationToken>()).Returns(Upcoming.AddDays(-1));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-find")));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Find a replacement").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll(".ev-find"));
+            Assert.Contains("You told the space you can't come", cut.Find("[data-testid=leader-cannot-come]").TextContent);
+            Assert.Empty(cut.FindAll("button.ev-cannot-come-link"));
+        });
+        api.Received(1).ReportLeaderCannotComeAsync(new PlatformActorId(leader), tenant, id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task TheNotNowKey_LeavesTheStep_AndTellsNobody()
+    {
+        var (_, _, _, api, cut) = RenderCannotCome();
+        cut.WaitForAssertion(() => cut.Find("button.ev-cannot-come-link").Click());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-find")));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Not now").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll(".ev-find"));
+            Assert.NotEmpty(cut.FindAll("button.ev-cannot-come-link"));
+        });
+        api.DidNotReceiveWithAnyArgs().ReportLeaderCannotComeAsync(default, default, default, default);
+    }
+
+    [Theory]
+    [InlineData("Cancelled")]
+    [InlineData("Draft")]
+    public void AClassThatIsCancelledOrADraft_OffersNoRow(string status)
+    {
+        var (_, _, _, _, cut) = RenderCannotCome(status);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero, .ffd, h1")));
+        Assert.Empty(cut.FindAll("[data-testid=leader-cannot-come]"));
+    }
+
+    [Fact]
+    public void TheHostOfTheSpace_IsOfferedNoRow_ThatEntryIsTheHostsOwn()
+    {
+        var (_, _, _, _, cut) = RenderCannotCome(asHostOfTheSpace: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-signup-add")));
+        Assert.Empty(cut.FindAll("[data-testid=leader-cannot-come]"));
+    }
+
+    [Fact]
+    public void APersonWhoDoesNotLeadTheClass_OrWhoseAccessLacksTheAction_IsOfferedNoRow()
+    {
+        var (_, _, _, _, cut) = RenderCannotCome(access: EventAccessResult.Nothing);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero, .ffd, h1")));
+        Assert.Empty(cut.FindAll("[data-testid=leader-cannot-come]"));
     }
 
     // ── DEC-377 / #8350 — the detail of a class the person only FOLLOWS (board EventFollower), behind Release.Calendar.FollowerDetail ──────

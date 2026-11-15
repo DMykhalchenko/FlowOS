@@ -15,4 +15,5 @@ public enum EventAction
     LeaveQueue = 128,
     Book = 256,
     Unfollow = 512,
+    ReportLeaderCannotCome = 1024,
 }
