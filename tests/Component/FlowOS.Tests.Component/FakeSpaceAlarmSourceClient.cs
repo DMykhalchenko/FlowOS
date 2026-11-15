@@ -42,4 +42,16 @@ internal sealed class FakeSpaceAlarmSourceClient : ISpaceAlarmSourceClient
         View = View is null ? null : View with { Manual = active ? new ManualAlarmView(new DateTimeOffset(2026, 11, 14, 13, 50, 0, TimeSpan.Zero), "Олена Коваль") : null };
         return Task.CompletedTask;
     }
+
+    public List<TenantId> Ended { get; } = [];
+
+    public bool MayEnd { get; set; } = true;
+
+    public Task<bool> EndAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        if (MayEnd)
+            Ended.Add(tenantId);
+
+        return Task.FromResult(MayEnd);
+    }
 }

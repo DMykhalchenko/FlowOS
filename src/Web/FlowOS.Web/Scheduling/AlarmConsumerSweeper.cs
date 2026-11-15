@@ -5,6 +5,10 @@ using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Application.AirAlarm;
 using FlowOS.Modules.Integrations.Infrastructure.AirAlarm;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -14,7 +18,7 @@ using Microsoft.Extensions.Options;
 namespace FlowOS.Web.Scheduling;
 
 /// <summary>What one sweep did.</summary>
-public readonly record struct AlarmConsumerResult(int Entered, int Ended);
+public readonly record struct AlarmConsumerResult(int Entered, int Ended, int ItemsOpened = 0, int ItemsClosed = 0);
 
 /// <summary>
 /// #10378 / DEC-409 — the consumer of the alarm state: once a minute it reconciles the CLASSES with what the platform holds (a once-a-minute sweep and not an outbox handler,
@@ -42,10 +46,16 @@ public sealed class AlarmConsumerSweeper(
     IAlarmedSlotReader alarmed,
     EnterSlotAlarmHandler enter,
     EndSlotAlarmHandler end,
+    CreateActionItemHandler createItem,
+    ResolveActionItemsHandler resolveItem,
+    IActionItemRepository items,
     ILogger<AlarmConsumerSweeper> logger)
 {
     /// <summary>A class is in the window when it is running now or starts within this long (owner 2026-11-14).</summary>
     public static readonly TimeSpan Window = TimeSpan.FromMinutes(60);
+
+    /// <summary>An alarm that has run this long with no all-clear raises «відбій не надійшов» for the host (DEC-229 item 6, owner 2026-10-28). The alarm itself is never ended automatically.</summary>
+    public static readonly TimeSpan UnendedAfter = TimeSpan.FromHours(3);
 
     private const int TenantPage = 500;
 
@@ -56,10 +66,10 @@ public sealed class AlarmConsumerSweeper(
 
         var state = await states.ReadAsync(options.Value.ActiveSource, cancellationToken).ConfigureAwait(false);
         var manualSpaces = await spaceSources.ListManualAsync(cancellationToken).ConfigureAwait(false);
-        var inAlarm = await SpacesInAlarmAsync(state, manualSpaces, cancellationToken).ConfigureAwait(false);
+        var inAlarm = await SpacesInAlarmAsync(state, manualSpaces, now, cancellationToken).ConfigureAwait(false);
 
         var entered = 0;
-        foreach (var slot in await window.GetHoldableInWindowAsync(inAlarm, now, now + Window, cancellationToken).ConfigureAwait(false))
+        foreach (var slot in await window.GetHoldableInWindowAsync(inAlarm.Keys, now, now + Window, cancellationToken).ConfigureAwait(false))
         {
             if (await TryAsync(() => enter.HandleAsync(new EnterSlotAlarmCommand(slot.TenantId, slot.Id), cancellationToken), "enter", slot.Id.Value))
                 entered++;
@@ -68,30 +78,73 @@ public sealed class AlarmConsumerSweeper(
         var ended = 0;
         foreach (var slot in await alarmed.GetInAlarmAsync(cancellationToken).ConfigureAwait(false))
         {
-            if (slot.TenantId is not { } space || inAlarm.Contains(space))
+            if (slot.TenantId is not { } space || inAlarm.ContainsKey(space))
                 continue;
 
             if (await TryAsync(() => end.HandleAsync(new EndSlotAlarmCommand(slot.TenantId, slot.Id), cancellationToken), "end", slot.Id.Value))
                 ended++;
         }
 
-        return new AlarmConsumerResult(entered, ended);
+        var (opened, closed) = await SweepItemsAsync(inAlarm, now, cancellationToken).ConfigureAwait(false);
+        return new AlarmConsumerResult(entered, ended, opened, closed);
     }
 
-    private async Task<HashSet<TenantId>> SpacesInAlarmAsync(ActiveAlarmState state, IReadOnlySet<TenantId> manualSpaces, CancellationToken cancellationToken)
+    // «Відбій не надійшов»: a space whose alarm has run for UnendedAfter gets the item (creating one that is open already is a no-op); an item of a space that is no longer in an alarm — the
+    // map cleared, a manual all-clear, the host's «Завершити тривогу» — is closed. A space that is in an alarm for less than the threshold keeps whatever it has.
+    private async Task<(int Opened, int Closed)> SweepItemsAsync(IReadOnlyDictionary<TenantId, DateTimeOffset> inAlarm, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var inAlarm = new HashSet<TenantId>();
+        var opened = 0;
+        foreach (var (space, since) in inAlarm.Where(a => now - a.Value >= UnendedAfter))
+        {
+            _ = await TryAsync(async () =>
+                {
+                    if (await createItem.HandleAsync(
+                            new CreateActionItemCommand(space, ActionItemRecipient.ForSpace(space), ActionItemType.AlarmUnended, ActionItemSubjectKind.Space, space.Value, since + UnendedAfter, null, null, now),
+                            cancellationToken).ConfigureAwait(false))
+                        opened++;
+                }, "item-open", space.Value).ConfigureAwait(false);
+        }
+
+        var closed = 0;
+        foreach (var subject in await items.GetOpenSubjectIdsAsync(ActionItemType.AlarmUnended, ActionItemSubjectKind.Space, cancellationToken).ConfigureAwait(false))
+        {
+            if (inAlarm.ContainsKey(new TenantId(subject)))
+                continue;
+
+            _ = await TryAsync(async () => closed += await resolveItem.HandleAsync(new ResolveActionItemsCommand(ActionItemType.AlarmUnended, ActionItemSubjectKind.Space, subject, now), cancellationToken).ConfigureAwait(false), "item-close", subject).ConfigureAwait(false);
+        }
+
+        return (opened, closed);
+    }
+
+    private async Task<Dictionary<TenantId, DateTimeOffset>> SpacesInAlarmAsync(ActiveAlarmState state, IReadOnlySet<TenantId> manualSpaces, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var inAlarm = new Dictionary<TenantId, DateTimeOffset>();
         for (var skip = 0; ; skip += TenantPage)
         {
             var (items, total) = await tenants.ListActiveAsync(skip, TenantPage, cancellationToken).ConfigureAwait(false);
             foreach (var tenant in items)
             {
-                var byMap = !manualSpaces.Contains(tenant.Id)
+                DateTimeOffset? since = null;
+                if (!manualSpaces.Contains(tenant.Id)
                     && cities.TryResolveLocality(tenant.AddressLocality, out var city)
                     && AlarmRegions.OfCity(city.Slug) is { } region
-                    && region.Uids.Any(state.RedRegions.Contains);
-                if (byMap || state.ManualRedSpaces.Contains(tenant.Id.Value))
-                    inAlarm.Add(tenant.Id);
+                    && region.Uids.Where(state.RedRegions.Contains).ToList() is { Count: > 0 } red)
+                {
+                    // The host ended this alarm: a red that began before the end no longer holds the space; a region that turned red after it is a new alarm.
+                    var redSince = red.Select(uid => state.RedSinceOrEmpty.TryGetValue(uid, out var at) ? at : now).ToList();
+                    if (!state.HostEndedOrEmpty.TryGetValue(tenant.Id.Value, out var endedAt) || redSince.Max() > endedAt)
+                        since = redSince.Min();
+                }
+
+                if (state.ManualRedSpaces.Contains(tenant.Id.Value))
+                {
+                    var manualAt = state.ManualSinceOrEmpty.TryGetValue(tenant.Id.Value, out var at) ? at : now;
+                    since = since is { } byMap && byMap < manualAt ? byMap : manualAt;
+                }
+
+                if (since is { } begun)
+                    inAlarm[tenant.Id] = begun;
             }
 
             if (skip + TenantPage >= total || items.Count == 0)

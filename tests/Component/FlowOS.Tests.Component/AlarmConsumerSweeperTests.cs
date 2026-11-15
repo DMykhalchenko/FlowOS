@@ -3,6 +3,9 @@ using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Application.AirAlarm;
 using FlowOS.Modules.Integrations.Infrastructure.AirAlarm;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.ActionItems;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Commands;
@@ -30,6 +33,7 @@ public sealed class AlarmConsumerSweeperTests
     private bool _flagOn = true;
     private (DateTimeOffset From, DateTimeOffset To)? _asked;
     private IReadOnlyCollection<TenantId>? _askedSpaces;
+    private readonly List<ActionItem> _items = [];
 
     private Tenant Space(string name, string? locality)
     {
@@ -97,9 +101,25 @@ public sealed class AlarmConsumerSweeperTests
         var clock = Substitute.For<TimeProvider>();
         clock.GetUtcNow().Returns(Now);
 
+        var itemRepository = Substitute.For<IActionItemRepository>();
+        itemRepository.TryAddAsync(Arg.Any<ActionItem>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            var item = call.Arg<ActionItem>();
+            if (_items.Any(i => i.Type == item.Type && i.SubjectId == item.SubjectId && i.Status == ActionItemStatus.Open))
+                return Task.FromResult(false);
+
+            _items.Add(item);
+            return Task.FromResult(true);
+        });
+        itemRepository.GetOpenSubjectIdsAsync(Arg.Any<ActionItemType>(), Arg.Any<ActionItemSubjectKind>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult<IReadOnlyList<Guid>>([.. _items.Where(i => i.Status == ActionItemStatus.Open).Select(i => i.SubjectId)]));
+        itemRepository.GetOpenBySubjectAsync(Arg.Any<ActionItemType>(), Arg.Any<ActionItemSubjectKind>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult<IReadOnlyList<ActionItem>>([.. _items.Where(i => i.Status == ActionItemStatus.Open && i.SubjectId == call.ArgAt<Guid>(2))]));
+
         return new AlarmConsumerSweeper(
             flags, Options.Create(new AirAlarmOptions()), states, spaceSources, tenants, ShippedCities(), window, alarmed,
-            new EnterSlotAlarmHandler(repository, clock), new EndSlotAlarmHandler(repository, clock), NullLogger<AlarmConsumerSweeper>.Instance);
+            new EnterSlotAlarmHandler(repository, clock), new EndSlotAlarmHandler(repository, clock),
+            new CreateActionItemHandler(itemRepository), new ResolveActionItemsHandler(itemRepository), itemRepository, NullLogger<AlarmConsumerSweeper>.Instance);
     }
 
     private static FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference ShippedCities()
@@ -323,5 +343,72 @@ public sealed class AlarmConsumerSweeperTests
         Assert.Equal(new AlarmConsumerResult(0, 0), result);
         Assert.Equal(ScheduleSlotStatus.BookingOpen, slot.Status);
         Assert.Empty(_askedSpaces ?? []);
+    }
+
+    private void RedSince(string uid, DateTimeOffset at) => _state = _state with { RedSince = new Dictionary<string, DateTimeOffset> { [uid] = at } };
+
+    private void HostEnded(Tenant space, DateTimeOffset at) => _state = _state with { HostEnded = new Dictionary<Guid, DateTimeOffset> { [space.Id.Value] = at } };
+
+    [Fact]
+    public async Task AnAlarmOlderThanThreeHours_RaisesTheItem_OnceForTheSpace_AndNotBefore()
+    {
+        var kyiv = Space("Prostir", "Київ");
+        RedRegions("31");
+        RedSince("31", Now.AddHours(-2).AddMinutes(-59));
+
+        Assert.Equal(0, (await Sweeper().SweepAsync(Now, default)).ItemsOpened);
+
+        RedSince("31", Now.AddHours(-3));
+        var sweeper = Sweeper();
+        Assert.Equal(1, (await sweeper.SweepAsync(Now, default)).ItemsOpened);
+        Assert.Equal(0, (await sweeper.SweepAsync(Now.AddMinutes(1), default)).ItemsOpened);
+
+        var item = Assert.Single(_items);
+        Assert.Equal((ActionItemType.AlarmUnended, ActionItemSubjectKind.Space, kyiv.Id.Value, kyiv.Id), (item.Type, item.SubjectKind, item.SubjectId, item.TenantId));
+    }
+
+    [Fact]
+    public async Task TheItem_ClosesWhenTheSpaceLeavesTheAlarm()
+    {
+        Space("Prostir", "Київ");
+        RedRegions("31");
+        RedSince("31", Now.AddHours(-4));
+        var sweeper = Sweeper();
+        await sweeper.SweepAsync(Now, default);
+
+        RedRegions();
+
+        Assert.Equal(1, (await sweeper.SweepAsync(Now.AddMinutes(1), default)).ItemsClosed);
+        Assert.All(_items, i => Assert.NotEqual(ActionItemStatus.Open, i.Status));
+    }
+
+    [Fact]
+    public async Task WhenTheHostEndedTheAlarm_AStaleRedNoLongerHoldsTheClasses_AndNoItemIsRaised()
+    {
+        var kyiv = Space("Prostir", "Київ");
+        var held = Class(kyiv, TimeSpan.FromMinutes(10), inAlarm: true);
+        RedRegions("31");
+        RedSince("31", Now.AddHours(-5));
+        HostEnded(kyiv, Now.AddMinutes(-1));
+
+        var result = await Sweeper().SweepAsync(Now, default);
+
+        Assert.Equal(new AlarmConsumerResult(0, 1), result);
+        Assert.Equal(ScheduleSlotStatus.BookingOpen, held.Status);
+        Assert.Empty(_items);
+    }
+
+    [Fact]
+    public async Task ARegionThatTurnsRedAfterTheHostEnded_IsANewAlarm()
+    {
+        var kyiv = Space("Prostir", "Київ");
+        var soon = Class(kyiv, TimeSpan.FromMinutes(10));
+        RedRegions("31");
+        RedSince("31", Now.AddMinutes(-2));
+        HostEnded(kyiv, Now.AddHours(-1));
+
+        await Sweeper().SweepAsync(Now, default);
+
+        Assert.Equal(ScheduleSlotStatus.Alarm, soon.Status);
     }
 }

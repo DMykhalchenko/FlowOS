@@ -14,4 +14,5 @@ public enum ActionItemSubjectKind
     SlotHostingRequest,
     SubstitutionRequest,
     SpaceMember,
+    Space,
 }

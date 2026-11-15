@@ -191,4 +191,48 @@ public sealed class AlarmSignalStoreTests(SharedPostgresContainer postgres) : IA
         await using var after = Db();
         Assert.Null(await new EfAlarmStateReader(after).ReadManualAsync(space, default));
     }
+
+    [Fact]
+    public async Task TheHostsEnd_IsReadBack_WithTheAgeOfTheRedRegion_AndEndsAManualAlarmToo()
+    {
+        var space = TenantId.New();
+        await using (var db = Db())
+            await new AnnounceSpaceAlarmHandler(new AlarmSignalReconciler(new EfAlarmSignalStore(db), TimeProvider.System), TimeProvider.System)
+                .HandleAsync(new AnnounceSpaceAlarmCommand(space, true, "Олена Коваль"), default);
+        await using (var db = Db())
+            await ReconcileAsync(db, Snapshot(T0, ("31", AlarmLevel.Red)));
+        await using (var db = Db())
+            await new EndSpaceAlarmHandler(new AlarmSignalReconciler(new EfAlarmSignalStore(db), TimeProvider.System), TimeProvider.System)
+                .HandleAsync(new EndSpaceAlarmCommand(space, "Олена Коваль"), default);
+
+        await using var read = Db();
+        var reader = new EfAlarmStateReader(read);
+        var state = await reader.ReadAsync("alerts.in.ua", default);
+        Assert.Null(await reader.ReadManualAsync(space, default));
+        Assert.Empty(state.ManualRedSpaces);
+        Assert.Equal(T0, state.RedSinceOrEmpty["31"]);
+        Assert.True(state.HostEndedOrEmpty[space.Value] > T0);
+    }
+
+    [Fact]
+    public async Task ASecondEnd_OfALaterAlarm_MovesTheMarker()
+    {
+        var space = TenantId.New();
+        async Task EndAsync()
+        {
+            await using var db = Db();
+            await new EndSpaceAlarmHandler(new AlarmSignalReconciler(new EfAlarmSignalStore(db), TimeProvider.System), TimeProvider.System)
+                .HandleAsync(new EndSpaceAlarmCommand(space, "Олена Коваль"), default);
+        }
+
+        await EndAsync();
+        await using var first = Db();
+        var firstAt = (await new EfAlarmStateReader(first).ReadAsync("alerts.in.ua", default)).HostEndedOrEmpty[space.Value];
+
+        await Task.Delay(20);
+        await EndAsync();
+
+        await using var second = Db();
+        Assert.True((await new EfAlarmStateReader(second).ReadAsync("alerts.in.ua", default)).HostEndedOrEmpty[space.Value] > firstAt);
+    }
 }

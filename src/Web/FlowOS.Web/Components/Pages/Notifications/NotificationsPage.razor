@@ -13,6 +13,7 @@
 @using FlowOS.Web.Components
 @using FlowOS.Web.Notifications
 @using FlowOS.Web.Notifications.ActionItems
+@inject FlowOS.Web.Integrations.ISpaceAlarmSourceClient AlarmSource
 @inject IPersonalNotificationsClient NotificationsClient
 @inject IActionItemsClient ActionItems
 @inject TimeProvider Clock
@@ -439,10 +440,13 @@
 
     // D14-G3: the details of a live action are in a sheet over the page (a panel from 768). WHICH sheet a row is, is the host's (ActionItemSheets.KindOf, #7350) — the same answer here and on
     // «Актуальне». A class opens as itself (/me/event/{id}); a row whose subject has no class (a payment, a hall request) is not a control.
-    private Task OpenActionAsync(ActionItemRow row)
+    private async Task OpenActionAsync(ActionItemRow row)
     {
         switch (ActionItemSheets.KindOf(row))
         {
+            case ActionItemSheetKind.AlarmUnended:
+                await EndAlarmAsync(row);
+                break;
             case ActionItemSheetKind.ClassPlace:
                 _selectedClassPlace = row;
                 break;
@@ -454,8 +458,21 @@
                 break;
         }
 
-        return Task.CompletedTask;
     }
+
+    // «Завершити тривогу» (boards ActualAlarmUnended): the pill ends the alarm at once; the row leaves the list now, the item closes at the consumer's next sweep.
+    private async Task EndAlarmAsync(ActionItemRow row)
+    {
+        if (_actorId is not { } actor || row.Item.TenantId is not { } space)
+            return;
+
+        await FlowOS.Web.Errors.DomainAction.TryAsync(async () =>
+        {
+            if (await AlarmSource.EndAsync(new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(space), new PlatformActorId(actor), CancellationToken.None))
+                _openActions = [.. _openActions.Where(r => r.Item.Id != row.Item.Id)];
+        });
+    }
+
 
     private void CloseOpenAction() => _openAction = null;
 

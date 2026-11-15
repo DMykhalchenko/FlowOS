@@ -264,5 +264,27 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("button.na-row"));
         Assert.Single(cut.FindAll(".na-row--static"));
     }
-}
 
+    // Boards ActualAlarmUnended / DeskActualAlarmUnended: the ring with the bell, «Відбій не надійшов» with no time, the pill «Завершити тривогу»; the row is a control and presses through OnOpen.
+    [Fact]
+    public void AnUnendedAlarm_IsATerracottaControl_WithNoTime_AndThePillThatEndsIt()
+    {
+        var space = Guid.NewGuid();
+        var row = new ActionItemRow(
+            new ActionItemDto(Guid.NewGuid(), ActionItemType.AlarmUnended, ActionItemSubjectKind.Space, space, null, Now.AddHours(-1), null, ActionItemStatus.Open, null, true, space),
+            "No all-clear received", null);
+        ActionItemRow? pressed = null;
+        var cut = RenderBlock([row], EventCallback.Factory.Create<ActionItemRow>(this, r => pressed = r));
+
+        var button = cut.Find("button.na-row[data-action-type=AlarmUnended]");
+        Assert.Contains("na-disc--urgent", cut.Find(".na-disc").ClassName);
+        Assert.DoesNotContain(cut.FindAll(".na-when"), w => w.TextContent.Length > 0);
+        Assert.Contains("No all-clear received", button.TextContent);
+        Assert.Contains("End the alarm", cut.Find(".na-pill").TextContent);
+        Assert.Equal(ActionItemSheetKind.AlarmUnended, ActionItemSheets.KindOf(row));
+
+        button.Click();
+
+        Assert.Same(row, pressed);
+    }
+}

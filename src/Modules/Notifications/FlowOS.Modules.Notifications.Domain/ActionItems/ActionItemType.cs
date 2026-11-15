@@ -59,4 +59,8 @@ public enum ActionItemType
     // until it starts. Opened by SlotLeaderReplaced for each confirmed booking made before the change, closed by that booking being cancelled, the class being cancelled, or the lapse of its
     // deadline (the class start). The recipient is the booker (a CRM client or a person); the subject is the CLASS. Appended — the type is persisted.
     LeaderChanged,
+    // «Відбій не надійшов · Завершити тривогу» (DEC-229 item 6, DEC-409, #10378, boards ActualAlarmUnended / DeskActualAlarmUnended): a space has been in an air alarm for three hours with no
+    // all-clear. Opened by the alarm consumer's sweep, closed when the space leaves the alarm — by the map's all-clear, by a manual one, or by the host pressing the pill. Addressed to the
+    // space; the subject is the SPACE (its tenant id). An alarm is never ended automatically: the host ends it. Appended — the type is persisted.
+    AlarmUnended,
 }

@@ -32,3 +32,33 @@ public sealed class AnnounceSpaceAlarmHandler(AlarmSignalReconciler reconciler, 
                 command.ActorName),
             cancellationToken);
 }
+
+/// <summary>
+/// The marker «the host ended the alarm of this space», kept per space under its own provider name: while a map region reads red since BEFORE this instant, the space is not in an
+/// alarm (an alarm is never ended automatically, so a map that never reports its all-clear needs the host's word). A region that turns red AFTER it is a new alarm and counts again.
+/// </summary>
+public static class HostEndedAlarm
+{
+    public const string Provider = "host-ended";
+}
+
+public sealed record EndSpaceAlarmCommand(TenantId TenantId, string ActorName);
+
+/// <summary>
+/// «Завершити тривогу» (boards ActualAlarmUnended / DeskActualAlarmUnended, DEC-229 item 6): the host ends the alarm of the space. It ends a manual alarm if one is in force and
+/// records <see cref="HostEndedAlarm"/>, so a stale red on the map stops holding the space's classes. Nothing is notified (DEC-266). The caller checks who may press.
+/// </summary>
+public sealed class EndSpaceAlarmHandler(AlarmSignalReconciler reconciler, TimeProvider clock)
+{
+    public async Task HandleAsync(EndSpaceAlarmCommand command, CancellationToken cancellationToken)
+    {
+        var key = command.TenantId.Value.ToString();
+        var now = clock.GetUtcNow();
+
+        await reconciler.ReconcileAsync(new AlarmSnapshot(ManualAlarm.Provider, now, new Dictionary<string, AlarmLevel> { [key] = AlarmLevel.None }, command.ActorName), cancellationToken).ConfigureAwait(false);
+
+        // The marker is «Red» while it stands; a second end of a LATER alarm has to move it, and the state only records a change, so it is cleared first and set a tick after.
+        await reconciler.ReconcileAsync(new AlarmSnapshot(HostEndedAlarm.Provider, now, new Dictionary<string, AlarmLevel> { [key] = AlarmLevel.None }, command.ActorName), cancellationToken).ConfigureAwait(false);
+        await reconciler.ReconcileAsync(new AlarmSnapshot(HostEndedAlarm.Provider, now.AddTicks(1), new Dictionary<string, AlarmLevel> { [key] = AlarmLevel.Red }, command.ActorName), cancellationToken).ConfigureAwait(false);
+    }
+}

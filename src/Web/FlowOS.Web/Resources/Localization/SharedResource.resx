@@ -5051,4 +5051,10 @@ Submitted: {SubmittedAt}</value>
   <data name="Alarm.Near.Line" xml:space="preserve">
     <value>Alarm in part of {0} · classes as scheduled</value>
   </data>
+  <data name="Actual.Actions.Verb.EndAlarm" xml:space="preserve">
+    <value>End the alarm</value>
+  </data>
+  <data name="Actual.Actions.AlarmUnended" xml:space="preserve">
+    <value>No all-clear received</value>
+  </data>
 </root>
