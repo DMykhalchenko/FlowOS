@@ -79,6 +79,11 @@
                     {
                         <span class="sgl-count">@count</span>
                     }
+                    @if (row.Value is { } state)
+                    {
+                        @* D23-T2 (boards SettingsPlaceSpace, DeskSettingsPlaceSpace): the short state of a settings row — «4», «2 зали», «не підключено» (terracotta, it asks for an action). *@
+                        <span class="@(row.ValueIsOpen ? "sgl-state sgl-state--open" : "sgl-state")">@state</span>
+                    }
                     <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
                 </a>
             }

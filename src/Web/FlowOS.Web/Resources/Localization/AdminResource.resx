@@ -9358,4 +9358,58 @@
   <data name="LearningPathEditor.StepByHand" xml:space="preserve">
     <value>By hand</value>
   </data>
+  <data name="Settings.State.Cancellation" xml:space="preserve">
+    <value>cancel up to {0} h</value>
+  </data>
+  <data name="Settings.State.Plans.One" xml:space="preserve">
+    <value>{0} kind</value>
+  </data>
+  <data name="Settings.State.Plans.Few" xml:space="preserve">
+    <value>{0} kinds</value>
+  </data>
+  <data name="Settings.State.Plans.Many" xml:space="preserve">
+    <value>{0} kinds</value>
+  </data>
+  <data name="Settings.State.Halls.One" xml:space="preserve">
+    <value>{0} hall</value>
+  </data>
+  <data name="Settings.State.Halls.Few" xml:space="preserve">
+    <value>{0} halls</value>
+  </data>
+  <data name="Settings.State.Halls.Many" xml:space="preserve">
+    <value>{0} halls</value>
+  </data>
+  <data name="Settings.State.Admins.One" xml:space="preserve">
+    <value>{0} administrator</value>
+  </data>
+  <data name="Settings.State.Admins.Few" xml:space="preserve">
+    <value>{0} administrators</value>
+  </data>
+  <data name="Settings.State.Admins.Many" xml:space="preserve">
+    <value>{0} administrators</value>
+  </data>
+  <data name="Settings.State.ShopPro" xml:space="preserve">
+    <value>Pro</value>
+  </data>
+  <data name="Settings.State.PaymentsOn" xml:space="preserve">
+    <value>connected</value>
+  </data>
+  <data name="Settings.State.PaymentsOff" xml:space="preserve">
+    <value>not connected</value>
+  </data>
+  <data name="Settings.State.Telegram" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="Settings.State.NotificationDefaults" xml:space="preserve">
+    <value>defaults</value>
+  </data>
+  <data name="Settings.State.TariffFree" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="Settings.State.TariffTrial" xml:space="preserve">
+    <value>Trial · until {0}</value>
+  </data>
+  <data name="Settings.State.TariffPro" xml:space="preserve">
+    <value>Pro · until {0}</value>
+  </data>
 </root>

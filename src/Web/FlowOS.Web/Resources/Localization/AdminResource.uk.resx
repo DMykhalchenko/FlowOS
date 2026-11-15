@@ -9358,4 +9358,58 @@
   <data name="LearningPathEditor.StepByHand" xml:space="preserve">
     <value>Вручну</value>
   </data>
+  <data name="Settings.State.Cancellation" xml:space="preserve">
+    <value>скасування за {0} год</value>
+  </data>
+  <data name="Settings.State.Plans.One" xml:space="preserve">
+    <value>{0} вид</value>
+  </data>
+  <data name="Settings.State.Plans.Few" xml:space="preserve">
+    <value>{0} види</value>
+  </data>
+  <data name="Settings.State.Plans.Many" xml:space="preserve">
+    <value>{0} видів</value>
+  </data>
+  <data name="Settings.State.Halls.One" xml:space="preserve">
+    <value>{0} зала</value>
+  </data>
+  <data name="Settings.State.Halls.Few" xml:space="preserve">
+    <value>{0} зали</value>
+  </data>
+  <data name="Settings.State.Halls.Many" xml:space="preserve">
+    <value>{0} залів</value>
+  </data>
+  <data name="Settings.State.Admins.One" xml:space="preserve">
+    <value>{0} адміністратор</value>
+  </data>
+  <data name="Settings.State.Admins.Few" xml:space="preserve">
+    <value>{0} адміністратори</value>
+  </data>
+  <data name="Settings.State.Admins.Many" xml:space="preserve">
+    <value>{0} адміністраторів</value>
+  </data>
+  <data name="Settings.State.ShopPro" xml:space="preserve">
+    <value>Pro</value>
+  </data>
+  <data name="Settings.State.PaymentsOn" xml:space="preserve">
+    <value>підключено</value>
+  </data>
+  <data name="Settings.State.PaymentsOff" xml:space="preserve">
+    <value>не підключено</value>
+  </data>
+  <data name="Settings.State.Telegram" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="Settings.State.NotificationDefaults" xml:space="preserve">
+    <value>типові</value>
+  </data>
+  <data name="Settings.State.TariffFree" xml:space="preserve">
+    <value>Безкоштовний</value>
+  </data>
+  <data name="Settings.State.TariffTrial" xml:space="preserve">
+    <value>Пробний · до {0}</value>
+  </data>
+  <data name="Settings.State.TariffPro" xml:space="preserve">
+    <value>Pro · до {0}</value>
+  </data>
 </root>
