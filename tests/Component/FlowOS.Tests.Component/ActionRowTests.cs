@@ -45,4 +45,48 @@ public sealed class ActionRowTests : FlowOSTestContext
         Assert.All(keys, k => Assert.Single(k.QuerySelectorAll(".ar-label")));
         Assert.Contains("ar-key--main", keys[1].ClassName);
     }
+    // D52-K19 (board DockKeyGrid, #10413) — the keys stand on a grid of three cells; the row says which grid it is.
+    private static DockKey RoleKey(string label, string? role) =>
+        new(label, "check", EventCallback.Empty, DockKeyKind.Default, Role: role);
+
+    [Fact]
+    public void ThreeKeys_FillTheThreeCells_NoGridClass()
+    {
+        var cut = Render<ActionRow>(p => p.Add(r => r.Keys, [Key("Розсилка", DockKeyKind.Default), Key("Змінити", DockKeyKind.Default), Key("Скасувати", DockKeyKind.Danger)]));
+
+        var row = cut.Find(".ar");
+        Assert.DoesNotContain("ar--one", row.ClassName);
+        Assert.DoesNotContain("ar--two", row.ClassName);
+    }
+
+    [Fact]
+    public void TwoKeys_StandInCellsOneAndThree()
+    {
+        var cut = Render<ActionRow>(p => p.Add(r => r.Keys, [RoleKey("Назад", DockRoles.Back), Key("Скасувати заняття", DockKeyKind.Danger)]));
+
+        Assert.Contains("ar--two", cut.Find(".ar").ClassName);
+        Assert.Equal(2, cut.FindAll(".ar-key").Count);
+    }
+
+    [Fact]
+    public void ALoneBackKey_StandsInCellOne_AndAnyOtherLoneKeyInCellThree()
+    {
+        var back = Render<ActionRow>(p => p.Add(r => r.Keys, [RoleKey("Назад", DockRoles.Back)]));
+        var main = Render<ActionRow>(p => p.Add(r => r.Keys, [Key("Відновити", DockKeyKind.Primary)]));
+
+        Assert.Contains("ar--one", back.Find(".ar").ClassName);
+        Assert.Contains("ar--back", back.Find(".ar").ClassName);
+        Assert.Contains("ar--one", main.Find(".ar").ClassName);
+        Assert.DoesNotContain("ar--back", main.Find(".ar").ClassName);
+    }
+
+    [Fact]
+    public void TheFootDropsTheDrillInExit_SoALoneBackBesideItIsStillTwoKeysNotThree()
+    {
+        var cut = Render<ActionRow>(p => p
+            .Add(r => r.Variant, "foot")
+            .Add(r => r.Keys, [RoleKey("Назад", DockRoles.Exit), Key("Змінити", DockKeyKind.Default), Key("Скасувати", DockKeyKind.Danger)]));
+
+        Assert.Contains("ar--two", cut.Find(".ar").ClassName);
+    }
 }
