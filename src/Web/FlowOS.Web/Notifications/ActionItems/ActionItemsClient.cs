@@ -30,7 +30,7 @@ public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? Slot
 {
     // A row opens a sheet when there is something to open: a class, a hosting request, or an invitation to administer a space (its sheet reads the item's own tenant). Anything else says
     // its verb and is not a control (#7311 slice 2).
-    public bool IsControl => SlotId is not null || RequestId is not null || ActionItemSheets.KindOf(this) == ActionItemSheetKind.SpaceInvitation;
+    public bool IsControl => SlotId is not null || RequestId is not null || ActionItemSheets.KindOf(this) is ActionItemSheetKind.SpaceInvitation or ActionItemSheetKind.AlarmUnended;
 }
 
 // «Потребує дії» (D14-H1, #7311): the open items the person can act on now. The list is the screen's single source —
@@ -124,6 +124,9 @@ public sealed class ActionItemsClient : IActionItemsClient
         return [.. items.Select(item =>
         {
             var row = RowOf(item, slotOf, titles, hallNameOf, requestTitleOf, starts, payerOf);
+            if (item.Type == ActionItemType.AlarmUnended)
+                return row with { Title = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>()["Actual.Actions.AlarmUnended"].Value };
+
             if (spaceAccessOf.TryGetValue(item.Id, out var spaceTitle))
                 return row with { Title = spaceTitle };
 

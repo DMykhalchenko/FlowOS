@@ -34,6 +34,7 @@
 @using FlowOS.Modules.Gamification.Application.Queries
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.JSInterop
+@inject FlowOS.Web.Integrations.ISpaceAlarmSourceClient AlarmSource
 @inject IActiveFeedStore FeedStore
 @inject IFeedReadState ReadState
 @inject IFeedAssistProvider AssistProvider
@@ -3254,10 +3255,13 @@
 
     // D14-G3: the details are in a sheet over the page (a panel from 768). WHICH sheet a row is, is the host's (ActionItemSheets.KindOf, #7350) — the same answer on «Актуальне» and
     // «Події». A row whose subject has no class to open (a payment, a hall request) opens nothing yet — #7311 slice 2.
-    private Task OpenActionAsync(FlowOS.Web.Notifications.ActionItems.ActionItemRow row)
+    private async Task OpenActionAsync(FlowOS.Web.Notifications.ActionItems.ActionItemRow row)
     {
         switch (FlowOS.Web.Notifications.ActionItems.ActionItemSheets.KindOf(row))
         {
+            case FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.AlarmUnended:
+                await EndAlarmAsync(row);
+                break;
             case FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.ClassPlace:
                 _selectedClassPlace = row;
                 break;
@@ -3276,7 +3280,21 @@
                 break;
         }
 
-        return Task.CompletedTask;
+    }
+
+
+    // «Відбій не надійшов · Завершити тривогу» (boards ActualAlarmUnended / DeskActualAlarmUnended): the pill ends the alarm at once, with no sheet and no confirmation, like the manual «Відбій».
+    // The row is taken off the list now; the item closes through the consumer's next sweep, which also lets the classes of the space out of the alarm.
+    private async Task EndAlarmAsync(FlowOS.Web.Notifications.ActionItems.ActionItemRow row)
+    {
+        if (_actorId is not { } actor || row.Item.TenantId is not { } space)
+            return;
+
+        await FlowOS.Web.Errors.DomainAction.TryAsync(async () =>
+        {
+            if (await AlarmSource.EndAsync(new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(space), actor, CancellationToken.None))
+                _actionRows = [.. _actionRows.Where(r => r.Item.Id != row.Item.Id)];
+        });
     }
 
     // The sheet over the page (an unpaid booking, an invitation, a hosting request): closed by the sheet's own close (the item stays) or once its question was answered.

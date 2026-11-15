@@ -14,15 +14,18 @@ public sealed class EfAlarmStateReader(IntegrationsDbContext db) : IAlarmStateRe
     public async Task<ActiveAlarmState> ReadAsync(string provider, CancellationToken cancellationToken)
     {
         var rows = await db.RegionAlarmStates
-            .Where(s => (s.Provider == provider || s.Provider == ManualProvider) && s.Level != AlarmLevel.None)
-            .Select(s => new { s.Provider, s.RegionId, s.Level })
+            .Where(s => (s.Provider == provider || s.Provider == ManualProvider || s.Provider == HostEndedAlarm.Provider) && s.Level != AlarmLevel.None)
+            .Select(s => new { s.Provider, s.RegionId, s.Level, s.ObservedAtUtc })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
         var red = rows.Where(r => r.Provider == provider && r.Level == AlarmLevel.Red).Select(r => r.RegionId).ToHashSet(StringComparer.Ordinal);
         var yellow = rows.Where(r => r.Provider == provider && r.Level is AlarmLevel.Yellow or AlarmLevel.Partial).Select(r => r.RegionId).ToHashSet(StringComparer.Ordinal);
         var manual = rows.Where(r => r.Provider == ManualProvider && r.Level == AlarmLevel.Red && Guid.TryParse(r.RegionId, out _)).Select(r => Guid.Parse(r.RegionId)).ToHashSet();
-        return new ActiveAlarmState(red, yellow, manual);
+        var redSince = rows.Where(r => r.Provider == provider && r.Level == AlarmLevel.Red).ToDictionary(r => r.RegionId, r => r.ObservedAtUtc, StringComparer.Ordinal);
+        var manualSince = rows.Where(r => r.Provider == ManualProvider && r.Level == AlarmLevel.Red && Guid.TryParse(r.RegionId, out _)).ToDictionary(r => Guid.Parse(r.RegionId), r => r.ObservedAtUtc);
+        var hostEnded = rows.Where(r => r.Provider == HostEndedAlarm.Provider && r.Level == AlarmLevel.Red && Guid.TryParse(r.RegionId, out _)).ToDictionary(r => Guid.Parse(r.RegionId), r => r.ObservedAtUtc);
+        return new ActiveAlarmState(red, yellow, manual, redSince, manualSince, hostEnded);
     }
 
     public async Task<ManualAlarmView?> ReadManualAsync(TenantId tenantId, CancellationToken cancellationToken)

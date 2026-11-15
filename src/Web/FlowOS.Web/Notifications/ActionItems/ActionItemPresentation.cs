@@ -22,6 +22,7 @@ public static class ActionItemPresentation
         ActionItemType.JoinOnline => "open_in_new",
         ActionItemType.MovedClass => "swap",
         ActionItemType.ClassPlace => "location-pin",
+        ActionItemType.AlarmUnended => "bell",
         ActionItemType.ClassInvitation => "add",
         ActionItemType.SpaceAccessInvitation => "key",
         ActionItemType.SubstitutionRequest or ActionItemType.LeaderNeeded or ActionItemType.LeaderChanged => "swap",
@@ -33,7 +34,7 @@ public static class ActionItemPresentation
     public static string Tone(ActionItemDto item, DateTimeOffset now) => item.Type switch
     {
         ActionItemType.TakeSeat => ToneOffer,
-        ActionItemType.ClassPlace or ActionItemType.MarkAttendance or ActionItemType.MovedClass or ActionItemType.LeaderNeeded => ToneUrgent,
+        ActionItemType.ClassPlace or ActionItemType.MarkAttendance or ActionItemType.MovedClass or ActionItemType.LeaderNeeded or ActionItemType.AlarmUnended => ToneUrgent,
         _ when item.DeadlineUtc is { } deadline && deadline - now < TimeSpan.FromDays(1) => ToneUrgent,
         _ => ToneNeutral,
     };
@@ -51,6 +52,7 @@ public static class ActionItemPresentation
         ActionItemType.JoinOnline => "Actual.Actions.Verb.Join",
         ActionItemType.MovedClass => "Actual.Actions.Verb.PickTime",
         ActionItemType.ClassPlace => "Actual.Actions.Verb.AddPlace",
+        ActionItemType.AlarmUnended => "Actual.Actions.Verb.EndAlarm",
         ActionItemType.LeaderNeeded => "Actual.Actions.Verb.Replace",
         ActionItemType.LeaderChanged => "Actual.Actions.Verb.View",
         ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest => "Actual.Actions.Verb.Reply",

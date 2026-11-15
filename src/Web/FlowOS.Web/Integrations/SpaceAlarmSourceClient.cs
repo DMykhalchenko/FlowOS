@@ -32,6 +32,9 @@ public interface ISpaceAlarmSourceClient
 
     /// <summary>«Оголосити тривогу» (<paramref name="active"/>) / «Відбій» by hand. The caller has checked that the person is the owner or an administrator of the space; the name shown on the sheet is the person's own profile name.</summary>
     Task AnnounceAsync(TenantId tenantId, bool active, PlatformActorId? actorId, CancellationToken cancellationToken);
+
+    /// <summary>«Завершити тривогу» on the item «відбій не надійшов» (boards ActualAlarmUnended): the host ends the alarm of the space. False when the person is not one who may act for that space.</summary>
+    Task<bool> EndAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken);
 }
 
 // Each operation resolves what it needs from a fresh child scope: the settings body shares its circuit with its siblings, and one circuit-scoped DbContext raced on is the #2453 hazard (ADR-0014).
@@ -72,6 +75,20 @@ public sealed class SpaceAlarmSourceClient(IServiceScopeFactory scopeFactory) : 
 
         await services.GetRequiredService<AnnounceSpaceAlarmHandler>()
             .HandleAsync(new AnnounceSpaceAlarmCommand(tenantId, active, name), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<bool> EndAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+
+        // The item is addressed to the people who act for the space, and the press is checked against the same authority again: a stale row on another person's screen ends nothing.
+        if (!await services.GetRequiredService<FlowOS.BuildingBlocks.Application.Platform.ISpaceAuthority>().IsOwnerOrAdminAsync(actorId, tenantId, cancellationToken).ConfigureAwait(false))
+            return false;
+
+        var name = await NameOfAsync(services, actorId, cancellationToken).ConfigureAwait(false);
+        await services.GetRequiredService<EndSpaceAlarmHandler>().HandleAsync(new EndSpaceAlarmCommand(tenantId, name), cancellationToken).ConfigureAwait(false);
+        return true;
     }
 
     // A person's name is whichever profile they hold: the student's, then the teacher's (as the access list does).

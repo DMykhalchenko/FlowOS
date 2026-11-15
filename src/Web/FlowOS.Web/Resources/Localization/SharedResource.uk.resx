@@ -5024,4 +5024,10 @@ Email: {Email}
   <data name="Alarm.Near.Line" xml:space="preserve">
     <value>Тривога в частині {0} · заняття за розкладом</value>
   </data>
+  <data name="Actual.Actions.Verb.EndAlarm" xml:space="preserve">
+    <value>Завершити тривогу</value>
+  </data>
+  <data name="Actual.Actions.AlarmUnended" xml:space="preserve">
+    <value>Відбій не надійшов</value>
+  </data>
 </root>

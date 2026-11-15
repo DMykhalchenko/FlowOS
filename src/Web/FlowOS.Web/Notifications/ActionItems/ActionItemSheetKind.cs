@@ -33,6 +33,9 @@ public enum ActionItemSheetKind
     /// <summary>A host's request to take a class over (DEC-255 D21-S3, #7432, board SubstReq): «Прийняти / Відмовитись».</summary>
     SubstitutionRequest,
 
+    /// <summary>«Відбій не надійшов» (DEC-229 item 6, boards ActualAlarmUnended): nothing opens — the pill ends the alarm at once, with no sheet and no confirmation.</summary>
+    AlarmUnended,
+
     /// <summary>«Потрібна заміна» (DEC-255 D21-S1/S4, #7432, boards Subst, ActualSubst): the host's sheet «Заміна викладача».</summary>
     LeaderNeeded,
 }
@@ -49,6 +52,7 @@ public static class ActionItemSheets
     // The order is the order the Actual page has always tried them in: the specific sheets first, the class last.
     public static ActionItemSheetKind KindOf(ActionItemRow row) => row switch
     {
+        { Item: { Type: ActionItemType.AlarmUnended, TenantId: not null } } => ActionItemSheetKind.AlarmUnended,
         { Item: { Type: ActionItemType.RefundOwed, SubjectKind: ActionItemSubjectKind.Payment, TenantId: not null } } => ActionItemSheetKind.RefundOwed,
         { SlotId: not null, Item.Type: ActionItemType.ClassPlace } => ActionItemSheetKind.ClassPlace,
         { SlotId: not null, Item: { Type: ActionItemType.PaymentAwaiting, TenantId: not null } } => ActionItemSheetKind.UnpaidBooking,
