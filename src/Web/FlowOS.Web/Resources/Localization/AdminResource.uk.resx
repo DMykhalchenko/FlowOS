@@ -9352,4 +9352,10 @@
   <data name="AlarmSource.NoteNoRegion" xml:space="preserve">
     <value>Поки область не визначено, тривогу й відбій оголошуєте вручну. Сповіщень немає.</value>
   </data>
+  <data name="LearningPathEditor.StepDiscipline" xml:space="preserve">
+    <value>Закривається заняттям</value>
+  </data>
+  <data name="LearningPathEditor.StepByHand" xml:space="preserve">
+    <value>Вручну</value>
+  </data>
 </root>

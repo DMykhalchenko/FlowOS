@@ -68,6 +68,34 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         Assert.EndsWith($"/settings?active=space-learning-paths&created={_learningPathClient.LastCreatedId}", nav.Uri);
     }
 
+    // #7392 (D20-L3, boards LearningPlanEdit / LearningPlanStep): «Закривається заняттям» — «Вручну» by default, a taxonomy discipline closes the step by an attended class.
+    [Fact]
+    public void A_Step_Is_Closed_By_Hand_Until_A_Discipline_Is_Chosen_And_The_Choice_Is_Saved()
+    {
+        var cut = RenderPage();
+        cut.Find("input[name=lp-title]").Change("Yoga for beginners");
+        cut.Find("button:contains('Add step')").Click();
+        cut.Find("input[name=lpe-step-title-0]").Change("First class");
+        Assert.Equal("true", cut.Find(".lpe-step-discipline button:contains('By hand')").GetAttribute("aria-checked"));
+
+        cut.Find(".lpe-step-discipline button:contains('Vinyasa')").Click();
+        cut.Find("form").Submit();
+
+        Assert.Equal("Vinyasa", Assert.Single(_learningPathClient.AddedDisciplines));
+    }
+
+    [Fact]
+    public void A_Step_With_No_Discipline_Is_Saved_Without_One()
+    {
+        var cut = RenderPage();
+        cut.Find("input[name=lp-title]").Change("Yoga for beginners");
+        cut.Find("button:contains('Add step')").Click();
+        cut.Find("input[name=lpe-step-title-0]").Change("Reading");
+        cut.Find("form").Submit();
+
+        Assert.Null(Assert.Single(_learningPathClient.AddedDisciplines));
+    }
+
     [Fact]
     public void Should_Add_Step_Locally_And_Persist_It_On_Save()
     {
@@ -365,6 +393,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         public FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner? LastCreatedOwner { get; private set; }
         public string? LastCreatedSlug { get; private set; }
         public List<(string Title, Guid? ContentPageId, Guid? ClassTypeId, bool IsRequired)> AddedSteps { get; } = [];
+        public List<string?> AddedDisciplines { get; } = [];
         public List<Guid> RemovedStepIds { get; } = [];
         public List<IReadOnlyList<Guid>> ReorderCalls { get; } = [];
 
@@ -410,6 +439,14 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
             LastCreatedSlug = slug;
             return Task.FromResult(new LearningPathDetailDto(
                 LastCreatedId, slug, title, "Draft", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, _steps));
+        }
+
+        public Task<LearningPathDetailDto> AddStepAsync(
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,
+            string? disciplineKey, CancellationToken cancellationToken)
+        {
+            AddedDisciplines.Add(disciplineKey);
+            return AddStepAsync(owner, pathId, title, contentPageId, classTypeId, isRequired, cancellationToken);
         }
 
         public Task<LearningPathDetailDto> AddStepAsync(

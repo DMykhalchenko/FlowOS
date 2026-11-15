@@ -9352,4 +9352,10 @@
   <data name="AlarmSource.NoteNoRegion" xml:space="preserve">
     <value>While the region is not known, you announce the alarm and the all-clear by hand. There are no notifications.</value>
   </data>
+  <data name="LearningPathEditor.StepDiscipline" xml:space="preserve">
+    <value>Closed by a class of</value>
+  </data>
+  <data name="LearningPathEditor.StepByHand" xml:space="preserve">
+    <value>By hand</value>
+  </data>
 </root>
