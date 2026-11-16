@@ -14,7 +14,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(PlatformDbContext))]
-    [Migration("20261116171550_AddPrivacyRequestSteps")]
+    [Migration("20261116172713_AddPrivacyRequestSteps")]
     partial class AddPrivacyRequestSteps
     {
         /// <inheritdoc />
@@ -1950,7 +1950,8 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
 
                             b1.Property<int>("Done");
 
-                            b1.Property<int>("Kind");
+                            b1.Property<string>("Kind")
+                                .IsRequired();
 
                             b1.Property<int>("Total");
 

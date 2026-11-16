@@ -1947,7 +1947,8 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
 
                             b1.Property<int>("Done");
 
-                            b1.Property<int>("Kind");
+                            b1.Property<string>("Kind")
+                                .IsRequired();
 
                             b1.Property<int>("Total");
 
