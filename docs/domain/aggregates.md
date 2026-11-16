@@ -490,6 +490,17 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - StoredPaymentMethodSaved
   - StoredPaymentMethodRevoked
 
+### Aggregate: TenantPaymentPolicy
+- Purpose: one row per tenant holding the studio's payment settings (the tenant is its identity). An absent row reads as the defaults, so a studio that never touched a setting behaves as before.
+- State: `TimingPolicy` (#2949, booking payment timing), `CashAccepted` (DEC-260 D23-K7, «приймаємо готівку», default **true**), `RefundDestination` (DEC-260 D23-K8, «Куди повертаємо», default `SameWay`; `Cash` — persisted by ordinal, append-only).
+- Invariants:
+  - `RefundDestination` is one of the defined values (`payment.refund_destination_invalid`)
+  - a stored way is never invalidated by another setting: choosing `Cash` while cash is off is allowed, and the choice is resolved at refund time
+- Behaviors (commands `SetCashAccepted`, `SetRefundDestination`; query `GetTenantPaymentSettings`):
+  - `RefundWay.Resolve(chosen, cashAccepted, wholePayment)` — the chosen way is honoured, or the refund goes `SameWay` with a typed reason: `payment.refund_way_cash_not_accepted` (cash is off) or `payment.refund_way_cash_whole_payment_only` (a cash refund is one fact against the payment, so a part of it goes the way the charge came)
+  - `RefundByChosenWayCommand` — «Повернути» of a refund-owed payment by that way. `Cash` records the attestation (`MarkRefundedManually`, reference `cash`, no provider call); `SameWay` is `SettleRefundCommand` unchanged (DEC-094 rule 1). The result carries the way taken and the fallback reason, if any.
+- Events: none (a setting, not a fact about money).
+
 ### Aggregate: Invoice
 - Purpose: billing document state for payable obligations.
 - Invariants:

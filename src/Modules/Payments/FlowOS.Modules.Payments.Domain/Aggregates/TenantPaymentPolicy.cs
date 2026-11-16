@@ -17,6 +17,13 @@ public sealed class TenantPaymentPolicy : ITenantOwned
     // #3639 — what an expired online payment does to the seat it was reserving. #9065: only ReleaseOnExpiry exists now, so nothing
     // sets it and nothing reads it; the column stays (persisted by ordinal) and always holds 0.
     public PaymentExpirySeatPolicy ExpirySeatPolicy { get; private set; }
+
+    // DEC-260 D23-K7 — «приймаємо готівку»: whether the studio takes cash at all. Cash was only a kind of settlement
+    // (SettlementKind.Cash) before; true by default so a studio that never touched the setting behaves as before.
+    public bool CashAccepted { get; private set; } = true;
+
+    // DEC-260 D23-K8 — «Куди повертаємо»: the way a refund goes. SameWay (0) by default.
+    public RefundDestination RefundDestination { get; private set; } = RefundDestination.SameWay;
     public DateTimeOffset UpdatedAt { get; private set; }
 
     // Required by EF Core for materialization.
@@ -39,6 +46,23 @@ public sealed class TenantPaymentPolicy : ITenantOwned
     public void SetTimingPolicy(PaymentTimingPolicy timingPolicy, DateTimeOffset now)
     {
         TimingPolicy = timingPolicy;
+        UpdatedAt = now;
+    }
+
+    public void SetCashAccepted(bool accepted, DateTimeOffset now)
+    {
+        CashAccepted = accepted;
+        UpdatedAt = now;
+    }
+
+    // Choosing cash while cash is off is allowed: the choice is read at refund time and falls back to the same
+    // way with a typed reason (RefundWay.Resolve), so switching cash off later never invalidates a stored choice.
+    public void SetRefundDestination(RefundDestination destination, DateTimeOffset now)
+    {
+        if (!Enum.IsDefined(destination))
+            throw new InvalidOperationException("payment.refund_destination_invalid");
+
+        RefundDestination = destination;
         UpdatedAt = now;
     }
 }

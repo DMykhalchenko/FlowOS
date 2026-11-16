@@ -442,6 +442,8 @@ public sealed class PaymentsDbContext : DbContext
              .HasColumnName("tenant_id");
             b.Property(p => p.TimingPolicy).HasColumnName("timing_policy");
             b.Property(p => p.ExpirySeatPolicy).HasColumnName("expiry_seat_policy");
+            b.Property(p => p.CashAccepted).HasColumnName("cash_accepted").HasDefaultValue(true);
+            b.Property(p => p.RefundDestination).HasColumnName("refund_destination").HasDefaultValue(RefundDestination.SameWay);
             b.Property(p => p.UpdatedAt).HasColumnName("updated_at");
         });
 
