@@ -2273,7 +2273,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Nobody joined in this period.</value>
   </data>
   <data name="Clients.Erased" xml:space="preserve">
-    <value>Data erased</value>
+    <value>Deleted account</value>
   </data>
   <data name="ClientStatus.Active" xml:space="preserve">
     <value>Active</value>
