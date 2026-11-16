@@ -217,7 +217,7 @@ This is a source of truth for:
 ### INV-REL-004
 - Context: Relationships
 - Aggregate: TeacherClientAct, TeacherClientProfile
-- Rule: **No PII on the chain row.** A `TeacherClientAct` row carries two opaque ids, an opaque occurrence ref and a timestamp. A display name lives on `StudentProfile`; the one-time first-name snapshot of a studio's client lives on `TeacherClientProfile.DisplayLabel` and is **cleared on `ClientDataErased`** (`ScrubOnClientDataErased`).
+- Rule: **No PII on the chain row.** A `TeacherClientAct` row carries two opaque ids, an opaque occurrence ref and a timestamp. A display name lives on `StudentProfile`; the one-time first-name snapshot of a studio's client lives on `TeacherClientProfile.DisplayLabel` and is **cleared on `ClientDataErased`** (`ScrubOnClientDataErased`) by `TeacherClientProfileErasureHandler` (Web composition root, #7481), which finds every teacher's profile through the `LinkedActorId` the event carries; an event written before that field existed, or a client with no linked actor, scrubs nothing.
 - Severity: High (privacy)
 - Error Code: n/a
 - Notes: DEC-097; the consumer of `ClientDataErased` that calls the scrub is missing — DEC-278 (D27-T4), a P2 defect.

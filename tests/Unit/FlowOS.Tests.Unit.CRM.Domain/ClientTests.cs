@@ -315,6 +315,22 @@ public sealed class ClientTests
         Assert.Single(client.DomainEvents.OfType<ClientDataErased>());
     }
 
+    // #7481 — Erase clears the link, so the event must carry the actor it had: it is the only way a reader outside CRM finds its own rows.
+    [Fact]
+    public void Erase_CarriesTheActorTheClientWasLinkedTo_AndNoneForAnUnlinkedClient()
+    {
+        var actor = PlatformActorId.New();
+        var linked = Client.CreateLinked(Tenant, actor, "student@example.com");
+        var unlinked = Client.Create(Tenant, "Ana", "Doe", "ana2@example.com", gdprConsentGiven: true);
+
+        linked.Erase(new DateTimeOffset(2026, 11, 16, 9, 0, 0, TimeSpan.Zero));
+        unlinked.Erase(new DateTimeOffset(2026, 11, 16, 9, 0, 0, TimeSpan.Zero));
+
+        Assert.Null(linked.LinkedActorId);
+        Assert.Equal(actor, linked.DomainEvents.OfType<ClientDataErased>().Single().LinkedActorId);
+        Assert.Null(unlinked.DomainEvents.OfType<ClientDataErased>().Single().LinkedActorId);
+    }
+
     [Fact]
     public void Erase_GivesTwoClientsOfOneTenantDistinctEmails()
     {
