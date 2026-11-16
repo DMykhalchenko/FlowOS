@@ -31,6 +31,16 @@
 
 <PageTitle>@PageTitle — FlowOS</PageTitle>
 
+@if (string.Equals(Error, "telegram_link_expired", StringComparison.Ordinal))
+{
+    @* Board LinkExpired (#7530): the Telegram sign-in link past its quarter of an hour (TelegramLinkCode.Lifetime) —
+       the one sign-in link whose source tells the reason exactly. One action: start the door again. *@
+    <ExpiredLink Lead="@Localizer["SignIn.ExpiredLead"]" What="@Localizer["SignIn.ExpiredWhat"]" Reason="@Localizer["Invite.Gone.Expired"]">
+        <Action><AuthSubmit Href="/account/sign-in" Label="@Localizer["SignIn.ExpiredAction"]" /></Action>
+    </ExpiredLink>
+}
+else
+{
 <div class="auth-view@(_sheetOpen ? " auth-view--sheet" : null)">
     @if (!string.IsNullOrWhiteSpace(ErrorMessage))
     {
@@ -271,6 +281,7 @@
         </div>
     }
 </div>
+}
 
 @code {
     // DEC-121 — there is no AuthMode: the door has one mode, and step two decides whether an attempt was a
