@@ -13,7 +13,6 @@
 @using FlowOS.BuildingBlocks.Domain.Attribution
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Modules.Booking.Domain.ValueObjects
-@using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Embed
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
@@ -27,7 +26,6 @@
 @inject IEmbedFrameAncestors FrameAncestors
 @inject IJSRuntime JS
 @inject IStringLocalizer<PublicResource> Localizer
-@inject TimeProvider Time
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IDisciplineTaxonomyReader Taxonomy
 
@@ -161,7 +159,6 @@
                                            aria-describedby="@(_errorKey is null ? null : "bw-error")"
                                            OnValueChange="@(e => _code = e.Value?.ToString())" />
                         </form>
-                        <PhoneCodeResend AvailableAt="@_resendAvailableAt" Disabled="@_busy" OnResend="ResendCodeAsync" />
                         <button type="button" class="bw-link" @onclick="BackToPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
                         break;
 
@@ -260,7 +257,7 @@
                 }
                 else
                 {
-                    <button type="submit" form="bw-form" class="bw-confirm @InkClass @(_busy ? "bw-confirm--busy" : "")" disabled="@(_busy || CodeLocked)">
+                    <button type="submit" form="bw-form" class="bw-confirm @InkClass @(_busy ? "bw-confirm--busy" : "")" disabled="@_busy">
                         @if (!_busy)
                         {
                             <svg class="bw-confirm-fill" aria-hidden="true"><rect width="100%" height="100%" rx="8" fill="@_view.ColourHex" /></svg>
@@ -341,11 +338,6 @@
     private WidgetBookingResult? _result;
     private string? _errorKey;
     private bool _busy;
-
-    // DEC-282 items 3–4 (D28-C1/C2) — the tries a wrong code left and the moment the next send is allowed; the server is the authority for both.
-    private int? _attemptsLeft;
-    private DateTimeOffset? _resendAvailableAt;
-    private bool CodeLocked => _form == Form.Code && (_attemptsLeft == 0 || _errorKey == FlowOS.Web.Booking.PhoneCodeCopy.AttemptsExceededKey);
     private FlowLineField? _field;
     private Form? _focusedFor;
 
@@ -620,8 +612,6 @@
         _proof = null;
         _code = null;
         _errorKey = null;
-        _attemptsLeft = null;
-        _resendAvailableAt = null;
         _focusedFor = null;
         _form = Form.Phone;
     }
@@ -658,29 +648,6 @@
         }
     }
 
-    // D28-C2 — «Надіслати ще раз»: the same send; before the interval the server answers with the seconds left, which the control counts.
-    private async Task ResendCodeAsync()
-    {
-        if (_busy) return;
-        _busy = true;
-        try
-        {
-            var result = await Booking.SendCodeAsync(_phone, _name, CancellationToken.None);
-            if (result.Refusal == PhoneOtpRefusedException.ResendTooSoonKey)
-            {
-                _resendAvailableAt = FlowOS.Web.Booking.PhoneCodeCopy.AvailableAfter(Time, result.RetryAfterSeconds);
-                return;
-            }
-
-            _errorKey = null;
-            ApplyPhoneResult(result);
-        }
-        finally
-        {
-            _busy = false;
-        }
-    }
-
     private void ApplyPhoneResult(WidgetPhoneResult result)
     {
         if (result.Refusal is not null)
@@ -697,8 +664,6 @@
                 break;
             case WidgetPhoneStep.CodeSent:
                 _code = null;
-                _attemptsLeft = null;
-                _resendAvailableAt = FlowOS.Web.Booking.PhoneCodeCopy.AvailableAfter(Time);
                 _form = Form.Code;
                 break;
             default:
@@ -720,11 +685,7 @@
                 if (verified.Refusal == WidgetBookingClient.HandOffRequired)
                     ShowHandOff(HandOffReason.Account);
                 else
-                {
-                    _attemptsLeft = verified.AttemptsLeft;
                     Refuse(verified.Refusal ?? WidgetBookingClient.Unexpected);
-                }
-
                 return;
             }
 
@@ -806,12 +767,7 @@
 
     private Task BookAnotherAsync() => BackToClassesAsync(null);
 
-    private string RefusalText(string key) => (key == FlowOS.Web.Booking.PhoneCodeCopy.IncorrectKey, _attemptsLeft) switch
-    {
-        (true, 0) => Localizer["Booking.Guest.Error.OtpAttemptsExceeded"],
-        (true, > 0 and var left) => FlowOS.Web.Booking.PhoneCodeCopy.AttemptsLeftText(Localizer, left),
-        _ => Localizer[RefusalKey(key)],
-    };
+    private string RefusalText(string key) => Localizer[RefusalKey(key)];
 
     // The same domain keys BookingPage.ErrorMessageFor maps (spec → Refusals): a key added to one is added to both.
     private static string RefusalKey(string key) => key switch
