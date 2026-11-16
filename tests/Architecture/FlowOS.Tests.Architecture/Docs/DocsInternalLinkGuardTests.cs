@@ -17,6 +17,11 @@ namespace FlowOS.Tests.Architecture.Docs;
 /// targets such as <c>/classes/kyiv</c>, which are routes of the running app (guide pages link to them),
 /// not paths in this repository. Fenced code and inline code are skipped: a link shown as an example is not
 /// a link.
+///
+/// Known limits, none present in docs today: a target containing a parenthesis (<c>foo(1).md</c>) is cut
+/// at the first <c>)</c> and would read as dead, and reference-style definitions (<c>[x]: path</c>) are not
+/// scanned. Either would show up as a false "dead" or a missed link, not as a silent pass of a real one
+/// the guard claims to cover.
 /// </summary>
 public sealed partial class DocsInternalLinkGuardTests
 {
