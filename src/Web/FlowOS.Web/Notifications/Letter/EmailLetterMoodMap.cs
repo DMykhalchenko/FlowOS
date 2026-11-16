@@ -152,6 +152,16 @@ internal static class EmailLetterMoodMap
     {
         ["payment.host_received"] = [new("Price", Kind: EmailLetterFactKind.Numeric), new("Name")],
 
+        // D42-E1 / K-E1 (DEC-337) — the table of details a participant's letter opens with: what, when, where. Each of these keys' `.Body.Templated` states
+        // the same facts in a sentence, which is what a fact block re-presents in a form you can scan. The sum is the `Price` row the shell already draws
+        // (Numeric); the payer's own «Оплату отримано» key does not exist yet (D50-S1 produces it), so no key lists a payment-number row.
+        ["booking.confirmed"] = [new("ClassName"), new("When"), new("Where")],
+        ["booking.participant_cancelled"] = [new("ClassName"), new("When"), new("Where")],
+        ["booking.reminder.upcoming"] = [new("ClassName"), new("When")],
+        ["booking.class_moved_online"] = [new("ClassName"), new("When")],
+        ["booking.class_moved_pending"] = [new("ClassName"), new("When")],
+        ["booking.class_new_time"] = [new("ClassName"), new("When")],
+
         // Their `.Body.Templated` reads as a SENTENCE — "Olena just booked a spot in Yoga." — so the rows
         // re-present the same facts in a form you can scan, which is what a fact block is for.
         ["booking.host_notified"] = [new("Name"), new("ClassName")],

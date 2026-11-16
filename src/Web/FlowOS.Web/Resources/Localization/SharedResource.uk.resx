@@ -1901,6 +1901,12 @@ Email: {Email}
   <data name="Email.Fact.Window" xml:space="preserve">
     <value>Період</value>
   </data>
+  <data name="Email.Fact.When" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="Email.Fact.Where" xml:space="preserve">
+    <value>Де</value>
+  </data>
   <data name="Email.Fact.DeadlineAt" xml:space="preserve">
     <value>Місце за вами до</value>
   </data>
@@ -1912,6 +1918,12 @@ Email: {Email}
   </data>
   <data name="Email.Footer.Preferences" xml:space="preserve">
     <value>Налаштування сповіщень</value>
+  </data>
+  <data name="Email.Footer.Privacy" xml:space="preserve">
+    <value>Політика приватності</value>
+  </data>
+  <data name="Email.Footer.RegistrationPrefix" xml:space="preserve">
+    <value>ЄДРПОУ</value>
   </data>
   <data name="Email.Postscript.Refusal" xml:space="preserve">
     <value>З вами зв’яжеться людина, яка пояснить причину й підкаже, що можна зробити далі.</value>

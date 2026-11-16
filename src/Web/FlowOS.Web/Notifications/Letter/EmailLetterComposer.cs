@@ -4,6 +4,7 @@ using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Infrastructure.Email;
 using FlowOS.Web.Localization;
+using FlowOS.Web.Pricing;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 
@@ -59,22 +60,26 @@ internal sealed class EmailLetterComposer : IEmailLetterComposer
     private const int PreheaderLength = 90;
 
     private const string PreferencesRoute = "/me/settings?active=notifications";
+    private const string PrivacyRoute = "/privacy";
     private const string WordmarkLightPath = "/brand/wordmark-light@2x.png";
     private const string WordmarkDarkPath = "/brand/wordmark-dark@2x.png";
 
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly EmailOptions _emailOptions;
+    private readonly PricingMerchantOptions _merchant;
     private readonly ILogger<EmailLetterComposer> _logger;
     private readonly string? _baseUrl;
 
     public EmailLetterComposer(
         IStringLocalizer<SharedResource> localizer,
         IOptions<EmailOptions> emailOptions,
+        IOptions<PricingCatalogueOptions> pricing,
         IConfiguration configuration,
         ILogger<EmailLetterComposer> logger)
     {
         _localizer = localizer;
         _emailOptions = emailOptions.Value;
+        _merchant = pricing.Value.Merchant;
         _logger = logger;
 
         // `Account:BaseUrl` first: it is already "the origin a person follows a link to from an email",
@@ -196,6 +201,8 @@ internal sealed class EmailLetterComposer : IEmailLetterComposer
             baseUrl + WordmarkDarkPath,
             FooterIdentity,
             FooterReason(templateKey),
+            FooterRequisites,
+            PrivacyPolicy(baseUrl),
             OptOut(templateKey, baseUrl)));
     }
 
@@ -242,6 +249,8 @@ internal sealed class EmailLetterComposer : IEmailLetterComposer
             baseUrl + WordmarkDarkPath,
             FooterIdentity,
             Localized("Email.Footer.Reason.Operational"),
+            FooterRequisites,
+            PrivacyPolicy(baseUrl),
             new EmailLetterLink(Localized("Email.Footer.Preferences"), baseUrl + PreferencesRoute)));
     }
 
@@ -282,6 +291,33 @@ internal sealed class EmailLetterComposer : IEmailLetterComposer
     }
 
     private string FooterIdentity => $"{_emailOptions.FromName} · {_emailOptions.FromAddress}";
+
+    /// <summary>
+    /// The operator behind the letter — the legal name with its registration number, then the address — read from the same
+    /// <c>Pricing:Merchant</c> that /contacts and /pricing read (D42-K-E1, DEC-327), so a requisite is edited in one place. A value that is not
+    /// configured leaves its line out rather than printing a placeholder.
+    /// </summary>
+    private IReadOnlyList<string> FooterRequisites
+    {
+        get
+        {
+            var operatorLine = string.Join(" · ", new[]
+            {
+                _merchant.LegalName?.Trim(),
+                string.IsNullOrWhiteSpace(_merchant.RegistrationId)
+                    ? null
+                    : $"{Localized("Email.Footer.RegistrationPrefix")} {_merchant.RegistrationId.Trim()}",
+            }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+            return
+            [
+                .. new[] { operatorLine, _merchant.Address?.Trim() }.Where(line => !string.IsNullOrWhiteSpace(line)).OfType<string>(),
+            ];
+        }
+    }
+
+    private EmailLetterLink PrivacyPolicy(string baseUrl) =>
+        new(Localized("Email.Footer.Privacy"), baseUrl + PrivacyRoute);
 
     private string Eyebrow(EmailLetterMood mood) => Localized($"Email.Mood.{mood}");
 

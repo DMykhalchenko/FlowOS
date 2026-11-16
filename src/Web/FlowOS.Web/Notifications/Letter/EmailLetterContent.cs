@@ -27,6 +27,11 @@ namespace FlowOS.Web.Notifications.Letter;
 /// <param name="FooterIdentity">Who sent it — taken from the configured From address so the footer cannot
 /// contradict the envelope.</param>
 /// <param name="FooterReason">Why this letter arrived.</param>
+/// <param name="FooterRequisites">The operator's requisites and address, one line each, from the ONE source the
+/// /contacts and /pricing pages read (<c>PricingCatalogueOptions.Merchant</c>, DEC-327). A value that is not
+/// configured is left out — never a placeholder: an empty requisite on a letter reads as a missing legal entity.</param>
+/// <param name="PrivacyPolicy">The privacy-policy link of the footer (D42-E1). Every letter carries it, the
+/// transactional ones too.</param>
 /// <param name="OptOut">The preference link, present ONLY where the category permits one. A transactional
 /// letter carries none and must not fabricate one.</param>
 internal sealed record EmailLetterContent(
@@ -45,6 +50,8 @@ internal sealed record EmailLetterContent(
     string WordmarkDarkUrl,
     string FooterIdentity,
     string FooterReason,
+    IReadOnlyList<string> FooterRequisites,
+    EmailLetterLink PrivacyPolicy,
     EmailLetterLink? OptOut);
 
 /// <param name="Lines">A paragraph's lines — a single `\n` inside a paragraph becomes a `&lt;br&gt;`.</param>

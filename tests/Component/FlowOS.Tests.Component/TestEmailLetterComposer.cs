@@ -1,6 +1,7 @@
 using FlowOS.Modules.Notifications.Infrastructure.Email;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Notifications.Letter;
+using FlowOS.Web.Pricing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -25,8 +26,11 @@ internal static class TestEmailLetterComposer
     /// Null is the DEFAULT deployment (#4142): no `Email:ReplyToAddress`, so no Reply-To header and the
     /// ВІДМОВА postscript must not ask for a reply.
     /// </param>
+    /// <param name="merchant">
+    /// Null is the DEFAULT deployment: no `Pricing:Merchant`, so the footer carries no requisite lines at all.
+    /// </param>
     internal static EmailLetterComposer Create(
-        string? baseUrl = BaseUrl, string? seoBaseUrl = null, string? replyToAddress = null)
+        string? baseUrl = BaseUrl, string? seoBaseUrl = null, string? replyToAddress = null, PricingMerchantOptions? merchant = null)
     {
         var settings = new Dictionary<string, string?>();
         if (baseUrl is not null)
@@ -41,6 +45,7 @@ internal static class TestEmailLetterComposer
         return new EmailLetterComposer(
             new StringLocalizer<SharedResource>(factory),
             Options.Create(new EmailOptions { ReplyToAddress = replyToAddress }),
+            Options.Create(new PricingCatalogueOptions { Merchant = merchant ?? new PricingMerchantOptions() }),
             new ConfigurationBuilder().AddInMemoryCollection(settings).Build(),
             NullLogger<EmailLetterComposer>.Instance);
     }
