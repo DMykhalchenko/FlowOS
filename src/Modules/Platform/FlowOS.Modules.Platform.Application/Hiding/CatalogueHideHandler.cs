@@ -35,7 +35,8 @@ public sealed class CatalogueHideHandler
         }
 
         hiding.HideFromCatalogue(command.Operator.Actor, DateTimeOffset.UtcNow);
-        _audit.StageChange(command.Operator, OperatorAuditActions.PractitionersCatalogueHide, OperatorAuditSubjectKind.Practitioner, command.ActorId, null, reason);
+        _audit.StageChange(command.Operator, OperatorAuditActions.PractitionersCatalogueHide, OperatorAuditSubjectKind.Practitioner, command.ActorId, null, reason,
+            [new(OperatorAuditFields.PractitionerCatalogueHidden, OperatorAuditFields.False, OperatorAuditFields.True)]);
         await _store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -47,7 +48,8 @@ public sealed class CatalogueHideHandler
             ?? throw new InvalidOperationException(HidingErrors.CatalogueNotHidden);
 
         hiding.ClearCatalogueHide(DateTimeOffset.UtcNow);
-        _audit.StageChange(command.Operator, OperatorAuditActions.PractitionersCatalogueClear, OperatorAuditSubjectKind.Practitioner, command.ActorId, null, reason);
+        _audit.StageChange(command.Operator, OperatorAuditActions.PractitionersCatalogueClear, OperatorAuditSubjectKind.Practitioner, command.ActorId, null, reason,
+            [new(OperatorAuditFields.PractitionerCatalogueHidden, OperatorAuditFields.True, OperatorAuditFields.False)]);
         await _store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 

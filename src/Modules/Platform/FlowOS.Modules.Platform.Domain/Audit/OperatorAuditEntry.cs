@@ -50,6 +50,11 @@ public sealed partial class OperatorAuditEntry : IPlatformOwned
     public Guid? SourceEventId { get; private set; }
     public DateTimeOffset OccurredAtUtc { get; private set; }
 
+    private readonly List<OperatorAuditFieldChange> _changes = [];
+
+    // DEC-306 — what the change turned into: «було → стало» per field. Empty for a read, a search and every entry written before this existed.
+    public IReadOnlyList<OperatorAuditFieldChange> Changes => _changes;
+
     private OperatorAuditEntry() { }
 
     /// <summary>An operator changed something. <paramref name="reason"/> is optional here: which changes
@@ -66,11 +71,26 @@ public sealed partial class OperatorAuditEntry : IPlatformOwned
         string? reason,
         string? correlationId,
         DateTimeOffset now,
-        Guid? sourceEventId = null)
+        Guid? sourceEventId = null,
+        IReadOnlyList<OperatorAuditFieldChange>? changes = null)
     {
         var entry = Create(actor, action, subjectKind, subjectId, subjectStudioId, reason, searchTerm: null, correlationId, now);
         entry.SourceEventId = sourceEventId;
+        foreach (var change in changes ?? [])
+            entry._changes.Add(Normalise(change));
         return entry;
+    }
+
+    // A field the registry does not name is refused, not stored: the registry is what keeps a personal value out of the trail.
+    private static OperatorAuditFieldChange Normalise(OperatorAuditFieldChange change)
+    {
+        if (!OperatorAuditFields.All.Contains(change.Field))
+            throw new InvalidOperationException("platform.audit_field_unknown");
+
+        return new OperatorAuditFieldChange(change.Field, Short(change.Before), Short(change.After));
+
+        static string? Short(string? value) =>
+            string.IsNullOrWhiteSpace(value) ? null : Truncate(value.Trim(), OperatorAuditFieldChange.MaxValueLength);
     }
 
     /// <summary>An operator opened a detail view that shows personal data — one entry per opening.</summary>

@@ -588,6 +588,9 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(e => e.CorrelationId).HasColumnName("correlation_id").HasMaxLength(OperatorAuditEntry.MaxCorrelationIdLength);
             b.Property(e => e.SourceEventId).HasColumnName("source_event_id");
             b.Property(e => e.OccurredAtUtc).HasColumnName("occurred_at_utc");
+            // DEC-306 — «було → стало» per field, one jsonb document; null on every entry that predates it.
+            b.OwnsMany(e => e.Changes, c => c.ToJson("changes"));
+            b.Navigation(e => e.Changes).UsePropertyAccessMode(PropertyAccessMode.Field);
             // The retention sweep deletes by age and the audit log lists newest first.
             b.HasIndex(e => e.OccurredAtUtc).HasDatabaseName("ix_operator_audit_entries_occurred_at");
             b.HasIndex(e => new { e.ActorId, e.OccurredAtUtc }).HasDatabaseName("ix_operator_audit_entries_actor");

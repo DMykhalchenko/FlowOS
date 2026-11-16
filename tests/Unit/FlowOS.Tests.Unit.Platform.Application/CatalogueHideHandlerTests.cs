@@ -39,6 +39,8 @@ public sealed class CatalogueHideHandlerTests
         Assert.Equal(actor, entry.SubjectId);
         Assert.Equal(Reason, entry.Reason);
         Assert.Equal(0, audit.SaveCount);
+        var change = Assert.Single(entry.Changes);
+        Assert.Equal((OperatorAuditFields.PractitionerCatalogueHidden, "false", "true"), (change.Field, change.Before, change.After));
     }
 
     [Fact]
@@ -56,6 +58,8 @@ public sealed class CatalogueHideHandlerTests
         Assert.Equal(
             [OperatorAuditActions.PractitionersCatalogueHide, OperatorAuditActions.PractitionersCatalogueClear],
             audit.Entries.Select(e => e.Action));
+        var cleared = Assert.Single(audit.Entries[1].Changes);
+        Assert.Equal((OperatorAuditFields.PractitionerCatalogueHidden, "true", "false"), (cleared.Field, cleared.Before, cleared.After));
     }
 
     [Theory]

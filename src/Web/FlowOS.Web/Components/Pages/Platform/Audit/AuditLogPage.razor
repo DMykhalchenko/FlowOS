@@ -469,6 +469,22 @@
 
     private string KindText(OperatorAuditSubjectKind kind) => Localizer["Audit.Kind." + kind];
 
+    // A field or a value with no phrase reads as «—», never as its key: the trail may not show a technical word where a person reads.
+    private string FieldText(string field)
+    {
+        var phrase = Localizer["Audit.Field." + field];
+        return phrase.ResourceNotFound ? Localizer["Audit.None"] : phrase.Value;
+    }
+
+    private string ValueText(string field, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return Localizer["Audit.None"];
+
+        var phrase = Localizer[field == OperatorAuditFields.TenantStatus ? "Audit.Value.TenantStatus." + value : "Audit.Value." + value];
+        return phrase.ResourceNotFound ? Localizer["Audit.None"] : phrase.Value;
+    }
+
     private string TimeText(DateTimeOffset utc) => StudioTime.ToDisplay(utc).ToString("d MMM, HH:mm", CultureInfo.CurrentCulture);
 
     private static string Short(Guid id) => id.ToString("N")[..8];
@@ -568,6 +584,15 @@
         @if (!string.IsNullOrWhiteSpace(e.Reason))
         {
             <span class="au-en-line"><b>@Localizer["Audit.FactReason"]:</b> @e.Reason</span>
+        }
+        @foreach (var change in e.Changes ?? [])
+        {
+            @* DEC-306 / D34-A2 — «було → стало» of one field; the registry of fields is what keeps a student's data out of it. *@
+            <span class="au-en-line au-en-change">
+                <b>@FieldText(change.Field):</b>
+                @Localizer["Audit.FactBefore"] <span class="au-was">@ValueText(change.Field, change.Before)</span> →
+                @Localizer["Audit.FactAfter"] <span class="au-now">@ValueText(change.Field, change.After)</span>
+            </span>
         }
         @if (!string.IsNullOrWhiteSpace(e.SearchTerm))
         {
