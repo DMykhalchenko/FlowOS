@@ -96,6 +96,13 @@ public static class AccountEndpoints
            .AllowAnonymous()
            .RequireRateLimiting("account-register");
 
+        // D32-A5 — «Надіслати ще раз»: the same send, for the number the sealed cookie holds, no sooner than
+        // 60 s after the last one. Same limiter as the first send.
+        app.MapPost("/account/sign-in/phone/resend", HandlePhoneDoorResend)
+           .AllowAnonymous()
+           .DisableAntiforgery()
+           .RequireRateLimiting("account-register");
+
         // #5236 / DEC-121 — the gate the door stopped asking for. A phone-registered account has a
         // number and nothing else, so the name (required) and a recovery email (optional) are collected
         // here, once, before the disciplines gate.
@@ -481,9 +488,36 @@ public static class AccountEndpoints
         // step two trusted it, anyone could post a code against any number they liked and the cookie
         // would be decoration.
         StorePendingRegistration(ctx, PendingRegistration.Protect(dataProtection,
-            new PendingRegistration(phoneKey.Value, inviteToken, returnUrl)));
+            new PendingRegistration(phoneKey.Value, inviteToken, returnUrl,
+                (ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow())));
 
         return Results.Redirect(PhoneDoorUrl(phase: "code", phone: phoneKey.Value, returnUrl: returnUrl));
+    }
+
+    private static async Task<IResult> HandlePhoneDoorResend(
+        SendPhoneVerificationCodeHandler sendHandler,
+        UserManager<FlowOSUser> userManager,
+        IPlatformTelegramBindingRepository telegramBindings,
+        IPlatformTelegramBotSender telegramSender,
+        ILoggerFactory loggerFactory,
+        IDataProtectionProvider dataProtection,
+        HttpContext ctx,
+        CancellationToken ct)
+    {
+        var pending = PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[PendingRegistrationCookie]);
+        if (pending is null)
+            return Results.Redirect(PhoneDoorUrl());
+
+        var now = (ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
+        if (pending.SecondsUntilResend(now) > 0)
+        {
+            // Too soon: answered exactly like a send, so the screen only shows its (still running) countdown.
+            return Results.Redirect(PhoneDoorUrl(phase: "code", phone: pending.PhoneKey, returnUrl: pending.ReturnUrl));
+        }
+
+        return await HandlePhoneDoorSend(
+            sendHandler, userManager, telegramBindings, telegramSender, loggerFactory, dataProtection, ctx,
+            new PhoneDoorRequest { PhoneNumber = pending.PhoneKey, Invite = pending.InviteToken, ReturnUrl = pending.ReturnUrl }, ct);
     }
 
     // #5292's chat lookup and #5290's Telegram send moved to PhoneDoorChannel when #5322 made the
@@ -856,7 +890,7 @@ public static class AccountEndpoints
     /// records a request line — none of which should hold a registration in flight. It rides an
     /// HttpOnly cookie instead, which is also why the code step needs no hidden field for it: the
     /// browser cannot read it, script cannot reach it, and it is deleted the moment it is spent.
-    private const string PendingRegistrationCookie = "flowos_pending_registration";
+    internal const string PendingRegistrationCookie = "flowos_pending_registration";
 
     internal static void StorePendingRegistration(HttpContext ctx, string sealedPending) =>
         ctx.Response.Cookies.Append(PendingRegistrationCookie, sealedPending, new CookieOptions
@@ -870,6 +904,11 @@ public static class AccountEndpoints
             MaxAge = TimeSpan.FromMinutes(15),
             Path = "/account",
         });
+
+    /// Seconds the code step still has to wait before «Надіслати ще раз» opens; 0 when the cookie is gone.
+    internal static int DoorResendSecondsLeft(HttpContext ctx, IDataProtectionProvider dataProtection) =>
+        PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[PendingRegistrationCookie])
+            ?.SecondsUntilResend((ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow()) ?? 0;
 
     private static void ClearPendingRegistration(HttpContext ctx) =>
         ctx.Response.Cookies.Delete(PendingRegistrationCookie, new CookieOptions { Path = "/account" });
