@@ -24,12 +24,33 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandlerTests
         var handler = new ConfirmSubscriptionInvoiceSettlementHandler(subs, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         await handler.HandleAsync(
-            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context), Now, CancellationToken.None);
+            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context, "paid per bank statement"), Now, CancellationToken.None);
 
         Assert.Equal(SubscriptionStatus.Active, subscription.Status);
         Assert.True(subscription.CurrentPeriodEndsAt >= Now.AddMonths(1).AddMinutes(-1));
         Assert.Equal(SubscriptionInvoiceStatus.Confirmed, Assert.Single(subscription.Invoices).Status);
         Assert.Equal(1, subs.SaveCount);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("too short")]
+    public async Task ConfirmingWithoutAReason_IsRefused_AndNothingIsChanged(string reason)
+    {
+        var subscription = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-1), TimeSpan.FromDays(14));
+        var invoiceId = subscription.IssueInvoice("INV-1", 150000, Now.AddDays(-1));
+        var subs = new FakeSubscriptionRepository(subscription);
+        var audit = new RecordingOperatorAuditRepository();
+        var handler = new ConfirmSubscriptionInvoiceSettlementHandler(subs, new OperatorAuditTrail(audit));
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context, reason), Now, CancellationToken.None));
+
+        Assert.Equal("platform.subscription.reason_required", refusal.Message);
+        Assert.Equal(SubscriptionInvoiceStatus.Issued, Assert.Single(subscription.Invoices).Status);
+        Assert.Equal(0, subs.SaveCount);
+        Assert.Empty(audit.Entries);
     }
 
     [Fact]
@@ -43,7 +64,7 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandlerTests
         subscription.ClearDomainEvents();
 
         await handler.HandleAsync(
-            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context), Now, CancellationToken.None);
+            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context, "paid per bank statement"), Now, CancellationToken.None);
 
         Assert.Equal(SubscriptionStatus.Active, subscription.Status);
         Assert.Single(subscription.DomainEvents.OfType<SubscriptionRenewed>());
@@ -60,11 +81,11 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandlerTests
         var handler = new ConfirmSubscriptionInvoiceSettlementHandler(subs, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         await handler.HandleAsync(
-            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context), Now, CancellationToken.None);
+            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context, "paid per bank statement"), Now, CancellationToken.None);
         var periodEndAfterFirstConfirm = subscription.CurrentPeriodEndsAt;
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context), Now.AddDays(1), CancellationToken.None));
+            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context, "paid per bank statement"), Now.AddDays(1), CancellationToken.None));
 
         Assert.Equal("platform.subscription.invoice_already_confirmed", ex.Message);
         Assert.Equal(periodEndAfterFirstConfirm, subscription.CurrentPeriodEndsAt);
@@ -85,7 +106,7 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandlerTests
         var handler = new ConfirmSubscriptionInvoiceSettlementHandler(subs, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context), Now, CancellationToken.None));
+            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context, "paid per bank statement"), Now, CancellationToken.None));
 
         Assert.Equal("platform.subscription.cancelled_subscription_requires_resubscription", ex.Message);
         Assert.Equal(SubscriptionStatus.Cancelled, subscription.Status);
@@ -100,7 +121,7 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandlerTests
         var handler = new ConfirmSubscriptionInvoiceSettlementHandler(subs, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, SubscriptionInvoiceId.New(), "owner@flowos.in.ua", TestOperator.Context), Now, CancellationToken.None));
+            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, SubscriptionInvoiceId.New(), "owner@flowos.in.ua", TestOperator.Context, "paid per bank statement"), Now, CancellationToken.None));
 
         Assert.Equal("platform.subscription.not_found", ex.Message);
     }
