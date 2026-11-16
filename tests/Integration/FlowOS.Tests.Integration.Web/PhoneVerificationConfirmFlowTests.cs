@@ -123,7 +123,7 @@ public sealed class PhoneVerificationConfirmFlowTests : IClassFixture<PhoneOtpWe
 
         await send.HandleAsync(new SendPhoneVerificationCodeCommand(rawPhone, PhoneOtpPurpose.PhoneOwnership), CancellationToken.None);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<PhoneOtpRefusedException>(() =>
             verify.HandleAsync(new VerifyPhoneVerificationCodeCommand(rawPhone, "000000"), CancellationToken.None));
 
         var after = await users.FindByNameAsync(key.Value);
@@ -159,7 +159,7 @@ public sealed class PhoneVerificationConfirmFlowTests : IClassFixture<PhoneOtpWe
         using (var scope = _factory.Services.CreateScope())
         {
             var verify = scope.ServiceProvider.GetRequiredService<VerifyPhoneVerificationCodeHandler>();
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            await Assert.ThrowsAsync<PhoneOtpRefusedException>(() =>
                 verify.HandleAsync(new VerifyPhoneVerificationCodeCommand(rawPhone, "000000"), CancellationToken.None));
         }
 
