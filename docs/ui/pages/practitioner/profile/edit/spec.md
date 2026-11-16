@@ -57,7 +57,7 @@ availability states + the changed-handle warning, now written **on commit** rath
 since §5a has no dock; practice-since; «про себе»; the seven per-network social rows and per-row refusal)
 is specified in [`../../../../components/PersonalInfoSettingsBody/spec.md`](../../../../components/PersonalInfoSettingsBody/spec.md)
 → *The practitioner profile block (#6958)*, and the public region the handle/socials feed is unchanged
-([`../../p/[slug]/spec.md`](../../p/%5Bslug%5D/spec.md)). The domain write paths (`SetSlugAsync`,
+([`../../../p/[slug]/spec.md`](../../../p/%5Bslug%5D/spec.md)). The domain write paths (`SetSlugAsync`,
 `SetBioAsync`, `SetPracticeSinceAsync`, `SetSocialLinksAsync`, `IsSlugAvailableAsync`) are the same; only
 their host component changed.
 
