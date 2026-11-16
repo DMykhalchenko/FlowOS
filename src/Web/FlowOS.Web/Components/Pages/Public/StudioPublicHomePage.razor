@@ -235,7 +235,7 @@ else
         }
     </PublicDeskFrame>
 
-    <div class="sh-shell" data-track-event="@(_interactive && !Embedded ? "view_storefront" : null)">
+    <div class="sh-shell">
 
         @* #5447 — Про студію: the studio's own sentence about what this place is, between the CTA and
            everything that follows. A visitor arriving from an Instagram bio was answered with a schedule
@@ -388,10 +388,6 @@ else
     private StudioPublicHome? _home;
     private IReadOnlyList<StudioContentPageLink> _pages = [];
     private bool _loading = true;
-    // #5661 — see StudioClassesPage._interactive: the view_storefront marker renders only once the
-    // interactive circuit's own first render has happened, so it is never present in the prerendered
-    // HTML at all.
-    private bool _interactive;
 
     // #6668 — the studio-follow. Same shape as PractitionerPublicProfilePage's: a viewer with a PlatformActorId
     // claim who does not host this tenant; the domain's refusal is caught here and the control snaps back.
@@ -689,14 +685,6 @@ else
         }
     }
 
-    protected override void OnAfterRender(bool firstRender)
-    {
-        if (firstRender)
-        {
-            _interactive = true;
-            StateHasChanged();
-        }
-    }
 
     private string WhenLabel(DateTimeOffset startUtc)
     {

@@ -46,9 +46,9 @@ A small, stable set of named conversion events measured consistently across prop
 
 | Event | Meaning |
 |---|---|
-| `view_storefront` | A public storefront/offering page viewed |
-| `begin_booking` | Booking flow entered from a public surface |
-| `complete_booking` | Booking confirmed (param `pay`: `direct` \| `online_return`) |
+| ~~`view_storefront`~~ | **Out of the GTM layer (DEC-331 K2, #7607).** A public storefront/offering page viewed — counted by the product measurement (`EventRollup`), not a tag event |
+| ~~`begin_booking`~~ | **Out of the GTM layer (DEC-331 K2, #7607).** Booking flow entered — the funnel is counted by the server |
+| ~~`complete_booking`~~ | **Out of the GTM layer (DEC-331 K2, #7607).** Booking confirmed — counted by the server (`EventRollup`, `PaymentFunnelRollup`) |
 | `signup_complete` | Registration completed |
 | `generate_lead` | Locale-density conversion-form lead captured (param `source`: `conversion_form`) |
 | `start_trial` / `subscribe` | Plan funnel (ties to packaging/billing) |
@@ -62,7 +62,7 @@ Events are pushed to `window.dataLayer` via `window.flowosAnalytics.track(name, 
 - **`[data-track-event="<name>"]`** on a rendered element — fired once when it appears (initial scan + a `MutationObserver`, so it works for both static-SSR pages and interactive Blazor states that render after a circuit update). Optional `data-track-*` attributes become event params.
 - **`?fos_evt=<name>`** on a URL — for server-side redirects that can't render a marker on the landing page (registration → the disciplines gate). Fired once, then stripped from the URL so a refresh can't re-fire. Event parameters ride beside it as `fos_ep_<param>=<value>` and are stripped with it. The first is `signup_complete`'s `intent` (`teach`/`host`/`learn`, #6673), which replaced the never-read `source=practitioner-directory` marker.
 
-Current emitters: `complete_booking` + `begin_booking` (`Public/BookingPage`), `generate_lead` (`Public/ConversionFormPage` success), `signup_complete` (the phone door's new-account redirect, with `intent` since #6673), `view_storefront` (`Public/StudioPublicHomePage`, `Public/StudioClassesPage`, `Public/StudioShopPage`, `Public/PractitionerPublicProfilePage` — #5627). `start_trial` / `subscribe` remain to be wired — `Public/PricingPage`'s CTAs leave the page without completing a purchase in-page (the free tier to `/account/sign-in?mode=register`, the paid tier to `/bring-flowos` — neither carries a plan parameter), and no surface currently announces the funnel's other end (the platform's own trial/subscribe completion) with a `data-track-event` marker.
+Current emitters (after DEC-331 K2, #7607): `generate_lead` (`Public/ConversionFormPage` success), `signup_complete` (the phone door's new-account redirect, with `intent` since #6673) and `workspace_tile_open` (the owner's documented exception, below). `view_storefront`, `begin_booking` and `complete_booking` are **no longer emitted** by any surface (`/s`, `/p`, the booking, the shop, the classes): their markers were removed, and `GtmTagLayerGuardTests.TheAppEvents_AreNotEmittedByAnySurface` fails the build if one comes back.
 
 - **`[data-track-click="<name>"]` (#6275)** — a third trigger, for a repeatable INTERACTION rather than a one-time state marker. `[data-track-event]` fires once per element by design (a rendered state — "booking succeeded" does not happen twice for the same booking); a tile the operator opens five times in one visit must count five times, which the once-per-element dedup would silently collapse to one. Delegated on `document` (capture phase), so a Blazor-rendered element needs only the attribute — no `MutationObserver` wiring, since delegation sees the click regardless of when the node arrived. Never calls `preventDefault`; the element's own `href`/`onclick` is untouched. Optional `data-track-click-*` attributes become event params, same convention as `data-track-*` above.
 
@@ -78,18 +78,18 @@ Every public studio/practitioner surface (`src/Web/FlowOS.Web/Components/Pages/P
 
 | Surface | Route | Emits today | Should emit |
 |---|---|---|---|
-| `StudioPublicHomePage` | `/s/{Slug}` | `view_storefront` (#5627) | `view_storefront` ✅ |
-| `StudioClassesPage` | `/s/{Slug}/classes` | `view_storefront` (#5627) | `view_storefront` ✅ |
-| `StudioShopPage` | `/s/{Slug}/shop` | `view_storefront` (#5627) | `view_storefront` ✅ |
-| `PractitionerPublicProfilePage` | `/p/{Slug}` | `view_storefront` (#5627) | `view_storefront` ✅ |
-| `BookingPage` | `/s/{Slug}/book/{SlotId}` | `begin_booking`, `complete_booking` | unchanged ✅ |
+| `StudioPublicHomePage` | `/s/{Slug}` | nothing — `view_storefront` removed (DEC-331 K2, #7607) | none: no GTM on `/s` ✅ |
+| `StudioClassesPage` | `/s/{Slug}/classes` | nothing — `view_storefront` removed (DEC-331 K2, #7607) | none: no GTM on `/s` ✅ |
+| `StudioShopPage` | `/s/{Slug}/shop` | nothing — `view_storefront` removed (DEC-331 K2, #7607) | none: no GTM on `/s` ✅ |
+| `PractitionerPublicProfilePage` | `/p/{Slug}` | nothing — `view_storefront` removed (DEC-331 K2, #7607) | none: no GTM on `/p` ✅ |
+| `BookingPage` | `/s/{Slug}/book/{SlotId}` | nothing — `begin_booking` and `complete_booking` removed (DEC-331 K2, #7607) | none: the funnel is counted by the server (`EventRollup`, `PaymentFunnelRollup`) ✅ |
 | `MembershipPurchasePage` | `/s/{Slug}/buy/{PlanId}` | nothing | **gap** — a membership purchase completing is a conversion with no taxonomy event to name it. `complete_booking` is the wrong name (this is not a booking) and inventing an ad-hoc one violates this task's own DoD item 3. Needs a taxonomy decision (new event, e.g. `complete_purchase` with a `kind` param) before it can be wired — not done in this pass. |
 | `ConversionFormPage` | `/bring-flowos` | `generate_lead` | unchanged ✅ |
 | `PricingPage` | `/pricing` | nothing | `start_trial` / `subscribe` per the taxonomy, but the CTA leaves the page (free tier → `/account/sign-in?mode=register`, paid tier → `/bring-flowos`, neither carrying a plan reference) before anything completes — the funnel's landing side isn't wired anywhere yet. Out of scope for a studio-pages task; tracked as a taxonomy/platform-funnel gap, not fixed here. |
 | `PractitionerDirectoryPage` | `/practitioners` | nothing | arguably `view_storefront` (a directory listing, not an offering page) — taxonomy doesn't clearly cover a list surface; left unwired rather than guessing. |
 | `ContactsPage`, `FeedbackPage`, `LegalDocumentPage`, `DataDeletionPage`, `PublicContentPage`, `PlatformContentPublicPage` | various | nothing | none of these are conversion surfaces per the taxonomy — no gap. |
 
-**Emission defect — fixed (2026-09-14, [FlowOS#5661](https://github.com/DMykhalchenko/FlowOS/issues/5661)).** Measured live on a local dev
+**Emission defect — fixed (2026-09-14, [FlowOS#5661](https://github.com/DMykhalchenko/FlowOS/issues/5661)); the markers it describes are gone since DEC-331 K2 (#7607), kept here as the reason a marker must never render in prerendered HTML.** Measured live on a local dev
 server: `blazor.web.js` prerenders every page (a full server round-trip whose response already
 contains any `[data-track-event]` a surface renders synchronously — `view_storefront` on page load
 included, not just interaction-triggered markers), then reconnects the interactive circuit as a
