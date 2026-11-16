@@ -15,7 +15,7 @@ namespace FlowOS.Modules.Platform.Application.Tenants;
 public sealed record RenameTenantCommand(TenantId TenantId, string Name);
 
 public sealed record SuspendTenantCommand(TenantId TenantId, OperatorContext Operator, string Reason, SuspensionDisplayReason DisplayReason = SuspensionDisplayReason.NotSpecified);
-public sealed record ActivateTenantCommand(TenantId TenantId, OperatorContext Operator);
+public sealed record ActivateTenantCommand(TenantId TenantId, OperatorContext Operator, string Reason);
 public sealed record DeactivateTenantCommand(TenantId TenantId, OperatorContext Operator, string Reason);
 public sealed record SetGoogleSignInEnabledCommand(TenantId TenantId, string Actor, bool Enabled);
 public sealed record SetFacebookSignInEnabledCommand(TenantId TenantId, string Actor, bool Enabled);

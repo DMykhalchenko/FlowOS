@@ -32,6 +32,7 @@ internal static class TenantAdminEndpoints
 
         group.MapPost("/{id:guid}/activate", async (
             Guid id,
+            [FromBody] TenantActionRequest request,
             HttpContext http,
             ActivateTenantHandler handler,
             CancellationToken ct) =>
@@ -39,7 +40,7 @@ internal static class TenantAdminEndpoints
             if (!OperatorContextFactory.TryFrom(http, out var actor))
                 return Results.BadRequest(new { error = "platform.operator_identity_missing" });
 
-            await handler.HandleAsync(new ActivateTenantCommand(new TenantId(id), actor!), ct);
+            await handler.HandleAsync(new ActivateTenantCommand(new TenantId(id), actor!, request.Reason ?? string.Empty), ct);
             return Results.Ok(new { tenantId = id, action = "activated" });
         });
 

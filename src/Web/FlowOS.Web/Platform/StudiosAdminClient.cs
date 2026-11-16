@@ -124,7 +124,7 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
                 StudioStatusAction.Deactivate => await sp.GetRequiredService<DeactivateTenantHandler>()
                     .HandleAsync(new DeactivateTenantCommand(id, context, reason ?? string.Empty), cancellationToken).ConfigureAwait(false),
                 _ => await sp.GetRequiredService<ActivateTenantHandler>()
-                    .HandleAsync(new ActivateTenantCommand(id, context), cancellationToken).ConfigureAwait(false),
+                    .HandleAsync(new ActivateTenantCommand(id, context, reason ?? string.Empty), cancellationToken).ConfigureAwait(false),
             };
             return StudiosResult<TenantStatusChangeResult>.Success(result);
         }
