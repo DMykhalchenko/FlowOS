@@ -179,7 +179,7 @@ S1 put the filter on one surface and removed nothing, so the host's «Розкл
 |---|---|---|
 | Student · «Актуальне» | Пошук · Період | Формат (`Format` is set on the student's rows) |
 | Student · «Навчання» | Пошук · Період (backward) | — |
-| Student · «Обране» (Підписки · Запити) | Вид · Період (follows only) · Пошук | — |
+| Student · «Обране» (Обрані · Запити) | Вид · Період (follows only) · Пошук | — |
 | Student · «Досліджуйте» | Пошук · Період | Дисципліна (the key is not set on practitioner cards — to find) |
 | Teacher · «Актуальне» | Пошук · Період | Дисципліна · Формат |
 | Teacher · «Розклад» (Відкриті · Вільні · Усі) | Вид · Період · Пошук | Дисципліна · Формат (Відкриті); Формат · Статус (Усі) |

@@ -108,7 +108,7 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.DoesNotContain("Заняття викладача", cut.Markup));
         Assert.Contains("Моє заняття", cut.Markup);
         Assert.Contains("Заняття простору", cut.Markup);
-        Assert.Contains("My events, Followed spaces", cut.Find(".fd-filter-line").TextContent);
+        Assert.Contains("My events, Favorite spaces", cut.Find(".fd-filter-line").TextContent);
 
         cut.Find(".ff-pop-all").Click();
 

@@ -1316,13 +1316,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Copied</value>
   </data>
   <data name="PractitionerPublic.ActionFollow" xml:space="preserve">
-    <value>Follow</value>
+    <value>Add to favorites</value>
   </data>
   <data name="PractitionerPublic.ActionFollowing" xml:space="preserve">
-    <value>Following</value>
+    <value>In favorites</value>
   </data>
   <data name="PractitionerPublic.FollowFailed" xml:space="preserve">
-    <value>Could not change the subscription. Please try again.</value>
+    <value>Could not change your favorites. Please try again.</value>
   </data>
   <data name="PractitionerPublic.PrimaryCta" xml:space="preserve">
     <value>Book: {0}</value>
@@ -1772,7 +1772,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>No one has asked you for a session yet.</value>
   </data>
   <data name="Feed.ViewFavoritesFollows" xml:space="preserve">
-    <value>Following</value>
+    <value>Added</value>
   </data>
   <data name="Feed.ViewFavoritesInterest" xml:space="preserve">
     <value>Interest</value>
@@ -2330,10 +2330,10 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Change disciplines →</value>
   </data>
   <data name="Feed.Practitioner.Follow" xml:space="preserve">
-    <value>Follow</value>
+    <value>Add to favorites</value>
   </data>
   <data name="Feed.Practitioner.Unfollow" xml:space="preserve">
-    <value>Following</value>
+    <value>In favorites</value>
   </data>
   <data name="Feed.Practitioner.MakeStudent" xml:space="preserve">
     <value>Add as student</value>
@@ -2781,7 +2781,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Practitioner</value>
   </data>
   <data name="Calendar.ProposeNoFollowed" xml:space="preserve">
-    <value>Follow a practitioner first, then you can propose a time to them.</value>
+    <value>Add a practitioner to your favorites first, then you can propose a time to them.</value>
   </data>
   <data name="TenantUnavailable.PageTitle" xml:space="preserve">
     <value>Studio Unavailable</value>
@@ -4331,7 +4331,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Name, phone, e-mail, photo</value>
   </data>
   <data name="DataDeletion.Delete.Links" xml:space="preserve">
-    <value>Links with teachers, subscriptions, consents</value>
+    <value>Links with teachers, favorites, consents</value>
   </data>
   <data name="DataDeletion.Delete.Messages" xml:space="preserve">
     <value>Messages</value>
@@ -5806,16 +5806,16 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Source</value>
   </data>
   <data name="Filter.SourceHelp" xml:space="preserve">
-    <value>You can pick several. “Followed” means the public classes of those you follow.</value>
+    <value>You can pick several. “Favorites” means the public classes of those you added to favorites.</value>
   </data>
   <data name="Calendar.SourceMine" xml:space="preserve">
     <value>My events</value>
   </data>
   <data name="Calendar.SourceTeachers" xml:space="preserve">
-    <value>Followed teachers</value>
+    <value>Favorite teachers</value>
   </data>
   <data name="Calendar.SourceSpaces" xml:space="preserve">
-    <value>Followed spaces</value>
+    <value>Favorite spaces</value>
   </data>
   <data name="Filter.Category.Status" xml:space="preserve">
     <value>Status</value>
@@ -6553,10 +6553,10 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>next — {0}</value>
   </data>
   <data name="PractitionerPublic.HeroFavorite" xml:space="preserve">
-    <value>Save</value>
+    <value>Add to favorites</value>
   </data>
   <data name="PractitionerPublic.HeroFavorited" xml:space="preserve">
-    <value>Saved</value>
+    <value>In favorites</value>
   </data>
   <data name="PractitionerPublic.HeroEditGalleryAria" xml:space="preserve">
     <value>Edit gallery</value>
@@ -6913,7 +6913,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Your teachers</value>
   </data>
   <data name="Home.StudentBlock4Text" xml:space="preserve">
-    <value>Follow teachers, and their classes in all spaces and online appear in your calendar. After a class you can answer «How did it go?», and the teacher can give a learning plan.</value>
+    <value>Add teachers to your favorites, and their classes in all spaces and online appear in your calendar. After a class you can answer «How did it go?», and the teacher can give a learning plan.</value>
   </data>
   <data name="Home.StudentBlock5Title" xml:space="preserve">
     <value>Privacy</value>
@@ -7369,7 +7369,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Sign in</value>
   </data>
   <data name="PractitionerPublic.FollowSheetTitle" xml:space="preserve">
-    <value>Sign in to add to favourites</value>
+    <value>Sign in to add to favorites</value>
   </data>
   <data name="Detail.WhoCame.Title" xml:space="preserve">
     <value>Who came</value>
