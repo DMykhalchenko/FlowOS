@@ -1061,6 +1061,8 @@ else
     private static readonly Dictionary<string, object> ReadOnlyField = new() { ["readonly"] = "readonly" };
     private bool _guestTaken;
     private FlowOS.Modules.CRM.Domain.ValueObjects.ClientId? _guestClient;
+    // DEC-282 item 5 — whether the phone the client above was made with was proved by a code; the queue is joined with the same fact, never a claimed one.
+    private bool _guestPhoneConfirmed = true;
     private int? _queueAhead;
     private bool _queueJoined;
     private int _queueJoinedAt;
@@ -1170,7 +1172,7 @@ else
                 new JoinWaitlistCommand(
                     Slot.TenantId, BookingSubject.OfClient(new ClientId(client.Value)), new SlotId(SlotId), Slot.Capacity, Slot.StartUtc,
                     SlotStatusIsBookingOpen: true, BookerIsSlotInstructor: false,
-                    BookerEmailNotConfirmed: true, BookerHasVerifiedPhone: true),
+                    BookerEmailNotConfirmed: _guestPhoneConfirmed, BookerHasVerifiedPhone: _guestPhoneConfirmed),
                 CancellationToken.None);
             return true;
         }
@@ -2424,6 +2426,7 @@ else
                 new ResolveOrCreateUnlinkedClientCommand(Slot.TenantId, firstName, lastName, phone, email, GdprConsentGiven: true, PhoneConfirmed: phoneConfirmed),
                 CancellationToken.None);
             _guestClient = crmClientId;
+            _guestPhoneConfirmed = phoneConfirmed;
 
             // DEC-281 item 2 — «Новини простору», only when the guest switched it on.
             if (_guestNews && !OwnedByPractitioner)
