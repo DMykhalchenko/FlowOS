@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 @* W20-05 «Можливості» (boards LandingFeatures at 1440, LandingPhoneFeatures at 390): 18 tools from ONE list with a
    readiness mark (LandingToolCatalogue). A tool that is not built is a dashed plate marked «незабаром», never a plain one.
@@ -14,13 +15,15 @@
             <span class="lt-legend">@Localizer["Home.ToolsLegend"]</span>
         </div>
         <ul class="lt-grid" role="list">
-            @foreach (var tool in LandingToolCatalogue.All)
+            @foreach (var (tool, position) in Visible.Select((t, i) => (t, i + 1)))
             {
-                <li class="lt-tool @(tool.Soon ? "lt-tool--soon" : null) @(tool.Number > LandingToolCatalogue.PhoneVisible ? "lt-tool--wide-only" : null)">
+                var soon = tool.Soon || (tool.SoonUntil is { } until && !ReleaseGate.IsEnabled(until));
+                var text = tool.TextWith is { } with && !ReleaseGate.IsEnabled(with) ? $"Home.Tool{tool.Number}TextBefore" : $"Home.Tool{tool.Number}Text";
+                <li class="lt-tool @(soon ? "lt-tool--soon" : null) @(position > LandingToolCatalogue.PhoneVisible ? "lt-tool--wide-only" : null)">
                     <span class="lt-glyph"><FlowIcon Name="@tool.Icon" Size="28" Decorative="true" /></span>
                     <span class="lt-name">@Localizer[$"Home.Tool{tool.Number}Name"]</span>
-                    <span class="lt-text">@Localizer[$"Home.Tool{tool.Number}Text"]</span>
-                    @if (tool.Soon)
+                    <span class="lt-text">@Localizer[text]</span>
+                    @if (soon)
                     {
                         <span class="lt-soon">@Localizer["Home.RoleSoon"]</span>
                     }
@@ -29,3 +32,9 @@
         </ul>
     </div>
 </section>
+
+@code {
+    // A tool announced with its flag (the auto-cancel, the connections) is not on the page until its function is: the plates that are
+    // there keep the boards' order, and the phone's first PhoneVisible are counted among them, not by resource number.
+    private IEnumerable<LandingTool> Visible => LandingToolCatalogue.All.Where(t => t.ShownWith is not { } flag || ReleaseGate.IsEnabled(flag));
+}
