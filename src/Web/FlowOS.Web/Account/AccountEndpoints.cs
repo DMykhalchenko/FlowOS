@@ -2030,6 +2030,7 @@ public static class AccountEndpoints
 
     private static async Task<IResult> HandleResetPassword(
         UserManager<FlowOSUser> userManager,
+        IdentityTokenDiagnosis tokenDiagnosis,
         [Microsoft.AspNetCore.Mvc.FromForm] ResetPasswordRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Email) ||
@@ -2049,6 +2050,15 @@ public static class AccountEndpoints
 
         var result = await userManager.ResetPasswordAsync(user, request.Token, request.Password);
         if (!result.Succeeded)
+        {
+            // D32-K9 (#7531): a link that is spent or out of term is the «Посилання застаріло» screen with its reason; any
+            // other refusal (a weak password, an unreadable token) keeps the form and its error as before.
+            var fate = tokenDiagnosis.Diagnose(user, UserManager<FlowOSUser>.ResetPasswordTokenPurpose, request.Token);
+            if (fate is IdentityTokenFate.Expired or IdentityTokenFate.Used)
+                return Results.Redirect($"/account/reset-password?error={fate.ToString().ToLowerInvariant()}");
+        }
+
+        if (!result.Succeeded)
             return Results.Redirect(
                 $"/account/reset-password?email={Uri.EscapeDataString(request.Email)}&token={Uri.EscapeDataString(request.Token)}&error=failed");
 
@@ -2058,6 +2068,7 @@ public static class AccountEndpoints
     private static async Task<IResult> HandleVerifyEmail(
         UserManager<FlowOSUser> userManager,
         IDataProtectionProvider dataProtection,
+        IdentityTokenDiagnosis tokenDiagnosis,
         string? userId,
         string? token)
     {
@@ -2068,9 +2079,18 @@ public static class AccountEndpoints
         if (user is null)
             return Results.Redirect("/account/verify-email?failed=true");
 
+        // D32-K9 (#7531): the link is single-use. A confirmed address no longer takes it, and says so rather than «invalid».
+        if (user.EmailConfirmed)
+            return Results.Redirect("/account/verify-email?failed=true&reason=used");
+
         var result = await userManager.ConfirmEmailAsync(user, token);
         if (!result.Succeeded)
-            return Results.Redirect("/account/verify-email?failed=true");
+        {
+            var fate = tokenDiagnosis.Diagnose(user, UserManager<FlowOSUser>.ConfirmEmailTokenPurpose, token);
+            return Results.Redirect(fate is IdentityTokenFate.Expired or IdentityTokenFate.Used
+                ? $"/account/verify-email?failed=true&reason={fate.ToString().ToLowerInvariant()}"
+                : "/account/verify-email?failed=true");
+        }
 
         return user.Email is { Length: > 0 } address
             ? Results.Redirect(

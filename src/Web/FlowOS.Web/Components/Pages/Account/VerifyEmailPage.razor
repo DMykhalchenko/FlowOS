@@ -16,7 +16,7 @@
     @* Board LinkExpired (#7530). The e-mail token cannot tell «expired» from «used», so the reason is the combined
        one. The one action is the resend (signed in) or the sign-in that leads to it — the reasoning is the
        comment further down this file, kept with the old markup's resend rules (#5015). *@
-    <ExpiredLink Lead="@Localizer["VerifyEmail.ExpiredLead"]" What="@Localizer["VerifyEmail.ExpiredWhat"]" Reason="@Localizer["ExpiredLink.IdentityReason"]">
+    <ExpiredLink Lead="@Localizer["VerifyEmail.ExpiredLead"]" What="@Localizer["VerifyEmail.ExpiredWhat"]" Reason="@LinkReason">
         <Action>
             <form id="rcf" method="post" action="/account/resend-confirmation" hidden></form>
             <AuthorizeView>
@@ -107,6 +107,16 @@ else
 
     [SupplyParameterFromQuery]
     public bool Failed { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? Reason { get; set; }
+
+    private string LinkReason => Reason switch
+    {
+        "expired" => Localizer["ExpiredLink.ReasonExpired"],
+        "used"    => Localizer["ExpiredLink.ReasonUsed"],
+        _         => Localizer["ExpiredLink.IdentityReason"]
+    };
 
     [SupplyParameterFromQuery(Name = VerifiedEmailAddress.QueryKey)]
     public string? SealedAddress { get; set; }

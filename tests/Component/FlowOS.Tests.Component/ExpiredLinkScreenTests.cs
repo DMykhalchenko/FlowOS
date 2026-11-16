@@ -30,4 +30,17 @@ public sealed class ExpiredLinkScreenTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".expl-form"));
         Assert.NotEmpty(cut.FindAll("form#rpf"));
     }
+
+    [Theory]
+    [InlineData("expired", "it has expired")]
+    [InlineData("used", "it was already used")]
+    public void AResetLinkTheEndpointDiagnosed_NamesItsOwnReason(string error, string reason)
+    {
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"http://localhost/account/reset-password?error={error}");
+
+        var cut = Render<ResetPasswordPage>();
+
+        Assert.Equal(reason, cut.Find(".expl-why").TextContent.Trim());
+    }
 }
