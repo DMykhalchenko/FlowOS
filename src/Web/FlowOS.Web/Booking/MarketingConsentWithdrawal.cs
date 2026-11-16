@@ -64,7 +64,7 @@ public static class MarketingConsentWithdrawalEndpoints
     private const string Page = """
         <!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
         <title>Новини простору · готово</title>
-        <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Golos+Text:wght@400;500&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="/css/radzen-theme.css">
         <style>
         body{margin:0;background:#f4ecdd;font-family:'Golos Text',system-ui,sans-serif;color:#2a2620}
         .page{min-height:100vh;box-sizing:border-box;padding:96px 24px 24px;background:linear-gradient(180deg,#f4ecdd,#e9dcc2)}
