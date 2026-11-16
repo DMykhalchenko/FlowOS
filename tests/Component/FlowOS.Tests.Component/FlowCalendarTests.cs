@@ -349,7 +349,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await OpenSourceAsync(cut);
         var boxes = cut.FindAll(".ff-pop [role='checkbox']");
 
-        Assert.Equal(["My events", "Followed teachers", "Followed spaces"], boxes.Select(o => o.TextContent.Trim()).ToList());
+        Assert.Equal(["My events", "Favorite teachers", "Favorite spaces"], boxes.Select(o => o.TextContent.Trim()).ToList());
         Assert.All(boxes, o => Assert.Equal("true", o.GetAttribute("aria-checked")));
         Assert.Empty(cut.FindAll(".ff-pop .ff-pop-all"));
         Assert.Single(calls);
