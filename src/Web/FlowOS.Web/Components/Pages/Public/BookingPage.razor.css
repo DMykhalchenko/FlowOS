@@ -568,6 +568,22 @@
     text-decoration: underline;
 }
 
+/* DEC-282 item 5 (board SpaceBookCode) — «Не приходить? Записатися без облікового запису» under the code step: a quiet caption with the link, never a second primary key. */
+.bk-nocode {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--sumi-3);
+    text-align: center;
+}
+
+.bk-nocode-note {
+    max-width: 30ch;
+}
+
 /* #7408 — the reconcile note on Ready after a lapsed «безкоштовно» (?priceChanged): present and legible,
    not alarming — the real price beneath it is the prominent fact; this only says why the free class is gone. */
 .bk-price-changed {

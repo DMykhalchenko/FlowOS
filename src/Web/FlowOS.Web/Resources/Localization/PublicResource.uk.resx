@@ -1113,6 +1113,15 @@
   <data name="Booking.Guest.Confirm" xml:space="preserve">
     <value>Підтвердити</value>
   </data>
+  <data name="Booking.Guest.NoCodeLead" xml:space="preserve">
+    <value>Не приходить?</value>
+  </data>
+  <data name="Booking.Guest.NoCode" xml:space="preserve">
+    <value>Записатися без облікового запису</value>
+  </data>
+  <data name="Booking.Guest.NoCodeNote" xml:space="preserve">
+    <value>Простір отримає імʼя й телефон, повідомлень у FlowOS не буде.</value>
+  </data>
   <data name="Booking.Guest.ChangeNumber" xml:space="preserve">
     <value>Ввести інший номер</value>
   </data>
