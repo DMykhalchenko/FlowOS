@@ -29,6 +29,14 @@ internal sealed class PersonAccountReader : IPersonAccountReader
             kind = PlatformAdminLookupKind.Email;
             query = Rows().Where(u => u.NormalizedEmail == upper || u.NormalizedKey == upper);
         }
+        else if (IsPhoneTail(trimmed) && !AccountPhoneKey.TryCreate(trimmed, out _))
+        {
+            // DEC-318 (#7579): the last digits of a number are enough to find the account; the full number is never shown (the row
+            // carries the mask). The number is stored in more than one form but always ENDS with its own digits, so the tail is
+            // matched against both the number and the key.
+            kind = PlatformAdminLookupKind.Phone;
+            query = Rows().Where(u => (u.PhoneNumber != null && u.PhoneNumber.EndsWith(trimmed)) || (u.Key != null && u.Key.EndsWith(trimmed)));
+        }
         else if (AccountPhoneKey.TryCreate(trimmed, out var phoneKey))
         {
             // The number is stored in more than one form, and the account KEY is UserName, not PhoneNumber:
@@ -73,6 +81,9 @@ internal sealed class PersonAccountReader : IPersonAccountReader
             .OrderBy(d => d.PhoneMasked, StringComparer.Ordinal)];
     }
 
+    // Four to eight digits and nothing else: fewer would name half the platform, more is a number (or an attempt at one).
+    private static bool IsPhoneTail(string term) => term.Length is >= 4 and <= 8 && term.All(char.IsAsciiDigit);
+
     private IQueryable<Row> Rows() => _db.Users.AsNoTracking().Select(u => new Row
     {
         Id = u.Id,
@@ -102,7 +113,8 @@ internal sealed class PersonAccountReader : IPersonAccountReader
         return new PersonAccount(
             r.Id,
             shape,
-            string.IsNullOrEmpty(r.Email) ? null : r.Email,
+            // D37-G3 / DEC-315: an operator screen shows the first letter and the domain — enough to recognise an address, never to write to it.
+            string.IsNullOrEmpty(r.Email) ? null : EmailMask.Mask(r.Email),
             string.IsNullOrEmpty(r.PhoneNumber) ? null : PhoneMask.Phone(Canonical(r.PhoneNumber)),
             r.PhoneConfirmed,
             r.HasPassword,

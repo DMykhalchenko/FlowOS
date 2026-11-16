@@ -107,3 +107,4 @@ UpdateScheduleSlotSeriesHandler	id-addressed
 SetPractitionerFlowOsCalendarHandler	id-addressed
 ReceiveZoomParticipantEventHandler	inbound-webhook
 AdvancePrivacyRequestStepHandler	platform-scope
+NotifyMergeSurvivorHandler	platform-scope
