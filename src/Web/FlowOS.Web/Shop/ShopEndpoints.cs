@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Security;
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.Media;
@@ -60,7 +61,7 @@ internal static class ShopEndpoints
             return Results.Ok(dto);
         });
 
-        var orders = app.MapGroup("/orders").RequireAuthorization().AddEndpointFilter<ProEntitlementEndpointFilter>();
+        var orders = app.MapGroup("/orders").RequireAuthorization(AuthorizationPolicies.StudioStaff).AddEndpointFilter<ProEntitlementEndpointFilter>();
 
         orders.MapGet("/", async ([FromQuery] int page, [FromQuery] int pageSize, ClaimsPrincipal user, GetTenantOrdersQueryHandler handler, CancellationToken ct) =>
         {

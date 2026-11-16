@@ -68,6 +68,22 @@ public sealed class ShopProGatingEndpointTests(ShopGatingWebFactory factory) : I
         Assert.Contains("platform.pro_required", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
+    // DEC-279 D27-A2 (#7482) — a single tenant_id claim is not enough: an account with the claim and NO role is refused at the orders door, Pro studio or not.
+    [Theory]
+    [InlineData("GET", "/orders")]
+    [InlineData("POST", "/orders")]
+    public async Task AnAccountWithTheTenantClaimAndNoRole_IsRefusedAtTheOrdersDoor(string method, string path)
+    {
+        _factory.Entitlement.IsPro = true;
+        using var client = Client();
+        var request = Request(new HttpMethod(method), path);
+        request.Headers.Remove(MediaTestAuthHandler.RoleHeader);
+
+        var response = await client.SendAsync(request);
+
+        Assert.True(response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect or HttpStatusCode.Found, $"was {response.StatusCode}");
+    }
+
     // #4901 — the first act at a Shop door is one of the trial's triggers: a non-Pro studio that has never
     // had a subscription gets one on this very request and passes, rather than being refused outright.
     [Fact]
@@ -161,6 +177,7 @@ public sealed class ShopProGatingEndpointTests(ShopGatingWebFactory factory) : I
             request.Content = JsonContent.Create(new { });
         request.Headers.Add(MediaTestAuthHandler.AuthHeader, "1");
         request.Headers.Add(MediaTestAuthHandler.TenantHeader, Tenant.ToString());
+        request.Headers.Add(MediaTestAuthHandler.RoleHeader, FlowOSRoles.Host);
         return request;
     }
 }

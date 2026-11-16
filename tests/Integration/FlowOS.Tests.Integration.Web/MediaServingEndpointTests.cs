@@ -292,6 +292,7 @@ internal sealed class MediaTestAuthHandler : AuthenticationHandler<Authenticatio
     public const string SchemeName = "MediaTest";
     public const string AuthHeader = "X-Test-Auth";
     public const string TenantHeader = "X-Test-Tenant";
+    public const string RoleHeader = "X-Test-Role";
 
     public MediaTestAuthHandler(
         IOptionsMonitor<AuthenticationSchemeOptions> options,
@@ -309,6 +310,8 @@ internal sealed class MediaTestAuthHandler : AuthenticationHandler<Authenticatio
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, "test-user") };
         if (Request.Headers.TryGetValue(TenantHeader, out var tenant))
             claims.Add(new Claim("tenant_id", tenant.ToString()));
+        if (Request.Headers.TryGetValue(RoleHeader, out var role))
+            claims.Add(new Claim(ClaimTypes.Role, role.ToString()));
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, SchemeName));
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, SchemeName)));
