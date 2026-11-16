@@ -29,6 +29,8 @@ namespace FlowOS.Tests.Integration.Web;
 // execution delivered through the outbox to the registered PlatformAccountErasureHandler, and the same delivery repeated.
 [Trait("Category", "RequiresContainer")]
 [Collection(ScenarioCollection.Name)]
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA1001",
+    Justification = "Disposable fields are released via xUnit's IAsyncLifetime.DisposeAsync.")]
 public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
 {
     private static readonly DateTimeOffset Anchor = new(2030, 3, 4, 10, 0, 0, TimeSpan.Zero);
