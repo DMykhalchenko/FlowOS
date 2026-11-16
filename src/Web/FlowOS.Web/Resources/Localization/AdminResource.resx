@@ -3490,6 +3490,48 @@
   <data name="PrivacyQueue.Resolve" xml:space="preserve">
     <value>Resolve</value>
   </data>
+  <data name="PrivacyQueue.StepsTitle" xml:space="preserve">
+    <value>Steps</value>
+  </data>
+  <data name="PrivacyQueue.StepConfirmed" xml:space="preserve">
+    <value>Identity confirmed</value>
+  </data>
+  <data name="PrivacyQueue.StepFound" xml:space="preserve">
+    <value>Found: the account, the spaces, the records</value>
+  </data>
+  <data name="PrivacyQueue.StepSpaces" xml:space="preserve">
+    <value>Spaces notified</value>
+  </data>
+  <data name="PrivacyQueue.StepSpacesCount" xml:space="preserve">
+    <value>Spaces notified — {0} of {1}</value>
+  </data>
+  <data name="PrivacyQueue.StepNotified" xml:space="preserve">
+    <value>Spaces notified</value>
+  </data>
+  <data name="PrivacyQueue.StepTotal" xml:space="preserve">
+    <value>Spaces in total</value>
+  </data>
+  <data name="PrivacyQueue.StepOf" xml:space="preserve">
+    <value>of</value>
+  </data>
+  <data name="PrivacyQueue.StepDo" xml:space="preserve">
+    <value>Mark done</value>
+  </data>
+  <data name="PrivacyQueue.Execute" xml:space="preserve">
+    <value>Delete the account and anonymise the history</value>
+  </data>
+  <data name="PrivacyQueue.ExecuteAfterSteps" xml:space="preserve">
+    <value>Delete · after the steps</value>
+  </data>
+  <data name="PrivacyQueue.ExecuteNote" xml:space="preserve">
+    <value>The deletion is irreversible: it opens when every step is done. The name in the records becomes «Deleted account»; payments stay anonymised; the retention of financial records is set by the legal opinion #1411.</value>
+  </data>
+  <data name="PrivacyQueue.ErrStepsIncomplete" xml:space="preserve">
+    <value>The earlier steps are not all done yet.</value>
+  </data>
+  <data name="PrivacyQueue.ErrStepCount" xml:space="preserve">
+    <value>The count of spaces is not valid: «notified» cannot exceed the total or go down.</value>
+  </data>
   <data name="PrivacyQueue.NoAddressWarning" xml:space="preserve">
     <value>This account is already deleted — completing now cannot tell the subject.</value>
   </data>

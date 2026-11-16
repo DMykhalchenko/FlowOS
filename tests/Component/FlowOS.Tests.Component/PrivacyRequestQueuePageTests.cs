@@ -1,3 +1,4 @@
+using FlowOS.Modules.Platform.Domain.Privacy;
 using FlowOS.BuildingBlocks.Application.Platform;
 using System.Security.Claims;
 using FlowOS.Modules.Platform.Application.Privacy;
@@ -446,6 +447,65 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
             => Task.FromResult(false);
     }
 
+    // DEC-303 (#7556, board PlatformPrivacy): a deletion is steps, and the execution opens only after all of them.
+    private static PrivacyRequestQueueItem DeletionWithSteps(params string[] done) => new(
+        Guid.NewGuid(), Guid.NewGuid(), "olena@example.com", "AccountDeletion", "Requested",
+        TimeProvider.System.GetUtcNow().AddDays(-5), null, null, null, null,
+        [.. done.Select(k => new PrivacyRequestStepItem(k, "op@x.test", TimeProvider.System.GetUtcNow(), 1, 1))]);
+
+    [Fact]
+    public void ADeletionWithNoStepDone_OffersOnlyTheFirstStep_AndTheExecutionIsClosed()
+    {
+        _client.Queue = [DeletionWithSteps()];
+
+        var cut = RenderQueue();
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pq-step").Count));
+        Assert.Single(cut.FindAll("button.pq-step-do"));
+        Assert.True(cut.Find("button.pq-key-danger").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void TappingAStep_AsksForThatStep_WithTheOperator()
+    {
+        var row = DeletionWithSteps();
+        _client.Queue = [row];
+        var cut = RenderQueue();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.pq-step-do")));
+
+        cut.Find("button.pq-step-do").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal([(row.Id, PrivacyRequestStepKind.Confirmed, 0, 0)], _client.Advanced));
+    }
+
+    [Fact]
+    public void WithEveryStepDone_TheExecutionOpens_AndItAsksForTheLastStep()
+    {
+        var row = DeletionWithSteps("Confirmed", "Found", "SpacesNotified");
+        _client.Queue = [row];
+        var cut = RenderQueue();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.pq-key-danger")));
+        Assert.Empty(cut.FindAll("button.pq-step-do"));
+        Assert.False(cut.Find("button.pq-key-danger").HasAttribute("disabled"));
+
+        cut.Find("button.pq-key-danger").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal([(row.Id, PrivacyRequestStepKind.Executed, 0, 0)], _client.Advanced));
+    }
+
+    [Fact]
+    public void TheResolveFormOfADeletion_HasNoCompleteKey_OnlyRefusal()
+    {
+        _client.Queue = [DeletionWithSteps()];
+        var cut = RenderQueue();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.pq-act")));
+
+        cut.Find("button.pq-act").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.pq-key-reject")));
+        Assert.Empty(cut.FindAll(".pq-dock button.pq-key-primary"));
+    }
+
     private sealed class FakePrivacyRequestAdminClient : IPrivacyRequestAdminClient
     {
         public IReadOnlyList<PrivacyRequestQueueItem> Queue { get; set; } = [];
@@ -467,6 +527,19 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
             PackageCalls++;
             return PackagesThrow ? throw new InvalidOperationException("boom") : Task.FromResult(Packages);
         }
+
+        public List<(Guid Id, PrivacyRequestStepKind Step, int Notified, int Total)> Advanced { get; } = [];
+        public int Spaces { get; set; } = 3;
+
+        public Task<PrivacyRequestResult> AdvanceStepAsync(
+            Guid requestId, PrivacyRequestStepKind step, string operatorName, int notified, int total, string? note,
+            OperatorContext @operator, CancellationToken cancellationToken)
+        {
+            Advanced.Add((requestId, step, notified, total));
+            return Task.FromResult(PrivacyRequestResult.Ok());
+        }
+
+        public Task<int> CountSpacesOfAccountAsync(Guid accountId, CancellationToken cancellationToken) => Task.FromResult(Spaces);
 
         public Task<PrivacyRequestResult> ResolveAsync(
             Guid requestId, bool completed, string resolvedBy, string? note, string? artifactReference,

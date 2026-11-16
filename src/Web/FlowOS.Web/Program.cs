@@ -1200,6 +1200,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.Practiti
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.CollaborationRecommendationErasureHandler>();
 // DEC-303 (#7556) — the person's own account: passkeys, tokens, then the tombstone.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PlatformAccountErasureHandler>();
+builder.Services.AddScoped<FlowOS.Web.Privacy.ErasePersonClientsHandler>();
 // Zoom Z1 (#10373) — a person Zoom connection and meeting requests go with their account.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Integrations.ZoomGdprErasureHandler>();
 // DEC-377 / #8294 — the person · occurrence read model, Scheduling's side (slice 1).

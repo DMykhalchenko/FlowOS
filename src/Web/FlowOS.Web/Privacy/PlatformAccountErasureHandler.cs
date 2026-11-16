@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Identity;
 namespace FlowOS.Web.Privacy;
 
 // DEC-303 (#7556) — the person's own account goes with an executed deletion request: the passkeys and the OpenIddict tokens first, then
-// the account row itself becomes a tombstone (EraseDeletedAccountHandler). The same signal the module-local erasures read
+// the person's clients in every space and their payer records (ErasePersonClientsHandler), then the account row itself becomes a tombstone (EraseDeletedAccountHandler). The same signal the module-local erasures read
 // (PrivacyRequestCompleted, AccountDeletion).
 //
 // Idempotent, and ordered so a retry finishes the job: the tombstone is written LAST, because a redelivery that found it first would skip
@@ -47,6 +47,10 @@ public sealed class PlatformAccountErasureHandler : IOutboxEventHandler
             await scope.ServiceProvider.GetRequiredService<IOtherSessionsRevoker>()
                 .RevokeAsync(user.Id, cancellationToken).ConfigureAwait(false);
         }
+
+        // The history of the spaces first (it needs the links the account still carries), the account tombstone last.
+        await scope.ServiceProvider.GetRequiredService<ErasePersonClientsHandler>()
+            .HandleAsync(actorId, cancellationToken).ConfigureAwait(false);
 
         await scope.ServiceProvider.GetRequiredService<EraseDeletedAccountHandler>()
             .HandleAsync(new EraseDeletedAccountCommand(actorId), cancellationToken).ConfigureAwait(false);

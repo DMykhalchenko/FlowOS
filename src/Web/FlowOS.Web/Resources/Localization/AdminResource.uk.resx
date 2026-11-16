@@ -3490,6 +3490,48 @@
   <data name="PrivacyQueue.Resolve" xml:space="preserve">
     <value>Опрацювати</value>
   </data>
+  <data name="PrivacyQueue.StepsTitle" xml:space="preserve">
+    <value>Кроки</value>
+  </data>
+  <data name="PrivacyQueue.StepConfirmed" xml:space="preserve">
+    <value>Особу підтверджено</value>
+  </data>
+  <data name="PrivacyQueue.StepFound" xml:space="preserve">
+    <value>Знайдено: обліковий запис, простори, записи</value>
+  </data>
+  <data name="PrivacyQueue.StepSpaces" xml:space="preserve">
+    <value>Простори повідомлено</value>
+  </data>
+  <data name="PrivacyQueue.StepSpacesCount" xml:space="preserve">
+    <value>Простори повідомлено — {0} з {1}</value>
+  </data>
+  <data name="PrivacyQueue.StepNotified" xml:space="preserve">
+    <value>Простори повідомлено</value>
+  </data>
+  <data name="PrivacyQueue.StepTotal" xml:space="preserve">
+    <value>Усього просторів</value>
+  </data>
+  <data name="PrivacyQueue.StepOf" xml:space="preserve">
+    <value>з</value>
+  </data>
+  <data name="PrivacyQueue.StepDo" xml:space="preserve">
+    <value>Позначити виконаним</value>
+  </data>
+  <data name="PrivacyQueue.Execute" xml:space="preserve">
+    <value>Видалити обліковий запис і знеособити історію</value>
+  </data>
+  <data name="PrivacyQueue.ExecuteAfterSteps" xml:space="preserve">
+    <value>Видалити · після кроків</value>
+  </data>
+  <data name="PrivacyQueue.ExecuteNote" xml:space="preserve">
+    <value>Видалення незворотне: кнопка відкривається, коли всі кроки виконано. Імʼя в записах стає «Видалений обліковий запис»; оплати лишаються знеособленими; строк зберігання фінансових записів — за юридичним висновком #1411.</value>
+  </data>
+  <data name="PrivacyQueue.ErrStepsIncomplete" xml:space="preserve">
+    <value>Попередні кроки ще не виконано.</value>
+  </data>
+  <data name="PrivacyQueue.ErrStepCount" xml:space="preserve">
+    <value>Кількість просторів некоректна: «повідомлено» не може бути більше за всі й не може зменшуватись.</value>
+  </data>
   <data name="PrivacyQueue.NoAddressWarning" xml:space="preserve">
     <value>Цей акаунт уже видалено — підтвердження зараз не дійде до людини.</value>
   </data>
