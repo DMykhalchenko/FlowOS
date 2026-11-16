@@ -188,6 +188,8 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OffReleaseFlagGate());
         // #10379 — the premises wizard reads the outage queues of the typed city's region: by default no city resolves and no schedule is held, so the row is never drawn.
         Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>(new NoCities());
+        // #10476 — the catalogue pages and the space's line look for the guide of a district: by default there is none.
+        Services.AddSingleton<FlowOS.Web.Guides.IGuideCatalogue>(new NoGuides());
         Services.AddSingleton(new FlowOS.Modules.Integrations.Application.PowerSchedule.PowerOutageWindowReader(new NoSchedules(), TimeProvider.System));
         // #10378 — the block «Тривога» of the integrations settings: no space view by default, so the row is never drawn.
         Services.AddSingleton<FlowOS.Web.Integrations.ISpaceAlarmSourceClient>(new FakeSpaceAlarmSourceClient());
@@ -1746,9 +1748,20 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyList<string>> GetAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<string>>([]);
     }
 
+    private sealed class NoGuides : FlowOS.Web.Guides.IGuideCatalogue
+    {
+        public IReadOnlyList<FlowOS.Web.Guides.Guide> All => [];
+
+        public IReadOnlyList<string> Failed => [];
+
+        public FlowOS.Web.Guides.Guide? Find(string slug) => null;
+    }
+
     private sealed class NullClassCatalogueLinks : FlowOS.Web.ClassCatalogue.IClassCatalogueLinks
     {
         public Task<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?> ForSpaceAsync(string spaceSlug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?>(null);
+
+        public Task<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?> GuideForSpaceAsync(string spaceSlug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?>(null);
 
         public Task<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?> ForTeacherAsync(string teacherSlug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?>(null);
 

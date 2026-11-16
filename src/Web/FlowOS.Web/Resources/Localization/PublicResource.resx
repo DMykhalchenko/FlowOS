@@ -8357,6 +8357,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Catalogue.AllDirections" xml:space="preserve">
     <value>All</value>
   </data>
+  <data name="Catalogue.Guides" xml:space="preserve">
+    <value>Guides:</value>
+  </data>
+  <data name="Catalogue.Guide" xml:space="preserve">
+    <value>Guide:</value>
+  </data>
   <data name="Catalogue.Day.today" xml:space="preserve">
     <value>Today</value>
   </data>
@@ -8374,6 +8380,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Catalogue.MoreLine" xml:space="preserve">
     <value>More {0} ›</value>
+  </data>
+  <data name="Catalogue.SpaceGuideLine" xml:space="preserve">
+    <value>In the guide: {0} ›</value>
   </data>
   <data name="Catalogue.HelpLine" xml:space="preserve">
     <value>See classes in the catalogue ›</value>

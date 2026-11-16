@@ -8360,6 +8360,12 @@
   <data name="Catalogue.AllDirections" xml:space="preserve">
     <value>Усі</value>
   </data>
+  <data name="Catalogue.Guides" xml:space="preserve">
+    <value>Гіди:</value>
+  </data>
+  <data name="Catalogue.Guide" xml:space="preserve">
+    <value>Гід:</value>
+  </data>
   <data name="Catalogue.Day.today" xml:space="preserve">
     <value>Сьогодні</value>
   </data>
@@ -8377,6 +8383,9 @@
   </data>
   <data name="Catalogue.MoreLine" xml:space="preserve">
     <value>Ще {0} ›</value>
+  </data>
+  <data name="Catalogue.SpaceGuideLine" xml:space="preserve">
+    <value>У гіді: {0} ›</value>
   </data>
   <data name="Catalogue.HelpLine" xml:space="preserve">
     <value>Подивитися заняття в каталозі ›</value>
