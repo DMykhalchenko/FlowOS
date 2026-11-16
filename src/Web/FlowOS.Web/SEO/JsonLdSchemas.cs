@@ -57,7 +57,8 @@ internal static class JsonLdSchemas
         string? hasMap,
         StudioBusinessFacts? facts,
         string? absoluteImageUrl,
-        string addressCountry = "UA")
+        string addressCountry = "UA",
+        IReadOnlyList<string>? employeeIds = null)
     {
         var obj = new JsonObject
         {
@@ -91,13 +92,37 @@ internal static class JsonLdSchemas
         }
 
         // #10213: the neighbourhood the owner picked from the city's list — what «йога на Подолі» is matched against. PostalAddress has no district property, so it is the area served.
+        // DEC-413 item 7: an AdministrativeArea inside its City, both with the other names from the place-name table of DEC-412 («Поділ» → «Подол», «Podil»; «Київ» → «Киев», «Kyiv»).
         if (facts?.District is { } district)
         {
-            var area = new JsonObject { ["@type"] = "Place", ["name"] = district.NameUk };
+            var area = new JsonObject { ["@type"] = "AdministrativeArea", ["name"] = district.NameUk };
             if (district.AlternateNames is { Count: > 0 } others)
                 area["alternateName"] = AlternateNameArray(others);
+            if (facts.City is { } city)
+            {
+                var cityNode = new JsonObject { ["@type"] = "City", ["name"] = city.NameUk };
+                if (city.AlternateNames is { Count: > 0 } cityOthers)
+                    cityNode["alternateName"] = AlternateNameArray(cityOthers);
+                area["containedInPlace"] = cityNode;
+            }
+
             obj["areaServed"] = area;
         }
+
+        // DEC-413 item 4: only what the space stated; value true is the claim, the detail the owner's own number.
+        if (facts is { Amenities.Count: > 0 })
+        {
+            obj["amenityFeature"] = new JsonArray(facts.Amenities.Select(a =>
+            {
+                var feature = new JsonObject { ["@type"] = "LocationFeatureSpecification", ["name"] = a.Name, ["value"] = true };
+                if (a.Detail is { Length: > 0 } detail) feature["description"] = detail;
+                return (JsonNode?)feature;
+            }).ToArray());
+        }
+
+        // DEC-413 item 5: the teachers the space shows publicly, by the @id their own page gives them (/p/{slug}#person) — one id per entity, reused on every page.
+        if (employeeIds is { Count: > 0 })
+            obj["employee"] = new JsonArray(employeeIds.Select(id => (JsonNode?)new JsonObject { ["@id"] = id }).ToArray());
 
         if (telephone is not null) obj["telephone"] = telephone;
 
@@ -113,6 +138,9 @@ internal static class JsonLdSchemas
     /// <summary>The business entity's address: the studio's page with a fragment, the same on every page that describes it.</summary>
     /// <summary>DEC-413 item 6 / DEC-412 — the language of the page the markup is on: the request's UI culture («uk» or «en»).</summary>
     internal static string PageLanguage() => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+
+    /// <summary>The entity a teacher's own page gives them (DEC-413 item 5): their canonical address with <c>#person</c>, reused by every page that names them.</summary>
+    internal static string PersonId(string origin, string slug) => $"{origin}/p/{slug}#person";
 
     internal static string BusinessId(string origin, string slug) => $"{origin}/s/{slug}#business";
 

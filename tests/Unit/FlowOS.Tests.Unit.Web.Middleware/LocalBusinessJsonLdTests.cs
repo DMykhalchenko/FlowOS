@@ -43,6 +43,78 @@ public sealed class LocalBusinessJsonLdTests
         Assert.Equal(["https://instagram.com/syntez", "https://t.me/syntez"], business.GetProperty("sameAs").EnumerateArray().Select(e => e.GetString()));
     }
 
+    // DEC-413 item 7 — the district sits inside its city, both with the other names from the place-name table (DEC-412); no city is named when the page names no district.
+    [Fact]
+    public void TheDistrict_IsContainedInItsCity_BothWithTheirOtherNames()
+    {
+        var city = new City("kyiv", "Київ", "у Києві", []) { AlternateNames = ["Киев", "Kyiv"] };
+        var podil = new District("podil", "Поділ", "на Подолі") { AlternateNames = ["Подол", "Podil"] };
+
+        var area = Build(Facts() with { District = podil, City = city }).GetProperty("areaServed");
+
+        Assert.Equal(["Подол", "Podil"], area.GetProperty("alternateName").EnumerateArray().Select(n => n.GetString()));
+        var inCity = area.GetProperty("containedInPlace");
+        Assert.Equal("City", inCity.GetProperty("@type").GetString());
+        Assert.Equal("Київ", inCity.GetProperty("name").GetString());
+        Assert.Equal(["Киев", "Kyiv"], inCity.GetProperty("alternateName").EnumerateArray().Select(n => n.GetString()));
+    }
+
+    [Fact]
+    public void ADistrictWithNoCityKnown_StaysAnAreaWithoutContainedInPlace()
+        => Assert.False(Build(Facts() with { District = new District("podil", "Поділ", "на Подолі") }).GetProperty("areaServed").TryGetProperty("containedInPlace", out _));
+
+    // DEC-413 item 4 — only what the space stated: each is a LocationFeatureSpecification with value true; the owner's number rides as the description; none stated, none emitted.
+    [Fact]
+    public void TheAmenitiesTheSpaceStated_AreLocationFeatures_WithTheOwnersNumbers_AndNoneMeansNoProperty()
+    {
+        var business = Build(Facts() with { Amenities = [new AmenityFeatureFact("Генератор", "до 6 год"), new AmenityFeatureFact("Душ")] });
+
+        var features = business.GetProperty("amenityFeature").EnumerateArray().ToList();
+        Assert.Equal(2, features.Count);
+        Assert.All(features, f => Assert.Equal("LocationFeatureSpecification", f.GetProperty("@type").GetString()));
+        Assert.All(features, f => Assert.True(f.GetProperty("value").GetBoolean()));
+        Assert.Equal("до 6 год", features[0].GetProperty("description").GetString());
+        Assert.False(features[1].TryGetProperty("description", out _));
+        Assert.False(Build(Facts()).TryGetProperty("amenityFeature", out _));
+        Assert.False(Build(Facts() with { Amenities = [] }).TryGetProperty("amenityFeature", out _));
+    }
+
+    [Fact]
+    public void OnlyTheKindsTheMarkupNames_AreTakenFromWhatTheSpaceStated_AndNeverAnOwnEntry()
+    {
+        var conditions = new FlowOS.Modules.Platform.Application.Places.PlaceConditionsDto(
+        [
+            new("safety", "Безпека",
+            [
+                new("power.generator", "Генератор", false, Hours: 6),
+                new("safety.shelter", "Укриття", false, ShelterMinutes: 3),
+                new("safety.first_aid", "Аптечка", false),
+                new("own", "Мій камін", true),
+            ], []),
+            new("props", "Реквізит", [new("props.mats", "Килимки", false), new("comfort.towels", "Рушники", false)], []),
+            new("access", "Доступність", [new("access.step_free", "Без сходів", false)], []),
+        ], [], 7);
+
+        var features = AmenityFeatureFact.From(conditions);
+
+        Assert.Equal(["Генератор", "Укриття", "Килимки", "Без сходів"], features.Select(f => f.Name));
+        Assert.Contains("6", features[0].Detail);
+        Assert.Contains("3", features[1].Detail);
+        Assert.Equal(2, features.Count(f => f.Detail is not null));
+    }
+
+    // DEC-413 item 5 — the space lists the teachers it shows publicly by the @id their own page gives them, and names nobody when it shows none.
+    [Fact]
+    public void TheSpace_ListsItsPublicTeachersByTheirPersonId()
+    {
+        var ids = new[] { JsonLdSchemas.PersonId(Origin, "olha"), JsonLdSchemas.PersonId(Origin, "iryna") };
+        var json = JsonDocument.Parse(JsonLdSchemas.LocalBusiness(
+            "Синтез", $"{Origin}/s/syntez", JsonLdSchemas.BusinessId(Origin, "syntez"), null, null, null, null, Facts(), null, employeeIds: ids)).RootElement;
+
+        Assert.Equal([$"{Origin}/p/olha#person", $"{Origin}/p/iryna#person"], json.GetProperty("employee").EnumerateArray().Select(e => e.GetProperty("@id").GetString()));
+        Assert.False(Build(Facts()).TryGetProperty("employee", out _));
+    }
+
     // #10213 — the neighbourhood the owner picked is the area served; a space with none carries no areaServed at all.
     [Fact]
     public void ADistrict_IsTheAreaServed_AndNoDistrictMeansNoProperty()
@@ -50,7 +122,7 @@ public sealed class LocalBusinessJsonLdTests
         var with = Build(Facts() with { District = new District("podil", "Поділ", "на Подолі") });
         var without = Build(Facts());
 
-        Assert.Equal("Place", with.GetProperty("areaServed").GetProperty("@type").GetString());
+        Assert.Equal("AdministrativeArea", with.GetProperty("areaServed").GetProperty("@type").GetString());
         Assert.Equal("Поділ", with.GetProperty("areaServed").GetProperty("name").GetString());
         Assert.False(without.TryGetProperty("areaServed", out _));
     }
