@@ -29,7 +29,7 @@
     }
 
     function store() {
-        try { return root.sessionStorage || null; } catch (e) { return null; }
+        try { return root.sessionStorage || null; } catch { return null; }
     }
 
     // True only when the text is in storage now (or there is nothing to keep): the caller may rely on it.
@@ -40,7 +40,7 @@
             if (value === null || value === undefined || value === '') s.removeItem(fullKey);
             else s.setItem(fullKey, String(value));
             return true;
-        } catch (e) {
+        } catch {
             return false;
         }
     }
@@ -48,13 +48,13 @@
     function get(fullKey) {
         var s = store();
         if (!s) return null;
-        try { return s.getItem(fullKey); } catch (e) { return null; }
+        try { return s.getItem(fullKey); } catch { return null; }
     }
 
     function remove(fullKey) {
         var s = store();
         if (!s) return true;
-        try { s.removeItem(fullKey); } catch (e) { /* nothing kept, nothing to clear */ }
+        try { s.removeItem(fullKey); } catch { /* nothing kept, nothing to clear */ }
         return true;
     }
 
@@ -68,7 +68,7 @@
                 if (k && k.indexOf(PREFIX) === 0) doomed.push(k);
             }
             doomed.forEach(function (k) { s.removeItem(k); });
-        } catch (e) { /* storage unavailable */ }
+        } catch { /* storage unavailable */ }
     }
 
     function attrsOf(field) {
