@@ -933,6 +933,12 @@
   <data name="Booking.Guest.AccountHint" xml:space="preserve">
     <value>бачити свої записи й отримувати повідомлення · код у SMS</value>
   </data>
+  <data name="Booking.Guest.News" xml:space="preserve">
+    <value>Новини простору</value>
+  </data>
+  <data name="Booking.Guest.NewsHint" xml:space="preserve">
+    <value>нові заняття й зміни розкладу</value>
+  </data>
   <data name="Booking.Sheet.Book" xml:space="preserve">
     <value>Записатися</value>
   </data>

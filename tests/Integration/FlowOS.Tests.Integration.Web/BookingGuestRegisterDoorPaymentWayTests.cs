@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Booking;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
@@ -23,7 +24,6 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Tests.TestKit;
-using FlowOS.Web.Booking;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Telegram;
 using Microsoft.AspNetCore.Identity;
@@ -102,6 +102,42 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime, ID
     public Task DisposeAsync() => Task.CompletedTask;
 
     public void Dispose() => _app.Dispose();
+
+    // DEC-281 item 2 — «Новини простору» is its own consent, off unless the guest switched it on; a withdrawal by the link works with no session, at once, and twice.
+    [Fact]
+    public async Task TheNewsConsent_IsStoredOnlyWhenSwitchedOn_AndWithdrawnByTheLinkWithNoSession_Twice()
+    {
+        await SeedTrialPolicyAsync();
+        var withoutKey = NewPhone();
+        using (var client = NewClient())
+            await PostRegisterAsync(client, withoutKey, "Ada", await SendCodeAsync(client, withoutKey), PaymentChoice.FirstFree);
+        Assert.Null((await ClientsOfTheSpaceAsync()).Single().MarketingConsent);
+
+        var key = NewPhone();
+        using (var client = NewClient())
+            await PostRegisterAsync(client, key, "Bo", await SendCodeAsync(client, key), PaymentChoice.FirstFree, marketingNews: true);
+        var consenting = (await ClientsOfTheSpaceAsync()).Single(c => c.MarketingConsent is not null);
+        Assert.Equal(FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentChannel.PublicPage, consenting.MarketingConsent!.Channel);
+
+        var link = MarketingConsentWithdrawalLink.Path(_app.Services.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>(), _tenant, consenting.Id);
+        using var anonymous = _app.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        for (var click = 1; click <= 2; click++)
+        {
+            var page = await anonymous.GetAsync(link);
+            Assert.Equal(System.Net.HttpStatusCode.OK, page.StatusCode);
+            Assert.Contains("Готово", await page.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+            Assert.Null((await ClientsOfTheSpaceAsync()).Single(c => c.Id == consenting.Id).MarketingConsent);
+        }
+
+        var forged = await anonymous.GetAsync("/public/marketing/withdraw/not-a-token");
+        Assert.Equal(System.Net.HttpStatusCode.OK, forged.StatusCode);
+    }
+
+    private async Task<List<FlowOS.Modules.CRM.Domain.Aggregates.Client>> ClientsOfTheSpaceAsync()
+    {
+        await using var db = new FlowOS.Modules.CRM.Infrastructure.Persistence.CrmDbContext(_world.OptionsFor<FlowOS.Modules.CRM.Infrastructure.Persistence.CrmDbContext>());
+        return await db.Clients.AsNoTracking().Where(c => c.TenantId == _tenant).ToListAsync();
+    }
 
     // DEC-281 — consent by the act of booking at the public page: the platform terms and policy in force, the time, the door.
     [Fact]
@@ -367,7 +403,7 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime, ID
 
     // Every field is posted, empty rather than omitted, exactly as the page posts them: the form binder 400s a form that omits one.
     private Task<HttpResponseMessage> PostRegisterAsync(
-        HttpClient client, AccountPhoneKey key, string? fullName, string code, PaymentChoice? paymentWay) =>
+        HttpClient client, AccountPhoneKey key, string? fullName, string code, PaymentChoice? paymentWay, bool marketingNews = false) =>
         client.PostAsync("/public/book/register", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["Slug"] = Slug,
@@ -377,6 +413,7 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime, ID
             ["Email"] = string.Empty,
             ["Code"] = code,
             ["PaymentWay"] = paymentWay?.ToString() ?? string.Empty,
+            ["MarketingNews"] = marketingNews ? "true" : string.Empty,
         }));
 
     private async Task<string> SendCodeAsync(HttpClient client, AccountPhoneKey key)

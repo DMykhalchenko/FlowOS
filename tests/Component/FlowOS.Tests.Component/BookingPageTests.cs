@@ -168,6 +168,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         // "Send code" or submit the OTP step, but @inject resolves every property at component creation
         // regardless of which BookState renders, so every render needs these registered.
         Services.AddScoped(sp => new ResolveOrCreateUnlinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
+        Services.AddScoped(sp => new FlowOS.Modules.CRM.Application.Commands.GiveMarketingConsentHandler(sp.GetRequiredService<IClientRepository>(), TimeProvider.System));
         Services.AddScoped(_ => new SendPhoneVerificationCodeHandler(Substitute.For<IPhoneVerificationCodeRepository>(), _sms));
         Services.AddScoped(_ => new VerifyPhoneVerificationCodeHandler(
             phoneCodes ?? Substitute.For<IPhoneVerificationCodeRepository>(), Substitute.For<IAccountPhoneConfirmation>()));
@@ -858,6 +859,7 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-sheet input[name=phone]")));
         Assert.Empty(cut.FindAll(".bk-guest-register"));
+        Assert.Empty(cut.FindAll(".bk-guest-news"));
         Assert.Single(cut.FindAll(".bk-sheet .bk-consent-line"));
     }
 
@@ -868,6 +870,16 @@ public sealed class BookingPageTests : FlowOSTestContext
         var (cut, _) = RenderWithLookup(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-guest-register button[role=switch][aria-checked=true]")));
+    }
+
+    // DEC-281 item 2 (board SpaceBook, row «Новини простору») — its own switch, OFF by default, under the account switch of a studio's class.
+    [Fact]
+    public void GuestSheet_OfAStudiosClass_OffersTheNewsSwitch_OffByDefault()
+    {
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-guest-news button[role=switch][aria-checked=false]")));
+        Assert.Contains("Space news", cut.Find(".bk-guest-news").TextContent, StringComparison.Ordinal);
     }
 
     // #9212 — the booking sheet (SpaceBook / SpaceBookSignedIn) carries the class's description under the time row.
@@ -1400,6 +1412,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         // regardless of state, so a signed-in Ready render needs them registered too even though it
         // never reaches the guest form.
         Services.AddScoped(sp => new ResolveOrCreateUnlinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
+        Services.AddScoped(sp => new FlowOS.Modules.CRM.Application.Commands.GiveMarketingConsentHandler(sp.GetRequiredService<IClientRepository>(), TimeProvider.System));
         Services.AddScoped(_ => new SendPhoneVerificationCodeHandler(
             Substitute.For<IPhoneVerificationCodeRepository>(), Substitute.For<ISmsSender>()));
         Services.AddScoped(_ => new VerifyPhoneVerificationCodeHandler(

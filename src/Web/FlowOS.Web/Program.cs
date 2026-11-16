@@ -2015,6 +2015,7 @@ app.MapBookingEndpoints();
 app.MapPublicBookingEndpoints();
 app.MapPublicBookingPhoneOtpEndpoints();
 app.MapPublicBookingGuestRegisterEndpoints();
+app.MapMarketingConsentWithdrawalEndpoints();
 app.MapPublicVenuelessGuestRegisterEndpoints();
 app.MapVenuelessBookingEndpoints();
 app.MapClientEndpoints();
