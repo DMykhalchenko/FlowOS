@@ -10,6 +10,7 @@ using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Infrastructure.Email;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Notifications.Letter;
@@ -142,7 +143,10 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
         var message = BuildMessage(
             notification.TemplateKey, address, subject, body, html,
             sp.GetRequiredService<IOptions<EmailOptions>>().Value,
-            StudioLessSender.FromNameOf(notification.Parameters));
+            // D42-K-E2 — «{teacher} через FlowOS» for a class with no space, «{space} через FlowOS» for a letter of a space's own matter, the platform's own
+            // name for everything else; the address is the platform's no-reply in all three.
+            StudioLessSender.FromNameOf(notification.Parameters)
+                ?? await SpaceSender.FromNameAsync(notification, sp.GetService<ITenantRepository>(), cancellationToken).ConfigureAwait(false));
 
         bool ok;
         try
@@ -217,7 +221,8 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
         // than not going out.
         var html = letters.Compose(notification.TemplateKey, subject, body, notification.Parameters);
 
-        return (subject, body, html);
+        // D42-E2 — the heading is the letter's headline (composed above); the message's Subject header adds the matter after it.
+        return (EmailLetterSubject.Of(subject, notification.Parameters), body, html);
     }
 
     // #4142 — the ВІДМОВА letter's only action is to answer it, so it is the one letter that carries a

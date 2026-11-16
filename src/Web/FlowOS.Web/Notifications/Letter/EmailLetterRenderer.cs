@@ -279,10 +279,17 @@ internal static class EmailLetterRenderer
             ? string.Empty
             : $""" <a href="{Escape(content.OptOut.Url)}" style="color:{EmailLetterPalette.Sumi3Light};">{Escape(content.OptOut.Text)}</a>""";
 
+        // The requisites and the policy are a second block, not a second sentence of the first: the first says WHY this letter arrived, the second
+        // says WHO is behind it. A requisite line is left out when its value is not configured.
+        var requisites = string.Concat(content.FooterRequisites.Select(line => $"{Escape(line)}<br>"));
+
         html.Append(CultureInfo.InvariantCulture, $"""
             <tr><td style="padding:26px 0 0;"><div class="fl-hairline" style="height:1px;line-height:1px;font-size:0;background:{EmailLetterPalette.LineLight};">&nbsp;</div></td></tr>
-            <tr><td class="fl-pad" style="padding:16px {SidePadding} 26px;">
+            <tr><td class="fl-pad" style="padding:16px {SidePadding} 0;">
             <p class="fl-sumi-3" style="margin:0;font-family:{EmailLetterPalette.SansStack};font-size:11px;line-height:1.7;color:{EmailLetterPalette.Sumi3Light};">{Escape(content.FooterIdentity)}<br>{Escape(content.FooterReason)}{optOut}</p>
+            </td></tr>
+            <tr><td class="fl-pad" style="padding:10px {SidePadding} 26px;">
+            <p class="fl-sumi-3" style="margin:0;font-family:{EmailLetterPalette.SansStack};font-size:11px;line-height:1.7;color:{EmailLetterPalette.Sumi3Light};">{requisites}<a href="{Escape(content.PrivacyPolicy.Url)}" style="color:{EmailLetterPalette.Sumi3Light};">{Escape(content.PrivacyPolicy.Text)}</a></p>
             </td></tr>
             """);
     }

@@ -1928,6 +1928,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Email.Fact.Window" xml:space="preserve">
     <value>Period</value>
   </data>
+  <data name="Email.Fact.When" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="Email.Fact.Where" xml:space="preserve">
+    <value>Where</value>
+  </data>
   <data name="Email.Fact.DeadlineAt" xml:space="preserve">
     <value>Held until</value>
   </data>
@@ -1939,6 +1945,12 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Email.Footer.Preferences" xml:space="preserve">
     <value>Notification settings</value>
+  </data>
+  <data name="Email.Footer.Privacy" xml:space="preserve">
+    <value>Privacy policy</value>
+  </data>
+  <data name="Email.Footer.RegistrationPrefix" xml:space="preserve">
+    <value>Reg. no.</value>
   </data>
   <data name="Email.Postscript.Refusal" xml:space="preserve">
     <value>A person will be in touch to explain the reason and what can be done next.</value>
