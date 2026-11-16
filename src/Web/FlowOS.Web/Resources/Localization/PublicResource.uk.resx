@@ -1316,13 +1316,13 @@
     <value>Скопійовано</value>
   </data>
   <data name="PractitionerPublic.ActionFollow" xml:space="preserve">
-    <value>Стежити</value>
+    <value>В обране</value>
   </data>
   <data name="PractitionerPublic.ActionFollowing" xml:space="preserve">
-    <value>Стежу</value>
+    <value>В обраному</value>
   </data>
   <data name="PractitionerPublic.FollowFailed" xml:space="preserve">
-    <value>Не вдалося змінити підписку. Спробуйте ще раз.</value>
+    <value>Не вдалося змінити обране. Спробуйте ще раз.</value>
   </data>
   <data name="PractitionerPublic.PrimaryCta" xml:space="preserve">
     <value>Записатися: {0}</value>
@@ -1775,7 +1775,7 @@
     <value>Поки що ніхто не просив вас про заняття.</value>
   </data>
   <data name="Feed.ViewFavoritesFollows" xml:space="preserve">
-    <value>Підписки</value>
+    <value>Обрані</value>
   </data>
   <data name="Feed.ViewFavoritesInterest" xml:space="preserve">
     <value>Запити на заняття</value>
@@ -2333,10 +2333,10 @@
     <value>Змінити дисципліни →</value>
   </data>
   <data name="Feed.Practitioner.Follow" xml:space="preserve">
-    <value>Підписатися</value>
+    <value>В обране</value>
   </data>
   <data name="Feed.Practitioner.Unfollow" xml:space="preserve">
-    <value>Відписатися</value>
+    <value>В обраному</value>
   </data>
   <data name="Feed.Practitioner.MakeStudent" xml:space="preserve">
     <value>Зробити учнем</value>
@@ -2784,7 +2784,7 @@
     <value>Викладач</value>
   </data>
   <data name="Calendar.ProposeNoFollowed" xml:space="preserve">
-    <value>Спершу підпишіться на викладача — тоді зможете запропонувати йому час.</value>
+    <value>Спершу додайте викладача в обране — тоді зможете запропонувати йому час.</value>
   </data>
   <data name="TenantUnavailable.PageTitle" xml:space="preserve">
     <value>Сторінка недоступна</value>
@@ -4334,7 +4334,7 @@
     <value>Імʼя, телефон, e-mail, фото</value>
   </data>
   <data name="DataDeletion.Delete.Links" xml:space="preserve">
-    <value>Звʼязки з викладачами, підписки, згоди</value>
+    <value>Звʼязки з викладачами, обране, згоди</value>
   </data>
   <data name="DataDeletion.Delete.Messages" xml:space="preserve">
     <value>Повідомлення</value>
@@ -5809,7 +5809,7 @@
     <value>Джерело</value>
   </data>
   <data name="Filter.SourceHelp" xml:space="preserve">
-    <value>Можна обрати кілька. «Обрані» — публічні заняття тих, за ким ви стежите.</value>
+    <value>Можна обрати кілька. «Обрані» — публічні заняття тих, кого ви додали в обране.</value>
   </data>
   <data name="Calendar.SourceMine" xml:space="preserve">
     <value>Мої події</value>
@@ -6916,7 +6916,7 @@
     <value>Ваші викладачі</value>
   </data>
   <data name="Home.StudentBlock4Text" xml:space="preserve">
-    <value>Стежте за викладачами, і їхні заняття в усіх просторах та онлайн з'являться у вашому календарі. Після заняття можна відповісти на «Як пройшло?», а викладач може дати план навчання.</value>
+    <value>Додайте викладачів в обране, і їхні заняття в усіх просторах та онлайн з'являться у вашому календарі. Після заняття можна відповісти на «Як пройшло?», а викладач може дати план навчання.</value>
   </data>
   <data name="Home.StudentBlock5Title" xml:space="preserve">
     <value>Приватність</value>
