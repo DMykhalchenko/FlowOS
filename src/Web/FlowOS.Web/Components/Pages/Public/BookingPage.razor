@@ -243,13 +243,17 @@ else if (_state == BookState.SignInRequired)
                         @Localizer["Booking.Guest.HaveAccount"] <span class="bk-guest-signin-cta">@Localizer["Booking.Guest.SignInShort"] ›</span>
                     </button>
 
-                    <div class="bk-guest-register">
-                        <span class="bk-guest-register-tx">
-                            <span class="bk-guest-register-name">@Localizer["Booking.Guest.Account"]</span>
-                            <span class="bk-guest-register-hint">@Localizer["Booking.Guest.AccountHint"]</span>
-                        </span>
-                        <FlowSwitch Checked="_guestRegister" aria-label="@Localizer["Booking.Guest.Account"]" OnToggle="() => _guestRegister = !_guestRegister" />
-                    </div>
+                    @* DEC-276 / DEC-281 (boards SpaceBookPractitioner, DeskSpaceBookPractitioner, #7494): a class a PRACTITIONER owns has no account-less path, so the switch is not offered and the account is on. *@
+                    @if (!OwnedByPractitioner)
+                    {
+                        <div class="bk-guest-register">
+                            <span class="bk-guest-register-tx">
+                                <span class="bk-guest-register-name">@Localizer["Booking.Guest.Account"]</span>
+                                <span class="bk-guest-register-hint">@Localizer["Booking.Guest.AccountHint"]</span>
+                            </span>
+                            <FlowSwitch Checked="_guestRegister" aria-label="@Localizer["Booking.Guest.Account"]" OnToggle="() => _guestRegister = !_guestRegister" />
+                        </div>
+                    }
 
                     <button class="@ConfirmClass" disabled="@_guestSending" @onclick="SubmitGuestPhoneAsync">
                         <AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" />
@@ -998,6 +1002,9 @@ else
     private string? _guestFullName;
     private string? _guestEmail;
     private bool _guestRegister = true;
+
+    // The switch only ever turns the account OFF; a practitioner's class never offers it, so _guestRegister stays at its default, true.
+    private bool OwnedByPractitioner => Slot?.Owner.Kind == FlowOS.Modules.Scheduling.Domain.ValueObjects.SlotOwnerKind.Practitioner;
     private GuestStep _guestStep = GuestStep.Phone;
     private FlowLineField? _guestField;
     private GuestStep? _guestFocusedStep;
