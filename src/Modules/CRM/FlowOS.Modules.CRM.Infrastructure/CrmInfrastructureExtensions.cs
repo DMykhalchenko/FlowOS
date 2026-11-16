@@ -47,6 +47,10 @@ public static class CrmInfrastructureExtensions
         services.AddScoped<UpdateClientProfileHandler>();
         services.AddScoped<SetClientNoteHandler>();
         services.AddScoped<ExportClientNotesHandler>();
+        services.AddScoped<GiveMarketingConsentHandler>();
+        services.AddScoped<WithdrawMarketingConsentHandler>();
+        services.AddScoped<FilterMarketingRecipientsHandler>();
+        services.AddScoped<ExportMarketingConsentsHandler>();
         services.AddScoped<GetClientQueryHandler>();
         services.AddScoped<GetClientsByIdsQueryHandler>();
         services.AddScoped<GetTenantClientsInWindowQueryHandler>();

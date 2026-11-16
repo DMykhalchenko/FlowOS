@@ -268,6 +268,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.Crm.ClientPhoneInvalid] = Names.Phone,
         [DomainErrorCodes.Crm.ClientBlocked] = Names.General,
         [DomainErrorCodes.Crm.ClientNotFound] = Names.General,
+        [DomainErrorCodes.Crm.MarketingConsentVersionInvalid] = Names.General,
+        [DomainErrorCodes.Crm.MarketingConsentChannelInvalid] = Names.General,
         [DomainErrorCodes.Crm.ClientDuplicate] = Names.Email,
         [DomainErrorCodes.Crm.ImportPhoneExists] = Names.General,
         [DomainErrorCodes.Crm.ImportEmailExists] = Names.General,
