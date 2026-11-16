@@ -219,6 +219,9 @@ public static class DomainErrorCodes
     public static class Booking
     {
         public const string ClassIsFull = "booking.class_is_full";
+        public const string ConsentVersionInvalid = "booking.consent_version_invalid";
+        public const string ConsentChannelInvalid = "booking.consent_channel_invalid";
+        public const string ConsentAlreadyRecorded = "booking.consent_already_recorded";
         public const string DuplicateActiveBooking = "booking.duplicate_active_booking";
         public const string InvalidTransition = "booking.invalid_transition";
         public const string CancellationWindowExpired = "booking.cancellation_window_expired";

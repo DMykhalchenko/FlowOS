@@ -93,6 +93,18 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // seo-analytics-attribution.md). Null when the visitor arrived with no campaign context.
     public AttributionInfo? Attribution { get; private set; }
 
+    // DEC-281 — the platform terms and policy this booking was made under; null for a booking made at a door that records none (a staff booking, a Telegram booking).
+    public ConsentRecord? Consent { get; private set; }
+
+    // Recorded once, at creation: a later call would rewrite what the person agreed to.
+    public void RecordConsent(ConsentRecord consent)
+    {
+        if (Consent is not null)
+            throw new InvalidOperationException("booking.consent_already_recorded");
+
+        Consent = consent;
+    }
+
     // #3106 — the membership this booking was made against, or null for pay-per-class.
     //
     // A RECORDED FACT, not a decision: the composition resolves which membership applies (owner ruling

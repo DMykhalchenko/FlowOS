@@ -176,6 +176,9 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Schedule.IcsTooManyOccurrences] = "Занять у цьому періоді забагато для одного імпорту. Вкажіть коротший період.",
 
         [DomainErrorCodes.Booking.ClassIsFull] = "На це заняття більше немає вільних місць.",
+        [DomainErrorCodes.Booking.ConsentVersionInvalid] = "Невірна версія умов або політики приватності.",
+        [DomainErrorCodes.Booking.ConsentChannelInvalid] = "Невідомий спосіб, яким надано згоду.",
+        [DomainErrorCodes.Booking.ConsentAlreadyRecorded] = "Згода на цей запис уже збережена.",
         [DomainErrorCodes.Booking.DuplicateActiveBooking] = "Ви вже записані на це заняття.",
         [DomainErrorCodes.Booking.InvalidTransition] = "Із цим записом зараз не можна виконати цю дію.",
         [DomainErrorCodes.Booking.CancellationWindowExpired] = "Скасувати запис уже не можна — строк минув.",
@@ -629,6 +632,9 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Schedule.IcsTooManyOccurrences] = "There are too many classes in this period for one import. Pick a shorter period.",
 
         [DomainErrorCodes.Booking.ClassIsFull] = "The class is full.",
+        [DomainErrorCodes.Booking.ConsentVersionInvalid] = "The version of the terms or the privacy policy is not valid.",
+        [DomainErrorCodes.Booking.ConsentChannelInvalid] = "The door the consent was given at is not known.",
+        [DomainErrorCodes.Booking.ConsentAlreadyRecorded] = "The consent for this booking is already recorded.",
         [DomainErrorCodes.Booking.DuplicateActiveBooking] = "You already have an active booking for this class.",
         [DomainErrorCodes.Booking.InvalidTransition] = "Invalid booking state for this operation.",
         [DomainErrorCodes.Booking.CancellationWindowExpired] = "The cancellation window for this booking has expired.",

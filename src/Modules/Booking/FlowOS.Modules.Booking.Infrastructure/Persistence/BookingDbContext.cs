@@ -90,6 +90,13 @@ public sealed class BookingDbContext : DbContext
              .HasConversion(
                  v => v == null ? null : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
                  v => string.IsNullOrEmpty(v) ? (AttributionInfo?)null : System.Text.Json.JsonSerializer.Deserialize<AttributionInfo?>(v, (System.Text.Json.JsonSerializerOptions?)null));
+            // DEC-281 — the platform terms and policy accepted by the act of booking; jsonb like the attribution beside it, NULL for a door that records none.
+            b.Property(x => x.Consent)
+             .HasColumnName("consent")
+             .HasColumnType("jsonb")
+             .HasConversion(
+                 v => v == null ? null : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                 v => string.IsNullOrEmpty(v) ? null : System.Text.Json.JsonSerializer.Deserialize<ConsentRecord>(v, (System.Text.Json.JsonSerializerOptions?)null));
             // #3106 — nullable, and NULL MEANS PAY-PER-CLASS. It is a stated answer, never "unrecorded":
             // every row written before this column existed genuinely had no membership (nothing passed
             // one, #3093/#3096), so the migration invents no backfill — writing a value in would be a

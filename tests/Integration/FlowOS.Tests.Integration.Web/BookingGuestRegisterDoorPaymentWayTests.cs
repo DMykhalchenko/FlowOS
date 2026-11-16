@@ -103,6 +103,22 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime, ID
 
     public void Dispose() => _app.Dispose();
 
+    // DEC-281 — consent by the act of booking at the public page: the platform terms and policy in force, the time, the door.
+    [Fact]
+    public async Task ABookingAtThePublicPage_StoresThePlatformTermsAndPolicyInForce()
+    {
+        await SeedTrialPolicyAsync();
+        var inForce = await PublishedPlatformLegalDocuments.EnsureAsync(_app.Services);
+        var key = NewPhone();
+        using var client = NewClient();
+        var code = await SendCodeAsync(client, key);
+
+        await PostRegisterAsync(client, key, fullName: "Ada", code, PaymentChoice.FirstFree);
+
+        var consent = Assert.Single(await BookingsAsync()).Consent!;
+        Assert.Equal((inForce.Terms, inForce.Policy, FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage), (consent.TermsVersion, consent.PolicyVersion, consent.Channel));
+    }
+
     // «Перше заняття · безкоштовно», the guest has never been to this discipline: the right holds, so the class is booked AS a trial — and a usable
     // membership does not override that explicit pick (owner, 2026-10-18), so none is drawn.
     [Fact]

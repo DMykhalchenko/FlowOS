@@ -69,6 +69,8 @@ public static class PublicBookingGuestRegisterEndpoints
         ResolveOrCreateLinkedClientHandler resolveLinkedClient,
         ILinkedClientCommandLookup linkedClientCommand,
         CreateBookingHandler bookingHandler,
+        IPlatformConsentResolver consentResolver,
+        TimeProvider timeProvider,
         ITenantStatusQuery tenantStatus,
         IsActorSlotInstructorHandler isSlotInstructor,
         UsableMembershipLookup usableMembership,
@@ -302,7 +304,9 @@ public static class PublicBookingGuestRegisterEndpoints
                 BookerEmailNotConfirmed: true,
                 BookerHasVerifiedPhone: true,
                 SlotFormat: AttendanceModeDefaults.Parse(slot.Format),
-                AttendanceMode: AttendanceModeDefaults.For(AttendanceModeDefaults.Parse(slot.Format))), cancellationToken);
+                AttendanceMode: AttendanceModeDefaults.For(AttendanceModeDefaults.Parse(slot.Format)),
+                // DEC-281 — consent by the act of booking, at the public page: the platform terms and policy in force now.
+                Consent: await consentResolver.ResolveAsync(ConsentChannel.PublicPage, timeProvider.GetUtcNow(), cancellationToken)), cancellationToken);
 
             await DrainOutboxAsync(ctx.RequestServices, logger, cancellationToken);
 
