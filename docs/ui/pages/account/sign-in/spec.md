@@ -2,6 +2,8 @@
 
 > **#7319 3a-1 (board `PublicLoginWays`, D52-S9):** the door takes a hint `?method=email` — the e-mail sheet is already open on arrival, as when the «E-mail» row of the sheet over a public page ([`SignInWaysSheet`](../../../components/SignInWaysSheet/spec.md)) names its way; every other value is ignored. A Telegram sign-in started from such a sheet carries `ReturnUrl` in the start POST; the start keeps the sanitised address in the cookie `flowos-tg-return` and the completion redirects to it (a new account too), instead of to «Актуальне». The door's own start posts none, and then the landing is what it was.
 
+> **D32-A5 (#7525, board `SignInCodeSms` ratified 2026-10-23):** the code step offers «Надіслати ще раз через 0:42» — `POST /account/sign-in/phone/resend` re-sends to the number in the sealed cookie no sooner than 60 s after the last send (the cookie carries the send time); the key is open at 0, `sign-in-resend.js` only ticks the shown time. The hint under it is «Не приходить? Перевірте, чи правильний номер.» The board drops the Telegram reserve («Отримати код у Telegram»): Telegram is not a verification channel on this step. The board's line «Номер новий для FlowOS…» is not rendered — it would tell an anonymous visitor whether a number is registered (#5249).
+
 > **D36 (DEC-310, owner 2026-10-13):** on the desktop the door is a two-column card — the wordmark and the slogan on the left, «Вхід або реєстрація» on the right.
 
 > **D33 (DEC-294, owner 2026-10-13):** the e-mail screen is «Вхід або реєстрація»; sign-in by an unknown e-mail answers `invalid` as before, an account is created only in the registration request.
