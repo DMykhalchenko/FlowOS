@@ -418,7 +418,7 @@ public sealed class FlowOSUser : IdentityUser<Guid>
             return;
 
         DeletedAtUtc = now;
-        DisableAndFreeKeys("deleted");
+        DisableAndFreeKeys();
         AvatarRef = null;
         SocialMediaLink = null;
         DeauthorizedFacebookUserId = null;
@@ -426,13 +426,13 @@ public sealed class FlowOSUser : IdentityUser<Guid>
         ActiveFacetRole = null;
     }
 
-    private void DisableAndFreeKeys(string tombstonePrefix = "released")
+    private void DisableAndFreeKeys()
     {
         Email = null;
         NormalizedEmail = null;
         // The key is a unique index on NormalizedUserName and UserName is non-null, so "free" means a
         // tombstone nobody can type or sign in with, not null. The id keeps it unique per row.
-        UserName = $"{tombstonePrefix}-{Id:N}";
+        UserName = $"released-{Id:N}";
         NormalizedUserName = UserName.ToUpperInvariant();
         PhoneNumber = null;
         PhoneNumberConfirmed = false;
