@@ -46,7 +46,7 @@ public class PrivacyRequestTests
         request.ClearDomainEvents();
         var resolvedAt = DateTimeOffset.UtcNow;
 
-        request.Complete("danylo@example.com", "erased from CRM and Booking", resolvedAt);
+        request.CompleteForTest("danylo@example.com", "erased from CRM and Booking", resolvedAt);
 
         Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
         Assert.Equal("danylo@example.com", request.ResolvedBy);
@@ -64,7 +64,7 @@ public class PrivacyRequestTests
     {
         var request = Requested();
 
-        request.Complete("danylo@example.com", null, DateTimeOffset.UtcNow);
+        request.CompleteForTest("danylo@example.com", null, DateTimeOffset.UtcNow);
 
         Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
         Assert.Null(request.ResolutionNote);
@@ -75,7 +75,7 @@ public class PrivacyRequestTests
     {
         var request = Requested();
 
-        request.Complete("danylo@example.com", "   ", DateTimeOffset.UtcNow);
+        request.CompleteForTest("danylo@example.com", "   ", DateTimeOffset.UtcNow);
 
         Assert.Null(request.ResolutionNote);
     }
@@ -121,7 +121,7 @@ public class PrivacyRequestTests
         var request = Requested();
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => request.Complete(resolver, null, DateTimeOffset.UtcNow));
+            () => request.CompleteForTest(resolver, null, DateTimeOffset.UtcNow));
 
         Assert.Equal("privacy.resolver_required", ex.Message);
         Assert.Equal(PrivacyRequestStatus.Requested, request.Status);
@@ -132,10 +132,10 @@ public class PrivacyRequestTests
     {
         var request = Requested();
         var first = DateTimeOffset.UtcNow.AddDays(-1);
-        request.Complete("danylo@example.com", "done", first);
+        request.CompleteForTest("danylo@example.com", "done", first);
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => request.Complete("someone.else@example.com", "again", DateTimeOffset.UtcNow));
+            () => request.CompleteForTest("someone.else@example.com", "again", DateTimeOffset.UtcNow));
 
         Assert.Equal("privacy.request_already_resolved", ex.Message);
         // The point of refusing: the record of WHO discharged the obligation, and when, survives intact.
@@ -147,7 +147,7 @@ public class PrivacyRequestTests
     public void Reject_RefusesAfterCompletion()
     {
         var request = Requested();
-        request.Complete("danylo@example.com", null, DateTimeOffset.UtcNow);
+        request.CompleteForTest("danylo@example.com", null, DateTimeOffset.UtcNow);
 
         var ex = Assert.Throws<InvalidOperationException>(
             () => request.Reject("danylo@example.com", "changed my mind", DateTimeOffset.UtcNow));
@@ -170,7 +170,7 @@ public class PrivacyRequestTests
         var request = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, DateTimeOffset.UtcNow);
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => request.Complete("danylo@example.com", null, DateTimeOffset.UtcNow));
+            () => request.CompleteForTest("danylo@example.com", null, DateTimeOffset.UtcNow));
 
         Assert.Equal("privacy.export_artifact_required", ex.Message);
         Assert.Equal(PrivacyRequestStatus.Requested, request.Status);
@@ -185,7 +185,7 @@ public class PrivacyRequestTests
         var request = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, DateTimeOffset.UtcNow);
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => request.Complete("danylo@example.com", null, DateTimeOffset.UtcNow, artifactReference));
+            () => request.CompleteForTest("danylo@example.com", null, DateTimeOffset.UtcNow, artifactReference));
 
         Assert.Equal("privacy.export_artifact_required", ex.Message);
     }
@@ -195,7 +195,7 @@ public class PrivacyRequestTests
     {
         var request = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, DateTimeOffset.UtcNow);
 
-        request.Complete("danylo@example.com", "sent", DateTimeOffset.UtcNow, "https://export.example.com/abc123");
+        request.CompleteForTest("danylo@example.com", "sent", DateTimeOffset.UtcNow, "https://export.example.com/abc123");
 
         Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
         Assert.Equal("https://export.example.com/abc123", request.ArtifactReference);
@@ -206,7 +206,7 @@ public class PrivacyRequestTests
     {
         var request = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.AccountDeletion, DateTimeOffset.UtcNow);
 
-        request.Complete("danylo@example.com", "erased", DateTimeOffset.UtcNow);
+        request.CompleteForTest("danylo@example.com", "erased", DateTimeOffset.UtcNow);
 
         Assert.Null(request.ArtifactReference);
     }
@@ -305,5 +305,15 @@ public class PrivacyRequestTests
 
         Assert.Equal("privacy.steps_only_for_deletion",
             Assert.Throws<InvalidOperationException>(() => export.ConfirmIdentity("op@x.test", At)).Message);
+    }
+
+    [Fact]
+    public void Complete_OnADeletion_WithoutExecuting_IsRefused()
+    {
+        var request = Deletion();
+
+        Assert.Equal("privacy.steps_incomplete",
+            Assert.Throws<InvalidOperationException>(() => request.Complete("op@x.test", "erased", At)).Message);
+        Assert.Equal(PrivacyRequestStatus.Requested, request.Status);
     }
 }

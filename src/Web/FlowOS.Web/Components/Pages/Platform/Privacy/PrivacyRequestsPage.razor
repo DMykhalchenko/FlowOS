@@ -91,7 +91,7 @@
                                 <span class="pq-main">
                                     <span class="pq-kind">@KindName(row.RequestType)</span>
                                     <span class="pq-pill">
-                                        <span class="pq-dot @(overdue ? "late" : "")" aria-hidden="true"></span>
+                                        <span class="pq-dot @(IsUrgent(row) ? "late" : "")" aria-hidden="true"></span>
                                         @(overdue ? Localizer["PrivacyQueue.StatusOverdue"] : Localizer["PrivacyQueue.StatusOpen"])
                                     </span>
                                     <span class="pq-sep" aria-hidden="true">·</span>
@@ -181,6 +181,47 @@
                                 </button>
                             </Before>
                             <ChildContent>
+                                @if (open && IsDeletion(row))
+                                {
+                                    @* DEC-303 (D34-P2, board PlatformPrivacy): a deletion is steps — confirmed → found → the spaces notified (N of M) →
+                                       execute. Each step has an actor and a time and is an audit entry; the execution opens only after all of them. *@
+                                    <h3 class="pq-steps-title">@Localizer["PrivacyQueue.StepsTitle"]</h3>
+                                    <ol class="pq-steps" role="list">
+                                        @foreach (var kind in DeletionSteps)
+                                        {
+                                            var done = StepDone(row, kind);
+                                            var step = StepOf(row, kind);
+                                            <li class="pq-step @(done ? "pq-step-done" : null)">
+                                                <span class="pq-step-mark" aria-hidden="true">@(done ? "✓" : "○")</span>
+                                                <span class="pq-step-body">
+                                                    <span class="pq-step-name">@StepName(kind, step)</span>
+                                                    @if (step is not null)
+                                                    {
+                                                        <span class="pq-step-meta">@step.Actor · @StudioTime.ToDisplay(step.AtUtc).ToString("d MMM HH:mm", CultureInfo.CurrentUICulture)</span>
+                                                    }
+                                                    @if (!done && StepAvailable(row, kind))
+                                                    {
+                                                        @if (kind == PrivacyRequestStepKind.SpacesNotified)
+                                                        {
+                                                            <span class="pq-step-count">
+                                                                <input class="pq-fld-in pq-step-num" type="number" inputmode="numeric" min="0"
+                                                                       aria-label="@Localizer["PrivacyQueue.StepNotified"]"
+                                                                       @bind="_notified" disabled="@_isMutating" />
+                                                                <span aria-hidden="true">@Localizer["PrivacyQueue.StepOf"]</span>
+                                                                <input class="pq-fld-in pq-step-num" type="number" inputmode="numeric" min="0"
+                                                                       aria-label="@Localizer["PrivacyQueue.StepTotal"]"
+                                                                       @bind="_total" disabled="@_isMutating" />
+                                                            </span>
+                                                        }
+                                                        <button type="button" class="pq-step-do" disabled="@_isMutating"
+                                                                @onclick="@(() => AdvanceAsync(row, kind))">@Localizer["PrivacyQueue.StepDo"]</button>
+                                                    }
+                                                </span>
+                                            </li>
+                                        }
+                                    </ol>
+                                    <p class="pq-note">@Localizer["PrivacyQueue.ExecuteNote"]</p>
+                                }
                                 @if (!open)
                                 {
                                     @* Shown, not hidden behind a click: it is what makes this an audit trail rather than a checkbox. *@
@@ -224,6 +265,13 @@
                                 }
                             </ChildContent>
                             <Actions>
+                                @if (open && IsDeletion(row) && _resolvingId != row.Id)
+                                {
+                                    <button type="button" class="pq-key pq-key-primary pq-key-danger" disabled="@(_isMutating || !StepsAllDone(row))"
+                                            @onclick="@(() => AdvanceAsync(row, PrivacyRequestStepKind.Executed))">
+                                        @(StepsAllDone(row) ? Localizer["PrivacyQueue.Execute"] : Localizer["PrivacyQueue.ExecuteAfterSteps"])
+                                    </button>
+                                }
                                 @if (open && _resolvingId != row.Id)
                                 {
                                     <button type="button" class="pq-act" disabled="@_isMutating" @onclick="@(() => BeginResolve(row.Id))">
@@ -240,10 +288,13 @@
                                         <button type="button" class="pq-key" disabled="@_isMutating" @onclick="CancelResolve">
                                             @Shared["Common.Cancel"]
                                         </button>
-                                        <button type="button" class="pq-key pq-key-primary" disabled="@_isMutating"
-                                                @onclick="@(() => ResolveAsync(row.Id, completed: true))">
-                                            @Localizer["PrivacyQueue.Complete"]
-                                        </button>
+                                        @if (!IsDeletion(row))
+                                        {
+                                            <button type="button" class="pq-key pq-key-primary" disabled="@_isMutating"
+                                                    @onclick="@(() => ResolveAsync(row.Id, completed: true))">
+                                                @Localizer["PrivacyQueue.Complete"]
+                                            </button>
+                                        }
                                     </div>
                                 }
                             </Actions>
@@ -445,8 +496,79 @@
         }
     }
 
+    // DEC-303 (#7556) — the steps of an account-deletion request.
+    private static readonly PrivacyRequestStepKind[] DeletionSteps =
+        [PrivacyRequestStepKind.Confirmed, PrivacyRequestStepKind.Found, PrivacyRequestStepKind.SpacesNotified];
+
+    private int _notified;
+    private int _total;
+
+    private static bool IsDeletion(PrivacyRequestQueueItem row) => row.RequestType == nameof(PrivacyRequestType.AccountDeletion);
+
+    private static PrivacyRequestStepItem? StepOf(PrivacyRequestQueueItem row, PrivacyRequestStepKind kind) =>
+        row.Steps?.FirstOrDefault(x => x.Kind == kind.ToString());
+
+    private static bool StepDone(PrivacyRequestQueueItem row, PrivacyRequestStepKind kind) =>
+        StepOf(row, kind) is { } step && step.Done == step.Total;
+
+    private static bool StepsAllDone(PrivacyRequestQueueItem row) => DeletionSteps.All(k => StepDone(row, k));
+
+    // A step opens when the one before it is done: the order is the audit trail's order too.
+    private static bool StepAvailable(PrivacyRequestQueueItem row, PrivacyRequestStepKind kind)
+    {
+        var index = Array.IndexOf(DeletionSteps, kind);
+        return index == 0 || StepDone(row, DeletionSteps[index - 1]);
+    }
+
+    private string StepName(PrivacyRequestStepKind kind, PrivacyRequestStepItem? step) => kind switch
+    {
+        PrivacyRequestStepKind.Confirmed => Localizer["PrivacyQueue.StepConfirmed"],
+        PrivacyRequestStepKind.Found => Localizer["PrivacyQueue.StepFound"],
+        _ when step is not null => string.Format(CultureInfo.CurrentCulture, Localizer["PrivacyQueue.StepSpacesCount"], step.Done, step.Total),
+        _ => Localizer["PrivacyQueue.StepSpaces"],
+    };
+
+    private async Task AdvanceAsync(PrivacyRequestQueueItem row, PrivacyRequestStepKind kind)
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        _message = null;
+
+        try
+        {
+            // «M» is how many spaces the account belongs to; the operator may correct it (a space that joined, one that left).
+            if (kind == PrivacyRequestStepKind.SpacesNotified && _total == 0 && _notified == 0)
+                _total = await PrivacyAdmin.CountSpacesOfAccountAsync(row.SubjectActorId, CancellationToken.None);
+
+            var result = await PrivacyAdmin.AdvanceStepAsync(
+                row.Id, kind, _operator, _notified, _total, note: null, _operatorContext, CancellationToken.None);
+            if (result.Success)
+            {
+                _notified = 0;
+                _total = 0;
+                await LoadAsync();
+            }
+            else
+            {
+                _message = MapError(result.ErrorCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Advancing privacy request {RequestId} step {Step} failed", row.Id, kind);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
     private string MapError(string? errorCode) => errorCode switch
     {
+        "privacy.steps_incomplete" => Localizer["PrivacyQueue.ErrStepsIncomplete"],
+        "privacy.step_already_done" => Localizer["PrivacyQueue.ErrAlreadyResolved"],
+        "privacy.step_count_invalid" or "privacy.step_count_regressed" => Localizer["PrivacyQueue.ErrStepCount"],
         "privacy.rejection_reason_required" => Localizer["PrivacyQueue.ErrReasonRequired"],
         "privacy.export_artifact_required" => Localizer["PrivacyQueue.ErrArtifactRequired"],
         "privacy.request_already_resolved" => Localizer["PrivacyQueue.ErrAlreadyResolved"],
@@ -467,7 +589,12 @@
     private static int AgeInDays(PrivacyRequestQueueItem row) =>
         (int)(DateTimeOffset.UtcNow - row.RequestedAtUtc).TotalDays;
 
+    // DEC-303 / board: the term is 30 days from the request, and it is RED when less than 7 days remain — not only after it ran out.
     private static bool IsOverdue(PrivacyRequestQueueItem row) => AgeInDays(row) >= OverdueDays;
+
+    private const int UrgentDays = 7;
+
+    private static bool IsUrgent(PrivacyRequestQueueItem row) => AgeInDays(row) >= OverdueDays - UrgentDays;
 
     // An abbreviated unit rather than a plural form: Ukrainian needs three of them, and a wrong plural
     // on a compliance screen reads as a defect in the record itself.
