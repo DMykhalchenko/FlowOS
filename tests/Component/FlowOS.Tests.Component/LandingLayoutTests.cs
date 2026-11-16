@@ -67,6 +67,17 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         Assert.Single(cut.FindAll("footer a[href='/practitioners']"));
     }
 
+    // #10476 — the guide index was an orphan (nothing linked to /guides), a signal search engines read as «unimportant»; the footer's community group names it, on every public page.
+    [Fact]
+    public void TheFooter_LinksTheGuideIndex_InTheCommunityGroup()
+    {
+        var cut = RenderLayout(authenticated: false);
+
+        var link = Assert.Single(cut.FindAll("footer a[href='/guides']"));
+        Assert.False(string.IsNullOrWhiteSpace(link.TextContent));
+        Assert.Contains("lp-footer-community", link.ParentElement!.Id);
+    }
+
     [Fact]
     public void Wraps_The_Body_In_The_Skip_Link_Target()
     {
@@ -428,7 +439,7 @@ public sealed class LandingLayoutTests : FlowOSTestContext
             .Select(a => a.GetAttribute("href")!)
             .ToArray();
 
-        Assert.Equal(12, hrefs.Length);
+        Assert.Equal(13, hrefs.Length);
         Assert.Equal(hrefs.Length, hrefs.Distinct(StringComparer.Ordinal).Count());
     }
 

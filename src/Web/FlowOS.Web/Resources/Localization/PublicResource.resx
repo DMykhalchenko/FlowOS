@@ -4888,6 +4888,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.FooterGroupCommunity" xml:space="preserve">
     <value>Community</value>
   </data>
+  <data name="Home.FooterGuides" xml:space="preserve">
+    <value>Guides</value>
+  </data>
   <data name="Home.FooterGroupLegal" xml:space="preserve">
     <value>Legal</value>
   </data>
