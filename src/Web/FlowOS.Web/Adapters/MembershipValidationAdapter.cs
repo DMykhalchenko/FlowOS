@@ -49,9 +49,13 @@ internal sealed class MembershipValidationAdapter : IMembershipValidationPort
         // from a caller that chose it some other way, and the plan's term was copied onto the membership
         // precisely so this check needs no plan lookup. Refuses rather than falling back to pay-per-class —
         // the caller named this membership, and silently charging instead would be a different booking.
-        if (!membership.CoversIndividualSessions
-            && await _slotFormat.IsIndividualAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false))
-            throw new InvalidOperationException(DomainErrorCodes.Membership.DoesNotCoverIndividualSession);
+        // #7409 — the same test over the whole set of areas: refuses a class none of the plan's areas covers.
+        var areas = await _slotFormat.AreasAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
+        if (!PlanScopes.Covers(membership.Scope, areas))
+            throw new InvalidOperationException(
+                areas.HasFlag(PlanScope.Individual)
+                    ? DomainErrorCodes.Membership.DoesNotCoverIndividualSession
+                    : DomainErrorCodes.Membership.DoesNotCoverClass);
 
         // #3096 — the visits check that stood here is GONE, not repaired.
         //

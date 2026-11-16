@@ -85,7 +85,10 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
     /// Like the rest of the plan's terms it is COPIED onto the membership at issue time, so flipping it
     /// later changes what the next buyer gets and never what someone already holds.</para>
     /// </summary>
-    public bool CoversIndividualSessions { get; private set; }
+    public PlanScope Scope { get; private set; }
+
+    /// <summary>The Individual bit of <see cref="Scope"/> — what the flag this replaced (#7409) meant.</summary>
+    public bool CoversIndividualSessions => Scope.HasFlag(PlanScope.Individual);
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -102,7 +105,7 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         bool isUnlimited,
         int validityDays,
         long priceKopecks,
-        bool coversIndividualSessions)
+        PlanScope scope)
     {
         Id = id;
         TenantId = tenantId;
@@ -111,7 +114,7 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         IsUnlimited = isUnlimited;
         ValidityDays = validityDays;
         PriceKopecks = priceKopecks;
-        CoversIndividualSessions = coversIndividualSessions;
+        Scope = scope;
         IsActive = true;
     }
 
@@ -122,16 +125,16 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         bool isUnlimited,
         int validityDays,
         long priceKopecks,
-        bool coversIndividualSessions = false)
+        PlanScope scope = PlanScopes.Default)
     {
         EnsureSellable(name, visitCount, isUnlimited, validityDays, priceKopecks);
 
         var plan = new MembershipPlan(
             MembershipPlanId.New(), tenantId, name.Trim(), isUnlimited ? 0 : visitCount,
-            isUnlimited, validityDays, priceKopecks, coversIndividualSessions);
+            isUnlimited, validityDays, priceKopecks, PlanScopes.Ensure(scope));
         plan._events.Add(new MembershipPlanCreated(
             tenantId, plan.Id, plan.Name, plan.VisitCount, plan.IsUnlimited,
-            plan.ValidityDays, plan.PriceKopecks, DateTimeOffset.UtcNow, plan.CoversIndividualSessions));
+            plan.ValidityDays, plan.PriceKopecks, DateTimeOffset.UtcNow, plan.CoversIndividualSessions, plan.Scope));
         return plan;
     }
 
@@ -146,7 +149,7 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
     /// </summary>
     public void UpdateDetails(
         string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks,
-        bool coversIndividualSessions)
+        PlanScope scope)
     {
         EnsureSellable(name, visitCount, isUnlimited, validityDays, priceKopecks);
 
@@ -155,11 +158,11 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         VisitCount = isUnlimited ? 0 : visitCount;
         ValidityDays = validityDays;
         PriceKopecks = priceKopecks;
-        CoversIndividualSessions = coversIndividualSessions;
+        Scope = PlanScopes.Ensure(scope);
 
         _events.Add(new MembershipPlanUpdated(
             TenantId, Id, Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, DateTimeOffset.UtcNow,
-            CoversIndividualSessions));
+            CoversIndividualSessions, Scope));
     }
 
     /// <summary>

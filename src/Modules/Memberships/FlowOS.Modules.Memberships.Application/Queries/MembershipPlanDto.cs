@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Memberships.Application.Queries;
 
@@ -11,9 +12,11 @@ public sealed record MembershipPlanDto(
     int ValidityDays,
     long PriceKopecks,
     bool IsActive,
-    bool CoversIndividualSessions = false)
+    PlanScope Scope = PlanScopes.Default)
 {
+    public bool CoversIndividualSessions => Scope.HasFlag(PlanScope.Individual);
+
     public static MembershipPlanDto From(MembershipPlan p) => new(
         p.Id.Value, p.Name, p.VisitCount, p.IsUnlimited,
-        p.ValidityDays, p.PriceKopecks, p.IsActive, p.CoversIndividualSessions);
+        p.ValidityDays, p.PriceKopecks, p.IsActive, p.Scope);
 }

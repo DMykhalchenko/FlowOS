@@ -46,7 +46,7 @@ public sealed record GetUsableMembershipQuery(
     TenantId TenantId,
     MembershipClientId ClientId,
     DateOnly StudioToday,
-    bool ForIndividualSession);
+    PlanScope SlotAreas);
 
 public sealed class GetUsableMembershipQueryHandler
 {
@@ -63,7 +63,7 @@ public sealed class GetUsableMembershipQueryHandler
     public async Task<MembershipDto?> HandleAsync(GetUsableMembershipQuery query, CancellationToken cancellationToken)
     {
         var usable = await _usable
-            .HandleAsync(new GetUsableMembershipsQuery(query.TenantId, query.ClientId, query.StudioToday, query.ForIndividualSession), cancellationToken)
+            .HandleAsync(new GetUsableMembershipsQuery(query.TenantId, query.ClientId, query.StudioToday, query.SlotAreas), cancellationToken)
             .ConfigureAwait(false);
 
         return usable.Count > 0 ? usable[0] : null;

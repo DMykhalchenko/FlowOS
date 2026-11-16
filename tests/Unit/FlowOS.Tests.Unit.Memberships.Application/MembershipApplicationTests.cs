@@ -926,7 +926,7 @@ public sealed class MembershipApplicationTests
         var plan = await StoredPlanAsync(plans, Tenant);
 
         var dto = await new UpdateMembershipPlanHandler(plans).HandleAsync(
-            new UpdateMembershipPlanCommand(Tenant, plan.Id, "12 занять", 12, false, 60, 150_000, true), CancellationToken.None);
+            new UpdateMembershipPlanCommand(Tenant, plan.Id, "12 занять", 12, false, 60, 150_000, PlanScope.Group | PlanScope.Individual), CancellationToken.None);
 
         Assert.Equal("12 занять", dto.Name);
         Assert.Equal(12, dto.VisitCount);
@@ -939,7 +939,7 @@ public sealed class MembershipApplicationTests
     {
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new UpdateMembershipPlanHandler(new FakeMembershipPlanRepository()).HandleAsync(
-                new UpdateMembershipPlanCommand(Tenant, MembershipPlanId.New(), "Plan", 8, false, 30, 100, false),
+                new UpdateMembershipPlanCommand(Tenant, MembershipPlanId.New(), "Plan", 8, false, 30, 100, PlanScope.Group),
                 CancellationToken.None));
 
         Assert.Equal("membership.plan_not_found", ex.Message);
@@ -953,7 +953,7 @@ public sealed class MembershipApplicationTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new UpdateMembershipPlanHandler(plans).HandleAsync(
-                new UpdateMembershipPlanCommand(TenantId.New(), plan.Id, "Hijacked", 99, false, 30, 1, false),
+                new UpdateMembershipPlanCommand(TenantId.New(), plan.Id, "Hijacked", 99, false, 30, 1, PlanScope.Group),
                 CancellationToken.None));
 
         Assert.Equal("membership.plan_not_found", ex.Message);

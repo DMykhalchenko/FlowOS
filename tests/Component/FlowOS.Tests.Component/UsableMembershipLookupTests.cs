@@ -31,7 +31,7 @@ public sealed class UsableMembershipLookupTests
     private static Membership Held(bool coversIndividual) => Membership.Create(
         Tenant, Client, "Monthly", visits: 8,
         DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddMonths(1),
-        coversIndividualSessions: coversIndividual);
+        scope: coversIndividual ? PlanScope.Group | PlanScope.Individual : PlanScope.Group);
 
     [Fact]
     public async Task HoldsNonCovering_IsTrue_ForAnIndividualSession_WhenOnlyAGroupMembershipIsHeld()

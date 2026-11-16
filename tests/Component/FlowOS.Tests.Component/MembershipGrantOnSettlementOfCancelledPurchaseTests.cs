@@ -77,7 +77,7 @@ public sealed class MembershipGrantOnSettlementOfCancelledPurchaseTests
 
     private MembershipPurchase CancelledPurchase()
     {
-        var plan = MembershipPlan.Create(_tenant, "Безліміт на місяць", 0, true, 30, priceKopecks: 180000, coversIndividualSessions: false);
+        var plan = MembershipPlan.Create(_tenant, "Безліміт на місяць", 0, true, 30, priceKopecks: 180000, scope: PlanScope.Group);
         var purchase = MembershipPurchase.Request(plan, new MembershipClientId(_clientId), Now);
         purchase.Cancel("membership_purchase.payment_expired", Now.AddMinutes(15));
         return purchase;

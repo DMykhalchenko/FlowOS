@@ -48,11 +48,11 @@ public sealed class UsableMembershipLookup
     /// </summary>
     public async Task<Guid?> FindForAsync(TenantId tenantId, Guid clientId, Guid slotId, CancellationToken cancellationToken)
     {
-        var forIndividual = await _slotFormat.IsIndividualAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
+        var areas = await _slotFormat.AreasAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
         var membership = await _usable
             .HandleAsync(
                 new GetUsableMembershipQuery(
-                    tenantId, new MembershipClientId(clientId), DateOnly.FromDateTime(_studioTime.Today), forIndividual),
+                    tenantId, new MembershipClientId(clientId), DateOnly.FromDateTime(_studioTime.Today), areas),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -60,26 +60,25 @@ public sealed class UsableMembershipLookup
     }
 
     /// <summary>
-    /// #6815 — true when <paramref name="slotId"/> is an individual session, this client holds a membership
-    /// that would be usable for a group class today, and none of them covers an individual one. It is the
+    /// #6815/#7409 — true when this client holds a membership that would be usable today for some class, and none
+    /// of them covers THIS slot's areas. It is the
     /// "why was my membership not offered" half of <see cref="FindForAsync"/>: the same two queries with the
     /// flag flipped, so the note a booking surface shows and the selection it makes cannot disagree.
     /// </summary>
     public async Task<bool> HoldsNonCoveringMembershipAsync(TenantId tenantId, Guid clientId, Guid slotId, CancellationToken cancellationToken)
     {
-        if (!await _slotFormat.IsIndividualAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false))
-            return false;
+        var areas = await _slotFormat.AreasAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
 
         var today = DateOnly.FromDateTime(_studioTime.Today);
         var client = new MembershipClientId(clientId);
         var covering = await _usable
-            .HandleAsync(new GetUsableMembershipQuery(tenantId, client, today, ForIndividualSession: true), cancellationToken)
+            .HandleAsync(new GetUsableMembershipQuery(tenantId, client, today, areas), cancellationToken)
             .ConfigureAwait(false);
         if (covering is not null)
             return false;
 
         var anyUsable = await _usable
-            .HandleAsync(new GetUsableMembershipQuery(tenantId, client, today, ForIndividualSession: false), cancellationToken)
+            .HandleAsync(new GetUsableMembershipQuery(tenantId, client, today, PlanScope.None), cancellationToken)
             .ConfigureAwait(false);
         return anyUsable is not null;
     }
