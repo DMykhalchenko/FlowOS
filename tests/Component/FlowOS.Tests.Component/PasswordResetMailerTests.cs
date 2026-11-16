@@ -99,7 +99,7 @@ public sealed class PasswordResetMailerTests
 
         // КЛЮЧ's eyebrow, and the fill that carries its one action.
         Assert.Contains(">Key<", message.HtmlBody, StringComparison.Ordinal);
-        Assert.Contains("bgcolor=\"#6e8c4a\"", message.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains("bgcolor=\"#4f6a33\"", message.HtmlBody, StringComparison.Ordinal);
 
         // The plain-text part is never lost: it is what a text-only client, a screen reader and a spam
         // filter all read, and it still carries the link inline.
