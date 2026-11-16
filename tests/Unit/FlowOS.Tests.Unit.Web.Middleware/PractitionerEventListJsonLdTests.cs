@@ -14,7 +14,6 @@ public sealed class PractitionerEventListJsonLdTests
 {
     private const string Origin = "https://flowos.in.ua";
     private static readonly DateTimeOffset Now = new(2026, 11, 13, 8, 0, 0, TimeSpan.Zero);
-    private static readonly TrialClassPolicyResult Discounted = new(true, TrialPricingMode.Discounted, 15_000);
 
     private static PublicPractitionerSessionDto Session(double hours, string? slug = "syntez", string? studio = "Синтез", TrialClassPolicyResult? trial = null, string format = "InPerson") =>
         new(Guid.NewGuid(), slug, studio, "Хатха", Now.AddHours(hours), Now.AddHours(hours + 1), trial, 50_000, format, "Юрківська вулиця, 28", "Київ");
