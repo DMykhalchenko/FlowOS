@@ -322,10 +322,20 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     // the read. Reproduced on staging: a Wednesday earlier in the current week showed a live «Записатися»
     // for a class that started the day before (#3747).
 
+    // #10453: "two hours ago" fell into the PREVIOUS week between Monday 00:00 and 02:00 Kyiv, where the week
+    // view never renders it. The start is the later of two hours ago and this week's first instant on the
+    // studio wall clock — still strictly in the past, never before the week the page is showing.
     private static PublicClassSlot SlotStartedToday(
-        Guid id, int capacity, int booked, long? priceKopecks = 50_000) =>
-        new(id, $"Class {id.ToString()[..4]}", DateTimeOffset.UtcNow.AddHours(-2), DateTimeOffset.UtcNow.AddHours(-1),
+        Guid id, int capacity, int booked, long? priceKopecks = 50_000)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var studioToday = DateOnly.FromDateTime(StudioNow);
+        var weekStartDate = studioToday.AddDays(-((int)studioToday.DayOfWeek + 6) % 7);
+        var weekStart = StudioClock.FromWallClock(weekStartDate.ToDateTime(TimeOnly.MinValue));
+        var start = now.AddHours(-2) > weekStart ? now.AddHours(-2) : weekStart;
+        return new(id, $"Class {id.ToString()[..4]}", start, start.AddHours(1),
             capacity, booked, PublicClassStatus.Open, priceKopecks);
+    }
 
     [Fact]
     public void Started_ShowsBookingClosed_NoBookLink()
