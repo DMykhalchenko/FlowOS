@@ -655,6 +655,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.Property<string>("DeauthorizedFacebookUserId")
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at_utc");
+
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
