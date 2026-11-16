@@ -2,6 +2,7 @@
 @* #8554. One head block for a public page that has no image or copy of its own: description, canonical
    and the share card. The canonical is the page's own path without query or fragment, made absolute
    against the public origin, so an ad landing with utm_* parameters is one URL to a crawler. *@
+@using FlowOS.Web.Localization
 @using FlowOS.Web.SEO
 @inject NavigationManager Navigation
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
@@ -19,6 +20,7 @@
     <meta name="twitter:image" content="@SocialImage.Default(Origin)" />
     <link rel="canonical" href="@CanonicalUrl" />
     @* #9977 — HeadOutlet keeps only the LAST HeadContent (App.razor), so whatever else a page puts in <head> (its JSON-LD) goes through here, not through a second HeadContent that this one would silently replace. *@
+    <PublicAlternateLinks />
     @ChildContent
 </HeadContent>
 
@@ -31,5 +33,6 @@
 
     private string Origin => PublicSite.BaseUri(Navigation.BaseUri);
 
-    private string CanonicalUrl => SocialImage.Absolute(Origin, "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0]);
+    // DEC-412 item 5: self-referencing, in the page's own language — `/en/pricing` is its own canonical, not the Ukrainian one.
+    private string CanonicalUrl => SocialImage.Absolute(Origin, PublicLanguage.PathIn(PublicLanguage.RootPathOf(Navigation), PublicLanguage.LanguageOf(Navigation.BaseUri)));
 }

@@ -1,0 +1,16 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* DEC-412 item 5: what a language version of a public page says about its alternates — hreflang uk / en / x-default, from the one builder the sitemap uses (PublicLanguage.Alternates). A page with no English
+   version emits nothing: it carries no `en` alternate. Render it INSIDE the page's HeadContent — HeadOutlet keeps only the last one. *@
+@using FlowOS.Web.Localization
+@inject NavigationManager Navigation
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+
+@foreach (var (hreflang, url) in PublicLanguage.Alternates(PublicSite.Origin(Navigation.BaseUri), RootPath ?? PublicLanguage.RootPathOf(Navigation)))
+{
+    <link rel="alternate" hreflang="@hreflang" href="@url" />
+}
+
+@code {
+    /// <summary>The root path of the page when it is not the address bar's (a catalogue page's canonical path); null reads it from the router.</summary>
+    [Parameter] public string? RootPath { get; set; }
+}

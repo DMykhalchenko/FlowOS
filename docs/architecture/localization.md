@@ -69,6 +69,8 @@ page whose main text is written in Ukrainian by a space or a teacher has no `/en
 root). Russian appears only as alternative names of places (`alternateName`, one bracketed mention) from
 one table in code. The order below still governs the signed-in application.
 
+**Built (#10476).** `PublicLanguage` is the one place that knows which pages have an English version (`EnglishPaths`: the landing, `/pricing`, `/bring-flowos`, `/contacts`, `/feedback`, the four legal texts; `EnglishPrefixes`: `/classes`) — a new public page is Ukrainian-only until it is added there. `PublicLanguageMiddleware` runs before routing: `/en/…` moves the prefix to `PathBase` (so the router, static files, the circuit and `<base href>` need no second set of routes), and a page-like `/en/<path>` with no English version answers 301 to the root with its query; `PublicPathCultureProvider` makes the URL win over the user setting and the cookie, and is silent elsewhere. `PublicAlternateLinks` writes the `hreflang` set and `SitemapGenerator` the same set as `xhtml:link` (both from `PublicLanguage.Alternates`; an English page is its own `<url>`); the switcher posts to `/culture/set`, which returns to the same page in the chosen language. **Not yet:** links inside an English page that point at an absolute Ukrainian address (the footer, the landing's calls to action) leave the English version; a space's `/s/…` and a teacher's `/p/…` stay Ukrainian-only until their text exists in English.
+
 ## Outside a request — outbound notifications (#4681)
 
 A background worker has no request, so none of the chain above runs for it and

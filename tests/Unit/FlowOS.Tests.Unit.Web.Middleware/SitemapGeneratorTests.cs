@@ -23,7 +23,7 @@ public sealed class SitemapGeneratorTests
     [Fact]
     public void Renders_one_url_element_per_entry()
     {
-        var xml = SitemapGenerator.Build(BaseUrl, [Entry("/"), Entry("/practitioners"), Entry("/s/yoga")]);
+        var xml = SitemapGenerator.Build(BaseUrl, [Entry("/practitioners"), Entry("/s/yoga"), Entry("/p/anna")]);
 
         var document = System.Xml.Linq.XDocument.Parse(xml);
         System.Xml.Linq.XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
@@ -117,5 +117,66 @@ public sealed class SitemapGeneratorTests
 
         Assert.Contains("encoding=\"utf-8\"", xml, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("utf-16", xml, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // ─── DEC-412 item 5: the same alternates the page says, from one builder ─────
+
+    private static readonly System.Xml.Linq.XNamespace Sm = "http://www.sitemaps.org/schemas/sitemap/0.9";
+    private static readonly System.Xml.Linq.XNamespace Xhtml = "http://www.w3.org/1999/xhtml";
+
+    private static List<System.Xml.Linq.XElement> Urls(string xml) => [.. System.Xml.Linq.XDocument.Parse(xml).Root!.Elements(Sm + "url")];
+
+    private static string[] AlternatesOf(System.Xml.Linq.XElement url) =>
+        [.. url.Elements(Xhtml + "link").Select(l => $"{l.Attribute("hreflang")!.Value} {l.Attribute("href")!.Value}")];
+
+    [Fact]
+    public void APageWithAnEnglishVersion_IsTwoAddresses_EachListingBothAndXDefaultIsUkrainian()
+    {
+        var urls = Urls(SitemapGenerator.Build(BaseUrl, [Entry("/pricing")]));
+
+        Assert.Equal([$"{BaseUrl}/pricing", $"{BaseUrl}/en/pricing"], urls.Select(u => u.Element(Sm + "loc")!.Value));
+        string[] expected = [$"uk {BaseUrl}/pricing", $"en {BaseUrl}/en/pricing", $"x-default {BaseUrl}/pricing"];
+        Assert.All(urls, u => Assert.Equal(expected, AlternatesOf(u)));
+    }
+
+    [Fact]
+    public void TheLanding_IsTheRootAndSlashEn()
+    {
+        var urls = Urls(SitemapGenerator.Build(BaseUrl, [Entry("/")]));
+
+        Assert.Equal([$"{BaseUrl}/", $"{BaseUrl}/en"], urls.Select(u => u.Element(Sm + "loc")!.Value));
+    }
+
+    [Theory]
+    [InlineData("/s/yoga")]
+    [InlineData("/p/anna")]
+    [InlineData("/guides/yoga-na-podoli")]
+    [InlineData("/practitioners")]
+    public void APageWithNoEnglishVersion_IsOneAddress_WithNoAlternate(string path)
+    {
+        var urls = Urls(SitemapGenerator.Build(BaseUrl, [Entry(path)]));
+
+        var url = Assert.Single(urls);
+        Assert.Empty(AlternatesOf(url));
+    }
+
+    [Fact]
+    public void TheCatalogue_HasAnEnglishVersion_AtEveryLevel()
+    {
+        var urls = Urls(SitemapGenerator.Build(BaseUrl, [Entry("/classes"), Entry("/classes/kyiv/yoga/podil")]));
+
+        Assert.Equal(
+            [$"{BaseUrl}/classes", $"{BaseUrl}/en/classes", $"{BaseUrl}/classes/kyiv/yoga/podil", $"{BaseUrl}/en/classes/kyiv/yoga/podil"],
+            urls.Select(u => u.Element(Sm + "loc")!.Value));
+    }
+
+    [Fact]
+    public void TheEnglishAddressKeepsTheLastModified()
+    {
+        var when = new DateTimeOffset(2026, 11, 16, 0, 0, 0, TimeSpan.Zero);
+
+        var urls = Urls(SitemapGenerator.Build(BaseUrl, [new SitemapEntry("/privacy", when)]));
+
+        Assert.All(urls, u => Assert.Equal("2026-11-16T00:00:00Z", u.Element(Sm + "lastmod")!.Value));
     }
 }

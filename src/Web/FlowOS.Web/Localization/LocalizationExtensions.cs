@@ -46,6 +46,8 @@ internal static class LocalizationExtensions
         options.RequestCultureProviders =
         [
             new FlowOS.Web.Embed.EmbedRequestCultureProvider(),
+            // DEC-412 item 3: the URL of a public page that has both languages decides, above the user setting and the cookie.
+            new PublicPathCultureProvider(),
             new UserSettingRequestCultureProvider(),
             new CookieRequestCultureProvider(),
         ];

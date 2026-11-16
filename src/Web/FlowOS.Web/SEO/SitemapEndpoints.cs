@@ -5,6 +5,7 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Platform;
 using System.Text;
+using FlowOS.Web.Localization;
 using System.Xml;
 
 namespace FlowOS.Web.SEO;
@@ -232,9 +233,18 @@ internal static class SitemapGenerator
         using var writer = XmlWriter.Create(buffer, settings);
         writer.WriteStartDocument();
         writer.WriteStartElement("urlset", "http://www.sitemaps.org/schemas/sitemap/0.9");
+        // DEC-412 item 5: the same alternates a page's own <head> carries, from the same builder (PublicLanguage.Alternates), so the two cannot disagree.
+        writer.WriteAttributeString("xmlns", "xhtml", null, XhtmlNamespace);
 
         foreach (var entry in entries)
-            WriteUrl(writer, baseUrl + entry.Path, entry.LastModified);
+        {
+            var alternates = PublicLanguage.Alternates(baseUrl, entry.Path);
+            WriteUrl(writer, baseUrl + entry.Path, entry.LastModified, alternates);
+
+            // A page with an English version is two addresses, each listing both: the English one is a URL of its own.
+            if (alternates.Count > 0)
+                WriteUrl(writer, baseUrl + PublicLanguage.PathIn(entry.Path, PublicLanguage.English), entry.LastModified, alternates);
+        }
 
         writer.WriteEndElement();
         writer.WriteEndDocument();
@@ -256,12 +266,23 @@ internal static class SitemapGenerator
     // date-only change deserves, but the aggregates carry a real instant, so the full form is emitted and
     // the crawler is told exactly what we know. A null lastmod writes no element at all rather than an
     // empty one: an empty <lastmod> is a parse error on the one document whose job is to be parsed.
-    private static void WriteUrl(XmlWriter w, string loc, DateTimeOffset? lastModified)
+    private const string XhtmlNamespace = "http://www.w3.org/1999/xhtml";
+
+    private static void WriteUrl(XmlWriter w, string loc, DateTimeOffset? lastModified, IReadOnlyList<(string Hreflang, string Url)> alternates)
     {
         w.WriteStartElement("url");
         w.WriteElementString("loc", loc);
         if (lastModified is { } modified)
             w.WriteElementString("lastmod", modified.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture));
+        foreach (var (hreflang, url) in alternates)
+        {
+            w.WriteStartElement("link", XhtmlNamespace);
+            w.WriteAttributeString("rel", "alternate");
+            w.WriteAttributeString("hreflang", hreflang);
+            w.WriteAttributeString("href", url);
+            w.WriteEndElement();
+        }
+
         w.WriteEndElement();
     }
 }
