@@ -69,7 +69,7 @@ public sealed class IdentityTokenDiagnosisTests
             Substitute.For<IUserStore<FlowOSUser>>(), null, null, null, null, null, null, null, null);
         manager.GetUserIdAsync(_user).Returns(_user.Id.ToString());
         manager.SupportsUserSecurityStamp.Returns(true);
-        manager.GetSecurityStampAsync(_user).Returns(_ => _user.SecurityStamp);
+        manager.GetSecurityStampAsync(_user).Returns(Task.FromResult(_user.SecurityStamp!));
         return await provider.GenerateAsync(purpose, manager, _user);
     }
 
