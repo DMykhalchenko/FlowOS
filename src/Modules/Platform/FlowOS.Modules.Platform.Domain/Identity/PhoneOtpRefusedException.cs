@@ -16,6 +16,23 @@ public sealed class PhoneOtpRefusedException : InvalidOperationException
         RetryAfterSeconds = retryAfterSeconds;
     }
 
+    // The three standard constructors exist because the BCL exception convention (RCS1194) requires them; reached only by
+    // an accident, so they carry the key of a wrong code and no numbers rather than inventing any.
+    public PhoneOtpRefusedException()
+        : base(IncorrectKey)
+    {
+    }
+
+    public PhoneOtpRefusedException(string? message)
+        : base(message)
+    {
+    }
+
+    public PhoneOtpRefusedException(string? message, Exception? innerException)
+        : base(message, innerException)
+    {
+    }
+
     public int? AttemptsLeft { get; }
 
     public int? RetryAfterSeconds { get; }
