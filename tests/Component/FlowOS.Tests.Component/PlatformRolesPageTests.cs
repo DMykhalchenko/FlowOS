@@ -201,6 +201,8 @@ public sealed class PlatformRolesPageTests : FlowOSTestContext
 
     private sealed class Gate(bool allowed) : IPlatformAdminGate
     {
+        public Task<bool> IsPlatformLegalAsync(Task<AuthenticationState>? authenticationStateTask) => IsPlatformAdminAsync(authenticationStateTask);
+
         public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask) => Task.FromResult(allowed);
     }
 

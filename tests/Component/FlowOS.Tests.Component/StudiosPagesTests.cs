@@ -695,11 +695,15 @@ public sealed class StudiosPagesTests : FlowOSTestContext
     {
         public bool Allowed { get; set; } = true;
 
+        public Task<bool> IsPlatformLegalAsync(Task<AuthenticationState>? authenticationStateTask) => IsPlatformAdminAsync(authenticationStateTask);
+
         public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask) => Task.FromResult(Allowed);
     }
 
     private sealed class Gate(bool allowed) : IPlatformAdminGate
     {
+        public Task<bool> IsPlatformLegalAsync(Task<AuthenticationState>? authenticationStateTask) => IsPlatformAdminAsync(authenticationStateTask);
+
         public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask) => Task.FromResult(allowed);
     }
 

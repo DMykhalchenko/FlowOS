@@ -443,6 +443,8 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
 
     private sealed class StubGate(bool allow) : IPlatformAdminGate
     {
+        public Task<bool> IsPlatformLegalAsync(Task<AuthenticationState>? authenticationStateTask) => IsPlatformAdminAsync(authenticationStateTask);
+
         public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask)
             => Task.FromResult(allow);
     }

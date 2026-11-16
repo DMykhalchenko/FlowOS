@@ -718,12 +718,16 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
 
     private sealed class AllowPlatformAdminGate : IPlatformAdminGate
     {
+        public Task<bool> IsPlatformLegalAsync(Task<AuthenticationState>? authenticationStateTask) => IsPlatformAdminAsync(authenticationStateTask);
+
         public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask)
             => Task.FromResult(true);
     }
 
     private sealed class DenyPlatformAdminGate : IPlatformAdminGate
     {
+        public Task<bool> IsPlatformLegalAsync(Task<AuthenticationState>? authenticationStateTask) => IsPlatformAdminAsync(authenticationStateTask);
+
         public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask)
             => Task.FromResult(false);
     }

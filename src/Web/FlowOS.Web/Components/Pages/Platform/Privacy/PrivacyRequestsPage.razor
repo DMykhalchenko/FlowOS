@@ -364,7 +364,7 @@
         // RedirectToSignIn, which reads as a failure the user can fix — the denied state below would be
         // unreachable. The gate is the SAME evaluator (IPlatformAdminGate → IClientPermissionCheck →
         // IAuthorizationService), applied before any data call and not merely before the render.
-        if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        if (!await PlatformAdmin.IsPlatformLegalAsync(AuthenticationStateTask))
         {
             _state = ListState.Denied;
             return;
