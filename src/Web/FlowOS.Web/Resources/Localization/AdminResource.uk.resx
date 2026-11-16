@@ -3442,6 +3442,15 @@
   <data name="Legal.PublishedNotice" xml:space="preserve">
     <value>Опубліковано. Ця версія тепер чинна й більше не редагується.</value>
   </data>
+  <data name="Legal.ReasonLabel" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="Legal.ReasonPlaceholder" xml:space="preserve">
+    <value>Чому ви це публікуєте</value>
+  </data>
+  <data name="Legal.ReasonHint" xml:space="preserve">
+    <value>Обовʼязково · піде в Аудит. Без причини кнопка неактивна.</value>
+  </data>
   <data name="Legal.LoadFailedHeading" xml:space="preserve">
     <value>Не вдалося завантажити версію</value>
   </data>
@@ -3492,6 +3501,18 @@
   </data>
   <data name="PrivacyQueue.StepsTitle" xml:space="preserve">
     <value>Кроки</value>
+  </data>
+  <data name="PrivacyQueue.ReasonLabel" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="PrivacyQueue.ReasonPlaceholder" xml:space="preserve">
+    <value>Чому ви це робите</value>
+  </data>
+  <data name="PrivacyQueue.ReasonHint" xml:space="preserve">
+    <value>Обовʼязково · піде в Аудит. Без причини кнопки неактивні.</value>
+  </data>
+  <data name="PrivacyQueue.ErrReasonRequired" xml:space="preserve">
+    <value>Спершу напишіть причину: вона піде в Аудит.</value>
   </data>
   <data name="PrivacyQueue.StepConfirmed" xml:space="preserve">
     <value>Особу підтверджено</value>
@@ -3558,9 +3579,6 @@
   </data>
   <data name="PrivacyQueue.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
-  </data>
-  <data name="PrivacyQueue.ErrReasonRequired" xml:space="preserve">
-    <value>Для відмови потрібна причина — людина має дізнатися підставу.</value>
   </data>
   <data name="PrivacyQueue.ErrAlreadyResolved" xml:space="preserve">
     <value>Цей запит уже закрито. Оновіть сторінку, щоб побачити його стан.</value>

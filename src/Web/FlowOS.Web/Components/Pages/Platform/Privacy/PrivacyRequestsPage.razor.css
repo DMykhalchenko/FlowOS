@@ -514,3 +514,33 @@
     background: transparent;
     border: var(--disabled-border);
 }
+
+/* DEC-306: the reason row of the steps — the PlatformUsers «Причина» row. */
+.pq-reason {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 4px 0 12px;
+}
+
+.pq-reason-in {
+    width: 100%;
+    min-height: 44px;
+    font-family: var(--sans);
+    font-size: 16px;
+    color: var(--sumi);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line-1);
+    padding: 0 2px;
+}
+
+.pq-reason-in:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.pq-reason-hint {
+    font-size: 12px;
+    color: var(--sumi-2);
+}

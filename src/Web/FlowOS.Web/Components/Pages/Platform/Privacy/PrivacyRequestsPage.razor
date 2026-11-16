@@ -185,6 +185,15 @@
                                 {
                                     @* DEC-303 (D34-P2, board PlatformPrivacy): a deletion is steps — confirmed → found → the spaces notified (N of M) →
                                        execute. Each step has an actor and a time and is an audit entry; the execution opens only after all of them. *@
+                                    @* DEC-306 (board PlatformPrivacy): every step goes to the audit with this reason — the keys stay inactive without it. *@
+                                    <div class="pq-reason">
+                                        <label class="pq-fld-label" for="pq-reason-@row.Id">@Localizer["PrivacyQueue.ReasonLabel"]</label>
+                                        <input id="pq-reason-@row.Id" type="text" class="pq-reason-in" maxlength="500"
+                                               placeholder="@Localizer["PrivacyQueue.ReasonPlaceholder"]"
+                                               value="@StepReason(row.Id)"
+                                               @oninput="@(e => SetStepReason(row.Id, e.Value?.ToString()))" />
+                                        <small class="pq-reason-hint">@Localizer["PrivacyQueue.ReasonHint"]</small>
+                                    </div>
                                     <h3 class="pq-steps-title">@Localizer["PrivacyQueue.StepsTitle"]</h3>
                                     <ol class="pq-steps" role="list">
                                         @foreach (var kind in DeletionSteps)
@@ -213,7 +222,7 @@
                                                                        @bind="_total" disabled="@_isMutating" />
                                                             </span>
                                                         }
-                                                        <button type="button" class="pq-step-do" disabled="@_isMutating"
+                                                        <button type="button" class="pq-step-do" disabled="@(_isMutating || NoStepReason(row.Id))"
                                                                 @onclick="@(() => AdvanceAsync(row, kind))">@Localizer["PrivacyQueue.StepDo"]</button>
                                                     }
                                                 </span>
@@ -267,7 +276,7 @@
                             <Actions>
                                 @if (open && IsDeletion(row) && _resolvingId != row.Id)
                                 {
-                                    <button type="button" class="pq-key pq-key-primary pq-key-danger" disabled="@(_isMutating || !StepsAllDone(row))"
+                                    <button type="button" class="pq-key pq-key-primary pq-key-danger" disabled="@(_isMutating || !StepsAllDone(row) || NoStepReason(row.Id))"
                                             @onclick="@(() => AdvanceAsync(row, PrivacyRequestStepKind.Executed))">
                                         @(StepsAllDone(row) ? Localizer["PrivacyQueue.Execute"] : Localizer["PrivacyQueue.ExecuteAfterSteps"])
                                     </button>
@@ -281,7 +290,7 @@
                                 else if (open)
                                 {
                                     <div class="pq-dock">
-                                        <button type="button" class="pq-key pq-key-reject" disabled="@_isMutating"
+                                        <button type="button" class="pq-key pq-key-reject" disabled="@(_isMutating || string.IsNullOrWhiteSpace(_note))"
                                                 @onclick="@(() => ResolveAsync(row.Id, completed: false))">
                                             @Localizer["PrivacyQueue.Reject"]
                                         </button>
@@ -290,7 +299,7 @@
                                         </button>
                                         @if (!IsDeletion(row))
                                         {
-                                            <button type="button" class="pq-key pq-key-primary" disabled="@_isMutating"
+                                            <button type="button" class="pq-key pq-key-primary" disabled="@(_isMutating || string.IsNullOrWhiteSpace(_note))"
                                                     @onclick="@(() => ResolveAsync(row.Id, completed: true))">
                                                 @Localizer["PrivacyQueue.Complete"]
                                             </button>
@@ -503,6 +512,20 @@
     private int _notified;
     private int _total;
 
+    // DEC-306: one reason for the request the operator is working on; it belongs to that request only and is spent by the step.
+    private Guid? _stepReasonId;
+    private string? _stepReason;
+
+    private string? StepReason(Guid id) => _stepReasonId == id ? _stepReason : null;
+
+    private bool NoStepReason(Guid id) => string.IsNullOrWhiteSpace(StepReason(id));
+
+    private void SetStepReason(Guid id, string? value)
+    {
+        _stepReasonId = id;
+        _stepReason = value;
+    }
+
     private static bool IsDeletion(PrivacyRequestQueueItem row) => row.RequestType == nameof(PrivacyRequestType.AccountDeletion);
 
     private static PrivacyRequestStepItem? StepOf(PrivacyRequestQueueItem row, PrivacyRequestStepKind kind) =>
@@ -530,7 +553,7 @@
 
     private async Task AdvanceAsync(PrivacyRequestQueueItem row, PrivacyRequestStepKind kind)
     {
-        if (_isMutating) return;
+        if (_isMutating || NoStepReason(row.Id)) return;
         _isMutating = true;
         _message = null;
 
@@ -541,11 +564,12 @@
                 _total = await PrivacyAdmin.CountSpacesOfAccountAsync(row.SubjectActorId, CancellationToken.None);
 
             var result = await PrivacyAdmin.AdvanceStepAsync(
-                row.Id, kind, _operator, _notified, _total, note: null, _operatorContext, CancellationToken.None);
+                row.Id, kind, _operator, _notified, _total, note: StepReason(row.Id), _operatorContext, CancellationToken.None);
             if (result.Success)
             {
                 _notified = 0;
                 _total = 0;
+                _stepReason = null;
                 await LoadAsync();
             }
             else
@@ -566,6 +590,7 @@
 
     private string MapError(string? errorCode) => errorCode switch
     {
+        "platform.audit_reason_required" => Localizer["PrivacyQueue.ErrReasonRequired"],
         "privacy.steps_incomplete" => Localizer["PrivacyQueue.ErrStepsIncomplete"],
         "privacy.step_already_done" => Localizer["PrivacyQueue.ErrAlreadyResolved"],
         "privacy.step_count_invalid" or "privacy.step_count_regressed" => Localizer["PrivacyQueue.ErrStepCount"],

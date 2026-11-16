@@ -56,6 +56,18 @@ public sealed class OperatorAuditBridgeHandlerTests
         Assert.Equal(message.Id, entry.SourceEventId);
     }
 
+    // DEC-306 (#7560): the reason the operator gave reaches the entry.
+    [Fact]
+    public async Task ALegalPublish_CarriesTheOperatorsReasonToTheEntry()
+    {
+        var message = Message(new LegalDocumentPublished(
+            new LegalDocumentId(Guid.NewGuid()), LegalDocumentKind.TermsOfService, DocumentVersion.Initial, Now, Now, Operator, "Updated the receipt retention"));
+
+        await LegalHandler().HandleAsync(message, default);
+
+        Assert.Equal("Updated the receipt retention", Assert.Single(_repository.Entries).Reason);
+    }
+
     [Fact]
     public async Task ARedeliveredLegalPublish_WritesOneEntry_NotTwo()
     {

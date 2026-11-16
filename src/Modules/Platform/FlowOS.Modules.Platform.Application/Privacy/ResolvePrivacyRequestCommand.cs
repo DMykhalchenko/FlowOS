@@ -37,6 +37,10 @@ public sealed class ResolvePrivacyRequestHandler
 
     public async Task HandleAsync(ResolvePrivacyRequestCommand command, CancellationToken cancellationToken)
     {
+        // DEC-306: an operator's resolution carries a reason — asked for before anything changes. The system closing a delivered export has no operator
+        // and no reason to give.
+        var auditReason = command.Operator is null ? command.Note : OperatorAuditReason.Require(command.Note);
+
         var request = await _repository.FindByIdAsync(command.RequestId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("privacy.request_not_found");
 
@@ -60,7 +64,7 @@ public sealed class ResolvePrivacyRequestHandler
                 OperatorAuditSubjectKind.PrivacyRequest,
                 command.RequestId.Value,
                 subjectStudioId: null,
-                command.Note);
+                auditReason);
         }
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
