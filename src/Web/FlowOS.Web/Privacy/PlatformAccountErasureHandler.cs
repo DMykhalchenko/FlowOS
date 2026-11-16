@@ -22,7 +22,7 @@ public sealed class PlatformAccountErasureHandler : IOutboxEventHandler
 
     public PlatformAccountErasureHandler(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
-    public string EventType => typeof(PrivacyRequestCompleted).FullName!;
+    public string EventType => typeof(FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequestCompleted).FullName!;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {

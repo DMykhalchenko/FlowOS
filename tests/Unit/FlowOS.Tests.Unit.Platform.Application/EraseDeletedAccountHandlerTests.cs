@@ -42,7 +42,7 @@ public sealed class EraseDeletedAccountHandlerTests
         Assert.Null(user.PhoneNumber);
         Assert.Null(user.PasswordHash);
         Assert.Null(user.AvatarRef);
-        Assert.Equal($"deleted-{user.Id:N}", user.UserName);
+        Assert.Equal($"released-{user.Id:N}", user.UserName);
         await store.Received(1).DeleteExternalLoginsAsync(user.Id, Arg.Any<CancellationToken>());
         await store.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
