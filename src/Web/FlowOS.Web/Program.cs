@@ -952,6 +952,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.TrialClassPo
 // the money silently kept. Second subscriber to BookingCancelled, alongside the waitlist promotion.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefundOwedOnBookingCancellationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.OneClassMembershipOnBookingCancellationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.FreeClassMembershipOnRewardRuleGrantedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentReminderRequestedHandler>();
 // #3871 — the studio side of BookingCancelled: until this, a seat was seen to be taken and never seen to
 // come back.

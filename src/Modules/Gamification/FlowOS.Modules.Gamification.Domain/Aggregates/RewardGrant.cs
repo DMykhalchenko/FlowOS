@@ -84,6 +84,27 @@ public sealed class RewardGrant : INullableTenantOwned, IHasDomainEvents
         return grant;
     }
 
+    // #7400 — a free class given because a studio's rule fired. The grant records the fact once per source; the membership it entitles to is made
+    // from the event by Memberships' composition in Web, so redelivery of either side is harmless.
+    public static RewardGrant GrantFreeClassFromRule(
+        TenantId tenantId, GamificationSubject subject, RewardRuleId ruleId, int visits, string source, DateTimeOffset now)
+    {
+        subject.EnsureTenantPairing(tenantId);
+        if (subject.Kind != GamificationSubjectKind.Client)
+            throw new InvalidOperationException("gamification.free_class_needs_client");
+        if (visits < 1)
+            throw new InvalidOperationException("gamification.rule_value_invalid");
+        ArgumentException.ThrowIfNullOrWhiteSpace(source);
+
+        var grant = new RewardGrant(RewardGrantId.New(), tenantId, subject, rewardId: null, pointsSpent: 0, source, now)
+        {
+            RuleId = ruleId,
+            RuleKind = RewardKind.FreeClass,
+        };
+        grant._events.Add(new RuleFreeClassGranted(tenantId, grant.Id, subject, ruleId, visits, now));
+        return grant;
+    }
+
     // DEC-137 §4 — see Achievement.MoveSubjectOnMerge.
     public bool MoveSubjectOnMerge(PlatformActorId retired, PlatformActorId survivor)
     {

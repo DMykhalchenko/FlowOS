@@ -45,7 +45,7 @@ public sealed class AttendedVisitsOnPostgresTests(SharedPostgresContainer postgr
         await new ReconcileAttendedVisitsHandler(
                 new AttendedVisitRepository(ctx),
                 new OwnerRewardRuleSource(new RewardRuleRepository(ctx), new DefaultRewardRuleSource()),
-                new RuleRewardGiver(new AwardPointsHandler(new PointTransactionRepository(ctx)), new GrantRuleBadgeHandler(new RewardGrantRepository(ctx))),
+                new RuleRewardGiver(new AwardPointsHandler(new PointTransactionRepository(ctx)), new GrantRuleBadgeHandler(new RewardGrantRepository(ctx)), new GrantRuleFreeClassHandler(new RewardGrantRepository(ctx))),
                 new UnlockAchievementHandler(new AchievementRepository(ctx)),
                 TimeProvider.System,
                 new KyivWeeks())
