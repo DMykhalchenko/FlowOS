@@ -28,7 +28,7 @@ public class ReplyToFeedbackSubmissionHandlerTests
     }
 
     private static ReplyToFeedbackSubmissionCommand Command(FeedbackSubmission s, string? text = "Fixed in the next release") =>
-        new(s.Id, text, TestOperator.Context);
+        new(s.Id, text, TestOperator.Context, "a reason for the audit");
 
     [Fact]
     public async Task Reply_DeliversToTheChosenEmail_MarksItReplied_AuditsIt_AndSaves()
@@ -47,7 +47,7 @@ public class ReplyToFeedbackSubmissionHandlerTests
         Assert.Equal(OperatorAuditActions.FeedbackReply, entry.Action);
         Assert.Equal(OperatorAuditSubjectKind.FeedbackSubmission, entry.SubjectKind);
         Assert.Equal(submission.Id.Value, entry.SubjectId);
-        Assert.Null(entry.Reason);
+        Assert.Equal("a reason for the audit", entry.Reason);
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public class ReplyToFeedbackSubmissionHandlerTests
     public async Task Reply_Throws_WhenTheSubmissionIsNotFound()
     {
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Handler().HandleAsync(
-            new ReplyToFeedbackSubmissionCommand(FeedbackSubmissionId.New(), "hello", TestOperator.Context), CancellationToken.None));
+            new ReplyToFeedbackSubmissionCommand(FeedbackSubmissionId.New(), "hello", TestOperator.Context, "a reason for the audit"), CancellationToken.None));
 
         Assert.Equal("feedback.not_found", ex.Message);
     }

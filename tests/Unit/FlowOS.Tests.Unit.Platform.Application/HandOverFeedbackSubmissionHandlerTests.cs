@@ -27,7 +27,7 @@ public class HandOverFeedbackSubmissionHandlerTests
         return submission;
     }
 
-    private static HandOverFeedbackSubmissionCommand Command(FeedbackSubmission s) => new(s.Id, TestOperator.Context);
+    private static HandOverFeedbackSubmissionCommand Command(FeedbackSubmission s) => new(s.Id, TestOperator.Context, "a reason for the audit");
 
     [Fact]
     public async Task HandOver_TellsTheSpace_WithTheTextTheNumberAndTheTraceId_AndNoContact()
@@ -104,7 +104,7 @@ public class HandOverFeedbackSubmissionHandlerTests
     public async Task HandOver_Throws_WhenTheSubmissionIsNotFound()
     {
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            Handler().HandleAsync(new HandOverFeedbackSubmissionCommand(FeedbackSubmissionId.New(), TestOperator.Context), CancellationToken.None));
+            Handler().HandleAsync(new HandOverFeedbackSubmissionCommand(FeedbackSubmissionId.New(), TestOperator.Context, "a reason for the audit"), CancellationToken.None));
 
         Assert.Equal("feedback.not_found", ex.Message);
     }

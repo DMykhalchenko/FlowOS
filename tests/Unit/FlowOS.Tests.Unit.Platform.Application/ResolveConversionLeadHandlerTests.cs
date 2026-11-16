@@ -16,7 +16,7 @@ public class ResolveConversionLeadHandlerTests
         var handler = new ResolveConversionLeadHandler(repository, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         await handler.HandleAsync(
-            new ResolveConversionLeadCommand(lead.Id, Answered: true, TestOperator.Context), CancellationToken.None);
+            new ResolveConversionLeadCommand(lead.Id, Answered: true, TestOperator.Context, "a reason for the audit"), CancellationToken.None);
 
         Assert.Equal(ConversionLeadStatus.Answered, lead.Status);
         Assert.Equal(TestOperator.Context.Actor, lead.ResolvedBy);
@@ -32,7 +32,7 @@ public class ResolveConversionLeadHandlerTests
         var handler = new ResolveConversionLeadHandler(repository, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         await handler.HandleAsync(
-            new ResolveConversionLeadCommand(lead.Id, Answered: false, TestOperator.Context), CancellationToken.None);
+            new ResolveConversionLeadCommand(lead.Id, Answered: false, TestOperator.Context, "a reason for the audit"), CancellationToken.None);
 
         Assert.Equal(ConversionLeadStatus.Dismissed, lead.Status);
     }
@@ -44,7 +44,7 @@ public class ResolveConversionLeadHandlerTests
         var handler = new ResolveConversionLeadHandler(repository, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new ResolveConversionLeadCommand(ConversionLeadId.New(), Answered: true, TestOperator.Context),
+            new ResolveConversionLeadCommand(ConversionLeadId.New(), Answered: true, TestOperator.Context, "a reason for the audit"),
             CancellationToken.None));
 
         Assert.Equal("conversion.lead_not_found", ex.Message);

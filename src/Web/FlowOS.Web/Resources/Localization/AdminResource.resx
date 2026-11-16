@@ -3694,6 +3694,18 @@
   <data name="FeedbackQueue.ReplySend" xml:space="preserve">
     <value>Reply</value>
   </data>
+  <data name="FeedbackQueue.ReasonLabel" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="FeedbackQueue.ReasonPlaceholder" xml:space="preserve">
+    <value>Why you do it</value>
+  </data>
+  <data name="FeedbackQueue.ReasonHint" xml:space="preserve">
+    <value>Required · goes to the audit. The keys are inactive without it.</value>
+  </data>
+  <data name="FeedbackQueue.ErrReasonRequired" xml:space="preserve">
+    <value>Write the reason first: it goes to the audit.</value>
+  </data>
   <data name="FeedbackQueue.ReplyDone" xml:space="preserve">
     <value>Reply sent.</value>
   </data>
@@ -7941,6 +7953,18 @@
   </data>
   <data name="ConversionLeadQueue.RevealContact" xml:space="preserve">
     <value>Show contact</value>
+  </data>
+  <data name="ConversionLeadQueue.ReasonLabel" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="ConversionLeadQueue.ReasonPlaceholder" xml:space="preserve">
+    <value>Why you do it</value>
+  </data>
+  <data name="ConversionLeadQueue.ReasonHint" xml:space="preserve">
+    <value>Required · goes to the audit. The keys are inactive without it.</value>
+  </data>
+  <data name="ConversionLeadQueue.ErrReasonRequired" xml:space="preserve">
+    <value>Write the reason first: it goes to the audit.</value>
   </data>
   <data name="ConversionLeadQueue.NotNow" xml:space="preserve">
     <value>Not now</value>

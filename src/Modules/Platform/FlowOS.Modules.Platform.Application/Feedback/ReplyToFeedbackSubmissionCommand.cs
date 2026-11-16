@@ -10,7 +10,7 @@ namespace FlowOS.Modules.Platform.Application.Feedback;
 /// An operator answers the sender of a message through the channel the sender chose (DEC-328 K-F1, D38-F2). The text is delivered, not
 /// kept; the audit records that an operator replied, never what they wrote.
 /// </summary>
-public sealed record ReplyToFeedbackSubmissionCommand(FeedbackSubmissionId SubmissionId, string? Text, OperatorContext Operator);
+public sealed record ReplyToFeedbackSubmissionCommand(FeedbackSubmissionId SubmissionId, string? Text, OperatorContext Operator, string Reason);
 
 public sealed class ReplyToFeedbackSubmissionHandler
 {
@@ -30,6 +30,9 @@ public sealed class ReplyToFeedbackSubmissionHandler
 
     public async Task HandleAsync(ReplyToFeedbackSubmissionCommand command, CancellationToken cancellationToken)
     {
+        // DEC-306: the reason is asked for before anything changes (or is sent to the person).
+        var reason = OperatorAuditReason.Require(command.Reason);
+
         var text = command.Text?.Trim() ?? string.Empty;
         if (text.Length == 0)
             throw new InvalidOperationException("feedback.reply_text_required");
@@ -64,7 +67,7 @@ public sealed class ReplyToFeedbackSubmissionHandler
             OperatorAuditSubjectKind.FeedbackSubmission,
             command.SubmissionId.Value,
             subjectStudioId: null,
-            reason: null);
+            reason: reason);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }

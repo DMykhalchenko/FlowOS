@@ -11,7 +11,7 @@ namespace FlowOS.Modules.Platform.Application.Feedback;
 /// (#6969, docs/process/project-management/feedback-triage.md).
 /// </summary>
 public sealed record LinkFeedbackSubmissionIssueCommand(
-    FeedbackSubmissionId SubmissionId, int? IssueNumber, OperatorContext Operator);
+    FeedbackSubmissionId SubmissionId, int? IssueNumber, OperatorContext Operator, string Reason);
 
 public sealed class LinkFeedbackSubmissionIssueHandler
 {
@@ -26,6 +26,9 @@ public sealed class LinkFeedbackSubmissionIssueHandler
 
     public async Task HandleAsync(LinkFeedbackSubmissionIssueCommand command, CancellationToken cancellationToken)
     {
+        // DEC-306: the reason is asked for before anything changes (or is sent to the person).
+        var reason = OperatorAuditReason.Require(command.Reason);
+
         var submission = await _repository.FindByIdAsync(command.SubmissionId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("feedback.not_found");
 
@@ -37,7 +40,7 @@ public sealed class LinkFeedbackSubmissionIssueHandler
             OperatorAuditSubjectKind.FeedbackSubmission,
             command.SubmissionId.Value,
             subjectStudioId: null,
-            reason: null);
+            reason: reason);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
