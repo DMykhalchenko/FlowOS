@@ -8768,4 +8768,37 @@
   <data name="SignIn.CodeNotArriving" xml:space="preserve">
     <value>Не приходить? Перевірте, чи правильний номер.</value>
   </data>
+  <data name="ExpiredLink.What" xml:space="preserve">
+    <value>Що це було</value>
+  </data>
+  <data name="ExpiredLink.IdentityReason" xml:space="preserve">
+    <value>строк або вже використано</value>
+  </data>
+  <data name="ExpiredLink.Note" xml:space="preserve">
+    <value>Так само — для будь-якого старого посилання.</value>
+  </data>
+  <data name="ExpiredLink.SendNew" xml:space="preserve">
+    <value>Надіслати нове</value>
+  </data>
+  <data name="ResetPassword.ExpiredLead" xml:space="preserve">
+    <value>Посилання для нового пароля вже не діє.</value>
+  </data>
+  <data name="ResetPassword.ExpiredWhat" xml:space="preserve">
+    <value>Новий пароль</value>
+  </data>
+  <data name="VerifyEmail.ExpiredLead" xml:space="preserve">
+    <value>Посилання для підтвердження пошти вже не діє.</value>
+  </data>
+  <data name="VerifyEmail.ExpiredWhat" xml:space="preserve">
+    <value>Підтвердження пошти</value>
+  </data>
+  <data name="SignIn.ExpiredLead" xml:space="preserve">
+    <value>Посилання для входу через Telegram вже не діє.</value>
+  </data>
+  <data name="SignIn.ExpiredWhat" xml:space="preserve">
+    <value>Вхід через Telegram</value>
+  </data>
+  <data name="SignIn.ExpiredAction" xml:space="preserve">
+    <value>Увійти знову</value>
+  </data>
 </root>

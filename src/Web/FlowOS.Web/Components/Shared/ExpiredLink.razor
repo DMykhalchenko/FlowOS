@@ -1,0 +1,34 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Board LinkExpired (DEC-292 item 6, #7530): what the link was → why it does not work → ONE action. The reason is
+   named only when the source can tell it exactly; an Identity token (reset, e-mail confirmation) cannot tell
+   «expired» from «used», so those callers pass the combined «строк або вже використано» (until the token Task
+   #7531). Not a card: the page's own layout frames it, as InvitePage's gone state does. *@
+@inject IStringLocalizer<FlowOS.Web.Localization.PublicResource> Localizer
+
+<div class="expl-form">
+    <h1 class="expl-title">@Localizer["Invite.Gone.Title"]</h1>
+    <p class="expl-lead">@Lead</p>
+
+    <div class="expl-row">
+        <span>@Localizer["ExpiredLink.What"]</span>
+        <strong>@What</strong>
+    </div>
+    <div class="expl-row">
+        <span>@Localizer["Invite.Gone.Why"]</span>
+        <strong class="expl-why" role="status">@Reason</strong>
+    </div>
+    <p class="expl-note">@Localizer["ExpiredLink.Note"]</p>
+
+    <div class="auth-util">
+        <AuthLangTheme />
+    </div>
+
+    @Action
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Lead { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string What { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Reason { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public RenderFragment Action { get; set; } = default!;
+}

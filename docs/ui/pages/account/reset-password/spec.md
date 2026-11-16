@@ -1,5 +1,7 @@
 # Reset password (`/account/reset-password`) — page spec
 
+> **#7530 (board `LinkExpired`, DEC-292 item 6):** a reset link that no longer works is the shared screen `ExpiredLink` — «Посилання застаріло», what it was, why («строк або вже використано» — an Identity token cannot tell expired from used, until #7531), ONE action. The same screen serves the Telegram sign-in link on `/account/sign-in?error=telegram_link_expired` (reason «строк дії минув») and mirrors the invitation's gone state on `/invite/{token}`.
+
 > **D33 (DEC-294, owner 2026-10-13):** the rules (≥ 10, a digit, upper and lower case, a symbol) are shown before an error and tick as typed; after the change other devices are signed out and this one stays.
 
 | field | value |

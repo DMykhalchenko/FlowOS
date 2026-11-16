@@ -8765,4 +8765,37 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="SignIn.CodeNotArriving" xml:space="preserve">
     <value>Not arriving? Check that the number is right.</value>
   </data>
+  <data name="ExpiredLink.What" xml:space="preserve">
+    <value>What it was</value>
+  </data>
+  <data name="ExpiredLink.IdentityReason" xml:space="preserve">
+    <value>expired or already used</value>
+  </data>
+  <data name="ExpiredLink.Note" xml:space="preserve">
+    <value>The same goes for any old link.</value>
+  </data>
+  <data name="ExpiredLink.SendNew" xml:space="preserve">
+    <value>Send a new one</value>
+  </data>
+  <data name="ResetPassword.ExpiredLead" xml:space="preserve">
+    <value>This new-password link no longer works.</value>
+  </data>
+  <data name="ResetPassword.ExpiredWhat" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="VerifyEmail.ExpiredLead" xml:space="preserve">
+    <value>This e-mail confirmation link no longer works.</value>
+  </data>
+  <data name="VerifyEmail.ExpiredWhat" xml:space="preserve">
+    <value>E-mail confirmation</value>
+  </data>
+  <data name="SignIn.ExpiredLead" xml:space="preserve">
+    <value>This Telegram sign-in link no longer works.</value>
+  </data>
+  <data name="SignIn.ExpiredWhat" xml:space="preserve">
+    <value>Sign-in through Telegram</value>
+  </data>
+  <data name="SignIn.ExpiredAction" xml:space="preserve">
+    <value>Sign in again</value>
+  </data>
 </root>
