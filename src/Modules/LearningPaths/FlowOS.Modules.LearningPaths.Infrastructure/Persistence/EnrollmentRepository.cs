@@ -95,5 +95,5 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
     }
 
     public Task SaveChangesAsync(CancellationToken cancellationToken)
-        => _db.SaveChangesAsync(cancellationToken);
+        => LearningPathsSave.SaveAsync(_db, cancellationToken);
 }

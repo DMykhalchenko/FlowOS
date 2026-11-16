@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
+using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 
 namespace FlowOS.Modules.LearningPaths.Application.Queries;
 
@@ -18,10 +19,15 @@ public sealed record PathStepDto(
 public sealed record LearningPathDetailDto(
     Guid Id, string Slug, string Title, string Status,
     DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, DateTimeOffset? PublishedAt,
-    IReadOnlyList<PathStepDto> Steps)
+    IReadOnlyList<PathStepDto> Steps,
+    string Form = nameof(PathForm.Steps),
+    IReadOnlyList<string>? Levels = null,
+    int? HoursGoalMinutes = null,
+    bool IsFormLocked = false)
 {
     public static LearningPathDetailDto From(LearningPath p) => new(
         p.Id.Value, p.Slug, p.Title, p.Status.ToString(),
         p.CreatedAt, p.UpdatedAt, p.PublishedAt,
-        [.. p.Steps.OrderBy(s => s.Order).Select(PathStepDto.From)]);
+        [.. p.Steps.OrderBy(s => s.Order).Select(PathStepDto.From)],
+        p.Form.ToString(), p.Levels, p.HoursGoalMinutes, p.IsFormLocked);
 }

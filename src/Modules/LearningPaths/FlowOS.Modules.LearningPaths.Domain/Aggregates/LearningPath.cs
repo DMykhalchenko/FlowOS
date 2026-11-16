@@ -14,6 +14,7 @@ public sealed class LearningPath : INullableTenantOwned, IHasDomainEvents
 {
     private readonly List<object> _events = [];
     private readonly List<PathStep> _steps = [];
+    private List<string> _levels = [];
 
     public LearningPathId Id { get; private set; }
     public TenantId? TenantId { get; private set; }
@@ -31,6 +32,20 @@ public sealed class LearningPath : INullableTenantOwned, IHasDomainEvents
     public DateTimeOffset UpdatedAt { get; private set; }
     public DateTimeOffset? PublishedAt { get; private set; }
 
+    /// <summary>D20-L1 (DEC-246): how progress is shown. Set at creation, and fixed once the first student is enrolled.</summary>
+    public PathForm Form { get; private set; }
+
+    /// <summary>The ordered level names of a <see cref="PathForm.Levels"/> plan; empty for the other forms.</summary>
+    public IReadOnlyList<string> Levels => _levels.AsReadOnly();
+
+    /// <summary>The goal of an <see cref="PathForm.Hours"/> plan in minutes; null for the other forms.</summary>
+    public int? HoursGoalMinutes { get; private set; }
+
+    /// <summary>When the first student was enrolled; null until then. The form is changeable exactly while this is null.</summary>
+    public DateTimeOffset? FirstEnrolledAt { get; private set; }
+
+    public bool IsFormLocked => FirstEnrolledAt is not null;
+
     public IReadOnlyList<PathStep> Steps => _steps.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -39,7 +54,7 @@ public sealed class LearningPath : INullableTenantOwned, IHasDomainEvents
     // Required by EF Core.
     private LearningPath() { }
 
-    private LearningPath(LearningPathId id, PlanOwner owner, string slug, string title, DateTimeOffset now)
+    private LearningPath(LearningPathId id, PlanOwner owner, string slug, string title, PathFormSpec form, DateTimeOffset now)
     {
         Id = id;
         OwnerKind = owner.Kind;
@@ -50,9 +65,10 @@ public sealed class LearningPath : INullableTenantOwned, IHasDomainEvents
         Status = LearningPathStatus.Draft;
         CreatedAt = now;
         UpdatedAt = now;
+        ApplyForm(form);
     }
 
-    public static LearningPath Create(PlanOwner owner, string slug, string title, DateTimeOffset now)
+    public static LearningPath Create(PlanOwner owner, string slug, string title, DateTimeOffset now, PathFormSpec? form = null)
     {
         if (owner.IsUnowned)
             throw new InvalidOperationException("learning_path.owner_required");
@@ -60,9 +76,30 @@ public sealed class LearningPath : INullableTenantOwned, IHasDomainEvents
         ArgumentException.ThrowIfNullOrWhiteSpace(slug);
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
 
-        var path = new LearningPath(LearningPathId.New(), owner, slug.Trim().ToLowerInvariant(), title.Trim(), now);
+        var path = new LearningPath(LearningPathId.New(), owner, slug.Trim().ToLowerInvariant(), title.Trim(), form ?? PathFormSpec.Steps, now);
         path._events.Add(new LearningPathCreated(path.TenantId, owner, path.Id, path.Slug, path.Title, now));
         return path;
+    }
+
+    /// <summary>D20-L1 (DEC-246): changes the progress form — allowed only until the first student is enrolled, because the levels or the goal an enrolment
+    /// was counted against must not move under it.</summary>
+    public void ChangeForm(PathFormSpec form, DateTimeOffset now)
+    {
+        if (IsFormLocked)
+            throw new InvalidOperationException("learning_path.form_locked");
+
+        ApplyForm(form);
+        UpdatedAt = now;
+    }
+
+    /// <summary>Called by <see cref="Enrollment.Enrol"/>: the first enrolment fixes the form for good.</summary>
+    internal void NoteEnrolment(DateTimeOffset now) => FirstEnrolledAt ??= now;
+
+    private void ApplyForm(PathFormSpec form)
+    {
+        Form = form.Form;
+        _levels = [.. form.Levels];
+        HoursGoalMinutes = form.HoursGoalMinutes;
     }
 
     public PathStep AddStep(string title, Guid? contentPageId, Guid? classTypeId, bool isRequired, DateTimeOffset now, string? disciplineKey = null)
