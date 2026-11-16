@@ -708,9 +708,21 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<bool>("CashAccepted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("cash_accepted");
+
                     b.Property<int>("ExpirySeatPolicy")
                         .HasColumnType("integer")
                         .HasColumnName("expiry_seat_policy");
+
+                    b.Property<int>("RefundDestination")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("refund_destination");
 
                     b.Property<int>("TimingPolicy")
                         .HasColumnType("integer")
