@@ -26,6 +26,18 @@ public interface IClientRepository
     // (`PhoneMatchForms`). It used to take an already-normalized string and compare it exactly, which
     // made the answer depend on which of several equivalent shapes both sides happened to carry.
     Task<IReadOnlyList<Client>> FindByPhoneAsync(TenantId tenantId, string rawPhone, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// DEC-282 item 5 / DEC-133 — the same lookup, over the clients whose phone something PROVED (a code, an account, the host's
+    /// own hand). A client created through «без облікового запису» (<see cref="Client.IsPhoneUnconfirmed"/>) is never found by it,
+    /// so a verified phone can never attach to — or merge with — a number somebody merely typed. The dedup key of every door
+    /// that has proof in hand; <see cref="FindByPhoneAsync"/> stays the host's own view, which sees every record. The
+    /// repository filters in the query; this default filters what <see cref="FindByPhoneAsync"/> returned, so a test double
+    /// keeps the rule.
+    /// </summary>
+    async Task<IReadOnlyList<Client>> FindByConfirmedPhoneAsync(TenantId tenantId, string rawPhone, CancellationToken cancellationToken)
+        => [.. (await FindByPhoneAsync(tenantId, rawPhone, cancellationToken).ConfigureAwait(false)).Where(c => !c.IsPhoneUnconfirmed)];
+
     Task<IReadOnlyList<Client>> SearchAsync(TenantId tenantId, string? searchTerm, int skip, int take, CancellationToken cancellationToken);
 
     // Resolve a known SET of clients in one round-trip (#2506). A caller holding N client ids — a feed
