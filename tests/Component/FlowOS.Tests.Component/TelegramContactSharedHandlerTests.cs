@@ -44,7 +44,7 @@ public sealed class TelegramContactSharedHandlerTests
         Build(IReadOnlyList<Client> clientMatches, IActorPhoneVerification phoneVerification)
     {
         var clients = Substitute.For<IClientRepository>();
-        clients.FindByPhoneAsync(TenantId, NormalizedPhone, Arg.Any<CancellationToken>())
+        clients.FindByConfirmedPhoneAsync(TenantId, NormalizedPhone, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(clientMatches));
 
         var bindings = Substitute.For<ITelegramIdentityBindingRepository>();
