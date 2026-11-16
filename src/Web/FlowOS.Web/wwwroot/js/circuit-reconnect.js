@@ -210,7 +210,8 @@ const renderModal = (state) => {
     // A state this file does not know leaves whatever is showing — wiping it on an unknown name is how `retrying` once blanked it.
 };
 
-// While the band shows nothing on the page is a control: a click, a key and a form submit outside the band are stopped before they reach a handler that would only queue behind a dead channel.
+// While the band shows nothing on the page is a control: a click, Enter/Space and a form submit outside the band are stopped before they reach a handler that would only wait on a dead channel.
+// Typing into an already focused field is not stopped (a typed letter still reaches the field's own handlers); the framework decides what becomes of it.
 const bandIsUp = () => document.documentElement.classList.contains('flow-reconnecting');
 const insideBand = (event) => event.target instanceof Element && event.target.closest('#components-reconnect-modal') !== null;
 ['click', 'submit'].forEach(type => document.addEventListener(type, event => {

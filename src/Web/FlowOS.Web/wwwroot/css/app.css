@@ -1475,7 +1475,7 @@ a:active > * > .flow-price-key {
 /* ── Blazor circuit reconnect band (#7504, DEC-285; boards ConnLost, ConnOffline) ─────────────────────────────────────
    The framework toggles its own classes on #components-reconnect-modal by ID (see App.razor); circuit-reconnect.js draws the band inside it after a short delay and
    sets --flow-band-top / --flow-band-bottom (where the header ends and the band ends) and `flow-reconnecting` on <html>. A thin band under the header, no card and no modal:
-   the screen stays readable, MUTED by a veil that also takes every pointer, and the script stops keys and submits (nothing queues behind a dead channel).
+   the screen stays readable, MUTED by a veil that also takes every pointer, and the script stops clicks, Enter/Space and submits outside the band (typing in a focused field is not stopped).
    z-index 50 as before: a lost circuit outranks CookieConsent (40), the dock (30) and the mobile sheets (31/32). */
 #components-reconnect-modal {
     position: fixed;
