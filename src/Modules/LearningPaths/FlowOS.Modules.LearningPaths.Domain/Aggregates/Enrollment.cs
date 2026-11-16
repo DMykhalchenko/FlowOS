@@ -158,7 +158,9 @@ public sealed class Enrollment : INullableTenantOwned, IHasDomainEvents
     /// nothing and returns false, so a redelivered «class sealed» never counts twice.</summary>
     public bool RecordHours(Guid occurrenceId, int minutes, DateTimeOffset now)
     {
-        if (Status != EnrollmentStatus.Active)
+        // A Completed enrolment still counts: it completes when its steps are done, and the hours bar is a different measure that keeps filling. Only a
+        // withdrawn one stops.
+        if (Status == EnrollmentStatus.Withdrawn)
             throw new InvalidOperationException("enrollment.not_active");
 
         if (Form != PathForm.Hours)

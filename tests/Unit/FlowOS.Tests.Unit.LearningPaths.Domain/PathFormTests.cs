@@ -265,7 +265,18 @@ public class PathFormTests
     }
 
     [Fact]
-    public void RecordHours_OnAnEnrolmentThatIsNoLongerActive_IsRefused()
+    public void RecordHours_OnACompletedEnrolment_StillCounts()
+    {
+        var enrollment = Enrol(Published(PathFormSpec.Hourly(2400)));
+        enrollment.MarkStepComplete(enrollment.Progress[0].StepId, Now);
+        Assert.Equal(EnrollmentStatus.Completed, enrollment.Status);
+
+        Assert.True(enrollment.RecordHours(Guid.NewGuid(), 60, Now));
+        Assert.Equal(60, enrollment.HoursMinutes);
+    }
+
+    [Fact]
+    public void RecordHours_OnAWithdrawnEnrolment_IsRefused()
     {
         var enrollment = Enrol(Published(PathFormSpec.Hourly(2400)));
         enrollment.Withdraw(Now);

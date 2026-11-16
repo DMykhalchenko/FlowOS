@@ -181,10 +181,9 @@ public sealed class OrphanedHandlerGuardTests
         // the iCal feed tasks above.
         ["ActivateTenantCalendarSyncHandler"] = "#7978 — Settings UI calendar sync toggle, not yet built (the command layer is #4397, closed)",
         ["DeactivateTenantCalendarSyncHandler"] = "#7978 — Settings UI calendar sync toggle, not yet built (the command layer is #4397, closed)",
-        // #7395 (DEC-246): the plan form and the level of an enrolment are built; the surfaces that call them are #10459 (the plan editor, the teacher's «raise level») and #7396 (hours from OccurrenceSealed).
+        // #7395 (DEC-246): the plan form and the level of an enrolment are built; the surfaces that call them are #10459 (the plan editor, the teacher's «raise level»).
         ["ChangeLearningPathFormHandler"] = "#10459 — the plan editor's form picker, not yet built",
         ["RaiseEnrollmentLevelHandler"] = "#10459 — the teacher's «raise level» on an enrolment, not yet built",
-        ["RecordEnrollmentHoursHandler"] = "#7396 — the OccurrenceSealed handler that records the hours of an attended class on an Hours plan",
 
         // TRC-INTEREST-001 (#6232) — the session-interest command layer, landed ahead of the surfaces that call
         // it. Each entry names the issue that builds its caller. #6292 wired RequestSessionInterestHandler to
