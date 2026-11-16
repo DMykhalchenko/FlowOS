@@ -46,6 +46,22 @@ public sealed class WebPushPayloadResolverTests
         Assert.Equal("ai-7", Resolver().Resolve(ARequest(new() { [NotificationParameterKeys.ActionItemTag] = "ai-7" })).Tag);
     }
 
+    // DEC-336 K-C3 / #10565 — «a second push for the same subject replaces the first»: two requests about one subject (one ActionItem,
+    // different correlation keys) resolve to ONE tag, which the service worker hands the browser as the notification's tag; another
+    // subject gets another tag, so the assertion fails for the subject and not because every tag is the same.
+    [Fact]
+    public void TwoRequestsOfOneSubject_ResolveToOneTag_AndAnotherSubjectToAnother()
+    {
+        string Tag(string actionItem, string correlation) => Resolver().Resolve(
+            NotificationRequest.Create(
+                null, NotificationChannel.WebPush, "attendance.class.closed", $"actor:{Guid.NewGuid()}", correlation,
+                channelConfigured: true, duplicateRequest: false,
+                parameters: new Dictionary<string, string> { [NotificationParameterKeys.ActionItemTag] = actionItem })).Tag;
+
+        Assert.Equal(Tag("ai-7", "place-3"), Tag("ai-7", "place-2"));
+        Assert.NotEqual(Tag("ai-7", "place-3"), Tag("ai-8", "place-3"));
+    }
+
     [Fact]
     public void ThePayload_CarriesNothingButTheTemplateOutput_AndTheParams()
     {
