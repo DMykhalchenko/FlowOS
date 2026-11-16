@@ -18,19 +18,6 @@ public sealed class EnglishLandingLinksTests : FlowOSTestContext
 {
     private const string DirectionPage = "/classes/kyiv/yoga";
 
-    private sealed class Navigation(string baseUri) : NavigationManager
-    {
-        private readonly string _baseUri = baseUri;
-
-        public Navigation Started()
-        {
-            Initialize(_baseUri, _baseUri);
-            return this;
-        }
-
-        protected override void NavigateToCore(string uri, NavigationOptions options) => Uri = ToAbsoluteUri(uri).ToString();
-    }
-
     private sealed class Links : IClassCatalogueLinks
     {
         public Task<ClassCatalogueLink?> ForSpaceAsync(string spaceSlug, CancellationToken cancellationToken) => Task.FromResult<ClassCatalogueLink?>(null);
@@ -47,7 +34,7 @@ public sealed class EnglishLandingLinksTests : FlowOSTestContext
 
     private string[] LandingHrefs(string baseUri)
     {
-        Services.AddSingleton<NavigationManager>(new Navigation(baseUri).Started());
+        Services.AddSingleton<NavigationManager>(new PublicPageNavigation(baseUri));
         Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LandingDirections));
         Services.AddScoped<IClassCatalogueLinks>(_ => new Links());
         var authState = Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity())));
