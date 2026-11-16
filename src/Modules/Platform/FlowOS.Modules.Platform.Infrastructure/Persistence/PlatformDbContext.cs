@@ -417,6 +417,16 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(r => r.EscalatedAtUtc).HasColumnName("escalated_at_utc");
             b.Ignore(r => r.DomainEvents);
 
+            // DEC-303 (#7556) — the steps of the request, one jsonb document. Null/empty on every pre-existing row, which is the right
+            // reading of a request that predates the steps: none was done.
+            b.OwnsMany(r => r.Steps, steps =>
+            {
+                steps.ToJson("steps");
+                // By NAME, as the enum says: a step kind is never renumbered, and a reader of the document sees what the step was.
+                steps.Property(x => x.Kind).HasConversion<string>();
+            });
+            b.Navigation(r => r.Steps).UsePropertyAccessMode(PropertyAccessMode.Field);
+
             // INV-PRIV-001 — at most one Requested request per (ActorId, RequestType); the
             // application handler checks this too, this index is the DB-level backstop.
             b.HasIndex(nameof(PrivacyRequest.ActorId), nameof(PrivacyRequest.RequestType))
