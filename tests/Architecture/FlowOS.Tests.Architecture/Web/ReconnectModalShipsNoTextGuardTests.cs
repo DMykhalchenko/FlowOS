@@ -32,7 +32,28 @@ public sealed class ReconnectModalShipsNoTextGuardTests
 
         Assert.Contains("modal.dataset", script);
         Assert.Contains("replaceChildren", script);
-        Assert.Contains("retrying:", script);
+        Assert.Contains("state === 'retrying'", script);
+    }
+
+    // #7504 / DEC-285 — the card is a BAND: a delay before it (a sub-second drop shows nothing), «Немає інтернету» only on navigator.onLine === false, no modal and no «Reload» key for a lost circuit,
+    // the manual key only while the automatic reload cools down; the telemetry counts the band as shown when it was DRAWN, not when the state was reported.
+    [Fact]
+    public void ReconnectUi_IsABandWithADelay_AndTheTelemetryCountsWhatWasDrawn()
+    {
+        var script = Read("src/Web/FlowOS.Web/wwwroot/js/circuit-reconnect.js");
+        var telemetry = Read("src/Web/FlowOS.Web/wwwroot/js/circuit-telemetry.js");
+        var css = Read("src/Web/FlowOS.Web/wwwroot/css/app.css");
+
+        Assert.Matches(@"const BAND_DELAY_MS = [12]\d{3};", script);
+        Assert.Contains("setTimeout(showBand, BAND_DELAY_MS)", script);
+        Assert.Contains("navigator.onLine === false", script);
+        Assert.Contains("'cooldown'", script);
+        Assert.Contains("flow-reconnecting", script);
+        Assert.Contains("flowos-reconnect-band", script);
+        Assert.Contains("flowos-reconnect-band", telemetry);
+        Assert.DoesNotContain("VISIBLE_STATES", telemetry);
+        Assert.Contains(".flow-conn-band", css);
+        Assert.DoesNotContain("box-shadow: var(--shadow-lg)", css[css.IndexOf("#components-reconnect-modal", StringComparison.Ordinal)..css.IndexOf("/* ── Tier / trust badge", StringComparison.Ordinal)]);
     }
 
     private static string FindRepoRoot()

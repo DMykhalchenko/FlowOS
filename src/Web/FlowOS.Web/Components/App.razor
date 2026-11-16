@@ -80,7 +80,8 @@
            with no circuit; behaviour lives in consent.js (component-canon §12, #3340). *@
         <CookieConsent />
     }
-    @* Blazor Server circuit reconnection UI (#3897). The framework itself looks for this element BY
+    @* #7504 / DEC-285 — the reconnection UI is a thin BAND under the header after a short delay (boards ConnLost, ConnOffline), not a card; circuit-reconnect.js draws it. Below, the history of why the markup is as it is.
+       Blazor Server circuit reconnection UI (#3897). The framework itself looks for this element BY
        ID and toggles `components-reconnect-{show,hide,failed,rejected,paused,resume-failed}` on it —
        no explicit wiring needed beyond the markup/CSS existing. Without it (the prior state of this
        file), a lost circuit gave the user no signal at all: a rejected circuit cannot resume, and
@@ -102,8 +103,12 @@
        at the moment the framework reports it, then empties it again on `hide`. Offline-safe: the strings
        are already in the page, nothing is fetched when the channel is the thing that is down. *@
     <div id="components-reconnect-modal" role="alert" aria-live="assertive"
-         data-text-show="@Shared["Common.Reconnecting"]"
-         data-text-failed="@Shared["Common.ReconnectFailed"]"
+         data-text-band-lead="@Shared["Common.ConnBandLead"]"
+         data-text-band-rest="@Shared["Common.ConnBandRest"]"
+         data-text-offline-lead="@Shared["Common.ConnOfflineLead"]"
+         data-text-offline-rest="@Shared["Common.ConnOfflineRest"]"
+         data-text-refresh-failed="@Shared["Common.RefreshFailed"]"
+         data-text-refresh="@Shared["Common.Refresh"]"
          data-text-rejected="@Shared["Common.ConnectionLost"]"
          data-text-resume-failed="@Shared["Common.ResumeFailed"]"
          data-text-retry="@Shared["Common.Retry"]"
