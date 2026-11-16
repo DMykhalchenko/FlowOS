@@ -16,6 +16,8 @@ using FlowOS.Web.Account;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Identity;
 using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
+using MarketingConsentChannel = FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentChannel;
+using MarketingConsentWording = FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentWording;
 
 namespace FlowOS.Web.Booking;
 
@@ -70,6 +72,7 @@ public static class PublicBookingGuestRegisterEndpoints
         ILinkedClientCommandLookup linkedClientCommand,
         CreateBookingHandler bookingHandler,
         IPlatformConsentResolver consentResolver,
+        GiveMarketingConsentHandler giveMarketingConsent,
         TimeProvider timeProvider,
         ITenantStatusQuery tenantStatus,
         IsActorSlotInstructorHandler isSlotInstructor,
@@ -214,6 +217,11 @@ public static class PublicBookingGuestRegisterEndpoints
 
         var linkCommand = await linkedClientCommand.ForAsync(slot.TenantId, actorId, ClientOrigin.Booking, cancellationToken);
         var crmClientId = await resolveLinkedClient.HandleAsync(linkCommand, cancellationToken);
+
+        // DEC-281 item 2 — «Новини простору» is its own consent, off unless the guest switched it on; it sits on the studio's Client, so a practitioner's class (handled above, no Client) never gets here.
+        if (string.Equals(request.MarketingNews, "true", StringComparison.OrdinalIgnoreCase))
+            await giveMarketingConsent.HandleAsync(new GiveMarketingConsentCommand(
+                slot.TenantId, crmClientId, MarketingConsentWording.CurrentVersion, MarketingConsentChannel.PublicPage), cancellationToken);
 
         try
         {
@@ -373,4 +381,6 @@ internal sealed record BookingGuestRegisterRequest(
     // field. A string sends and binds empty cleanly ("Email" does); a nullable enum given "" is not a shape
     // this binder was confirmed to accept. The form posts the enum name ("FirstFree"/"Single"/"Membership")
     // or empty for a SignIn; empty/absent/unparsed all mean null → the door's prior auto-resolve.
-    string? PaymentWay = null);
+    string? PaymentWay = null,
+    // DEC-281 item 2 — «Новини простору»: "true" when the guest switched it on, empty otherwise. A string for the same binder reason as PaymentWay.
+    string? MarketingNews = null);

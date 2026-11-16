@@ -40,6 +40,7 @@
    checkbox-ON branch below uses. Booking-module-scoped handlers (own DbContext from Identity's), so
    directly injected on the circuit like CreateBookingHandler above, not resolved per-scope. *@
 @inject ResolveOrCreateUnlinkedClientHandler ResolveUnlinkedClient
+@inject FlowOS.Modules.CRM.Application.Commands.GiveMarketingConsentHandler GiveMarketingConsent
 @* #6214's own verification commands — Platform-module-scoped, same direct-inject precedent as above. *@
 @inject SendPhoneVerificationCodeHandler SendGuestOtp
 @inject VerifyPhoneVerificationCodeHandler VerifyGuestOtp
@@ -246,12 +247,20 @@ else if (_state == BookState.SignInRequired)
                     @* DEC-276 / DEC-281 (boards SpaceBookPractitioner, DeskSpaceBookPractitioner, #7494): a class a PRACTITIONER owns has no account-less path, so the switch is not offered and the account is on. *@
                     @if (!OwnedByPractitioner)
                     {
+                        @* DEC-281 item 2 (board SpaceBook, row «Новини простору»): its own consent, off by default; it sits on the studio's Client, so a practitioner's class (no Client, #7542) does not offer it. *@
                         <div class="bk-guest-register">
                             <span class="bk-guest-register-tx">
                                 <span class="bk-guest-register-name">@Localizer["Booking.Guest.Account"]</span>
                                 <span class="bk-guest-register-hint">@Localizer["Booking.Guest.AccountHint"]</span>
                             </span>
                             <FlowSwitch Checked="_guestRegister" aria-label="@Localizer["Booking.Guest.Account"]" OnToggle="() => _guestRegister = !_guestRegister" />
+                        </div>
+                        <div class="bk-guest-register bk-guest-news">
+                            <span class="bk-guest-register-tx">
+                                <span class="bk-guest-register-name">@Localizer["Booking.Guest.News"]</span>
+                                <span class="bk-guest-register-hint">@Localizer["Booking.Guest.NewsHint"]</span>
+                            </span>
+                            <FlowSwitch Checked="_guestNews" aria-label="@Localizer["Booking.Guest.News"]" OnToggle="() => _guestNews = !_guestNews" />
                         </div>
                     }
 
@@ -281,6 +290,7 @@ else if (_state == BookState.SignInRequired)
                        SignIn) exactly like FullName above: the [FromForm] binder 400s a MISSING field, so omitting
                        it broke every SignIn POST (CI on #8042). It binds as a string (see BookingGuestRegisterRequest),
                        so an empty value is accepted and read as null → the door's auto-resolve. *@
+                    <input type="hidden" name="MarketingNews" value="@(_guestNews && !OwnedByPractitioner ? "true" : string.Empty)" />
                     <input type="hidden" name="PaymentWay"
                            value="@(_guestStanding == FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn ? string.Empty : _payWay.ToString())" />
 
@@ -1002,6 +1012,9 @@ else
     private string? _guestFullName;
     private string? _guestEmail;
     private bool _guestRegister = true;
+
+    // DEC-281 item 2 — «Новини простору», off by default.
+    private bool _guestNews;
 
     // The switch only ever turns the account OFF; a practitioner's class never offers it, so _guestRegister stays at its default, true.
     private bool OwnedByPractitioner => Slot?.Owner.Kind == FlowOS.Modules.Scheduling.Domain.ValueObjects.SlotOwnerKind.Practitioner;
@@ -2185,6 +2198,11 @@ else
                 // with `crm.gdpr_consent_required`, shown as the unexplained generic error.
                 new ResolveOrCreateUnlinkedClientCommand(Slot.TenantId, firstName, lastName, confirmedPhone.Value, email, GdprConsentGiven: true),
                 CancellationToken.None);
+
+            // DEC-281 item 2 — «Новини простору», only when the guest switched it on.
+            if (_guestNews && !OwnedByPractitioner)
+                await GiveMarketingConsent.HandleAsync(new GiveMarketingConsentCommand(
+                    Slot.TenantId, crmClientId, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentWording.CurrentVersion, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentChannel.PublicPage), CancellationToken.None);
 
             var suspended = (await TenantStatus.GetStatusAsync(Slot.TenantId, CancellationToken.None))
                 == FlowOS.Modules.Platform.Domain.Tenants.TenantStatus.Suspended;

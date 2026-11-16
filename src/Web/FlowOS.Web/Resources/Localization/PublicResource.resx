@@ -933,6 +933,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.Guest.AccountHint" xml:space="preserve">
     <value>see your bookings and get notifications · code by SMS</value>
   </data>
+  <data name="Booking.Guest.News" xml:space="preserve">
+    <value>Space news</value>
+  </data>
+  <data name="Booking.Guest.NewsHint" xml:space="preserve">
+    <value>news of new classes and schedule changes</value>
+  </data>
   <data name="Booking.Sheet.Book" xml:space="preserve">
     <value>Book</value>
   </data>
