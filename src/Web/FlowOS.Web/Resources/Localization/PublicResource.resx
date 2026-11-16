@@ -6763,6 +6763,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Online and outdoors</value>
   </data>
   <data name="Home.TeacherBlock4Text" xml:space="preserve">
+    <value>A Google Meet link is made for you, or paste your own. In a hybrid class the student chooses: in the hall or online. For open-air classes give an address or a point on the map.</value>
+  </data>
+  <data name="Home.TeacherBlock4TextBefore" xml:space="preserve">
     <value>Online classes work with any video link. For open-air classes give an address or a point on the map.</value>
   </data>
   <data name="Home.TeacherBlock5Title" xml:space="preserve">
@@ -6823,6 +6826,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Page and widget</value>
   </data>
   <data name="Home.SpaceBlock6Text" xml:space="preserve">
+    <value>A space gets its own page in the catalogue of its city and district, which Google finds, and booking can be embedded in your site.</value>
+  </data>
+  <data name="Home.SpaceBlock6TextBefore" xml:space="preserve">
     <value>The space gets its own page, and booking can be embedded into your site.</value>
   </data>
   <data name="Home.SpaceMockTitle" xml:space="preserve">
@@ -6910,13 +6916,13 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Membership</value>
   </data>
   <data name="Home.StudentBlock3Text" xml:space="preserve">
-    <value>You always know how many classes are left and until which day the membership is valid. A reminder comes before the class.</value>
+    <value>You always know how many classes are left and until which day the membership is valid. A reminder comes before the class, and if a class is cancelled, the membership or the money comes back by itself.</value>
   </data>
   <data name="Home.StudentBlock4Title" xml:space="preserve">
     <value>Your teachers</value>
   </data>
   <data name="Home.StudentBlock4Text" xml:space="preserve">
-    <value>Add teachers to your favorites, and their classes in all spaces and online appear in your calendar. After a class you can answer «How did it go?», and the teacher can give a learning plan.</value>
+    <value>Follow teachers, and their classes in all spaces and online appear in your calendar. After a class you can answer «How did it go?», and the teacher can give a learning plan. The teacher's page shows how many classes they have already held.</value>
   </data>
   <data name="Home.StudentBlock5Title" xml:space="preserve">
     <value>Privacy</value>
@@ -7024,12 +7030,18 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Hall rental</value>
   </data>
   <data name="Home.Tool4Text" xml:space="preserve">
+    <value>halls for rent, rules, and booking from half an hour</value>
+  </data>
+  <data name="Home.Tool4TextBefore" xml:space="preserve">
     <value>halls for rent and their rules; requests — soon</value>
   </data>
   <data name="Home.Tool5Name" xml:space="preserve">
     <value>Online</value>
   </data>
   <data name="Home.Tool5Text" xml:space="preserve">
+    <value>a Google Meet link is made for you; in a hybrid class — in the hall or online</value>
+  </data>
+  <data name="Home.Tool5TextBefore" xml:space="preserve">
     <value>any link, hybrid, «Join» 15 minutes before</value>
   </data>
   <data name="Home.Tool6Name" xml:space="preserve">
@@ -7048,7 +7060,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Reminders</value>
   </data>
   <data name="Home.Tool8Text" xml:space="preserve">
-    <value>push, Telegram, e-mail; quiet hours — you decide</value>
+    <value>push, Telegram, SMS; quiet hours — you decide</value>
   </data>
   <data name="Home.Tool9Name" xml:space="preserve">
     <value>Alarm and conditions</value>
@@ -7060,19 +7072,22 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Page and widget</value>
   </data>
   <data name="Home.Tool10Text" xml:space="preserve">
+    <value>the /s and /p in the city and district catalogue; booking on your own site</value>
+  </data>
+  <data name="Home.Tool10TextBefore" xml:space="preserve">
     <value>the space's /s, the teacher's /p, booking on your own site</value>
   </data>
   <data name="Home.Tool11Name" xml:space="preserve">
     <value>Learning plans</value>
   </data>
   <data name="Home.Tool11Text" xml:space="preserve">
-    <value>steps for a student, «How did it go?» after a class</value>
+    <value>steps, a streak of weeks and badges for attendance</value>
   </data>
   <data name="Home.Tool12Name" xml:space="preserve">
     <value>Schedule import</value>
   </data>
   <data name="Home.Tool12Text" xml:space="preserve">
-    <value>from a table — every row checked</value>
+    <value>from a table or Google Calendar — every row checked</value>
   </data>
   <data name="Home.Tool13Name" xml:space="preserve">
     <value>Shop</value>
@@ -7102,13 +7117,25 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Access</value>
   </data>
   <data name="Home.Tool17Text" xml:space="preserve">
-    <value>administrators with separate rights</value>
+    <value>the owner and administrators with separate rights</value>
   </data>
   <data name="Home.Tool18Name" xml:space="preserve">
     <value>Student import</value>
   </data>
   <data name="Home.Tool18Text" xml:space="preserve">
-    <value>from a table, matched by phone</value>
+    <value>from a table or Google Contacts, matched by phone</value>
+  </data>
+  <data name="Home.Tool19Name" xml:space="preserve">
+    <value>Auto-cancel</value>
+  </data>
+  <data name="Home.Tool19Text" xml:space="preserve">
+    <value>too few bookings — the class is cancelled at the time you choose, and payment is returned</value>
+  </data>
+  <data name="Home.Tool20Name" xml:space="preserve">
+    <value>Connections</value>
+  </data>
+  <data name="Home.Tool20Text" xml:space="preserve">
+    <value>Google Calendar and Business Profile, Instagram and Facebook, Telegram</value>
   </data>
   <data name="Conversion.Req.Eyebrow" xml:space="preserve">
     <value>Bring FlowOS</value>

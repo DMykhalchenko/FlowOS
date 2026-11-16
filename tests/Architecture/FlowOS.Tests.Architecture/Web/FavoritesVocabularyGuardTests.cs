@@ -39,6 +39,7 @@ public sealed class FavoritesVocabularyGuardTests
 
         // Approved boards that still carry the old word and are to be redrawn: EventFollower («ви стежите», «Не стежити за …») and Favorites («за ким ви стежите»).
         ["EventFollower."] = "board EventFollower, ratified 2026-10-22 with «стежити» — #10471",
+        ["Home.StudentBlock4Text"] = "board LandingStudent, owner 2026-11-14: «Стежте за викладачами» — #10471",
         ["Feed.Favorites.CalendarNote"] = "board Favorites: «за ким ви стежите» — #10471",
     };
 

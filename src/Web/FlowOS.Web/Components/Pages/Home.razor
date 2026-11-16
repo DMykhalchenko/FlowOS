@@ -2,9 +2,11 @@
 @page "/"
 @layout LandingLayout
 @attribute [AllowAnonymous]
+@using FlowOS.BuildingBlocks.Application.Releases
 @using FlowOS.Web.Localization
 @using FlowOS.Web.SEO
 @inject NavigationManager Navigation
+@inject IReleaseFlagGate ReleaseGate
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
@@ -317,15 +319,27 @@
 
     // #7688 — the blocks of «Що відкривається» (owner 2026-10-24): the words are the boards', in the resources; the glyph is the
     // nearest of the product's own icons to the board's. «· незабаром» only on the two rows of hourly hall rental.
-    private IReadOnlyList<LandingRoleBlock> TeacherBlocks => Blocks("Teacher", ["clients", "schedule", "home", "online", "payment", "collaboration"], soon: 3);
+    // Owner 2026-11-14 (boards of #10477): every change of the words comes out together with the production flag of its function, and until then the page
+    // keeps the words of before — staging has every flag on, so the flags are read where the page runs. The hourly hall (the teacher's «Зал на годину», the
+    // space's «Оренда вільних годин») is «незабаром» until the search for a free hall is on; the Meet line of the teacher and the catalogue line of the space
+    // change with their own flags.
+    private IReadOnlyList<LandingRoleBlock> TeacherBlocks => Blocks(
+        "Teacher", ["clients", "schedule", "home", "online", "payment", "collaboration"], soon: HourlyHall ? null : 3,
+        textBefore: ReleaseGate.IsEnabled(ReleaseFlags.IntegrationsGoogleMeetLink) ? null : 4);
 
-    private IReadOnlyList<LandingRoleBlock> SpaceBlocks => Blocks("Space", ["schedule", "home", "trust", "payment", "clients", "website"], soon: 2);
+    private IReadOnlyList<LandingRoleBlock> SpaceBlocks => Blocks(
+        "Space", ["schedule", "home", "trust", "payment", "clients", "website"], soon: HourlyHall ? null : 2,
+        textBefore: ReleaseGate.IsEnabled(ReleaseFlags.ClassesCatalogue) ? null : 6);
 
-    private IReadOnlyList<LandingRoleBlock> StudentBlocks => Blocks("Student", ["schedule", "home", "membership", "guide", "lock", "clients"], soon: null);
+    private IReadOnlyList<LandingRoleBlock> StudentBlocks => Blocks("Student", ["schedule", "home", "membership", "guide", "lock", "clients"], soon: null, textBefore: null);
 
-    private IReadOnlyList<LandingRoleBlock> Blocks(string role, string[] icons, int? soon) =>
+    private bool HourlyHall => ReleaseGate.IsEnabled(ReleaseFlags.LeasingFindHall);
+
+    private IReadOnlyList<LandingRoleBlock> Blocks(string role, string[] icons, int? soon, int? textBefore) =>
         [.. icons.Select((icon, i) => new LandingRoleBlock(
-            Localizer[$"Home.{role}Block{i + 1}Title"], Localizer[$"Home.{role}Block{i + 1}Text"], icon, soon == i + 1))];
+            Localizer[$"Home.{role}Block{i + 1}Title"],
+            Localizer[textBefore == i + 1 ? $"Home.{role}Block{i + 1}TextBefore" : $"Home.{role}Block{i + 1}Text"],
+            icon, soon == i + 1))];
 
     // #5096 — one resx key holds the whole list, '|'-separated, rather than one key per item. The
     // block this replaced carried 36 `Home.Feed*` keys because every fake row owned five of them,

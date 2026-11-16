@@ -1,3 +1,5 @@
+using FlowOS.BuildingBlocks.Application.Releases;
+using Bunit;
 using FlowOS.Web.Components.Pages;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
@@ -7,51 +9,116 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #7688 layer 1/4 — «Можливості» (W20-05, boards LandingFeatures / LandingPhoneFeatures): 18 tools from ONE list with a
-// readiness mark. The marks are the boards' (the boards drew seven; the owner took «Магазин», «Розмови», «Огляд і попит» off on 2026-11-08 once their pages shipped), and an unbuilt tool is a dashed plate
-// carrying «незабаром», never a plain one.
+// #7688 layer 1/4, then the boards of 14.11 (#10476) — «Можливості» (W20-05, boards LandingFeatures / LandingPhoneFeatures): the tools from ONE list with a
+// readiness mark. The owner's rule: every change of the words comes out together with the production flag of its function, and until then the page shows the
+// words of before. The tests run with every flag off (the production default of the dark ones) and with the ones that matter on.
 public sealed class LandingToolsTests : FlowOSTestContext
 {
-    private static readonly string[] SoonNumbers = ["9", "14", "17", "18"];
+    private static readonly ReleaseFlag[] AllTheToolsFlags =
+    [
+        ReleaseFlags.LeasingFindHall, ReleaseFlags.IntegrationsGoogleMeetLink, ReleaseFlags.SchedulingMinBookingsCancel,
+        ReleaseFlags.IntegrationsAirAlarmSource, ReleaseFlags.ClassesCatalogue, ReleaseFlags.IntegrationsGoogleBusinessProfile,
+    ];
+
+    private readonly SwitchableGate _gate = new();
+
+    public LandingToolsTests() => Services.AddSingleton<IReleaseFlagGate>(_gate);
+
+    private IRenderedComponent<LandingTools> RenderWith(params ReleaseFlag[] on)
+    {
+        _gate.On = on;
+        return Render<LandingTools>();
+    }
+
+    // One registration for the whole test: a test that renders the section twice with different flags changes what the gate answers, not what is registered.
+    private sealed class SwitchableGate : IReleaseFlagGate
+    {
+        public ReleaseFlag[] On { get; set; } = [];
+
+        public bool IsEnabled(ReleaseFlag flag) => On.Contains(flag);
+    }
+
+    private IEnumerable<string> Names(IRenderedComponent<LandingTools> cut) => cut.FindAll(".lt-tool").Select(t => t.QuerySelector(".lt-name")!.TextContent);
+
+    private IEnumerable<string> Soon(IRenderedComponent<LandingTools> cut) => cut.FindAll(".lt-tool--soon").Select(t => t.QuerySelector(".lt-name")!.TextContent);
 
     [Fact]
-    public void TheSection_ListsEighteenTools_InTheBoardsOrder()
+    public void WithNoFlagOn_TheSectionHasTheEighteenOfBefore_InTheBoardsOrder()
     {
-        var cut = Render<LandingTools>();
+        var cut = RenderWith();
 
-        var tools = cut.FindAll(".lt-tool");
-
-        Assert.Equal(18, tools.Count);
-        Assert.Equal(Enumerable.Range(1, 18).Select(n => Localizer($"Home.Tool{n}Name")), tools.Select(t => t.QuerySelector(".lt-name")!.TextContent));
+        Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 }.Select(n => Localizer($"Home.Tool{n}Name")), Names(cut));
     }
 
     [Fact]
-    public void ExactlyTheFourUnbuiltTools_AreMarkedSoon_AndOnlyThose()
+    public void WithEveryFlagOn_TheTwoNewTilesAppear_WhereTheBoardsPutThem()
     {
-        var cut = Render<LandingTools>();
+        var cut = RenderWith(AllTheToolsFlags);
 
-        var soon = cut.FindAll(".lt-tool--soon");
-
-        Assert.Equal(SoonNumbers.Select(n => Localizer($"Home.Tool{n}Name")), soon.Select(t => t.QuerySelector(".lt-name")!.TextContent));
-        Assert.All(soon, t => Assert.Single(t.QuerySelectorAll(".lt-soon")));
-        Assert.Equal(4, cut.FindAll(".lt-soon").Count);
+        // «Автоскасування» after «Черга й місця»; «Підключення» after «Сторінка й віджет» (LandingFeatures).
+        Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 19, 8, 9, 10, 20, 11, 12, 13, 14, 15, 16, 17, 18 }.Select(n => Localizer($"Home.Tool{n}Name")), Names(cut));
     }
 
     [Fact]
-    public void ThePhoneBoardShowsFourteen_TheRestAreMarkedWideOnly()
+    public void ANewTile_IsNotAnnounced_UntilItsFunctionIsOn()
     {
-        var cut = Render<LandingTools>();
+        var onlyAutoCancel = RenderWith(ReleaseFlags.SchedulingMinBookingsCancel);
+
+        Assert.Contains(Localizer("Home.Tool19Name"), Names(onlyAutoCancel));
+        Assert.DoesNotContain(Localizer("Home.Tool20Name"), Names(onlyAutoCancel));
+    }
+
+    [Fact]
+    public void TheAlarmTile_IsSoon_UntilTheAirAlarmSourceIsOn_AndNothingElseIs()
+    {
+        var off = RenderWith();
+        Assert.Equal([Localizer("Home.Tool9Name")], Soon(off));
+        Assert.Single(off.FindAll(".lt-soon"));
+
+        var on = RenderWith(ReleaseFlags.IntegrationsAirAlarmSource);
+        Assert.Empty(Soon(on));
+        Assert.Empty(on.FindAll(".lt-soon"));
+    }
+
+    [Fact]
+    public void TheSubstituteAccessAndStudentImportTiles_AreNoLongerSoon()
+    {
+        var cut = RenderWith();
+
+        Assert.DoesNotContain(Localizer("Home.Tool14Name"), Soon(cut));
+        Assert.DoesNotContain(Localizer("Home.Tool17Name"), Soon(cut));
+        Assert.DoesNotContain(Localizer("Home.Tool18Name"), Soon(cut));
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(10)]
+    public void AFlaggedLine_ReadsAsBefore_UntilItsFunctionIsOn_AndAsTheBoardAfter(int tool)
+    {
+        var flag = LandingToolCatalogue.All.Single(t => t.Number == tool).TextWith!;
+        string LineOf(IRenderedComponent<LandingTools> c) => c.FindAll(".lt-tool").Single(t => t.QuerySelector(".lt-name")!.TextContent == Localizer($"Home.Tool{tool}Name")).QuerySelector(".lt-text")!.TextContent;
+
+        Assert.Equal(Localizer($"Home.Tool{tool}TextBefore"), LineOf(RenderWith()));
+        Assert.Equal(Localizer($"Home.Tool{tool}Text"), LineOf(RenderWith(flag)));
+        Assert.NotEqual(Localizer($"Home.Tool{tool}TextBefore"), Localizer($"Home.Tool{tool}Text"));
+    }
+
+    [Fact]
+    public void ThePhoneBoardShowsFourteenOfTheTilesThatAreThere_TheRestAreMarkedWideOnly()
+    {
+        var cut = RenderWith(AllTheToolsFlags);
 
         var wideOnly = cut.FindAll(".lt-tool--wide-only");
 
-        Assert.Equal(18 - LandingToolCatalogue.PhoneVisible, wideOnly.Count);
-        Assert.Equal(["15", "16", "17", "18"], wideOnly.Select(t => t.QuerySelector(".lt-name")!.TextContent).Select(NumberOf));
+        Assert.Equal(20 - LandingToolCatalogue.PhoneVisible, wideOnly.Count);
+        Assert.Equal(Names(cut).Skip(LandingToolCatalogue.PhoneVisible), wideOnly.Select(t => t.QuerySelector(".lt-name")!.TextContent));
     }
 
     [Fact]
     public void EveryTool_HasANameAndALine_ThatAreNotTheirOwnKeys()
     {
-        var cut = Render<LandingTools>();
+        var cut = RenderWith(AllTheToolsFlags);
 
         Assert.All(cut.FindAll(".lt-tool"), t =>
         {
@@ -74,6 +141,4 @@ public sealed class LandingToolsTests : FlowOSTestContext
 
     private string Localizer(string key) => Services.GetRequiredService<IStringLocalizer<PublicResource>>()[key].Value;
 
-    private string NumberOf(string name) =>
-        Enumerable.Range(1, 18).Single(n => Localizer($"Home.Tool{n}Name") == name).ToString();
 }
