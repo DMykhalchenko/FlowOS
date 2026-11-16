@@ -94,6 +94,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<ParseScheduleImportHandler>();
         services.AddScoped<ParseScheduleIcsHandler>();
         services.AddScoped<ConfirmScheduleImportHandler>();
+        services.AddScoped<ConfirmScheduleImportAsDraftsHandler>();
         services.AddScoped<GetSlotForEditHandler>();
         services.AddScoped<GetSlotHostDetailHandler>();
         services.AddScoped<GetStudioInstructorsHandler>();
