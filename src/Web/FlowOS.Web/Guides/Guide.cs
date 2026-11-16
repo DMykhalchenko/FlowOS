@@ -32,4 +32,6 @@ public sealed record Guide(
     DateOnly Updated,
     bool Published,
     IReadOnlyList<GuideBlock> Blocks,
-    IReadOnlyList<GuideFaqItem> Faq);
+    IReadOnlyList<GuideFaqItem> Faq,
+    // DEC-413 item 3 — the day of the first publication, for Article.datePublished; null when the file does not say (nothing is invented).
+    DateOnly? FirstPublished = null);

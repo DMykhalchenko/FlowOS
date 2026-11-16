@@ -49,6 +49,8 @@ All JSON-LD is produced by `src/Web/FlowOS.Web/SEO/JsonLdSchemas.cs`. Methods ar
 
 **DEC-413 (2026-11-16) amends this table:** `Event` only on a single event's own page; space offers via `makesOffer`; `amenityFeature`; space ↔ teacher `@id` links; `inLanguage`; district `containedInPlace` city with `alternateName`; `Article.datePublished`. Read DEC-413 before changing `JsonLdSchemas.cs`.
 
+**Built so far (layer 1 of DEC-413, #10476):** lists (`EventList`, the catalogue, a teacher's page) are an `ItemList` of named `ListItem`s leading to the space's `/s/{slug}/classes` — no `Event` objects, no `/book/` address; the memberships and the first-class offer are `makesOffer` on the business `@id` (`MembershipOffers(businessId, …)`); a guide's `Article` carries `datePublished` (front matter key `first_published`, nothing invented when absent) and `publisher` → `/#organization`; `inLanguage` is the request's UI culture on `WebSite`, `Article` and `ProfilePage`; `Organization.sameAs` is `PublicSocialLinksOptions.Configured` (the footer's source) and `contactPoint` comes from `PlatformContactFacts` (the source `/contacts` renders from). Not yet: `amenityFeature`, the space ↔ teacher `@id` links, the district `AdministrativeArea`.
+
 | Schema type | Where emitted | Key fields |
 |---|---|---|
 | `LocalBusiness` | Studio classes page, studio profile | `name`, `url`, `address.streetAddress`, `address.addressLocality`, `telephone`, `hasMap` |

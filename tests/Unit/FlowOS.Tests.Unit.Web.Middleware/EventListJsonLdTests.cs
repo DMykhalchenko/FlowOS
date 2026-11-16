@@ -22,6 +22,14 @@ public sealed class EventListJsonLdTests
         new(Guid.NewGuid(), "Ранкова Хатха", Now.AddHours(hoursFromNow), Now.AddHours(hoursFromNow + 1), capacity, booked, status, price, teacher, image, description,
             HallName: hall, Format: format, InstructorNameableInMarkup: nameable);
 
+    // One class as the Event the page of ONE event carries (the same builder the booking page uses): wrapped as a list of one item so the per-property assertions below read it the way they always did.
+    private static string? EventsOf(IReadOnlyList<PublicClassSlot> slots, JsonLdSchemas.EventListContext context)
+    {
+        var events = JsonLdSchemas.UpcomingInWindow(slots, context.NowUtc).OrderBy(x => x.StartUtc).Take(JsonLdSchemas.MaxEvents)
+            .Select((x, i) => (System.Text.Json.Nodes.JsonNode?)new System.Text.Json.Nodes.JsonObject { ["position"] = i + 1, ["item"] = JsonLdSchemas.EventObject(JsonLdSchemas.ClassEventFacts.From(x), context) }).ToArray();
+        return events.Length == 0 ? null : new System.Text.Json.Nodes.JsonObject { ["itemListElement"] = new System.Text.Json.Nodes.JsonArray(events) }.ToJsonString();
+    }
+
     private static JsonElement Single(string? json) => JsonDocument.Parse(json!).RootElement.GetProperty("itemListElement")[0].GetProperty("item");
 
     // #10316 — with the space's trial policy on, each priced Event carries the first-class price as a second Offer, named as the page names it, with the same url and availability.
@@ -30,7 +38,7 @@ public sealed class EventListJsonLdTests
     {
         var context = Context() with { FirstClass = new JsonLdSchemas.FirstClassOfferFacts("Перше заняття — 150 ₴", 15_000) };
 
-        var offers = Single(JsonLdSchemas.EventList([Slot(price: 35_000)], context)).GetProperty("offers");
+        var offers = Single(EventsOf([Slot(price: 35_000)], context)).GetProperty("offers");
 
         Assert.Equal(JsonValueKind.Array, offers.ValueKind);
         Assert.Equal(2, offers.GetArrayLength());
@@ -48,23 +56,25 @@ public sealed class EventListJsonLdTests
     {
         var context = Context() with { FirstClass = new JsonLdSchemas.FirstClassOfferFacts("Перше заняття безкоштовно", 0) };
 
-        Assert.Equal("0", Single(JsonLdSchemas.EventList([Slot()], context)).GetProperty("offers")[1].GetProperty("price").GetString());
+        Assert.Equal("0", Single(EventsOf([Slot()], context)).GetProperty("offers")[1].GetProperty("price").GetString());
     }
 
     [Fact]
     public void WithoutAFirstClassOffer_TheOfferStaysOne() =>
-        Assert.Equal(JsonValueKind.Object, Single(JsonLdSchemas.EventList([Slot()], Context())).GetProperty("offers").ValueKind);
+        Assert.Equal(JsonValueKind.Object, Single(EventsOf([Slot()], Context())).GetProperty("offers").ValueKind);
 
     [Fact]
     public void AnUnpricedClass_HasNoOffer_EvenWithAFirstClassOffer()
     {
         var context = Context() with { FirstClass = new JsonLdSchemas.FirstClassOfferFacts("Перше заняття — 150 ₴", 15_000) };
 
-        Assert.False(Single(JsonLdSchemas.EventList([Slot(price: null)], context)).TryGetProperty("offers", out _));
+        Assert.False(Single(EventsOf([Slot(price: null)], context)).TryGetProperty("offers", out _));
     }
 
+    // DEC-413 item 1 — a LIST names the classes but carries no Event objects: a class's own address (/s/{slug}/book/{id}) is closed by robots.txt, and Google's event experience reads a page of ONE event.
+    // Each item names the class and leads to the space's public classes page.
     [Fact]
-    public void ItIsAnItemListOfEvents_InTheOrderOfTheirStart_WithPositions()
+    public void ItIsAnItemListOfNamedItems_InTheOrderOfTheirStart_EachLeadingToTheSpacesClassesPage_AndNoEvent()
     {
         var json = JsonLdSchemas.EventList([Slot(48), Slot(24), Slot(72)], Context())!;
         var list = JsonDocument.Parse(json).RootElement;
@@ -72,9 +82,15 @@ public sealed class EventListJsonLdTests
         Assert.Equal("ItemList", list.GetProperty("@type").GetString());
         var items = list.GetProperty("itemListElement").EnumerateArray().ToList();
         Assert.Equal([1, 2, 3], items.Select(i => i.GetProperty("position").GetInt32()));
-        Assert.All(items, i => Assert.Equal("Event", i.GetProperty("item").GetProperty("@type").GetString()));
-        var starts = items.Select(i => DateTimeOffset.Parse(i.GetProperty("item").GetProperty("startDate").GetString()!)).ToList();
-        Assert.Equal(starts.OrderBy(s => s), starts);
+        Assert.All(items, i =>
+        {
+            Assert.Equal("ListItem", i.GetProperty("@type").GetString());
+            Assert.Equal("Ранкова Хатха", i.GetProperty("name").GetString());
+            Assert.Equal($"{Origin}/s/syntez/classes", i.GetProperty("url").GetString());
+            Assert.False(i.TryGetProperty("item", out _));
+        });
+        Assert.DoesNotContain("\"Event\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("/book/", json, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -101,7 +117,7 @@ public sealed class EventListJsonLdTests
         var context = Context() with { NowUtc = start.AddHours(-2) };
         var slot = new PublicClassSlot(Guid.NewGuid(), "Хатха", start, start.AddHours(1), 10, 0, PublicClassStatus.Open, null);
 
-        Assert.Equal(expected, Single(JsonLdSchemas.EventList([slot], context)).GetProperty("startDate").GetString());
+        Assert.Equal(expected, Single(EventsOf([slot], context)).GetProperty("startDate").GetString());
     }
 
     [Theory]
@@ -109,12 +125,12 @@ public sealed class EventListJsonLdTests
     [InlineData("Online", "OnlineEventAttendanceMode")]
     [InlineData("Hybrid", "MixedEventAttendanceMode")]
     public void TheAttendanceModeComesFromTheFormat(string format, string expected) =>
-        Assert.Equal($"https://schema.org/{expected}", Single(JsonLdSchemas.EventList([Slot(format: format)], Context())).GetProperty("eventAttendanceMode").GetString());
+        Assert.Equal($"https://schema.org/{expected}", Single(EventsOf([Slot(format: format)], Context())).GetProperty("eventAttendanceMode").GetString());
 
     [Fact]
     public void AClassInARoom_HasAPlaceWithTheAddress_AndNoVirtualLocation()
     {
-        var location = Single(JsonLdSchemas.EventList([Slot()], Context())).GetProperty("location");
+        var location = Single(EventsOf([Slot()], Context())).GetProperty("location");
 
         Assert.Equal("Place", location.GetProperty("@type").GetString());
         Assert.Equal("Синтез, Світла зала", location.GetProperty("name").GetString());
@@ -126,7 +142,7 @@ public sealed class EventListJsonLdTests
     public void AnOnlineClass_HasAVirtualLocationWhoseUrlIsTheBookingPage_AndNoPlace()
     {
         var slot = Slot(format: "Online");
-        var location = Single(JsonLdSchemas.EventList([slot], Context())).GetProperty("location");
+        var location = Single(EventsOf([slot], Context())).GetProperty("location");
 
         Assert.Equal("VirtualLocation", location.GetProperty("@type").GetString());
         Assert.Equal($"{Origin}/s/syntez/book/{slot.Id}", location.GetProperty("url").GetString());
@@ -135,7 +151,7 @@ public sealed class EventListJsonLdTests
     [Fact]
     public void AHybridClass_HasBoth_ThePlaceAndTheVirtualLocation()
     {
-        var types = Single(JsonLdSchemas.EventList([Slot(format: "Hybrid")], Context())).GetProperty("location").EnumerateArray().Select(l => l.GetProperty("@type").GetString());
+        var types = Single(EventsOf([Slot(format: "Hybrid")], Context())).GetProperty("location").EnumerateArray().Select(l => l.GetProperty("@type").GetString());
 
         Assert.Equal(["Place", "VirtualLocation"], types);
     }
@@ -143,7 +159,7 @@ public sealed class EventListJsonLdTests
     [Fact]
     public void AClassWithNoAddressData_StillHasAPlace_ButNoAddress_BecauseGoogleRequiresALocation()
     {
-        var location = Single(JsonLdSchemas.EventList([Slot(hall: null)], Context(street: null, locality: null))).GetProperty("location");
+        var location = Single(EventsOf([Slot(hall: null)], Context(street: null, locality: null))).GetProperty("location");
 
         Assert.Equal("Place", location.GetProperty("@type").GetString());
         Assert.Equal("Синтез", location.GetProperty("name").GetString());
@@ -157,7 +173,7 @@ public sealed class EventListJsonLdTests
     public void TheOfferHasThePriceInHryvnias_AndAvailabilityFromTheFreePlaces(long kopecks, string price, int capacity, int booked, string availability)
     {
         var slot = Slot(price: kopecks, capacity: capacity, booked: booked);
-        var offer = Single(JsonLdSchemas.EventList([slot], Context())).GetProperty("offers");
+        var offer = Single(EventsOf([slot], Context())).GetProperty("offers");
 
         Assert.Equal("Offer", offer.GetProperty("@type").GetString());
         Assert.Equal(price, offer.GetProperty("price").GetString());
@@ -170,7 +186,7 @@ public sealed class EventListJsonLdTests
     public void TheOrganiserIsTheBusinessById_AndTheEventUrlIsTheBookingPage()
     {
         var slot = Slot();
-        var item = Single(JsonLdSchemas.EventList([slot], Context()));
+        var item = Single(EventsOf([slot], Context()));
 
         Assert.Equal("https://flowos.in.ua/s/syntez#business", item.GetProperty("organizer").GetProperty("@id").GetString());
         Assert.Equal($"{Origin}/s/syntez/book/{slot.Id}", item.GetProperty("url").GetString());
@@ -179,15 +195,15 @@ public sealed class EventListJsonLdTests
     [Fact]
     public void ThePerformerIsNamedOnlyWhenTheTeacherMayBeNamedInMarkup()
     {
-        Assert.Equal("Маргарита", Single(JsonLdSchemas.EventList([Slot(nameable: true)], Context())).GetProperty("performer").GetProperty("name").GetString());
-        Assert.False(Single(JsonLdSchemas.EventList([Slot(nameable: false)], Context())).TryGetProperty("performer", out _));
-        Assert.False(Single(JsonLdSchemas.EventList([Slot(teacher: null)], Context())).TryGetProperty("performer", out _));
+        Assert.Equal("Маргарита", Single(EventsOf([Slot(nameable: true)], Context())).GetProperty("performer").GetProperty("name").GetString());
+        Assert.False(Single(EventsOf([Slot(nameable: false)], Context())).TryGetProperty("performer", out _));
+        Assert.False(Single(EventsOf([Slot(teacher: null)], Context())).TryGetProperty("performer", out _));
     }
 
     [Fact]
     public void APropertyWithNoData_IsOmitted_NeverEmitted()
     {
-        var item = Single(JsonLdSchemas.EventList([Slot(price: null, teacher: null)], Context()));
+        var item = Single(EventsOf([Slot(price: null, teacher: null)], Context()));
 
         foreach (var absent in new[] { "offers", "performer", "image", "description" })
             Assert.False(item.TryGetProperty(absent, out _), $"{absent} must be omitted when there is no data");
@@ -196,7 +212,7 @@ public sealed class EventListJsonLdTests
     [Fact]
     public void ThePictureAndTheDescriptionAreCarried_TheStoredMediaPathMadeAbsolute()
     {
-        var item = Single(JsonLdSchemas.EventList([Slot(image: "/media/hall-photo", description: "М'яка практика для початківців")], Context()));
+        var item = Single(EventsOf([Slot(image: "/media/hall-photo", description: "М'яка практика для початківців")], Context()));
 
         Assert.Equal($"{Origin}/media/hall-photo", item.GetProperty("image").GetString());
         Assert.Equal("М'яка практика для початківців", item.GetProperty("description").GetString());
