@@ -139,4 +139,122 @@ public class AttendanceStepCompletionTests
     {
         public override DateTimeOffset GetUtcNow() => now;
     }
+
+    // ─── D20-L2 (#7396): the hours of an Hours plan ──────────────────────────
+
+    private (LearningPath Path, Enrollment Enrollment) EnrolledForHours(params string?[] disciplines)
+    {
+        var path = LearningPath.Create(PlanOwner.Studio(Tenant), "vinyasa", "Практика", Now, PathFormSpec.Hourly(2400));
+        foreach (var (discipline, i) in disciplines.Select((d, i) => (d, i)))
+            path.AddStep($"Step {i + 1}", null, null, isRequired: true, Now, discipline);
+        path.Publish(Now);
+        var enrollment = Enrollment.Enrol(path, EnrollmentSubject.OfClient(Client), Now);
+        _paths.Add(path);
+        _enrollments.AddAsync(enrollment, CancellationToken.None);
+        return (path, enrollment);
+    }
+
+    private RecordHoursForAttendanceHandler HoursHandler() => new(_enrollments, _paths, new RecordEnrollmentHoursHandler(_enrollments, new FixedClock(Now)));
+
+    private static RecordHoursForAttendanceCommand Hours(Guid occurrence, int minutes, params string[] disciplines) =>
+        new(Me, [EnrollmentSubject.OfClient(Client)], disciplines, occurrence, minutes);
+
+    [Fact]
+    public async Task AClassOfAStepsDiscipline_AddsItsMinutesToAnHoursPlan()
+    {
+        var (_, enrollment) = EnrolledForHours("vinyasa");
+
+        var recorded = await HoursHandler().HandleAsync(Hours(Guid.NewGuid(), 90, "vinyasa"), CancellationToken.None);
+
+        Assert.Equal(1, recorded);
+        Assert.Equal(90, enrollment.HoursMinutes);
+    }
+
+    [Fact]
+    public async Task Hours_Count_EvenWhenNoStepIsWaitingForTheDiscipline()
+    {
+        var (_, enrollment) = EnrolledForHours("vinyasa", null);
+        await Handler().HandleAsync(Attended("vinyasa", Guid.NewGuid()), CancellationToken.None);
+        Assert.True(enrollment.Progress[0].IsComplete);
+
+        await HoursHandler().HandleAsync(Hours(Guid.NewGuid(), 60, "vinyasa"), CancellationToken.None);
+
+        Assert.Equal(60, enrollment.HoursMinutes);
+    }
+
+    [Fact]
+    public async Task ACompletedEnrolment_KeepsCountingHours()
+    {
+        var (_, enrollment) = EnrolledForHours("vinyasa");
+        var occurrence = Guid.NewGuid();
+        await Handler().HandleAsync(Attended("vinyasa", occurrence), CancellationToken.None);
+        Assert.Equal(EnrollmentStatus.Completed, enrollment.Status);
+
+        await HoursHandler().HandleAsync(Hours(occurrence, 90, "vinyasa"), CancellationToken.None);
+        await HoursHandler().HandleAsync(Hours(Guid.NewGuid(), 60, "vinyasa"), CancellationToken.None);
+
+        Assert.Equal(150, enrollment.HoursMinutes);
+    }
+
+    [Fact]
+    public async Task ARedeliveredClass_AddsItsMinutesOnce()
+    {
+        var (_, enrollment) = EnrolledForHours("vinyasa");
+        var occurrence = Guid.NewGuid();
+
+        await HoursHandler().HandleAsync(Hours(occurrence, 90, "vinyasa"), CancellationToken.None);
+        var again = await HoursHandler().HandleAsync(Hours(occurrence, 90, "vinyasa"), CancellationToken.None);
+
+        Assert.Equal(0, again);
+        Assert.Equal(90, enrollment.HoursMinutes);
+    }
+
+    [Fact]
+    public async Task AClassOfAnotherDiscipline_AddsNothing()
+    {
+        var (_, enrollment) = EnrolledForHours("vinyasa");
+
+        var recorded = await HoursHandler().HandleAsync(Hours(Guid.NewGuid(), 90, "violin"), CancellationToken.None);
+
+        Assert.Equal(0, recorded);
+        Assert.Equal(0, enrollment.HoursMinutes);
+    }
+
+    [Fact]
+    public async Task ADisciplineMatches_IgnoringCase()
+    {
+        var (_, enrollment) = EnrolledForHours("Vinyasa");
+
+        await HoursHandler().HandleAsync(Hours(Guid.NewGuid(), 45, "vinyasa"), CancellationToken.None);
+
+        Assert.Equal(45, enrollment.HoursMinutes);
+    }
+
+    [Fact]
+    public async Task APlanThatDoesNotCountHours_IsLeftAlone_AndAWithdrawnEnrolmentToo()
+    {
+        var (_, steps) = Enrolled("vinyasa");
+        var (_, withdrawn) = EnrolledForHours("vinyasa");
+        withdrawn.Withdraw(Now);
+
+        var recorded = await HoursHandler().HandleAsync(Hours(Guid.NewGuid(), 90, "vinyasa"), CancellationToken.None);
+
+        Assert.Equal(0, recorded);
+        Assert.Equal(0, steps.HoursMinutes);
+        Assert.Equal(0, withdrawn.HoursMinutes);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-10)]
+    [InlineData(Enrollment.MaxMinutesPerClass + 1)]
+    public async Task AnUnusableDuration_CountsNothing_AndDoesNotThrow(int minutes)
+    {
+        var (_, enrollment) = EnrolledForHours("vinyasa");
+
+        var recorded = await HoursHandler().HandleAsync(Hours(Guid.NewGuid(), minutes, "vinyasa"), CancellationToken.None);
+
+        Assert.Equal(0, recorded);
+        Assert.Equal(0, enrollment.HoursMinutes);
+    }
 }

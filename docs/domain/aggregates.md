@@ -746,7 +746,7 @@ Scope: **no marker** — a conversation has a person on one side and a person or
   - `Active → Completed / Withdrawn`; completes when every required step is done
   - **levels** (Levels plans): `LevelIndex` starts at 0 and the teacher raises it with `RaiseLevel(to)` — the target must exist on the plan (`enrollment.level_out_of_range`) and be above the current one (`enrollment.level_not_higher`), so levels only go up and the first is the floor; refused on a plan that has no levels (`enrollment.path_form_not_levels`)
   - **hours** (Hours plans): `RecordHours(occurrence, minutes)` adds the minutes of one attended class — 1 to 1 440 (`enrollment.hours_minutes_out_of_range`), once per occurrence (a redelivery returns false and adds nothing); the total `HoursMinutes` is the sum of `HoursEntry` rows keyed by (enrolment, occurrence), so two classes recorded together both land and a repeated one is refused by the key; refused on a plan that does not count hours (`enrollment.path_form_not_hours`)
-  - `RaiseLevel` and `RecordHours` need an `Active` enrolment (`enrollment.not_active`)
+  - `RaiseLevel` needs an `Active` enrolment; `RecordHours` refuses only a `Withdrawn` one (`enrollment.not_active`) — a `Completed` enrolment (its steps are done) keeps counting hours, because the bar is a different measure from the steps. Whether an Hours plan should complete at its goal instead is an open question (#10465)
 - Events:
   - StudentEnrolled, StepCompleted, EnrollmentCompleted, EnrollmentWithdrawn, EnrollmentMovedOnMerge. `RaiseLevel` and `RecordHours` raise none yet: nothing consumes a level or an hour — add the event with its first consumer.
 
