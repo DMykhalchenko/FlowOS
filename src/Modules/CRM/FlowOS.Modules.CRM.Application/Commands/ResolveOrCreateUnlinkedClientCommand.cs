@@ -22,13 +22,19 @@ namespace FlowOS.Modules.CRM.Application.Commands;
 //      and this command must never guess which existing record is "the same person" — creating a fresh
 //      record a studio can merge by hand is the same non-guess TelegramContactSharedHandler makes when it
 //      declines to bind on an ambiguous match, applied here to creation instead of linking.
+//
+// DEC-282 item 5 — PhoneConfirmed = false is the «без облікового запису» path: no code was proved, so the phone is
+// not a dedup key in EITHER direction. The command never looks for a match (a typed number must not find, and so
+// must not hand its booking to, somebody else's record) and always creates a new Client flagged unconfirmed; the
+// confirmed lookup, in turn, never sees that record (IClientRepository.FindByConfirmedPhoneAsync).
 public sealed record ResolveOrCreateUnlinkedClientCommand(
     TenantId TenantId,
     string FirstName,
     string LastName,
     string Phone,
     string? Email = null,
-    bool GdprConsentGiven = false);
+    bool GdprConsentGiven = false,
+    bool PhoneConfirmed = true);
 
 public sealed class ResolveOrCreateUnlinkedClientHandler
 {
@@ -38,16 +44,21 @@ public sealed class ResolveOrCreateUnlinkedClientHandler
 
     public async Task<ClientId> HandleAsync(ResolveOrCreateUnlinkedClientCommand command, CancellationToken cancellationToken)
     {
-        var matches = await _repository
-            .FindByPhoneAsync(command.TenantId, command.Phone, cancellationToken)
-            .ConfigureAwait(false);
-
-        if (matches.Count == 1)
+        if (command.PhoneConfirmed)
         {
-            return matches[0].Id;
+            var matches = await _repository
+                .FindByConfirmedPhoneAsync(command.TenantId, command.Phone, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (matches.Count == 1)
+            {
+                return matches[0].Id;
+            }
         }
 
-        var created = Client.Create(command.TenantId, command.FirstName, command.LastName, command.Email, command.Phone, command.GdprConsentGiven, lastNameOptional: true, origin: ClientOrigin.Guest);
+        var created = Client.Create(
+            command.TenantId, command.FirstName, command.LastName, command.Email, command.Phone, command.GdprConsentGiven,
+            lastNameOptional: true, origin: ClientOrigin.Guest, phoneUnconfirmed: !command.PhoneConfirmed);
         await _repository.AddAsync(created, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return created.Id;

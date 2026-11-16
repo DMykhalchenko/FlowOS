@@ -82,6 +82,12 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
     // existed and not derivable from facts: no chip, not a guessed one.
     public ClientOrigin? Origin { get; private set; }
 
+    // DEC-282 item 5 / DEC-133 — «Записатися без облікового запису» is a path WITHOUT a code: the visitor typed a phone number
+    // nobody proved. The space sees «телефон не підтверджено», and an unconfirmed phone is never a dedup key — it neither
+    // finds an existing client nor is found by a verified phone later (the host merges by hand, DEC-277). False for every
+    // row that predates the flag: those phones were proven by a code, an account or the host's own hand.
+    public bool IsPhoneUnconfirmed { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
 
@@ -112,7 +118,8 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         string? phone = null,
         bool gdprConsentGiven = false,
         bool lastNameOptional = false,
-        ClientOrigin? origin = null)
+        ClientOrigin? origin = null,
+        bool phoneUnconfirmed = false)
     {
         if (string.IsNullOrWhiteSpace(firstName))
             throw new InvalidOperationException("crm.client_name_required");
@@ -123,6 +130,10 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
 
         var normalizedPhone = NormalizePhone(phone);
         var parsedEmail = ParseOptionalEmail(email);
+
+        // A flag on a phone that is not there would be a claim about nothing.
+        if (phoneUnconfirmed && normalizedPhone is null)
+            throw new InvalidOperationException("crm.unconfirmed_phone_requires_phone");
 
         var client = new Client(
             ClientId.New(),
@@ -135,7 +146,8 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
             GdprConsentGiven = true,
             GdprConsentAt = DateTimeOffset.UtcNow,
             RelationshipStartedAt = DateTimeOffset.UtcNow,
-            Origin = origin
+            Origin = origin,
+            IsPhoneUnconfirmed = phoneUnconfirmed
         };
 
         client._events.Add(new ClientCreated(

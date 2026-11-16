@@ -60,6 +60,8 @@ public sealed class CrmDbContext : DbContext
             b.Property(c => c.RelationshipStartedAt).HasColumnName("relationship_started_at");
             // A STRING (the append-only reason on ClientOrigin), nullable: a row that predates the field has none.
             b.Property(c => c.Origin).HasColumnName("origin").HasConversion<string>().HasMaxLength(32).IsRequired(false);
+            // DEC-282 item 5 — the visitor typed this phone and nothing proved it; false for every earlier row.
+            b.Property(c => c.IsPhoneUnconfirmed).HasColumnName("is_phone_unconfirmed").HasDefaultValue(false);
 
             // The roster's only honest axis (#2542) — «who joined, and when». Indexed because that is
             // exactly how it will be read: a tenant's clients, newest first, in a window.

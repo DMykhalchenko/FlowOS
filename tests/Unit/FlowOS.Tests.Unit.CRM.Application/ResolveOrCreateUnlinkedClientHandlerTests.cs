@@ -118,4 +118,81 @@ public sealed class ResolveOrCreateUnlinkedClientHandlerTests
         Assert.NotEqual(studioTypedDuplicateOne, resolved);
         Assert.NotEqual(studioTypedDuplicateTwo.Id, resolved.Value);
     }
+
+    // DEC-282 item 5 / DEC-133 — «Записатися без облікового запису»: the phone was typed and nothing proved it, so the
+    // record is flagged and the phone is not a dedup key, in either direction.
+    [Fact]
+    public async Task APathWithoutACode_CreatesAFlaggedClient_ThatSaysTheHostSeesItsPhoneUnconfirmed()
+    {
+        var clients = new FakeClientRepository();
+
+        var id = await new ResolveOrCreateUnlinkedClientHandler(clients).HandleAsync(
+            new ResolveOrCreateUnlinkedClientCommand(Tenant, "Олена", "Коваль", "+380501234567", GdprConsentGiven: true, PhoneConfirmed: false),
+            CancellationToken.None);
+
+        var client = await clients.FindAsync(id, Tenant, CancellationToken.None);
+        Assert.True(client!.IsPhoneUnconfirmed);
+        Assert.Equal("+380501234567", client.Phone);
+        Assert.Null(client.LinkedActorId);
+    }
+
+    [Fact]
+    public async Task AConfirmedClient_IsFlaggedNothing()
+    {
+        var clients = new FakeClientRepository();
+
+        var id = await new ResolveOrCreateUnlinkedClientHandler(clients).HandleAsync(
+            new ResolveOrCreateUnlinkedClientCommand(Tenant, "Олена", "Коваль", "+380501234567", GdprConsentGiven: true),
+            CancellationToken.None);
+
+        Assert.False((await clients.FindAsync(id, Tenant, CancellationToken.None))!.IsPhoneUnconfirmed);
+    }
+
+    [Fact]
+    public async Task AnUnconfirmedPhone_NeverLinksToAnExistingClient_ItCreatesAnotherForTheHostToMerge()
+    {
+        var clients = new FakeClientRepository();
+        var handler = new ResolveOrCreateUnlinkedClientHandler(clients);
+        var existing = await handler.HandleAsync(
+            new ResolveOrCreateUnlinkedClientCommand(Tenant, "Олена", "Коваль", "+380501234567", GdprConsentGiven: true),
+            CancellationToken.None);
+
+        var typed = await handler.HandleAsync(
+            new ResolveOrCreateUnlinkedClientCommand(Tenant, "Хтось", string.Empty, "+380501234567", GdprConsentGiven: true, PhoneConfirmed: false),
+            CancellationToken.None);
+
+        Assert.NotEqual(existing, typed);
+        Assert.False((await clients.FindAsync(existing, Tenant, CancellationToken.None))!.IsPhoneUnconfirmed);
+    }
+
+    [Fact]
+    public async Task AVerifiedPhone_NeverLandsOnAnUnconfirmedRecord()
+    {
+        var clients = new FakeClientRepository();
+        var handler = new ResolveOrCreateUnlinkedClientHandler(clients);
+        var typed = await handler.HandleAsync(
+            new ResolveOrCreateUnlinkedClientCommand(Tenant, "Хтось", string.Empty, "+380501234567", GdprConsentGiven: true, PhoneConfirmed: false),
+            CancellationToken.None);
+
+        var verified = await handler.HandleAsync(
+            new ResolveOrCreateUnlinkedClientCommand(Tenant, "Олена", "Коваль", "+380501234567", GdprConsentGiven: true),
+            CancellationToken.None);
+
+        Assert.NotEqual(typed, verified);
+        Assert.False((await clients.FindAsync(verified, Tenant, CancellationToken.None))!.IsPhoneUnconfirmed);
+    }
+
+    // A resubmission of the no-code form is not a dedup either: each is its own record and the host merges (DEC-277).
+    [Fact]
+    public async Task ARepeatedSubmissionWithoutACode_IsAnotherRecord_NotTheSameClient()
+    {
+        var clients = new FakeClientRepository();
+        var handler = new ResolveOrCreateUnlinkedClientHandler(clients);
+        var command = new ResolveOrCreateUnlinkedClientCommand(Tenant, "Олена", "Коваль", "+380501234567", GdprConsentGiven: true, PhoneConfirmed: false);
+
+        var first = await handler.HandleAsync(command, CancellationToken.None);
+        var again = await handler.HandleAsync(command, CancellationToken.None);
+
+        Assert.NotEqual(first, again);
+    }
 }

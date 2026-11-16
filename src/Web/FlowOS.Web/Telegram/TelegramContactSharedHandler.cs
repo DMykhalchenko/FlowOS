@@ -106,7 +106,7 @@ public sealed class TelegramContactSharedHandler : ITelegramUpdateHandler
             return;
         }
 
-        var matches = await _clients.FindByPhoneAsync(tenantId, phone.Value, cancellationToken).ConfigureAwait(false);
+        var matches = await _clients.FindByConfirmedPhoneAsync(tenantId, phone.Value, cancellationToken).ConfigureAwait(false);
 
         if (matches.Count != 1)
         {
