@@ -8758,6 +8758,7 @@
   </data>
   <data name="Booking.Guest.Code.ResendReady" xml:space="preserve">
     <value>Можна надіслати код ще раз</value>
+  </data>
   <data name="SignIn.Resend" xml:space="preserve">
     <value>Надіслати ще раз</value>
   </data>
