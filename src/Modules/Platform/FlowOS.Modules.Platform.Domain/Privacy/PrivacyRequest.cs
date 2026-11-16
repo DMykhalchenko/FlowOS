@@ -219,6 +219,10 @@ public sealed class PrivacyRequest : IPlatformOwned, IHasDomainEvents
         if (RequestType == PrivacyRequestType.DataExport && string.IsNullOrWhiteSpace(artifactReference))
             throw new InvalidOperationException("privacy.export_artifact_required");
 
+        // DEC-303: a deletion is completed only by executing it, after every step (ExecuteDeletion records the execution first).
+        if (RequestType == PrivacyRequestType.AccountDeletion && StepOf(PrivacyRequestStepKind.Executed) is null)
+            throw new InvalidOperationException("privacy.steps_incomplete");
+
         Resolve(PrivacyRequestStatus.Completed, resolvedBy, note, now);
         ArtifactReference = RequestType == PrivacyRequestType.DataExport ? artifactReference!.Trim() : null;
         _domainEvents.Add(new PrivacyRequestCompleted(ActorId, Id, RequestType, resolvedBy, now));

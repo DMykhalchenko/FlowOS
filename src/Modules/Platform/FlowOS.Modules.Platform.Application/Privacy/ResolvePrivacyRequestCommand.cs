@@ -40,6 +40,10 @@ public sealed class ResolvePrivacyRequestHandler
         var request = await _repository.FindByIdAsync(command.RequestId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("privacy.request_not_found");
 
+        // DEC-303: a deletion is not closed by a note — it is executed, after every step (AdvancePrivacyRequestStepHandler). A refusal still is.
+        if (command.Completed && request.RequestType == PrivacyRequestType.AccountDeletion)
+            throw new InvalidOperationException("privacy.steps_incomplete");
+
         if (command.Completed)
             request.Complete(command.ResolvedBy, command.Note, DateTimeOffset.UtcNow, command.ArtifactReference);
         else
