@@ -7018,6 +7018,15 @@
   <data name="Outbox.Sheet.Requeue" xml:space="preserve">
     <value>Поставити в чергу повторно</value>
   </data>
+  <data name="Outbox.Sheet.Reason" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="Outbox.Sheet.ReasonHint" xml:space="preserve">
+    <value>Піде в Аудит.</value>
+  </data>
+  <data name="Outbox.ErrReasonRequired" xml:space="preserve">
+    <value>Вкажіть причину повтору.</value>
+  </data>
   <data name="Outbox.Sheet.Working" xml:space="preserve">
     <value>Виконується…</value>
   </data>

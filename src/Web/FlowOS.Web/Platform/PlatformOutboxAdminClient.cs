@@ -31,7 +31,7 @@ public interface IPlatformOutboxAdminClient
     Task<MetricSection<IReadOnlyList<StuckOutboxMessageView>>> ListStuckAsync(CancellationToken cancellationToken);
 
     Task<OutboxActionResult> RequeueAsync(
-        Guid messageId, OperatorContext @operator, ClaimsPrincipal caller, CancellationToken cancellationToken);
+        Guid messageId, string reason, OperatorContext @operator, ClaimsPrincipal caller, CancellationToken cancellationToken);
 }
 
 // ADR-0014: every operation resolves what it needs from a FRESH IServiceScopeFactory child scope.
@@ -71,7 +71,7 @@ public sealed class PlatformOutboxAdminClient : IPlatformOutboxAdminClient
     }
 
     public async Task<OutboxActionResult> RequeueAsync(
-        Guid messageId, OperatorContext @operator, ClaimsPrincipal caller, CancellationToken cancellationToken)
+        Guid messageId, string reason, OperatorContext @operator, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         // Checked BEFORE the handler is ever called — a Support/Operator caller never causes a
         // handler to be re-invoked, let alone a message to be reset.
@@ -83,13 +83,13 @@ public sealed class PlatformOutboxAdminClient : IPlatformOutboxAdminClient
         try
         {
             await handler
-                .RequeueAsync(new RequeueOutboxMessageCommand(@operator, messageId), cancellationToken)
+                .RequeueAsync(new RequeueOutboxMessageCommand(@operator, messageId, reason), cancellationToken)
                 .ConfigureAwait(false);
             return OutboxActionResult.Ok();
         }
         catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
-            // platform.outbox.{not_found,not_stuck,requeue_unsafe_subscriber} reach the page as codes
+            // platform.outbox.{not_found,not_stuck,requeue_unsafe_subscriber,reason_required} reach the page as codes
             // it localizes. Filtered, not a bare catch of the type (#2453 — the shared-DbContext hazard
             // this predicate exists to guard against, same as SubscriptionAdminClient's own callers).
             return OutboxActionResult.Fail(ex.Message);

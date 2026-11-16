@@ -19,6 +19,10 @@ public sealed class RequeueOutboxMessageHandler
 
     public async Task RequeueAsync(RequeueOutboxMessageCommand command, CancellationToken cancellationToken)
     {
+        // Before anything is staged: a requeue without a reason is not half-done, it is not started (DEC-306).
+        if (string.IsNullOrWhiteSpace(command.Reason))
+            throw new InvalidOperationException("platform.outbox.reason_required");
+
         var outcome = await _outbox.TryStageRequeueAsync(command.MessageId, cancellationToken).ConfigureAwait(false);
 
         switch (outcome)
@@ -32,7 +36,7 @@ public sealed class RequeueOutboxMessageHandler
             case OutboxRequeueOutcome.Staged:
                 _audit.StageChange(
                     command.Operator, OperatorAuditActions.OutboxRequeue, OperatorAuditSubjectKind.OutboxMessage,
-                    command.MessageId, subjectStudioId: null, reason: null);
+                    command.MessageId, subjectStudioId: null, command.Reason.Trim());
                 await _outbox.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
                 break;
             default:

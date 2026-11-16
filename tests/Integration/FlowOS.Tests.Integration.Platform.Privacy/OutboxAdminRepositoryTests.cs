@@ -208,7 +208,7 @@ public sealed class OutboxAdminRepositoryTests(SharedPostgresContainer postgres)
             Repository(db, new FakeHandler("Booking.Created")),
             new OperatorAuditTrail(new OperatorAuditRepository(db)));
 
-        await handler.RequeueAsync(new RequeueOutboxMessageCommand(Operator, id), default);
+        await handler.RequeueAsync(new RequeueOutboxMessageCommand(Operator, id, "number fixed by the owner"), default);
 
         await using var verify = Db();
         var requeued = await verify.Set<OutboxMessage>().AsNoTracking().SingleAsync(m => m.Id == id);
@@ -232,7 +232,7 @@ public sealed class OutboxAdminRepositoryTests(SharedPostgresContainer postgres)
             new OperatorAuditTrail(new OperatorAuditRepository(db)));
 
         await Assert.ThrowsAsync<InvalidOperationException>(
-            () => handler.RequeueAsync(new RequeueOutboxMessageCommand(Operator, id), default));
+            () => handler.RequeueAsync(new RequeueOutboxMessageCommand(Operator, id, "number fixed by the owner"), default));
 
         await using var verify = Db();
         Assert.Empty(await new OperatorAuditRepository(verify)

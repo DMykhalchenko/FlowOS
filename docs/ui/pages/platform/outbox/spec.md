@@ -56,10 +56,10 @@ same section/row/unknown/retry shapes, `.ox-*` in place of `.nf-*`:
   itself, so requeue is always a deliberate second step. Support/Operator sees the same sheet with no
   Requeue action (read-only, DEC-138).
 - **Requeue confirmation** — the subscriber sheet's own action, not a separate dialog: naming the message
-  again, the subscriber list again, and a single «Поставити в чергу повторно» control. No reason field —
-  unlike an account-control action, a requeue changes no one's access and states no claim about a person,
-  so DEC-141's reason requirement does not transfer here; the audit entry's subject (the message) and
-  action already say what happened.
+  again, the subscriber list again, a **mandatory reason** («Причина» — «Піде в Аудит», DEC-306 / D34-F4,
+  board `PlatformDelivery`) and a single «Поставити в чергу повторно» control that stays inactive until the
+  reason is typed. It was «no reason field» until DEC-306 made a reason mandatory for every changing
+  action of the operator; the handler refuses a blank one (`platform.outbox.reason_required`) as well.
 - **Count tile** feeding `/platform/home`'s work-queue list (page-canon's *Platform home* bullet) — the
   same `Unknown is not zero` mechanism every home-page tile already uses.
 - **Empty line** (`.ox-empty`) — «Немає застряглих подій» — the page's good state, no icon.
