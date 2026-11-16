@@ -22,6 +22,23 @@ public sealed class CookieConsentTests : FlowOSTestContext
         Assert.Equal("region", section.GetAttribute("role"));
     }
 
+    // DEC-289 item 5 (D31-L1, #7521) — every switch is named by the caption of its own row, so a screen reader says «Analytics» and not «switch».
+    [Fact]
+    public void EverySwitch_IsNamedByTheCaptionOfItsRow()
+    {
+        var cut = Render<CookieConsent>();
+
+        var rows = cut.FindAll(".cc-row");
+        Assert.Equal(3, rows.Count);
+        foreach (var row in rows)
+        {
+            var caption = row.QuerySelector(".cc-row-name")!.TextContent.Trim();
+            var toggle = row.QuerySelector("[role=switch]")!;
+            Assert.False(string.IsNullOrWhiteSpace(caption));
+            Assert.Equal(caption, toggle.GetAttribute("aria-label"));
+        }
+    }
+
     [Fact]
     public void AnalyticsAndMarketing_AreNotPreChecked()
     {

@@ -25,13 +25,16 @@
             }
         </div>
         <div class="apr-seg-label">@Localizer["AppearanceSettings.Language"]</div>
-        <form method="post" action="/culture/set" class="apr-seg" role="radiogroup" aria-label="@Localizer["AppearanceSettings.Language"]">
+        @* A <form> may not carry role=radiogroup (axe aria-allowed-role, #7521): the form posts, the group is the element inside it. *@
+        <form method="post" action="/culture/set">
             <input type="hidden" name="returnUrl" value="@ReturnUrl" />
-            @foreach (var lang in Cultures)
-            {
-                <button type="submit" class="apr-seg-item" role="radio" name="culture" value="@lang"
-                        aria-checked="@(lang == CurrentCulture ? "true" : "false")">@Localizer[$"AppearanceSettings.Language{lang}"]</button>
-            }
+            <div class="apr-seg" role="radiogroup" aria-label="@Localizer["AppearanceSettings.Language"]">
+                @foreach (var lang in Cultures)
+                {
+                    <button type="submit" class="apr-seg-item" role="radio" name="culture" value="@lang"
+                            aria-checked="@(lang == CurrentCulture ? "true" : "false")">@Localizer[$"AppearanceSettings.Language{lang}"]</button>
+                }
+            </div>
         </form>
     }
     else

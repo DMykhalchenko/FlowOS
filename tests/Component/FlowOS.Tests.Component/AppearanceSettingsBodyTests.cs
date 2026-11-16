@@ -26,6 +26,36 @@ public sealed class AppearanceSettingsBodyTests : FlowOSTestContext
         cut.Find("button.flow-switch[role=switch]");
     }
 
+    // DEC-289 item 5 (D31-L1, #7521) — «Текст у календарі» is named by the caption of its row.
+    [Fact]
+    public void CalendarTextSwitch_IsNamedByTheCaptionOfItsRow()
+    {
+        var cut = Render<AppearanceSettingsBody>();
+
+        var row = cut.FindAll(".apr-row").Last();
+        var caption = row.QuerySelector(".k")!.TextContent.Trim();
+        Assert.False(string.IsNullOrWhiteSpace(caption));
+        Assert.Equal(caption, row.QuerySelector("[role=switch]")!.GetAttribute("aria-label"));
+    }
+
+    // The segmented form (boards Profile / NavProfile): the two groups are named by their label, and every choice is a radio named by its own text.
+    [Fact]
+    public void SegmentedChoices_AreRadiosNamedByTheirText_InGroupsNamedByTheirLabel()
+    {
+        JSInterop.Setup<string>("flowosTheme.getMode").SetResult("light");
+        var cut = Render<AppearanceSettingsBody>(p => p.Add(c => c.Segmented, true));
+
+        var groups = cut.FindAll("[role=radiogroup]");
+        Assert.Equal(2, groups.Count);
+        Assert.All(groups, g => Assert.False(string.IsNullOrWhiteSpace(g.GetAttribute("aria-label"))));
+        // axe aria-allowed-role: a <form> cannot be a radiogroup, so the group sits inside the form that posts the language.
+        Assert.Empty(cut.FindAll("form[role]"));
+        Assert.Single(cut.FindAll("form [role=radiogroup]"));
+        var radios = cut.FindAll("[role=radio]");
+        Assert.NotEmpty(radios);
+        Assert.All(radios, r => Assert.False(string.IsNullOrWhiteSpace(r.GetAttribute("aria-label") ?? r.TextContent)));
+    }
+
     // #7228 — «Текст у календарі»: off by default, applied the moment it is pressed, stored on the device.
     [Fact]
     public void CalendarTextSwitch_IsOffByDefault()
