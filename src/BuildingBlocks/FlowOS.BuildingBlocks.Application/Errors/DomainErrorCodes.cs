@@ -143,6 +143,11 @@ public static class DomainErrorCodes
         // A row that failed to be CREATED for a reason the domain did not name (a storage failure,
         // e.g.). The row is reported, not the batch — see ConfirmScheduleImportHandler.
         public const string ImportRowNotCreated = "schedule.import.row_not_created";
+        // DEC-251 / DEC-254 (#7430) — a leader named in a row who is not among the space's teachers and instructors: the import stops at the row, with the name
+        // carried so the host can add the instructor, pick one from the list, or skip the row.
+        public const string ImportLeaderUnknown = "schedule.import.leader_unknown";
+        // D21-I3 (#7430) — the first line of a paste that looks like column titles is not data, but the heuristic can be wrong, so it is a skipped row with this reason, not a vanished one.
+        public const string ImportRowIsHeader = "schedule.import.row_is_header";
 
         // Google v2 G1 (#10255) — a Google Calendar / iCalendar (.ics) export read as a schedule source.
         public const string IcsNotACalendar = "schedule.import.ics_not_a_calendar";
