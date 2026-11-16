@@ -186,6 +186,7 @@ public sealed class RouteByOwnerPublicDoorsTests : IDisposable
             ["Email"] = string.Empty,
             ["Code"] = CodeSentTo(phone),
             ["PaymentWay"] = string.Empty,
+            ["MarketingNews"] = string.Empty,
         };
 
         var response = await http.PostAsync("/public/book/register", new FormUrlEncodedContent(fields));
