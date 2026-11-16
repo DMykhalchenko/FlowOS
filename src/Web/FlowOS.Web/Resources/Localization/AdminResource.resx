@@ -5330,7 +5330,7 @@
     <value>Users</value>
   </data>
   <data name="Users.SearchLabel" xml:space="preserve">
-    <value>Phone, email or account key</value>
+    <value>Phone or its last digits, email or account key</value>
   </data>
   <data name="Users.SearchKey" xml:space="preserve">
     <value>Search</value>
@@ -5456,7 +5456,7 @@
     <value>Telegram since {0}</value>
   </data>
   <data name="Users.SearchPlaceholder" xml:space="preserve">
-    <value>Phone, email or key</value>
+    <value>Phone, last digits, email or key</value>
   </data>
   <data name="Studios.Heading" xml:space="preserve">
     <value>Studios</value>

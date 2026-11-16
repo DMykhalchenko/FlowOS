@@ -4265,6 +4265,9 @@ Email: {Email}
   <data name="Sms.practitioner.instructor_invited" xml:space="preserve">
     <value>{0}, вас запрошено до FlowOS як ведучого. Прийняти запрошення: {1}</value>
   </data>
+  <data name="Sms.platform.accounts_merged" xml:space="preserve">
+    <value>FlowOS: ваші два облікові записи обʼєднано в один. Входьте з цим номером, як і раніше. Якщо це були не ви — одразу напишіть у підтримку.</value>
+  </data>
   <data name="MyStudentCard.Write" xml:space="preserve">
     <value>Написати</value>
   </data>

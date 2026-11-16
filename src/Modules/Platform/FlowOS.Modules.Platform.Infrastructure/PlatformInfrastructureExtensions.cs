@@ -223,6 +223,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<EnsureAccountDeletionRequestedHandler>();
         services.AddScoped<AdvancePrivacyRequestStepHandler>();
         services.AddScoped<EraseDeletedAccountHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Merges.NotifyMergeSurvivorHandler>();
         services.AddScoped<GetMyPrivacyRequestsQueryHandler>();
         services.AddScoped<GetPrivacyRequestByIdQueryHandler>();
         // #3860 — the operator queue and the human resolution it records.

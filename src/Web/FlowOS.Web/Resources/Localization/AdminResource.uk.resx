@@ -5330,7 +5330,7 @@
     <value>Користувачі</value>
   </data>
   <data name="Users.SearchLabel" xml:space="preserve">
-    <value>Телефон, email або ключ акаунта</value>
+    <value>Телефон або його останні цифри, email чи ключ облікового запису</value>
   </data>
   <data name="Users.SearchKey" xml:space="preserve">
     <value>Знайти</value>
@@ -5456,7 +5456,7 @@
     <value>Telegram з {0}</value>
   </data>
   <data name="Users.SearchPlaceholder" xml:space="preserve">
-    <value>Телефон, email або ключ</value>
+    <value>Телефон, останні цифри, email або ключ</value>
   </data>
   <data name="Studios.Heading" xml:space="preserve">
     <value>Простори</value>

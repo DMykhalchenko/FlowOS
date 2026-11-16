@@ -4292,6 +4292,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Sms.practitioner.instructor_invited" xml:space="preserve">
     <value>{0}, you have been invited to FlowOS as a leader. Accept the invitation: {1}</value>
   </data>
+  <data name="Sms.platform.accounts_merged" xml:space="preserve">
+    <value>FlowOS: your two accounts were merged into one. Sign in with this number as before. If this was not you, write to support at once.</value>
+  </data>
   <data name="MyStudentCard.Write" xml:space="preserve">
     <value>Write</value>
   </data>
