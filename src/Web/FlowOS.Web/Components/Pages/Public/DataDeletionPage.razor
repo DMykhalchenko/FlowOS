@@ -33,6 +33,47 @@
         <p class="dd-lead">@Localizer["DataDeletion.Lead"]</p>
     </header>
 
+    @if (_mine is { } mine)
+    {
+        @* Board DataDeletionStatus (DEC-326, D38-D2): the person's own open deletion request as STEPS — received → identity confirmed → spaces
+           notified N of M → deleted — with the date it is done by, and «Скасувати запит» only until the first space is told. Who did a step is
+           the operator audit's, not the requester's: no name here. *@
+        <section class="dd-req" aria-labelledby="dd-req-h">
+            <p class="dd-eyebrow">@string.Format(CultureInfo.CurrentCulture, Localizer["DataDeletion.Req.Eyebrow"].Value, When(mine.RequestedAtUtc))</p>
+            <h2 id="dd-req-h" class="dd-sub">@Localizer["DataDeletion.Req.Title"]</h2>
+            <p class="dd-lead">@string.Format(CultureInfo.CurrentCulture, Localizer["DataDeletion.Req.Due"].Value, When(mine.RequestedAtUtc + PrivacyResponseDeadlines.FulfilmentPromise))</p>
+            <ol class="dd-steps">
+                <li class="dd-step dd-step--done">
+                    <span class="dd-step-name">@Localizer["DataDeletion.Req.StepReceived"]</span>
+                    <span class="dd-step-sub">@StudioTime.ToDisplay(mine.RequestedAtUtc).ToString("d MMMM, HH:mm", CultureInfo.CurrentCulture)</span>
+                </li>
+                <li class="dd-step @(StepDone(mine, "Confirmed") ? "dd-step--done" : null)">
+                    <span class="dd-step-name">@Localizer["DataDeletion.Req.StepConfirmed"]</span>
+                </li>
+                <li class="dd-step @(StepDone(mine, "SpacesNotified") ? "dd-step--done" : null)">
+                    <span class="dd-step-name">@SpacesText(mine)</span>
+                </li>
+                <li class="dd-step">
+                    <span class="dd-step-name">@Localizer["DataDeletion.Req.StepDeleted"]</span>
+                    <span class="dd-step-sub">@Localizer["DataDeletion.Req.StepDeletedNote"]</span>
+                </li>
+            </ol>
+            @if (mine.CanCancel)
+            {
+                <p class="dd-note">@Localizer["DataDeletion.Req.CancelNote"]</p>
+                <button type="button" class="dd-key" disabled="@_busy" @onclick="CancelMineAsync">@Localizer["DataDeletion.Req.Cancel"]</button>
+            }
+            else
+            {
+                <p class="dd-note">@Localizer["DataDeletion.Req.NoCancelNote"]</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(_requestError))
+            {
+                <p class="dd-note dd-note--error" role="alert">@_requestError</p>
+            }
+        </section>
+    }
+
     @if (!string.IsNullOrWhiteSpace(Code))
     {
         <section class="dd-status" aria-live="polite">
@@ -144,7 +185,10 @@
             }
             else
             {
-                <button type="button" class="dd-key dd-key--danger" @onclick="() => BeginConfirm(RequestKind.Deletion)">@Localizer["DataDeletion.Key.Delete"]</button>
+                @if (_mine is null)
+                {
+                    <button type="button" class="dd-key dd-key--danger" @onclick="() => BeginConfirm(RequestKind.Deletion)">@Localizer["DataDeletion.Key.Delete"]</button>
+                }
                 <button type="button" class="dd-key" @onclick="() => BeginConfirm(RequestKind.Export)">@Localizer["DataDeletion.Key.Copy"]</button>
             }
 
@@ -185,6 +229,58 @@
     private string? _sent;
     private string? _requestError;
 
+    // DEC-326: the signed-in person's own OPEN deletion request, if any.
+    private PrivacyRequestDto? _mine;
+
+    private string When(DateTimeOffset at) => StudioTime.ToDisplay(at).ToString("d MMMM", CultureInfo.CurrentCulture);
+
+    private static bool StepDone(PrivacyRequestDto request, string kind) =>
+        request.Steps?.Any(x => x.Kind == kind && x.Done == x.Total) == true;
+
+    private string SpacesText(PrivacyRequestDto request) =>
+        request.Steps?.FirstOrDefault(x => x.Kind == "SpacesNotified") is { } step
+            ? string.Format(CultureInfo.CurrentCulture, Localizer["DataDeletion.Req.StepSpacesCount"].Value, step.Done, step.Total)
+            : Localizer["DataDeletion.Req.StepSpaces"].Value;
+
+    private async Task LoadMineAsync()
+    {
+        if (_actorId is not { } actor)
+            return;
+
+        var requests = await PrivacyClient.GetMyRequestsAsync(actor, CancellationToken.None);
+        _mine = requests.FirstOrDefault(r =>
+            r.RequestType == nameof(PrivacyRequestType.AccountDeletion) && r.Status == nameof(PrivacyRequestStatus.Requested));
+    }
+
+    private async Task CancelMineAsync()
+    {
+        if (_busy || _mine is not { CanCancel: true } mine || _actorId is not { } actor)
+            return;
+
+        _busy = true;
+        _requestError = null;
+        try
+        {
+            var result = await PrivacyClient.CancelRequestAsync(actor, mine.Id, CancellationToken.None);
+            if (result.Success)
+            {
+                _sent = Localizer["DataDeletion.Req.Cancelled"];
+                await LoadMineAsync();
+            }
+            else
+            {
+                _requestError = result.ErrorCode == "privacy.cancel_after_spaces_notified"
+                    ? Localizer["DataDeletion.Req.ErrSpacesNotified"]
+                    : Shared["PrivacySettings.ErrGeneric"];
+                await LoadMineAsync();
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
     private PrivacyRequestStatusDto? _request;
     private bool _loading;
     private bool _error;
@@ -211,6 +307,8 @@
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         if (value is not null && Guid.TryParse(value, out var actorId))
             _actorId = actorId;
+
+        await LoadMineAsync();
     }
 
     private void BeginConfirm(RequestKind kind)
@@ -244,6 +342,7 @@
             {
                 _confirming = null;
                 _sent = sent;
+                await LoadMineAsync();
             }
             else
             {

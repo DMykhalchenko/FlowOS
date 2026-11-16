@@ -5917,6 +5917,9 @@
   <data name="Audit.Action.platform.privacy.reject" xml:space="preserve">
     <value>Rejected a privacy request</value>
   </data>
+  <data name="Audit.Action.platform.privacy.cancel" xml:space="preserve">
+    <value>Privacy request withdrawn by the person</value>
+  </data>
   <data name="Audit.Action.platform.privacy.step_confirmed" xml:space="preserve">
     <value>Identity of the person confirmed (privacy request)</value>
   </data>

@@ -12,4 +12,6 @@ public enum PrivacyRequestStatus
     Requested,
     Completed,
     Rejected,
+    // DEC-326 (#7594): the person withdrew an account-deletion request before the spaces were told. Appended — the status is stored by name.
+    Cancelled,
 }

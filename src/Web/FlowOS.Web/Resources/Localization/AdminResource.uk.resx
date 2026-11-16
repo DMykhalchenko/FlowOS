@@ -5917,6 +5917,9 @@
   <data name="Audit.Action.platform.privacy.reject" xml:space="preserve">
     <value>Відхилено запит щодо приватності</value>
   </data>
+  <data name="Audit.Action.platform.privacy.cancel" xml:space="preserve">
+    <value>Запит щодо приватності скасовано особою</value>
+  </data>
   <data name="Audit.Action.platform.privacy.step_confirmed" xml:space="preserve">
     <value>Особу підтверджено (запит щодо приватності)</value>
   </data>

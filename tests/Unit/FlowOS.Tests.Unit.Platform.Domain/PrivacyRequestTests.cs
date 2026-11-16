@@ -316,4 +316,64 @@ public class PrivacyRequestTests
             Assert.Throws<InvalidOperationException>(() => request.Complete("op@x.test", "erased", At)).Message);
         Assert.Equal(PrivacyRequestStatus.Requested, request.Status);
     }
+
+    // DEC-326 (#7594): the person withdraws a deletion request, only before the spaces are notified.
+    [Fact]
+    public void Cancel_BeforeTheSpacesAreNotified_MarksItCancelled_RaisesTheEvent_AndLeavesItUnresolved()
+    {
+        var request = Deletion();
+        request.ConfirmIdentity("op@x.test", At);
+        request.ClearDomainEvents();
+
+        request.Cancel(At);
+
+        Assert.Equal(PrivacyRequestStatus.Cancelled, request.Status);
+        Assert.Null(request.ResolvedAtUtc);
+        var evt = Assert.IsType<PrivacyRequestCancelled>(Assert.Single(request.DomainEvents));
+        Assert.Equal(request.Id, evt.RequestId);
+    }
+
+    [Theory]
+    [InlineData(0, 3)]
+    [InlineData(2, 3)]
+    [InlineData(3, 3)]
+    [InlineData(0, 0)]
+    public void Cancel_OnceTheSpacesStepHasStarted_IsRefused_AndLeavesItOpen(int notified, int total)
+    {
+        var request = Deletion();
+        request.ConfirmIdentity("op@x.test", At);
+        request.RecordFound("op@x.test", At);
+        request.RecordSpacesNotified("op@x.test", notified, total, At);
+        request.ClearDomainEvents();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => request.Cancel(At));
+
+        Assert.Equal("privacy.cancel_after_spaces_notified", ex.Message);
+        Assert.Equal(PrivacyRequestStatus.Requested, request.Status);
+        Assert.Empty(request.DomainEvents);
+    }
+
+    [Fact]
+    public void Cancel_OfAnExport_OrAResolvedRequest_IsRefused()
+    {
+        var export = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, At);
+        Assert.Equal("privacy.cancel_only_deletion", Assert.Throws<InvalidOperationException>(() => export.Cancel(At)).Message);
+
+        var cancelled = Deletion();
+        cancelled.Cancel(At);
+        Assert.Equal("privacy.request_already_resolved", Assert.Throws<InvalidOperationException>(() => cancelled.Cancel(At)).Message);
+    }
+
+    [Fact]
+    public void ACancelledDeletion_CannotBeExecutedOrRefusedAfterwards()
+    {
+        var request = Deletion();
+        request.ConfirmIdentity("op@x.test", At);
+        request.RecordFound("op@x.test", At);
+        request.Cancel(At);
+
+        Assert.Throws<InvalidOperationException>(() => request.RecordSpacesNotified("op@x.test", 1, 1, At));
+        Assert.Throws<InvalidOperationException>(() => request.ExecuteDeletion("op@x.test", null, At));
+        Assert.Throws<InvalidOperationException>(() => request.Reject("op@x.test", "no", At));
+    }
 }
