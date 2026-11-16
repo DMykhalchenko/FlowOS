@@ -203,6 +203,10 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // #7005 / DEC-137 §9 — an empty duplicate that released its keys without a merge.
             b.Property(u => u.KeysReleasedByActionId)
              .HasColumnName("keys_released_by_action_id");
+            // DEC-303 (#7556) — presence means the person's account was erased by an executed deletion request.
+            b.Property(u => u.DeletedAtUtc)
+             .HasColumnName("deleted_at_utc");
+            b.Ignore(u => u.IsDeleted);
         });
 
         builder.Entity<Tenant>(b =>

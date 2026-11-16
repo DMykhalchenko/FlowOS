@@ -221,6 +221,8 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<RequestAccountDeletionHandler>();
         // #3855 — the idempotent variant the Meta data-deletion callback needs (Meta retries).
         services.AddScoped<EnsureAccountDeletionRequestedHandler>();
+        services.AddScoped<AdvancePrivacyRequestStepHandler>();
+        services.AddScoped<EraseDeletedAccountHandler>();
         services.AddScoped<GetMyPrivacyRequestsQueryHandler>();
         services.AddScoped<GetPrivacyRequestByIdQueryHandler>();
         // #3860 — the operator queue and the human resolution it records.
