@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Catalogue;
+using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,7 +24,11 @@ public sealed record StudioBusinessFacts(
     bool IsSportsActivityLocation,
     string TimeZoneId = StudioBusinessFacts.DefaultTimeZoneId,
     District? District = null,
-    IReadOnlyList<string>? Disciplines = null)
+    IReadOnlyList<string>? Disciplines = null,
+    // DEC-413 item 7 — the city the district sits in, for containedInPlace; set only together with a District.
+    City? City = null,
+    // DEC-413 item 4 — what the space stated about its premises, in the viewer's language; only the kinds the markup names.
+    IReadOnlyList<AmenityFeatureFact>? Amenities = null)
 {
     /// <summary>The zone a studio's class times are written in when the tenant carries none (every studio is in Ukraine today).</summary>
     public const string DefaultTimeZoneId = "Europe/Kyiv";
@@ -35,10 +40,13 @@ public sealed record StudioBusinessFacts(
     public static async Task<StudioBusinessFacts> ReadAsync(IServiceProvider scope, Tenant tenant, CancellationToken cancellationToken)
     {
         var taught = await scope.GetRequiredService<ITenantTaughtDisciplinesReader>().GetAsync(tenant.Id, cancellationToken).ConfigureAwait(false);
-        return From(tenant, taught, scope.GetRequiredService<ICatalogueReader>(), scope.GetService<ICityReference>());
+        var conditions = await scope.GetRequiredService<GetPlaceConditionsHandler>()
+            .HandleAsync(new GetPlaceConditionsQuery(tenant.Id, System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName), cancellationToken).ConfigureAwait(false);
+        return From(tenant, taught, scope.GetRequiredService<ICatalogueReader>(), scope.GetService<ICityReference>(), AmenityFeatureFact.From(conditions));
     }
 
-    public static StudioBusinessFacts From(Tenant tenant, IReadOnlyList<string> taughtDisciplines, ICatalogueReader catalogue, ICityReference? cities = null) =>
+    public static StudioBusinessFacts From(
+        Tenant tenant, IReadOnlyList<string> taughtDisciplines, ICatalogueReader catalogue, ICityReference? cities = null, IReadOnlyList<AmenityFeatureFact>? amenities = null) =>
         new(
             tenant.Gallery.FirstOrDefault().Key ?? tenant.LogoRef,
             tenant.Coordinates?.Latitude,
@@ -47,12 +55,20 @@ public sealed record StudioBusinessFacts(
             IsMovementBodyOnly(taughtDisciplines, catalogue),
             string.IsNullOrWhiteSpace(tenant.TimeZoneId) ? DefaultTimeZoneId : tenant.TimeZoneId,
             DistrictOf(tenant, cities),
-            taughtDisciplines);
+            taughtDisciplines,
+            CityOf(tenant, cities),
+            amenities);
 
     // A stored slug counts only while it is on the list of the city the address names NOW: a space that moved city must not carry a stale district onto a public page.
     internal static District? DistrictOf(Tenant tenant, ICityReference? cities) =>
         cities is not null && cities.TryResolveLocality(tenant.AddressLocality, out var city) && city.TryGetDistrict(tenant.AddressDistrict, out var district)
             ? district
+            : null;
+
+    // The city goes with its district (item 7): it exists only when the district does, so the markup never names a city the page does not say.
+    internal static City? CityOf(Tenant tenant, ICityReference? cities) =>
+        cities is not null && cities.TryResolveLocality(tenant.AddressLocality, out var city) && city.TryGetDistrict(tenant.AddressDistrict, out _)
+            ? city
             : null;
 
     // A discipline the catalogue does not know, or one with no direction, is NOT movement-body: the subtype is claimed only when every discipline is known to be.

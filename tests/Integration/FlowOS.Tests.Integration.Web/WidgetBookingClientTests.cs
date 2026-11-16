@@ -108,6 +108,31 @@ public sealed class WidgetBookingClientTests : IDisposable
         Assert.NotEqual(default, consent.AtUtc);
     }
 
+    // DEC-413 item 4 — the facts both public pages build the business markup from are read from the space's stated premises in a real host: the handler resolves, only the kinds the markup names come back, and a space that
+    // stated nothing carries no amenity.
+    [Fact]
+    public async Task TheBusinessFacts_CarryOnlyTheAmenitiesTheSpaceStated_ReadThroughTheHost()
+    {
+        var studio = await SeedStudioAsync();
+        using var scope = _factory.Services.CreateScope();
+        var services = scope.ServiceProvider;
+        var tenant = await services.GetRequiredService<ITenantRepository>().FindAsync(studio.Id, CancellationToken.None);
+
+        var before = await FlowOS.Web.SEO.StudioBusinessFacts.ReadAsync(services, tenant!, CancellationToken.None);
+        Assert.True(before.Amenities is null or { Count: 0 });
+
+        await services.GetRequiredService<FlowOS.Modules.Platform.Application.Places.SetPlaceAmenitiesHandler>().HandleAsync(
+            new FlowOS.Modules.Platform.Application.Places.SetPlaceAmenitiesCommand(
+                studio.Id,
+                [new("power.generator", 6, null, null, null, null, null, null), new("comfort.towels", null, null, null, null, null, null, null)],
+                [], "test"),
+            CancellationToken.None);
+
+        var after = await FlowOS.Web.SEO.StudioBusinessFacts.ReadAsync(services, tenant!, CancellationToken.None);
+        var feature = Assert.Single(after.Amenities!);
+        Assert.Contains("6", feature.Detail);
+    }
+
     // Owner ruling 2026-10-10: a known phone books as its account, on the code alone.
     [Fact]
     public async Task ANumberKeyedToOneAccount_IsBookedAsThatAccountsLinkedClient_WithNoNameAsked()
