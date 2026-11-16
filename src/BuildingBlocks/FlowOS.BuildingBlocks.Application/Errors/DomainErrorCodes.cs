@@ -247,6 +247,12 @@ public static class DomainErrorCodes
         public const string InvalidWaitlistTransition = "booking.invalid_waitlist_transition";
     }
 
+    // DEC-295 item 1 (#7538) — the last way to sign in is not removed. The same literal as SignInWays.LastWayKey (the domain cannot reference this file); a test holds them equal.
+    public static class SignIn
+    {
+        public const string LastWay = "sign_in.last_way";
+    }
+
     // D52-E10 (#9904) — the leader of a class in a space they do not host adds a person to it. Each is a reason shown to the leader, never nothing.
     public static class LeaderAdd
     {
