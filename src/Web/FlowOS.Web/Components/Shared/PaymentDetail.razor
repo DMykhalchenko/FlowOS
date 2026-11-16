@@ -14,6 +14,7 @@
 @using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Modules.Payments.Application.Queries
 @inject IHostPaymentClient PaymentClient
+@inject FlowOS.Web.Components.ShellNotices Notices
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> AdminLocalizer
@@ -532,14 +533,21 @@
 
         try
         {
+            var actor = await ResolveViewerAsync();
             var result = await PaymentClient.SettleRefundAsync(
-                TenantId, Payment.Payment.Id, amountKopecks: null, SettleReason, CancellationToken.None);
+                TenantId, Payment.Payment.Id, amountKopecks: null, SettleReason, (actor?.Value ?? TenantId).ToString(), CancellationToken.None);
 
             _busy = false;
 
             switch (result)
             {
                 case HostSettleRefundResult.Confirmed:
+                    await OnSettled.InvokeAsync();
+                    return;
+                case HostSettleRefundResult.ConfirmedInCash:
+                case HostSettleRefundResult.ConfirmedSameWayCashOff:
+                case HostSettleRefundResult.ConfirmedSameWayPartial:
+                    Notices.ShowToast(AdminLocalizer[RefundToastKey(result), AdminMoneyDisplay.Format(Payment.Payment.AmountKopecks)].Value);
                     await OnSettled.InvokeAsync();
                     return;
                 case HostSettleRefundResult.Rejected:
@@ -619,4 +627,12 @@
         _livePollCts?.Dispose();
         Dock.Exit(_dockToken);
     }
+
+    // Boards PaymentsRefundCash / PaymentsRefundSameWay / PaymentsRefundSameWayPart — the toast names the way the money went and why, when it was not the chosen one.
+    private static string RefundToastKey(HostSettleRefundResult result) => result switch
+    {
+        HostSettleRefundResult.ConfirmedInCash => "Payments.RefundDoneCash",
+        HostSettleRefundResult.ConfirmedSameWayCashOff => "Payments.RefundDoneSameWayCashOff",
+        _ => "Payments.RefundDoneSameWayPart",
+    };
 }

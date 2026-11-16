@@ -9574,4 +9574,13 @@
   <data name="Overview.EmptyActionTeacher" xml:space="preserve">
     <value>Відкрити розклад</value>
   </data>
+  <data name="Payments.RefundDoneCash" xml:space="preserve">
+    <value>Повернено готівкою · {0}</value>
+  </data>
+  <data name="Payments.RefundDoneSameWayCashOff" xml:space="preserve">
+    <value>Повернено на картку · готівку вимкнено</value>
+  </data>
+  <data name="Payments.RefundDoneSameWayPart" xml:space="preserve">
+    <value>Частину повернено на картку · готівкою повертають усю суму</value>
+  </data>
 </root>

@@ -87,11 +87,6 @@ public sealed class OrphanedHandlerGuardTests
     // first reading would have thrown away an open Feature's application layer, tests and all.
     private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
     {
-        // #7440 (DEC-260, layer 1/2): the tenant's cash switch and refund way, and the refund by the chosen way — their callers (the settings body, the pay sheets, «Повернути») are layer 2.
-        ["GetTenantPaymentSettingsQueryHandler"] = "#7440",
-        ["RefundByChosenWayHandler"] = "#7440",
-        ["SetCashAcceptedHandler"] = "#7440",
-        ["SetRefundDestinationHandler"] = "#7440",
         // #7464 (DEC-270): the demand of a space is read here; its caller is the surface #7469 («Попит», the two groups and «Створити»), which this task blocks.
         // ── #2559, the original nineteen ──────────────────────────────────────────────────────────────
         // PromoteFromWaitlistHandler came OFF this list when it was wired: BookingCancelled now says which

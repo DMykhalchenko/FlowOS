@@ -581,6 +581,8 @@ public abstract class FlowOSTestContext : BunitContext
         // the fix belongs where the next page to need it will also find it (the lesson of #2928).
         // Defaults are the quiet ones — no provider, policy Off — so no existing test starts seeing a note.
         Services.AddScoped<IPaymentProviderConnectionsClient, NullPaymentProviderConnectionsClient>();
+        Services.AddSingleton<FakeTenantPaymentSettingsClient>();
+        Services.AddScoped<FlowOS.Web.Payments.ITenantPaymentSettingsClient>(sp => sp.GetRequiredService<FakeTenantPaymentSettingsClient>());
 
         // #5571 — CreateSlotPage now injects IHostLeaseClient to predict whether the slot it is about to
         // create will resolve to a leasing practitioner (DEC-094 rule 2) rather than the studio, so its
@@ -1521,6 +1523,26 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyList<FlowOS.Web.ContentHub.PublicContentPageLink>> ListPublishedPagesAsync(
             PlatformActorId actorId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.ContentHub.PublicContentPageLink>>([]);
+    }
+
+    // DEC-260 — the studio's cash switch and refund way; a test reads or sets .Current and sees what was written to it.
+    public sealed class FakeTenantPaymentSettingsClient : FlowOS.Web.Payments.ITenantPaymentSettingsClient
+    {
+        public FlowOS.Modules.Payments.Application.Queries.TenantPaymentSettings Current { get; set; } = FlowOS.Modules.Payments.Application.Queries.TenantPaymentSettings.Default;
+
+        public Task<FlowOS.Modules.Payments.Application.Queries.TenantPaymentSettings> GetAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(Current);
+
+        public Task SetCashAcceptedAsync(Guid tenantId, bool accepted, CancellationToken cancellationToken)
+        {
+            Current = Current with { CashAccepted = accepted };
+            return Task.CompletedTask;
+        }
+
+        public Task SetRefundDestinationAsync(Guid tenantId, FlowOS.Modules.Payments.Domain.ValueObjects.RefundDestination destination, CancellationToken cancellationToken)
+        {
+            Current = Current with { RefundDestination = destination };
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class NullPaymentProviderConnectionsClient : IPaymentProviderConnectionsClient

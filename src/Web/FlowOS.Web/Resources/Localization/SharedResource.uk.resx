@@ -5048,4 +5048,40 @@ Email: {Email}
   <data name="Nav.SpaceSections" xml:space="preserve">
     <value>Розділи простору</value>
   </data>
+  <data name="PaymentsSettings.CashHeading" xml:space="preserve">
+    <value>На місці</value>
+  </data>
+  <data name="PaymentsSettings.Cash" xml:space="preserve">
+    <value>Готівка</value>
+  </data>
+  <data name="PaymentsSettings.CashOffSub" xml:space="preserve">
+    <value>на місці її не пропонуємо</value>
+  </data>
+  <data name="PaymentsSettings.RefundHeading" xml:space="preserve">
+    <value>Повернення</value>
+  </data>
+  <data name="PaymentsSettings.RefundWay" xml:space="preserve">
+    <value>Куди повертаємо</value>
+  </data>
+  <data name="PaymentsSettings.RefundSameWay" xml:space="preserve">
+    <value>Тим самим способом</value>
+  </data>
+  <data name="PaymentsSettings.RefundSameWayShort" xml:space="preserve">
+    <value>тим самим способом</value>
+  </data>
+  <data name="PaymentsSettings.RefundSameWaySub" xml:space="preserve">
+    <value>на картку, з якої платили</value>
+  </data>
+  <data name="PaymentsSettings.RefundCash" xml:space="preserve">
+    <value>Готівкою</value>
+  </data>
+  <data name="PaymentsSettings.RefundCashSub" xml:space="preserve">
+    <value>віддаєте на місці й відмічаєте</value>
+  </data>
+  <data name="PaymentsSettings.RefundCashOffSub" xml:space="preserve">
+    <value>готівку вимкнено в «Оплата»</value>
+  </data>
+  <data name="PaymentsSettings.RefundPartNote" xml:space="preserve">
+    <value>Часткове повернення завжди йде тим самим способом.</value>
+  </data>
 </root>

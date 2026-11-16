@@ -9574,4 +9574,13 @@
   <data name="Overview.EmptyActionTeacher" xml:space="preserve">
     <value>Open the schedule</value>
   </data>
+  <data name="Payments.RefundDoneCash" xml:space="preserve">
+    <value>Refunded in cash · {0}</value>
+  </data>
+  <data name="Payments.RefundDoneSameWayCashOff" xml:space="preserve">
+    <value>Refunded to the card · cash is switched off</value>
+  </data>
+  <data name="Payments.RefundDoneSameWayPart" xml:space="preserve">
+    <value>Part refunded to the card · cash refunds cover the whole sum</value>
+  </data>
 </root>

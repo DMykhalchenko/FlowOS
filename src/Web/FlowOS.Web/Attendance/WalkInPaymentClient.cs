@@ -81,7 +81,7 @@ public enum WalkInPaymentKind { Refused, Free, Covered, Payable, Settled }
 // HasTerminalRail (#6424) — a Connected monobank-terminal connection, the same source HasOnlineRail reads,
 // narrowed to one provider (see TerminalChargeSheet's canon for why PrivatBank's own terminal is out of scope).
 public sealed record WalkInPaymentState(
-    WalkInPaymentKind Kind, long OutstandingKopecks = 0, bool HasOnlineRail = false, bool CheckoutOpen = false, bool HasTerminalRail = false, string? ErrorCode = null)
+    WalkInPaymentKind Kind, long OutstandingKopecks = 0, bool HasOnlineRail = false, bool CheckoutOpen = false, bool HasTerminalRail = false, string? ErrorCode = null, bool CashAccepted = true)
 {
     public static WalkInPaymentState Refused(string code) => new(WalkInPaymentKind.Refused, ErrorCode: code);
 }
@@ -252,6 +252,8 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         var before = await StateAsync(sp, tenant, detail, orderRef, cancellationToken).ConfigureAwait(false);
         if (before.Kind is not WalkInPaymentKind.Payable)
             return WalkInPaymentState.Refused(DomainErrorCodes.Payment.OrderAlreadySettled);
+        if (!before.CashAccepted)
+            return WalkInPaymentState.Refused(DomainErrorCodes.Payment.CashNotAccepted);
         if (before.CheckoutOpen)
             return WalkInPaymentState.Refused(DomainErrorCodes.Payment.CheckoutStillOpen);
         if (amountKopecks > before.OutstandingKopecks)
@@ -546,8 +548,12 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         var hasOnlineRail = connections.Any(c => c.Status == PaymentProviderConnectionStatus.Connected && c.Provider.IsOnline());
         var hasTerminalRail = connections.Any(c => c.Status == PaymentProviderConnectionStatus.Connected && c.Provider == PaymentProvider.MonobankTerminal);
 
+        // DEC-260 D23-K7 — «приймаємо готівку»: with it off the desk offers no cash.
+        var settings = await sp.GetRequiredService<GetTenantPaymentSettingsQueryHandler>()
+            .HandleAsync(new GetTenantPaymentSettingsQuery(tenant), cancellationToken).ConfigureAwait(false);
+
         return new WalkInPaymentState(
-            WalkInPaymentKind.Payable, outstanding, hasOnlineRail, status.CanResumeCheckout, hasTerminalRail);
+            WalkInPaymentKind.Payable, outstanding, hasOnlineRail, status.CanResumeCheckout, hasTerminalRail, CashAccepted: settings.CashAccepted);
     }
 
     // #6365 — a surrogate walk-in's client IS its subject (SurrogateClientId), found directly rather than

@@ -378,6 +378,8 @@ public static class DomainErrorCodes
         // #6396 (DEC-150) — an online attempt under this order is still Pending and can still settle, so a desk
         // settlement beside it would over-settle the order.
         public const string CheckoutStillOpen = "payment.checkout_still_open";
+        // DEC-260 D23-K7 — the studio switched «приймаємо готівку» off, so a desk settlement in cash is refused.
+        public const string CashNotAccepted = "payment.cash_not_accepted";
         // #6407 (DEC-151) — monobank issues its Tap-to-Phone integrator id to FlowOS; without it no charge link can
         // be built, so a terminal charge refuses before anything is written.
         public const string TerminalIntegratorNotConfigured = "payment.terminal_integrator_not_configured";

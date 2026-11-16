@@ -18,7 +18,7 @@ steps:
     route: /me/feed?group=payments
     do: "?click .dk-key--actions"
   - title: Оберіть спосіб, клієнта й суму
-    text: "«Готівка», «Термінал» або «Онлайн». Клієнта можна не вказувати, якщо платіж за подію."
+    text: "«Готівка», «Термінал» або «Онлайн». Клієнта можна не вказувати, якщо платіж за подію. Якщо простір не приймає готівку (Налаштування → Оплата → «Готівка»), цей спосіб недоступний."
     selector: ".rps-methods"
     route: /me/feed?group=payments
     do: "?click .dk-key--actions ;; click .dka-key--create, .fha-cell--create"
