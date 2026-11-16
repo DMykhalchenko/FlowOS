@@ -23,6 +23,79 @@ public class EnrollmentHandlerTests
         return path;
     }
 
+    // ─── D20-L1: the progress form (#7395) ───────────────────────────────────
+
+    private static LearningPath PublishedPath(PathFormSpec form)
+    {
+        var path = LearningPath.Create(PlanOwner.Studio(Tenant), "path", "Path", Now, form);
+        path.AddStep("Step 1", null, null, isRequired: true, Now);
+        path.Publish(Now);
+        return path;
+    }
+
+    [Fact]
+    public async Task ChangeForm_AfterAStudentEnrolled_IsRefused_AndBeforeItIsNot()
+    {
+        var path = PublishedPath();
+        var pathRepo = new FakeLearningPathRepository(path);
+        var owner = PlanOwner.Studio(Tenant);
+        var change = new ChangeLearningPathFormHandler(pathRepo);
+
+        var changed = await change.HandleAsync(
+            new ChangeLearningPathFormCommand(owner, path.Id, PathFormSpec.Levelled(["A", "B"])), CancellationToken.None);
+        Assert.Equal("Levels", changed.Form);
+        Assert.False(changed.IsFormLocked);
+
+        await new EnrolStudentHandler(pathRepo, new FakeEnrollmentRepository()).HandleAsync(
+            new EnrolStudentCommand(owner, path.Id, EnrollmentSubject.OfClient(Client)), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => change.HandleAsync(
+            new ChangeLearningPathFormCommand(owner, path.Id, PathFormSpec.Hourly(600)), CancellationToken.None));
+        Assert.Equal("learning_path.form_locked", ex.Message);
+    }
+
+    [Fact]
+    public async Task RaiseEnrollmentLevel_RaisesTheLevelOfAnOwnedEnrolment()
+    {
+        var path = PublishedPath(PathFormSpec.Levelled(["A", "B", "C"]));
+        var enrollment = Enrollment.Enrol(path, EnrollmentSubject.OfClient(Client), Now);
+        var owner = PlanOwner.Studio(Tenant);
+
+        var view = await new RaiseEnrollmentLevelHandler(new FakeEnrollmentRepository(enrollment)).HandleAsync(
+            new RaiseEnrollmentLevelCommand(owner, enrollment.Id, 2), CancellationToken.None);
+
+        Assert.Equal(2, view.LevelIndex);
+        Assert.Equal(3, view.LevelCount);
+        Assert.Equal("Levels", view.Form);
+    }
+
+    [Fact]
+    public async Task RaiseEnrollmentLevel_AnotherOwnersEnrolment_ReadsAsAbsent()
+    {
+        var path = PublishedPath(PathFormSpec.Levelled(["A", "B"]));
+        var enrollment = Enrollment.Enrol(path, EnrollmentSubject.OfClient(Client), Now);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new RaiseEnrollmentLevelHandler(new FakeEnrollmentRepository(enrollment))
+            .HandleAsync(new RaiseEnrollmentLevelCommand(PlanOwner.Studio(TenantId.New()), enrollment.Id, 1), CancellationToken.None));
+
+        Assert.Equal("enrollment.not_found", ex.Message);
+    }
+
+    [Fact]
+    public async Task RecordEnrollmentHours_AddsMinutes_AndARedeliveryAddsNothing()
+    {
+        var path = PublishedPath(PathFormSpec.Hourly(2400));
+        var enrollment = Enrollment.Enrol(path, EnrollmentSubject.OfClient(Client), Now);
+        var handler = new RecordEnrollmentHoursHandler(new FakeEnrollmentRepository(enrollment));
+        var owner = PlanOwner.Studio(Tenant);
+        var occurrence = Guid.NewGuid();
+
+        await handler.HandleAsync(new RecordEnrollmentHoursCommand(owner, enrollment.Id, occurrence, 90), CancellationToken.None);
+        var again = await handler.HandleAsync(new RecordEnrollmentHoursCommand(owner, enrollment.Id, occurrence, 90), CancellationToken.None);
+
+        Assert.Equal(90, again.HoursMinutes);
+    }
+
     // ─── EnrolStudentHandler ─────────────────────────────────────────────────
 
     [Fact]

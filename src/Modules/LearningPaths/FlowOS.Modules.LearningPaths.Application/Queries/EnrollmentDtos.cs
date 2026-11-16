@@ -40,7 +40,11 @@ public sealed record EnrollmentProgressView(
     DateTimeOffset EnrolledAt,
     DateTimeOffset? CompletedAt,
     IReadOnlyList<StepProgressDto> Progress,
-    EnrollmentSubjectKind SubjectKind = EnrollmentSubjectKind.Client)
+    EnrollmentSubjectKind SubjectKind = EnrollmentSubjectKind.Client,
+    string Form = nameof(PathForm.Steps),
+    int? LevelIndex = null,
+    int LevelCount = 0,
+    int HoursMinutes = 0)
 {
     public Guid ClientId => new EnrollmentSubject(SubjectKind, SubjectId).AsClientId();
 
@@ -52,5 +56,9 @@ public sealed record EnrollmentProgressView(
         e.EnrolledAt,
         e.CompletedAt,
         e.Progress.Select(StepProgressDto.From).ToList(),
-        e.SubjectKind);
+        e.SubjectKind,
+        e.Form.ToString(),
+        e.LevelIndex,
+        e.LevelCount,
+        e.HoursMinutes);
 }
