@@ -1479,7 +1479,7 @@ a:active > * > .flow-price-key {
    z-index 50 as before: a lost circuit outranks CookieConsent (40), the dock (30) and the mobile sheets (31/32). */
 #components-reconnect-modal {
     position: fixed;
-    inset: var(--flow-band-top, 0px) 0 auto;
+    inset: var(--flow-band-top, 0) 0 auto;
     z-index: 50;
 }
 
@@ -1525,7 +1525,7 @@ a:active > * > .flow-price-key {
 html.flow-reconnecting::after {
     content: "";
     position: fixed;
-    inset: var(--flow-band-bottom, 0px) 0 0;
+    inset: var(--flow-band-bottom, 0) 0 0;
     z-index: 49;
     background: var(--paper);
     opacity: 0.45;
