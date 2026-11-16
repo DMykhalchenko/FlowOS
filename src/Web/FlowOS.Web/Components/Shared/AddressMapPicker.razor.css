@@ -30,7 +30,7 @@
 
 @media (hover: hover) {
     .amp-trigger:hover {
-        text-shadow: 0 0 8px var(--take-glow, rgba(94, 122, 63, .30));
+        text-shadow: 0 0 8px var(--take-glow, rgba(88,115,58, .30));
     }
 }
 

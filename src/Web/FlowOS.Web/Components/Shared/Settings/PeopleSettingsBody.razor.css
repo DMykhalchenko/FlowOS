@@ -152,7 +152,7 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--take, #5e7a3f);
+    background: var(--take, #58733a);
 }
 
 .ppl-filter-key:focus-visible {

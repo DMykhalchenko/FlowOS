@@ -715,7 +715,7 @@
         .cls-month-num--today {
             color: var(--ink-on-take, #181712);
             /* --take-dark, not --take (#3493) — --ink-on-take on plain --take measures 3.70:1 in light. */
-            background: var(--take-dark, #6e8c4a);
+            background: var(--take-dark, #4f6a33);
         }
 
         .cls-month-cell--selected .cls-month-num {
@@ -738,7 +738,7 @@
             border-radius: 2px;
         }
 
-        .cls-month-line--open { background: var(--take, #5e7a3f); }
+        .cls-month-line--open { background: var(--take, #58733a); }
         .cls-month-line--urgent { background: var(--ouchre-ink, #b8923c); }
 
         /* Full/started/cancelled share the same muted tone the text states already use — --sumi-3, not --sumi-4 (#3438 AA fix). */

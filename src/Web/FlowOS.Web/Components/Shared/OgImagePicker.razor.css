@@ -33,7 +33,7 @@
 }
 
 .ogp-thumb--selected {
-    border-color: var(--take, #5e7a3f);
+    border-color: var(--take, #58733a);
 }
 
 .ogp-thumb:disabled {

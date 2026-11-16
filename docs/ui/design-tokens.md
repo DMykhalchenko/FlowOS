@@ -134,11 +134,11 @@ Declared once in `:root` (motion does not change with the theme). **No spring an
 
 | Token | Value | Intent |
 |---|---|---|
-| `--take` | `#5e7a3f` | Primary action colour, take underline |
-| `--take-hi` | `#6e8c4a` | Hover state |
-| `--take-lo` | `rgba(94,122,63,.13)` | Selection tonal plane, chip selected |
-| `--take-glow` | `rgba(94,122,63,.22)` | Text-shadow glow on primary key |
-| `--take-rgb` | `94,122,63` | For `rgba(var(--take-rgb), α)` composition |
+| `--take` | `#58733a` | Primary action colour, take underline |
+| `--take-hi` | `#4f6a33` | Hover state |
+| `--take-lo` | `rgba(88,115,58,.13)` | Selection tonal plane, chip selected |
+| `--take-glow` | `rgba(88,115,58,.22)` | Text-shadow glow on primary key |
+| `--take-rgb` | `88,115,58` | For `rgba(var(--take-rgb), α)` composition |
 | `--take-ink` | `#495e30` | Take-coloured **text** on a paper-family background (links, eyebrows, `.asr-title`). `--take` itself is only 3.6:1 on `--paper` in light theme — fails WCAG AA 4.5:1 (#3393). Never use for fills/borders/underlines, where `--take` is correct. Retuned from `#4b6132` in #3590 — that value cleared every plain paper but only 4.44:1 on `--take-lo`. |
 
 ### 水 wave — water blue (brand motif)
@@ -283,10 +283,10 @@ Only tokens that change in dark mode are listed. Typography and spacing do not c
 
 | Token | Light | Dark |
 |---|---|---|
-| `--take` | `#5e7a3f` | `#88a55f` |
-| `--take-hi` | `#6e8c4a` | `#9bb872` |
-| `--take-lo` | `rgba(94,122,63,.13)` | `rgba(136,165,95,.14)` |
-| `--take-glow` | `rgba(94,122,63,.22)` | `rgba(136,165,95,.20)` |
+| `--take` | `#58733a` | `#88a55f` |
+| `--take-hi` | `#4f6a33` | `#9bb872` |
+| `--take-lo` | `rgba(88,115,58,.13)` | `rgba(136,165,95,.14)` |
+| `--take-glow` | `rgba(88,115,58,.22)` | `rgba(136,165,95,.20)` |
 | `--take-ink` | `#495e30` | `#95af71` |
 
 ### Ouchre

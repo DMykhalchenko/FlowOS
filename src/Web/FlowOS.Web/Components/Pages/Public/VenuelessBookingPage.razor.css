@@ -102,7 +102,7 @@
         min-height: 48px;
         padding: 13px 32px;
         border-radius: 100px;
-        border: 1.5px solid var(--take, #5e7a3f);
+        border: 1.5px solid var(--take, #58733a);
         background: transparent;
         color: var(--take-ink, #4b6132);
         font: 15px var(--sans);
@@ -114,8 +114,8 @@
 
     @media (hover: hover) {
         .vlb-btn:hover:not(:disabled) {
-            background: var(--take-lo, rgba(94, 122, 63, .10));
-            box-shadow: 0 0 12px var(--take-glow, rgba(94, 122, 63, .22));
+            background: var(--take-lo, rgba(88,115,58, .10));
+            box-shadow: 0 0 12px var(--take-glow, rgba(88,115,58, .22));
         }
     }
 

@@ -22,7 +22,7 @@
     border-radius: 10px;
     background: transparent;
     color: var(--take-ink, #4b6132);
-    text-shadow: 0 0 8px var(--take-glow, rgba(94, 122, 63, .30));
+    text-shadow: 0 0 8px var(--take-glow, rgba(88,115,58, .30));
     font-family: var(--sans, system-ui, sans-serif);
     font-size: .9375rem;
     font-weight: 600;
@@ -34,8 +34,8 @@
 
 @media (hover: hover) {
     .fu-trigger:hover {
-        background: var(--take-lo, rgba(94, 122, 63, .13));
-        text-shadow: 0 0 12px var(--take-glow, rgba(94, 122, 63, .40));
+        background: var(--take-lo, rgba(88,115,58, .13));
+        text-shadow: 0 0 12px var(--take-glow, rgba(88,115,58, .40));
     }
 }
 
