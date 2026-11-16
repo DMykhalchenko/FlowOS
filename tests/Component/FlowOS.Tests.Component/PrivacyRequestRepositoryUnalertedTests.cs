@@ -62,7 +62,7 @@ public sealed class PrivacyRequestRepositoryUnalertedTests
         // longer exists — and this row is never alerted, so it passes every other half of the filter.
         await using var db = ADatabase();
         var resolved = ARequest(db, daysAgo: 40);
-        resolved.Complete("operator@flowos.app", note: null, DateTimeOffset.UtcNow);
+        resolved.CompleteForTest("operator@flowos.app", note: null, DateTimeOffset.UtcNow);
         await db.SaveChangesAsync();
 
         var found = await new PrivacyRequestRepository(db)

@@ -71,7 +71,8 @@ public sealed class PrivacyRequestRepository : IPrivacyRequestRepository
             r.ResolvedBy,
             r.ResolvedAtUtc,
             r.ResolutionNote,
-            r.ArtifactReference))];
+            r.ArtifactReference,
+            [.. r.Steps.Select(x => new PrivacyRequestStepItem(x.Kind.ToString(), x.Actor, x.AtUtc, x.Done, x.Total))]))];
     }
 
     // #3915 — the sweep's selection. `AdministratorsAlertedAtUtc == null` is not a special case bolted on
