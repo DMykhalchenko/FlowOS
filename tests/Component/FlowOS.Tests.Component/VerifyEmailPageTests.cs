@@ -62,6 +62,18 @@ public sealed class VerifyEmailPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".auth-submit"));
     }
 
+    [Theory]
+    [InlineData("expired", "it has expired")]
+    [InlineData("used", "it was already used")]
+    public void Failed_WithADiagnosedReason_NamesIt(string reason, string text)
+    {
+        AnonymousVisitor();
+
+        var cut = RenderAt($"/account/verify-email?failed=true&reason={reason}");
+
+        Assert.Equal(text, cut.Find(".expl-why").TextContent.Trim());
+    }
+
     [Fact]
     public void Waiting_ShowsTheHint_NotTheConfirmedSentence()
     {

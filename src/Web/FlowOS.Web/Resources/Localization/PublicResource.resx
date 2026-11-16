@@ -8753,6 +8753,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="ExpiredLink.IdentityReason" xml:space="preserve">
     <value>expired or already used</value>
   </data>
+  <data name="ExpiredLink.ReasonExpired" xml:space="preserve">
+    <value>it has expired</value>
+  </data>
+  <data name="ExpiredLink.ReasonUsed" xml:space="preserve">
+    <value>it was already used</value>
+  </data>
   <data name="ExpiredLink.Note" xml:space="preserve">
     <value>The same goes for any old link.</value>
   </data>
